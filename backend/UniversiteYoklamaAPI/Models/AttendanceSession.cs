@@ -1,0 +1,43 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace UniversiteYoklamaAPI.Models
+{
+    public class AttendanceSession
+    {
+        [Key]
+        public int Id { get; set; }
+        
+        public int CourseId { get; set; }
+
+        public int ClassroomId { get; set; }
+        
+        public int TeacherId { get; set; }
+        
+        [Required]
+        [StringLength(500)] // QR kod iÃ§in daha uzun
+        public required string SessionCode { get; set; }
+        
+        [StringLength(1000)] // QR kod verisi iÃ§in
+        public string? QrCodeData { get; set; }
+        
+        public DateTime StartTime { get; set; }
+        
+        public DateTime EndTime { get; set; }
+        
+        public int CodeValidityDuration { get; set; } // dakika
+        
+        [Required]
+        [StringLength(20)]
+        public required string SessionType { get; set; } // "Theoretical", "Practical"
+        
+        public bool IsActive { get; set; } = true;
+        
+        public DateTime CreatedDate { get; set; } = DateTime.Now;
+
+        // Navigation Properties
+        public virtual Course? Course { get; set; }
+        public virtual Classroom? Classroom { get; set; } // YENİ
+        public virtual User? Teacher { get; set; }
+        public virtual ICollection<AttendanceRecord> AttendanceRecords { get; set; } = new List<AttendanceRecord>();
+    }
+}

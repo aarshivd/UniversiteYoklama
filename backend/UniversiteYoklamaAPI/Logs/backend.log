@@ -1,0 +1,691 @@
+Log created: 2025-12-12 15:50:15
+2025-12-12 15:50:16.494 [Information] Microsoft.EntityFrameworkCore.Migrations - No migrations were found in assembly 'UniversiteYoklamaAPI'. A migration needs to be added before the database can be updated.
+2025-12-12 15:50:17.450 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (12ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT 1
+2025-12-12 15:50:17.457 [Information] Microsoft.EntityFrameworkCore.Migrations - Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+2025-12-12 15:50:17.476 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (17ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+DECLARE @result int;
+EXEC @result = sp_getapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session', @LockMode = 'Exclusive';
+SELECT @result
+2025-12-12 15:50:17.554 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
+BEGIN
+    CREATE TABLE [__EFMigrationsHistory] (
+        [MigrationId] nvarchar(150) NOT NULL,
+        [ProductVersion] nvarchar(32) NOT NULL,
+        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+    );
+END;
+2025-12-12 15:50:17.562 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT 1
+2025-12-12 15:50:17.563 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
+2025-12-12 15:50:17.567 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT [MigrationId], [ProductVersion]
+FROM [__EFMigrationsHistory]
+ORDER BY [MigrationId];
+2025-12-12 15:50:17.572 [Information] Microsoft.EntityFrameworkCore.Migrations - No migrations were applied. The database is already up to date.
+2025-12-12 15:50:17.575 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+DECLARE @result int;
+EXEC @result = sp_releaseapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session';
+SELECT @result
+2025-12-12 15:50:17.750 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT CASE
+    WHEN EXISTS (
+        SELECT 1
+        FROM [Users] AS [u]
+        WHERE [u].[UserType] = N'Admin') THEN CAST(1 AS bit)
+    ELSE CAST(0 AS bit)
+END
+2025-12-12 15:50:17.778 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT [u].[Id], [u].[CreatedDate], [u].[DepartmentId], [u].[Email], [u].[EmailVerificationCode], [u].[EmailVerificationCodeExpiry], [u].[FacultyId], [u].[FirstName], [u].[IsActive], [u].[IsEmailVerified], [u].[LastName], [u].[PasswordHash], [u].[PasswordResetToken], [u].[PasswordResetTokenExpiry], [u].[StudentNumber], [u].[UpdatedDate], [u].[UserType]
+FROM [Users] AS [u]
+WHERE [u].[UserType] = N'Advisor'
+2025-12-12 15:50:17.786 [Warning] Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware - The WebRootPath was not found: C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI\wwwroot. Static files may be unavailable.
+2025-12-12 15:50:17.836 [Warning] Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware - The WebRootPath was not found: C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI\wwwroot. Static files may be unavailable.
+2025-12-12 15:50:17.868 [Information] Microsoft.Hosting.Lifetime - Now listening on: http://localhost:5048
+2025-12-12 15:50:17.870 [Information] Microsoft.Hosting.Lifetime - Application started. Press Ctrl+C to shut down.
+2025-12-12 15:50:17.870 [Information] Microsoft.Hosting.Lifetime - Hosting environment: Development
+2025-12-12 15:50:17.871 [Information] Microsoft.Hosting.Lifetime - Content root path: C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI
+2025-12-12 15:50:17.915 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (16ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 15:50:25.865 [Information] Microsoft.Hosting.Lifetime - Application is shutting down...
+2025-12-12 15:50:32.001 [Information] Microsoft.EntityFrameworkCore.Migrations - No migrations were found in assembly 'UniversiteYoklamaAPI'. A migration needs to be added before the database can be updated.
+2025-12-12 15:50:32.177 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT 1
+2025-12-12 15:50:32.183 [Information] Microsoft.EntityFrameworkCore.Migrations - Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+2025-12-12 15:50:32.194 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+DECLARE @result int;
+EXEC @result = sp_getapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session', @LockMode = 'Exclusive';
+SELECT @result
+2025-12-12 15:50:32.263 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
+BEGIN
+    CREATE TABLE [__EFMigrationsHistory] (
+        [MigrationId] nvarchar(150) NOT NULL,
+        [ProductVersion] nvarchar(32) NOT NULL,
+        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+    );
+END;
+2025-12-12 15:50:32.268 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT 1
+2025-12-12 15:50:32.269 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
+2025-12-12 15:50:32.272 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT [MigrationId], [ProductVersion]
+FROM [__EFMigrationsHistory]
+ORDER BY [MigrationId];
+2025-12-12 15:50:32.276 [Information] Microsoft.EntityFrameworkCore.Migrations - No migrations were applied. The database is already up to date.
+2025-12-12 15:50:32.277 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+DECLARE @result int;
+EXEC @result = sp_releaseapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session';
+SELECT @result
+2025-12-12 15:50:32.409 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT CASE
+    WHEN EXISTS (
+        SELECT 1
+        FROM [Users] AS [u]
+        WHERE [u].[UserType] = N'Admin') THEN CAST(1 AS bit)
+    ELSE CAST(0 AS bit)
+END
+2025-12-12 15:50:32.434 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT [u].[Id], [u].[CreatedDate], [u].[DepartmentId], [u].[Email], [u].[EmailVerificationCode], [u].[EmailVerificationCodeExpiry], [u].[FacultyId], [u].[FirstName], [u].[IsActive], [u].[IsEmailVerified], [u].[LastName], [u].[PasswordHash], [u].[PasswordResetToken], [u].[PasswordResetTokenExpiry], [u].[StudentNumber], [u].[UpdatedDate], [u].[UserType]
+FROM [Users] AS [u]
+WHERE [u].[UserType] = N'Advisor'
+2025-12-12 15:50:32.438 [Warning] Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware - The WebRootPath was not found: C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI\wwwroot. Static files may be unavailable.
+2025-12-12 15:50:32.466 [Warning] Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware - The WebRootPath was not found: C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI\wwwroot. Static files may be unavailable.
+2025-12-12 15:50:32.489 [Information] Microsoft.Hosting.Lifetime - Now listening on: http://localhost:5048
+2025-12-12 15:50:32.491 [Information] Microsoft.Hosting.Lifetime - Application started. Press Ctrl+C to shut down.
+2025-12-12 15:50:32.492 [Information] Microsoft.Hosting.Lifetime - Hosting environment: Development
+2025-12-12 15:50:32.492 [Information] Microsoft.Hosting.Lifetime - Content root path: C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI
+2025-12-12 15:50:32.554 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (18ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 15:50:42.861 [Error] Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddleware - An unhandled exception has occurred while executing the request.
+Swashbuckle.AspNetCore.SwaggerGen.SwaggerGeneratorException: Failed to generate Operation for action - UniversiteYoklamaAPI.Controllers.FileUploadController.UploadExcuseFile (UniversiteYoklamaAPI). See inner exception
+ ---> Swashbuckle.AspNetCore.SwaggerGen.SwaggerGeneratorException: Error reading parameter(s) for action UniversiteYoklamaAPI.Controllers.FileUploadController.UploadExcuseFile (UniversiteYoklamaAPI) as [FromForm] attribute used with IFormFile. Please refer to https://github.com/domaindrivendev/Swashbuckle.AspNetCore#handle-forms-and-file-uploads for more information
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateParametersAsync(ApiDescription apiDescription, SchemaRepository schemaRespository, Func`3 parameterGenerator)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateParametersAsync(ApiDescription apiDescription, SchemaRepository schemaRespository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository, Func`3 parametersGenerator, Func`3 bodyGenerator, Func`3 applyFilters)
+   --- End of inner exception stack trace ---
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository, Func`3 parametersGenerator, Func`3 bodyGenerator, Func`3 applyFilters)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GeneratePathsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository, Func`3 operationsGenerator)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GeneratePathsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GetSwaggerAsync(String documentName, String host, String basePath)
+   at Swashbuckle.AspNetCore.Swagger.SwaggerMiddleware.Invoke(HttpContext httpContext, ISwaggerProvider swaggerProvider)
+   at Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddlewareImpl.Invoke(HttpContext context)
+2025-12-12 15:52:27.761 [Error] Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddleware - An unhandled exception has occurred while executing the request.
+Swashbuckle.AspNetCore.SwaggerGen.SwaggerGeneratorException: Failed to generate Operation for action - UniversiteYoklamaAPI.Controllers.FileUploadController.UploadExcuseFile (UniversiteYoklamaAPI). See inner exception
+ ---> Swashbuckle.AspNetCore.SwaggerGen.SwaggerGeneratorException: Error reading parameter(s) for action UniversiteYoklamaAPI.Controllers.FileUploadController.UploadExcuseFile (UniversiteYoklamaAPI) as [FromForm] attribute used with IFormFile. Please refer to https://github.com/domaindrivendev/Swashbuckle.AspNetCore#handle-forms-and-file-uploads for more information
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateParametersAsync(ApiDescription apiDescription, SchemaRepository schemaRespository, Func`3 parameterGenerator)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateParametersAsync(ApiDescription apiDescription, SchemaRepository schemaRespository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository, Func`3 parametersGenerator, Func`3 bodyGenerator, Func`3 applyFilters)
+   --- End of inner exception stack trace ---
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository, Func`3 parametersGenerator, Func`3 bodyGenerator, Func`3 applyFilters)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GeneratePathsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository, Func`3 operationsGenerator)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GeneratePathsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GetSwaggerAsync(String documentName, String host, String basePath)
+   at Swashbuckle.AspNetCore.Swagger.SwaggerMiddleware.Invoke(HttpContext httpContext, ISwaggerProvider swaggerProvider)
+   at Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddlewareImpl.Invoke(HttpContext context)
+2025-12-12 15:52:28.498 [Error] Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddleware - An unhandled exception has occurred while executing the request.
+Swashbuckle.AspNetCore.SwaggerGen.SwaggerGeneratorException: Failed to generate Operation for action - UniversiteYoklamaAPI.Controllers.FileUploadController.UploadExcuseFile (UniversiteYoklamaAPI). See inner exception
+ ---> Swashbuckle.AspNetCore.SwaggerGen.SwaggerGeneratorException: Error reading parameter(s) for action UniversiteYoklamaAPI.Controllers.FileUploadController.UploadExcuseFile (UniversiteYoklamaAPI) as [FromForm] attribute used with IFormFile. Please refer to https://github.com/domaindrivendev/Swashbuckle.AspNetCore#handle-forms-and-file-uploads for more information
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateParametersAsync(ApiDescription apiDescription, SchemaRepository schemaRespository, Func`3 parameterGenerator)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateParametersAsync(ApiDescription apiDescription, SchemaRepository schemaRespository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository, Func`3 parametersGenerator, Func`3 bodyGenerator, Func`3 applyFilters)
+   --- End of inner exception stack trace ---
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository, Func`3 parametersGenerator, Func`3 bodyGenerator, Func`3 applyFilters)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GeneratePathsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository, Func`3 operationsGenerator)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GeneratePathsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GetSwaggerAsync(String documentName, String host, String basePath)
+   at Swashbuckle.AspNetCore.Swagger.SwaggerMiddleware.Invoke(HttpContext httpContext, ISwaggerProvider swaggerProvider)
+   at Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddlewareImpl.Invoke(HttpContext context)
+2025-12-12 15:52:39.613 [Error] Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddleware - An unhandled exception has occurred while executing the request.
+Swashbuckle.AspNetCore.SwaggerGen.SwaggerGeneratorException: Failed to generate Operation for action - UniversiteYoklamaAPI.Controllers.FileUploadController.UploadExcuseFile (UniversiteYoklamaAPI). See inner exception
+ ---> Swashbuckle.AspNetCore.SwaggerGen.SwaggerGeneratorException: Error reading parameter(s) for action UniversiteYoklamaAPI.Controllers.FileUploadController.UploadExcuseFile (UniversiteYoklamaAPI) as [FromForm] attribute used with IFormFile. Please refer to https://github.com/domaindrivendev/Swashbuckle.AspNetCore#handle-forms-and-file-uploads for more information
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateParametersAsync(ApiDescription apiDescription, SchemaRepository schemaRespository, Func`3 parameterGenerator)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateParametersAsync(ApiDescription apiDescription, SchemaRepository schemaRespository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository, Func`3 parametersGenerator, Func`3 bodyGenerator, Func`3 applyFilters)
+   --- End of inner exception stack trace ---
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository, Func`3 parametersGenerator, Func`3 bodyGenerator, Func`3 applyFilters)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GeneratePathsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository, Func`3 operationsGenerator)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GeneratePathsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GetSwaggerAsync(String documentName, String host, String basePath)
+   at Swashbuckle.AspNetCore.Swagger.SwaggerMiddleware.Invoke(HttpContext httpContext, ISwaggerProvider swaggerProvider)
+   at Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddlewareImpl.Invoke(HttpContext context)
+2025-12-12 15:52:48.095 [Information] Microsoft.Hosting.Lifetime - Application is shutting down...
+2025-12-12 15:53:17.955 [Information] Microsoft.EntityFrameworkCore.Migrations - No migrations were found in assembly 'UniversiteYoklamaAPI'. A migration needs to be added before the database can be updated.
+2025-12-12 15:53:18.126 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT 1
+2025-12-12 15:53:18.132 [Information] Microsoft.EntityFrameworkCore.Migrations - Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+2025-12-12 15:53:18.143 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+DECLARE @result int;
+EXEC @result = sp_getapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session', @LockMode = 'Exclusive';
+SELECT @result
+2025-12-12 15:53:18.211 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
+BEGIN
+    CREATE TABLE [__EFMigrationsHistory] (
+        [MigrationId] nvarchar(150) NOT NULL,
+        [ProductVersion] nvarchar(32) NOT NULL,
+        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+    );
+END;
+2025-12-12 15:53:18.217 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT 1
+2025-12-12 15:53:18.218 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
+2025-12-12 15:53:18.221 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT [MigrationId], [ProductVersion]
+FROM [__EFMigrationsHistory]
+ORDER BY [MigrationId];
+2025-12-12 15:53:18.226 [Information] Microsoft.EntityFrameworkCore.Migrations - No migrations were applied. The database is already up to date.
+2025-12-12 15:53:18.227 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+DECLARE @result int;
+EXEC @result = sp_releaseapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session';
+SELECT @result
+2025-12-12 15:53:18.354 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT CASE
+    WHEN EXISTS (
+        SELECT 1
+        FROM [Users] AS [u]
+        WHERE [u].[UserType] = N'Admin') THEN CAST(1 AS bit)
+    ELSE CAST(0 AS bit)
+END
+2025-12-12 15:53:18.378 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT [u].[Id], [u].[CreatedDate], [u].[DepartmentId], [u].[Email], [u].[EmailVerificationCode], [u].[EmailVerificationCodeExpiry], [u].[FacultyId], [u].[FirstName], [u].[IsActive], [u].[IsEmailVerified], [u].[LastName], [u].[PasswordHash], [u].[PasswordResetToken], [u].[PasswordResetTokenExpiry], [u].[StudentNumber], [u].[UpdatedDate], [u].[UserType]
+FROM [Users] AS [u]
+WHERE [u].[UserType] = N'Advisor'
+2025-12-12 15:53:18.382 [Warning] Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware - The WebRootPath was not found: C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI\wwwroot. Static files may be unavailable.
+2025-12-12 15:53:18.415 [Warning] Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware - The WebRootPath was not found: C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI\wwwroot. Static files may be unavailable.
+2025-12-12 15:53:18.439 [Information] Microsoft.Hosting.Lifetime - Now listening on: http://localhost:5048
+2025-12-12 15:53:18.441 [Information] Microsoft.Hosting.Lifetime - Application started. Press Ctrl+C to shut down.
+2025-12-12 15:53:18.442 [Information] Microsoft.Hosting.Lifetime - Hosting environment: Development
+2025-12-12 15:53:18.442 [Information] Microsoft.Hosting.Lifetime - Content root path: C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI
+2025-12-12 15:53:18.501 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (17ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 15:53:27.217 [Error] Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddleware - An unhandled exception has occurred while executing the request.
+Swashbuckle.AspNetCore.SwaggerGen.SwaggerGeneratorException: Failed to generate Operation for action - UniversiteYoklamaAPI.Controllers.FileUploadController.UploadExcuseFile (UniversiteYoklamaAPI). See inner exception
+ ---> Swashbuckle.AspNetCore.SwaggerGen.SwaggerGeneratorException: Error reading parameter(s) for action UniversiteYoklamaAPI.Controllers.FileUploadController.UploadExcuseFile (UniversiteYoklamaAPI) as [FromForm] attribute used with IFormFile. Please refer to https://github.com/domaindrivendev/Swashbuckle.AspNetCore#handle-forms-and-file-uploads for more information
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateParametersAsync(ApiDescription apiDescription, SchemaRepository schemaRespository, Func`3 parameterGenerator)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateParametersAsync(ApiDescription apiDescription, SchemaRepository schemaRespository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository, Func`3 parametersGenerator, Func`3 bodyGenerator, Func`3 applyFilters)
+   --- End of inner exception stack trace ---
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository, Func`3 parametersGenerator, Func`3 bodyGenerator, Func`3 applyFilters)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationAsync(ApiDescription apiDescription, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GenerateOperationsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GeneratePathsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository, Func`3 operationsGenerator)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GeneratePathsAsync(IEnumerable`1 apiDescriptions, SchemaRepository schemaRepository)
+   at Swashbuckle.AspNetCore.SwaggerGen.SwaggerGenerator.GetSwaggerAsync(String documentName, String host, String basePath)
+   at Swashbuckle.AspNetCore.Swagger.SwaggerMiddleware.Invoke(HttpContext httpContext, ISwaggerProvider swaggerProvider)
+   at Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddlewareImpl.Invoke(HttpContext context)
+2025-12-12 15:58:18.606 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (7ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 16:03:18.714 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (6ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 16:08:18.723 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (3ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 16:13:18.742 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (8ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 16:18:18.843 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (8ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 16:23:18.852 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (3ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 16:28:18.929 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (8ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 16:33:18.941 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (5ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 16:38:19.029 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (5ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 16:43:19.098 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (7ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 16:48:19.234 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (16ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 16:53:19.254 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (7ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 16:58:19.264 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (3ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 17:03:19.369 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (8ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 17:08:19.376 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (3ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 17:13:19.446 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (5ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 17:18:19.465 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (4ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 17:23:19.528 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (6ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 17:28:19.577 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (10ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 17:33:19.754 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (11ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 17:38:19.780 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (10ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 17:43:20.001 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (9ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 17:48:20.010 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (3ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 17:53:20.076 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (6ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 17:58:20.089 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (6ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 18:03:20.171 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (6ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 18:08:20.184 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (6ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 18:13:20.262 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (5ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 18:18:20.275 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (5ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 18:23:20.387 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (6ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 18:28:20.412 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (6ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 18:33:20.476 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (8ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 18:38:20.489 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (7ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 18:43:20.601 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (10ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 18:48:20.611 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (6ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 18:53:20.685 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (9ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 18:58:20.708 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (7ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 19:03:20.797 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (5ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 19:08:20.801 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (8ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 19:13:20.869 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (5ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 19:18:20.872 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (3ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 19:23:20.976 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (11ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 19:28:20.983 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (6ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 19:33:21.078 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (9ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 19:38:21.093 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (6ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 19:43:21.161 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (7ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 19:48:21.172 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (7ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 19:53:21.258 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (6ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 19:58:21.276 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (6ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 23:35:33.557 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (8ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 23:40:33.567 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (5ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 23:45:33.681 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (16ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 23:50:33.702 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (8ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-12 23:55:33.774 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (10ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-13 00:00:33.794 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (5ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-13 00:05:33.873 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (7ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-13 00:10:33.892 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (4ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-13 00:15:33.961 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (8ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-13 00:20:33.973 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (5ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-13 00:25:34.040 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (7ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-13 07:46:17.807 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (3ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-13 07:51:17.903 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (10ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-13 07:56:17.908 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (4ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
+2025-12-13 08:01:18.033 [Information] Microsoft.EntityFrameworkCore.Database.Command - Executed DbCommand (16ms) [Parameters=[@now='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[ClassroomId], [a].[CodeValidityDuration], [a].[CourseId], [a].[CreatedDate], [a].[EndTime], [a].[IsActive], [a].[QrCodeData], [a].[SessionCode], [a].[SessionType], [a].[StartTime], [a].[TeacherId], [c].[Id], [c].[ClassroomId], [c].[CourseCode], [c].[CourseName], [c].[CourseType], [c].[CreatedBy], [c].[CreatedDate], [c].[DayOfWeek], [c].[DepartmentId], [c].[EndTime], [c].[IsActive], [c].[PracticalAbsenceLimit], [c].[StartTime], [c].[TeacherId], [c].[TheoreticalAbsenceLimit], [s].[Id], [s].[CourseId], [s].[EnrollmentDate], [s].[IsActive], [s].[StudentId]
+FROM [AttendanceSessions] AS [a]
+INNER JOIN [Courses] AS [c] ON [a].[CourseId] = [c].[Id]
+LEFT JOIN [StudentCourses] AS [s] ON [c].[Id] = [s].[CourseId]
+WHERE [a].[IsActive] = CAST(1 AS bit) AND [a].[EndTime] < @now
+ORDER BY [a].[Id], [c].[Id]
