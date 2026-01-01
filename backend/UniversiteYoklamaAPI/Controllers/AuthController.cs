@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using System.Linq;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Services;
 
@@ -18,8 +17,53 @@ namespace UniversiteYoklamaAPI.Controllers
             _logger = logger;
         }
 
+        /// <summary>
+        /// Cihaz destekli giriş - Öğrenciler için cihaz doğrulaması yapar
+        /// Frontend deviceFingerprint göndermelidir (FingerprintJS veya benzeri)
+        /// </summary>
         [HttpPost("login")]
-        public async Task<ActionResult<ApiResponseDto<AuthResponseDto>>> Login([FromBody] LoginDto loginDto)
+        public async Task<ActionResult<ApiResponseDto<AuthResponseWithDeviceDto>>> Login([FromBody] LoginWithDeviceDto loginDto)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
+                return BadRequest(ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+            }
+
+            try
+            {
+                // IP ve User-Agent bilgilerini al
+                var ipAddress = GetClientIpAddress();
+                var userAgent = Request.Headers["User-Agent"].ToString();
+
+                var result = await _authService.LoginWithDeviceAsync(loginDto, ipAddress, userAgent);
+
+                if (result.Success)
+                {
+                    return Ok(ApiResponseDto<AuthResponseWithDeviceDto>.SuccessResult(result, result.Message ?? "Giriş başarılı."));
+                }
+
+                // Device mismatch durumunda 403 dön
+                if (result.ErrorCode == DeviceErrorCodes.DeviceMismatch)
+                {
+                    return StatusCode(403, ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult(result.Message ?? "Cihaz uyuşmazlığı.", result, null));
+                }
+
+                return BadRequest(ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult(result.Message ?? "Giriş başarısız.", result, null));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Login error");
+                return StatusCode(500, ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult("Sunucu hatası", ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// Eski login endpoint - Geriye uyumluluk için
+        /// Öğrenciler bu endpoint'i kullanamazlar
+        /// </summary>
+        [HttpPost("login/legacy")]
+        public async Task<ActionResult<ApiResponseDto<AuthResponseDto>>> LegacyLogin([FromBody] LoginDto loginDto)
         {
             if (!ModelState.IsValid)
             {
@@ -40,12 +84,14 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Login error");
+                _logger.LogError(ex, "Legacy login error");
                 return StatusCode(500, ApiResponseDto<AuthResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
             }
         }
 
-        // Yeni kayıt sistemi - Email doğrulama kodu gönder
+        /// <summary>
+        /// Kayıt için email doğrulama kodu gönder
+        /// </summary>
         [HttpPost("register/send-code")]
         public async Task<ActionResult<ApiResponseDto<SendCodeResponseDto>>> SendRegistrationCode([FromBody] SendVerificationCodeDto dto)
         {
@@ -67,7 +113,9 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Email doğrulama ve kayıt tamamlama
+        /// <summary>
+        /// Email doğrulama ve kayıt tamamlama
+        /// </summary>
         [HttpPost("register/verify")]
         public async Task<ActionResult<ApiResponseDto<AuthResponseDto>>> VerifyEmailAndRegister([FromBody] VerifyEmailAndRegisterDto dto)
         {
@@ -89,7 +137,9 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Yeni şifre sıfırlama sistemi - Kod gönder
+        /// <summary>
+        /// Şifre sıfırlama kodu gönder
+        /// </summary>
         [HttpPost("password/forgot")]
         public async Task<ActionResult<ApiResponseDto<SendCodeResponseDto>>> ForgotPassword([FromBody] ForgotPasswordRequestDto dto)
         {
@@ -111,7 +161,9 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Şifre sıfırlama kodu doğrulama
+        /// <summary>
+        /// Şifre sıfırlama kodu doğrulama
+        /// </summary>
         [HttpPost("password/verify-code")]
         public async Task<ActionResult<ApiResponseDto<SendCodeResponseDto>>> VerifyResetCode([FromBody] VerifyResetCodeDto dto)
         {
@@ -133,7 +185,9 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Yeni şifre belirleme
+        /// <summary>
+        /// Yeni şifre belirleme
+        /// </summary>
         [HttpPost("password/reset")]
         public async Task<ActionResult<ApiResponseDto<AuthResponseDto>>> ResetPassword([FromBody] SetNewPasswordDto dto)
         {
@@ -155,7 +209,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Eski endpoint'ler (geriye uyumluluk için)
+        #region Deprecated Endpoints
+
         [HttpPost("register")]
         [Obsolete("Bu endpoint artık kullanılmıyor. Lütfen /register/send-code ve /register/verify endpoint'lerini kullanın.")]
         public async Task<ActionResult<ApiResponseDto<AuthResponseDto>>> Register([FromBody] RegisterDto registerDto)
@@ -179,5 +234,34 @@ namespace UniversiteYoklamaAPI.Controllers
             return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult(
                 "Bu şifre sıfırlama yöntemi artık kullanılmıyor. Lütfen yeni sistemi kullanın."));
         }
+
+        #endregion
+
+        #region Helper Methods
+
+        /// <summary>
+        /// İstemci IP adresini al
+        /// </summary>
+        private string? GetClientIpAddress()
+        {
+            // Proxy arkasındaysa X-Forwarded-For header'ını kontrol et
+            var forwardedFor = Request.Headers["X-Forwarded-For"].FirstOrDefault();
+            if (!string.IsNullOrEmpty(forwardedFor))
+            {
+                return forwardedFor.Split(',').FirstOrDefault()?.Trim();
+            }
+
+            // X-Real-IP header'ını kontrol et
+            var realIp = Request.Headers["X-Real-IP"].FirstOrDefault();
+            if (!string.IsNullOrEmpty(realIp))
+            {
+                return realIp;
+            }
+
+            // Doğrudan bağlantı IP'si
+            return HttpContext.Connection.RemoteIpAddress?.ToString();
+        }
+
+        #endregion
     }
 }

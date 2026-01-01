@@ -126,7 +126,7 @@ namespace UniversiteYoklamaAPI.Services
                         </p>
                         <hr style='border: 1px solid #e5e7eb; margin: 20px 0;'>
                         <p style='color: #9ca3af; font-size: 12px; text-align: center;'>
-                            © 2024 Malatya Turgut Özal Üniversitesi - Bilgi İşlem Daire Başkanlığı
+                            © 2026 Malatya Turgut Özal Üniversitesi - Bilgi İşlem Daire Başkanlığı
                         </p>
                     </div>
                 </body>

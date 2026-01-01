@@ -39,7 +39,7 @@ namespace UniversiteYoklamaAPI.Logging
 
             var message = formatter(state, exception);
             var sb = new StringBuilder();
-            sb.Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"));
+            sb.Append(DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff"));
             sb.Append(" [");
             sb.Append(logLevel.ToString());
             sb.Append("] ");
@@ -88,7 +88,7 @@ namespace UniversiteYoklamaAPI.Logging
                 // Ensure file exists
                 if (!File.Exists(FilePath))
                 {
-                    File.WriteAllText(FilePath, $"Log created: {DateTime.Now:yyyy-MM-dd HH:mm:ss}\n");
+                    File.WriteAllText(FilePath, $"Log created: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}\n");
                 }
             }
             catch

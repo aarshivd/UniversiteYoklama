@@ -26,5 +26,16 @@ namespace UniversiteYoklamaAPI.DTOs
                 Message = message
             };
         }
+
+        public static ApiResponseDto<T> ErrorResult(string error, T? data, string? message = null)
+        {
+            return new ApiResponseDto<T>
+            {
+                Success = false,
+                Error = error,
+                Data = data,
+                Message = message
+            };
+        }
     }
 }

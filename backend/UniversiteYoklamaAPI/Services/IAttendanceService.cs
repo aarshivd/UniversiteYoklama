@@ -12,6 +12,12 @@ namespace UniversiteYoklamaAPI.Services
         Task<bool> EndAttendanceSessionAsync(int sessionId, int teacherId);
         Task<List<AttendanceRecordDto>> GetStudentUnexcusedAttendanceRecordsAsync(int studentId);
         string GenerateAttendanceCode();
-        decimal CalculateDistance(decimal lat1, decimal lon1, decimal lat2, decimal lon2);
+        
+        // ✅ Task 9: CalculateDistance removed - now using ILocationService
+
+        /// <summary>
+        /// ✅ Task 4: QR kodunu yeniler (session aktif ise)
+        /// </summary>
+        Task<AttendanceSessionDto> RefreshQRCodeAsync(int sessionId, int teacherId);
     }
 }

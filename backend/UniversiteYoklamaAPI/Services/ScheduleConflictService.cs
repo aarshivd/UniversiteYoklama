@@ -1,25 +1,43 @@
 using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
-using UniversiteYoklamaAPI.Models;
+using UniversiteYoklamaAPI.DTOs;
+using UniversiteYoklamaAPI.Helpers;
 
 namespace UniversiteYoklamaAPI.Services
 {
     public interface IScheduleConflictService
     {
+        /// <summary>
+        /// Öğretmenin haftalık program şablonlarında çakışma kontrolü
+        /// </summary>
         Task<(bool HasConflict, string Message)> CheckTeacherConflictAsync(
             int teacherId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime, 
-            int? excludeSessionTemplateId = null, int? excludeSingleSessionId = null);
+            int? excludeCourseId = null, int? excludeSessionTemplateId = null);
             
+        /// <summary>
+        /// Sınıfın haftalık program şablonlarında çakışma kontrolü
+        /// </summary>
         Task<(bool HasConflict, string Message)> CheckClassroomConflictAsync(
             int classroomId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime, 
-            int? excludeSessionTemplateId = null, int? excludeSingleSessionId = null);
+            int? excludeCourseId = null, int? excludeSessionTemplateId = null);
             
+        /// <summary>
+        /// Öğretmenin tek seferlik oturumlarında çakışma kontrolü
+        /// </summary>
         Task<(bool HasConflict, string Message)> CheckSingleSessionTeacherConflictAsync(
-            int teacherId, DateTime startDateTime, DateTime endDateTime, int? excludeSingleSessionId = null);
+            int teacherId, DateTime startDateTime, DateTime endDateTime, 
+            int? excludeCourseId = null, int? excludeSingleSessionId = null);
             
+        /// <summary>
+        /// Sınıfın tek seferlik oturumlarında çakışma kontrolü
+        /// </summary>
         Task<(bool HasConflict, string Message)> CheckSingleSessionClassroomConflictAsync(
-            int classroomId, DateTime startDateTime, DateTime endDateTime, int? excludeSingleSessionId = null);
+            int classroomId, DateTime startDateTime, DateTime endDateTime, 
+            int? excludeCourseId = null, int? excludeSingleSessionId = null);
             
+        /// <summary>
+        /// Yoklama oturumu başlatırken öğretmen ve sınıf çakışma kontrolü
+        /// </summary>
         Task<(bool HasConflict, string Message)> CheckAttendanceSessionConflictAsync(
             int teacherId, int classroomId, DateTime startDateTime, DateTime endDateTime);
     }
@@ -27,10 +45,12 @@ namespace UniversiteYoklamaAPI.Services
     public class ScheduleConflictService : IScheduleConflictService
     {
         private readonly ApplicationDbContext _context;
+        private readonly ILogger<ScheduleConflictService> _logger;
 
-        public ScheduleConflictService(ApplicationDbContext context)
+        public ScheduleConflictService(ApplicationDbContext context, ILogger<ScheduleConflictService> logger)
         {
             _context = context;
+            _logger = logger;
         }
 
         /// <summary>
@@ -38,24 +58,28 @@ namespace UniversiteYoklamaAPI.Services
         /// </summary>
         public async Task<(bool HasConflict, string Message)> CheckTeacherConflictAsync(
             int teacherId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime, 
-            int? excludeSessionTemplateId = null, int? excludeSingleSessionId = null)
+            int? excludeCourseId = null, int? excludeSessionTemplateId = null)
         {
-            // Öğretmenin bu gün için mevcut oturum şablonlarını kontrol et
-            var conflictingTemplates = await _context.SessionTemplates
+            var conflictingTemplate = await _context.SessionTemplates
                 .Include(st => st.Course)
-                .ThenInclude(c => c.Classroom)
+                .Include(st => st.Classroom)
                 .Where(st => st.Course.TeacherId == teacherId &&
                             st.DayOfWeek == dayOfWeek &&
                             st.IsActive &&
+                            st.Course.IsActive &&
+                            (!excludeCourseId.HasValue || st.CourseId != excludeCourseId.Value) &&
                             (!excludeSessionTemplateId.HasValue || st.Id != excludeSessionTemplateId.Value) &&
-                            ((st.StartTime < endTime && st.EndTime > startTime))) // Zaman çakışması
-                .ToListAsync();
+                            ScheduleHelper.TimesOverlap(st.StartTime, st.EndTime, startTime, endTime))
+                .FirstOrDefaultAsync();
 
-            if (conflictingTemplates.Any())
+            if (conflictingTemplate != null)
             {
-                var conflict = conflictingTemplates.First();
-                return (true, $"Öğretmen '{conflict.Course.CourseName}' dersi için aynı gün ve saatte başka bir oturuma sahip. " +
-                             $"Sınıf: {conflict.Classroom.Name}, Saat: {conflict.StartTime:hh\\:mm}-{conflict.EndTime:hh\\:mm}");
+                var dayName = ScheduleHelper.GetDayOfWeekName(dayOfWeek);
+                var message = $"Öğretmen '{conflictingTemplate.Course.CourseName}' dersi için " +
+                             $"{dayName} günü {conflictingTemplate.StartTime:hh\\:mm}-{conflictingTemplate.EndTime:hh\\:mm} " +
+                             $"saatlerinde başka bir oturuma sahip. " +
+                             $"Sınıf: {conflictingTemplate.Classroom?.Name ?? "Belirtilmemiş"}";
+                return (true, message);
             }
 
             return (false, string.Empty);
@@ -63,28 +87,36 @@ namespace UniversiteYoklamaAPI.Services
 
         /// <summary>
         /// Sınıfın haftalık program şablonlarında çakışma kontrolü
+        /// NOT: SessionTemplate.ClassroomId kullanılıyor (Course.ClassroomId DEĞİL!)
         /// </summary>
         public async Task<(bool HasConflict, string Message)> CheckClassroomConflictAsync(
             int classroomId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime, 
-            int? excludeSessionTemplateId = null, int? excludeSingleSessionId = null)
+            int? excludeCourseId = null, int? excludeSessionTemplateId = null)
         {
-            // Bu sınıfın bu gün için mevcut oturum şablonlarını kontrol et
-            var conflictingTemplates = await _context.SessionTemplates
+            var conflictingTemplate = await _context.SessionTemplates
                 .Include(st => st.Course)
-                .ThenInclude(c => c.Teacher)
-                .Where(st => st.ClassroomId == classroomId &&
+                    .ThenInclude(c => c.Teacher)
+                .Include(st => st.Classroom)
+                .Where(st => st.ClassroomId == classroomId && // SessionTemplate'in ClassroomId'si
                             st.DayOfWeek == dayOfWeek &&
                             st.IsActive &&
+                            st.Course.IsActive &&
+                            (!excludeCourseId.HasValue || st.CourseId != excludeCourseId.Value) &&
                             (!excludeSessionTemplateId.HasValue || st.Id != excludeSessionTemplateId.Value) &&
-                            ((st.StartTime < endTime && st.EndTime > startTime)))
-                .ToListAsync();
+                            ScheduleHelper.TimesOverlap(st.StartTime, st.EndTime, startTime, endTime))
+                .FirstOrDefaultAsync();
 
-            if (conflictingTemplates.Any())
+            if (conflictingTemplate != null)
             {
-                var conflict = conflictingTemplates.First();
-                return (true, $"Sınıf '{conflict.Course.CourseName}' dersi için aynı gün ve saatte başka bir oturumda kullanılıyor. " +
-                             $"Öğretmen: {conflict.Course.Teacher.FirstName} {conflict.Course.Teacher.LastName}, " +
-                             $"Saat: {conflict.StartTime:hh\\:mm}-{conflict.EndTime:hh\\:mm}");
+                var dayName = ScheduleHelper.GetDayOfWeekName(dayOfWeek);
+                var teacherName = conflictingTemplate.Course.Teacher != null 
+                    ? $"{conflictingTemplate.Course.Teacher.FirstName} {conflictingTemplate.Course.Teacher.LastName}"
+                    : "Bilinmiyor";
+                var message = $"'{conflictingTemplate.Classroom?.Name ?? "Sınıf"}' sınıfı " +
+                             $"'{conflictingTemplate.Course.CourseName}' dersi tarafından " +
+                             $"{dayName} günü {conflictingTemplate.StartTime:hh\\:mm}-{conflictingTemplate.EndTime:hh\\:mm} " +
+                             $"saatlerinde kullanılıyor. Öğretmen: {teacherName}";
+                return (true, message);
             }
 
             return (false, string.Empty);
@@ -94,7 +126,8 @@ namespace UniversiteYoklamaAPI.Services
         /// Öğretmenin tek seferlik oturumlarında çakışma kontrolü
         /// </summary>
         public async Task<(bool HasConflict, string Message)> CheckSingleSessionTeacherConflictAsync(
-            int teacherId, DateTime startDateTime, DateTime endDateTime, int? excludeSingleSessionId = null)
+            int teacherId, DateTime startDateTime, DateTime endDateTime, 
+            int? excludeCourseId = null, int? excludeSingleSessionId = null)
         {
             var dayOfWeek = (int)startDateTime.DayOfWeek;
             var timeStart = startDateTime.TimeOfDay;
@@ -102,7 +135,7 @@ namespace UniversiteYoklamaAPI.Services
 
             // Haftalık şablonlarda çakışma var mı?
             var templateConflict = await CheckTeacherConflictAsync(
-                teacherId, dayOfWeek, timeStart, timeEnd, null, excludeSingleSessionId);
+                teacherId, dayOfWeek, timeStart, timeEnd, excludeCourseId, null);
             
             if (templateConflict.HasConflict)
             {
@@ -110,40 +143,44 @@ namespace UniversiteYoklamaAPI.Services
             }
 
             // Tek seferlik oturumlarda çakışma var mı?
-            var conflictingSingleSessions = await _context.SingleSessions
+            var conflictingSingleSession = await _context.SingleSessions
                 .Include(ss => ss.Course)
-                .ThenInclude(c => c.Classroom)
+                .Include(ss => ss.Classroom)
                 .Where(ss => ss.Course.TeacherId == teacherId &&
                             ss.IsActive &&
+                            ss.Course.IsActive &&
+                            (!excludeCourseId.HasValue || ss.CourseId != excludeCourseId.Value) &&
                             (!excludeSingleSessionId.HasValue || ss.Id != excludeSingleSessionId.Value) &&
                             ss.StartDateTime.Date == startDateTime.Date &&
-                            ((ss.StartDateTime < endDateTime && ss.EndDateTime > startDateTime)))
-                .ToListAsync();
+                            ScheduleHelper.DateTimesOverlap(ss.StartDateTime, ss.EndDateTime, startDateTime, endDateTime))
+                .FirstOrDefaultAsync();
 
-            if (conflictingSingleSessions.Any())
+            if (conflictingSingleSession != null)
             {
-                var conflict = conflictingSingleSessions.First();
-                return (true, $"Öğretmen '{conflict.Course.CourseName}' dersi için aynı tarih ve saatte başka bir oturuma sahip. " +
-                             $"Sınıf: {conflict.Classroom.Name}, " +
-                             $"Tarih: {conflict.StartDateTime:dd.MM.yyyy HH:mm}-{conflict.EndDateTime:HH:mm}");
+                var message = $"Öğretmen '{conflictingSingleSession.Course.CourseName}' dersi için " +
+                             $"{conflictingSingleSession.StartDateTime:dd.MM.yyyy HH:mm}-{conflictingSingleSession.EndDateTime:HH:mm} " +
+                             $"saatlerinde başka bir oturuma sahip. " +
+                             $"Sınıf: {conflictingSingleSession.Classroom?.Name ?? "Belirtilmemiş"}";
+                return (true, message);
             }
 
             // Aktif yoklama oturumlarında çakışma var mı?
-            var conflictingAttendanceSessions = await _context.AttendanceSessions
+            var conflictingAttendance = await _context.AttendanceSessions
                 .Include(ats => ats.Course)
                 .Include(ats => ats.Classroom)
                 .Where(ats => ats.TeacherId == teacherId &&
                              ats.IsActive &&
                              ats.StartTime.Date == startDateTime.Date &&
-                             ((ats.StartTime < endDateTime && ats.EndTime > startDateTime)))
-                .ToListAsync();
+                             ScheduleHelper.DateTimesOverlap(ats.StartTime, ats.EndTime, startDateTime, endDateTime))
+                .FirstOrDefaultAsync();
 
-            if (conflictingAttendanceSessions.Any())
+            if (conflictingAttendance != null)
             {
-                var conflict = conflictingAttendanceSessions.First();
-                return (true, $"Öğretmen '{conflict.Course.CourseName}' dersi için aynı tarih ve saatte aktif bir yoklama oturumuna sahip. " +
-                             $"Sınıf: {conflict.Classroom.Name}, " +
-                             $"Tarih: {conflict.StartTime:dd.MM.yyyy HH:mm}-{conflict.EndTime:HH:mm}");
+                var message = $"Öğretmen '{conflictingAttendance.Course.CourseName}' dersi için " +
+                             $"{conflictingAttendance.StartTime:dd.MM.yyyy HH:mm}-{conflictingAttendance.EndTime:HH:mm} " +
+                             $"saatlerinde aktif bir yoklama oturumuna sahip. " +
+                             $"Sınıf: {conflictingAttendance.Classroom?.Name ?? "Belirtilmemiş"}";
+                return (true, message);
             }
 
             return (false, string.Empty);
@@ -153,7 +190,8 @@ namespace UniversiteYoklamaAPI.Services
         /// Sınıfın tek seferlik oturumlarında çakışma kontrolü
         /// </summary>
         public async Task<(bool HasConflict, string Message)> CheckSingleSessionClassroomConflictAsync(
-            int classroomId, DateTime startDateTime, DateTime endDateTime, int? excludeSingleSessionId = null)
+            int classroomId, DateTime startDateTime, DateTime endDateTime, 
+            int? excludeCourseId = null, int? excludeSingleSessionId = null)
         {
             var dayOfWeek = (int)startDateTime.DayOfWeek;
             var timeStart = startDateTime.TimeOfDay;
@@ -161,7 +199,7 @@ namespace UniversiteYoklamaAPI.Services
 
             // Haftalık şablonlarda çakışma var mı?
             var templateConflict = await CheckClassroomConflictAsync(
-                classroomId, dayOfWeek, timeStart, timeEnd, null, excludeSingleSessionId);
+                classroomId, dayOfWeek, timeStart, timeEnd, excludeCourseId, null);
             
             if (templateConflict.HasConflict)
             {
@@ -169,40 +207,52 @@ namespace UniversiteYoklamaAPI.Services
             }
 
             // Tek seferlik oturumlarda çakışma var mı?
-            var conflictingSingleSessions = await _context.SingleSessions
+            var conflictingSingleSession = await _context.SingleSessions
                 .Include(ss => ss.Course)
-                .ThenInclude(c => c.Teacher)
+                    .ThenInclude(c => c.Teacher)
+                .Include(ss => ss.Classroom)
                 .Where(ss => ss.ClassroomId == classroomId &&
                             ss.IsActive &&
+                            ss.Course.IsActive &&
+                            (!excludeCourseId.HasValue || ss.CourseId != excludeCourseId.Value) &&
                             (!excludeSingleSessionId.HasValue || ss.Id != excludeSingleSessionId.Value) &&
                             ss.StartDateTime.Date == startDateTime.Date &&
-                            ((ss.StartDateTime < endDateTime && ss.EndDateTime > startDateTime)))
-                .ToListAsync();
+                            ScheduleHelper.DateTimesOverlap(ss.StartDateTime, ss.EndDateTime, startDateTime, endDateTime))
+                .FirstOrDefaultAsync();
 
-            if (conflictingSingleSessions.Any())
+            if (conflictingSingleSession != null)
             {
-                var conflict = conflictingSingleSessions.First();
-                return (true, $"Sınıf '{conflict.Course.CourseName}' dersi için aynı tarih ve saatte başka bir oturumda kullanılıyor. " +
-                             $"Öğretmen: {conflict.Course.Teacher.FirstName} {conflict.Course.Teacher.LastName}, " +
-                             $"Tarih: {conflict.StartDateTime:dd.MM.yyyy HH:mm}-{conflict.EndDateTime:HH:mm}");
+                var teacherName = conflictingSingleSession.Course.Teacher != null 
+                    ? $"{conflictingSingleSession.Course.Teacher.FirstName} {conflictingSingleSession.Course.Teacher.LastName}"
+                    : "Bilinmiyor";
+                var message = $"'{conflictingSingleSession.Classroom?.Name ?? "Sınıf"}' sınıfı " +
+                             $"'{conflictingSingleSession.Course.CourseName}' dersi tarafından " +
+                             $"{conflictingSingleSession.StartDateTime:dd.MM.yyyy HH:mm}-{conflictingSingleSession.EndDateTime:HH:mm} " +
+                             $"saatlerinde kullanılıyor. Öğretmen: {teacherName}";
+                return (true, message);
             }
 
             // Aktif yoklama oturumlarında çakışma var mı?
-            var conflictingAttendanceSessions = await _context.AttendanceSessions
+            var conflictingAttendance = await _context.AttendanceSessions
                 .Include(ats => ats.Course)
-                .ThenInclude(c => c.Teacher)
+                    .ThenInclude(c => c.Teacher)
+                .Include(ats => ats.Classroom)
                 .Where(ats => ats.ClassroomId == classroomId &&
                              ats.IsActive &&
                              ats.StartTime.Date == startDateTime.Date &&
-                             ((ats.StartTime < endDateTime && ats.EndTime > startDateTime)))
-                .ToListAsync();
+                             ScheduleHelper.DateTimesOverlap(ats.StartTime, ats.EndTime, startDateTime, endDateTime))
+                .FirstOrDefaultAsync();
 
-            if (conflictingAttendanceSessions.Any())
+            if (conflictingAttendance != null)
             {
-                var conflict = conflictingAttendanceSessions.First();
-                return (true, $"Sınıf '{conflict.Course.CourseName}' dersi için aynı tarih ve saatte aktif bir yoklama oturumunda kullanılıyor. " +
-                             $"Öğretmen: {conflict.Course.Teacher.FirstName} {conflict.Course.Teacher.LastName}, " +
-                             $"Tarih: {conflict.StartTime:dd.MM.yyyy HH:mm}-{conflict.EndTime:HH:mm}");
+                var teacherName = conflictingAttendance.Course.Teacher != null 
+                    ? $"{conflictingAttendance.Course.Teacher.FirstName} {conflictingAttendance.Course.Teacher.LastName}"
+                    : "Bilinmiyor";
+                var message = $"'{conflictingAttendance.Classroom?.Name ?? "Sınıf"}' sınıfı " +
+                             $"'{conflictingAttendance.Course.CourseName}' dersi için " +
+                             $"{conflictingAttendance.StartTime:dd.MM.yyyy HH:mm}-{conflictingAttendance.EndTime:HH:mm} " +
+                             $"saatlerinde aktif yoklama oturumunda kullanılıyor. Öğretmen: {teacherName}";
+                return (true, message);
             }
 
             return (false, string.Empty);
@@ -215,14 +265,16 @@ namespace UniversiteYoklamaAPI.Services
             int teacherId, int classroomId, DateTime startDateTime, DateTime endDateTime)
         {
             // Öğretmen kontrolü
-            var teacherConflict = await CheckSingleSessionTeacherConflictAsync(teacherId, startDateTime, endDateTime);
+            var teacherConflict = await CheckSingleSessionTeacherConflictAsync(
+                teacherId, startDateTime, endDateTime);
             if (teacherConflict.HasConflict)
             {
                 return teacherConflict;
             }
 
             // Sınıf kontrolü
-            var classroomConflict = await CheckSingleSessionClassroomConflictAsync(classroomId, startDateTime, endDateTime);
+            var classroomConflict = await CheckSingleSessionClassroomConflictAsync(
+                classroomId, startDateTime, endDateTime);
             if (classroomConflict.HasConflict)
             {
                 return classroomConflict;

@@ -23,6 +23,9 @@ namespace UniversiteYoklamaAPI.Data
         public DbSet<Excuse> Excuses { get; set; }
         public DbSet<SessionTemplate> SessionTemplates { get; set; } = null!;
         public DbSet<SingleSession> SingleSessions { get; set; } = null!;
+        public DbSet<StudentDevice> StudentDevices { get; set; } = null!;
+        public DbSet<DeviceChangeRequest> DeviceChangeRequests { get; set; } = null!;
+        public DbSet<AuditLog> AuditLogs { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -34,16 +37,23 @@ namespace UniversiteYoklamaAPI.Data
                 entity.HasIndex(e => e.Email).IsUnique();
                 entity.Property(e => e.UserType).HasConversion<string>();
                 
-                // Faculty ve Department ilişkileri
+                // Faculty ilişkisi
                 entity.HasOne(u => u.Faculty)
-                    .WithMany() // Bir fakültenin birden fazla kullanıcısı olabilir (ilişkinin ters tarafı tanımlanmadı)
+                    .WithMany()
                     .HasForeignKey(u => u.FacultyId)
-                    .OnDelete(DeleteBehavior.SetNull); // Fakülte silinirse kullanıcıların FacultyId'si null olsun
+                    .OnDelete(DeleteBehavior.SetNull);
                     
+                // Department ilişkisi
                 entity.HasOne(u => u.Department)
-                    .WithMany(d => d.Users) // Bir bölümün birden fazla kullanıcısı olabilir
+                    .WithMany(d => d.Users)
                     .HasForeignKey(u => u.DepartmentId)
-                    .OnDelete(DeleteBehavior.SetNull); // Bölüm silinirse kullanıcıların DepartmentId'si null olsun
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                // YENİ: Promoter (Terfi eden kullanıcı) ilişkisi
+                entity.HasOne(u => u.Promoter)
+                    .WithMany()
+                    .HasForeignKey(u => u.PromotedBy)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             // Faculty konfigürasyonu - YENİ EKLENDİ
@@ -51,6 +61,12 @@ namespace UniversiteYoklamaAPI.Data
             {
                 entity.HasIndex(e => e.Name).IsUnique();
                 entity.HasIndex(e => e.Code).IsUnique();
+                
+                // YENİ: Dean (Dekan - SuperAdmin) ilişkisi
+                entity.HasOne(f => f.Dean)
+                    .WithMany()
+                    .HasForeignKey(f => f.DeanId)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             // Department konfigürasyonu - GÜNCELLENDİ
@@ -77,14 +93,14 @@ namespace UniversiteYoklamaAPI.Data
                 new
                 {
                     Id = 2,
-                    Name = "İşletme ve Yönetim Bilimleri Fakültesi",
-                    Code = "İYBF",
+                    Name = "Sağlık Bilimleri Fakültesi",
+                    Code = "SBF",
                     IsActive = true,
                     CreatedDate = new DateTime(2024, 1, 1)
                 },
                 new
                 {
-                    Id = 3,
+                    Id = 4,
                     Name = "Sanat, Tasarım ve Mimarlık Fakültesi",
                     Code = "STMF",
                     IsActive = true,
@@ -92,7 +108,23 @@ namespace UniversiteYoklamaAPI.Data
                 },
                 new
                 {
-                    Id = 4,
+                    Id = 5,
+                    Name = "Sosyal ve Beşeri Bilimler Fakültesi",
+                    Code = "SBBF",
+                    IsActive = true,
+                    CreatedDate = new DateTime(2024, 1, 1)
+                },
+                new
+                {
+                    Id = 6,
+                    Name = "Tıp Fakültesi",
+                    Code = "TF",
+                    IsActive = true,
+                    CreatedDate = new DateTime(2024, 1, 1)
+                },
+                new
+                {
+                    Id = 7,
                     Name = "Ziraat Fakültesi",
                     Code = "ZF",
                     IsActive = true,
@@ -100,9 +132,9 @@ namespace UniversiteYoklamaAPI.Data
                 },
                 new
                 {
-                    Id = 5,
-                    Name = "Tıp Fakültesi",
-                    Code = "TF",
+                    Id = 8,
+                    Name = "", // İsim boş gelmişti, burayı kontrol etmeniz gerekebilir
+                    Code = "İF",
                     IsActive = true,
                     CreatedDate = new DateTime(2024, 1, 1)
                 }
@@ -122,7 +154,7 @@ namespace UniversiteYoklamaAPI.Data
                 new
                 {
                     Id = 2,
-                    Name = "Yazılım Mühendisliği",
+                    Name = "Biyomühendislik",
                     Code = "YM",
                     FacultyId = 1, // Eklendi
                     IsActive = true,
@@ -140,7 +172,7 @@ namespace UniversiteYoklamaAPI.Data
                 new
                 {
                     Id = 4,
-                    Name = "Endüstri Mühendisliği",
+                    Name = "İnşaat Mühendisliği",
                     Code = "EM",
                     FacultyId = 1, // Eklendi
                     IsActive = true,
@@ -149,7 +181,7 @@ namespace UniversiteYoklamaAPI.Data
                 new
                 {
                     Id = 5,
-                    Name = "Makine Mühendisliği",
+                    Name = "Mühendislik Temel Bilimleri",
                     Code = "MM",
                     FacultyId = 1, // Eklendi
                     IsActive = true,
@@ -158,17 +190,8 @@ namespace UniversiteYoklamaAPI.Data
                 new
                 {
                     Id = 6,
-                    Name = "İnşaat Mühendisliği",
+                    Name = "Yazılım Mühendisliği",
                     Code = "İM",
-                    FacultyId = 1, // Eklendi
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                },
-                new
-                {
-                    Id = 7,
-                    Name = "Mekatronik Mühendisliği",
-                    Code = "MEM",
                     FacultyId = 1, // Eklendi
                     IsActive = true,
                     CreatedDate = new DateTime(2024, 1, 1)
@@ -209,21 +232,38 @@ namespace UniversiteYoklamaAPI.Data
             // Course konfigürasyonu
             modelBuilder.Entity<Course>(entity =>
             {
+                entity.ToTable("Courses");
+                
+                entity.HasIndex(e => e.CourseCode)
+                    .IsUnique()
+                    .HasDatabaseName("IX_Courses_CourseCode");
+                
+                entity.HasIndex(e => new { e.DepartmentId, e.IsActive })
+                    .HasDatabaseName("IX_Courses_Department_Active");
+                
+                entity.Property(e => e.CourseName)
+                    .HasMaxLength(100)
+                    .IsRequired();
+                
+                entity.Property(e => e.CourseCode)
+                    .HasMaxLength(20)
+                    .IsRequired();
+                
+                entity.Property(e => e.CourseType)
+                    .HasMaxLength(20)
+                    .IsRequired()
+                    .HasDefaultValue("Both");
+                
                 entity.HasOne(c => c.Teacher)
-                    .WithMany(u => u.TeacherCourses)
+                    .WithMany()
                     .HasForeignKey(c => c.TeacherId)
                     .OnDelete(DeleteBehavior.Restrict);
-
-                entity.HasOne(c => c.Classroom)
-                    .WithMany(cl => cl.Courses)
-                    .HasForeignKey(c => c.ClassroomId)
-                    .OnDelete(DeleteBehavior.Restrict);
-
+                
                 entity.HasOne(c => c.Department)
-                    .WithMany(d => d.Courses)
+                    .WithMany()
                     .HasForeignKey(c => c.DepartmentId)
                     .OnDelete(DeleteBehavior.SetNull);
-
+                
                 entity.HasOne(c => c.Creator)
                     .WithMany()
                     .HasForeignKey(c => c.CreatedBy)
@@ -442,6 +482,22 @@ namespace UniversiteYoklamaAPI.Data
                     .WithMany()
                     .HasForeignKey(ss => ss.CreatedBy)
                     .OnDelete(DeleteBehavior.NoAction);
+            });
+
+            // DeviceChangeRequest ilişkileri
+            modelBuilder.Entity<DeviceChangeRequest>(entity =>
+            {
+                // User ilişkisi (talebi oluşturan)
+                entity.HasOne(dcr => dcr.User)
+                    .WithMany(u => u.DeviceChangeRequests)
+                    .HasForeignKey(dcr => dcr.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Processor ilişkisi (admin - işlem yapan)
+                entity.HasOne(dcr => dcr.Processor)
+                    .WithMany()  // User'da DeviceChangeRequests navigation property yok, WithMany() boş
+                    .HasForeignKey(dcr => dcr.ProcessedBy)
+                    .OnDelete(DeleteBehavior.Restrict);  // Admin silinse bile kayıt korunsun
             });
 
             // Partial methodu çağır (eğer varsa, genellikle OnModelCreatingPartial)

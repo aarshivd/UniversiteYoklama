@@ -17,9 +17,10 @@ namespace UniversiteYoklamaAPI.Models
         
         [StringLength(255)]
         public string? Description { get; set; }
-        
-        public DateTime UpdatedDate { get; set; } = DateTime.Now;
-        
+
+        // ✅ FIX: Use DateTime.UtcNow for timezone safety
+        public DateTime UpdatedDate { get; set; } = DateTime.UtcNow;
+
         public int? UpdatedBy { get; set; }
 
         // Navigation Properties

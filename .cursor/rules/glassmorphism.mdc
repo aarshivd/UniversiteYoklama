@@ -1,0 +1,80 @@
+---
+description: Glassmorphism and modern UI design guidelines
+globs:
+  - src/components/**/*.tsx
+alwaysApply: true
+---
+
+# Glassmorphism Design System
+
+## Core Glass Effect Classes
+
+## Glass Variants
+
+### Light Glass (for light backgrounds)
+```tsx
+className="backdrop-blur-md bg-white/20 border border-white/30 shadow-lg"
+```
+
+### Dark Glass (for dark backgrounds)
+```tsx
+className="backdrop-blur-md bg-black/20 border border-white/10 shadow-2xl"
+```
+
+### Colored Glass (brand accent)
+```tsx
+className="backdrop-blur-lg bg-turquoise-500/10 border border-turquoise-500/20"
+```
+
+## Animation Requirements
+All glassmorphic components MUST include Framer Motion animations:
+```tsx
+import { motion } from 'framer-motion';
+
+<motion.div
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
+  className="backdrop-blur-lg bg-white/10 border border-white/20 rounded-2xl"
+>
+  {children}
+</motion.div>
+```
+
+## Hover & Interaction States
+- Subtle scale on hover: `whileHover={{ scale: 1.02 }}`
+- Press feedback: `whileTap={{ scale: 0.98 }}`
+- Brightness increase: `hover:bg-white/20`
+- Border glow: `hover:border-white/40`
+
+## Color Palette Usage
+- **Navy Blue (Primary)**: Actions, primary buttons, headings
+  - Light: `text-navy-600`, Dark: `text-navy-300`
+- **Turquoise (Accent)**: Links, highlights, secondary actions
+  - `text-turquoise-500`, `bg-turquoise-500/10`
+- **Gold Orange (CTA)**: Important buttons, alerts, badges
+  - `bg-gold-500`, `text-gold-600`
+- **Gray (Neutral)**: Text, borders, backgrounds
+  - Light mode: `text-gray-700`, Dark mode: `text-gray-300`
+
+## Dark Mode Glass
+Always provide dark mode variants:
+```tsx
+className="backdrop-blur-lg bg-white/10 dark:bg-black/20 
+           border-white/20 dark:border-white/10"
+```
+
+## Firefox Fallback
+Glass effects have limited support in Firefox. Add fallback:
+```css
+@supports not (backdrop-filter: blur(1px)) {
+  .glass-card {
+    background: rgba(255, 255, 255, 0.85);
+  }
+}
+```
+
+## Accessibility Warning
+- Never use glass effects on text backgrounds without sufficient contrast
+- Ensure text on glass has minimum 4.5:1 contrast ratio
+- Test with colorful backgrounds behind the glass

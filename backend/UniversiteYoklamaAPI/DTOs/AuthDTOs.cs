@@ -31,7 +31,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public required string LastName { get; set; }
 
         [Required(ErrorMessage = "Kullanıcı tipi gereklidir.")]
-        [RegularExpression("^(Student|Teacher|Admin)$", ErrorMessage = "Geçersiz kullanıcı tipi.")]
+        [RegularExpression("^(Student|Teacher)$", ErrorMessage = "Sadece Öğrenci veya Öğretmen olarak kayıt olabilirsiniz.")]
         public required string UserType { get; set; }
 
         public string? StudentNumber { get; set; }
@@ -63,7 +63,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public required string LastName { get; set; }
 
         [Required(ErrorMessage = "Kullanıcı tipi gereklidir.")]
-        [RegularExpression("^(Student|Teacher|Admin)$", ErrorMessage = "Geçersiz kullanıcı tipi.")]
+        [RegularExpression("^(Student|Teacher)$", ErrorMessage = "Sadece Öğrenci veya Öğretmen olarak kayıt olabilirsiniz.")]
         public required string UserType { get; set; }
 
         public string? StudentNumber { get; set; }

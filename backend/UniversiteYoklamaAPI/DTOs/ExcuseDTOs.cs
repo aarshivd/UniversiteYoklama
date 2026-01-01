@@ -5,44 +5,30 @@ namespace UniversiteYoklamaAPI.DTOs
 {
     /// <summary>
     /// Mazeret oluşturma isteği
+    /// NOT: StudentId JWT token'dan alınacak, DTO'da yer almıyor (güvenlik)
     /// </summary>
     public class CreateExcuseDto
     {
-        [Required]
-        public int StudentId { get; set; }
-
-        [Required]
+        [Required(ErrorMessage = "Yoklama kaydı ID'si zorunludur.")]
         public int AttendanceRecordId { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "Mazeret açıklaması zorunludur.")]
         [StringLength(2000, MinimumLength = 10, ErrorMessage = "Açıklama en az 10, en fazla 2000 karakter olmalıdır.")]
-        public string Reason { get; set; }
+        public string Reason { get; set; } = string.Empty;
 
+        [StringLength(500, ErrorMessage = "Dosya yolu en fazla 500 karakter olabilir.")]
         public string? FilePath { get; set; }
     }
 
     /// <summary>
-    /// Mazeret durum güncelleme isteği
-    /// </summary>
-    public class UpdateExcuseStatusDto
-    {
-        [Required]
-        public int ExcuseId { get; set; }
-
-        [Required]
-        public int Status { get; set; } // 0: Pending, 1: Approved, 2: Rejected
-
-        public string? AdminResponse { get; set; }
-    }
-
-    /// <summary>
-    /// Mazeret değerlendirme DTO
+    /// Mazeret değerlendirme DTO (Admin için)
     /// </summary>
     public class ReviewExcuseDto
     {
+        [Required(ErrorMessage = "Onay durumu belirtilmelidir.")]
         public bool IsApproved { get; set; }
 
-        [StringLength(2000)]
+        [StringLength(2000, ErrorMessage = "Admin yanıtı en fazla 2000 karakter olabilir.")]
         public string? AdminResponse { get; set; }
     }
 
@@ -62,7 +48,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? CourseName { get; set; }
         public string? CourseCode { get; set; }
         public string? TeacherName { get; set; }
-        public string? SessionType { get; set; } // "Theoretical" / "Practical"
+        public string? SessionType { get; set; } // "Teorik" / "Uygulamalı"
         public DateTime SessionDate { get; set; }
         public DateTime SessionStartTime { get; set; }
         public DateTime SessionEndTime { get; set; }
@@ -88,6 +74,10 @@ namespace UniversiteYoklamaAPI.DTOs
         public DateTime? ReviewedAt { get; set; }
         public string? AdminResponse { get; set; }
         public bool IsExcused { get; set; }
+        
+        // Mazeret bildirme süresi bilgisi
+        public DateTime? ExcuseDeadline { get; set; }
+        public bool IsExpired { get; set; }
     }
 
     /// <summary>
@@ -114,6 +104,7 @@ namespace UniversiteYoklamaAPI.DTOs
         // Yoklama durumu
         public bool IsPresent { get; set; }
         public bool IsLocationValid { get; set; }
+        public bool IsExcused { get; set; } // YENİ: Mazeretli mi?
         public decimal? DistanceFromClassroom { get; set; }
         public string? AttendanceFailureReason { get; set; }
         
@@ -121,5 +112,21 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool HasExcuse { get; set; }
         public int? ExcuseId { get; set; }
         public string? ExcuseStatus { get; set; }
+        
+        // Mazeret bildirme süresi bilgisi
+        public DateTime ExcuseDeadline { get; set; }
+        public int RemainingDays { get; set; }
+        public bool IsExpired { get; set; }
+    }
+
+    /// <summary>
+    /// Mazeret listesi için özet DTO
+    /// </summary>
+    public class ExcuseSummaryDto
+    {
+        public int TotalCount { get; set; }
+        public int PendingCount { get; set; }
+        public int ApprovedCount { get; set; }
+        public int RejectedCount { get; set; }
     }
 }

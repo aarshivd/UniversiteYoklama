@@ -179,8 +179,9 @@ namespace UniversiteYoklamaAPI.Controllers
                     return BadRequest(new { message = "Hatalı oturum kodu." });
                 }
 
+                // ✅ FIX: Use DateTime.UtcNow for timezone safety
                 // Yoklama süresi kontrolü
-                var now = DateTime.Now;
+                var now = DateTime.UtcNow;
                 if (now < session.StartTime || now > session.EndTime)
                 {
                     // Başarısız deneme kaydı oluştur
@@ -315,11 +316,12 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (session == null)
                     return NotFound(new { message = "Oturum bulunamadı." });
 
+                // ✅ FIX: Use DateTime.UtcNow for timezone safety
                 // Yoklama süresi kontrolü
-                var now = DateTime.Now;
+                var now = DateTime.UtcNow;
                 if (now < session.StartTime || now > session.EndTime)
                 {
-                    return BadRequest(new { 
+                    return BadRequest(new {
                         message = "Yoklama süresi dışındasınız.",
                         startTime = session.StartTime,
                         endTime = session.EndTime,
@@ -585,6 +587,56 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         /// <summary>
+        /// ✅ Task 4: QR kodunu yeniler (oturum aktif ise)
+        /// Sadece oturumu başlatan öğretmen yenileyebilir
+        /// </summary>
+        [HttpPost("session/{sessionId}/refresh-qr")]
+        [Authorize(Roles = "Teacher")]
+        public async Task<ActionResult<ApiResponseDto<AttendanceSessionDto>>> RefreshQRCode(int sessionId)
+        {
+            try
+            {
+                var teacherId = GetCurrentUserId();
+
+                var result = await _attendanceService.RefreshQRCodeAsync(sessionId, teacherId);
+
+                return Ok(new ApiResponseDto<AttendanceSessionDto>
+                {
+                    Success = true,
+                    Message = "QR kod başarıyla yenilendi",
+                    Data = result
+                });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogWarning(ex, "QR kod yenileme yetki hatası: SessionId={SessionId}", sessionId);
+                return StatusCode(403, new ApiResponseDto<AttendanceSessionDto>
+                {
+                    Success = false,
+                    Message = ex.Message
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "QR kod yenileme geçersiz işlem: SessionId={SessionId}", sessionId);
+                return BadRequest(new ApiResponseDto<AttendanceSessionDto>
+                {
+                    Success = false,
+                    Message = ex.Message
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "QR kod yenileme hatası: SessionId={SessionId}", sessionId);
+                return StatusCode(500, new ApiResponseDto<AttendanceSessionDto>
+                {
+                    Success = false,
+                    Message = $"Sunucu hatası: {ex.Message}"
+                });
+            }
+        }
+
+        /// <summary>
         /// Yoklama oturumu bittiğinde katılmayan öğrenciler için kayıt oluştur
         /// </summary>
         [HttpPost("session/{sessionId}/finalize")]
@@ -604,8 +656,9 @@ namespace UniversiteYoklamaAPI.Controllers
                     return NotFound(new { message = "Oturum bulunamadı." });
                 }
 
+                // ✅ FIX: Use DateTime.UtcNow for timezone safety
                 // Oturum süresi bitmemiş mi kontrol et
-                if (session.EndTime > DateTime.Now)
+                if (session.EndTime > DateTime.UtcNow)
                 {
                     return BadRequest(new { message = "Oturum henüz bitmemiş." });
                 }
@@ -741,11 +794,12 @@ namespace UniversiteYoklamaAPI.Controllers
             decimal? latitude, decimal? longitude, bool isSuccessful, 
             string failureReason, decimal? distance)
         {
+            // ✅ FIX: Use DateTime.UtcNow for timezone safety
             var attempt = new AttendanceAttempt
             {
                 SessionId = sessionId,
                 StudentId = studentId,
-                AttemptTime = DateTime.Now,
+                AttemptTime = DateTime.UtcNow,
                 LocationLatitude = latitude,
                 LocationLongitude = longitude,
                 DistanceFromClassroom = distance,

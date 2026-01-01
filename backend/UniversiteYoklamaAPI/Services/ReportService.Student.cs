@@ -7,6 +7,9 @@ namespace UniversiteYoklamaAPI.Services
 {
     public partial class ReportService
     {
+        /// <summary>
+        /// Öğrencinin belirli bir dersteki yoklama raporunu getirir
+        /// </summary>
         public async Task<StudentAttendanceReportDto> GetStudentAttendanceReportAsync(
             int studentId, int courseId, ReportFilterDto? filter = null)
         {
@@ -46,9 +49,9 @@ namespace UniversiteYoklamaAPI.Services
             var sessions = await sessionsQuery.OrderBy(s => s.StartTime).ToListAsync();
 
             // Öğrencinin yoklama kayıtları
+            var sessionIds = sessions.Select(s => s.Id).ToList();
             var attendanceRecords = await _context.AttendanceRecords
-                .Where(ar => ar.StudentId == studentId &&
-                            sessions.Select(s => s.Id).Contains(ar.SessionId))
+                .Where(ar => ar.StudentId == studentId && sessionIds.Contains(ar.SessionId))
                 .OrderBy(ar => ar.Timestamp)
                 .ToListAsync();
 
@@ -61,10 +64,12 @@ namespace UniversiteYoklamaAPI.Services
             var totalTheoretical = theoreticalSessions.Count;
             var totalPractical = practicalSessions.Count;
 
-            var attendedSessions = attendanceRecords.Count;
+            var attendedSessions = attendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid);
             var attendedTheoretical = attendanceRecords.Count(ar =>
+                ar.IsPresent && ar.IsLocationValid &&
                 theoreticalSessions.Any(s => s.Id == ar.SessionId));
             var attendedPractical = attendanceRecords.Count(ar =>
+                ar.IsPresent && ar.IsLocationValid &&
                 practicalSessions.Any(s => s.Id == ar.SessionId));
 
             // Devamsızlıklar
@@ -89,6 +94,29 @@ namespace UniversiteYoklamaAPI.Services
             foreach (var session in sessions)
             {
                 var record = attendanceRecords.FirstOrDefault(ar => ar.SessionId == session.Id);
+                
+                string status;
+                if (record == null)
+                {
+                    status = "Yok";
+                }
+                else if (record.IsExcused)
+                {
+                    status = "Mazeretli";
+                }
+                else if (!record.IsPresent)
+                {
+                    status = "Yok";
+                }
+                else if (!record.IsLocationValid)
+                {
+                    status = "Sınıf Dışı";
+                }
+                else
+                {
+                    status = "Var";
+                }
+
                 attendanceDetails.Add(new AttendanceDetailDto
                 {
                     SessionId = session.Id,
@@ -99,11 +127,12 @@ namespace UniversiteYoklamaAPI.Services
                     ClassroomName = session.Classroom?.Name ?? "Bilinmeyen",
                     BuildingName = session.Classroom?.BuildingName ?? "Bilinmeyen",
                     CheckinTime = record?.Timestamp,
-                    IsPresent = record != null,
+                    IsPresent = record?.IsPresent ?? false,
                     IsValidLocation = record?.IsLocationValid,
-                    DistanceFromClassroom = record != null && record.DistanceFromClassroom.HasValue ? (double?)record.DistanceFromClassroom.Value : null,
-                    Status = record != null ?
-                        (record.IsLocationValid ? "Var" : "Sınıf Dışı") : "Yok"
+                    DistanceFromClassroom = record?.DistanceFromClassroom.HasValue == true 
+                        ? (double?)record.DistanceFromClassroom.Value 
+                        : null,
+                    Status = status
                 });
             }
 
@@ -112,6 +141,14 @@ namespace UniversiteYoklamaAPI.Services
             var practicalStatus = GetRiskStatus(missedPractical, course.PracticalAbsenceLimit);
             var overallStatus = (theoreticalStatus == "Kritik" || practicalStatus == "Kritik") ? "Devamsız" :
                                (theoreticalStatus == "Risk" || practicalStatus == "Risk") ? "Risk" : "Başarılı";
+
+            // Kalan haklar hesaplama
+            var remainingTheoretical = course.TheoreticalAbsenceLimit.HasValue
+                ? Math.Max(0, course.TheoreticalAbsenceLimit.Value - missedTheoretical)
+                : int.MaxValue;
+            var remainingPractical = course.PracticalAbsenceLimit.HasValue
+                ? Math.Max(0, course.PracticalAbsenceLimit.Value - missedPractical)
+                : int.MaxValue;
 
             return new StudentAttendanceReportDto
             {
@@ -122,7 +159,9 @@ namespace UniversiteYoklamaAPI.Services
                 CourseName = course.CourseName,
                 CourseCode = course.CourseCode,
                 CourseType = course.CourseType,
-                TeacherName = course.Teacher != null ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" : "Bilinmiyor",
+                TeacherName = course.Teacher != null 
+                    ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" 
+                    : "Bilinmiyor",
                 TotalSessions = totalSessions,
                 TotalTheoreticalSessions = totalTheoretical,
                 TotalPracticalSessions = totalPractical,
@@ -139,10 +178,8 @@ namespace UniversiteYoklamaAPI.Services
                 PracticalAttendancePercentage = Math.Round(practicalPercentage, 2),
                 TheoreticalAbsenceLimit = course.TheoreticalAbsenceLimit,
                 PracticalAbsenceLimit = course.PracticalAbsenceLimit,
-                RemainingTheoreticalAbsences = course.TheoreticalAbsenceLimit.HasValue ?
-                    Math.Max(0, course.TheoreticalAbsenceLimit.Value - missedTheoretical) : int.MaxValue,
-                RemainingPracticalAbsences = course.PracticalAbsenceLimit.HasValue ?
-                    Math.Max(0, course.PracticalAbsenceLimit.Value - missedPractical) : int.MaxValue,
+                RemainingTheoreticalAbsences = remainingTheoretical,
+                RemainingPracticalAbsences = remainingPractical,
                 Status = overallStatus,
                 TheoreticalStatus = theoreticalStatus,
                 PracticalStatus = practicalStatus,
@@ -150,17 +187,37 @@ namespace UniversiteYoklamaAPI.Services
             };
         }
 
+        /// <summary>
+        /// Öğrencinin tüm derslerindeki yoklama raporlarını getirir
+        /// </summary>
         public async Task<List<StudentAttendanceReportDto>> GetStudentAllCoursesReportAsync(
             int studentId, ReportFilterDto? filter = null, int? departmentId = null)
         {
-            var studentCourses = await _context.StudentCourses
+            // Öğrenci kontrolü
+            var student = await _context.Users
+                .FirstOrDefaultAsync(u => u.Id == studentId && u.UserType == "Student");
+
+            if (student == null)
+                throw new ArgumentException("Öğrenci bulunamadı.");
+
+            var studentCoursesQuery = _context.StudentCourses
                 .Include(sc => sc.Course)
                     .ThenInclude(c => c.Teacher)
-                .Where(sc => sc.StudentId == studentId && sc.IsActive)
+                .Where(sc => sc.StudentId == studentId && sc.IsActive);
+
+            // DepartmentId filtrelemesi
+            if (departmentId.HasValue)
+            {
+                studentCoursesQuery = studentCoursesQuery
+                    .Where(sc => sc.Course.DepartmentId == departmentId.Value);
+            }
+
+            var studentCourses = await studentCoursesQuery
                 .Select(sc => sc.Course)
                 .ToListAsync();
 
             var reports = new List<StudentAttendanceReportDto>();
+            
             foreach (var course in studentCourses)
             {
                 try
@@ -175,13 +232,16 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            return reports;
+            return reports.OrderBy(r => r.CourseName).ToList();
         }
 
+        /// <summary>
+        /// Öğrencinin dersleri için detaylı rapor (devamsızlık limitleri dahil)
+        /// </summary>
         public async Task<List<StudentCourseDetailReportDto>> GetStudentCoursesDetailedReportAsync(
             int studentId, ReportFilterDto? filter = null, int? departmentId = null)
         {
-            var reports = await GetStudentAllCoursesReportAsync(studentId, filter);
+            var reports = await GetStudentAllCoursesReportAsync(studentId, filter, departmentId);
 
             return reports.Select(r => new StudentCourseDetailReportDto
             {
@@ -214,18 +274,12 @@ namespace UniversiteYoklamaAPI.Services
             }).ToList();
         }
 
+        /// <summary>
+        /// Öğrencinin bir dersteki tüm oturumları detaylı olarak getirir
+        /// </summary>
         public async Task<List<StudentSessionDetailDto>> GetCourseSessionsForStudentAsync(
             int studentId, int courseId, int? departmentId = null)
         {
-            // Oturumları tarihe göre artan sırada al (en eski önce)
-            var sessions = await _context.AttendanceSessions
-                .Include(s => s.Course)
-                .Include(s => s.Classroom)
-                .Include(s => s.AttendanceRecords)
-                .Where(s => s.CourseId == courseId)
-                .OrderBy(s => s.StartTime)
-                .ToListAsync();
-
             var course = await _context.Courses
                 .Include(c => c.SessionTemplates)
                 .Include(c => c.SingleSessions)
@@ -234,32 +288,51 @@ namespace UniversiteYoklamaAPI.Services
             if (course == null)
                 throw new ArgumentException("Ders bulunamadı.");
 
+            // Departman kontrolü
+            if (departmentId.HasValue && course.DepartmentId != departmentId.Value)
+                throw new UnauthorizedAccessException("Bu derse erişim yetkiniz yok.");
+
+            // Öğrenci bu derse kayıtlı mı kontrol et
+            var isEnrolled = await _context.StudentCourses
+                .AnyAsync(sc => sc.StudentId == studentId && sc.CourseId == courseId && sc.IsActive);
+
+            if (!isEnrolled)
+                throw new ArgumentException("Öğrenci bu derse kayıtlı değil.");
+
+            // Oturumları tarihe göre artan sırada al (en eski önce)
+            var sessions = await _context.AttendanceSessions
+                .Include(s => s.Classroom)
+                .Include(s => s.AttendanceRecords)
+                .Where(s => s.CourseId == courseId)
+                .OrderBy(s => s.StartTime)
+                .ToListAsync();
+
             var result = new List<StudentSessionDetailDto>();
-            
+
             // Oturum numarasını hesaplamak için indeks kullan
             for (int i = 0; i < sessions.Count; i++)
             {
                 var session = sessions[i];
                 var record = session.AttendanceRecords.FirstOrDefault(ar => ar.StudentId == studentId);
-                
+
                 result.Add(new StudentSessionDetailDto
                 {
                     SessionId = session.Id,
                     CourseName = course.CourseName,
                     SessionNumber = i + 1,
-                    SessionDate = session.StartTime,
+                    SessionDate = session.StartTime.Date,
                     StartTime = session.StartTime,
                     EndTime = session.EndTime,
                     SessionType = session.SessionType ?? "Unknown",
                     SessionSource = DetermineSessionSource(session, course),
                     ClassroomName = session.Classroom?.Name ?? "Bilinmeyen",
                     BuildingName = session.Classroom?.BuildingName ?? "Bilinmeyen",
-                    AttendanceCount = session.AttendanceRecords.Count,
-                    IsAttended = record != null,
+                    AttendanceCount = session.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid),
+                    IsAttended = record != null && record.IsPresent && record.IsLocationValid,
                     CheckinTime = record?.Timestamp,
                     IsValidLocation = record?.IsLocationValid,
-                    DistanceFromClassroom = record != null && record.DistanceFromClassroom.HasValue 
-                        ? (double?)record.DistanceFromClassroom.Value 
+                    DistanceFromClassroom = record?.DistanceFromClassroom.HasValue == true
+                        ? (double?)record.DistanceFromClassroom.Value
                         : null
                 });
             }
@@ -267,6 +340,9 @@ namespace UniversiteYoklamaAPI.Services
             return result.OrderByDescending(r => r.SessionDate).ToList();
         }
 
+        /// <summary>
+        /// Öğrencinin bir dersteki yoklama detaylarını getirir
+        /// </summary>
         public async Task<List<AttendanceDetailDto>> GetStudentAttendanceDetailsAsync(
             int studentId, int courseId, ReportFilterDto? filter = null)
         {
@@ -296,15 +372,40 @@ namespace UniversiteYoklamaAPI.Services
             }
 
             var sessions = await sessionsQuery.OrderBy(s => s.StartTime).ToListAsync();
+            
+            var sessionIds = sessions.Select(s => s.Id).ToList();
             var attendanceRecords = await _context.AttendanceRecords
-                .Where(ar => ar.StudentId == studentId &&
-                            sessions.Select(s => s.Id).Contains(ar.SessionId))
+                .Where(ar => ar.StudentId == studentId && sessionIds.Contains(ar.SessionId))
                 .ToListAsync();
 
             var attendanceDetails = new List<AttendanceDetailDto>();
+            
             foreach (var session in sessions)
             {
                 var record = attendanceRecords.FirstOrDefault(ar => ar.SessionId == session.Id);
+                
+                string status;
+                if (record == null)
+                {
+                    status = "Yok";
+                }
+                else if (record.IsExcused)
+                {
+                    status = "Mazeretli";
+                }
+                else if (!record.IsPresent)
+                {
+                    status = "Yok";
+                }
+                else if (!record.IsLocationValid)
+                {
+                    status = "Sınıf Dışı";
+                }
+                else
+                {
+                    status = "Var";
+                }
+
                 attendanceDetails.Add(new AttendanceDetailDto
                 {
                     SessionId = session.Id,
@@ -315,27 +416,36 @@ namespace UniversiteYoklamaAPI.Services
                     ClassroomName = session.Classroom?.Name ?? "Bilinmeyen",
                     BuildingName = session.Classroom?.BuildingName ?? "Bilinmeyen",
                     CheckinTime = record?.Timestamp,
-                    IsPresent = record != null,
+                    IsPresent = record?.IsPresent ?? false,
                     IsValidLocation = record?.IsLocationValid,
-                    DistanceFromClassroom = record != null && record.DistanceFromClassroom.HasValue ? (double?)record.DistanceFromClassroom.Value : null,
-                    Status = record != null ?
-                        (record.IsLocationValid ? "Var" : "Sınıf Dışı") : "Yok"
+                    DistanceFromClassroom = record?.DistanceFromClassroom.HasValue == true 
+                        ? (double?)record.DistanceFromClassroom.Value 
+                        : null,
+                    Status = status
                 });
             }
 
             return attendanceDetails;
         }
 
+        /// <summary>
+        /// Öğrencinin devamsızlık raporunu getirir
+        /// </summary>
         public async Task<StudentAbsenceReportDto> GetStudentAbsenceReportAsync(
-            int studentId, 
+            int studentId,
             int? courseId = null,
             DateTime? startDate = null,
             DateTime? endDate = null)
         {
+            // Öğrenci kontrolü
+            var student = await _context.Users.FindAsync(studentId);
+            if (student == null)
+                throw new ArgumentException("Öğrenci bulunamadı.");
+
             var query = _context.AttendanceSessions
                 .Include(s => s.Course)
                 .Include(s => s.AttendanceRecords.Where(ar => ar.StudentId == studentId))
-                .Where(s => s.EndTime < DateTime.Now); // Sadece bitmiş oturumlar
+                .Where(s => s.EndTime < DateTime.UtcNow); // Sadece bitmiş oturumlar
 
             if (courseId.HasValue)
                 query = query.Where(s => s.CourseId == courseId.Value);
@@ -354,10 +464,21 @@ namespace UniversiteYoklamaAPI.Services
             int totalPresent = 0;
             int totalOutOfClass = 0;
 
+            // Mazeret bilgilerini toplu olarak al
+            var sessionIds = sessions.Select(s => s.Id).ToList();
+            var attendanceRecordIds = sessions
+                .SelectMany(s => s.AttendanceRecords)
+                .Select(ar => ar.Id)
+                .ToList();
+            
+            var excuses = await _context.Excuses
+                .Where(e => attendanceRecordIds.Contains(e.AttendanceRecordId))
+                .ToListAsync();
+
             foreach (var session in sessions)
             {
                 var attendanceRecord = session.AttendanceRecords.FirstOrDefault();
-                
+
                 string status;
                 bool isAbsent = false;
 
@@ -395,18 +516,16 @@ namespace UniversiteYoklamaAPI.Services
                 Excuse? excuse = null;
                 if (attendanceRecord != null)
                 {
-                    excuse = await _context.Excuses
-                        .FirstOrDefaultAsync(e =>
-                            e.AttendanceRecordId == attendanceRecord.Id);
+                    excuse = excuses.FirstOrDefault(e => e.AttendanceRecordId == attendanceRecord.Id);
                 }
 
                 absenceDetails.Add(new StudentSessionAbsenceDto
                 {
                     SessionId = session.Id,
-                    CourseName = session.Course.CourseName,
-                    CourseCode = session.Course.CourseCode,
+                    CourseName = session.Course?.CourseName ?? "Bilinmiyor",
+                    CourseCode = session.Course?.CourseCode ?? "",
                     SessionDate = session.StartTime.Date,
-                    SessionType = session.SessionType,
+                    SessionType = session.SessionType ?? "Unknown",
                     AttendanceStatus = status,
                     IsAbsent = isAbsent,
                     IsExcused = attendanceRecord?.IsExcused ?? false,
@@ -417,20 +536,18 @@ namespace UniversiteYoklamaAPI.Services
                 });
             }
 
-            var student = await _context.Users.FindAsync(studentId);
-
             return new StudentAbsenceReportDto
             {
                 StudentId = studentId,
                 StudentName = $"{student.FirstName} {student.LastName}",
-                StudentNumber = student.StudentNumber,
+                StudentNumber = student.StudentNumber ?? "",
                 TotalSessions = sessions.Count,
                 TotalPresent = totalPresent,
                 TotalAbsent = totalAbsences,
                 TotalExcused = totalExcused,
                 TotalOutOfClass = totalOutOfClass,
-                AttendanceRate = sessions.Count > 0 
-                    ? (double)(totalPresent + totalExcused) / sessions.Count * 100 
+                AttendanceRate = sessions.Count > 0
+                    ? Math.Round((double)(totalPresent + totalExcused) / sessions.Count * 100, 2)
                     : 0,
                 AbsenceDetails = absenceDetails.OrderByDescending(ad => ad.SessionDate).ToList()
             };

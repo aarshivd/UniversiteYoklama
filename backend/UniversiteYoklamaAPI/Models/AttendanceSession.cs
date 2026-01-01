@@ -14,10 +14,10 @@ namespace UniversiteYoklamaAPI.Models
         public int TeacherId { get; set; }
         
         [Required]
-        [StringLength(500)] // QR kod iÃ§in daha uzun
+        [StringLength(500)] // QR kod için daha uzun
         public required string SessionCode { get; set; }
         
-        [StringLength(1000)] // QR kod verisi iÃ§in
+        [StringLength(1000)] // QR kod verisi için
         public string? QrCodeData { get; set; }
         
         public DateTime StartTime { get; set; }
@@ -31,8 +31,9 @@ namespace UniversiteYoklamaAPI.Models
         public required string SessionType { get; set; } // "Theoretical", "Practical"
         
         public bool IsActive { get; set; } = true;
-        
-        public DateTime CreatedDate { get; set; } = DateTime.Now;
+
+        // ✅ FIX: Use DateTime.UtcNow for timezone safety
+        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 
         // Navigation Properties
         public virtual Course? Course { get; set; }

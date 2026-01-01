@@ -6,6 +6,8 @@ namespace UniversiteYoklamaAPI.Models
 {
     /// <summary>
     /// Öğrenci mazeret bildirimi modeli
+    /// Bir öğrenci, başarısız olduğu yoklama için mazeret bildirebilir.
+    /// Admin değerlendirmesi sonrası onaylanırsa ilgili yoklama kaydı güncellenir.
     /// </summary>
     public class Excuse
     {
@@ -23,6 +25,7 @@ namespace UniversiteYoklamaAPI.Models
 
         /// <summary>
         /// Mazeret bildirilen yoklama kaydı
+        /// Her yoklama kaydı için sadece bir mazeret olabilir (unique index)
         /// </summary>
         [Required]
         public int AttendanceRecordId { get; set; }
@@ -34,11 +37,12 @@ namespace UniversiteYoklamaAPI.Models
         /// Öğrencinin mazeret açıklaması
         /// </summary>
         [Required]
-        [StringLength(2000)]
-        public string? Reason { get; set; }
+        [StringLength(2000, MinimumLength = 10, ErrorMessage = "Açıklama en az 10, en fazla 2000 karakter olmalıdır.")]
+        public string Reason { get; set; } = string.Empty;
 
         /// <summary>
         /// Yüklenen belge yolu (opsiyonel)
+        /// Örnek: "Uploads/Excuses/guid-filename.pdf"
         /// </summary>
         [StringLength(500)]
         public string? FilePath { get; set; }
@@ -50,19 +54,20 @@ namespace UniversiteYoklamaAPI.Models
         public ExcuseStatus Status { get; set; } = ExcuseStatus.Pending;
 
         /// <summary>
-        /// Yöneticinin cevabı/notu (opsiyonel)
+        /// Admin'in cevabı/notu (opsiyonel)
         /// </summary>
         [StringLength(2000)]
         public string? AdminResponse { get; set; }
 
         /// <summary>
-        /// Mazeretinin gönderilme tarihi
+        /// Mazeretin gönderilme tarihi
         /// </summary>
         [Required]
-        public DateTime SubmittedAt { get; set; } = DateTime.Now;
+        // ✅ FIX: Use DateTime.UtcNow for timezone safety
+        public DateTime SubmittedAt { get; set; } = DateTime.UtcNow;
 
         /// <summary>
-        /// Mazeret değerlendiren yönetici
+        /// Mazereti değerlendiren admin
         /// </summary>
         public int? ReviewedBy { get; set; }
 
@@ -87,8 +92,13 @@ namespace UniversiteYoklamaAPI.Models
     /// </summary>
     public enum ExcuseStatus
     {
-        Pending = 0,    // Beklemede
-        Approved = 1,   // Onaylandı
-        Rejected = 2    // Reddedildi
+        /// <summary>Beklemede - Henüz değerlendirilmedi</summary>
+        Pending = 0,
+        
+        /// <summary>Onaylandı - Devamsızlık mazeretli sayıldı</summary>
+        Approved = 1,
+        
+        /// <summary>Reddedildi - Mazeret kabul edilmedi</summary>
+        Rejected = 2
     }
 }

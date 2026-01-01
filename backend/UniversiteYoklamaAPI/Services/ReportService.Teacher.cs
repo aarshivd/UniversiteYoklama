@@ -7,6 +7,9 @@ namespace UniversiteYoklamaAPI.Services
 {
     public partial class ReportService
     {
+        /// <summary>
+        /// Dersin yoklama raporunu getirir (Teorik/Pratik ayrımı ile)
+        /// </summary>
         public async Task<CourseAttendanceReportDto> GetCourseAttendanceReportAsync(
             int courseId, ReportFilterDto? filter = null, int? departmentId = null)
         {
@@ -19,6 +22,10 @@ namespace UniversiteYoklamaAPI.Services
 
             if (course == null)
                 throw new ArgumentException("Ders bulunamadı.");
+
+            // Departman kontrolü
+            if (departmentId.HasValue && course.DepartmentId != departmentId.Value)
+                throw new UnauthorizedAccessException("Bu derse erişim yetkiniz yok.");
 
             var sessionsQuery = _context.AttendanceSessions
                 .Include(s => s.AttendanceRecords)
@@ -55,18 +62,21 @@ namespace UniversiteYoklamaAPI.Services
 
             // Katılım hesaplamaları
             var totalPossibleAttendance = totalStudents * sessions.Count;
-            var totalActualAttendance = sessions.Sum(s => s.AttendanceRecords.Count);
+            var totalActualAttendance = sessions.Sum(s => 
+                s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid));
             var averageAttendance = totalPossibleAttendance > 0 ?
                 (double)totalActualAttendance / totalPossibleAttendance * 100 : 0;
 
             // Teorik ve pratik katılım oranları
             var theoreticalPossible = totalStudents * theoreticalSessions.Count;
-            var theoreticalActual = theoreticalSessions.Sum(s => s.AttendanceRecords.Count);
+            var theoreticalActual = theoreticalSessions.Sum(s => 
+                s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid));
             var theoreticalRate = theoreticalPossible > 0 ?
                 (double)theoreticalActual / theoreticalPossible * 100 : 0;
 
             var practicalPossible = totalStudents * practicalSessions.Count;
-            var practicalActual = practicalSessions.Sum(s => s.AttendanceRecords.Count);
+            var practicalActual = practicalSessions.Sum(s => 
+                s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid));
             var practicalRate = practicalPossible > 0 ?
                 (double)practicalActual / practicalPossible * 100 : 0;
 
@@ -76,9 +86,12 @@ namespace UniversiteYoklamaAPI.Services
             var practicalRiskCount = 0;
 
             var enrolledStudentIds = enrolledStudents.Select(sc => sc.StudentId).ToList();
+            var sessionIds = sessions.Select(s => s.Id).ToList();
+            
             var allStudentRecords = await _context.AttendanceRecords
                 .Where(ar => enrolledStudentIds.Contains(ar.StudentId) &&
-                             sessions.Select(s => s.Id).Contains(ar.SessionId))
+                             sessionIds.Contains(ar.SessionId) &&
+                             ar.IsPresent && ar.IsLocationValid)
                 .ToListAsync();
 
             foreach (var studentCourse in enrolledStudents)
@@ -109,6 +122,12 @@ namespace UniversiteYoklamaAPI.Services
                 var classroom = group.First().Classroom;
                 if (classroom != null)
                 {
+                    var classroomSessions = group.ToList();
+                    var avgAttendance = classroomSessions.Any()
+                        ? classroomSessions.Average(s => 
+                            s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid))
+                        : 0;
+
                     classroomUsages.Add(new ClassroomUsageDto
                     {
                         ClassroomId = classroom.Id,
@@ -116,7 +135,8 @@ namespace UniversiteYoklamaAPI.Services
                         BuildingName = classroom.BuildingName,
                         SessionCount = group.Count(),
                         TheoreticalCount = group.Count(s => s.SessionType == "Theoretical"),
-                        PracticalCount = group.Count(s => s.SessionType == "Practical")
+                        PracticalCount = group.Count(s => s.SessionType == "Practical"),
+                        AverageAttendanceRate = Math.Round(avgAttendance, 2)
                     });
                 }
             }
@@ -128,7 +148,9 @@ namespace UniversiteYoklamaAPI.Services
                 CourseCode = course.CourseCode,
                 CourseType = course.CourseType,
                 TeacherId = course.TeacherId,
-                TeacherName = course.Teacher != null ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" : "Bilinmiyor",
+                TeacherName = course.Teacher != null 
+                    ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" 
+                    : "Bilinmiyor",
                 TotalSessions = sessions.Count,
                 TotalTheoreticalSessions = theoreticalSessions.Count,
                 TotalPracticalSessions = practicalSessions.Count,
@@ -147,19 +169,29 @@ namespace UniversiteYoklamaAPI.Services
             };
         }
 
+        /// <summary>
+        /// Öğretmenin tüm derslerinin raporlarını getirir
+        /// </summary>
         public async Task<List<CourseAttendanceReportDto>> GetTeacherCoursesReportAsync(
             int teacherId, ReportFilterDto? filter = null, int? departmentId = null)
         {
-            var courses = await _context.Courses
-                .Where(c => c.TeacherId == teacherId && c.IsActive)
-                .ToListAsync();
+            var coursesQuery = _context.Courses
+                .Where(c => c.TeacherId == teacherId && c.IsActive);
+
+            // Departman filtrelemesi
+            if (departmentId.HasValue)
+            {
+                coursesQuery = coursesQuery.Where(c => c.DepartmentId == departmentId.Value);
+            }
+
+            var courses = await coursesQuery.ToListAsync();
 
             var reports = new List<CourseAttendanceReportDto>();
             foreach (var course in courses)
             {
                 try
                 {
-                    var report = await GetCourseAttendanceReportAsync(course.Id, filter);
+                    var report = await GetCourseAttendanceReportAsync(course.Id, filter, departmentId);
                     reports.Add(report);
                 }
                 catch
@@ -168,22 +200,31 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            return reports;
+            return reports.OrderBy(r => r.CourseName).ToList();
         }
 
+        /// <summary>
+        /// Öğretmenin dersleri için detaylı rapor (oturum detayları ile)
+        /// </summary>
         public async Task<List<DetailedCourseReportDto>> GetDetailedTeacherCoursesReportAsync(
             int teacherId, ReportFilterDto? filter = null, int? departmentId = null)
         {
-            var courses = await _context.Courses
+            var coursesQuery = _context.Courses
                 .Include(c => c.Teacher)
                 .Include(c => c.StudentCourses)
                 .Include(c => c.SessionTemplates)
                     .ThenInclude(st => st.Classroom)
                 .Include(c => c.SingleSessions)
                     .ThenInclude(ss => ss.Classroom)
-                .Where(c => c.TeacherId == teacherId && c.IsActive)
-                .ToListAsync();
+                .Where(c => c.TeacherId == teacherId && c.IsActive);
 
+            // Departman filtrelemesi
+            if (departmentId.HasValue)
+            {
+                coursesQuery = coursesQuery.Where(c => c.DepartmentId == departmentId.Value);
+            }
+
+            var courses = await coursesQuery.ToListAsync();
             var detailedReports = new List<DetailedCourseReportDto>();
 
             foreach (var course in courses)
@@ -210,17 +251,20 @@ namespace UniversiteYoklamaAPI.Services
 
                 // Devamsızlık oranları hesapla
                 var totalPossible = enrolledStudents.Count * sessions.Count;
-                var totalAttended = sessions.Sum(s => s.AttendanceRecords.Count);
+                var totalAttended = sessions.Sum(s => 
+                    s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid));
                 var overallAbsenceRate = totalPossible > 0 ?
                     (1 - (double)totalAttended / totalPossible) * 100 : 0;
 
                 var theoreticalPossible = enrolledStudents.Count * theoreticalSessions.Count;
-                var theoreticalAttended = theoreticalSessions.Sum(s => s.AttendanceRecords.Count);
+                var theoreticalAttended = theoreticalSessions.Sum(s => 
+                    s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid));
                 var theoreticalAbsenceRate = theoreticalPossible > 0 ?
                     (1 - (double)theoreticalAttended / theoreticalPossible) * 100 : 0;
 
                 var practicalPossible = enrolledStudents.Count * practicalSessions.Count;
-                var practicalAttended = practicalSessions.Sum(s => s.AttendanceRecords.Count);
+                var practicalAttended = practicalSessions.Sum(s => 
+                    s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid));
                 var practicalAbsenceRate = practicalPossible > 0 ?
                     (1 - (double)practicalAttended / practicalPossible) * 100 : 0;
 
@@ -230,14 +274,18 @@ namespace UniversiteYoklamaAPI.Services
                 var practicalRisk = 0;
 
                 var enrolledStudentIds = enrolledStudents.Select(sc => sc.StudentId).ToList();
+                var sessionIds = sessions.Select(s => s.Id).ToList();
+                
                 var allStudentRecordsForCourse = await _context.AttendanceRecords
                     .Where(ar => enrolledStudentIds.Contains(ar.StudentId) &&
-                                sessions.Select(s => s.Id).Contains(ar.SessionId))
+                                sessionIds.Contains(ar.SessionId) &&
+                                ar.IsPresent && ar.IsLocationValid)
                     .ToListAsync();
 
                 foreach (var sc in enrolledStudents)
                 {
-                    var studentRecords = allStudentRecordsForCourse.Where(ar => ar.StudentId == sc.StudentId).ToList();
+                    var studentRecords = allStudentRecordsForCourse
+                        .Where(ar => ar.StudentId == sc.StudentId).ToList();
 
                     var missedTheoretical = theoreticalSessions.Count -
                         studentRecords.Count(ar => theoreticalSessions.Any(s => s.Id == ar.SessionId));
@@ -276,8 +324,15 @@ namespace UniversiteYoklamaAPI.Services
                 var sessionReports = new List<DetailedSessionReportDto>();
                 foreach (var session in sessions)
                 {
-                    var sessionReport = await GetDetailedSessionReportAsync(session.Id);
-                    sessionReports.Add(sessionReport);
+                    try
+                    {
+                        var sessionReport = await GetDetailedSessionReportAsync(session.Id, departmentId);
+                        sessionReports.Add(sessionReport);
+                    }
+                    catch
+                    {
+                        continue;
+                    }
                 }
 
                 detailedReports.Add(new DetailedCourseReportDto
@@ -287,7 +342,9 @@ namespace UniversiteYoklamaAPI.Services
                     CourseName = course.CourseName,
                     CourseType = course.CourseType,
                     TeacherId = course.TeacherId,
-                    TeacherName = $"{course.Teacher.FirstName} {course.Teacher.LastName}",
+                    TeacherName = course.Teacher != null 
+                        ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" 
+                        : "Bilinmiyor",
                     TheoreticalAbsenceLimit = course.TheoreticalAbsenceLimit,
                     PracticalAbsenceLimit = course.PracticalAbsenceLimit,
                     TotalEnrolledStudents = enrolledStudents.Count,
@@ -305,29 +362,45 @@ namespace UniversiteYoklamaAPI.Services
                 });
             }
 
-            return detailedReports;
+            return detailedReports.OrderBy(r => r.CourseName).ToList();
         }
 
+        /// <summary>
+        /// Öğretmenin risk altındaki öğrencilerinin özeti
+        /// </summary>
         public async Task<TeacherRiskSummaryDto> GetTeacherRiskSummaryAsync(
             int teacherId, ReportFilterDto? filter = null, int? departmentId = null)
         {
-            var courses = await _context.Courses
+            var coursesQuery = _context.Courses
                 .Include(c => c.StudentCourses)
                     .ThenInclude(sc => sc.Student)
-                .Where(c => c.TeacherId == teacherId && c.IsActive)
-                .ToListAsync();
+                .Where(c => c.TeacherId == teacherId && c.IsActive);
 
+            // Departman filtrelemesi
+            if (departmentId.HasValue)
+            {
+                coursesQuery = coursesQuery.Where(c => c.DepartmentId == departmentId.Value);
+            }
+
+            var courses = await coursesQuery.ToListAsync();
             var courseRisks = new List<CourseRiskAnalysisDto>();
             var allRiskStudents = new HashSet<int>();
 
             foreach (var course in courses)
             {
-                var riskAnalysis = await GetCourseRiskAnalysisAsync(course.Id, filter);
-                courseRisks.Add(riskAnalysis);
-
-                foreach (var student in riskAnalysis.RiskStudents)
+                try
                 {
-                    allRiskStudents.Add(student.StudentId);
+                    var riskAnalysis = await GetCourseRiskAnalysisAsync(course.Id, departmentId, teacherId);
+                    courseRisks.Add(riskAnalysis);
+
+                    foreach (var student in riskAnalysis.RiskStudents)
+                    {
+                        allRiskStudents.Add(student.StudentId);
+                    }
+                }
+                catch
+                {
+                    continue;
                 }
             }
 
@@ -337,44 +410,48 @@ namespace UniversiteYoklamaAPI.Services
                 TotalCourses = courses.Count,
                 TotalStudents = courses.Sum(c => c.StudentCourses.Count(sc => sc.IsActive)),
                 TotalRiskStudents = allRiskStudents.Count,
-                CourseRisks = courseRisks
+                CourseRisks = courseRisks.OrderByDescending(r => r.StudentsAtRisk).ToList()
             };
         }
 
-        public async Task<List<TeacherCourseOverviewDto>> GetTeacherCoursesOverviewAsync(int teacherId)
+        /// <summary>
+        /// Öğretim görevlisinin tüm derslerinin özet listesi
+        /// </summary>
+        public async Task<List<TeacherCourseOverviewDto>> GetTeacherCoursesOverviewAsync(
+            int teacherId, int? departmentId = null)
         {
-            var courses = await _context.Courses
+            var coursesQuery = _context.Courses
                 .Include(c => c.Department)
                 .Include(c => c.StudentCourses)
-                    .ThenInclude(sc => sc.Student)
                 .Include(c => c.AttendanceSessions)
-                .Where(c => c.TeacherId == teacherId && c.IsActive)
-                .ToListAsync();
+                .Where(c => c.TeacherId == teacherId && c.IsActive);
 
-            var result = courses.Select(course =>
+            // Departman filtrelemesi
+            if (departmentId.HasValue)
             {
-                var enrolledCount = course.StudentCourses.Count(sc => sc.IsActive);
-                var completedSessions = course.AttendanceSessions.Count(s => !s.IsActive);
-                var totalSessions = course.AttendanceSessions.Count;
+                coursesQuery = coursesQuery.Where(c => c.DepartmentId == departmentId.Value);
+            }
 
-                return new TeacherCourseOverviewDto
-                {
-                    CourseId = course.Id,
-                    CourseCode = course.CourseCode,
-                    CourseName = course.CourseName,
-                    DepartmentName = course.Department?.Name ?? "Belirtilmemiş",
-                    CourseType = course.CourseType,
-                    EnrolledStudentsCount = enrolledCount,
-                    TotalSessionsCount = totalSessions,
-                    CompletedSessionsCount = completedSessions
-                };
-            }).ToList();
+            var courses = await coursesQuery.ToListAsync();
 
-            return result;
+            return courses.Select(course => new TeacherCourseOverviewDto
+            {
+                CourseId = course.Id,
+                CourseCode = course.CourseCode,
+                CourseName = course.CourseName,
+                DepartmentName = course.Department?.Name ?? "Belirtilmemiş",
+                CourseType = course.CourseType,
+                EnrolledStudentsCount = course.StudentCourses.Count(sc => sc.IsActive),
+                TotalSessionsCount = course.AttendanceSessions.Count,
+                CompletedSessionsCount = course.AttendanceSessions.Count(s => !s.IsActive)
+            }).OrderBy(c => c.CourseCode).ToList();
         }
 
+        /// <summary>
+        /// Öğretim görevlisinin belirli bir dersinin tüm oturumlarının listesi
+        /// </summary>
         public async Task<List<TeacherSessionSummaryDto>> GetTeacherCourseSessionsSummaryAsync(
-            int teacherId, int courseId)
+            int teacherId, int courseId, int? departmentId = null)
         {
             // Önce dersin öğretim görevlisine ait olduğunu kontrol et
             var course = await _context.Courses
@@ -383,6 +460,10 @@ namespace UniversiteYoklamaAPI.Services
 
             if (course == null)
                 throw new ArgumentException("Ders bulunamadı veya size ait değil.");
+
+            // Departman kontrolü
+            if (departmentId.HasValue && course.DepartmentId != departmentId.Value)
+                throw new UnauthorizedAccessException("Bu derse erişim yetkiniz yok.");
 
             var enrolledCount = course.StudentCourses.Count(sc => sc.IsActive);
 
@@ -393,31 +474,24 @@ namespace UniversiteYoklamaAPI.Services
                 .OrderByDescending(s => s.StartTime)
                 .ToListAsync();
 
-            var result = sessions.Select(session =>
+            return sessions.Select(session => new TeacherSessionSummaryDto
             {
-                var attendedCount = session.AttendanceRecords
-                    .Count(ar => ar.IsPresent && ar.IsLocationValid);
-
-                return new TeacherSessionSummaryDto
-                {
-                    SessionId = session.Id,
-                    CourseName = course.CourseName,
-                    CourseCode = course.CourseCode,
-                    SessionDate = session.StartTime.Date,
-                    StartTime = session.StartTime.ToString("HH:mm"),
-                    EndTime = session.EndTime.ToString("HH:mm"),
-                    AttendanceStartTime = session.StartTime,
-                    AttendanceEndTime = session.EndTime,
-                    AttendedStudentsCount = attendedCount,
-                    EnrolledStudentsCount = enrolledCount,
-                    SessionType = session.SessionType,
-                    ClassroomName = session.Classroom?.Name ?? "Belirtilmemiş",
-                    BuildingName = session.Classroom?.BuildingName ?? "",
-                    IsCompleted = !session.IsActive
-                };
+                SessionId = session.Id,
+                CourseName = course.CourseName,
+                CourseCode = course.CourseCode,
+                SessionDate = session.StartTime.Date,
+                StartTime = session.StartTime.ToString("HH:mm"),
+                EndTime = session.EndTime.ToString("HH:mm"),
+                AttendanceStartTime = session.StartTime,
+                AttendanceEndTime = session.EndTime,
+                AttendedStudentsCount = session.AttendanceRecords
+                    .Count(ar => ar.IsPresent && ar.IsLocationValid),
+                EnrolledStudentsCount = enrolledCount,
+                SessionType = session.SessionType ?? "Theoretical",
+                ClassroomName = session.Classroom?.Name ?? "Belirtilmemiş",
+                BuildingName = session.Classroom?.BuildingName ?? "",
+                IsCompleted = !session.IsActive
             }).ToList();
-
-            return result;
         }
     }
 }

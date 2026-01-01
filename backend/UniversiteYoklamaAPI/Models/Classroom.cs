@@ -16,20 +16,21 @@ namespace UniversiteYoklamaAPI.Models
         [StringLength(100)]
         public required string BuildingName { get; set; }
         
-    [Required]
-    [Column(TypeName = "decimal(11,9)")]
-    public decimal Latitude { get; set; }
+        [Required]
+        [Column(TypeName = "decimal(11,9)")]
+        public decimal Latitude { get; set; }
         
-    [Required]
-    [Column(TypeName = "decimal(12,9)")]
-    public decimal Longitude { get; set; }
+        [Required]
+        [Column(TypeName = "decimal(12,9)")]
+        public decimal Longitude { get; set; }
         
         public int Tolerance { get; set; } = 50; // metre
         
         public bool IsActive { get; set; } = true;
-        
-        public DateTime CreatedDate { get; set; } = DateTime.Now;
-        
+
+        // ✅ FIX: Use DateTime.UtcNow for timezone safety
+        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+
         public int CreatedBy { get; set; }
 
         public int DepartmentId { get; set; }

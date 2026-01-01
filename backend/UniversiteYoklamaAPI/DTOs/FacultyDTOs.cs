@@ -2,13 +2,17 @@ using System.ComponentModel.DataAnnotations;
 
 namespace UniversiteYoklamaAPI.DTOs
 {
+    /// <summary>
+    /// Fakülte oluşturma DTO'su
+    /// </summary>
     public class CreateFacultyDto
     {
         [Required(ErrorMessage = "Fakülte adı gereklidir.")]
-        [StringLength(100, ErrorMessage = "Fakülte adı en fazla 100 karakter olabilir.")]
+        [StringLength(100, MinimumLength = 3, ErrorMessage = "Fakülte adı 3-100 karakter arasında olmalıdır.")]
         public required string Name { get; set; }
 
         [StringLength(20, ErrorMessage = "Fakülte kodu en fazla 20 karakter olabilir.")]
+        [RegularExpression(@"^[A-Z0-9-_]*$", ErrorMessage = "Fakülte kodu sadece büyük harf, rakam, tire ve alt çizgi içerebilir.")]
         public string? Code { get; set; }
     }
 
@@ -23,14 +27,40 @@ namespace UniversiteYoklamaAPI.DTOs
         public int DepartmentCount { get; set; }
     }
 
+    /// <summary>
+    /// Fakülte güncelleme DTO'su
+    /// </summary>
     public class UpdateFacultyDto
     {
         [Required(ErrorMessage = "Fakülte adı gereklidir.")]
-        [StringLength(100, ErrorMessage = "Fakülte adı en fazla 100 karakter olabilir.")]
+        [StringLength(100, MinimumLength = 3, ErrorMessage = "Fakülte adı 3-100 karakter arasında olmalıdır.")]
         public required string Name { get; set; }
 
         [StringLength(20, ErrorMessage = "Fakülte kodu en fazla 20 karakter olabilir.")]
+        [RegularExpression(@"^[A-Z0-9-_]*$", ErrorMessage = "Fakülte kodu sadece büyük harf, rakam, tire ve alt çizgi içerebilir.")]
         public string? Code { get; set; }
+
+        public bool IsActive { get; set; } = true;
+    }
+
+    /// <summary>
+    /// Fakülte detay bilgileri (AlfaAdmin için genişletilmiş)
+    /// </summary>
+    public class FacultyDetailDto
+    {
+        public int Id { get; set; }
+        public required string Name { get; set; }
+        public string? Code { get; set; }
+        public bool IsActive { get; set; }
+        public DateTime CreatedDate { get; set; }
+        public int? DeanId { get; set; }
+        public string? DeanName { get; set; }
+        public string? DeanEmail { get; set; }
+        public int DepartmentCount { get; set; }
+        public int CourseCount { get; set; }
+        public int StudentCount { get; set; }
+        public int TeacherCount { get; set; }
+        public int AdminCount { get; set; }
     }
 
     public class FacultyWithDepartmentsDto

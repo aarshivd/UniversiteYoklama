@@ -1,3 +1,5 @@
+using UniversiteYoklamaAPI.DTOs;
+
 namespace UniversiteYoklamaAPI.DTOs
 {
     // ============================================

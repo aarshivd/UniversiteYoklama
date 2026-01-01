@@ -367,7 +367,8 @@ namespace UniversiteYoklamaAPI.Controllers
                     user.StudentNumber = updateDto.StudentNumber;
                 }
 
-                user.UpdatedDate = DateTime.Now;
+                // ✅ FIX: Use DateTime.UtcNow for timezone safety
+                user.UpdatedDate = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
 
                 var result = new UserDto
@@ -421,9 +422,10 @@ namespace UniversiteYoklamaAPI.Controllers
                     return Forbid();
                 }
 
+                // ✅ FIX: Use DateTime.UtcNow for timezone safety
                 // Soft delete
                 user.IsActive = false;
-                user.UpdatedDate = DateTime.Now;
+                user.UpdatedDate = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
 
                 return Ok(ApiResponseDto<object>.SuccessResult(null, "Kullanıcı başarıyla silindi."));

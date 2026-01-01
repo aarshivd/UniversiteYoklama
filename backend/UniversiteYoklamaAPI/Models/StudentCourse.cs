@@ -10,9 +10,10 @@ namespace UniversiteYoklamaAPI.Models
         public int StudentId { get; set; }
         
         public int CourseId { get; set; }
-        
-        public DateTime EnrollmentDate { get; set; } = DateTime.Now;
-        
+
+        // ✅ FIX: Use DateTime.UtcNow for timezone safety
+        public DateTime EnrollmentDate { get; set; } = DateTime.UtcNow;
+
         public bool IsActive { get; set; } = true;
 
         // Navigation Properties

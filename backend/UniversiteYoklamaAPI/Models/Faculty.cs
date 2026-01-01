@@ -15,10 +15,27 @@ namespace UniversiteYoklamaAPI.Models
         public string? Code { get; set; }
         
         public bool IsActive { get; set; } = true;
-        
-        public DateTime CreatedDate { get; set; } = DateTime.Now;
+
+        // ✅ FIX: Use DateTime.UtcNow for timezone safety
+        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+
+        /// <summary>
+        /// Fakülte Dekanı (SuperAdmin) kullanıcı ID'si
+        /// </summary>
+        public int? DeanId { get; set; }
 
         // Navigation Properties
+        
+        /// <summary>
+        /// Fakülte Dekanı (SuperAdmin)
+        /// </summary>
+        public virtual User? Dean { get; set; }
+        
         public virtual ICollection<Department> Departments { get; set; } = new List<Department>();
+        
+        /// <summary>
+        /// Fakültedeki tüm kullanıcılar
+        /// </summary>
+        public virtual ICollection<User> Users { get; set; } = new List<User>();
     }
 }

@@ -1,8 +1,13 @@
-
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace UniversiteYoklamaAPI.Models
 {
+    /// <summary>
+    /// Ders tanımı modeli
+    /// NOT: Oturum bilgileri (gün, saat, sınıf) artık SessionTemplate ve SingleSession'da yönetilir.
+    /// Bir ders birden fazla oturuma sahip olabilir (örn: Pazartesi 09:00 Teorik + Çarşamba 14:00 Uygulama)
+    /// </summary>
     public class Course
     {
         [Key]
@@ -10,47 +15,103 @@ namespace UniversiteYoklamaAPI.Models
         
         [Required]
         [StringLength(100)]
-        public required string CourseName { get; set; }
+        public string CourseName { get; set; } = string.Empty;
         
         [Required]
         [StringLength(20)]
-        public required string CourseCode { get; set; }
+        public string CourseCode { get; set; } = string.Empty;
         
+        /// <summary>
+        /// Dersin sorumlu öğretmeni
+        /// </summary>
+        [Required]
         public int TeacherId { get; set; }
         
-        // NOT: ClassroomId veritabanında kalacak ama form'da kullanılmayacak
-        // İlk oturumun classroom'u otomatik atanacak
-        public int ClassroomId { get; set; }
-        
+        /// <summary>
+        /// Dersin bağlı olduğu bölüm
+        /// </summary>
         public int? DepartmentId { get; set; }
         
-        public int DayOfWeek { get; set; } // 1=Pazartesi, 7=Pazar
-        
-        public TimeSpan StartTime { get; set; }
-        
-        public TimeSpan EndTime { get; set; }
-        
+        /// <summary>
+        /// Ders türü: "Theoretical", "Practical", "Both"
+        /// SessionTemplate'lerden otomatik hesaplanır
+        /// </summary>
         [Required]
         [StringLength(20)]
-        public required string CourseType { get; set; } // "Theoretical", "Practical", "Both"
+        public string CourseType { get; set; } = "Both";
         
+        /// <summary>
+        /// Teorik oturumlar için maksimum devamsızlık sayısı
+        /// </summary>
         public int? TheoreticalAbsenceLimit { get; set; }
+        
+        /// <summary>
+        /// Uygulama oturumları için maksimum devamsızlık sayısı
+        /// </summary>
         public int? PracticalAbsenceLimit { get; set; }
         
         public bool IsActive { get; set; } = true;
+
+        // ✅ FIX: Use DateTime.UtcNow for timezone safety
+        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
         
-        public DateTime CreatedDate { get; set; } = DateTime.Now;
-        
+        /// <summary>
+        /// Dersi oluşturan kullanıcı (Admin)
+        /// </summary>
         public int CreatedBy { get; set; }
 
         // Navigation Properties
-        public virtual required User Teacher { get; set; }
-        public virtual required Classroom Classroom { get; set; }
+        [ForeignKey("TeacherId")]
+        public virtual User? Teacher { get; set; }
+        
+        [ForeignKey("DepartmentId")]
         public virtual Department? Department { get; set; }
-        public virtual required User Creator { get; set; }
+        
+        [ForeignKey("CreatedBy")]
+        public virtual User? Creator { get; set; }
+        
+        /// <summary>
+        /// Derse kayıtlı öğrenciler
+        /// </summary>
         public virtual ICollection<StudentCourse> StudentCourses { get; set; } = new List<StudentCourse>();
-        public virtual ICollection<AttendanceSession> AttendanceSessions { get; set; } = new List<AttendanceSession>();
+        
+        /// <summary>
+        /// Haftalık tekrarlayan oturum şablonları
+        /// </summary>
         public virtual ICollection<SessionTemplate> SessionTemplates { get; set; } = new List<SessionTemplate>();
+        
+        /// <summary>
+        /// Tek seferlik oturumlar (telafi, ek ders vb.)
+        /// </summary>
         public virtual ICollection<SingleSession> SingleSessions { get; set; } = new List<SingleSession>();
+        
+        /// <summary>
+        /// Aktif yoklama oturumları
+        /// </summary>
+        public virtual ICollection<AttendanceSession> AttendanceSessions { get; set; } = new List<AttendanceSession>();
+
+        #region Computed Properties (Hesaplanan Özellikler)
+
+        /// <summary>
+        /// Toplam haftalık oturum sayısı
+        /// </summary>
+        [NotMapped]
+        public int TotalWeeklySessionCount => SessionTemplates?.Count(st => st.IsActive) ?? 0;
+
+        /// <summary>
+        /// Toplam teorik oturum sayısı (haftalık)
+        /// </summary>
+        [NotMapped]
+        public int TheoreticalSessionCount => SessionTemplates?
+            .Count(st => st.IsActive && st.SessionType == "Theoretical") ?? 0;
+
+        /// <summary>
+        /// Toplam uygulama oturum sayısı (haftalık)
+        /// </summary>
+        [NotMapped]
+        public int PracticalSessionCount => SessionTemplates?
+            .Count(st => st.IsActive && st.SessionType == "Practical") ?? 0;
+
+        #endregion
     }
 }

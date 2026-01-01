@@ -1,15 +1,10 @@
-// Controllers/ScheduleController.cs
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Services;
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging; // ILogger için eklendi
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -19,15 +14,20 @@ namespace UniversiteYoklamaAPI.Controllers
     public class ScheduleController : ControllerBase
     {
         private readonly IScheduleService _scheduleService;
-        private readonly ApplicationDbContext _context; // Admin DepartmentId'yi çekmek için eklendi
-        private readonly ILogger<ScheduleController> _logger; // Loglama için eklendi
+        private readonly ApplicationDbContext _context;
+        private readonly ILogger<ScheduleController> _logger;
 
-        public ScheduleController(IScheduleService scheduleService, ApplicationDbContext context, ILogger<ScheduleController> logger)
+        public ScheduleController(
+            IScheduleService scheduleService, 
+            ApplicationDbContext context, 
+            ILogger<ScheduleController> logger)
         {
             _scheduleService = scheduleService;
             _context = context;
             _logger = logger;
         }
+
+        #region Helper Methods
 
         private int GetCurrentUserId()
         {
@@ -39,8 +39,28 @@ namespace UniversiteYoklamaAPI.Controllers
             return userId;
         }
 
+        private string GetCurrentUserRole()
+        {
+            return User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
+        }
+
+        private int? GetCurrentUserDepartmentId()
+        {
+            var departmentClaim = User.FindFirstValue("DepartmentId");
+            if (string.IsNullOrEmpty(departmentClaim) || !int.TryParse(departmentClaim, out int departmentId))
+            {
+                return null;
+            }
+            return departmentId;
+        }
+
+        #endregion
+
+        #region Genişletilmiş Oturum Listesi
+
         /// <summary>
-        /// Tarih aralığına göre oturumları genişletilmiş formatta getirir.
+        /// Tarih aralığına göre oturumları genişletilmiş formatta getirir
+        /// Rol bazlı filtreleme uygulanır
         /// </summary>
         [HttpGet("expanded")]
         public async Task<ActionResult<ApiResponseDto<List<ExpandedSessionDto>>>> GetExpandedSchedule(
@@ -54,37 +74,38 @@ namespace UniversiteYoklamaAPI.Controllers
                 var end = endDate ?? DateTime.Today.AddDays(7);
                 
                 var userId = GetCurrentUserId();
-                var userRole = User.FindFirstValue(ClaimTypes.Role);
+                var userRole = GetCurrentUserRole();
+                var departmentId = GetCurrentUserDepartmentId();
                 
                 var sessions = await _scheduleService.GetExpandedScheduleAsync(
-                    start, 
-                    end, 
-                    courseId, 
-                    userId, 
-                    userRole);
+                    start, end, courseId, userId, userRole, departmentId);
 
                 return Ok(ApiResponseDto<List<ExpandedSessionDto>>.SuccessResult(sessions));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error fetching expanded schedule");
-                return StatusCode(500, ApiResponseDto<List<ExpandedSessionDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<ExpandedSessionDto>>.ErrorResult(
+                    "Program yüklenirken hata oluştu.", ex.Message));
             }
         }
 
+        #endregion
+
+        #region Haftalık Program
+
         /// <summary>
-        /// Haftalık programı getirir (Öğrenci, Öğretmen veya Bölüm Danışmanı için)
+        /// Haftalık programı getirir (Öğrenci, Öğretmen veya Admin için)
         /// </summary>
         [HttpGet("weekly")]
-        [Authorize]
         public async Task<ActionResult<ApiResponseDto<WeeklyScheduleDto>>> GetWeeklySchedule()
         {
             try
             {
                 var currentUserId = GetCurrentUserId();
-                var userRole = User.FindFirstValue(ClaimTypes.Role);
+                var userRole = GetCurrentUserRole();
                 
-                WeeklyScheduleDto schedule = null;
+                WeeklyScheduleDto? schedule = null;
 
                 if (userRole == "Student")
                 {
@@ -96,23 +117,22 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
                 else if (userRole == "Admin")
                 {
-                    // Admin için kendi bölümünün DepartmentId'sini al
-var admin = await _context.Users
-                        .Where(u => u.Id == currentUserId)
-                        .Select(u => new { u.DepartmentId })
-                        .FirstOrDefaultAsync();
-
-                    if (admin?.DepartmentId != null)
+                    var departmentId = GetCurrentUserDepartmentId();
+                    if (departmentId.HasValue)
                     {
-                        // Bölüm programını getir
-                        schedule = await _scheduleService.GetDepartmentWeeklyScheduleAsync(admin.DepartmentId.Value);
+                        schedule = await _scheduleService.GetDepartmentWeeklyScheduleAsync(departmentId.Value);
+                    }
+                    else
+                    {
+                        return BadRequest(ApiResponseDto<WeeklyScheduleDto>.ErrorResult(
+                            "Admin kullanıcısının bölüm bilgisi bulunamadı."));
                     }
                 }
 
                 if (schedule == null)
                 {
                     return NotFound(ApiResponseDto<WeeklyScheduleDto>.ErrorResult(
-                        "Haftalık program bulunamadı veya yetkiniz yok."));
+                        "Haftalık program bulunamadı."));
                 }
 
                 return Ok(ApiResponseDto<WeeklyScheduleDto>.SuccessResult(schedule));
@@ -121,46 +141,20 @@ var admin = await _context.Users
             {
                 _logger.LogError(ex, "Error fetching weekly schedule");
                 return StatusCode(500, ApiResponseDto<WeeklyScheduleDto>.ErrorResult(
-                    "Haftalık program yüklenirken hata oluştu", ex.Message));
+                    "Haftalık program yüklenirken hata oluştu.", ex.Message));
             }
         }
 
-        /// <summary>
-        /// Yeni bir oturumun (Session Template veya Single Session) çakışma kontrolünü yapar.
-        /// </summary>
-        [HttpGet("check-conflict")]
-        public async Task<ActionResult<ApiResponseDto<bool>>> CheckSessionConflict(
-            [FromQuery] int courseId,
-            [FromQuery] DateTime date,
-            [FromQuery] string startTime,
-            [FromQuery] string endTime)
-        {
-            try
-            {
-                var start = TimeSpan.Parse(startTime);
-                var end = TimeSpan.Parse(endTime);
+        #endregion
 
-                var hasConflict = await _scheduleService.CheckSessionConflictAsync(
-                    courseId,
-                    date,
-                    start,
-                    end);
+        #region Öğretmen Oturumları
 
-                return Ok(ApiResponseDto<bool>.SuccessResult(
-                    hasConflict,
-                    hasConflict ? "Çakışma bulundu" : "Çakışma yok"));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error checking session conflict");
-                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası", ex.Message));
-            }
-        }
-        
         /// <summary>
-        /// Belirtilen öğretmenin oturumlarını getirir (genişletilmiş format)
+        /// Belirtilen öğretmenin oturumlarını getirir
+        /// Yetkilendirme: Sadece kendi oturumları veya Admin (aynı bölüm)
         /// </summary>
         [HttpGet("teacher/{teacherId}/sessions")]
+        [Authorize(Roles = "Teacher,Admin")]
         public async Task<ActionResult<ApiResponseDto<List<ExpandedSessionDto>>>> GetTeacherSessions(
             int teacherId,
             [FromQuery] DateTime? startDate,
@@ -168,30 +162,61 @@ var admin = await _context.Users
         {
             try
             {
+                var currentUserId = GetCurrentUserId();
+                var userRole = GetCurrentUserRole();
+                var departmentId = GetCurrentUserDepartmentId();
+
+                // Yetkilendirme kontrolü
+                if (userRole == "Teacher" && currentUserId != teacherId)
+                {
+                    return Forbid("Sadece kendi oturumlarınızı görüntüleyebilirsiniz.");
+                }
+
+                if (userRole == "Admin")
+                {
+                    // Admin sadece kendi bölümündeki öğretmenlerin oturumlarını görebilir
+                    var teacher = await _context.Users
+                        .FirstOrDefaultAsync(u => u.Id == teacherId && u.UserType == "Teacher");
+
+                    if (teacher == null)
+                    {
+                        return NotFound(ApiResponseDto<List<ExpandedSessionDto>>.ErrorResult(
+                            "Öğretmen bulunamadı."));
+                    }
+
+                    if (departmentId.HasValue && teacher.DepartmentId != departmentId.Value)
+                    {
+                        return Forbid("Bu öğretmenin oturumlarını görüntüleme yetkiniz yok.");
+                    }
+                }
+
                 var start = startDate ?? DateTime.Today;
                 var end = endDate ?? DateTime.Today.AddDays(7);
 
-                // Öğretmenin derslerini getir (Service katmanında bu derslerin detayları çekilmeli)
                 var courses = await _scheduleService.GetTeacherCoursesAsync(teacherId, start, end);
-
                 var expandedSessions = await _scheduleService.GetExpandedScheduleAsync(start, end, courses);
 
                 return Ok(ApiResponseDto<List<ExpandedSessionDto>>.SuccessResult(
-                    expandedSessions,
-                    "Öğretmen oturumları başarıyla getirildi."));
+                    expandedSessions, "Öğretmen oturumları başarıyla getirildi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error fetching sessions for teacher {teacherId}");
                 return StatusCode(500, ApiResponseDto<List<ExpandedSessionDto>>.ErrorResult(
-                    "Sunucu hatası", ex.Message));
+                    "Öğretmen oturumları yüklenirken hata oluştu.", ex.Message));
             }
         }
 
+        #endregion
+
+        #region Öğrenci Oturumları
+
         /// <summary>
-        /// Belirtilen öğrencinin oturumlarını getirir (genişletilmiş format)
+        /// Belirtilen öğrencinin oturumlarını getirir
+        /// Yetkilendirme: Sadece kendi oturumları veya Admin (aynı bölüm)
         /// </summary>
         [HttpGet("student/{studentId}/sessions")]
+        [Authorize(Roles = "Student,Admin")]
         public async Task<ActionResult<ApiResponseDto<List<ExpandedSessionDto>>>> GetStudentSessions(
             int studentId,
             [FromQuery] DateTime? startDate,
@@ -199,24 +224,191 @@ var admin = await _context.Users
         {
             try
             {
+                var currentUserId = GetCurrentUserId();
+                var userRole = GetCurrentUserRole();
+                var departmentId = GetCurrentUserDepartmentId();
+
+                // Yetkilendirme kontrolü
+                if (userRole == "Student" && currentUserId != studentId)
+                {
+                    return Forbid("Sadece kendi oturumlarınızı görüntüleyebilirsiniz.");
+                }
+
+                if (userRole == "Admin")
+                {
+                    // Admin sadece kendi bölümündeki öğrencilerin oturumlarını görebilir
+                    var student = await _context.Users
+                        .FirstOrDefaultAsync(u => u.Id == studentId && u.UserType == "Student");
+
+                    if (student == null)
+                    {
+                        return NotFound(ApiResponseDto<List<ExpandedSessionDto>>.ErrorResult(
+                            "Öğrenci bulunamadı."));
+                    }
+
+                    if (departmentId.HasValue && student.DepartmentId != departmentId.Value)
+                    {
+                        return Forbid("Bu öğrencinin oturumlarını görüntüleme yetkiniz yok.");
+                    }
+                }
+
                 var start = startDate ?? DateTime.Today;
                 var end = endDate ?? DateTime.Today.AddDays(7);
 
-                // Öğrencinin kayıtlı olduğu dersleri getir (Service katmanında bu derslerin detayları çekilmeli)
                 var courses = await _scheduleService.GetStudentCoursesAsync(studentId, start, end);
-
                 var expandedSessions = await _scheduleService.GetExpandedScheduleAsync(start, end, courses);
 
                 return Ok(ApiResponseDto<List<ExpandedSessionDto>>.SuccessResult(
-                    expandedSessions,
-                    "Öğrenci oturumları başarıyla getirildi."));
+                    expandedSessions, "Öğrenci oturumları başarıyla getirildi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error fetching sessions for student {studentId}");
                 return StatusCode(500, ApiResponseDto<List<ExpandedSessionDto>>.ErrorResult(
-                    "Sunucu hatası", ex.Message));
+                    "Öğrenci oturumları yüklenirken hata oluştu.", ex.Message));
             }
         }
+
+        #endregion
+
+        #region Çakışma Kontrolleri
+
+        /// <summary>
+        /// Oturum çakışma kontrolü yapar
+        /// </summary>
+        [HttpGet("check-conflict")]
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponseDto<ConflictCheckResult>>> CheckSessionConflict(
+            [FromQuery] int courseId,
+            [FromQuery] int teacherId,
+            [FromQuery] int classroomId,
+            [FromQuery] int dayOfWeek,
+            [FromQuery] string startTime,
+            [FromQuery] string endTime)
+        {
+            try
+            {
+                if (!TimeSpan.TryParse(startTime, out var start) || 
+                    !TimeSpan.TryParse(endTime, out var end))
+                {
+                    return BadRequest(ApiResponseDto<ConflictCheckResult>.ErrorResult(
+                        "Geçersiz saat formatı. HH:mm formatında gönderiniz."));
+                }
+
+                var result = await _scheduleService.CheckSessionTemplateConflictAsync(
+                    courseId, teacherId, classroomId, dayOfWeek, start, end);
+
+                return Ok(ApiResponseDto<ConflictCheckResult>.SuccessResult(
+                    result, result.HasConflict ? "Çakışma bulundu." : "Çakışma yok."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error checking session conflict");
+                return StatusCode(500, ApiResponseDto<ConflictCheckResult>.ErrorResult(
+                    "Çakışma kontrolü yapılırken hata oluştu.", ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// Tek seferlik oturum için çakışma kontrolü yapar
+        /// </summary>
+        [HttpGet("check-single-session-conflict")]
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponseDto<ConflictCheckResult>>> CheckSingleSessionConflict(
+            [FromQuery] int courseId,
+            [FromQuery] int teacherId,
+            [FromQuery] int classroomId,
+            [FromQuery] DateTime startDateTime,
+            [FromQuery] DateTime endDateTime)
+        {
+            try
+            {
+                var result = await _scheduleService.CheckSingleSessionConflictAsync(
+                    courseId, teacherId, classroomId, startDateTime, endDateTime);
+
+                return Ok(ApiResponseDto<ConflictCheckResult>.SuccessResult(
+                    result, result.HasConflict ? "Çakışma bulundu." : "Çakışma yok."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error checking single session conflict");
+                return StatusCode(500, ApiResponseDto<ConflictCheckResult>.ErrorResult(
+                    "Çakışma kontrolü yapılırken hata oluştu.", ex.Message));
+            }
+        }
+
+        #endregion
+
+        #region Ders Bazlı Oturumlar
+
+        /// <summary>
+        /// Belirtilen dersin oturumlarını getirir
+        /// </summary>
+        [HttpGet("course/{courseId}/sessions")]
+        public async Task<ActionResult<ApiResponseDto<List<ExpandedSessionDto>>>> GetCourseSessions(
+            int courseId,
+            [FromQuery] DateTime? startDate,
+            [FromQuery] DateTime? endDate)
+        {
+            try
+            {
+                var currentUserId = GetCurrentUserId();
+                var userRole = GetCurrentUserRole();
+                var departmentId = GetCurrentUserDepartmentId();
+
+                // Ders kontrolü
+                var course = await _context.Courses
+                    .Include(c => c.Teacher)
+                    .Include(c => c.StudentCourses)
+                    .FirstOrDefaultAsync(c => c.Id == courseId && c.IsActive);
+
+                if (course == null)
+                {
+                    return NotFound(ApiResponseDto<List<ExpandedSessionDto>>.ErrorResult(
+                        "Ders bulunamadı."));
+                }
+
+                // Yetkilendirme
+                if (userRole == "Student")
+                {
+                    var isEnrolled = course.StudentCourses.Any(sc => 
+                        sc.StudentId == currentUserId && sc.IsActive);
+                    if (!isEnrolled)
+                    {
+                        return Forbid("Bu dersin oturumlarını görüntüleme yetkiniz yok.");
+                    }
+                }
+                else if (userRole == "Teacher")
+                {
+                    if (course.TeacherId != currentUserId)
+                    {
+                        return Forbid("Bu dersin oturumlarını görüntüleme yetkiniz yok.");
+                    }
+                }
+                else if (userRole == "Admin")
+                {
+                    if (departmentId.HasValue && course.DepartmentId != departmentId.Value)
+                    {
+                        return Forbid("Bu dersin oturumlarını görüntüleme yetkiniz yok.");
+                    }
+                }
+
+                var start = startDate ?? DateTime.Today;
+                var end = endDate ?? DateTime.Today.AddDays(30);
+
+                var sessions = await _scheduleService.GetExpandedScheduleAsync(
+                    start, end, courseId, currentUserId, userRole, departmentId);
+
+                return Ok(ApiResponseDto<List<ExpandedSessionDto>>.SuccessResult(sessions));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error fetching sessions for course {courseId}");
+                return StatusCode(500, ApiResponseDto<List<ExpandedSessionDto>>.ErrorResult(
+                    "Ders oturumları yüklenirken hata oluştu.", ex.Message));
+            }
+        }
+
+        #endregion
     }
 }

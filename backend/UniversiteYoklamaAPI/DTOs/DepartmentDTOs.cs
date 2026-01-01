@@ -183,4 +183,53 @@ public class StudentRiskDto
     public int AbsenceLimit { get; set; }
     public int RemainingAbsences { get; set; }
 }
+
+// ✅ Task 3: Absence Limit Calculation DTOs
+
+/// <summary>
+/// Öğrenci devamsızlık limiti detay DTO
+/// Bir öğrencinin bir dersteki devamsızlık durumunu gösterir
+/// </summary>
+public class StudentAbsenceLimitDto
+{
+    public int StudentId { get; set; }
+    public string StudentNumber { get; set; } = "";
+    public string StudentName { get; set; } = "";
+
+    public int CourseId { get; set; }
+    public string CourseCode { get; set; } = "";
+    public string CourseName { get; set; } = "";
+    public string CourseType { get; set; } = "";
+
+    // Teorik devamsızlık bilgileri
+    public int? TheoreticalAbsenceLimit { get; set; }
+    public int TheoreticalTotalSessions { get; set; }
+    public int TheoreticalAttendedSessions { get; set; }
+    public int TheoreticalAbsences { get; set; }
+    public int? TheoreticalRemainingAbsences { get; set; }
+    public string TheoreticalRiskLevel { get; set; } = "Safe"; // Safe, Warning, Critical, Exceeded
+
+    // Uygulama devamsızlık bilgileri
+    public int? PracticalAbsenceLimit { get; set; }
+    public int PracticalTotalSessions { get; set; }
+    public int PracticalAttendedSessions { get; set; }
+    public int PracticalAbsences { get; set; }
+    public int? PracticalRemainingAbsences { get; set; }
+    public string PracticalRiskLevel { get; set; } = "Safe"; // Safe, Warning, Critical, Exceeded
+
+    // Genel durum
+    public string OverallRiskLevel { get; set; } = "Safe"; // En yüksek risk seviyesi
+    public bool IsAtRisk { get; set; } // Warning veya üzeri ise true
+}
+
+/// <summary>
+/// Risk seviyesi enum helper
+/// </summary>
+public static class AbsenceRiskLevel
+{
+    public const string Safe = "Safe";           // Limit doluyken > 2 hak kaldı
+    public const string Warning = "Warning";     // 1-2 hak kaldı
+    public const string Critical = "Critical";   // Limit doldu (tam limitte)
+    public const string Exceeded = "Exceeded";   // Limit aşıldı
+}
 }

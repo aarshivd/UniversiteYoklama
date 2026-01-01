@@ -12,81 +12,64 @@ namespace UniversiteYoklamaAPI.Services
     public class DashboardService : IDashboardService
     {
         private readonly ApplicationDbContext _context;
+        private readonly IAbsenceLimitService _absenceLimitService; // ✅ Task 3: Inject absence limit service
 
-        public DashboardService(ApplicationDbContext context)
+        public DashboardService(ApplicationDbContext context, IAbsenceLimitService absenceLimitService)
         {
             _context = context;
+            _absenceLimitService = absenceLimitService;
         }
 
         public async Task<AdminDashboardDto> GetAdminDashboardAsync()
         {
             var today = DateTime.Today;
             var last30Days = DateTime.Today.AddDays(-30);
-            var last12Months = DateTime.Today.AddMonths(-12); // AylÄ±k veriler iÃ§in son 12 ay
+            var last12Months = DateTime.Today.AddMonths(-12); // Aylık veriler için son 12 ay
 
-            // Sistem Ä°statistikleri
+            // Sistem İstatistikleri - SystemStatisticsDto için doğru değerler
+            var totalUsers = await _context.Users.CountAsync();
+            var activeUsers = await _context.Users.CountAsync(u => u.IsActive);
+            var totalFaculties = await _context.Faculties.CountAsync();
+            var totalDepartments = await _context.Departments.CountAsync();
             var totalCourses = await _context.Courses.CountAsync(c => c.IsActive);
-            var totalStudents = await _context.Users.CountAsync(u => u.UserType == "Student" && u.IsActive);
-            var totalTeachers = await _context.Users.CountAsync(u => u.UserType == "Teacher" && u.IsActive);
-            var totalClassrooms = await _context.Classrooms.CountAsync();
+            var totalSessions = await _context.AttendanceSessions.CountAsync();
+            var totalAttendanceRecords = await _context.AttendanceRecords.CountAsync();
+            var pendingExcuses = await _context.Excuses.CountAsync(e => e.Status == ExcuseStatus.Pending);
 
+            // Genel katılım oranı hesaplama (veritabanı seviyesinde)
+            var presentRecords = await _context.AttendanceRecords.CountAsync(ar => ar.IsLocationValid);
+            var overallAttendanceRate = totalAttendanceRecords > 0
+                ? (double)presentRecords / totalAttendanceRecords * 100
+                : 0;
+
+            // ✅ FIX: Use DateTime.UtcNow for timezone safety
+            var systemStats = new SystemStatisticsDto
+            {
+                TotalUsers = totalUsers,
+                ActiveUsers = activeUsers,
+                TotalFaculties = totalFaculties,
+                TotalDepartments = totalDepartments,
+                TotalCourses = totalCourses,
+                TotalSessions = totalSessions,
+                TotalAttendanceRecords = totalAttendanceRecords,
+                PendingExcuses = pendingExcuses,
+                OverallAttendanceRate = Math.Round(overallAttendanceRate, 2),
+                LastUpdated = DateTime.UtcNow
+            };
+
+            // Son 30 günlük oturumlar (diğer hesaplamalar için)
             var allSessions = await _context.AttendanceSessions
                 .Include(s => s.Course)
-                    .ThenInclude(c => c.StudentCourses)
+                    .ThenInclude(c => c!.StudentCourses)
                 .Include(s => s.AttendanceRecords)
-                .Include(s => s.Course.Teacher)
-                .Include(s => s.Classroom)  // Session'Ä±n kendi Classroom'Ä±
+                .Include(s => s.Course)
+                    .ThenInclude(c => c!.Teacher)
+                .Include(s => s.Classroom)
                 .Where(s => s.StartTime >= last30Days)
                 .ToListAsync();
 
-            var totalSessions = allSessions.Count;
-            var todaySessions = allSessions.Count(s => s.StartTime.Date == today);
-
-            var activeSessions = allSessions.Where(s => s.IsActive && s.EndTime > DateTime.Now).ToList();
-
-            // Genel katÄ±lÄ±m oranÄ± (son 30 gÃ¼n)
-            var totalPossibleAttendance = 0;
-            var totalActualAttendance = 0;
-
-            foreach (var session in allSessions)
-            {
-                var courseStudents = session.Course.StudentCourses.Count(sc => sc.IsActive);
-                totalPossibleAttendance += courseStudents;
-                totalActualAttendance += session.AttendanceRecords.Count(ar => ar.IsLocationValid);
-            }
-
-            var overallAttendanceRate = totalPossibleAttendance > 0
-                ? (double)totalActualAttendance / totalPossibleAttendance * 100
-                : 0;
-
-            // BugÃ¼nkÃ¼ katÄ±lÄ±m oranÄ±
-            var todayTotalPossible = 0;
-            var todayTotalActual = 0;
-
-            foreach (var session in allSessions.Where(s => s.StartTime.Date == today))
-            {
-                var courseStudents = session.Course.StudentCourses.Count(sc => sc.IsActive);
-                todayTotalPossible += courseStudents;
-                todayTotalActual += session.AttendanceRecords.Count(ar => ar.IsLocationValid);
-            }
-
-            var todayAttendanceRate = todayTotalPossible > 0
-                ? (double)todayTotalActual / todayTotalPossible * 100
-                : 0;
-
-            var systemStats = new SystemStatisticsDto
-            {
-                TotalCourses = totalCourses,
-                TotalStudents = totalStudents,
-                TotalTeachers = totalTeachers,
-                TotalSessions = totalSessions,
-                TotalClassrooms = totalClassrooms,
-                TodaySessions = todaySessions,
-                TodayAttendance = todayTotalActual,
-                OverallAttendanceRate = Math.Round(overallAttendanceRate, 2),
-                TodayAttendanceRate = Math.Round(todayAttendanceRate, 2),
-                ActiveSessionsCount = activeSessions.Count
-            };
+            // ✅ FIX: Use DateTime.UtcNow for timezone safety
+            var activeSessions = allSessions.Where(s => s.IsActive && s.EndTime > DateTime.UtcNow).ToList();
 
             // Son Yoklamalar (Son 10)
             var recentSessions = allSessions
@@ -110,7 +93,7 @@ namespace UniversiteYoklamaAPI.Services
                 })
                 .ToList();
 
-            // Ders Performans Ä°statistikleri
+            // Ders Performans İstatistikleri
             var courseStats = await _context.Courses
                 .Include(c => c.Teacher)
                 .Include(c => c.StudentCourses)
@@ -149,7 +132,7 @@ namespace UniversiteYoklamaAPI.Services
             .Where(c => c != null)
             .ToList();
 
-            // En iyi performans gÃ¶steren dersler
+            // En iyi performans gösteren dersler
             var topPerformingCourses = coursePerformances!
                 .OrderByDescending(c => c!.AttendanceRate)
                 .Take(5)
@@ -165,7 +148,7 @@ namespace UniversiteYoklamaAPI.Services
                 })
                 .ToList();
 
-            // DÃ¼ÅŸÃ¼k performans gÃ¶steren dersler
+            // Düşük performans gösteren dersler
             var lowPerformingCourses = coursePerformances!
                 .Where(c => c!.AttendanceRate < 70)
                 .OrderBy(c => c!.AttendanceRate)
@@ -182,7 +165,7 @@ namespace UniversiteYoklamaAPI.Services
                 })
                 .ToList();
 
-            // *** AYLIK Ä°STATÄ°STÄ°KLER (Son 12 ay) ***
+            // *** AYLIK İSTATİSTİKLER (Son 12 ay) ***
             var monthlySessions = await _context.AttendanceSessions
                 .Include(s => s.Course)
                     .ThenInclude(c => c.StudentCourses)
@@ -206,75 +189,18 @@ namespace UniversiteYoklamaAPI.Services
                 .OrderBy(m => m.Date)
                 .ToList();
 
-            // Risk istatistikleri
-            var riskStudents = new List<(int studentId, string riskLevel)>();
-            var coursesWithRisk = 0;
-
-            foreach (var course in courseStats)
-            {
-                var hasRisk = false;
-                foreach (var enrollment in course.StudentCourses.Where(sc => sc.IsActive))
-                {
-                    var theoreticalSessions = course.AttendanceSessions
-                        .Where(s => s.SessionType == "Theoretical")
-                        .ToList();
-
-                    var practicalSessions = course.AttendanceSessions
-                        .Where(s => s.SessionType == "Practical")
-                        .ToList();
-
-                    // Teorik devamsÄ±zlÄ±k kontrolÃ¼
-                    if (course.TheoreticalAbsenceLimit.HasValue && theoreticalSessions.Any())
-                    {
-                        var theoreticalAttendances = theoreticalSessions
-                            .SelectMany(s => s.AttendanceRecords)
-                            .Count(ar => ar.StudentId == enrollment.StudentId && ar.IsLocationValid);
-
-                        var theoreticalAbsences = theoreticalSessions.Count - theoreticalAttendances;
-
-                        if (theoreticalAbsences >= course.TheoreticalAbsenceLimit.Value)
-                        {
-                            riskStudents.Add((enrollment.StudentId, "Critical"));
-                            hasRisk = true;
-                        }
-                        else if (theoreticalAbsences == course.TheoreticalAbsenceLimit.Value - 1)
-                        {
-                            riskStudents.Add((enrollment.StudentId, "Warning"));
-                            hasRisk = true;
-                        }
-                    }
-
-                    // UygulamalÄ± devamsÄ±zlÄ±k kontrolÃ¼
-                    if (course.PracticalAbsenceLimit.HasValue && practicalSessions.Any())
-                    {
-                        var practicalAttendances = practicalSessions
-                            .SelectMany(s => s.AttendanceRecords)
-                            .Count(ar => ar.StudentId == enrollment.StudentId && ar.IsLocationValid);
-
-                        var practicalAbsences = practicalSessions.Count - practicalAttendances;
-
-                        if (practicalAbsences >= course.PracticalAbsenceLimit.Value)
-                        {
-                            riskStudents.Add((enrollment.StudentId, "Critical"));
-                            hasRisk = true;
-                        }
-                        else if (practicalAbsences == course.PracticalAbsenceLimit.Value - 1)
-                        {
-                            riskStudents.Add((enrollment.StudentId, "Warning"));
-                            hasRisk = true;
-                        }
-                    }
-                }
-
-                if (hasRisk) coursesWithRisk++;
-            }
+            // ✅ Task 3: Risk istatistikleri - AbsenceLimitService kullanarak hesapla
+            var atRiskStudents = await _absenceLimitService.GetAtRiskStudentsAsync();
 
             var riskStats = new RiskStatisticsDto
             {
-                TotalRiskStudents = riskStudents.DistinctBy(r => r.studentId).Count(),
-                CriticalRiskCount = riskStudents.Count(r => r.riskLevel == "Critical"),
-                WarningRiskCount = riskStudents.Count(r => r.riskLevel == "Warning"),
-                CoursesWithRisk = coursesWithRisk
+                TotalRiskStudents = atRiskStudents.Select(r => r.StudentId).Distinct().Count(),
+                CriticalRiskCount = atRiskStudents.Count(r =>
+                    r.OverallRiskLevel == AbsenceRiskLevel.Critical ||
+                    r.OverallRiskLevel == AbsenceRiskLevel.Exceeded),
+                WarningRiskCount = atRiskStudents.Count(r =>
+                    r.OverallRiskLevel == AbsenceRiskLevel.Warning),
+                CoursesWithRisk = atRiskStudents.Select(r => r.CourseId).Distinct().Count()
             };
 
             // Aktif Oturumlar
@@ -284,7 +210,7 @@ namespace UniversiteYoklamaAPI.Services
                 CourseCode = s.Course.CourseCode,
                 CourseName = s.Course.CourseName,
                 TeacherName = $"{s.Course.Teacher.FirstName} {s.Course.Teacher.LastName}",
-                ClassroomName = s.Classroom?.Name ?? "BelirtilmemiÅŸ",  // Session'Ä±n kendi Classroom'Ä±
+                ClassroomName = s.Classroom?.Name ?? "Belirtilmemiş",  // Session'ın kendi Classroom'ı
                 StartTime = s.StartTime,
                 EndTime = s.EndTime,
                 AttendedStudents = s.AttendanceRecords.Count(ar => ar.IsLocationValid),
@@ -301,7 +227,7 @@ namespace UniversiteYoklamaAPI.Services
                 RecentSessions = recentSessions,
                 TopPerformingCourses = topPerformingCourses,
                 LowPerformingCourses = lowPerformingCourses,
-                MonthlyStats = monthlyStats, // DEÄžÄ°ÅžTÄ°RÄ°LDÄ°: DailyStats -> MonthlyStats
+                MonthlyStats = monthlyStats, // DEĞİŞTİRİLDİ: DailyStats -> MonthlyStats
                 RiskStatistics = riskStats,
                 ActiveSessions = activeSessionsList
             };
@@ -312,7 +238,8 @@ namespace UniversiteYoklamaAPI.Services
             var today = DateTime.Today;
             var weekAgo = today.AddDays(-7);
             var monthAgo = today.AddDays(-30);
-            var now = DateTime.Now;
+            // ✅ FIX: Use DateTime.UtcNow for timezone safety
+            var now = DateTime.UtcNow;
 
             // Bölüm bilgisi
             var department = await _context.Departments
@@ -421,12 +348,12 @@ namespace UniversiteYoklamaAPI.Services
             var lastMonthStart = thisMonthStart.AddMonths(-1);
             var lastMonthEnd = thisMonthStart.AddDays(-1);
             var todayDayOfWeek = (int)today.DayOfWeek == 0 ? 7 : (int)today.DayOfWeek;
-            var now = DateTime.Now;
+            // ✅ FIX: Use DateTime.UtcNow for timezone safety
+            var now = DateTime.UtcNow;
 
-            // Ã–ÄŸretmenin dersleri
+            // Öğretmenin dersleri
             var courses = await _context.Courses
                 .Include(c => c.Teacher)
-                .Include(c => c.Classroom)
                 .Include(c => c.StudentCourses.Where(sc => sc.IsActive))
                 .Include(c => c.AttendanceSessions)
                     .ThenInclude(s => s.AttendanceRecords)
@@ -437,7 +364,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Where(c => c.TeacherId == teacherId && c.IsActive)
                 .ToListAsync();
 
-            // Ä°statistikler
+            // İstatistikler
             var totalCourses = courses.Count;
             var totalStudents = courses.Sum(c => c.StudentCourses.Count);
 
@@ -450,9 +377,10 @@ namespace UniversiteYoklamaAPI.Services
 
             var todaySessions = thisMonthSessions.Count(s => s.StartTime.Date == today);
 
-            var activeSessions = thisMonthSessions.Count(s => s.IsActive && s.EndTime > DateTime.Now);
+            // ✅ FIX: Use DateTime.UtcNow for timezone safety
+            var activeSessions = thisMonthSessions.Count(s => s.IsActive && s.EndTime > DateTime.UtcNow);
 
-            // Ortalama katÄ±lÄ±m oranÄ±
+            // Ortalama katılım oranı
             var totalPossible = 0;
             var totalActual = 0;
 
@@ -468,7 +396,7 @@ namespace UniversiteYoklamaAPI.Services
 
             var averageAttendanceRate = totalPossible > 0 ? (double)totalActual / totalPossible * 100 : 0;
 
-            // DÃ¼ÅŸÃ¼k katÄ±lÄ±mlÄ± dersler
+            // Düşük katılımlı dersler
             var lowAttendanceCourses = 0;
             foreach (var course in courses)
             {
@@ -501,6 +429,9 @@ namespace UniversiteYoklamaAPI.Services
                 var courseActual = courseSessions.Sum(s => s.AttendanceRecords.Count(ar => ar.IsLocationValid));
                 var courseRate = coursePossible > 0 ? (double)courseActual / coursePossible * 100 : 0;
 
+                // İlk SessionTemplate'den bilgi al (bir ders birden fazla oturuma sahip olabilir)
+                var firstTemplate = course.SessionTemplates.FirstOrDefault(st => st.IsActive);
+
                 return new TeacherCourseDto
                 {
                     CourseId = course.Id,
@@ -510,27 +441,27 @@ namespace UniversiteYoklamaAPI.Services
                     StudentCount = course.StudentCourses.Count,
                     TotalSessions = courseSessions.Count,
                     AttendanceRate = Math.Round(courseRate, 2),
-                    ClassroomName = course.Classroom.Name,
-                    BuildingName = course.Classroom.BuildingName,
-                    DayOfWeek = course.DayOfWeek,
-                    StartTime = course.StartTime,
-                    EndTime = course.EndTime
+                    ClassroomName = firstTemplate?.Classroom?.Name ?? "Belirtilmemiş",
+                    BuildingName = firstTemplate?.Classroom?.BuildingName ?? "",
+                    DayOfWeek = firstTemplate?.DayOfWeek ?? 0,
+                    StartTime = firstTemplate?.StartTime ?? TimeSpan.Zero,
+                    EndTime = firstTemplate?.EndTime ?? TimeSpan.Zero
                 };
             }).ToList();
 
-            // BugÃ¼nkÃ¼ program iÃ§in oturum bazlÄ± yaklaÅŸÄ±m
+            // Bugünkü program için oturum bazlı yaklaşım
             var todaySchedule = new List<TodayTeacherScheduleDto>();
 
             foreach (var course in courses)
             {
-                // 1. SessionTemplate'lardan bugÃ¼nkÃ¼ oturumlarÄ± bul
+                // 1. SessionTemplate'lardan bugünkü oturumları bul
                 var todayTemplates = course.SessionTemplates
                     .Where(st => st.IsActive && st.DayOfWeek == todayDayOfWeek)
                     .ToList();
 
                 foreach (var template in todayTemplates)
                 {
-                    // Bu oturum iÃ§in aktif AttendanceSession var mÄ±?
+                    // Bu oturum için aktif AttendanceSession var mı?
                     var activeSession = course.AttendanceSessions
                         .FirstOrDefault(s => 
                             s.StartTime.Date == today && 
@@ -570,8 +501,8 @@ namespace UniversiteYoklamaAPI.Services
                         CourseType = course.CourseType,
                         StartTime = template.StartTime,
                         EndTime = template.EndTime,
-                        ClassroomName = template.Classroom.Name,
-                        BuildingName = template.Classroom.BuildingName,
+                        ClassroomName = template.Classroom?.Name ?? "Belirtilmemiş",
+                        BuildingName = template.Classroom?.BuildingName ?? "",
                         StudentCount = course.StudentCourses.Count(sc => sc.IsActive),
                         SessionType = template.SessionType,
                         HasActiveSession = activeSession != null,
@@ -579,7 +510,7 @@ namespace UniversiteYoklamaAPI.Services
                     });
                 }
 
-                // 2. SingleSession'lardan bugÃ¼nkÃ¼ oturumlarÄ± bul
+                // 2. SingleSession'lardan bugünkü oturumları bul
                 var todaySingleSessions = course.SingleSessions
                     .Where(ss => ss.IsActive && ss.StartDateTime.Date == today)
                     .ToList();
@@ -623,8 +554,8 @@ namespace UniversiteYoklamaAPI.Services
                         CourseType = course.CourseType,
                         StartTime = single.StartDateTime.TimeOfDay,
                         EndTime = single.EndDateTime.TimeOfDay,
-                        ClassroomName = single.Classroom.Name,
-                        BuildingName = single.Classroom.BuildingName,
+                        ClassroomName = single.Classroom?.Name ?? "Belirtilmemiş",
+                        BuildingName = single.Classroom?.BuildingName ?? "",
                         StudentCount = course.StudentCourses.Count(sc => sc.IsActive),
                         SessionType = single.SessionType,
                         HasActiveSession = activeSession != null,
@@ -633,7 +564,7 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            // Saat sÄ±rasÄ±na gÃ¶re sÄ±rala
+            // Saat sırasına göre sırala
             todaySchedule = todaySchedule.OrderBy(s => s.StartTime).ToList();
 
             // Son yoklamalar
@@ -645,16 +576,16 @@ namespace UniversiteYoklamaAPI.Services
                 .Select(s => new RecentSessionDto
                 {
                     SessionId = s.Id,
-                    CourseCode = s.Course.CourseCode,
-                    CourseName = s.Course.CourseName,
-                    TeacherName = $"{s.Course.Teacher.FirstName} {s.Course.Teacher.LastName}",
+                    CourseCode = s.Course?.CourseCode ?? "",
+                    CourseName = s.Course?.CourseName ?? "",
+                    TeacherName = s.Course?.Teacher != null ? $"{s.Course.Teacher.FirstName} {s.Course.Teacher.LastName}" : "",
                     StartTime = s.StartTime,
                     EndTime = s.EndTime,
-                    TotalStudents = s.Course.StudentCourses.Count,
+                    TotalStudents = s.Course?.StudentCourses.Count ?? 0,
                     AttendedStudents = s.AttendanceRecords.Count(ar => ar.IsLocationValid),
-                    AttendanceRate = s.Course.StudentCourses.Count > 0
+                    AttendanceRate = (s.Course?.StudentCourses.Count ?? 0) > 0
                         ? Math.Round((double)s.AttendanceRecords.Count(ar => ar.IsLocationValid) /
-                                   s.Course.StudentCourses.Count * 100, 2)
+                                   s.Course!.StudentCourses.Count * 100, 2)
                         : 0,
                     IsActive = s.IsActive
                 })
@@ -696,29 +627,36 @@ namespace UniversiteYoklamaAPI.Services
                 LeastAttendedCourseName = leastAttended?.CourseName ?? "Yok"
             };
 
-            // YaklaÅŸan dersler (bu haftanÄ±n geri kalanÄ±)
+            // Yaklaşan dersler (bu haftanın geri kalanı) - SessionTemplate'lerden oluştur
             var upcomingCourses = new List<UpcomingCourseDto>();
             for (int i = 0; i < 7; i++)
             {
                 var targetDate = today.AddDays(i);
                 var targetDayOfWeek = (int)targetDate.DayOfWeek == 0 ? 7 : (int)targetDate.DayOfWeek;
 
-                var dayCourses = courses
-                    .Where(c => c.DayOfWeek == targetDayOfWeek)
-                    .Select(c => new UpcomingCourseDto
-                    {
-                        CourseId = c.Id,
-                        CourseCode = c.CourseCode,
-                        CourseName = c.CourseName,
-                        DayOfWeek = c.DayOfWeek,
-                        DayName = GetDayOfWeekName(c.DayOfWeek),
-                        StartTime = c.StartTime,
-                        EndTime = c.EndTime,
-                        ClassroomName = c.Classroom.Name,
-                        StudentCount = c.StudentCourses.Count
-                    });
+                // Her ders için o günkü SessionTemplate'leri bul
+                foreach (var course in courses)
+                {
+                    var dayTemplates = course.SessionTemplates
+                        .Where(st => st.IsActive && st.DayOfWeek == targetDayOfWeek)
+                        .ToList();
 
-                upcomingCourses.AddRange(dayCourses);
+                    foreach (var template in dayTemplates)
+                    {
+                        upcomingCourses.Add(new UpcomingCourseDto
+                        {
+                            CourseId = course.Id,
+                            CourseCode = course.CourseCode,
+                            CourseName = course.CourseName,
+                            DayOfWeek = template.DayOfWeek,
+                            DayName = GetDayOfWeekName(template.DayOfWeek),
+                            StartTime = template.StartTime,
+                            EndTime = template.EndTime,
+                            ClassroomName = template.Classroom?.Name ?? "Belirtilmemiş",
+                            StudentCount = course.StudentCourses.Count
+                        });
+                    }
+                }
             }
 
             return new TeacherDashboardDto
@@ -738,12 +676,10 @@ namespace UniversiteYoklamaAPI.Services
             var thisWeekStart = today.AddDays(-(int)today.DayOfWeek + 1);
             var todayDayOfWeek = (int)today.DayOfWeek == 0 ? 7 : (int)today.DayOfWeek;
 
-            // Ã–ÄŸrencinin dersleri
+            // Öğrencinin dersleri
             var enrollments = await _context.StudentCourses
                 .Include(sc => sc.Course)
                     .ThenInclude(c => c.Teacher)
-                .Include(sc => sc.Course)
-                    .ThenInclude(c => c.Classroom)
                 .Include(sc => sc.Course)
                     .ThenInclude(c => c.AttendanceSessions)
                         .ThenInclude(s => s.AttendanceRecords)
@@ -758,7 +694,7 @@ namespace UniversiteYoklamaAPI.Services
 
             var courses = enrollments.Select(e => e.Course).ToList();
 
-            // Ä°statistikler
+            // İstatistikler
             var totalCourses = courses.Count;
             var allSessions = courses.SelectMany(c => c.AttendanceSessions).ToList();
             var totalSessions = allSessions.Count;
@@ -769,31 +705,9 @@ namespace UniversiteYoklamaAPI.Services
             var missedSessions = totalSessions - attendedSessions;
             var overallAttendanceRate = totalSessions > 0 ? (double)attendedSessions / totalSessions * 100 : 0;
 
-            // Risk altÄ±ndaki dersler
-            var coursesAtRisk = 0;
-            foreach (var course in courses)
-            {
-                var theoreticalSessions = course.AttendanceSessions.Where(s => s.SessionType == "Theoretical").ToList();
-                var practicalSessions = course.AttendanceSessions.Where(s => s.SessionType == "Practical").ToList();
-
-                if (course.TheoreticalAbsenceLimit.HasValue && theoreticalSessions.Any())
-                {
-                    var theoreticalAttendances = theoreticalSessions
-                        .SelectMany(s => s.AttendanceRecords)
-                        .Count(ar => ar.StudentId == studentId && ar.IsLocationValid);
-                    var theoreticalAbsences = theoreticalSessions.Count - theoreticalAttendances;
-                    if (theoreticalAbsences >= course.TheoreticalAbsenceLimit.Value - 1) coursesAtRisk++;
-                }
-
-                if (course.PracticalAbsenceLimit.HasValue && practicalSessions.Any())
-                {
-                    var practicalAttendances = practicalSessions
-                        .SelectMany(s => s.AttendanceRecords)
-                        .Count(ar => ar.StudentId == studentId && ar.IsLocationValid);
-                    var practicalAbsences = practicalSessions.Count - practicalAttendances;
-                    if (practicalAbsences >= course.PracticalAbsenceLimit.Value - 1) coursesAtRisk++;
-                }
-            }
+            // ✅ Task 3: Risk altındaki dersler - AbsenceLimitService ile hesapla (bir kez çağır, sonra tekrar kullan)
+            var allAbsenceLimits = await _absenceLimitService.GetStudentAllAbsenceLimitsAsync(studentId);
+            var coursesAtRisk = allAbsenceLimits.Count(l => l.IsAtRisk);
 
             var statistics = new StudentStatisticsDto
             {
@@ -805,7 +719,7 @@ namespace UniversiteYoklamaAPI.Services
                 CoursesAtRisk = coursesAtRisk
             };
 
-            // Ders durumlarÄ±
+            // Ders durumları
             var courseStatuses = courses.Select(course =>
             {
                 var courseSessions = course.AttendanceSessions.ToList();
@@ -827,13 +741,16 @@ namespace UniversiteYoklamaAPI.Services
                             courseRate >= 80 ? "Good" :
                             courseRate >= 70 ? "Warning" : "Critical";
 
+                // İlk SessionTemplate'den bilgi al (bir ders birden fazla oturuma sahip olabilir)
+                var firstTemplate = course.SessionTemplates.FirstOrDefault(st => st.IsActive);
+
                 return new StudentCourseStatusDto
                 {
                     CourseId = course.Id,
                     CourseCode = course.CourseCode,
                     CourseName = course.CourseName,
                     CourseType = course.CourseType,
-                    TeacherName = $"{course.Teacher.FirstName} {course.Teacher.LastName}",
+                    TeacherName = course.Teacher != null ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" : "",
                     TotalSessions = courseSessions.Count,
                     AttendedSessions = courseAttended,
                     MissedSessions = courseMissed,
@@ -843,25 +760,25 @@ namespace UniversiteYoklamaAPI.Services
                     PracticalAbsenceLimit = course.PracticalAbsenceLimit,
                     TheoreticalAbsences = theoreticalAbsences,
                     PracticalAbsences = practicalAbsences,
-                    DayOfWeek = course.DayOfWeek,
-                    StartTime = course.StartTime,
-                    EndTime = course.EndTime
+                    DayOfWeek = firstTemplate?.DayOfWeek ?? 0,
+                    StartTime = firstTemplate?.StartTime ?? TimeSpan.Zero,
+                    EndTime = firstTemplate?.EndTime ?? TimeSpan.Zero
                 };
             }).ToList();
 
-            // BugÃ¼nkÃ¼ program iÃ§in oturum bazlÄ± yaklaÅŸÄ±m
+            // Bugünkü program için oturum bazlı yaklaşım
             var todaySchedule = new List<TodayStudentScheduleDto>();
 
             foreach (var course in courses)
             {
-                // 1. SessionTemplate'lardan bugÃ¼nkÃ¼ oturumlarÄ± bul
+                // 1. SessionTemplate'lardan bugünkü oturumları bul
                 var todayTemplates = course.SessionTemplates
                     .Where(st => st.IsActive && st.DayOfWeek == todayDayOfWeek)
                     .ToList();
 
                 foreach (var template in todayTemplates)
                 {
-                    // Bu oturum iÃ§in aktif AttendanceSession var mÄ±?
+                    // Bu oturum için aktif AttendanceSession var mı?
                     var activeSession = course.AttendanceSessions
                         .FirstOrDefault(s => 
                             s.StartTime.Date == today && 
@@ -889,7 +806,7 @@ namespace UniversiteYoklamaAPI.Services
                     });
                 }
 
-                // 2. SingleSession'lardan bugÃ¼nkÃ¼ oturumlarÄ± bul
+                // 2. SingleSession'lardan bugünkü oturumları bul
                 var todaySingleSessions = course.SingleSessions
                     .Where(ss => ss.IsActive && ss.StartDateTime.Date == today)
                     .ToList();
@@ -924,12 +841,12 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            // Saat sÄ±rasÄ±na gÃ¶re sÄ±rala
+            // Saat sırasına göre sırala
             todaySchedule = todaySchedule.OrderBy(s => s.StartTime).ToList();
 
             statistics.TodayScheduleCount = todaySchedule.Count;
 
-            // Son katÄ±lÄ±mlar
+            // Son katılımlar
             var recentAttendances = allSessions
                 .OrderByDescending(s => s.StartTime)
                 .Take(10)
@@ -937,8 +854,8 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     var record = s.AttendanceRecords.FirstOrDefault(ar => ar.StudentId == studentId);
                     var isPresent = record != null;
-                    var status = !isPresent ? "KatÄ±lmadÄ±" :
-                                record!.IsLocationValid ? "KatÄ±ldÄ±" : "SÄ±nÄ±f DÄ±ÅŸÄ±nda";
+                    var status = !isPresent ? "Katılmadı" :
+                                record!.IsLocationValid ? "Katıldı" : "Sınıf Dışında";
 
                     return new RecentAttendanceDto
                     {
@@ -960,7 +877,7 @@ namespace UniversiteYoklamaAPI.Services
             var bestCourse = courseRates.OrderByDescending(c => c.AttendanceRate).FirstOrDefault();
             var worstCourse = courseRates.OrderBy(c => c.AttendanceRate).FirstOrDefault();
 
-            // ArdÄ±ÅŸÄ±k katÄ±lÄ±m
+            // Ardışık katılım
             var sortedAttendances = allSessions
                 .OrderByDescending(s => s.StartTime)
                 .Select(s => s.AttendanceRecords.Any(ar => ar.StudentId == studentId && ar.IsLocationValid))
@@ -973,7 +890,7 @@ namespace UniversiteYoklamaAPI.Services
                 else break;
             }
 
-            // Bu hafta katÄ±lÄ±m
+            // Bu hafta katılım
             var thisWeekSessions = allSessions.Where(s => s.StartTime >= thisWeekStart).ToList();
             var thisWeekAttendance = thisWeekSessions.Count(s =>
                 s.AttendanceRecords.Any(ar => ar.StudentId == studentId && ar.IsLocationValid));
@@ -989,87 +906,42 @@ namespace UniversiteYoklamaAPI.Services
                 ThisWeekTotal = thisWeekSessions.Count
             };
 
-            // Risk altÄ±ndaki dersler
+            // ✅ Task 3: Risk altındaki dersler - önceden hesaplanan allAbsenceLimits'i kullan
             var riskCourses = new List<StudentRiskDto>();
-            foreach (var course in courses)
+
+            // Her risk altındaki ders için StudentRiskDto oluştur
+            foreach (var limit in allAbsenceLimits.Where(l => l.IsAtRisk))
             {
-                var theoreticalSessions = course.AttendanceSessions.Where(s => s.SessionType == "Theoretical").ToList();
-                var practicalSessions = course.AttendanceSessions.Where(s => s.SessionType == "Practical").ToList();
-
-                if (course.TheoreticalAbsenceLimit.HasValue && theoreticalSessions.Any())
+                // Teorik risk varsa ekle
+                if (limit.TheoreticalRiskLevel != AbsenceRiskLevel.Safe)
                 {
-                    var theoreticalAttendances = theoreticalSessions
-                        .SelectMany(s => s.AttendanceRecords)
-                        .Count(ar => ar.StudentId == studentId && ar.IsLocationValid);
-                    var theoreticalAbsences = theoreticalSessions.Count - theoreticalAttendances;
-                    var theoreticalRemaining = course.TheoreticalAbsenceLimit.Value - theoreticalAbsences;
-
-                    if (theoreticalAbsences >= course.TheoreticalAbsenceLimit.Value)
+                    riskCourses.Add(new StudentRiskDto
                     {
-                        riskCourses.Add(new StudentRiskDto
-                        {
-                            CourseId = course.Id,
-                            CourseCode = course.CourseCode,
-                            CourseName = course.CourseName,
-                            RiskLevel = "Critical",
-                            RiskType = "Theoretical",
-                            CurrentAbsences = theoreticalAbsences,
-                            AbsenceLimit = course.TheoreticalAbsenceLimit.Value,
-                            RemainingAbsences = theoreticalRemaining
-                        });
-                    }
-                    else if (theoreticalRemaining == 1)
-                    {
-                        riskCourses.Add(new StudentRiskDto
-                        {
-                            CourseId = course.Id,
-                            CourseCode = course.CourseCode,
-                            CourseName = course.CourseName,
-                            RiskLevel = "Warning",
-                            RiskType = "Theoretical",
-                            CurrentAbsences = theoreticalAbsences,
-                            AbsenceLimit = course.TheoreticalAbsenceLimit.Value,
-                            RemainingAbsences = theoreticalRemaining
-                        });
-                    }
+                        CourseId = limit.CourseId,
+                        CourseCode = limit.CourseCode,
+                        CourseName = limit.CourseName,
+                        RiskLevel = limit.TheoreticalRiskLevel,
+                        RiskType = "Theoretical",
+                        CurrentAbsences = limit.TheoreticalAbsences,
+                        AbsenceLimit = limit.TheoreticalAbsenceLimit ?? 0,
+                        RemainingAbsences = limit.TheoreticalRemainingAbsences ?? 0
+                    });
                 }
 
-                if (course.PracticalAbsenceLimit.HasValue && practicalSessions.Any())
+                // Uygulama risk varsa ekle
+                if (limit.PracticalRiskLevel != AbsenceRiskLevel.Safe)
                 {
-                    var practicalAttendances = practicalSessions
-                        .SelectMany(s => s.AttendanceRecords)
-                        .Count(ar => ar.StudentId == studentId && ar.IsLocationValid);
-                    var practicalAbsences = practicalSessions.Count - practicalAttendances;
-                    var practicalRemaining = course.PracticalAbsenceLimit.Value - practicalAbsences;
-
-                    if (practicalAbsences >= course.PracticalAbsenceLimit.Value)
+                    riskCourses.Add(new StudentRiskDto
                     {
-                        riskCourses.Add(new StudentRiskDto
-                        {
-                            CourseId = course.Id,
-                            CourseCode = course.CourseCode,
-                            CourseName = course.CourseName,
-                            RiskLevel = "Critical",
-                            RiskType = "Practical",
-                            CurrentAbsences = practicalAbsences,
-                            AbsenceLimit = course.PracticalAbsenceLimit.Value,
-                            RemainingAbsences = practicalRemaining
-                        });
-                    }
-                    else if (practicalRemaining == 1)
-                    {
-                        riskCourses.Add(new StudentRiskDto
-                        {
-                            CourseId = course.Id,
-                            CourseCode = course.CourseCode,
-                            CourseName = course.CourseName,
-                            RiskLevel = "Warning",
-                            RiskType = "Practical",
-                            CurrentAbsences = practicalAbsences,
-                            AbsenceLimit = course.PracticalAbsenceLimit.Value,
-                            RemainingAbsences = practicalRemaining
-                        });
-                    }
+                        CourseId = limit.CourseId,
+                        CourseCode = limit.CourseCode,
+                        CourseName = limit.CourseName,
+                        RiskLevel = limit.PracticalRiskLevel,
+                        RiskType = "Practical",
+                        CurrentAbsences = limit.PracticalAbsences,
+                        AbsenceLimit = limit.PracticalAbsenceLimit ?? 0,
+                        RemainingAbsences = limit.PracticalRemainingAbsences ?? 0
+                    });
                 }
             }
 
@@ -1372,9 +1244,9 @@ namespace UniversiteYoklamaAPI.Services
             return dayOfWeek switch
             {
                 1 => "Pazartesi",
-                2 => "SalÄ±",
-                3 => "Ã‡arÅŸamba",
-                4 => "PerÅŸembe",
+                2 => "Salı",
+                3 => "Çarşamba",
+                4 => "Perşembe",
                 5 => "Cuma",
                 6 => "Cumartesi",
                 7 => "Pazar",

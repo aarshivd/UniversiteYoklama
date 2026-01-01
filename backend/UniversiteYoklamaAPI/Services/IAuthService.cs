@@ -4,14 +4,23 @@ namespace UniversiteYoklamaAPI.Services
 {
     public interface IAuthService
     {
+        // ==================== YENİ: Cihaz destekli login ====================
+        
+        /// <summary>
+        /// Cihaz bilgisi ile login - Öğrenciler için cihaz kontrolü yapar
+        /// </summary>
+        Task<AuthResponseWithDeviceDto> LoginWithDeviceAsync(LoginWithDeviceDto loginDto, string? ipAddress, string? userAgent);
+        
+        // ==================== Mevcut metodlar (geriye uyumluluk) ====================
+        
         Task<AuthResponseDto> LoginAsync(LoginDto loginDto);
         Task<AuthResponseDto> RegisterAsync(RegisterDto registerDto);
         
-        // Yeni email doğrulamalı kayıt metodları
+        // Email doğrulamalı kayıt metodları
         Task<SendCodeResponseDto> SendRegistrationCodeAsync(SendVerificationCodeDto dto);
         Task<AuthResponseDto> VerifyEmailAndRegisterAsync(VerifyEmailAndRegisterDto dto);
         
-        // Yeni şifre sıfırlama metodları
+        // Şifre sıfırlama metodları
         Task<SendCodeResponseDto> SendPasswordResetCodeAsync(ForgotPasswordRequestDto dto);
         Task<SendCodeResponseDto> VerifyResetCodeAsync(VerifyResetCodeDto dto);
         Task<AuthResponseDto> SetNewPasswordAsync(SetNewPasswordDto dto);

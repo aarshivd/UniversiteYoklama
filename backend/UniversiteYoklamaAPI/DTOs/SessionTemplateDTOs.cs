@@ -1,60 +1,116 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace UniversiteYoklamaAPI.DTOs
 {
-public class SessionTemplateDto
+    /// <summary>
+    /// Oturum şablonu oluşturma isteği
+    /// DayOfWeek: 0=Pazar, 1=Pazartesi, ..., 6=Cumartesi
+    /// </summary>
+    public class CreateSessionTemplateDto
+    {
+        [Required(ErrorMessage = "Oturum türü gereklidir.")]
+        [RegularExpression("^(Theoretical|Practical)$", ErrorMessage = "Oturum türü 'Theoretical' veya 'Practical' olmalıdır.")]
+        public string SessionType { get; set; } = "Theoretical";
+        
+        [Required(ErrorMessage = "Gün seçimi gereklidir.")]
+        [Range(0, 6, ErrorMessage = "Gün 0-6 arasında olmalıdır (0=Pazar, 6=Cumartesi).")]
+        public int DayOfWeek { get; set; }
+        
+        [Required(ErrorMessage = "Sınıf seçimi gereklidir.")]
+        public int ClassroomId { get; set; }
+        
+        [Required(ErrorMessage = "Başlangıç saati gereklidir.")]
+        [RegularExpression(@"^([01]?[0-9]|2[0-3]):[0-5][0-9]$", ErrorMessage = "Geçerli saat formatı: HH:mm")]
+        public string StartTime { get; set; } = string.Empty;
+        
+        [Required(ErrorMessage = "Bitiş saati gereklidir.")]
+        [RegularExpression(@"^([01]?[0-9]|2[0-3]):[0-5][0-9]$", ErrorMessage = "Geçerli saat formatı: HH:mm")]
+        public string EndTime { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// Oturum şablonu detay bilgisi (Response)
+    /// </summary>
+    public class SessionTemplateDto
     {
         public int Id { get; set; }
         public int CourseId { get; set; }
-       public int ClassroomId { get; set; } // YENİ
-        public string ClassroomName { get; set; } = ""; // YENİ
-        public string BuildingName { get; set; } = ""; // YENİ
-        public required string SessionType { get; set; } // "Theoretical" or "Practical"
-        public int DayOfWeek { get; set; } // 0-6
-        public string StartTime { get; set; } = ""; // "HH:mm" format
-        public string EndTime { get; set; } = ""; // "HH:mm" format
-        public bool IsActive { get; set; }
-        public string DayOfWeekName => GetDayOfWeekName(DayOfWeek);
         
-        private string GetDayOfWeekName(int day)
+        // Sınıf bilgileri
+        public int ClassroomId { get; set; }
+        public string ClassroomName { get; set; } = string.Empty;
+        public string BuildingName { get; set; } = string.Empty;
+        
+        // Oturum bilgileri
+        public string SessionType { get; set; } = string.Empty;
+        public string SessionTypeName => SessionType == "Theoretical" ? "Teorik" : "Uygulamalı";
+        
+        // Zaman bilgileri (DayOfWeek: 0-6)
+        public int DayOfWeek { get; set; }
+        public string DayOfWeekName => GetDayOfWeekName();
+        public string StartTime { get; set; } = string.Empty; // "HH:mm" format
+        public string EndTime { get; set; } = string.Empty;   // "HH:mm" format
+        
+        public bool IsActive { get; set; }
+
+        /// <summary>
+        /// DayOfWeek değerini Türkçe gün adına çevirir
+        /// Standart: 0=Pazar, 1=Pazartesi, ..., 6=Cumartesi
+        /// </summary>
+        private string GetDayOfWeekName()
         {
-            return day switch
+            return DayOfWeek switch
             {
-                0 => "Pazar",
-                1 => "Pazartesi",
-                2 => "Sali",
-                3 => "Carsamba",
-                4 => "Persembe",
-                5 => "Cuma",
-                6 => "Cumartesi",
-                _ => ""
+                0 => "Pazartesi",
+                1 => "Salı",
+                2 => "Çarşamba",
+                3 => "Perşembe",
+                4 => "Cuma",
+                5 => "Cumartesi",
+                6 => "Pazar",
+                _ => "Bilinmeyen"
             };
         }
     }
 
-    public class CreateSessionTemplateDto
-    {
-        public required string SessionType { get; set; }
-        public int DayOfWeek { get; set; }
-        public int ClassroomId { get; set; } // YENİ
-        public required string StartTime { get; set; } // "HH:mm"
-        public required string EndTime { get; set; } // "HH:mm"
-    }
-
+    /// <summary>
+    /// Yoklama oturumu başlatma isteği
+    /// </summary>
     public class StartSessionDto
     {
+        [Required(ErrorMessage = "Ders ID gereklidir.")]
         public int CourseId { get; set; }
-        public int ClassroomId { get; set; }  // YENİ
+        
+        [Required(ErrorMessage = "Sınıf ID gereklidir.")]
+        public int ClassroomId { get; set; }
+        
+        [Required(ErrorMessage = "Oturum türü gereklidir.")]
+        [RegularExpression("^(Theoretical|Practical)$", ErrorMessage = "Oturum türü 'Theoretical' veya 'Practical' olmalıdır.")]
+        public string SessionType { get; set; } = "Theoretical";
+        
+        [Range(1, 120, ErrorMessage = "QR kod geçerlilik süresi 1-120 dakika arasında olmalıdır.")]
         public int ValidityDurationMinutes { get; set; } = 15;
     }
 
+    #region Haftalık Program DTO'ları
+
     /// <summary>
-    /// Haftalık program DTO - Öğrenci, Öğretmen veya Admin için
+    /// Haftalık program ana DTO
+    /// Öğrenci, Öğretmen veya Admin için
     /// </summary>
     public class WeeklyScheduleDto
     {
         public int UserId { get; set; }
         public string UserName { get; set; } = string.Empty;
         public string UserRole { get; set; } = string.Empty;
-        public List<ScheduleDayDto> Days { get; set; } = new List<ScheduleDayDto>();
+        public int? DepartmentId { get; set; }
+        public string? DepartmentName { get; set; }
+        public List<ScheduleDayDto> Days { get; set; } = new();
+        
+        /// <summary>
+        /// Toplam haftalık oturum sayısı
+        /// </summary>
+        public int TotalSessionCount => Days.Sum(d => d.Sessions.Count);
     }
 
     /// <summary>
@@ -62,9 +118,17 @@ public class SessionTemplateDto
     /// </summary>
     public class ScheduleDayDto
     {
-        public int DayOfWeek { get; set; } // 0 = Pazar, 1 = Pazartesi, vs
+        /// <summary>
+        /// Gün (0-6): 0=Pazar, 1=Pazartesi, ..., 6=Cumartesi
+        /// </summary>
+        public int DayOfWeek { get; set; }
         public string DayName { get; set; } = string.Empty;
-        public List<ScheduleSessionDto> Sessions { get; set; } = new List<ScheduleSessionDto>();
+        public List<ScheduleSessionDto> Sessions { get; set; } = new();
+        
+        /// <summary>
+        /// O gün için toplam oturum sayısı
+        /// </summary>
+        public int SessionCount => Sessions.Count;
     }
 
     /// <summary>
@@ -78,9 +142,87 @@ public class SessionTemplateDto
         public string CourseCode { get; set; } = string.Empty;
         public string StartTime { get; set; } = string.Empty;
         public string EndTime { get; set; } = string.Empty;
+        public int ClassroomId { get; set; }
         public string ClassroomName { get; set; } = string.Empty;
         public string BuildingName { get; set; } = string.Empty;
-        public string SessionType { get; set; } = string.Empty; // "Theoretical", "Practical"
+        public string SessionType { get; set; } = string.Empty;
+        public string SessionTypeName => SessionType == "Theoretical" ? "Teorik" : "Uygulamalı";
+        public int? TeacherId { get; set; }
         public string? TeacherName { get; set; }
     }
+
+    #endregion
+
+    #region Genişletilmiş Oturum DTO'ları
+
+    /// <summary>
+    /// Genişletilmiş oturum DTO
+    /// Tarih aralığına göre tüm oturumları listeler (şablondan türetilmiş + tek seferlik)
+    /// </summary>
+    public class ExpandedSessionDto
+    {
+        /// <summary>
+        /// Benzersiz tanımlayıcı (frontend için)
+        /// Format: "template_{TemplateId}_{Date}" veya "single_{SingleSessionId}"
+        /// </summary>
+        public string Id { get; set; } = string.Empty;
+        
+        // Ders bilgileri
+        public int CourseId { get; set; }
+        public string CourseName { get; set; } = string.Empty;
+        public string CourseCode { get; set; } = string.Empty;
+        public int? TeacherId { get; set; }
+        public string TeacherName { get; set; } = string.Empty;
+        
+        // Sınıf bilgileri
+        public int ClassroomId { get; set; }
+        public string ClassroomName { get; set; } = string.Empty;
+        public string BuildingName { get; set; } = string.Empty;
+        
+        // Oturum bilgileri
+        public string SessionType { get; set; } = string.Empty;
+        public string SessionTypeName => SessionType == "Theoretical" ? "Teorik" : "Uygulamalı";
+        
+        // Zaman bilgileri
+        public DateTime Date { get; set; }
+        public TimeSpan StartTime { get; set; }
+        public TimeSpan EndTime { get; set; }
+        public DateTime StartDateTime { get; set; }
+        public DateTime EndDateTime { get; set; }
+        
+        // Kaynak bilgisi
+        public bool IsOneTime { get; set; }
+        public int? TemplateId { get; set; }
+        public int? SingleSessionId { get; set; }
+        public string? Notes { get; set; }
+        
+        // Durum bilgileri
+        public bool IsPast => EndDateTime < DateTime.UtcNow;
+        public bool IsCurrentlyActive => StartDateTime <= DateTime.UtcNow && EndDateTime >= DateTime.UtcNow;
+        public bool IsUpcoming => StartDateTime > DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Çakışma kontrolü sonucu
+    /// </summary>
+    public class ConflictCheckResult
+    {
+        public bool HasConflict { get; set; }
+        public List<string> ConflictMessages { get; set; } = new();
+        public List<ConflictDetailDto> ConflictDetails { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Çakışma detayı
+    /// </summary>
+    public class ConflictDetailDto
+    {
+        public string ConflictType { get; set; } = string.Empty; // "Teacher" veya "Classroom"
+        public int ConflictingCourseId { get; set; }
+        public string ConflictingCourseName { get; set; } = string.Empty;
+        public string ConflictingTime { get; set; } = string.Empty;
+        public string Message { get; set; } = string.Empty;
+    }
+
+    #endregion
 }

@@ -139,7 +139,24 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? SessionCode { get; set; }
         public DateTime? SessionDate { get; set; }
         public string? ExcuseReason { get; set; }
-        public string AttendanceStatus { get; set; } // "Katıldı", "Katılmadı", "Sınıf Dışında", "Mazeretli"
+
+        /// <summary>
+        /// Yoklama durumu açıklama (Türkçe)
+        /// Örnek: "Zamanında Katıldı", "Geç Kaldı (15 dk)", "Katılmadı"
+        /// </summary>
+        public string AttendanceStatus { get; set; } = "Bilinmiyor";
+
+        /// <summary>
+        /// ✅ NEW: Detaylı yoklama durumu enum değeri
+        /// Late arrival tracking için kullanılır
+        /// </summary>
+        public int? StatusCode { get; set; }
+
+        /// <summary>
+        /// Enum değerinin string karşılığı
+        /// </summary>
+        public string? StatusText { get; set; }
+
         public int AttemptCount { get; set; }
         public string? LastFailureReason { get; set; }
     }
@@ -162,7 +179,21 @@ namespace UniversiteYoklamaAPI.DTOs
         public decimal? DistanceFromClassroom { get; set; }
         public DateTime? Timestamp { get; set; }
         public bool IsExcused { get; set; }
-        public string AttendanceStatus { get; set; }
+
+        /// <summary>
+        /// Yoklama durumu açıklama (Türkçe)
+        /// </summary>
+        public string AttendanceStatus { get; set; } = "Bilinmiyor";
+
+        /// <summary>
+        /// ✅ NEW: Detaylı yoklama durumu enum değeri
+        /// </summary>
+        public int? StatusCode { get; set; }
+
+        /// <summary>
+        /// Geç kalma süresi (dakika) - eğer geç kaldıysa
+        /// </summary>
+        public int? MinutesLate { get; set; }
     }
 
     /// <summary>

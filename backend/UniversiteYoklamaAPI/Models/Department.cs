@@ -18,8 +18,9 @@ namespace UniversiteYoklamaAPI.Models
         public int FacultyId { get; set; }
         
         public bool IsActive { get; set; } = true;
-        
-        public DateTime CreatedDate { get; set; } = DateTime.Now;
+
+        // ✅ FIX: Use DateTime.UtcNow for timezone safety
+        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 
         // Navigation Properties
         public virtual Faculty Faculty { get; set; } = null!;

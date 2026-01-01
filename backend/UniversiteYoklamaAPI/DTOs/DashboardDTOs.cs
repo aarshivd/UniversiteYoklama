@@ -1,18 +1,29 @@
 namespace UniversiteYoklamaAPI.DTOs
 {
-    // Sistem istatistikleri
+    /// <summary>
+    /// Sistem geneli istatistikler - AlfaAdmin (Rektör) için
+    /// </summary>
     public class SystemStatisticsDto
     {
+        // Kullanıcı istatistikleri
+        public int TotalUsers { get; set; }
+        public int ActiveUsers { get; set; }
+
+        // Akademik yapı istatistikleri
+        public int TotalFaculties { get; set; }
+        public int TotalDepartments { get; set; }
         public int TotalCourses { get; set; }
-        public int TotalStudents { get; set; }
-        public int TotalTeachers { get; set; }
+
+        // Oturum ve katılım istatistikleri
         public int TotalSessions { get; set; }
-        public int TotalClassrooms { get; set; }
-        public int TodaySessions { get; set; }
-        public int TodayAttendance { get; set; }
+        public int TotalAttendanceRecords { get; set; }
+        public int PendingExcuses { get; set; }
+
+        // Genel katılım oranı
         public double OverallAttendanceRate { get; set; }
-        public double TodayAttendanceRate { get; set; }
-        public int ActiveSessionsCount { get; set; }
+
+        // Son güncelleme zamanı
+        public DateTime LastUpdated { get; set; }
     }
 
     // Son yoklamalar
@@ -30,7 +41,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool IsActive { get; set; }
     }
 
-    // En iyi performans gÃ¶steren dersler
+    // En iyi performans gösteren dersler
     public class TopPerformingCourseDto
     {
         public int CourseId { get; set; }
@@ -42,7 +53,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public double AttendanceRate { get; set; }
     }
 
-    // DÃ¼ÅŸÃ¼k performans gÃ¶steren dersler
+    // Düşük performans gösteren dersler
     public class LowPerformingCourseDto
     {
         public int CourseId { get; set; }
@@ -78,7 +89,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public double CurrentAttendanceRate { get; set; }
     }
 
-    // GÃ¼nlÃ¼k istatistikler
+    // Günlük istatistikler
     public class DailyStatDto
     {
         public DateTime Date { get; set; }
@@ -88,7 +99,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public double AttendanceRate { get; set; }
     }
 
-    // AylÄ±k istatistikler (YENÄ° - DailyStatDto'dan sonra ekle)
+    // Aylık istatistikler (YENİ - DailyStatDto'dan sonra ekle)
     public class MonthlyStatDto
     {
         public DateTime Date { get; set; }
@@ -98,19 +109,19 @@ namespace UniversiteYoklamaAPI.DTOs
         public double AttendanceRate { get; set; }
     }
 
-    // YÃ¶netici Dashboard DTO
+    // Yönetici Dashboard DTO
     public class AdminDashboardDto
     {
         public SystemStatisticsDto SystemStatistics { get; set; } = new SystemStatisticsDto();
         public List<RecentSessionDto> RecentSessions { get; set; } = new List<RecentSessionDto>();
         public List<TopPerformingCourseDto> TopPerformingCourses { get; set; } = new List<TopPerformingCourseDto>();
         public List<LowPerformingCourseDto> LowPerformingCourses { get; set; } = new List<LowPerformingCourseDto>();
-        public List<MonthlyStatDto> MonthlyStats { get; set; } = new List<MonthlyStatDto>(); // DEÄžÄ°ÅžTÄ°RÄ°LDÄ°: DailyStats -> MonthlyStats
+        public List<MonthlyStatDto> MonthlyStats { get; set; } = new List<MonthlyStatDto>(); // DEĞİŞTİRİLDİ: DailyStats -> MonthlyStats
         public RiskStatisticsDto RiskStatistics { get; set; } = new RiskStatisticsDto();
         public List<ActiveSessionDto> ActiveSessions { get; set; } = new List<ActiveSessionDto>();
     }
-    
-       // Teacher Dashboard DTO'larÄ±
+
+    // Teacher Dashboard DTO'ları
     public class TodayTeacherScheduleDto
     {
         public int CourseId { get; set; }
@@ -122,12 +133,12 @@ namespace UniversiteYoklamaAPI.DTOs
         public required string ClassroomName { get; set; }
         public required string BuildingName { get; set; }
         public int StudentCount { get; set; }
-        public string SessionType { get; set; } = ""; // YENÄ° - "Theoretical" veya "Practical"
+        public string SessionType { get; set; } = ""; // YENİ - "Theoretical" veya "Practical"
         public bool HasActiveSession { get; set; }
         public string Status { get; set; } = ""; // "Active", "InProgress", "Upcoming", "Completed"
     }
 
-    // Student Dashboard DTO'larÄ±
+    // Student Dashboard DTO'ları
     public class TodayStudentScheduleDto
     {
         public int CourseId { get; set; }
@@ -138,11 +149,12 @@ namespace UniversiteYoklamaAPI.DTOs
         public TimeSpan EndTime { get; set; }
         public required string ClassroomName { get; set; }
         public required string BuildingName { get; set; }
-        public string SessionType { get; set; } = ""; // YENÄ° - "Theoretical" veya "Practical"
+        public string SessionType { get; set; } = ""; // YENİ - "Theoretical" veya "Practical"
         public bool HasActiveSession { get; set; }
         public int? ActiveSessionId { get; set; }
         public bool AlreadyAttended { get; set; }
     }
+
     public class AdminDepartmentDashboardDto
     {
         public AdminDepartmentStatisticsDto Statistics { get; set; } = new AdminDepartmentStatisticsDto();
@@ -165,37 +177,20 @@ namespace UniversiteYoklamaAPI.DTOs
         public DepartmentStatsDto DepartmentStats { get; set; } = new DepartmentStatsDto();
     }
 
-
-
     public class DashboardStatisticsDto
-
     {
-
         public int TotalStudents { get; set; }
-
         public int TotalTeachers { get; set; }
-
         public int TotalCourses { get; set; }
-
         public int TotalClassrooms { get; set; }
-
         public int TotalDepartments { get; set; }
-
         public int TotalFaculties { get; set; }
-
         public int ActiveSessions { get; set; }
-
         public int TodaySessions { get; set; }
-
         public int PendingExcuses { get; set; }
-
         public double WeeklyAttendanceRate { get; set; }
-
         public double MonthlyAttendanceRate { get; set; }
-
     }
-
-
 
     public class DepartmentStatsDto
     {
@@ -204,8 +199,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public int TotalTeachers { get; set; }
         public int TotalCourses { get; set; }
     }
-
-
 
     public class TodaySessionDto
     {
@@ -216,27 +209,15 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool IsActive { get; set; }
     }
 
-
-
     public class PendingExcuseDto
-
     {
-
         public int ExcuseId { get; set; }
-
         public string StudentName { get; set; } = "";
-
         public string StudentNumber { get; set; } = "";
-
         public string CourseName { get; set; } = "";
-
         public DateTime SubmittedDate { get; set; }
-
         public string Reason { get; set; } = "";
-
     }
-
-
 
     public class AttendanceStatsDto
     {
@@ -244,8 +225,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public int ValidRecords { get; set; }
         public int InvalidRecords { get; set; }
     }
-
-
 
     public class ActivityLogDto
     {
@@ -256,5 +235,4 @@ namespace UniversiteYoklamaAPI.DTOs
         public string EntityName { get; set; } = ""; // Ders adı, öğrenci adı vs.
         public int? EntityId { get; set; }
     }
-
 }
