@@ -13,7 +13,7 @@ export const useInactivityTimeout = (
   timeoutMinutes: number = 15,
   enabled: boolean = true
 ) => {
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastActivityRef = useRef<number>(Date.now());
 
   /**
@@ -81,7 +81,7 @@ export const useInactivityTimeout = (
     ];
 
     // Activity handler with throttling
-    let throttleTimer: NodeJS.Timeout | null = null;
+    let throttleTimer: ReturnType<typeof setTimeout> | null = null;
     const handleActivity = () => {
       // Throttle events to avoid excessive timer resets
       if (throttleTimer) {

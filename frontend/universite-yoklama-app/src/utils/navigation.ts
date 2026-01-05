@@ -1,0 +1,483 @@
+import {
+  LayoutDashboard,
+  BookOpen,
+  QrCode,
+  FileText,
+  Users,
+  Building2,
+  Calendar,
+  ClipboardList,
+  Settings,
+  Shield,
+  GraduationCap,
+  School,
+  Building,
+  Smartphone,
+  BarChart3,
+  UserCog,
+  Globe,
+  HelpCircle,
+  type LucideIcon,
+} from 'lucide-react';
+import { USER_ROLES, type UserRole } from './constants';
+
+// ============================================================================
+// NAVIGATION ITEM INTERFACE
+// ============================================================================
+export interface NavItem {
+  id: string;
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  roles: UserRole[];
+  badge?: string | number;
+  children?: NavItem[];
+  isNew?: boolean;
+  isExternal?: boolean;
+}
+
+export interface NavSection {
+  id: string;
+  title?: string;
+  items: NavItem[];
+}
+
+// ============================================================================
+// STUDENT NAVIGATION
+// ============================================================================
+const studentNavigation: NavSection[] = [
+  {
+    id: 'main',
+    items: [
+      {
+        id: 'student-dashboard',
+        label: 'Ana Sayfa',
+        href: '/student/dashboard',
+        icon: LayoutDashboard,
+        roles: [USER_ROLES.STUDENT],
+      },
+      {
+        id: 'student-courses',
+        label: 'Derslerim',
+        href: '/student/courses',
+        icon: BookOpen,
+        roles: [USER_ROLES.STUDENT],
+      },
+      {
+        id: 'student-qr',
+        label: 'QR Tara',
+        href: '/student/qr-scanner',
+        icon: QrCode,
+        roles: [USER_ROLES.STUDENT],
+      },
+    ],
+  },
+  {
+    id: 'attendance',
+    title: 'Yoklama',
+    items: [
+      {
+        id: 'student-attendance',
+        label: 'Yoklama Geçmişi',
+        href: '/student/attendance',
+        icon: ClipboardList,
+        roles: [USER_ROLES.STUDENT],
+      },
+      {
+        id: 'student-excuses',
+        label: 'Mazeretlerim',
+        href: '/student/excuses',
+        icon: FileText,
+        roles: [USER_ROLES.STUDENT],
+      },
+    ],
+  },
+  {
+    id: 'reports',
+    title: 'Raporlar',
+    items: [
+      {
+        id: 'student-reports',
+        label: 'Devamsızlık Raporu',
+        href: '/student/reports',
+        icon: BarChart3,
+        roles: [USER_ROLES.STUDENT],
+      },
+    ],
+  },
+];
+
+// ============================================================================
+// TEACHER NAVIGATION
+// ============================================================================
+const teacherNavigation: NavSection[] = [
+  {
+    id: 'main',
+    items: [
+      {
+        id: 'teacher-dashboard',
+        label: 'Ana Sayfa',
+        href: '/teacher/dashboard',
+        icon: LayoutDashboard,
+        roles: [USER_ROLES.TEACHER],
+      },
+      {
+        id: 'teacher-courses',
+        label: 'Derslerim',
+        href: '/teacher/courses',
+        icon: BookOpen,
+        roles: [USER_ROLES.TEACHER],
+      },
+      {
+        id: 'teacher-start-session',
+        label: 'Yoklama Başlat',
+        href: '/teacher/start-session',
+        icon: QrCode,
+        roles: [USER_ROLES.TEACHER],
+      },
+    ],
+  },
+  {
+    id: 'management',
+    title: 'Yönetim',
+    items: [
+      {
+        id: 'teacher-sessions',
+        label: 'Oturum Geçmişi',
+        href: '/teacher/sessions',
+        icon: Calendar,
+        roles: [USER_ROLES.TEACHER],
+      },
+      {
+        id: 'teacher-excuses',
+        label: 'Mazeret Onayları',
+        href: '/teacher/excuses',
+        icon: FileText,
+        roles: [USER_ROLES.TEACHER],
+      },
+    ],
+  },
+  {
+    id: 'reports',
+    title: 'Raporlar',
+    items: [
+      {
+        id: 'teacher-reports',
+        label: 'Ders Raporları',
+        href: '/teacher/reports',
+        icon: BarChart3,
+        roles: [USER_ROLES.TEACHER],
+      },
+    ],
+  },
+];
+
+// ============================================================================
+// ADMIN NAVIGATION (Bölüm Danışmanı)
+// ============================================================================
+const adminNavigation: NavSection[] = [
+  {
+    id: 'main',
+    items: [
+      {
+        id: 'admin-dashboard',
+        label: 'Ana Sayfa',
+        href: '/admin/dashboard',
+        icon: LayoutDashboard,
+        roles: [USER_ROLES.ADMIN],
+      },
+    ],
+  },
+  {
+    id: 'academic',
+    title: 'Akademik Yönetim',
+    items: [
+      {
+        id: 'admin-courses',
+        label: 'Ders Yönetimi',
+        href: '/admin/courses',
+        icon: BookOpen,
+        roles: [USER_ROLES.ADMIN],
+      },
+      {
+        id: 'admin-students',
+        label: 'Öğrenci Yönetimi',
+        href: '/admin/students',
+        icon: GraduationCap,
+        roles: [USER_ROLES.ADMIN],
+      },
+      {
+        id: 'admin-teachers',
+        label: 'Öğretmen Yönetimi',
+        href: '/admin/teachers',
+        icon: Users,
+        roles: [USER_ROLES.ADMIN],
+      },
+    ],
+  },
+  {
+    id: 'facilities',
+    title: 'Tesis Yönetimi',
+    items: [
+      {
+        id: 'admin-classrooms',
+        label: 'Derslik Yönetimi',
+        href: '/admin/classrooms',
+        icon: Building2,
+        roles: [USER_ROLES.ADMIN],
+      },
+      {
+        id: 'admin-schedule',
+        label: 'Program Yönetimi',
+        href: '/admin/schedule',
+        icon: Calendar,
+        roles: [USER_ROLES.ADMIN],
+      },
+    ],
+  },
+  {
+    id: 'requests',
+    title: 'Talepler',
+    items: [
+      {
+        id: 'admin-device-requests',
+        label: 'Cihaz Talepleri',
+        href: '/admin/device-requests',
+        icon: Smartphone,
+        roles: [USER_ROLES.ADMIN],
+      },
+      {
+        id: 'admin-excuses',
+        label: 'Mazeret Yönetimi',
+        href: '/admin/excuses',
+        icon: FileText,
+        roles: [USER_ROLES.ADMIN],
+      },
+    ],
+  },
+  {
+    id: 'reports',
+    title: 'Raporlar',
+    items: [
+      {
+        id: 'admin-reports',
+        label: 'Bölüm Raporları',
+        href: '/admin/reports',
+        icon: BarChart3,
+        roles: [USER_ROLES.ADMIN],
+      },
+    ],
+  },
+];
+
+// ============================================================================
+// SUPER ADMIN NAVIGATION (Dekan)
+// ============================================================================
+const superAdminNavigation: NavSection[] = [
+  {
+    id: 'main',
+    items: [
+      {
+        id: 'superadmin-dashboard',
+        label: 'Ana Sayfa',
+        href: '/superadmin/dashboard',
+        icon: LayoutDashboard,
+        roles: [USER_ROLES.SUPER_ADMIN],
+      },
+      {
+        id: 'superadmin-faculty-overview',
+        label: 'Fakülte Genel Bakış',
+        href: '/superadmin/faculty-overview',
+        icon: School,
+        roles: [USER_ROLES.SUPER_ADMIN],
+      },
+    ],
+  },
+  {
+    id: 'management',
+    title: 'Fakülte Yönetimi',
+    items: [
+      {
+        id: 'superadmin-departments',
+        label: 'Bölüm Yönetimi',
+        href: '/superadmin/departments',
+        icon: Building,
+        roles: [USER_ROLES.SUPER_ADMIN],
+      },
+      {
+        id: 'superadmin-admins',
+        label: 'Danışman Yönetimi',
+        href: '/superadmin/admins',
+        icon: UserCog,
+        roles: [USER_ROLES.SUPER_ADMIN],
+      },
+      {
+        id: 'superadmin-promote',
+        label: 'Öğretmen Terfi',
+        href: '/superadmin/promote-teachers',
+        icon: Shield,
+        roles: [USER_ROLES.SUPER_ADMIN],
+      },
+    ],
+  },
+  {
+    id: 'reports',
+    title: 'Raporlar',
+    items: [
+      {
+        id: 'superadmin-reports',
+        label: 'Fakülte Raporları',
+        href: '/superadmin/reports',
+        icon: BarChart3,
+        roles: [USER_ROLES.SUPER_ADMIN],
+      },
+    ],
+  },
+];
+
+// ============================================================================
+// ALFA ADMIN NAVIGATION (Rektör)
+// ============================================================================
+const alfaAdminNavigation: NavSection[] = [
+  {
+    id: 'main',
+    items: [
+      {
+        id: 'alfaadmin-dashboard',
+        label: 'Ana Sayfa',
+        href: '/alfaadmin/dashboard',
+        icon: LayoutDashboard,
+        roles: [USER_ROLES.ALFA_ADMIN],
+      },
+      {
+        id: 'alfaadmin-university',
+        label: 'Üniversite Genel Bakış',
+        href: '/alfaadmin/university-overview',
+        icon: Globe,
+        roles: [USER_ROLES.ALFA_ADMIN],
+      },
+    ],
+  },
+  {
+    id: 'management',
+    title: 'Üniversite Yönetimi',
+    items: [
+      {
+        id: 'alfaadmin-faculties',
+        label: 'Fakülte Yönetimi',
+        href: '/alfaadmin/faculties',
+        icon: School,
+        roles: [USER_ROLES.ALFA_ADMIN],
+      },
+      {
+        id: 'alfaadmin-superadmins',
+        label: 'Dekan Yönetimi',
+        href: '/alfaadmin/superadmins',
+        icon: Shield,
+        roles: [USER_ROLES.ALFA_ADMIN],
+      },
+    ],
+  },
+  {
+    id: 'system',
+    title: 'Sistem',
+    items: [
+      {
+        id: 'alfaadmin-settings',
+        label: 'Sistem Ayarları',
+        href: '/alfaadmin/settings',
+        icon: Settings,
+        roles: [USER_ROLES.ALFA_ADMIN],
+      },
+      {
+        id: 'alfaadmin-reports',
+        label: 'Global Raporlar',
+        href: '/alfaadmin/reports',
+        icon: BarChart3,
+        roles: [USER_ROLES.ALFA_ADMIN],
+      },
+    ],
+  },
+];
+
+// ============================================================================
+// BOTTOM NAVIGATION (Mobile)
+// ============================================================================
+export const getMobileBottomNav = (role: UserRole): NavItem[] => {
+  const roleNavMap: Record<UserRole, NavItem[]> = {
+    [USER_ROLES.STUDENT]: [
+      { id: 'home', label: 'Ana Sayfa', href: '/student/dashboard', icon: LayoutDashboard, roles: [USER_ROLES.STUDENT] },
+      { id: 'courses', label: 'Dersler', href: '/student/courses', icon: BookOpen, roles: [USER_ROLES.STUDENT] },
+      { id: 'qr', label: 'QR Tara', href: '/student/qr-scanner', icon: QrCode, roles: [USER_ROLES.STUDENT] },
+      { id: 'attendance', label: 'Yoklama', href: '/student/attendance', icon: ClipboardList, roles: [USER_ROLES.STUDENT] },
+    ],
+    [USER_ROLES.TEACHER]: [
+      { id: 'home', label: 'Ana Sayfa', href: '/teacher/dashboard', icon: LayoutDashboard, roles: [USER_ROLES.TEACHER] },
+      { id: 'courses', label: 'Dersler', href: '/teacher/courses', icon: BookOpen, roles: [USER_ROLES.TEACHER] },
+      { id: 'qr', label: 'Yoklama', href: '/teacher/start-session', icon: QrCode, roles: [USER_ROLES.TEACHER] },
+      { id: 'excuses', label: 'Mazeretler', href: '/teacher/excuses', icon: FileText, roles: [USER_ROLES.TEACHER] },
+    ],
+    [USER_ROLES.ADMIN]: [
+      { id: 'home', label: 'Ana Sayfa', href: '/admin/dashboard', icon: LayoutDashboard, roles: [USER_ROLES.ADMIN] },
+      { id: 'courses', label: 'Dersler', href: '/admin/courses', icon: BookOpen, roles: [USER_ROLES.ADMIN] },
+      { id: 'students', label: 'Öğrenciler', href: '/admin/students', icon: GraduationCap, roles: [USER_ROLES.ADMIN] },
+      { id: 'reports', label: 'Raporlar', href: '/admin/reports', icon: BarChart3, roles: [USER_ROLES.ADMIN] },
+    ],
+    [USER_ROLES.SUPER_ADMIN]: [
+      { id: 'home', label: 'Ana Sayfa', href: '/superadmin/dashboard', icon: LayoutDashboard, roles: [USER_ROLES.SUPER_ADMIN] },
+      { id: 'departments', label: 'Bölümler', href: '/superadmin/departments', icon: Building, roles: [USER_ROLES.SUPER_ADMIN] },
+      { id: 'admins', label: 'Danışmanlar', href: '/superadmin/admins', icon: UserCog, roles: [USER_ROLES.SUPER_ADMIN] },
+      { id: 'reports', label: 'Raporlar', href: '/superadmin/reports', icon: BarChart3, roles: [USER_ROLES.SUPER_ADMIN] },
+    ],
+    [USER_ROLES.ALFA_ADMIN]: [
+      { id: 'home', label: 'Ana Sayfa', href: '/alfaadmin/dashboard', icon: LayoutDashboard, roles: [USER_ROLES.ALFA_ADMIN] },
+      { id: 'faculties', label: 'Fakülteler', href: '/alfaadmin/faculties', icon: School, roles: [USER_ROLES.ALFA_ADMIN] },
+      { id: 'settings', label: 'Ayarlar', href: '/alfaadmin/settings', icon: Settings, roles: [USER_ROLES.ALFA_ADMIN] },
+      { id: 'reports', label: 'Raporlar', href: '/alfaadmin/reports', icon: BarChart3, roles: [USER_ROLES.ALFA_ADMIN] },
+    ],
+  };
+
+  return roleNavMap[role] || [];
+};
+
+// ============================================================================
+// GET NAVIGATION BY ROLE
+// ============================================================================
+export function getNavigationByRole(role: UserRole): NavSection[] {
+  const navigationMap: Record<UserRole, NavSection[]> = {
+    [USER_ROLES.STUDENT]: studentNavigation,
+    [USER_ROLES.TEACHER]: teacherNavigation,
+    [USER_ROLES.ADMIN]: adminNavigation,
+    [USER_ROLES.SUPER_ADMIN]: superAdminNavigation,
+    [USER_ROLES.ALFA_ADMIN]: alfaAdminNavigation,
+  };
+
+  return navigationMap[role] || [];
+}
+
+// ============================================================================
+// COMMON NAVIGATION (Profile, Settings)
+// ============================================================================
+export const commonNavigation: NavItem[] = [
+  {
+    id: 'profile',
+    label: 'Profilim',
+    href: '/profile',
+    icon: Users,
+    roles: Object.values(USER_ROLES) as UserRole[],
+  },
+  {
+    id: 'settings',
+    label: 'Ayarlar',
+    href: '/settings',
+    icon: Settings,
+    roles: Object.values(USER_ROLES) as UserRole[],
+  },
+  {
+    id: 'help',
+    label: 'Yardım',
+    href: '/help',
+    icon: HelpCircle,
+    roles: Object.values(USER_ROLES) as UserRole[],
+  },
+];

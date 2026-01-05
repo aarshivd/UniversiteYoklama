@@ -31,6 +31,7 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    target: 'esnext',
     sourcemap: false,
     minify: 'terser',
     terserOptions: {
@@ -43,10 +44,10 @@ export default defineConfig({
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-ui': ['lucide-react', '@heroicons/react'],
+          'vendor-ui': ['framer-motion', 'lucide-react', '@heroicons/react'],
           'vendor-charts': ['recharts'],
-          'vendor-forms': ['react-hook-form', '@hookform/resolvers', 'yup'],
-          'vendor-utils': ['axios', 'date-fns', 'clsx'],
+          'vendor-forms': ['react-hook-form', 'zod', '@hookform/resolvers', 'yup'],
+          'vendor-utils': ['axios', 'date-fns', 'clsx', 'tailwind-merge'],
           'vendor-pdf': ['jspdf', 'jspdf-autotable'],
         },
       },
@@ -61,6 +62,8 @@ export default defineConfig({
       'axios',
       'date-fns',
       'clsx',
+      'framer-motion',
     ],
   },
 });
+

@@ -8,16 +8,16 @@ interface UseApiOptions {
   autoExecute?: boolean;
 }
 
-export function useApi<T>(
-  apiFunc: (...args: any[]) => Promise<T>,
+export function useApi<T, TArgs extends unknown[] = unknown[]>(
+  apiFunc: (...args: TArgs) => Promise<T>,
   options: UseApiOptions = {}
 ) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<any>(null);
+  const [error, setError] = useState<Error | null>(null);
 
   const execute = useCallback(
-    async (...args: any[]) => {
+    async (...args: TArgs) => {
       try {
         setLoading(true);
         setError(null);
@@ -29,13 +29,15 @@ export function useApi<T>(
         }
         
         return result;
-      } catch (err: any) {
-        setError(err);
+      } catch (err: unknown) {
+        const error = err instanceof Error ? err : new Error('Bilinmeyen hata');
+        setError(error);
         
         if (options.showErrorToast !== false) {
-          const errorMessage = err?.response?.data?.error || 
-                             err?.response?.data?.message || 
-                             err?.message || 
+          const axiosError = err as { response?: { data?: { error?: string; message?: string } }; message?: string };
+          const errorMessage = axiosError?.response?.data?.error || 
+                             axiosError?.response?.data?.message || 
+                             axiosError?.message || 
                              'Bir hata oluştu';
           toast.error(errorMessage);
         }
@@ -50,8 +52,9 @@ export function useApi<T>(
 
   useEffect(() => {
     if (options.autoExecute) {
-      execute();
+      (execute as () => Promise<T | null>)();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return { data, loading, error, execute };

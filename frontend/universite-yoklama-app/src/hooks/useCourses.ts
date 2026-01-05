@@ -1,7 +1,7 @@
 import { useEffect, useCallback } from 'react';
 import { useApi } from './useApi';
-import { useAuth } from '../context/AuthContext';
-import { coursesAPI } from '../utils/api';
+import { useAuth } from '../contexts/AuthContext';
+import { coursesAPI } from '../Services/api';
 import type { Course } from '../types';
 
 export const useCourses = () => {

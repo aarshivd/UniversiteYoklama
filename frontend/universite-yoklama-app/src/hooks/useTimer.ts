@@ -11,7 +11,7 @@ interface UseTimerReturn {
 export const useTimer = (): UseTimerReturn => {
   const [timeLeft, setTimeLeft] = useState(0);
   const [isActive, setIsActive] = useState(false);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (isActive && timeLeft > 0) {

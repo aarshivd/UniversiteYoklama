@@ -1,0 +1,330 @@
+@import "tailwindcss";
+
+/* ════════════════════════════════════════════════════════════════════════════
+   MTÜ KURUMSAL RENK SİSTEMİ - @theme Direktifi (Tailwind CSS 4)
+   ════════════════════════════════════════════════════════════════════════════ */
+
+@theme {
+  /* ─────────────────────────────────────────────────────────────────────────
+     MTÜ NAVY - #262F59 - Ana Kurumsal Renk
+     Kullanım: Sidebar, Header, Primary Buttons, Ana Başlıklar
+     ───────────────────────────────────────────────────────────────────────── */
+  --color-mtu-navy-50: #f0f1f4;
+  --color-mtu-navy-100: #d9dbe3;
+  --color-mtu-navy-200: #b3b7c7;
+  --color-mtu-navy-300: #8d93ab;
+  --color-mtu-navy-400: #676f8f;
+  --color-mtu-navy-500: #414b73;
+  --color-mtu-navy-600: #262F59;  /* ← ANA RENK */
+  --color-mtu-navy-700: #1e2547;
+  --color-mtu-navy-800: #161b35;
+  --color-mtu-navy-900: #0e1123;
+  --color-mtu-navy-950: #070911;
+
+  /* ─────────────────────────────────────────────────────────────────────────
+     MTÜ TURQUOISE - #12A7CD - Vurgu Rengi
+     Kullanım: Aktif durumlar, Linkler, Secondary Buttons, Focus States
+     ───────────────────────────────────────────────────────────────────────── */
+  --color-mtu-turquoise-50: #e8f7fb;
+  --color-mtu-turquoise-100: #c5ecf5;
+  --color-mtu-turquoise-200: #8fd9eb;
+  --color-mtu-turquoise-300: #59c6e1;
+  --color-mtu-turquoise-400: #23b3d7;
+  --color-mtu-turquoise-500: #12A7CD;  /* ← ANA RENK */
+  --color-mtu-turquoise-600: #0e86a4;
+  --color-mtu-turquoise-700: #0b657b;
+  --color-mtu-turquoise-800: #074452;
+  --color-mtu-turquoise-900: #042329;
+
+  /* ─────────────────────────────────────────────────────────────────────────
+     MTÜ GOLD - #B99C71 - Premium/Başarı Rengi
+     Kullanım: Premium öğeler, Başarı rozetleri, Önemli bilgiler
+     ───────────────────────────────────────────────────────────────────────── */
+  --color-mtu-gold-50: #f9f6f1;
+  --color-mtu-gold-100: #f0e9dc;
+  --color-mtu-gold-200: #e1d3b9;
+  --color-mtu-gold-300: #d2bd96;
+  --color-mtu-gold-400: #c3a773;
+  --color-mtu-gold-500: #B99C71;  /* ← ANA RENK */
+  --color-mtu-gold-600: #9a7d52;
+  --color-mtu-gold-700: #7b5e3d;
+  --color-mtu-gold-800: #5c3f28;
+  --color-mtu-gold-900: #3d2013;
+
+  /* ─────────────────────────────────────────────────────────────────────────
+     MTÜ ORANGE - #EF7F1A - CTA/Dikkat Rengi
+     Kullanım: CTA buttons, Warnings, Bildirimler, Acil aksiyonlar
+     ───────────────────────────────────────────────────────────────────────── */
+  --color-mtu-orange-50: #fef4e8;
+  --color-mtu-orange-100: #fde4c5;
+  --color-mtu-orange-200: #fbc98b;
+  --color-mtu-orange-300: #f9ae51;
+  --color-mtu-orange-400: #f79317;
+  --color-mtu-orange-500: #EF7F1A;  /* ← ANA RENK */
+  --color-mtu-orange-600: #c66514;
+  --color-mtu-orange-700: #9d4b0f;
+  --color-mtu-orange-800: #74310a;
+  --color-mtu-orange-900: #4b1705;
+
+  /* ─────────────────────────────────────────────────────────────────────────
+     MTÜ GRAY - #727271 - Nötr Renk
+     Kullanım: Secondary text, Borders, Disabled states
+     ───────────────────────────────────────────────────────────────────────── */
+  --color-mtu-gray-50: #f7f7f7;
+  --color-mtu-gray-100: #e3e3e3;
+  --color-mtu-gray-200: #c7c7c7;
+  --color-mtu-gray-300: #ababab;
+  --color-mtu-gray-400: #8f8f8f;
+  --color-mtu-gray-500: #727271;  /* ← ANA RENK */
+  --color-mtu-gray-600: #5b5b5a;
+  --color-mtu-gray-700: #444443;
+  --color-mtu-gray-800: #2d2d2c;
+  --color-mtu-gray-900: #161615;
+
+  /* ─────────────────────────────────────────────────────────────────────────
+     SEMANTIC COLORS - Anlam Taşıyan Renkler
+     ───────────────────────────────────────────────────────────────────────── */
+  --color-success: #10b981;
+  --color-success-light: #d1fae5;
+  --color-warning: #f59e0b;
+  --color-warning-light: #fef3c7;
+  --color-error: #ef4444;
+  --color-error-light: #fee2e2;
+  --color-info: var(--color-mtu-turquoise-500);
+  --color-info-light: var(--color-mtu-turquoise-50);
+
+  /* ─────────────────────────────────────────────────────────────────────────
+     TYPOGRAPHY
+     ───────────────────────────────────────────────────────────────────────── */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* ─────────────────────────────────────────────────────────────────────────
+     SHADOWS - MTÜ Branded
+     ───────────────────────────────────────────────────────────────────────── */
+  --shadow-sm: 0 1px 2px rgba(38, 47, 89, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(38, 47, 89, 0.1), 0 2px 4px -2px rgba(38, 47, 89, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(38, 47, 89, 0.1), 0 4px 6px -4px rgba(38, 47, 89, 0.1);
+  --shadow-xl: 0 20px 25px -5px rgba(38, 47, 89, 0.1), 0 8px 10px -6px rgba(38, 47, 89, 0.1);
+  --shadow-glass: 0 8px 32px rgba(38, 47, 89, 0.12);
+  --shadow-glass-lg: 0 25px 50px -12px rgba(38, 47, 89, 0.25);
+  --shadow-glow-turquoise: 0 0 25px rgba(18, 167, 205, 0.35);
+  --shadow-glow-orange: 0 0 25px rgba(239, 127, 26, 0.35);
+  --shadow-glow-gold: 0 0 25px rgba(185, 156, 113, 0.35);
+
+  /* ─────────────────────────────────────────────────────────────────────────
+     BORDER RADIUS
+     ───────────────────────────────────────────────────────────────────────── */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 2rem;
+  --radius-full: 9999px;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   GLASSMORPHISM UTILITIES - MTÜ Branded
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* Temel Glass Efekti */
+@utility glass {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Navy Glass - Sidebar, Header için */
+@utility glass-navy {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: rgba(38, 47, 89, 0.85);
+  border: 1px solid rgba(18, 167, 205, 0.15);
+}
+
+/* Card Glass - Kartlar için */
+@utility glass-card {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-glass);
+}
+
+/* Light Glass - Light mode kartlar için */
+@utility glass-light {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(38, 47, 89, 0.08);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-glass);
+}
+
+/* Intense Glass - Modal, Popup için */
+@utility glass-intense {
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Firefox Fallback */
+@supports not (backdrop-filter: blur(1px)) {
+  .glass, .glass-navy, .glass-card, .glass-intense {
+    background: rgba(38, 47, 89, 0.95) !important;
+  }
+  .glass-light {
+    background: rgba(255, 255, 255, 0.95) !important;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   ANIMATED BACKGROUND - MTÜ Colors
+   ════════════════════════════════════════════════════════════════════════════ */
+
+@utility bg-mtu-gradient {
+  background: linear-gradient(
+    135deg,
+    #0e1123 0%,
+    #262F59 25%,
+    #1e2547 50%,
+    #0b657b 75%,
+    #161b35 100%
+  );
+  background-size: 400% 400%;
+  animation: mtu-gradient 20s ease infinite;
+}
+
+@keyframes mtu-gradient {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Floating Shapes - MTÜ Branded */
+@utility mtu-shapes {
+  position: relative;
+  overflow: hidden;
+}
+
+.mtu-shapes::before,
+.mtu-shapes::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.5;
+  animation: mtu-float 25s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.mtu-shapes::before {
+  width: 600px;
+  height: 600px;
+  background: linear-gradient(135deg, rgba(18, 167, 205, 0.4), rgba(38, 47, 89, 0.2));
+  top: -200px;
+  right: -200px;
+}
+
+.mtu-shapes::after {
+  width: 500px;
+  height: 500px;
+  background: linear-gradient(135deg, rgba(239, 127, 26, 0.25), rgba(185, 156, 113, 0.15));
+  bottom: -150px;
+  left: -150px;
+  animation-delay: -12s;
+}
+
+@keyframes mtu-float {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  25% { transform: translate(50px, -50px) rotate(5deg) scale(1.05); }
+  50% { transform: translate(-30px, 30px) rotate(-5deg) scale(0.95); }
+  75% { transform: translate(20px, -20px) rotate(3deg) scale(1.02); }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   GLOW EFFECTS
+   ════════════════════════════════════════════════════════════════════════════ */
+
+@utility glow-turquoise {
+  box-shadow: var(--shadow-glow-turquoise);
+}
+
+@utility glow-orange {
+  box-shadow: var(--shadow-glow-orange);
+}
+
+@utility glow-gold {
+  box-shadow: var(--shadow-glow-gold);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   SCROLLBAR STYLING
+   ════════════════════════════════════════════════════════════════════════════ */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-mtu-gray-100);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-mtu-gray-400);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-mtu-navy-500);
+}
+
+/* Dark Mode Scrollbar */
+.dark ::-webkit-scrollbar-track {
+  background: var(--color-mtu-navy-800);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: var(--color-mtu-navy-600);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: var(--color-mtu-turquoise-600);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   SELECTION STYLING
+   ════════════════════════════════════════════════════════════════════════════ */
+
+::selection {
+  background: var(--color-mtu-turquoise-500);
+  color: white;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   BASE STYLES
+   ════════════════════════════════════════════════════════════════════════════ */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-mtu-navy-900);
+  background-color: var(--color-mtu-gray-50);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.dark body {
+  background-color: var(--color-mtu-navy-950);
+  color: var(--color-mtu-gray-100);
+}
