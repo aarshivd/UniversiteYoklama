@@ -2,6 +2,7 @@
 
 import React, { forwardRef, useState } from 'react';
 import { User } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { getInitials } from '@/utils/formatters';
 
@@ -13,6 +14,8 @@ export interface AvatarProps {
   status?: 'online' | 'offline' | 'away' | 'busy';
   showStatus?: boolean;
   className?: string;
+  animate?: boolean;
+  glassmorphism?: boolean;
 }
 
 const sizeClasses = {
@@ -69,6 +72,8 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
       status,
       showStatus = false,
       className,
+      animate = false,
+      glassmorphism = false,
     },
     ref
   ) => {
@@ -76,8 +81,17 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
     const initials = getInitials(name);
     const bgColor = getAvatarColor(name);
 
+    const avatarVariants = {
+      initial: { scale: 0.8, opacity: 0 },
+      animate: { scale: 1, opacity: 1 },
+      hover: { scale: 1.05 },
+      tap: { scale: 0.95 },
+    };
+
+    const AvatarComponent = animate ? motion.div : 'div';
+
     return (
-      <div
+      <AvatarComponent
         ref={ref}
         className={cn(
           'relative inline-flex items-center justify-center shrink-0',
@@ -85,13 +99,22 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
           sizeClasses[size],
           shape === 'circle' ? 'rounded-full' : 'rounded-lg',
           !src || imageError ? bgColor : '',
+          glassmorphism && 'backdrop-blur-md bg-white/10 dark:bg-white/5 border border-white/20 dark:border-white/10',
           className
         )}
+        variants={animate ? avatarVariants : undefined}
+        initial={animate ? 'initial' : undefined}
+        animate={animate ? 'animate' : undefined}
+        whileHover={animate ? 'hover' : undefined}
+        whileTap={animate ? 'tap' : undefined}
+        transition={{ duration: 0.2 }}
+        aria-label={name ? `${name} avatar` : 'User avatar'}
+        role="img"
       >
         {src && !imageError ? (
           <img
             src={src}
-            alt={name}
+            alt={name || 'User avatar'}
             onError={() => setImageError(true)}
             className={cn(
               'w-full h-full object-cover',
@@ -99,22 +122,26 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
             )}
           />
         ) : initials ? (
-          <span className="select-none">{initials}</span>
+          <span className="select-none" aria-hidden="true">{initials}</span>
         ) : (
-          <User className="w-1/2 h-1/2" />
+          <User className="w-1/2 h-1/2" aria-hidden="true" />
         )}
 
         {/* Status Indicator */}
         {showStatus && status && (
-          <span
+          <motion.span
             className={cn(
               'absolute bottom-0 right-0 rounded-full ring-2 ring-white dark:ring-mtu-navy-900',
               statusSizeClasses[size],
               statusColorClasses[status]
             )}
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: 0.1 }}
+            aria-label={`Status: ${status}`}
           />
         )}
-      </div>
+      </AvatarComponent>
     );
   }
 );
@@ -127,37 +154,65 @@ export interface AvatarGroupProps {
   max?: number;
   size?: AvatarProps['size'];
   className?: string;
+  animate?: boolean;
+  glassmorphism?: boolean;
 }
 
-export function AvatarGroup({ children, max = 4, size = 'md', className }: AvatarGroupProps) {
+export function AvatarGroup({ children, max = 4, size = 'md', className, animate = false, glassmorphism = false }: AvatarGroupProps) {
   const childArray = React.Children.toArray(children);
   const visibleChildren = childArray.slice(0, max);
   const remainingCount = childArray.length - max;
 
+  const groupVariants = {
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+  };
+
+  const itemVariants = {
+    initial: { scale: 0.8, opacity: 0 },
+    animate: { scale: 1, opacity: 1 },
+  };
+
+  const GroupComponent = animate ? motion.div : 'div';
+  const ItemComponent = animate ? motion.div : 'div';
+
   return (
-    <div className={cn('flex -space-x-2', className)}>
+    <GroupComponent
+      className={cn('flex -space-x-2', className)}
+      variants={animate ? groupVariants : undefined}
+      initial={animate ? 'initial' : undefined}
+      animate={animate ? 'animate' : undefined}
+      transition={{ staggerChildren: 0.1 }}
+    >
       {visibleChildren.map((child, index) => (
-        <div
+        <ItemComponent
           key={index}
-          className="ring-2 ring-white dark:ring-mtu-navy-900 rounded-full"
+          className={cn(
+            'ring-2 ring-white dark:ring-mtu-navy-900 rounded-full',
+            glassmorphism && 'backdrop-blur-md bg-white/10 dark:bg-white/5 border border-white/20 dark:border-white/10'
+          )}
+          variants={animate ? itemVariants : undefined}
         >
           {child}
-        </div>
+        </ItemComponent>
       ))}
 
       {remainingCount > 0 && (
-        <div
+        <ItemComponent
           className={cn(
             'flex items-center justify-center',
             'bg-mtu-gray-200 dark:bg-mtu-navy-700',
             'text-mtu-gray-600 dark:text-mtu-gray-300',
             'font-semibold ring-2 ring-white dark:ring-mtu-navy-900 rounded-full',
-            sizeClasses[size]
+            sizeClasses[size],
+            glassmorphism && 'backdrop-blur-md bg-white/10 dark:bg-white/5 border border-white/20 dark:border-white/10'
           )}
+          variants={animate ? itemVariants : undefined}
+          aria-label={`${remainingCount} more users`}
         >
           +{remainingCount}
-        </div>
+        </ItemComponent>
       )}
-    </div>
+    </GroupComponent>
   );
 }

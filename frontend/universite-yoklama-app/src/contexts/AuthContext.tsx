@@ -6,16 +6,24 @@ import {
   useReducer,
   useEffect,
   useCallback,
+  useMemo,
   type ReactNode,
 } from 'react';
 import { STORAGE_KEYS } from '@/utils/constants';
 import { getDashboardPath } from '@/utils/formatters';
+import { authApi } from '@/services/api/authApi';
 import type {
   User,
   AuthTokens,
   AuthState,
   AuthContextValue,
+  LoginCredentials,
+  LoginResponse,
   RegisterData,
+  SendCodeResponse,
+  VerifyEmailData,
+  ForgotPasswordData,
+  ResetPasswordData,
 } from '@/types/auth.types';
 
 // ============================================================================
@@ -190,49 +198,50 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   // Login
-  const login = useCallback(async (email: string, _password: string) => {
+  const login = useCallback(async (credentials: LoginCredentials): Promise<LoginResponse> => {
     dispatch({ type: 'AUTH_START' });
 
     try {
-      // TODO: Replace with actual API call
-      // const response = await authAPI.login({ email, password });
+      const response = await authApi.login(credentials);
 
-      // Mock implementation
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (response.success && response.token && response.user) {
+        const tokens: AuthTokens = {
+          accessToken: response.token,
+          refreshToken: response.token, // Backend tek token dönüyor
+          expiresIn: 3600,
+        };
 
-      // Mock data - replace with actual API response
-      const user: User = {
-        id: 1,
-        email,
-        firstName: 'Test',
-        lastName: 'User',
-        userType: 'Student',
-        isEmailVerified: true,
-        isActive: true,
-        createdDate: new Date().toISOString(),
-      };
+        saveToStorage(response.user, tokens);
+        dispatch({ type: 'AUTH_SUCCESS', payload: { user: response.user, tokens } });
 
-      const tokens: AuthTokens = {
-        accessToken: 'mock-access-token',
-        refreshToken: 'mock-refresh-token',
-        expiresIn: 3600,
-      };
+        // Role-based redirect
+        const dashboardPath = getDashboardPath(response.user.userType);
+        window.location.href = dashboardPath;
+      }
 
-      // Save to storage
-      saveToStorage(user, tokens);
-
-      // Update state
-      dispatch({
-        type: 'AUTH_SUCCESS',
-        payload: { user, tokens },
-      });
-
-      // Redirect to dashboard
-      window.location.href = getDashboardPath(user.userType);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Giriş başarısız';
+      return response;
+    } catch (error: unknown) {
+      const message =
+        (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Giriş başarısız';
       dispatch({ type: 'AUTH_FAILURE', payload: message });
-      throw error;
+
+      // Device error için özel response dön
+      if ((error as { isDeviceMismatch?: boolean }).isDeviceMismatch) {
+        return {
+          success: false,
+          message,
+          errorCode: 'DEVICE_MISMATCH' as const,
+          deviceChangeAllowed: (error as { deviceChangeAllowed?: boolean }).deviceChangeAllowed,
+        };
+      }
+
+      return {
+        success: false,
+        message,
+        errorCode: (error as { response?: { data?: { errorCode?: string } } })?.response?.data
+          ?.errorCode as 'DEVICE_REQUIRED' | 'NO_ACTIVE_DEVICE' | undefined,
+      };
     }
   }, []);
 
@@ -245,28 +254,124 @@ export function AuthProvider({ children }: AuthProviderProps) {
     window.location.href = '/login';
   }, []);
 
-  // Register
-  const register = useCallback(async (_data: RegisterData) => {
-    dispatch({ type: 'AUTH_START' });
+  // Register - Step 1: Send verification code
+  const register = useCallback(
+    async (data: RegisterData): Promise<SendCodeResponse> => {
+      dispatch({ type: 'AUTH_START' });
 
+      try {
+        const response = await authApi.sendRegistrationCode(data);
+        dispatch({ type: 'CLEAR_ERROR' });
+        return response;
+      } catch (error: unknown) {
+        const message =
+          (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+          'Kayıt başarısız';
+        dispatch({ type: 'AUTH_FAILURE', payload: message });
+        throw error;
+      }
+    },
+    []
+  );
+
+  // Verify Email - Step 2: Complete registration
+  const verifyEmail = useCallback(
+    async (data: VerifyEmailData): Promise<LoginResponse> => {
+      dispatch({ type: 'AUTH_START' });
+
+      try {
+        const response = await authApi.verifyEmailAndRegister(data);
+
+        if (response.success && response.token && response.user) {
+          const tokens: AuthTokens = {
+            accessToken: response.token,
+            refreshToken: response.token,
+            expiresIn: 3600,
+          };
+
+          saveToStorage(response.user, tokens);
+          dispatch({ type: 'AUTH_SUCCESS', payload: { user: response.user, tokens } });
+
+          // Role-based redirect
+          const dashboardPath = getDashboardPath(response.user.userType);
+          window.location.href = dashboardPath;
+        }
+
+        return response;
+      } catch (error: unknown) {
+        const message =
+          (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+          'Doğrulama başarısız';
+        dispatch({ type: 'AUTH_FAILURE', payload: message });
+        throw error;
+      }
+    },
+    []
+  );
+
+  // Forgot Password
+  const forgotPassword = useCallback(
+    async (data: ForgotPasswordData): Promise<SendCodeResponse> => {
+      dispatch({ type: 'AUTH_START' });
+
+      try {
+        const response = await authApi.sendPasswordResetCode(data);
+        dispatch({ type: 'CLEAR_ERROR' });
+        return response;
+      } catch (error: unknown) {
+        const message =
+          (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+          'İstek başarısız';
+        dispatch({ type: 'AUTH_FAILURE', payload: message });
+        throw error;
+      }
+    },
+    []
+  );
+
+  // Verify Reset Code
+  const verifyResetCode = useCallback(async (email: string, code: string): Promise<SendCodeResponse> => {
     try {
-      // TODO: Replace with actual API call
-      // const response = await authAPI.register(data);
-
-      // Mock implementation
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      // Mock success - in real implementation, might auto-login or require verification
-      dispatch({ type: 'LOGOUT' });
-
-      // Show success message (would use toast/notification)
-      console.log('Kayıt başarılı! Lütfen giriş yapın.');
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Kayıt başarısız';
-      dispatch({ type: 'AUTH_FAILURE', payload: message });
-      throw error;
+      const response = await authApi.verifyResetCode(email, code);
+      return response;
+    } catch (error: unknown) {
+      const message =
+        (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Kod doğrulama başarısız';
+      throw new Error(message);
     }
   }, []);
+
+  // Reset Password
+  const resetPassword = useCallback(
+    async (data: ResetPasswordData): Promise<LoginResponse> => {
+      dispatch({ type: 'AUTH_START' });
+
+      try {
+        const response = await authApi.setNewPassword(data);
+
+        if (response.success && response.token && response.user) {
+          const tokens: AuthTokens = {
+            accessToken: response.token,
+            refreshToken: response.token,
+            expiresIn: 3600,
+          };
+
+          saveToStorage(response.user, tokens);
+          dispatch({ type: 'AUTH_SUCCESS', payload: { user: response.user, tokens } });
+        }
+
+        return response;
+      } catch (error: unknown) {
+        const message =
+          (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+          'Şifre sıfırlama başarısız';
+        dispatch({ type: 'AUTH_FAILURE', payload: message });
+        throw error;
+      }
+    },
+    []
+  );
 
   // Refresh token
   const refreshToken = useCallback(async () => {
@@ -338,15 +443,34 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return () => clearTimeout(timer);
   }, [state.isAuthenticated, state.tokens, refreshToken]);
 
-  const value: AuthContextValue = {
-    ...state,
-    login,
-    logout,
-    register,
-    refreshToken,
-    updateUser,
-    clearError,
-  };
+  const value: AuthContextValue = useMemo(
+    () => ({
+      ...state,
+      login,
+      logout,
+      register,
+      verifyEmail,
+      forgotPassword,
+      verifyResetCode,
+      resetPassword,
+      refreshToken,
+      updateUser,
+      clearError,
+    }),
+    [
+      state,
+      login,
+      logout,
+      register,
+      verifyEmail,
+      forgotPassword,
+      verifyResetCode,
+      resetPassword,
+      refreshToken,
+      updateUser,
+      clearError,
+    ]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -219,3 +219,5 @@ C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI\obj\Debug\
 C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI\obj\Debug\net10.0\UniversiteYoklamaAPI.pdb
 C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI\obj\Debug\net10.0\UniversiteYoklamaAPI.genruntimeconfig.cache
 C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI\obj\Debug\net10.0\ref\UniversiteYoklamaAPI.dll
+C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI\bin\Debug\net10.0\AspNetCoreRateLimit.dll
+C:\Users\erdem\Desktop\UniversiteYoklama\backend\UniversiteYoklamaAPI\obj\Debug\net10.0\UniversiteYoklamaAPI.sourcelink.json

@@ -1,135 +1,151 @@
-import { forwardRef, useState, useId } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { HelpCircle, AlertCircle } from 'lucide-react';
-import { cn } from '@/utils/cn';
-import { Input } from '@/components/atoms/Input';
-import type { InputProps } from '@/components/atoms/Input';
+'use client';
 
-export interface FormFieldProps extends Omit<InputProps, 'id'> {
+import React, { useId, forwardRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { AlertCircle, Info } from 'lucide-react';
+import cn from 'classnames';
+
+import { Input } from '../../atoms/Input';
+import { Textarea } from '../../atoms/Textarea';
+import { Label } from '../../atoms/Label';
+import { Tooltip } from '../../atoms/Tooltip';
+import { Icon } from '../../atoms/Icon';
+
+const formFieldVariants = cva('w-full', {
+  variants: {
+    variant: {
+      default: '',
+      glass: 'backdrop-blur-md bg-white/10 dark:bg-black/20 border border-white/20 dark:border-white/10 rounded-xl p-1',
+    },
+  },
+  defaultVariants: {
+    variant: 'default',
+  },
+});
+
+export interface FormFieldProps extends VariantProps<typeof formFieldVariants> {
   label?: string;
-  error?: string;
-  hint?: string;
+  helperText?: string;
+  error?: string | null;
   required?: boolean;
   tooltip?: string;
-  children?: React.ReactNode;
+  children: React.ReactElement;
   className?: string;
   id?: string;
 }
 
-export const FormField = forwardRef<HTMLInputElement, FormFieldProps>(
+export const FormField = forwardRef<HTMLDivElement, FormFieldProps>(
   (
     {
       label,
-      error,
-      hint,
+      helperText,
+      error = null,
       required = false,
       tooltip,
       children,
       className,
       id,
-      ...inputProps
+      variant,
+      ...props
     },
     ref
   ) => {
-    const [showTooltip, setShowTooltip] = useState(false);
     const generatedId = useId();
-    const fieldId = id || generatedId;
-    const hasError = !!error;
+    const fieldId = id ?? `form-field-${generatedId}`;
+    const errorId = `${fieldId}-error`;
+    const helperId = `${fieldId}-helper`;
+
+    // Clone child element with form field props
+    const childWithProps = React.isValidElement(children)
+      ? React.cloneElement(children as React.ReactElement, {
+          id: fieldId,
+          'aria-invalid': error ? 'true' : undefined,
+          'aria-describedby': error ? errorId : helperText ? helperId : undefined,
+          'aria-required': required,
+          ...(error && { 'aria-invalid': 'true' }),
+        })
+      : children;
 
     return (
-      <div className={cn('w-full space-y-1.5', className)}>
-        {/* Label with optional tooltip and required indicator */}
-        {label && (
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor={fieldId}
-              className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-200"
-            >
-              {label}
-              {required && (
-                <span className="text-red-500 ml-1" aria-label="required">
-                  *
-                </span>
+      <motion.div
+        ref={ref}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+        className={cn(formFieldVariants({ variant, className }))}
+        {...props}
+      >
+        <div className="flex flex-col gap-2">
+          {label && (
+            <div className="flex items-center gap-2">
+              <Label htmlFor={fieldId} className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                {label}
+                {required && (
+                  <span aria-label="required" className="text-gold-500 ml-1">
+                    *
+                  </span>
+                )}
+              </Label>
+              {tooltip && (
+                <Tooltip content={tooltip}>
+                  <button
+                    type="button"
+                    aria-label="More information"
+                    className="text-turquoise-500 hover:text-turquoise-600 focus:outline-none focus:ring-2 focus:ring-turquoise-500 rounded"
+                  >
+                    <Icon icon={Info} size="sm" />
+                  </button>
+                </Tooltip>
               )}
-            </label>
+            </div>
+          )}
 
-            {/* Tooltip */}
-            {tooltip && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onMouseEnter={() => setShowTooltip(true)}
-                  onMouseLeave={() => setShowTooltip(false)}
-                  onFocus={() => setShowTooltip(true)}
-                  onBlur={() => setShowTooltip(false)}
-                  className="text-mtu-gray-400 hover:text-mtu-turquoise-500 transition-colors"
-                  aria-label="Daha fazla bilgi"
-                >
-                  <HelpCircle className="h-4 w-4" />
-                </button>
-
-                <AnimatePresence>
-                  {showTooltip && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -5, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -5, scale: 0.95 }}
-                      transition={{ duration: 0.15 }}
-                      className={cn(
-                        'absolute right-0 top-full mt-2 z-50',
-                        'w-64 p-3 rounded-lg',
-                        'bg-mtu-navy-900 text-white text-xs',
-                        'shadow-lg border border-mtu-navy-700',
-                        'pointer-events-none'
-                      )}
-                      role="tooltip"
-                    >
-                      <div className="absolute -top-1 right-4 w-2 h-2 bg-mtu-navy-900 border-l border-t border-mtu-navy-700 transform rotate-45" />
-                      {tooltip}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+          <div className="relative">
+            {variant === 'glass' ? (
+              <div className="backdrop-blur-md bg-white/10 dark:bg-black/20 border border-white/20 dark:border-white/10 rounded-lg">
+                {childWithProps}
               </div>
+            ) : (
+              childWithProps
             )}
           </div>
-        )}
 
-        {/* Input Field - Either children or default Input */}
-        {children || <Input ref={ref} id={fieldId} error={error} {...inputProps} />}
+          <AnimatePresence mode="wait">
+            {error && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2 }}
+                id={errorId}
+                role="alert"
+                aria-live="polite"
+                className="flex items-center gap-2 text-sm text-red-500 dark:text-red-400"
+              >
+                <Icon icon={AlertCircle} size="sm" />
+                <span>{error}</span>
+              </motion.div>
+            )}
 
-        {/* Error and Hint Messages */}
-        <AnimatePresence mode="wait">
-          {hasError && (
-            <motion.p
-              key="error"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2 }}
-              className="text-sm text-red-500 flex items-center gap-1.5"
-              role="alert"
-            >
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              {error}
-            </motion.p>
-          )}
-
-          {!hasError && hint && (
-            <motion.p
-              key="hint"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2 }}
-              className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400"
-            >
-              {hint}
-            </motion.p>
-          )}
-        </AnimatePresence>
-      </div>
+            {helperText && !error && (
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                id={helperId}
+                className="text-sm text-gray-500 dark:text-gray-400"
+              >
+                {helperText}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </div>
+      </motion.div>
     );
   }
 );
 
 FormField.displayName = 'FormField';
+
+export default FormField;

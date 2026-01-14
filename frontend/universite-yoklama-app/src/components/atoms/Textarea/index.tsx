@@ -114,7 +114,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
               showCharCount && maxLength && 'pb-8',
               className
             )}
-            aria-invalid={hasError || undefined}
+            {...(hasError && { 'aria-invalid': 'true' })}
             aria-describedby={
               hasError ? `${textareaId}-error` : hint ? `${textareaId}-hint` : undefined
             }

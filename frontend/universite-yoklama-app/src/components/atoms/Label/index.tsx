@@ -10,10 +10,13 @@ export interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
   optional?: boolean;
   tooltip?: string;
   size?: 'sm' | 'md' | 'lg';
+  floating?: boolean;
+  active?: boolean;
+  error?: boolean;
 }
 
 export const Label = forwardRef<HTMLLabelElement, LabelProps>(
-  ({ children, required, optional, tooltip, size = 'md', className, ...props }, ref) => {
+  ({ children, required, optional, tooltip, size = 'md', floating, active, error, className, ...props }, ref) => {
     const [showTooltip, setShowTooltip] = useState(false);
 
     const sizeClasses = {
@@ -26,9 +29,18 @@ export const Label = forwardRef<HTMLLabelElement, LabelProps>(
       <label
         ref={ref}
         className={cn(
-          'inline-flex items-center gap-1.5 font-medium',
+          'inline-flex items-center gap-1.5 font-medium transition-all duration-200',
           'text-mtu-navy-900 dark:text-white',
           sizeClasses[size],
+          floating && [
+            'absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none origin-left',
+            'text-mtu-gray-400 dark:text-mtu-gray-500',
+            (active || error) && [
+              '-translate-y-[2.4rem] scale-90',
+              'text-mtu-turquoise-600 dark:text-mtu-turquoise-400 font-semibold'
+            ],
+            error && 'text-red-500 dark:text-red-400'
+          ],
           className
         )}
         {...props}

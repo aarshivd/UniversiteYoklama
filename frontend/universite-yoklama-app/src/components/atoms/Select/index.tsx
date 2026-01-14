@@ -1,6 +1,9 @@
-import { forwardRef, useState, useRef, useId } from 'react';
+'use client';
+
+import React, { forwardRef, useState, useRef, useId, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, Check, AlertCircle } from 'lucide-react';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { ChevronDown, Check, AlertCircle, Search, X, type LucideIcon } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 export interface SelectOption {
@@ -8,10 +11,11 @@ export interface SelectOption {
   label: string;
   disabled?: boolean;
   description?: string;
-  icon?: React.ReactNode;
+  icon?: React.ReactNode | LucideIcon;
+  group?: string;
 }
 
-export interface SelectProps {
+export interface SelectProps extends VariantProps<typeof selectVariants> {
   options: SelectOption[];
   value?: string | number;
   onChange?: (value: string | number) => void;
@@ -20,11 +24,104 @@ export interface SelectProps {
   error?: string;
   hint?: string;
   disabled?: boolean;
-  variant?: 'default' | 'filled' | 'glass';
-  size?: 'sm' | 'md' | 'lg';
+  searchable?: boolean;
+  clearable?: boolean;
+  floatingLabel?: boolean;
+  maxHeight?: string;
   className?: string;
   id?: string;
 }
+
+const selectVariants = cva(
+  [
+    'w-full rounded-xl border',
+    'flex items-center justify-between gap-2',
+    'transition-all duration-200',
+    'focus:outline-none focus:ring-2 focus:ring-offset-0',
+    'disabled:opacity-50 disabled:cursor-not-allowed',
+  ].join(' '),
+  {
+    variants: {
+      variant: {
+        default: [
+          'bg-white border-mtu-gray-300',
+          'text-mtu-navy-900 placeholder:text-mtu-gray-400',
+          'hover:border-mtu-gray-400',
+          'focus:border-mtu-turquoise-500 focus:ring-mtu-turquoise-500/20',
+          'dark:bg-mtu-navy-900 dark:border-mtu-navy-700 dark:text-white',
+          'dark:hover:border-mtu-navy-600 dark:focus:border-mtu-turquoise-500',
+        ].join(' '),
+        filled: [
+          'bg-mtu-gray-100 border-transparent',
+          'text-mtu-navy-900 placeholder:text-mtu-gray-500',
+          'hover:bg-mtu-gray-200',
+          'focus:bg-white focus:border-mtu-turquoise-500 focus:ring-mtu-turquoise-500/20',
+          'dark:bg-mtu-navy-800 dark:text-white',
+          'dark:hover:bg-mtu-navy-700 dark:focus:bg-mtu-navy-900',
+        ].join(' '),
+        glass: [
+          'backdrop-blur-lg',
+          'bg-white/10 dark:bg-white/5',
+          'border-white/20 dark:border-white/10',
+          'text-white placeholder:text-white/60',
+          'hover:bg-white/15 dark:hover:bg-white/10',
+          'focus:border-mtu-turquoise-400 focus:ring-mtu-turquoise-400/20',
+        ].join(' '),
+        'glass-light': [
+          'backdrop-blur-md',
+          'bg-white/80 dark:bg-mtu-navy-900/80',
+          'border-mtu-gray-200/50 dark:border-white/10',
+          'text-mtu-navy-900 dark:text-white',
+          'placeholder:text-mtu-gray-400 dark:placeholder:text-mtu-gray-500',
+          'hover:bg-white/90 dark:hover:bg-mtu-navy-900/90',
+          'focus:border-mtu-turquoise-500 focus:ring-mtu-turquoise-500/20',
+        ].join(' '),
+      },
+      size: {
+        sm: 'h-9 text-xs px-3',
+        md: 'h-10 text-sm px-4',
+        lg: 'h-11 text-base px-4',
+        xl: 'h-12 text-base px-5',
+      },
+      floatingLabel: {
+        true: 'pt-6 pb-1',
+        false: '',
+      },
+    },
+    defaultVariants: {
+      variant: 'default',
+      size: 'md',
+      floatingLabel: false,
+    },
+  }
+);
+
+const labelVariants = cva(
+  'block font-medium transition-all duration-200',
+  {
+    variants: {
+      floating: {
+        true: [
+          'absolute left-4 pointer-events-none origin-left',
+          'peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2',
+          'peer-placeholder-shown:text-sm peer-placeholder-shown:text-mtu-gray-500',
+          'peer-focus:top-2 peer-focus:-translate-y-0',
+          'peer-focus:text-xs peer-focus:text-mtu-turquoise-600',
+          'peer-focus:font-semibold',
+        ].join(' '),
+        false: 'text-sm text-mtu-navy-700 dark:text-mtu-gray-200 mb-1.5',
+      },
+      hasValue: {
+        true: 'top-2 -translate-y-0 text-xs text-mtu-turquoise-600 dark:text-mtu-turquoise-400 font-semibold',
+        false: '',
+      },
+    },
+    defaultVariants: {
+      floating: false,
+      hasValue: false,
+    },
+  }
+);
 
 export const Select = forwardRef<HTMLButtonElement, SelectProps>(
   (
@@ -39,119 +136,195 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
       disabled = false,
       variant = 'default',
       size = 'md',
+      searchable = false,
+      clearable = false,
+      floatingLabel = false,
+      maxHeight = '240px',
       className,
       id,
     },
     ref
   ) => {
     const [isOpen, setIsOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [isFocused, setIsFocused] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
     const generatedId = useId();
     const selectId = id || generatedId;
 
     const selectedOption = options.find((opt) => opt.value === value);
     const hasError = !!error;
+    const hasValue = !!selectedOption;
+    const shouldFloatLabel = floatingLabel && (isFocused || hasValue || isOpen);
+
+    // Filter options based on search
+    const filteredOptions = useMemo(() => {
+      if (!searchQuery) return options;
+      return options.filter((option) =>
+        option.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (option.description && option.description.toLowerCase().includes(searchQuery.toLowerCase()))
+      );
+    }, [options, searchQuery]);
+
+    // Group options by group property
+    const groupedOptions = useMemo(() => {
+      const groups: Record<string, SelectOption[]> = {};
+      filteredOptions.forEach((option) => {
+        const group = option.group || 'default';
+        if (!groups[group]) groups[group] = [];
+        groups[group].push(option);
+      });
+      return groups;
+    }, [filteredOptions]);
 
     const handleSelect = (option: SelectOption) => {
       if (!option.disabled) {
         onChange?.(option.value);
         setIsOpen(false);
+        setSearchQuery('');
       }
+    };
+
+    const handleClear = () => {
+      if (onChange) {
+        onChange('' as string | number);
+      }
+      setSearchQuery('');
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsOpen(false);
+        setSearchQuery('');
       } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         setIsOpen(!isOpen);
       }
     };
 
-    const sizeClasses = {
-      sm: 'h-9 text-xs px-3',
-      md: 'h-10 text-sm px-4',
-      lg: 'h-11 text-base px-4',
-    };
-
-    const variantClasses = {
-      default: cn(
-        'bg-white border-mtu-gray-300',
-        'hover:border-mtu-gray-400',
-        'focus:border-mtu-turquoise-500 focus:ring-2 focus:ring-mtu-turquoise-500/20',
-        'dark:bg-mtu-navy-900 dark:border-mtu-navy-700',
-        hasError && 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
-      ),
-      filled: cn(
-        'bg-mtu-gray-100 border-transparent',
-        'hover:bg-mtu-gray-200',
-        'focus:bg-white focus:border-mtu-turquoise-500 focus:ring-2 focus:ring-mtu-turquoise-500/20',
-        'dark:bg-mtu-navy-800',
-        hasError && 'bg-red-50 focus:border-red-500 focus:ring-red-500/20'
-      ),
-      glass: cn(
-        'glass border-white/20',
-        'focus:border-mtu-turquoise-400 focus:ring-2 focus:ring-mtu-turquoise-400/20',
-        hasError && 'border-red-500/50'
-      ),
+    const renderIcon = (icon: React.ReactNode | LucideIcon) => {
+      if (!icon) return null;
+      return typeof icon === 'function'
+        ? React.createElement(icon as LucideIcon, { className: 'w-4 h-4' })
+        : icon;
     };
 
     return (
       <div className={cn('w-full space-y-1.5', className)} ref={containerRef}>
-        {label && (
+        {label && !floatingLabel && (
           <label
             htmlFor={selectId}
-            className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-200"
+            className={cn(labelVariants({ floating: false }))}
           >
             {label}
           </label>
         )}
 
+        {label && floatingLabel && (
+          <motion.label
+            htmlFor={selectId}
+            className={cn(
+              'absolute left-4 pointer-events-none origin-left transition-all duration-200',
+              'text-mtu-gray-500 dark:text-mtu-gray-400',
+              shouldFloatLabel
+                ? 'top-2 translate-y-0 scale-90 text-xs text-mtu-turquoise-600 dark:text-mtu-turquoise-400 font-semibold'
+                : 'top-1/2 -translate-y-1/2 scale-100 text-sm'
+            )}
+            animate={{
+              y: shouldFloatLabel ? '-0%' : '-50%',
+              scale: shouldFloatLabel ? 0.85 : 1,
+            }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
+          >
+            {label}
+          </motion.label>
+        )}
+
         <div className="relative">
-          <button
+          <motion.button
             ref={ref}
             id={selectId}
             type="button"
             disabled={disabled}
-            onClick={() => setIsOpen(!isOpen)}
+            onClick={() => {
+              setIsOpen(!isOpen);
+              setIsFocused(!isFocused);
+            }}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
             onKeyDown={handleKeyDown}
             className={cn(
-              'w-full rounded-xl border',
-              'flex items-center justify-between gap-2',
-              'transition-all duration-200',
-              'focus:outline-none',
-              'disabled:opacity-50 disabled:cursor-not-allowed',
-              sizeClasses[size],
-              variantClasses[variant],
-              variant === 'glass' ? 'text-white' : 'text-mtu-navy-900 dark:text-white'
+              selectVariants({
+                variant: hasError ? 'default' : variant,
+                size,
+                floatingLabel,
+              }),
+              floatingLabel && label && 'pt-6 pb-1.5',
+              hasError && 'border-red-500 focus:border-red-500 focus:ring-red-500/20',
+              'peer'
             )}
-            aria-expanded={isOpen ? 'true' : 'false'}
+            whileHover={!disabled ? { scale: 1.01 } : undefined}
+            whileTap={!disabled ? { scale: 0.99 } : undefined}
+            aria-expanded={isOpen}
             aria-haspopup="listbox"
+            aria-invalid={hasError}
           >
-            <span className={cn(!selectedOption && 'text-mtu-gray-400')}>
-              {selectedOption ? (
-                <span className="flex items-center gap-2">
-                  {selectedOption.icon}
-                  {selectedOption.label}
-                </span>
-              ) : (
-                placeholder
-              )}
+            <span className={cn(
+              'flex items-center gap-2 truncate',
+              !selectedOption && 'text-mtu-gray-400 dark:text-mtu-gray-500'
+            )}>
+              {selectedOption?.icon && renderIcon(selectedOption.icon)}
+              {selectedOption ? selectedOption.label : placeholder}
             </span>
-            <ChevronDown
-              className={cn(
-                'h-4 w-4 text-mtu-gray-400 transition-transform duration-200',
-                isOpen && 'rotate-180'
+
+            <div className="flex items-center gap-1 shrink-0">
+              {clearable && selectedOption && (
+                <motion.button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleClear();
+                  }}
+                  className="p-1 text-mtu-gray-400 hover:text-mtu-red-500 transition-colors"
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.9 }}
+                >
+                  <X className="h-3 w-3" />
+                </motion.button>
               )}
+              <motion.div
+                animate={{ rotate: isOpen ? 180 : 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+              >
+                <ChevronDown className="h-4 w-4 text-mtu-gray-400" />
+              </motion.div>
+            </div>
+          </motion.button>
+
+          {/* Focus glow effect */}
+          {(isFocused || isOpen) && !hasError && (
+            <motion.div
+              className="absolute inset-0 rounded-xl pointer-events-none"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              style={{
+                boxShadow: variant?.includes('glass')
+                  ? '0 0 0 3px rgba(18, 167, 205, 0.1)'
+                  : '0 0 0 3px rgba(18, 167, 205, 0.1)',
+              }}
             />
-          </button>
+          )}
 
           <AnimatePresence>
             {isOpen && (
               <>
                 {/* Backdrop */}
-                <div
+                <motion.div
                   className="fixed inset-0 z-40"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
                   onClick={() => setIsOpen(false)}
                 />
 
@@ -163,64 +336,135 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                   transition={{ duration: 0.15, ease: 'easeOut' }}
                   className={cn(
                     'absolute z-50 w-full mt-1',
-                    'bg-white dark:bg-mtu-navy-900',
-                    'border border-mtu-gray-200 dark:border-mtu-navy-700',
-                    'rounded-xl shadow-xl',
+                    'backdrop-blur-lg',
+                    'bg-white/95 dark:bg-mtu-navy-900/95',
+                    'border border-mtu-gray-200/50 dark:border-white/20',
+                    'rounded-xl shadow-2xl shadow-mtu-navy-500/10',
                     'overflow-hidden',
                     'max-h-60 overflow-y-auto'
                   )}
+                  style={{ maxHeight }}
                   role="listbox"
                 >
-                  {options.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      disabled={option.disabled}
-                      onClick={() => handleSelect(option)}
-                      className={cn(
-                        'w-full px-4 py-2.5 text-left',
-                        'flex items-center justify-between gap-2',
-                        'transition-colors duration-150',
-                        'text-mtu-navy-900 dark:text-white',
-                        option.disabled
-                          ? 'opacity-50 cursor-not-allowed'
-                          : 'hover:bg-mtu-turquoise-50 dark:hover:bg-mtu-navy-800',
-                        option.value === value && 'bg-mtu-turquoise-50 dark:bg-mtu-navy-800'
-                      )}
-                      role="option"
-                      aria-selected={option.value === value}
-                    >
-                      <div className="flex items-center gap-2">
-                        {option.icon}
-                        <div>
-                          <div className="text-sm font-medium">{option.label}</div>
-                          {option.description && (
-                            <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
-                              {option.description}
+                  {/* Search input */}
+                  {searchable && (
+                    <div className="p-3 border-b border-mtu-gray-100 dark:border-mtu-navy-700">
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-mtu-gray-400" />
+                        <input
+                          type="text"
+                          placeholder="Ara..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className={cn(
+                            'w-full pl-10 pr-4 py-2 text-sm rounded-lg',
+                            'bg-mtu-gray-50 dark:bg-mtu-navy-800',
+                            'border border-mtu-gray-200 dark:border-mtu-navy-600',
+                            'focus:border-mtu-turquoise-500 focus:ring-1 focus:ring-mtu-turquoise-500/20',
+                            'placeholder:text-mtu-gray-400 dark:placeholder:text-mtu-gray-500',
+                            'text-mtu-navy-900 dark:text-white'
+                          )}
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Options */}
+                  <div className="py-1">
+                    {Object.keys(groupedOptions).length === 0 ? (
+                      <div className="px-4 py-8 text-center text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+                        Sonuç bulunamadı
+                      </div>
+                    ) : (
+                      Object.entries(groupedOptions).map(([groupName, groupOptions]) => (
+                        <div key={groupName}>
+                          {groupName !== 'default' && (
+                            <div className="px-4 py-2 text-xs font-semibold text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-wide">
+                              {groupName}
                             </div>
                           )}
+                          {groupOptions.map((option) => (
+                            <motion.button
+                              key={option.value}
+                              type="button"
+                              disabled={option.disabled}
+                              onClick={() => handleSelect(option)}
+                              className={cn(
+                                'w-full px-4 py-3 text-left',
+                                'flex items-center justify-between gap-3',
+                                'transition-all duration-150',
+                                'text-mtu-navy-900 dark:text-white',
+                                'hover:bg-mtu-turquoise-50/50 dark:hover:bg-mtu-navy-800/50',
+                                option.disabled && 'opacity-50 cursor-not-allowed',
+                                option.value === value && 'bg-mtu-turquoise-100/70 dark:bg-mtu-turquoise-900/30'
+                              )}
+                              whileHover={!option.disabled ? { x: 2 } : undefined}
+                              role="option"
+                              aria-selected={option.value === value}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                {option.icon && (
+                                  <div className="shrink-0">
+                                    {renderIcon(option.icon)}
+                                  </div>
+                                )}
+                                <div className="min-w-0">
+                                  <div className="text-sm font-medium truncate">{option.label}</div>
+                                  {option.description && (
+                                    <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 truncate">
+                                      {option.description}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                              {option.value === value && (
+                                <motion.div
+                                  initial={{ scale: 0, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                                >
+                                  <Check className="h-4 w-4 text-mtu-turquoise-500 shrink-0" />
+                                </motion.div>
+                              )}
+                            </motion.button>
+                          ))}
                         </div>
-                      </div>
-                      {option.value === value && (
-                        <Check className="h-4 w-4 text-mtu-turquoise-500" />
-                      )}
-                    </button>
-                  ))}
+                      ))
+                    )}
+                  </div>
                 </motion.div>
               </>
             )}
           </AnimatePresence>
         </div>
 
-        {hasError && (
-          <p className="text-sm text-red-500 flex items-center gap-1.5" role="alert">
-            <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
-            {error}
-          </p>
-        )}
+        {/* Error message */}
+        <AnimatePresence>
+          {hasError && (
+            <motion.p
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="text-sm text-red-500 flex items-center gap-1.5"
+              role="alert"
+            >
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              {error}
+            </motion.p>
+          )}
+        </AnimatePresence>
 
+        {/* Hint message */}
         {!hasError && hint && (
-          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{hint}</p>
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400"
+          >
+            {hint}
+          </motion.p>
         )}
       </div>
     );
@@ -228,3 +472,49 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
 );
 
 Select.displayName = 'Select';
+
+// MultiSelect Component
+export interface MultiSelectProps extends Omit<SelectProps, 'multiple' | 'value' | 'onChange'> {
+  value?: (string | number)[];
+  onChange?: (value: (string | number)[]) => void;
+  maxSelection?: number;
+  selectedLabel?: (count: number) => string;
+}
+
+export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
+  ({ value = [], onChange, maxSelection, selectedLabel, options, placeholder = 'Seçiniz...', ...props }, ref) => {
+    const selectedOptions = options.filter((opt) => value.includes(opt.value));
+
+    const handleSelect = (optionValue: string | number) => {
+      if (value.includes(optionValue)) {
+        onChange?.(value.filter((v) => v !== optionValue));
+      } else if (!maxSelection || value.length < maxSelection) {
+        onChange?.([...value, optionValue]);
+      }
+    };
+
+    return (
+      <div className="relative">
+        <Select
+          ref={ref}
+          {...props}
+          options={options}
+          value={undefined}
+          onChange={handleSelect}
+          placeholder={placeholder}
+        />
+        {selectedOptions.length > 0 && (
+          <div className="absolute -top-2 -right-2">
+            <span className="bg-mtu-turquoise-500 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
+              {selectedLabel ? selectedLabel(selectedOptions.length) : selectedOptions.length}
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  }
+);
+
+MultiSelect.displayName = 'MultiSelect';
+
+export { selectVariants };

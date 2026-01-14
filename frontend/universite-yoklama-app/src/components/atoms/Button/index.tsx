@@ -1,16 +1,19 @@
+'use client';
+
 import { forwardRef } from 'react';
-import { motion, type HTMLMotionProps } from 'framer-motion';
+import { motion, type HTMLMotionProps, AnimatePresence } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Loader2 } from 'lucide-react';
+import { Loader2, type LucideIcon } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 const buttonVariants = cva(
   [
-    'inline-flex items-center justify-center gap-2',
+    'relative inline-flex items-center justify-center gap-2',
     'font-semibold rounded-xl',
     'transition-all duration-200 ease-out',
     'focus:outline-none focus:ring-2 focus:ring-offset-2',
     'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none',
+    'select-none overflow-hidden',
   ].join(' '),
   {
     variants: {
@@ -22,6 +25,7 @@ const buttonVariants = cva(
           'focus:ring-mtu-navy-500 focus:ring-offset-white',
           'shadow-lg shadow-mtu-navy-600/30',
           'hover:shadow-xl hover:shadow-mtu-navy-600/40',
+          'dark:shadow-mtu-navy-900/50',
         ].join(' '),
 
         // MTÜ Turquoise - Secondary
@@ -31,6 +35,7 @@ const buttonVariants = cva(
           'focus:ring-mtu-turquoise-500',
           'shadow-lg shadow-mtu-turquoise-500/30',
           'hover:shadow-xl hover:shadow-mtu-turquoise-500/40',
+          'hover:shadow-mtu-turquoise-500/50',
         ].join(' '),
 
         // MTÜ Orange - CTA/Action
@@ -40,16 +45,52 @@ const buttonVariants = cva(
           'focus:ring-mtu-orange-500',
           'shadow-lg shadow-mtu-orange-500/30',
           'hover:shadow-xl hover:shadow-mtu-orange-500/40',
-          'hover:glow-orange',
+          'animate-pulse-subtle',
         ].join(' '),
 
         // MTÜ Gold - Premium
         premium: [
-          'bg-gradient-to-r from-mtu-gold-400 to-mtu-gold-500 text-mtu-navy-900',
-          'hover:from-mtu-gold-500 hover:to-mtu-gold-600',
+          'bg-gradient-to-r from-mtu-gold-400 via-mtu-gold-500 to-mtu-gold-400',
+          'bg-[length:200%_100%]',
+          'text-mtu-navy-900',
+          'hover:animate-shimmer',
           'focus:ring-mtu-gold-500',
           'shadow-lg shadow-mtu-gold-500/30',
-          'hover:shadow-xl hover:glow-gold',
+          'hover:shadow-xl hover:shadow-mtu-gold-500/50',
+          'border border-mtu-gold-600/20',
+        ].join(' '),
+
+        // Glass - Dark background için
+        glass: [
+          'backdrop-blur-lg',
+          'bg-white/10 dark:bg-white/5',
+          'text-white',
+          'border border-white/20',
+          'hover:bg-white/20 dark:hover:bg-white/10',
+          'active:bg-white/30 dark:active:bg-white/15',
+          'focus:ring-white/50',
+          'shadow-lg shadow-black/10',
+        ].join(' '),
+
+        // Glass Light - Light background için
+        'glass-light': [
+          'backdrop-blur-md',
+          'bg-white/80 dark:bg-mtu-navy-900/80',
+          'text-mtu-navy-900 dark:text-white',
+          'border border-mtu-gray-200/50 dark:border-white/10',
+          'hover:bg-white/90 dark:hover:bg-mtu-navy-900/90',
+          'focus:ring-mtu-turquoise-500',
+          'shadow-lg shadow-mtu-navy-500/10',
+        ].join(' '),
+
+        // Gradient
+        gradient: [
+          'bg-gradient-to-r from-mtu-turquoise-500 to-mtu-navy-600',
+          'text-white',
+          'hover:from-mtu-turquoise-600 hover:to-mtu-navy-700',
+          'focus:ring-mtu-turquoise-500',
+          'shadow-lg shadow-mtu-turquoise-500/30',
+          'hover:shadow-xl hover:shadow-mtu-turquoise-500/50',
         ].join(' '),
 
         // Outline - Navy
@@ -58,7 +99,7 @@ const buttonVariants = cva(
           'hover:bg-mtu-navy-50 active:bg-mtu-navy-100',
           'focus:ring-mtu-navy-500',
           'dark:border-mtu-navy-400 dark:text-mtu-navy-300',
-          'dark:hover:bg-mtu-navy-900',
+          'dark:hover:bg-mtu-navy-900/50',
         ].join(' '),
 
         // Outline - Turquoise
@@ -66,14 +107,8 @@ const buttonVariants = cva(
           'border-2 border-mtu-turquoise-500 text-mtu-turquoise-600 bg-transparent',
           'hover:bg-mtu-turquoise-50 active:bg-mtu-turquoise-100',
           'focus:ring-mtu-turquoise-500',
-        ].join(' '),
-
-        // Glass - Dark background için
-        glass: [
-          'glass text-white',
-          'hover:bg-white/20 active:bg-white/25',
-          'focus:ring-white/50',
-          'border border-white/20',
+          'dark:text-mtu-turquoise-400',
+          'dark:hover:bg-mtu-turquoise-900/20',
         ].join(' '),
 
         // Ghost - Minimal
@@ -81,7 +116,7 @@ const buttonVariants = cva(
           'text-mtu-navy-700 bg-transparent',
           'hover:bg-mtu-navy-100 active:bg-mtu-navy-200',
           'focus:ring-mtu-navy-500',
-          'dark:text-mtu-gray-200 dark:hover:bg-mtu-navy-800',
+          'dark:text-mtu-gray-200 dark:hover:bg-mtu-navy-800/50',
         ].join(' '),
 
         // Danger
@@ -90,6 +125,7 @@ const buttonVariants = cva(
           'hover:bg-red-600 active:bg-red-700',
           'focus:ring-red-500',
           'shadow-lg shadow-red-500/30',
+          'hover:shadow-xl hover:shadow-red-500/50',
         ].join(' '),
 
         // Success
@@ -98,6 +134,7 @@ const buttonVariants = cva(
           'hover:bg-emerald-600 active:bg-emerald-700',
           'focus:ring-emerald-500',
           'shadow-lg shadow-emerald-500/30',
+          'hover:shadow-xl hover:shadow-emerald-500/50',
         ].join(' '),
 
         // Link style
@@ -105,27 +142,56 @@ const buttonVariants = cva(
           'text-mtu-turquoise-600 underline-offset-4',
           'hover:underline hover:text-mtu-turquoise-700',
           'focus:ring-mtu-turquoise-500',
-          'p-0 h-auto',
+          'p-0 h-auto font-medium',
         ].join(' '),
       },
       size: {
-        xs: 'h-7 px-2.5 text-xs',
+        xs: 'h-7 px-2.5 text-xs rounded-lg',
         sm: 'h-9 px-3 text-sm',
         md: 'h-10 px-4 text-sm',
         lg: 'h-11 px-5 text-base',
         xl: 'h-12 px-6 text-base',
-        '2xl': 'h-14 px-8 text-lg',
+        '2xl': 'h-14 px-8 text-lg rounded-2xl',
         icon: 'h-10 w-10 p-0',
-        'icon-sm': 'h-8 w-8 p-0',
+        'icon-sm': 'h-8 w-8 p-0 rounded-lg',
         'icon-lg': 'h-12 w-12 p-0',
+        'icon-xl': 'h-14 w-14 p-0 rounded-2xl',
       },
       fullWidth: {
         true: 'w-full',
       },
+      glow: {
+        true: '',
+        false: '',
+      },
     },
+    compoundVariants: [
+      // Glow effects for specific variants
+      {
+        variant: 'primary',
+        glow: true,
+        className: 'shadow-xl shadow-mtu-navy-600/50 hover:shadow-2xl hover:shadow-mtu-navy-600/60',
+      },
+      {
+        variant: 'secondary',
+        glow: true,
+        className: 'shadow-xl shadow-mtu-turquoise-500/50 hover:shadow-2xl hover:shadow-mtu-turquoise-500/60',
+      },
+      {
+        variant: 'action',
+        glow: true,
+        className: 'shadow-xl shadow-mtu-orange-500/50 hover:shadow-2xl hover:shadow-mtu-orange-500/60',
+      },
+      {
+        variant: 'premium',
+        glow: true,
+        className: 'shadow-xl shadow-mtu-gold-500/50 hover:shadow-2xl hover:shadow-mtu-gold-500/60',
+      },
+    ],
     defaultVariants: {
       variant: 'primary',
       size: 'md',
+      glow: false,
     },
   }
 );
@@ -135,9 +201,23 @@ export interface ButtonProps
     VariantProps<typeof buttonVariants> {
   children: React.ReactNode;
   isLoading?: boolean;
-  leftIcon?: React.ReactNode;
-  rightIcon?: React.ReactNode;
+  loadingText?: string;
+  leftIcon?: React.ReactNode | LucideIcon;
+  rightIcon?: React.ReactNode | LucideIcon;
+  iconSpacing?: 'tight' | 'normal' | 'wide';
+  ripple?: boolean;
 }
+
+// Ripple Effect Component
+const RippleEffect = ({ x, y }: { x: number; y: number }) => (
+  <motion.span
+    className="absolute bg-white/30 rounded-full pointer-events-none"
+    style={{ left: x, top: y, x: '-50%', y: '-50%' }}
+    initial={{ width: 0, height: 0, opacity: 0.5 }}
+    animate={{ width: 300, height: 300, opacity: 0 }}
+    transition={{ duration: 0.6, ease: 'easeOut' }}
+  />
+);
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
@@ -146,36 +226,196 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       variant,
       size,
       fullWidth,
+      glow,
       isLoading = false,
+      loadingText,
       leftIcon,
       rightIcon,
+      iconSpacing = 'normal',
+      ripple = true,
       className,
       disabled,
+      onClick,
       ...props
     },
     ref
   ) => {
+    const [ripples, setRipples] = React.useState<{ x: number; y: number; id: number }[]>([]);
+    const buttonRef = React.useRef<HTMLButtonElement>(null);
+    const mergedRef = React.useCallback(
+      (instance: HTMLButtonElement | null) => {
+        if (ref) {
+          if (typeof ref === 'function') ref(instance);
+          else ref.current = instance;
+        }
+        buttonRef.current = instance;
+      },
+      [ref]
+    );
+
+    const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (ripple && !disabled && !isLoading && buttonRef.current) {
+        const rect = buttonRef.current.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const id = Date.now();
+        
+        setRipples(prev => [...prev, { x, y, id }]);
+        setTimeout(() => {
+          setRipples(prev => prev.filter(r => r.id !== id));
+        }, 600);
+      }
+
+      onClick?.(e);
+    };
+
+    const iconSpacingClasses = {
+      tight: 'gap-1',
+      normal: 'gap-2',
+      wide: 'gap-3',
+    };
+
+    // Render icons
+    const LeftIconComponent = leftIcon && (
+      typeof leftIcon === 'function' 
+        ? React.createElement(leftIcon as LucideIcon, { className: 'h-4 w-4' })
+        : leftIcon
+    );
+
+    const RightIconComponent = rightIcon && (
+      typeof rightIcon === 'function'
+        ? React.createElement(rightIcon as LucideIcon, { className: 'h-4 w-4' })
+        : rightIcon
+    );
+
     return (
       <motion.button
-        ref={ref}
-        whileHover={{ scale: disabled || isLoading ? 1 : 1.02, y: disabled || isLoading ? 0 : -2 }}
-        whileTap={{ scale: disabled || isLoading ? 1 : 0.98 }}
-        transition={{ type: 'spring', stiffness: 400, damping: 17 }}
-        className={cn(buttonVariants({ variant, size, fullWidth }), className)}
+        ref={mergedRef}
+        whileHover={{ 
+          scale: disabled || isLoading ? 1 : 1.02,
+          y: disabled || isLoading ? 0 : -2,
+        }}
+        whileTap={{ 
+          scale: disabled || isLoading ? 1 : 0.98,
+        }}
+        transition={{ 
+          type: 'spring',
+          stiffness: 400,
+          damping: 17,
+        }}
+        className={cn(
+          buttonVariants({ variant, size, fullWidth, glow }),
+          iconSpacingClasses[iconSpacing],
+          className
+        )}
         disabled={disabled || isLoading}
+        onClick={handleClick}
         {...props}
       >
-        {isLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          leftIcon
+        {/* Ripple effects */}
+        <AnimatePresence>
+          {ripples.map(({ x, y, id }) => (
+            <RippleEffect key={id} x={x} y={y} />
+          ))}
+        </AnimatePresence>
+
+        {/* Loading overlay */}
+        <AnimatePresence>
+          {isLoading && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-black/10 dark:bg-white/10 backdrop-blur-[2px] rounded-xl"
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Button content */}
+        <span className="relative flex items-center justify-center gap-2">
+          {isLoading ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {loadingText && <span>{loadingText}</span>}
+            </>
+          ) : (
+            <>
+              {LeftIconComponent}
+              <span>{children}</span>
+              {RightIconComponent}
+            </>
+          )}
+        </span>
+
+        {/* Gradient shine effect for premium/glass variants */}
+        {(variant === 'premium' || variant === 'glass') && !isLoading && (
+          <motion.div
+            className="absolute inset-0 opacity-0 hover:opacity-100 pointer-events-none"
+            style={{
+              background: 'linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.3) 50%, transparent 60%)',
+              backgroundSize: '200% 200%',
+            }}
+            animate={{
+              backgroundPosition: ['200% 0%', '-200% 0%'],
+            }}
+            transition={{
+              duration: 3,
+              repeat: Infinity,
+              ease: 'linear',
+            }}
+          />
         )}
-        <span>{children}</span>
-        {!isLoading && rightIcon}
       </motion.button>
     );
   }
 );
 
 Button.displayName = 'Button';
+
+// IconButton component
+export interface IconButtonProps extends Omit<ButtonProps, 'children' | 'leftIcon' | 'rightIcon'> {
+  icon: React.ReactNode | LucideIcon;
+  'aria-label': string;
+}
+
+export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
+  ({ icon, size = 'icon', ...props }, ref) => {
+    const IconComponent = typeof icon === 'function'
+      ? React.createElement(icon as LucideIcon, { 
+          className: size === 'icon-sm' ? 'h-4 w-4' : size === 'icon-xl' ? 'h-6 w-6' : 'h-5 w-5' 
+        })
+      : icon;
+
+    return (
+      <Button ref={ref} size={size} {...props}>
+        {IconComponent}
+      </Button>
+    );
+  }
+);
+
+IconButton.displayName = 'IconButton';
+
+// ButtonGroup component
+export interface ButtonGroupProps {
+  children: React.ReactNode;
+  variant?: 'separate' | 'connected';
+  className?: string;
+}
+
+export function ButtonGroup({ children, variant = 'separate', className }: ButtonGroupProps) {
+  const classes = variant === 'connected' 
+    ? '[&>*:not(:first-child)]:rounded-l-none [&>*:not(:last-child)]:rounded-r-none [&>*:not(:last-child)]:border-r-0'
+    : 'gap-2';
+
+  return (
+    <div className={cn('inline-flex items-center', classes, className)}>
+      {children}
+    </div>
+  );
+}
+
 export { buttonVariants };
+
+// Add React import for useState
+import React from 'react';

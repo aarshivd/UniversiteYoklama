@@ -1,6 +1,9 @@
-import { forwardRef, useState, useId } from 'react';
+'use client';
+
+import { forwardRef, useState, useId, useRef, useEffect } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Eye, EyeOff, AlertCircle, CheckCircle2, type LucideIcon } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 const inputVariants = cva(
@@ -36,9 +39,21 @@ const inputVariants = cva(
           'dark:focus:bg-mtu-navy-900',
         ].join(' '),
         glass: [
-          'glass border-white/20',
+          'backdrop-blur-lg',
+          'bg-white/10 dark:bg-white/5',
+          'border-white/20 dark:border-white/10',
           'text-white placeholder:text-white/60',
           'focus:border-mtu-turquoise-400 focus:ring-mtu-turquoise-400/20',
+          'hover:bg-white/15 dark:hover:bg-white/10',
+        ].join(' '),
+        'glass-light': [
+          'backdrop-blur-md',
+          'bg-white/80 dark:bg-mtu-navy-900/80',
+          'border-mtu-gray-200/50 dark:border-white/10',
+          'text-mtu-navy-900 dark:text-white',
+          'placeholder:text-mtu-gray-400 dark:placeholder:text-mtu-gray-500',
+          'hover:bg-white/90 dark:hover:bg-mtu-navy-900/90',
+          'focus:border-mtu-turquoise-500 focus:ring-mtu-turquoise-500/20',
         ].join(' '),
         error: [
           'bg-red-50 border-red-500',
@@ -59,10 +74,42 @@ const inputVariants = cva(
         lg: 'h-11 text-base px-4',
         xl: 'h-12 text-base px-5',
       },
+      floatingLabel: {
+        true: 'pt-6 pb-1',
+        false: '',
+      },
     },
     defaultVariants: {
       variant: 'default',
       inputSize: 'md',
+      floatingLabel: false,
+    },
+  }
+);
+
+const labelVariants = cva(
+  'block font-medium transition-all duration-200',
+  {
+    variants: {
+      floating: {
+        true: [
+          'absolute left-4 pointer-events-none origin-left',
+          'peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2',
+          'peer-placeholder-shown:text-sm peer-placeholder-shown:text-mtu-gray-500',
+          'peer-focus:top-2 peer-focus:-translate-y-0',
+          'peer-focus:text-xs peer-focus:text-mtu-turquoise-600',
+          'peer-focus:font-semibold',
+        ].join(' '),
+        false: 'text-sm text-mtu-navy-700 dark:text-mtu-gray-200 mb-1.5',
+      },
+      hasValue: {
+        true: 'top-2 -translate-y-0 text-xs text-mtu-turquoise-600 font-semibold',
+        false: '',
+      },
+    },
+    defaultVariants: {
+      floating: false,
+      hasValue: false,
     },
   }
 );
@@ -73,9 +120,11 @@ export interface InputProps
   label?: string;
   error?: string;
   hint?: string;
-  leftIcon?: React.ReactNode;
-  rightIcon?: React.ReactNode;
+  leftIcon?: React.ReactNode | LucideIcon;
+  rightIcon?: React.ReactNode | LucideIcon;
   showSuccessIcon?: boolean;
+  floatingLabel?: boolean;
+  glow?: boolean;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
@@ -89,54 +138,141 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       leftIcon,
       rightIcon,
       showSuccessIcon,
+      floatingLabel = false,
+      glow = false,
       type = 'text',
       className,
       id,
+      value,
+      defaultValue,
+      onChange,
+      onFocus,
+      onBlur,
+      placeholder,
+      disabled,
       ...props
     },
     ref
   ) => {
     const [showPassword, setShowPassword] = useState(false);
+    const [isFocused, setIsFocused] = useState(false);
+    const [hasValue, setHasValue] = useState(
+      !!(value || defaultValue)
+    );
     const generatedId = useId();
     const inputId = id || generatedId;
+    const inputRef = useRef<HTMLInputElement>(null);
 
     const isPassword = type === 'password';
     const inputType = isPassword ? (showPassword ? 'text' : 'password') : type;
     const hasError = !!error;
     const hasSuccess = showSuccessIcon && !hasError;
 
+    // Update hasValue when value changes
+    useEffect(() => {
+      setHasValue(!!(value || inputRef.current?.value));
+    }, [value]);
+
+    // Render icons
+    const LeftIconComponent = leftIcon && (
+      typeof leftIcon === 'function' 
+        ? React.createElement(leftIcon as LucideIcon, { className: 'h-4 w-4 text-mtu-gray-400' })
+        : leftIcon
+    );
+
+    const RightIconComponent = rightIcon && (
+      typeof rightIcon === 'function'
+        ? React.createElement(rightIcon as LucideIcon, { className: 'h-4 w-4 text-mtu-gray-400' })
+        : rightIcon
+    );
+
+    const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+      setIsFocused(true);
+      onFocus?.(e);
+    };
+
+    const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+      setIsFocused(false);
+      setHasValue(!!e.target.value);
+      onBlur?.(e);
+    };
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      setHasValue(!!e.target.value);
+      onChange?.(e);
+    };
+
+    const shouldFloatLabel = floatingLabel && (isFocused || hasValue || placeholder);
+
     return (
-      <div className="w-full space-y-1.5">
-        {label && (
+      <div className="w-full">
+        {label && !floatingLabel && (
           <label
             htmlFor={inputId}
-            className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-200"
+            className={cn(labelVariants({ floating: false }))}
           >
             {label}
           </label>
         )}
 
         <div className="relative">
-          {leftIcon && (
-            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-mtu-gray-400">
-              {leftIcon}
+          {label && floatingLabel && (
+            <motion.label
+              htmlFor={inputId}
+              className={cn(
+                'absolute left-4 pointer-events-none origin-left transition-all duration-200',
+                'text-mtu-gray-500 dark:text-mtu-gray-400',
+                shouldFloatLabel
+                  ? 'top-2 -translate-y-0 scale-90 text-xs text-mtu-turquoise-600 dark:text-mtu-turquoise-400 font-semibold'
+                  : 'top-1/2 -translate-y-1/2 scale-100 text-sm'
+              )}
+              animate={{
+                y: shouldFloatLabel ? '-0%' : '-50%',
+                scale: shouldFloatLabel ? 0.85 : 1,
+              }}
+              transition={{ duration: 0.15, ease: 'easeOut' }}
+            >
+              {label}
+            </motion.label>
+          )}
+
+          {LeftIconComponent && (
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+              {LeftIconComponent}
             </div>
           )}
 
           <input
-            ref={ref}
+            ref={(node) => {
+              inputRef.current = node;
+              if (ref) {
+                if (typeof ref === 'function') ref(node);
+                else ref.current = node;
+              }
+            }}
             id={inputId}
             type={inputType}
+            value={value}
+            defaultValue={defaultValue}
+            onChange={handleChange}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
+            placeholder={floatingLabel ? undefined : placeholder}
+            disabled={disabled}
             className={cn(
               inputVariants({
                 variant: hasError ? 'error' : hasSuccess ? 'success' : variant,
-                inputSize
+                inputSize,
+                floatingLabel,
               }),
-              leftIcon && 'pl-10',
+              LeftIconComponent && 'pl-10',
               (rightIcon || isPassword || hasError || hasSuccess) && 'pr-10',
+              glow && isFocused && 'shadow-lg shadow-mtu-turquoise-500/25',
+              floatingLabel && label && 'pt-6 pb-1.5',
+              'peer',
               className
             )}
-            aria-invalid={hasError}
+            {...(hasError && { 'aria-invalid': 'true' })}
             aria-describedby={
               hasError ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined
             }
@@ -145,51 +281,135 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
           {/* Right side icons */}
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
-            {hasError && (
-              <AlertCircle className="h-4 w-4 text-red-500" />
-            )}
-            {hasSuccess && (
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-            )}
+            <AnimatePresence mode="wait">
+              {hasError && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  <AlertCircle className="h-4 w-4 text-red-500" />
+                </motion.div>
+              )}
+              {hasSuccess && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.8, rotate: -180 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  transition={{ duration: 0.3, type: 'spring' }}
+                >
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                </motion.div>
+              )}
+            </AnimatePresence>
+
             {isPassword && (
-              <button
+              <motion.button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="text-mtu-gray-400 hover:text-mtu-turquoise-500 transition-colors p-1"
+                className="text-mtu-gray-400 hover:text-mtu-turquoise-500 transition-colors p-1 rounded-lg hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-800"
                 tabIndex={-1}
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
+              </motion.button>
             )}
-            {!isPassword && !hasError && !hasSuccess && rightIcon}
+
+            {!isPassword && !hasError && !hasSuccess && RightIconComponent}
           </div>
+
+          {/* Focus glow effect */}
+          {glow && (
+            <motion.div
+              className="absolute inset-0 rounded-xl pointer-events-none"
+              initial={false}
+              animate={{
+                boxShadow: isFocused
+                  ? '0 0 0 3px rgba(18, 167, 205, 0.1)'
+                  : '0 0 0 0px rgba(18, 167, 205, 0)',
+              }}
+              transition={{ duration: 0.2 }}
+            />
+          )}
         </div>
 
         {/* Error message */}
-        {hasError && (
-          <p
-            id={`${inputId}-error`}
-            className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1.5"
-            role="alert"
-          >
-            <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
-            {error}
-          </p>
-        )}
+        <AnimatePresence mode="wait">
+          {hasError && (
+            <motion.p
+              initial={{ opacity: 0, y: -10, height: 0 }}
+              animate={{ opacity: 1, y: 0, height: 'auto' }}
+              exit={{ opacity: 0, y: -10, height: 0 }}
+              transition={{ duration: 0.2 }}
+              id={`${inputId}-error`}
+              className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1.5 mt-1.5"
+              role="alert"
+            >
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              {error}
+            </motion.p>
+          )}
 
-        {/* Hint message */}
-        {!hasError && hint && (
-          <p
-            id={`${inputId}-hint`}
-            className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400"
-          >
-            {hint}
-          </p>
-        )}
+          {/* Hint message */}
+          {!hasError && hint && (
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              id={`${inputId}-hint`}
+              className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mt-1.5"
+            >
+              {hint}
+            </motion.p>
+          )}
+        </AnimatePresence>
       </div>
     );
   }
 );
 
 Input.displayName = 'Input';
-export { inputVariants };
+
+// InputGroup Component
+export interface InputGroupProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export function InputGroup({ children, className }: InputGroupProps) {
+  return (
+    <div className={cn('space-y-4', className)}>
+      {children}
+    </div>
+  );
+}
+
+// InputAddon Component
+export interface InputAddonProps {
+  children: React.ReactNode;
+  position?: 'left' | 'right';
+  className?: string;
+}
+
+export function InputAddon({ children, position = 'left', className }: InputAddonProps) {
+  return (
+    <div className={cn(
+      'flex items-center px-3 rounded-xl',
+      'bg-mtu-gray-100 dark:bg-mtu-navy-800',
+      'border border-mtu-gray-300 dark:border-mtu-navy-700',
+      'text-mtu-gray-600 dark:text-mtu-gray-400',
+      position === 'left' ? 'rounded-r-none border-r-0' : 'rounded-l-none border-l-0',
+      className
+    )}>
+      {children}
+    </div>
+  );
+}
+
+export { inputVariants, labelVariants };
+
+// Add React import
+import React from 'react';

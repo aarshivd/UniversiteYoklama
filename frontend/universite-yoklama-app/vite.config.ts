@@ -12,6 +12,13 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      '@components': path.resolve(__dirname, './src/components'),
+      '@hooks': path.resolve(__dirname, './src/hooks'),
+      '@utils': path.resolve(__dirname, './src/utils'),
+      '@types': path.resolve(__dirname, './src/types'),
+      '@services': path.resolve(__dirname, './src/services'),
+      '@contexts': path.resolve(__dirname, './src/contexts'),
+      '@assets': path.resolve(__dirname, './src/assets'),
     },
   },
   server: {
@@ -45,9 +52,10 @@ export default defineConfig({
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-ui': ['framer-motion', 'lucide-react', '@heroicons/react'],
+          'vendor-data': ['axios'],
           'vendor-charts': ['recharts'],
           'vendor-forms': ['react-hook-form', 'zod', '@hookform/resolvers', 'yup'],
-          'vendor-utils': ['axios', 'date-fns', 'clsx', 'tailwind-merge'],
+          'vendor-utils': ['date-fns', 'clsx', 'tailwind-merge', 'class-variance-authority'],
           'vendor-pdf': ['jspdf', 'jspdf-autotable'],
         },
       },
@@ -59,11 +67,11 @@ export default defineConfig({
       'react',
       'react-dom',
       'react-router-dom',
-      'axios',
       'date-fns',
       'clsx',
       'framer-motion',
     ],
+    exclude: ['axios'],
   },
 });
 
