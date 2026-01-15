@@ -74,7 +74,7 @@ const strengthLevels = [
 ];
 
 const defaultRequirements: PasswordRequirement[] = [
-  { id: 'length', label: 'En az 8 karakter', test: (p) => p.length >= 8, priority: 'high' },
+  { id: 'length', label: 'En az 6 karakter', test: (p) => p.length >= 6, priority: 'high' },
   { id: 'uppercase', label: 'Bir büyük harf (A-Z)', test: (p) => /[A-Z]/.test(p), priority: 'high' },
   { id: 'lowercase', label: 'Bir küçük harf (a-z)', test: (p) => /[a-z]/.test(p), priority: 'high' },
   { id: 'number', label: 'Bir rakam (0-9)', test: (p) => /\d/.test(p), priority: 'high' },
@@ -417,7 +417,7 @@ export function PasswordPreview({ password, showStrength = true, className }: Pa
   const strength = useMemo(() => {
     if (!password) return -1;
     let score = 0;
-    if (password.length >= 8) score++;
+    if (password.length >= 6) score++;
     if (/[A-Z]/.test(password)) score++;
     if (/[a-z]/.test(password)) score++;
     if (/\d/.test(password)) score++;

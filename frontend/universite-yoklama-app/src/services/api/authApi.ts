@@ -145,6 +145,24 @@ export const authApi = {
       console.warn('[authApi] Logout request failed:', error);
     }
   },
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // DEVICE CHANGE REQUEST - POST /api/device/change-request
+  // ─────────────────────────────────────────────────────────────────────────────
+  /**
+   * Request device change for student
+   * Students must submit a request to change their registered device
+   */
+  async requestDeviceChange(data: {
+    newDeviceFingerprint: string;
+    newDeviceName?: string;
+    reason: string;
+  }): Promise<{ success: boolean; message?: string; requestId?: number }> {
+    const { data: response } = await apiClient.post<{
+      data: { success: boolean; message?: string; requestId?: number };
+    }>('/device/change-request', data);
+    return response.data;
+  },
 };
 
 export default authApi;

@@ -32,7 +32,7 @@ export function DeviceMismatchModal({
    */
   const handleRequestChange = () => {
     onClose();
-    navigate('/auth/device-change-request');
+    navigate('/device-change-request');
   };
 
   return (
