@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useCallback, forwardRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Check } from 'lucide-react';
-import cn from 'classnames';
+import { cn } from '@/utils/cn';
 
 import { GlassCard } from '../GlassCard';
 import { Icon } from '../../atoms/Icon';
@@ -31,7 +31,7 @@ export interface DropdownProps {
   required?: boolean;
 }
 
-export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
+export const Dropdown = forwardRef<HTMLButtonElement, DropdownProps>(
   (
     {
       options,
@@ -144,7 +144,7 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
 
         <div className="relative">
           <button
-            ref={ref as React.RefObject<HTMLButtonElement>}
+            ref={ref}
             type="button"
             onClick={() => !disabled && setIsOpen(!isOpen)}
             disabled={disabled}

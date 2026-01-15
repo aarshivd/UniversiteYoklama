@@ -3,7 +3,7 @@
 import React, { useState, useCallback, useMemo, forwardRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, Loader2 } from 'lucide-react';
-import cn from 'classnames';
+import { cn } from '@/utils/cn';
 
 import { SearchInput } from '../../atoms/SearchInput';
 import { GlassCard } from '../GlassCard';

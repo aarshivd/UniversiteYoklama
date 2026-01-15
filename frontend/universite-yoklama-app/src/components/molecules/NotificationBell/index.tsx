@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect, forwardRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, Check, X } from 'lucide-react';
 import { format } from 'date-fns';
-import cn from 'classnames';
+import { cn } from '@/utils/cn';
 
 import { GlassCard } from '../GlassCard';
 import { Icon } from '../../atoms/Icon';

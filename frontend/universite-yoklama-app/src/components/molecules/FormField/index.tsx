@@ -4,7 +4,7 @@ import React, { useId, forwardRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { AlertCircle, Info } from 'lucide-react';
-import cn from 'classnames';
+import { cn } from '@/utils/cn';
 
 import { Input } from '../../atoms/Input';
 import { Textarea } from '../../atoms/Textarea';
@@ -58,13 +58,12 @@ export const FormField = forwardRef<HTMLDivElement, FormFieldProps>(
 
     // Clone child element with form field props
     const childWithProps = React.isValidElement(children)
-      ? React.cloneElement(children as React.ReactElement, {
+      ? React.cloneElement(children, {
           id: fieldId,
           'aria-invalid': error ? 'true' : undefined,
           'aria-describedby': error ? errorId : helperText ? helperId : undefined,
           'aria-required': required,
-          ...(error && { 'aria-invalid': 'true' }),
-        })
+        } as React.HTMLAttributes<HTMLElement>)
       : children;
 
     return (

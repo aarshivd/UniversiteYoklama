@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useId } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
@@ -71,7 +73,7 @@ export function FormSection({
             isExpanded && 'border-b border-mtu-gray-200 dark:border-mtu-navy-800'
           )}
           onClick={() => setIsExpanded(!isExpanded)}
-          aria-expanded={isExpanded ? 'true' : 'false'}
+          aria-expanded={isExpanded}
           aria-controls={contentId}
         >
           {headerContent}

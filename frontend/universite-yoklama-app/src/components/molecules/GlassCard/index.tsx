@@ -3,7 +3,7 @@
 import React, { forwardRef } from 'react';
 import { motion, type HTMLMotionProps } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
-import cn from 'classnames';
+import { cn } from '@/utils/cn';
 
 const glassCardVariants = cva(
   'rounded-2xl border transition-all duration-300',

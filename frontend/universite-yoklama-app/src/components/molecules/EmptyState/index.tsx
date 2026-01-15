@@ -3,7 +3,7 @@
 import React, { forwardRef } from 'react';
 import { motion } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
-import cn from 'classnames';
+import { cn } from '@/utils/cn';
 
 import { GlassCard } from '../GlassCard';
 import { Button } from '../../atoms/Button';

@@ -3,7 +3,7 @@
 import React, { forwardRef } from 'react';
 import { motion } from 'framer-motion';
 import { Clock, MapPin, Users, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
-import cn from 'classnames';
+import { cn } from '@/utils/cn';
 import { format } from 'date-fns';
 
 import { GlassCard } from '../GlassCard';

@@ -3,7 +3,7 @@
 import React, { forwardRef } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, Users, Clock, MapPin, ChevronRight } from 'lucide-react';
-import cn from 'classnames';
+import { cn } from '@/utils/cn';
 
 import { GlassCard } from '../GlassCard';
 import { Button } from '../../atoms/Button';
@@ -26,10 +26,10 @@ export interface CourseCardProps {
 }
 
 const statusConfig = {
-  active: { label: 'Active', color: 'bg-green-500' },
-  upcoming: { label: 'Upcoming', color: 'bg-blue-500' },
-  completed: { label: 'Completed', color: 'bg-gray-500' },
-  cancelled: { label: 'Cancelled', color: 'bg-red-500' },
+  active: { label: 'Aktif', variant: 'success' as const },
+  upcoming: { label: 'Yaklaşan', variant: 'info' as const },
+  completed: { label: 'Tamamlandı', variant: 'default' as const },
+  cancelled: { label: 'İptal', variant: 'error' as const },
 };
 
 export const CourseCard = forwardRef<HTMLDivElement, CourseCardProps>(
@@ -86,9 +86,8 @@ export const CourseCard = forwardRef<HTMLDivElement, CourseCardProps>(
                   </Badge>
                 )}
                 <Badge
-                  variant="solid"
+                  variant={statusInfo.variant}
                   size="sm"
-                  className={cn('text-xs', statusInfo.color)}
                 >
                   {statusInfo.label}
                 </Badge>

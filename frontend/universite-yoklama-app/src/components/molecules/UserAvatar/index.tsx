@@ -4,7 +4,7 @@ import React, { forwardRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { User, MoreVertical } from 'lucide-react';
-import cn from 'classnames';
+import { cn } from '@/utils/cn';
 
 import { Avatar } from '../../atoms/Avatar';
 import { Icon } from '../../atoms/Icon';

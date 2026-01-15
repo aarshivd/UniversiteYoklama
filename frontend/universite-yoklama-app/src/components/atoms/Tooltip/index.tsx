@@ -102,7 +102,7 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
     const [tooltipPosition, setTooltipPosition] = useState({ top: 0, left: 0 });
     const triggerRef = useRef<HTMLDivElement>(null);
     const tooltipRef = useRef<HTMLDivElement>(null);
-    const timeoutRef = useRef<number | null>(null);
+    const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [mounted, setMounted] = useState(false);
 
     // Portal için mount kontrolü

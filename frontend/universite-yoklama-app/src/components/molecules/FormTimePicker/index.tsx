@@ -3,7 +3,7 @@
 import React, { useState, forwardRef } from 'react';
 import { motion } from 'framer-motion';
 import { Clock } from 'lucide-react';
-import cn from 'classnames';
+import { cn } from '@/utils/cn';
 import { format, parse } from 'date-fns';
 
 import { TimePicker as AtomTimePicker } from '../../atoms/TimePicker';

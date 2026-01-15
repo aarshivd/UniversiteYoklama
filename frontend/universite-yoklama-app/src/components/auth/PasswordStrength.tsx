@@ -67,14 +67,13 @@ export function PasswordStrength({
   rules = defaultRules,
 }: PasswordStrengthProps) {
   // Calculate strength
-  const { strength, passedCount, strengthLabel } = useMemo(() => {
+  const { strength, strengthLabel } = useMemo(() => {
     const passed = rules.filter((rule) => rule.test(password)).length;
     const strengthValue = passed / rules.length;
     const label = password ? getStrengthLabel(passed, rules.length) : null;
 
     return {
       strength: strengthValue,
-      passedCount: passed,
       strengthLabel: label,
     };
   }, [password, rules]);

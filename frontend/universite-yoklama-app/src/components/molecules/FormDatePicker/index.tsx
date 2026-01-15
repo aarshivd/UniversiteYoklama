@@ -3,10 +3,10 @@
 import React, { useState, forwardRef } from 'react';
 import { motion } from 'framer-motion';
 import { Calendar, Clock } from 'lucide-react';
-import cn from 'classnames';
+import { cn } from '@/utils/cn';
 import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subDays, addDays, subWeeks, addWeeks, subMonths, addMonths, startOfYear, endOfYear } from 'date-fns';
 
-import { DatePicker as AtomDatePicker } from '../../atoms/DatePicker';
+import { DatePicker as AtomDatePicker, DateRangePicker as AtomDateRangePicker } from '../../atoms/DatePicker';
 import { GlassCard } from '../GlassCard';
 import { Button } from '../../atoms/Button';
 import { FormField } from '../FormField';
@@ -156,13 +156,30 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                     </div>
                   )}
 
-                  <AtomDatePicker
-                    value={value}
-                    onChange={onChange}
-                    range={range}
-                    minDate={minDate}
-                    maxDate={maxDate}
-                  />
+                  {range ? (
+                    <AtomDateRangePicker
+                      startDate={value && 'start' in value ? value.start : undefined}
+                      endDate={value && 'end' in value ? value.end : undefined}
+                      onChange={(rangeValue) => {
+                        if (rangeValue.start && rangeValue.end) {
+                          onChange?.({ start: rangeValue.start, end: rangeValue.end });
+                        } else if (rangeValue.start) {
+                          onChange?.({ start: rangeValue.start, end: rangeValue.start });
+                        } else {
+                          onChange?.(null);
+                        }
+                      }}
+                      minDate={minDate}
+                      maxDate={maxDate}
+                    />
+                  ) : (
+                    <AtomDatePicker
+                      value={value instanceof Date ? value : undefined}
+                      onChange={(date) => onChange?.(date ?? null)}
+                      minDate={minDate}
+                      maxDate={maxDate}
+                    />
+                  )}
                 </GlassCard>
               </motion.div>
             )}

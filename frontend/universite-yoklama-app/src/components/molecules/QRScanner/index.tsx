@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState, forwardRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Camera, X, AlertCircle, CheckCircle2 } from 'lucide-react';
-import cn from 'classnames';
+import { cn } from '@/utils/cn';
 
 import { GlassCard } from '../GlassCard';
 import { Button } from '../../atoms/Button';
