@@ -78,7 +78,7 @@ const checkboxVariants = cva(
 export interface CheckboxProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'size' | 'checked'>,
     VariantProps<typeof checkboxVariants> {
-  label?: string;
+  label?: React.ReactNode;
   description?: string;
   error?: string;
   indeterminate?: boolean;

@@ -40,7 +40,6 @@ const LoginPage = Loadable(lazy(() => import('@/pages/auth/LoginPage')));
 const RegisterPage = Loadable(lazy(() => import('@/pages/auth/RegisterPage')));
 const ForgotPasswordPage = Loadable(lazy(() => import('@/pages/auth/ForgotPasswordPage')));
 const ResetPasswordPage = Loadable(lazy(() => import('@/pages/auth/ResetPasswordPage')));
-const VerifyEmailPage = Loadable(lazy(() => import('@/pages/auth/VerifyEmailPage')));
 const DeviceBindingPage = Loadable(lazy(() => import('@/pages/auth/DeviceBindingPage')));
 
 // Student Pages
@@ -111,7 +110,6 @@ export const router = createBrowserRouter([
       { path: 'register', element: <RegisterPage /> },
       { path: 'forgot-password', element: <ForgotPasswordPage /> },
       { path: 'reset-password', element: <ResetPasswordPage /> },
-      { path: 'verify-email', element: <VerifyEmailPage /> },
       { path: 'device-binding', element: <DeviceBindingPage /> },
     ],
   },

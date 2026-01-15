@@ -1,0 +1,287 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Smartphone, ArrowLeft, AlertCircle, Fingerprint, Loader2, ShieldCheck } from 'lucide-react';
+
+// Components
+import { Button } from '@/components/atoms/Button';
+import { Input } from '@/components/atoms/Input';
+import { Checkbox } from '@/components/atoms/Checkbox';
+
+// Context & Hooks
+import { useAuth } from '@/contexts/AuthContext';
+import { useDeviceFingerprint } from '@/hooks/useDeviceFingerprint';
+
+// ============================================================================
+// TYPES
+// ============================================================================
+interface LocationState {
+  email: string;
+  password: string;
+}
+
+// ============================================================================
+// COMPONENT
+// ============================================================================
+export default function DeviceBindingPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { login, isLoading: authLoading } = useAuth();
+  const { fingerprint, isLoading: fingerprintLoading } = useDeviceFingerprint();
+
+  // Get state from navigation
+  const state = location.state as LocationState | null;
+
+  // Redirect if no state
+  useEffect(() => {
+    if (!state?.email || !state?.password) {
+      navigate('/login', { replace: true });
+    }
+  }, [state, navigate]);
+
+  // Form state
+  const [deviceName, setDeviceName] = useState('');
+  const [confirmBinding, setConfirmBinding] = useState(false);
+
+  // Error state
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [apiError, setApiError] = useState<string | null>(null);
+
+  // Loading state
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Set default device name from user agent
+  useEffect(() => {
+    const userAgent = navigator.userAgent;
+    // Extract browser and OS info
+    const browserMatch = userAgent.match(/(Chrome|Firefox|Safari|Edge|Opera|Brave)\/[\d.]+/);
+    const osMatch = userAgent.match(/(Windows NT|Mac OS X|Linux|Android|iOS)[\s\d._]*/);
+
+    const browser = browserMatch?.[1] ?? 'Tarayıcı';
+    const os = osMatch?.[1]?.replace('NT', '').trim() ?? 'İşletim Sistemi';
+
+    setDeviceName(`${browser} - ${os}`);
+  }, []);
+
+  // Validate form
+  const validateForm = (): boolean => {
+    const newErrors: Record<string, string> = {};
+
+    if (!deviceName.trim()) {
+      newErrors.deviceName = 'Cihaz adı gereklidir';
+    } else if (deviceName.length > 200) {
+      newErrors.deviceName = 'Cihaz adı en fazla 200 karakter olabilir';
+    }
+
+    if (!confirmBinding) {
+      newErrors.confirmBinding = 'Cihaz bağlamayı onaylamalısınız';
+    }
+
+    if (!fingerprint) {
+      newErrors.fingerprint = 'Cihaz parmak izi alınamadı. Lütfen sayfayı yenileyin.';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // Handle submit
+  const handleSubmit = async () => {
+    if (!validateForm() || !state || !fingerprint) return;
+
+    setApiError(null);
+    setIsSubmitting(true);
+
+    try {
+      const response = await login({
+        email: state.email,
+        password: state.password,
+        deviceFingerprint: fingerprint,
+        deviceName: deviceName.trim(),
+      });
+
+      if (!response.success) {
+        setApiError(response.message || 'Cihaz kaydı başarısız oldu.');
+      }
+      // Success - AuthContext handles redirect to dashboard
+    } catch (error: unknown) {
+      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
+        || 'Bir hata oluştu.';
+      setApiError(message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (!state) {
+    return null;
+  }
+
+  const isLoading = fingerprintLoading || isSubmitting || authLoading;
+
+  return (
+    <div className="w-full">
+      {/* Header */}
+      <div className="mb-6">
+        {/* Back Link */}
+        <Link
+          to="/login"
+          className="flex items-center gap-1 text-white/60 hover:text-white transition-colors text-sm mb-4"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Giriş Yap</span>
+        </Link>
+
+        {/* Title */}
+        <div className="text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-500/20 mb-4">
+            <Smartphone className="w-8 h-8 text-mtu-turquoise-400" />
+          </div>
+          <h2 className="text-xl font-bold text-white">Cihaz Kaydı</h2>
+          <p className="text-white/60 text-sm mt-1">
+            Bu cihazı hesabınıza bağlayın
+          </p>
+        </div>
+      </div>
+
+      {/* Device Info Card */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="p-4 rounded-xl bg-white/5 border border-white/10 mb-4"
+      >
+        <div className="flex items-start gap-3">
+          <div className="p-2 rounded-lg bg-mtu-turquoise-500/20">
+            <Fingerprint className="w-5 h-5 text-mtu-turquoise-400" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="text-white font-medium text-sm">Cihaz Parmak İzi</h3>
+            {fingerprintLoading ? (
+              <div className="flex items-center gap-2 mt-1">
+                <Loader2 className="w-4 h-4 text-white/40 animate-spin" />
+                <span className="text-white/40 text-xs">Alınıyor...</span>
+              </div>
+            ) : fingerprint ? (
+              <p className="text-white/40 text-xs mt-1 font-mono truncate">
+                {fingerprint.slice(0, 20)}...
+              </p>
+            ) : (
+              <p className="text-red-400 text-xs mt-1">
+                Parmak izi alınamadı
+              </p>
+            )}
+          </div>
+        </div>
+      </motion.div>
+
+      {/* API Error */}
+      {apiError && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 mb-4"
+        >
+          <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
+            <AlertCircle className="w-4 h-4" />
+            {apiError}
+          </p>
+        </motion.div>
+      )}
+
+      {/* Fingerprint Error */}
+      {errors.fingerprint && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 mb-4"
+        >
+          <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
+            <AlertCircle className="w-4 h-4" />
+            {errors.fingerprint}
+          </p>
+        </motion.div>
+      )}
+
+      {/* Form */}
+      <div className="space-y-4">
+        {/* Device Name Input */}
+        <Input
+          variant="glass"
+          label="Cihaz Adı"
+          leftIcon={Smartphone}
+          placeholder="Örn: Chrome - Windows"
+          value={deviceName}
+          onChange={(e) => {
+            setDeviceName(e.target.value);
+            if (errors.deviceName) setErrors((prev) => ({ ...prev, deviceName: '' }));
+          }}
+          error={errors.deviceName}
+          hint="Bu cihazı tanımlamak için bir isim verin"
+        />
+
+        {/* Confirm Binding Checkbox */}
+        <Checkbox
+          variant="glass"
+          checked={confirmBinding}
+          onChange={(e) => {
+            setConfirmBinding(e.target.checked);
+            if (errors.confirmBinding) setErrors((prev) => ({ ...prev, confirmBinding: '' }));
+          }}
+          label={
+            <span className="text-white/80">
+              Bu cihazı hesabıma bağlamak istediğimi onaylıyorum.
+              <br />
+              <span className="text-white/50 text-xs">
+                Not: Hesabınıza sadece bir cihaz bağlayabilirsiniz.
+              </span>
+            </span>
+          }
+          error={errors.confirmBinding}
+        />
+
+        {/* Warning */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20"
+        >
+          <div className="flex items-start gap-2">
+            <ShieldCheck className="w-4 h-4 text-amber-400 mt-0.5 flex-shrink-0" />
+            <p className="text-amber-400/80 text-xs">
+              <strong>Önemli:</strong> Cihaz bağlandıktan sonra sadece bu cihazdan yoklama verebilirsiniz.
+              Cihaz değişikliği için yönetici onayı gerekir.
+            </p>
+          </div>
+        </motion.div>
+
+        {/* Submit Button */}
+        <Button
+          type="button"
+          variant="secondary"
+          fullWidth
+          size="lg"
+          onClick={handleSubmit}
+          isLoading={isLoading}
+          loadingText="Cihaz bağlanıyor..."
+          disabled={fingerprintLoading || !fingerprint}
+        >
+          Cihazı Bağla
+        </Button>
+      </div>
+
+      {/* Help Link */}
+      <p className="text-center text-white/50 text-xs mt-6">
+        Sorun mu yaşıyorsunuz?{' '}
+        <Link
+          to="/help/device-binding"
+          className="text-mtu-turquoise-400 hover:text-mtu-turquoise-300 hover:underline"
+        >
+          Yardım alın
+        </Link>
+      </p>
+    </div>
+  );
+}

@@ -1,0 +1,132 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import { Lock, ShieldCheck, AlertCircle, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+
+// Components
+import { Button } from '@/components/atoms/Button';
+import { Input } from '@/components/atoms/Input';
+import { Checkbox } from '@/components/atoms/Checkbox';
+import { PasswordStrength } from '@/components/atoms/PasswordStrength';
+
+// Types
+import type { StepProps } from './index';
+
+// ============================================================================
+// TYPES
+// ============================================================================
+interface SecurityStepProps extends StepProps {
+  isLoading?: boolean;
+  apiError?: string | null;
+}
+
+// ============================================================================
+// COMPONENT
+// ============================================================================
+export default function SecurityStep({
+  data,
+  onChange,
+  onNext,
+  errors,
+  isLoading = false,
+  apiError = null,
+}: SecurityStepProps) {
+  return (
+    <div className="space-y-4">
+      {/* API Error */}
+      {apiError && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-3 rounded-xl bg-red-500/10 border border-red-500/20"
+        >
+          <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
+            <AlertCircle className="w-4 h-4" />
+            {apiError}
+          </p>
+        </motion.div>
+      )}
+
+      {/* Password Input */}
+      <Input
+        variant="glass"
+        type="password"
+        label="Şifre"
+        leftIcon={Lock}
+        placeholder="Şifrenizi belirleyin"
+        value={data.password}
+        onChange={(e) => onChange('password', e.target.value)}
+        error={errors.password}
+      />
+
+      {/* Password Strength Indicator */}
+      {data.password && (
+        <PasswordStrength
+          password={data.password}
+          variant="glass"
+          size="sm"
+          showRequirements
+          showStrengthBar
+          showScore
+        />
+      )}
+
+      {/* Confirm Password Input */}
+      <Input
+        variant="glass"
+        type="password"
+        label="Şifre Tekrar"
+        leftIcon={ShieldCheck}
+        placeholder="Şifrenizi tekrar girin"
+        value={data.confirmPassword}
+        onChange={(e) => onChange('confirmPassword', e.target.value)}
+        error={errors.confirmPassword}
+      />
+
+      {/* Terms Checkbox */}
+      <div className="pt-2">
+        <Checkbox
+          variant="glass"
+          checked={data.acceptTerms}
+          onChange={(e) => onChange('acceptTerms', e.target.checked)}
+          label={
+            <span className="text-white/80">
+              <Link
+                to="/terms"
+                className="text-mtu-turquoise-400 hover:text-mtu-turquoise-300 hover:underline"
+                target="_blank"
+              >
+                Kullanım şartlarını
+              </Link>{' '}
+              ve{' '}
+              <Link
+                to="/privacy"
+                className="text-mtu-turquoise-400 hover:text-mtu-turquoise-300 hover:underline"
+                target="_blank"
+              >
+                gizlilik politikasını
+              </Link>{' '}
+              kabul ediyorum
+            </span>
+          }
+          error={errors.acceptTerms}
+        />
+      </div>
+
+      {/* Submit Button */}
+      <Button
+        type="button"
+        variant="secondary"
+        fullWidth
+        size="lg"
+        rightIcon={ArrowRight}
+        onClick={onNext}
+        isLoading={isLoading}
+        loadingText="Kayıt yapılıyor..."
+      >
+        Kayıt Ol
+      </Button>
+    </div>
+  );
+}

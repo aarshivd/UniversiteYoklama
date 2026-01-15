@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, KeyboardEvent, ClipboardEvent } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import type { KeyboardEvent, ClipboardEvent } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/utils/cn';
 
@@ -155,7 +156,7 @@ export function OTPInput({
             transition={{ delay: index * 0.05, duration: 0.3 }}
           >
             <input
-              ref={(el) => (inputRefs.current[index] = el)}
+              ref={(el) => { inputRefs.current[index] = el; }}
               type="text"
               inputMode="numeric"
               maxLength={1}

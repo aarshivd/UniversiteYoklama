@@ -1,0 +1,205 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { Mail, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
+
+// Components
+import { Button } from '@/components/atoms/Button';
+import { OTPInput } from '@/components/auth/OTPInput';
+
+// ============================================================================
+// TYPES
+// ============================================================================
+interface VerificationStepProps {
+  email: string;
+  onVerify: (code: string) => Promise<{ success: boolean; message?: string }>;
+  onResend: () => Promise<{ success: boolean; message?: string }>;
+  onBack: () => void;
+  isLoading?: boolean;
+}
+
+// ============================================================================
+// CONSTANTS
+// ============================================================================
+const RESEND_COOLDOWN = 60; // seconds
+
+// ============================================================================
+// COMPONENT
+// ============================================================================
+export default function VerificationStep({
+  email,
+  onVerify,
+  onResend,
+  onBack,
+  isLoading = false,
+}: VerificationStepProps) {
+  // State
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [countdown, setCountdown] = useState(RESEND_COOLDOWN);
+  const [canResend, setCanResend] = useState(false);
+
+  // Countdown timer for resend
+  useEffect(() => {
+    if (countdown > 0) {
+      const timer = setTimeout(() => setCountdown((prev) => prev - 1), 1000);
+      return () => clearTimeout(timer);
+    } else {
+      setCanResend(true);
+    }
+  }, [countdown]);
+
+  // Handle OTP complete
+  const handleVerify = async (otpCode: string) => {
+    setError(null);
+    setSuccess(null);
+    setIsVerifying(true);
+
+    try {
+      const result = await onVerify(otpCode);
+      if (!result.success) {
+        setError(result.message || 'Doğrulama başarısız oldu.');
+      }
+      // Success is handled by parent - redirect happens automatically
+    } catch (err: unknown) {
+      const message = (err as Error).message || 'Bir hata oluştu.';
+      setError(message);
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  // Handle resend code
+  const handleResend = async () => {
+    if (!canResend || isResending) return;
+
+    setError(null);
+    setSuccess(null);
+    setIsResending(true);
+
+    try {
+      const result = await onResend();
+      if (result.success) {
+        setSuccess(result.message || 'Kod tekrar gönderildi.');
+        setCountdown(RESEND_COOLDOWN);
+        setCanResend(false);
+        setCode('');
+      } else {
+        setError(result.message || 'Kod gönderilemedi.');
+      }
+    } catch (err: unknown) {
+      const message = (err as Error).message || 'Bir hata oluştu.';
+      setError(message);
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  // Mask email for display
+  const maskedEmail = email.replace(
+    /(.{2})(.*)(@.*)/,
+    (_, first, middle, domain) => first + '*'.repeat(Math.min(middle.length, 5)) + domain
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* Email Info */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="text-center"
+      >
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-500/20 mb-4">
+          <Mail className="w-8 h-8 text-mtu-turquoise-400" />
+        </div>
+        <p className="text-white/80 text-sm">
+          <span className="font-medium text-mtu-turquoise-400">{maskedEmail}</span>
+          <br />
+          adresine 6 haneli doğrulama kodu gönderdik.
+        </p>
+      </motion.div>
+
+      {/* Success Message */}
+      {success && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20"
+        >
+          <p className="text-emerald-400 text-sm text-center flex items-center justify-center gap-2">
+            <CheckCircle2 className="w-4 h-4" />
+            {success}
+          </p>
+        </motion.div>
+      )}
+
+      {/* Error Message */}
+      {error && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-3 rounded-xl bg-red-500/10 border border-red-500/20"
+        >
+          <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
+            <AlertCircle className="w-4 h-4" />
+            {error}
+          </p>
+        </motion.div>
+      )}
+
+      {/* OTP Input */}
+      <OTPInput
+        length={6}
+        onComplete={handleVerify}
+        onChange={setCode}
+        error={!!error}
+        isLoading={isVerifying || isLoading}
+        autoSubmit
+      />
+
+      {/* Resend Code */}
+      <div className="text-center">
+        <p className="text-white/50 text-sm mb-2">Kodu almadınız mı?</p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          leftIcon={RefreshCw}
+          onClick={handleResend}
+          disabled={!canResend || isResending}
+          isLoading={isResending}
+          loadingText="Gönderiliyor..."
+          className="text-white/60 hover:text-white"
+        >
+          {canResend ? 'Tekrar Gönder' : `Tekrar gönder (${countdown}s)`}
+        </Button>
+      </div>
+
+      {/* Help Text */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.3 }}
+        className="text-center"
+      >
+        <p className="text-white/40 text-xs">
+          Spam klasörünüzü de kontrol etmeyi unutmayın.
+          <br />
+          Sorun devam ederse{' '}
+          <button
+            type="button"
+            onClick={onBack}
+            className="text-mtu-turquoise-400 hover:underline"
+          >
+            geri dönün
+          </button>{' '}
+          ve bilgilerinizi kontrol edin.
+        </p>
+      </motion.div>
+    </div>
+  );
+}

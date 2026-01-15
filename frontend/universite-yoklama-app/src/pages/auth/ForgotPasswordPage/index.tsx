@@ -1,0 +1,426 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Link, useNavigate } from 'react-router-dom';
+import { Mail, ArrowLeft, AlertCircle, RefreshCw, Hash } from 'lucide-react';
+
+// Components
+import { Button } from '@/components/atoms/Button';
+import { Input } from '@/components/atoms/Input';
+import { Select, type SelectOption } from '@/components/atoms/Select';
+import { OTPInput } from '@/components/auth/OTPInput';
+
+// Context
+import { useAuth } from '@/contexts/AuthContext';
+
+// Utils
+import { cn } from '@/utils/cn';
+
+// ============================================================================
+// TYPES
+// ============================================================================
+type UserType = 'Student' | 'Teacher' | 'Admin' | 'SuperAdmin' | 'AlfaAdmin';
+
+// ============================================================================
+// CONSTANTS
+// ============================================================================
+const RESEND_COOLDOWN = 60;
+
+const userTypeOptions: SelectOption[] = [
+  { value: 'Student', label: 'Öğrenci' },
+  { value: 'Teacher', label: 'Öğretim Görevlisi' },
+  { value: 'Admin', label: 'Admin' },
+  { value: 'SuperAdmin', label: 'Süper Admin' },
+  { value: 'AlfaAdmin', label: 'Alfa Admin' },
+];
+
+// Animation variants
+const slideVariants = {
+  enter: (direction: number) => ({
+    x: direction > 0 ? 100 : -100,
+    opacity: 0,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+  },
+  exit: (direction: number) => ({
+    x: direction < 0 ? 100 : -100,
+    opacity: 0,
+  }),
+};
+
+// ============================================================================
+// COMPONENT
+// ============================================================================
+export default function ForgotPasswordPage() {
+  const navigate = useNavigate();
+  const { forgotPassword, verifyResetCode, isLoading } = useAuth();
+
+  // Step state
+  const [step, setStep] = useState<1 | 2>(1);
+  const [direction, setDirection] = useState(0);
+
+  // Form state
+  const [email, setEmail] = useState('');
+  const [userType, setUserType] = useState<UserType | null>(null);
+  const [studentNumber, setStudentNumber] = useState('');
+
+  // Error state
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [apiError, setApiError] = useState<string | null>(null);
+
+  // Loading states
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+
+  // Resend countdown
+  const [countdown, setCountdown] = useState(RESEND_COOLDOWN);
+  const [canResend, setCanResend] = useState(false);
+
+  // Countdown effect
+  useEffect(() => {
+    if (step === 2 && countdown > 0) {
+      const timer = setTimeout(() => setCountdown((prev) => prev - 1), 1000);
+      return () => clearTimeout(timer);
+    } else if (countdown === 0) {
+      setCanResend(true);
+    }
+  }, [step, countdown]);
+
+  // Validate step 1
+  const validateStep1 = (): boolean => {
+    const newErrors: Record<string, string> = {};
+
+    if (!email.trim()) {
+      newErrors.email = 'E-posta adresi gereklidir';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      newErrors.email = 'Geçerli bir e-posta adresi giriniz';
+    }
+
+    if (!userType) {
+      newErrors.userType = 'Kullanıcı tipi seçiniz';
+    }
+
+    if (userType === 'Student' && !studentNumber.trim()) {
+      newErrors.studentNumber = 'Öğrenci numarası gereklidir';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // Handle send code
+  const handleSendCode = async () => {
+    if (!validateStep1()) return;
+
+    setApiError(null);
+    setIsSubmitting(true);
+
+    try {
+      const response = await forgotPassword({
+        email,
+        userType: userType!,
+        studentNumber: userType === 'Student' ? studentNumber : undefined,
+      });
+
+      if (response.success) {
+        setDirection(1);
+        setStep(2);
+        setCountdown(RESEND_COOLDOWN);
+        setCanResend(false);
+      } else {
+        setApiError(response.message || 'Kod gönderilemedi.');
+      }
+    } catch (error: unknown) {
+      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
+        || 'Bir hata oluştu.';
+      setApiError(message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Handle verify code
+  const handleVerifyCode = async (code: string) => {
+    setApiError(null);
+    setIsVerifying(true);
+
+    try {
+      const response = await verifyResetCode(email, code);
+
+      if (response.success) {
+        // Navigate to reset password page with state
+        navigate('/reset-password', {
+          state: {
+            email,
+            verificationCode: code,
+          },
+        });
+      } else {
+        setApiError(response.message || 'Kod doğrulanamadı.');
+      }
+    } catch (error: unknown) {
+      const message = (error as Error).message || 'Kod doğrulanamadı.';
+      setApiError(message);
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  // Handle resend code
+  const handleResend = async () => {
+    if (!canResend || isResending) return;
+
+    setApiError(null);
+    setIsResending(true);
+
+    try {
+      const response = await forgotPassword({
+        email,
+        userType: userType!,
+        studentNumber: userType === 'Student' ? studentNumber : undefined,
+      });
+
+      if (response.success) {
+        setCountdown(RESEND_COOLDOWN);
+        setCanResend(false);
+      } else {
+        setApiError(response.message || 'Kod gönderilemedi.');
+      }
+    } catch (error: unknown) {
+      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
+        || 'Bir hata oluştu.';
+      setApiError(message);
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  // Handle back
+  const handleBack = () => {
+    if (step === 2) {
+      setDirection(-1);
+      setStep(1);
+      setApiError(null);
+    }
+  };
+
+  // Mask email for display
+  const maskedEmail = email.replace(
+    /(.{2})(.*)(@.*)/,
+    (_, first, middle, domain) => first + '*'.repeat(Math.min(middle.length, 5)) + domain
+  );
+
+  return (
+    <div className="w-full">
+      {/* Header */}
+      <div className="mb-6">
+        {/* Back Link */}
+        <div className="flex items-center justify-between mb-4">
+          {step === 1 ? (
+            <Link
+              to="/login"
+              className="flex items-center gap-1 text-white/60 hover:text-white transition-colors text-sm"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Giriş Yap</span>
+            </Link>
+          ) : (
+            <button
+              onClick={handleBack}
+              className="flex items-center gap-1 text-white/60 hover:text-white transition-colors text-sm"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Geri</span>
+            </button>
+          )}
+
+          <span className="text-white/40 text-sm">{step}/2</span>
+        </div>
+
+        {/* Progress Indicator */}
+        <div className="flex items-center justify-center gap-2 mb-4">
+          {[1, 2].map((s) => (
+            <motion.div
+              key={s}
+              className={cn(
+                'w-2.5 h-2.5 rounded-full transition-all duration-300',
+                step >= s
+                  ? 'bg-mtu-turquoise-500 shadow-lg shadow-mtu-turquoise-500/50'
+                  : 'bg-white/20'
+              )}
+              animate={{ scale: step === s ? 1.2 : 1 }}
+            />
+          ))}
+        </div>
+
+        {/* Title */}
+        <div className="text-center">
+          <h2 className="text-xl font-bold text-white">
+            {step === 1 ? 'Şifremi Unuttum' : 'Kodu Doğrula'}
+          </h2>
+          <p className="text-white/60 text-sm mt-1">
+            {step === 1
+              ? 'Şifre sıfırlama bağlantısı için bilgilerinizi girin'
+              : 'E-postanıza gönderilen kodu girin'}
+          </p>
+        </div>
+      </div>
+
+      {/* API Error */}
+      {apiError && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 mb-4"
+        >
+          <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
+            <AlertCircle className="w-4 h-4" />
+            {apiError}
+          </p>
+        </motion.div>
+      )}
+
+      {/* Step Content */}
+      <AnimatePresence mode="wait" custom={direction}>
+        <motion.div
+          key={step}
+          custom={direction}
+          variants={slideVariants}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={{
+            x: { type: 'spring', stiffness: 300, damping: 30 },
+            opacity: { duration: 0.2 },
+          }}
+        >
+          {step === 1 ? (
+            <div className="space-y-4">
+              {/* Email Input */}
+              <Input
+                variant="glass"
+                label="E-posta"
+                type="email"
+                leftIcon={Mail}
+                placeholder="ornek@ozal.edu.tr"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
+                }}
+                error={errors.email}
+              />
+
+              {/* User Type Select */}
+              <Select
+                variant="glass"
+                label="Kullanıcı Tipi"
+                options={userTypeOptions}
+                value={userType || undefined}
+                onChange={(value) => {
+                  setUserType(value as UserType);
+                  if (errors.userType) setErrors((prev) => ({ ...prev, userType: '' }));
+                }}
+                placeholder="Kullanıcı tipinizi seçin"
+                error={errors.userType}
+              />
+
+              {/* Student Number - Only for Students */}
+              {userType === 'Student' && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                >
+                  <Input
+                    variant="glass"
+                    label="Öğrenci Numarası"
+                    leftIcon={Hash}
+                    placeholder="Öğrenci numaranız"
+                    value={studentNumber}
+                    onChange={(e) => {
+                      setStudentNumber(e.target.value);
+                      if (errors.studentNumber) setErrors((prev) => ({ ...prev, studentNumber: '' }));
+                    }}
+                    error={errors.studentNumber}
+                  />
+                </motion.div>
+              )}
+
+              {/* Submit Button */}
+              <Button
+                type="button"
+                variant="secondary"
+                fullWidth
+                size="lg"
+                onClick={handleSendCode}
+                isLoading={isSubmitting || isLoading}
+                loadingText="Gönderiliyor..."
+              >
+                Kod Gönder
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {/* Email Info */}
+              <div className="text-center">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-500/20 mb-4">
+                  <Mail className="w-8 h-8 text-mtu-turquoise-400" />
+                </div>
+                <p className="text-white/80 text-sm">
+                  <span className="font-medium text-mtu-turquoise-400">{maskedEmail}</span>
+                  <br />
+                  adresine doğrulama kodu gönderdik.
+                </p>
+              </div>
+
+              {/* OTP Input */}
+              <OTPInput
+                length={6}
+                onComplete={handleVerifyCode}
+                error={!!apiError}
+                isLoading={isVerifying || isLoading}
+                autoSubmit
+              />
+
+              {/* Resend Code */}
+              <div className="text-center">
+                <p className="text-white/50 text-sm mb-2">Kodu almadınız mı?</p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  leftIcon={RefreshCw}
+                  onClick={handleResend}
+                  disabled={!canResend || isResending}
+                  isLoading={isResending}
+                  loadingText="Gönderiliyor..."
+                  className="text-white/60 hover:text-white"
+                >
+                  {canResend ? 'Tekrar Gönder' : `Tekrar gönder (${countdown}s)`}
+                </Button>
+              </div>
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+
+      {/* Login Link - Only on step 1 */}
+      {step === 1 && (
+        <p className="text-center text-white/60 text-sm mt-6">
+          Şifrenizi hatırladınız mı?{' '}
+          <Link
+            to="/login"
+            className="text-mtu-turquoise-400 hover:text-mtu-turquoise-300 hover:underline transition-colors font-medium"
+          >
+            Giriş Yap
+          </Link>
+        </p>
+      )}
+    </div>
+  );
+}
