@@ -45,9 +45,10 @@ export interface UserAvatarProps extends VariantProps<typeof userAvatarVariants>
 
 const getInitials = (name?: string): string => {
   if (!name) return '?';
-  const parts = name.trim().split(' ');
-  if (parts.length === 1) return parts[0][0].toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  const parts = name.trim().split(' ').filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return (parts[0]?.[0] ?? '?').toUpperCase();
+  return ((parts[0]?.[0] ?? '') + (parts.at(-1)?.[0] ?? '')).toUpperCase() || '?';
 };
 
 const getStatusColor = (status?: UserStatus): string => {
@@ -76,11 +77,12 @@ export const UserAvatar = forwardRef<HTMLDivElement, UserAvatarProps>(
   ) => {
     const [isHovered, setIsHovered] = useState(false);
     const initials = getInitials(name);
+    const sizeKey = size ?? 'md';
 
     return (
       <div
         ref={ref}
-        className={cn(userAvatarVariants({ size, className }))}
+        className={cn(userAvatarVariants({ size: sizeKey, className }))}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         onClick={onClick}
@@ -95,17 +97,17 @@ export const UserAvatar = forwardRef<HTMLDivElement, UserAvatarProps>(
           className="relative"
         >
           {src ? (
-            <Avatar src={src} alt={alt || name || 'User'} size={size} />
+            <Avatar src={src} name={name || alt || 'User'} size={sizeKey} />
           ) : (
             <div
               className={cn(
                 'rounded-full flex items-center justify-center',
                 'bg-gradient-to-br from-navy-500 to-turquoise-500',
                 'text-white font-semibold',
-                size === 'sm' && 'w-8 h-8 text-xs',
-                size === 'md' && 'w-10 h-10 text-sm',
-                size === 'lg' && 'w-12 h-12 text-base',
-                size === 'xl' && 'w-16 h-16 text-lg'
+                sizeKey === 'sm' && 'w-8 h-8 text-xs',
+                sizeKey === 'md' && 'w-10 h-10 text-sm',
+                sizeKey === 'lg' && 'w-12 h-12 text-base',
+                sizeKey === 'xl' && 'w-16 h-16 text-lg'
               )}
             >
               {initials}

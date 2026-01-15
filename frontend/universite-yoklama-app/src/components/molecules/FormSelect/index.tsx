@@ -1,3 +1,5 @@
+'use client';
+
 import { forwardRef, useState, useId } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HelpCircle, AlertCircle } from 'lucide-react';
@@ -23,7 +25,7 @@ export interface FormSelectProps extends Omit<SelectProps, 'id'> {
 // COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════════
 
-export const FormSelect = forwardRef<HTMLSelectElement, FormSelectProps>(
+export const FormSelect = forwardRef<HTMLButtonElement, FormSelectProps>(
   (
     {
       label,

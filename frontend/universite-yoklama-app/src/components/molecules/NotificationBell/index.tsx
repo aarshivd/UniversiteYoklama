@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, forwardRef } from 'react';
+import { useState, useRef, useEffect, forwardRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, Check, X } from 'lucide-react';
 import { format } from 'date-fns';
@@ -33,7 +33,7 @@ export interface NotificationBellProps {
   className?: string;
 }
 
-export const NotificationBell = forwardRef<HTMLDivElement, NotificationBellProps>(
+export const NotificationBell = forwardRef<HTMLButtonElement, NotificationBellProps>(
   (
     {
       notifications = [],
@@ -80,7 +80,7 @@ export const NotificationBell = forwardRef<HTMLDivElement, NotificationBellProps
         {...props}
       >
         <button
-          ref={ref as React.RefObject<HTMLButtonElement>}
+          ref={ref}
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           className="relative p-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white focus:outline-none focus:ring-2 focus:ring-turquoise-500 rounded-lg transition-colors"
@@ -96,9 +96,9 @@ export const NotificationBell = forwardRef<HTMLDivElement, NotificationBellProps
               className="absolute -top-1 -right-1"
             >
               <Badge
-                variant="solid"
+                variant="error"
                 size="sm"
-                className="bg-red-500 text-white text-xs min-w-[1.25rem] h-5 flex items-center justify-center px-1"
+                className="min-w-5 h-5 flex items-center justify-center px-1"
               >
                 {displayCount > 99 ? '99+' : displayCount}
               </Badge>

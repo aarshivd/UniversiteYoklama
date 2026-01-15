@@ -92,7 +92,7 @@ function FilterFieldComponent({ field, value, onChange }: Readonly<FilterFieldCo
             placeholder={field.placeholder}
             value={(value as string) ?? ''}
             onChange={(e) => onChange(e.target.value)}
-            size="md"
+            inputSize="md"
           />
         </div>
       );
@@ -106,7 +106,7 @@ function FilterFieldComponent({ field, value, onChange }: Readonly<FilterFieldCo
             placeholder={field.placeholder}
             value={(value as string) ?? ''}
             onChange={(e) => onChange(e.target.value)}
-            size="md"
+            inputSize="md"
           />
         </div>
       );

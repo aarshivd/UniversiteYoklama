@@ -61,7 +61,8 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
     ref
   ) => {
     const normalizedValue = Math.min(Math.max((value / max) * 100, 0), 100);
-    const dimensions = sizeMap[size];
+    const sizeKey = size ?? 'md';
+    const dimensions = sizeMap[sizeKey];
     const radius = (dimensions.size - (strokeWidth || dimensions.stroke)) / 2;
     const circumference = 2 * Math.PI * radius;
     const offset = circumference - (normalizedValue / 100) * circumference;
@@ -72,7 +73,7 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
         className={cn('relative inline-flex flex-col items-center gap-2', className)}
         {...props}
       >
-        <div className={cn('relative', progressRingVariants({ size }))}>
+        <div className={cn('relative', progressRingVariants({ size: sizeKey }))}>
           <svg
             className="transform -rotate-90"
             width={dimensions.size}
@@ -135,9 +136,9 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
                 className={cn(
                   'text-sm font-bold',
                   progressRingVariants({ variant }),
-                  size === 'sm' && 'text-xs',
-                  size === 'lg' && 'text-lg',
-                  size === 'xl' && 'text-xl'
+                  sizeKey === 'sm' && 'text-xs',
+                  sizeKey === 'lg' && 'text-lg',
+                  sizeKey === 'xl' && 'text-xl'
                 )}
               >
                 {normalizedValue.toFixed(0)}%

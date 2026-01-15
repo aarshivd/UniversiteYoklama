@@ -8,6 +8,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/utils/cn';
 import { Button } from '@/components/atoms/Button';
 import { Checkbox } from '@/components/atoms/Checkbox';
+import { Select } from '@/components/atoms/Select';
 import { TableSkeleton } from '@/components/atoms/Skeleton';
 import { EmptyState } from '@/components/molecules/EmptyState';
 
@@ -159,17 +160,16 @@ function Pagination({
     <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 border-t border-mtu-gray-200 dark:border-mtu-navy-700">
       <div className="flex items-center gap-2 text-sm text-mtu-gray-600 dark:text-mtu-gray-400">
         <span>Sayfa başına:</span>
-        <select
+        <Select
+          options={pageSizeOptions.map((size) => ({
+            value: size,
+            label: String(size),
+          }))}
           value={pageSize}
-          onChange={(e) => onPageSizeChange(Number(e.target.value))}
-          className="px-2 py-1 rounded-lg border border-mtu-gray-200 dark:border-mtu-navy-700 bg-white dark:bg-mtu-navy-800 text-mtu-navy-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500"
-        >
-          {pageSizeOptions.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => onPageSizeChange(Number(val))}
+          size="sm"
+          className="w-20"
+        />
       </div>
 
       <div className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">
