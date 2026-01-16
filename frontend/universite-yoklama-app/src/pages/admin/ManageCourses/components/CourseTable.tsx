@@ -1,0 +1,225 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import {
+  BookOpen,
+  User,
+  Users,
+  Calendar,
+  Edit,
+  Trash2,
+  Eye,
+  MoreVertical,
+} from 'lucide-react';
+import { Badge } from '@/components/atoms/Badge';
+import { Button } from '@/components/atoms/Button';
+import type { Course } from '../types';
+import { DAYS_OF_WEEK } from '../types';
+
+interface CourseTableProps {
+  courses: Course[];
+  isLoading: boolean;
+  onView: (course: Course) => void;
+  onEdit: (course: Course) => void;
+  onDelete: (course: Course) => void;
+  onManageStudents: (course: Course) => void;
+}
+
+export default function CourseTable({
+  courses,
+  isLoading,
+  onView,
+  onEdit,
+  onDelete,
+  onManageStudents,
+}: CourseTableProps) {
+  if (isLoading) {
+    return <TableSkeleton />;
+  }
+
+  if (courses.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 text-mtu-gray-400">
+        <BookOpen className="w-12 h-12 mb-4 opacity-50" />
+        <p className="text-lg font-medium">Ders bulunamadı</p>
+        <p className="text-sm">Arama kriterlerinize uygun ders yok</p>
+      </div>
+    );
+  }
+
+  const getCourseTypeLabel = (type: string) => {
+    switch (type) {
+      case 'Theoretical':
+        return { label: 'Teorik', variant: 'info' as const };
+      case 'Practical':
+        return { label: 'Uygulama', variant: 'warning' as const };
+      case 'Both':
+        return { label: 'Karma', variant: 'default' as const };
+      default:
+        return { label: type, variant: 'default' as const };
+    }
+  };
+
+  const formatSchedule = (course: Course) => {
+    if (course.scheduleSummary) return course.scheduleSummary;
+    if (!course.sessionTemplates || course.sessionTemplates.length === 0)
+      return 'Program yok';
+
+    return course.sessionTemplates
+      .slice(0, 2)
+      .map((t) => {
+        const day = DAYS_OF_WEEK.find((d) => d.value === t.dayOfWeek)?.label || '';
+        return `${day.slice(0, 3)} ${t.startTime}`;
+      })
+      .join(', ');
+  };
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full">
+        <thead>
+          <tr className="border-b border-white/10">
+            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-400">
+              Ders
+            </th>
+            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-400">
+              Öğretmen
+            </th>
+            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-400">
+              Tip
+            </th>
+            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-400">
+              Öğrenci
+            </th>
+            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-400">
+              Program
+            </th>
+            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-400">
+              Durum
+            </th>
+            <th className="text-right py-4 px-4 text-sm font-medium text-mtu-gray-400">
+              İşlemler
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {courses.map((course, index) => {
+            const typeInfo = getCourseTypeLabel(course.courseType);
+            return (
+              <motion.tr
+                key={course.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.03 }}
+                className="border-b border-white/5 hover:bg-white/5 transition-colors"
+              >
+                {/* Course Info */}
+                <td className="py-4 px-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-mtu-turquoise-500/20 flex items-center justify-center">
+                      <BookOpen className="w-5 h-5 text-mtu-turquoise-400" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-white">{course.courseName}</p>
+                      <p className="text-sm text-mtu-gray-400">{course.courseCode}</p>
+                    </div>
+                  </div>
+                </td>
+
+                {/* Teacher */}
+                <td className="py-4 px-4">
+                  <div className="flex items-center gap-2 text-mtu-gray-300">
+                    <User className="w-4 h-4 text-mtu-gray-500" />
+                    <span>{course.teacherName}</span>
+                  </div>
+                </td>
+
+                {/* Type */}
+                <td className="py-4 px-4">
+                  <Badge variant={typeInfo.variant} size="xs">
+                    {typeInfo.label}
+                  </Badge>
+                </td>
+
+                {/* Student Count */}
+                <td className="py-4 px-4">
+                  <div className="flex items-center gap-2 text-mtu-gray-300">
+                    <Users className="w-4 h-4 text-mtu-gray-500" />
+                    <span>{course.studentCount}</span>
+                  </div>
+                </td>
+
+                {/* Schedule */}
+                <td className="py-4 px-4">
+                  <div className="flex items-center gap-2 text-mtu-gray-400 text-sm">
+                    <Calendar className="w-4 h-4" />
+                    <span className="truncate max-w-32">{formatSchedule(course)}</span>
+                  </div>
+                </td>
+
+                {/* Status */}
+                <td className="py-4 px-4">
+                  <Badge
+                    variant={course.isActive ? 'success' : 'default'}
+                    size="xs"
+                  >
+                    {course.isActive ? 'Aktif' : 'Pasif'}
+                  </Badge>
+                </td>
+
+                {/* Actions */}
+                <td className="py-4 px-4">
+                  <div className="flex items-center justify-end gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => onView(course)}
+                      title="Detay"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => onManageStudents(course)}
+                      title="Öğrenciler"
+                    >
+                      <Users className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => onEdit(course)}
+                      title="Düzenle"
+                    >
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => onDelete(course)}
+                      className="text-red-400 hover:text-red-300"
+                      title="Sil"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </td>
+              </motion.tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function TableSkeleton() {
+  return (
+    <div className="space-y-4 p-4">
+      {[...Array(5)].map((_, i) => (
+        <div key={i} className="h-16 bg-white/5 rounded-lg animate-pulse" />
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,284 @@
+'use client';
+
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  BookOpen,
+  Plus,
+  RefreshCw,
+  Download,
+  Upload,
+} from 'lucide-react';
+import { GlassCard } from '@/components/molecules/GlassCard';
+import { Button } from '@/components/atoms/Button';
+import { Badge } from '@/components/atoms/Badge';
+import { Spinner } from '@/components/atoms/Spinner';
+import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
+import { coursesApi } from '@/services/api';
+import toast from 'react-hot-toast';
+
+// Components
+import CourseFilters from './components/CourseFilters';
+import CourseTable from './components/CourseTable';
+import CreateCourseModal from './components/CreateCourseModal';
+import EditCourseModal from './components/EditCourseModal';
+import CourseStudentsModal from './components/CourseStudentsModal';
+import CourseDetailDrawer from './components/CourseDetailDrawer';
+
+// Hook
+import { useManageCourses } from './hooks/useManageCourses';
+
+// Types
+import type { Course, CourseFilters as FilterType } from './types';
+
+// Animation variants
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1 },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0 },
+};
+
+export default function ManageCourses() {
+  const queryClient = useQueryClient();
+
+  // Filters state
+  const [filters, setFilters] = useState<FilterType>({
+    search: '',
+    teacherId: undefined,
+    courseType: undefined,
+    isActive: undefined,
+  });
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+
+  // Modal states
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
+  const [studentsModalCourse, setStudentsModalCourse] = useState<Course | null>(null);
+  const [detailDrawerCourse, setDetailDrawerCourse] = useState<Course | null>(null);
+  const [deletingCourse, setDeletingCourse] = useState<Course | null>(null);
+
+  // Fetch data
+  const {
+    courses,
+    teachers,
+    classrooms,
+    isLoading,
+    error,
+    refetch,
+  } = useManageCourses({ ...filters, page, pageSize });
+
+  // Delete mutation
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => coursesApi.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-courses'] });
+      toast.success('Ders başarıyla silindi');
+      setDeletingCourse(null);
+      setDetailDrawerCourse(null);
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Ders silinemedi');
+    },
+  });
+
+  // Handlers
+  const handleFilterChange = (newFilters: FilterType) => {
+    setFilters(newFilters);
+    setPage(1);
+  };
+
+  const handleEdit = (course: Course) => {
+    setEditingCourse(course);
+    setDetailDrawerCourse(null);
+  };
+
+  const handleDelete = (course: Course) => {
+    setDeletingCourse(course);
+  };
+
+  const handleManageStudents = (course: Course) => {
+    setStudentsModalCourse(course);
+    setDetailDrawerCourse(null);
+  };
+
+  const handleViewDetails = (course: Course) => {
+    setDetailDrawerCourse(course);
+  };
+
+  // Loading state
+  if (isLoading && !courses.length) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <Spinner size="lg" className="mx-auto mb-4" />
+          <p className="text-mtu-gray-400">Dersler yükleniyor...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error && !courses.length) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
+            <RefreshCw className="w-8 h-8 text-red-500" />
+          </div>
+          <h2 className="text-xl font-bold text-white mb-2">Bir Hata Oluştu</h2>
+          <p className="text-mtu-gray-400 mb-4">{error}</p>
+          <Button variant="primary" onClick={() => refetch()}>
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Tekrar Dene
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      className="space-y-6"
+    >
+      {/* Header */}
+      <motion.div
+        variants={itemVariants}
+        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+      >
+        <div>
+          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
+            <BookOpen className="w-7 h-7 text-mtu-turquoise-400" />
+            Ders Yönetimi
+          </h1>
+          <p className="text-mtu-gray-400 mt-1">
+            Sistemde kayıtlı tüm dersleri yönetin
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Badge variant="info" size="md">
+            {courses.length} ders
+          </Badge>
+          <Button
+            variant="outline"
+            onClick={() => refetch()}
+            disabled={isLoading}
+            className="border-white/20 text-white hover:bg-white/10"
+          >
+            <RefreshCw
+              className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`}
+            />
+            Yenile
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => setShowCreateModal(true)}
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Yeni Ders
+          </Button>
+        </div>
+      </motion.div>
+
+      {/* Filters */}
+      <motion.div variants={itemVariants}>
+        <GlassCard variant="light" padding="md">
+          <CourseFilters
+            filters={filters}
+            teachers={teachers}
+            onChange={handleFilterChange}
+          />
+        </GlassCard>
+      </motion.div>
+
+      {/* Table */}
+      <motion.div variants={itemVariants}>
+        <GlassCard variant="solid" padding="none" className="overflow-hidden">
+          <CourseTable
+            courses={courses}
+            isLoading={isLoading}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            onManageStudents={handleManageStudents}
+            onViewDetails={handleViewDetails}
+          />
+        </GlassCard>
+      </motion.div>
+
+      {/* Create Modal */}
+      {showCreateModal && (
+        <CreateCourseModal
+          isOpen={showCreateModal}
+          onClose={() => setShowCreateModal(false)}
+          onSuccess={() => {
+            setShowCreateModal(false);
+            refetch();
+          }}
+          teachers={teachers}
+          classrooms={classrooms}
+        />
+      )}
+
+      {/* Edit Modal */}
+      {editingCourse && (
+        <EditCourseModal
+          course={editingCourse}
+          onClose={() => setEditingCourse(null)}
+          onSuccess={() => {
+            setEditingCourse(null);
+            refetch();
+          }}
+          teachers={teachers}
+          classrooms={classrooms}
+        />
+      )}
+
+      {/* Students Modal */}
+      {studentsModalCourse && (
+        <CourseStudentsModal
+          course={studentsModalCourse}
+          onClose={() => setStudentsModalCourse(null)}
+        />
+      )}
+
+      {/* Detail Drawer */}
+      {detailDrawerCourse && (
+        <CourseDetailDrawer
+          course={detailDrawerCourse}
+          onClose={() => setDetailDrawerCourse(null)}
+          onEdit={() => handleEdit(detailDrawerCourse)}
+          onDelete={() => handleDelete(detailDrawerCourse)}
+          onManageStudents={() => handleManageStudents(detailDrawerCourse)}
+        />
+      )}
+
+      {/* Delete Confirmation */}
+      <ConfirmDialog
+        isOpen={!!deletingCourse}
+        onClose={() => setDeletingCourse(null)}
+        onConfirm={() => {
+          if (deletingCourse) {
+            deleteMutation.mutate(deletingCourse.id);
+          }
+        }}
+        title="Dersi Sil"
+        message={`"${deletingCourse?.courseName}" dersini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`}
+        confirmText="Sil"
+        cancelText="İptal"
+        variant="danger"
+        isLoading={deleteMutation.isPending}
+      />
+    </motion.div>
+  );
+}

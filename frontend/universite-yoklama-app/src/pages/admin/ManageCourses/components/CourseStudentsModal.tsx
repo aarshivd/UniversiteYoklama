@@ -1,0 +1,238 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  Users,
+  Search,
+  UserPlus,
+  Trash2,
+  Upload,
+  Download,
+  CheckCircle,
+  XCircle,
+} from 'lucide-react';
+import { Modal } from '@/components/organisms/Modal';
+import { GlassCard } from '@/components/molecules/GlassCard';
+import { Button } from '@/components/atoms/Button';
+import { Input } from '@/components/atoms/Input';
+import { Badge } from '@/components/atoms/Badge';
+import { Spinner } from '@/components/atoms/Spinner';
+import { coursesApi, usersApi } from '@/services/api';
+import toast from 'react-hot-toast';
+import type { Course } from '../types';
+import type { Student } from '@/types/user.types';
+
+interface CourseStudentsModalProps {
+  course: Course;
+  onClose: () => void;
+}
+
+export default function CourseStudentsModal({
+  course,
+  onClose,
+}: CourseStudentsModalProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showAddPanel, setShowAddPanel] = useState(false);
+  const queryClient = useQueryClient();
+
+  // Fetch enrolled students
+  const { data: enrolledStudents = [], isLoading: loadingEnrolled } = useQuery({
+    queryKey: ['course-students', course.id],
+    queryFn: () => coursesApi.getStudents(course.id),
+  });
+
+  // Fetch all students for adding
+  const { data: allStudents = [], isLoading: loadingAll } = useQuery({
+    queryKey: ['all-students'],
+    queryFn: () => usersApi.getStudents(),
+    enabled: showAddPanel,
+  });
+
+  // Available students (not enrolled)
+  const availableStudents = allStudents.filter(
+    (s) => !enrolledStudents.find((e) => e.id === s.id)
+  );
+
+  // Filtered students
+  const filteredEnrolled = enrolledStudents.filter((s) =>
+    searchQuery
+      ? `${s.firstName} ${s.lastName} ${s.studentNumber}`
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase())
+      : true
+  );
+
+  const filteredAvailable = availableStudents.filter((s) =>
+    searchQuery
+      ? `${s.firstName} ${s.lastName} ${s.studentNumber}`
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase())
+      : true
+  );
+
+  // Assign student mutation
+  const assignMutation = useMutation({
+    mutationFn: (studentId: number) =>
+      coursesApi.assignStudent(course.id, studentId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['course-students', course.id] });
+      toast.success('Öğrenci eklendi');
+    },
+    onError: () => toast.error('Öğrenci eklenemedi'),
+  });
+
+  return (
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title={`${course.courseName} - Öğrenci Yönetimi`}
+      size="xl"
+    >
+      <div className="space-y-4">
+        {/* Header Stats */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Badge variant="info" size="md">
+              <Users className="w-4 h-4 mr-1" />
+              {enrolledStudents.length} öğrenci
+            </Badge>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              variant={showAddPanel ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => setShowAddPanel(!showAddPanel)}
+            >
+              <UserPlus className="w-4 h-4 mr-2" />
+              {showAddPanel ? 'Listeye Dön' : 'Öğrenci Ekle'}
+            </Button>
+          </div>
+        </div>
+
+        {/* Search */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
+          <Input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Öğrenci ara..."
+            className="pl-10"
+          />
+        </div>
+
+        <AnimatePresence mode="wait">
+          {showAddPanel ? (
+            /* Add Students Panel */
+            <motion.div
+              key="add"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+            >
+              <GlassCard variant="light" padding="md">
+                <h4 className="text-white font-medium mb-3">Eklenebilir Öğrenciler</h4>
+                {loadingAll ? (
+                  <div className="flex justify-center py-8">
+                    <Spinner />
+                  </div>
+                ) : filteredAvailable.length === 0 ? (
+                  <div className="text-center py-8 text-mtu-gray-400">
+                    <Users className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                    <p>Eklenebilir öğrenci bulunamadı</p>
+                  </div>
+                ) : (
+                  <div className="max-h-80 overflow-y-auto space-y-2">
+                    {filteredAvailable.slice(0, 50).map((student) => (
+                      <div
+                        key={student.id}
+                        className="flex items-center justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                      >
+                        <div>
+                          <p className="text-white font-medium">
+                            {student.firstName} {student.lastName}
+                          </p>
+                          <p className="text-sm text-mtu-gray-400">
+                            {student.studentNumber}
+                          </p>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => assignMutation.mutate(student.id)}
+                          disabled={assignMutation.isPending}
+                        >
+                          <UserPlus className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </GlassCard>
+            </motion.div>
+          ) : (
+            /* Enrolled Students List */
+            <motion.div
+              key="list"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+            >
+              <GlassCard variant="light" padding="md">
+                <h4 className="text-white font-medium mb-3">Kayıtlı Öğrenciler</h4>
+                {loadingEnrolled ? (
+                  <div className="flex justify-center py-8">
+                    <Spinner />
+                  </div>
+                ) : filteredEnrolled.length === 0 ? (
+                  <div className="text-center py-8 text-mtu-gray-400">
+                    <Users className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                    <p>Kayıtlı öğrenci yok</p>
+                  </div>
+                ) : (
+                  <div className="max-h-80 overflow-y-auto space-y-2">
+                    {filteredEnrolled.map((student, index) => (
+                      <motion.div
+                        key={student.id}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.02 }}
+                        className="flex items-center justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 text-sm font-medium">
+                            {student.firstName[0]}
+                            {student.lastName[0]}
+                          </div>
+                          <div>
+                            <p className="text-white font-medium">
+                              {student.firstName} {student.lastName}
+                            </p>
+                            <p className="text-sm text-mtu-gray-400">
+                              {student.studentNumber}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge variant="success" size="xs">
+                          Kayıtlı
+                        </Badge>
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
+              </GlassCard>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Actions */}
+        <div className="flex justify-end pt-4 border-t border-white/10">
+          <Button variant="outline" onClick={onClose} className="border-white/20">
+            Kapat
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

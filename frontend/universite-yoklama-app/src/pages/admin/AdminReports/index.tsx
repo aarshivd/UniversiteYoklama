@@ -1,0 +1,164 @@
+'use client';
+
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  BarChart3,
+  RefreshCw,
+  Download,
+} from 'lucide-react';
+import { GlassCard } from '@/components/molecules/GlassCard';
+import { Button } from '@/components/atoms/Button';
+import { Spinner } from '@/components/atoms/Spinner';
+
+// Components
+import ReportSummary from './components/ReportSummary';
+import ReportFilters from './components/ReportFilters';
+import AttendanceTrendChart from './components/AttendanceTrendChart';
+import RiskAnalysisPanel from './components/RiskAnalysisPanel';
+import CoursePerformanceTable from './components/CoursePerformanceTable';
+import ExportCenter from './components/ExportCenter';
+
+// Hook
+import { useAdminReports } from './hooks/useAdminReports';
+
+// Types
+import type { ReportFilters as FilterType } from './types';
+
+// Animation variants
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1 },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0 },
+};
+
+export default function AdminReports() {
+  // Filters state
+  const [filters, setFilters] = useState<FilterType>({
+    dateRange: 'month',
+    startDate: undefined,
+    endDate: undefined,
+    courseId: undefined,
+    riskLevel: undefined,
+  });
+
+  // Export modal state
+  const [showExport, setShowExport] = useState(false);
+
+  // Fetch data
+  const {
+    coursesOverview,
+    studentsAtRisk,
+    riskBreakdown,
+    trendData,
+    summary,
+    courses,
+    isLoading,
+    refetch,
+  } = useAdminReports({ filters });
+
+  // Loading state
+  if (isLoading && coursesOverview.length === 0) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <Spinner size="lg" className="mx-auto mb-4" />
+          <p className="text-mtu-gray-400">Raporlar yükleniyor...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      className="space-y-6"
+    >
+      {/* Header */}
+      <motion.div
+        variants={itemVariants}
+        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+      >
+        <div>
+          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
+            <BarChart3 className="w-7 h-7 text-mtu-turquoise-400" />
+            Raporlar & Analizler
+          </h1>
+          <p className="text-mtu-gray-400 mt-1">
+            Detaylı yoklama raporları ve istatistikler
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            onClick={() => setShowExport(true)}
+            className="border-white/20 text-white hover:bg-white/10"
+          >
+            <Download className="w-4 h-4 mr-2" />
+            Dışa Aktar
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => refetch()}
+            disabled={isLoading}
+            className="border-white/20 text-white hover:bg-white/10"
+          >
+            <RefreshCw
+              className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`}
+            />
+            Yenile
+          </Button>
+        </div>
+      </motion.div>
+
+      {/* Filters */}
+      <motion.div variants={itemVariants}>
+        <ReportFilters
+          filters={filters}
+          courses={courses}
+          onChange={setFilters}
+        />
+      </motion.div>
+
+      {/* Summary Stats */}
+      <motion.div variants={itemVariants}>
+        <ReportSummary summary={summary} />
+      </motion.div>
+
+      {/* Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <motion.div variants={itemVariants}>
+          <AttendanceTrendChart data={trendData} isLoading={isLoading} />
+        </motion.div>
+
+        <motion.div variants={itemVariants}>
+          <RiskAnalysisPanel
+            riskBreakdown={riskBreakdown}
+            studentsAtRisk={studentsAtRisk}
+            isLoading={isLoading}
+          />
+        </motion.div>
+      </div>
+
+      {/* Course Performance Table */}
+      <motion.div variants={itemVariants}>
+        <CoursePerformanceTable
+          courses={coursesOverview}
+          isLoading={isLoading}
+        />
+      </motion.div>
+
+      {/* Export Modal */}
+      <ExportCenter isOpen={showExport} onClose={() => setShowExport(false)} />
+    </motion.div>
+  );
+}

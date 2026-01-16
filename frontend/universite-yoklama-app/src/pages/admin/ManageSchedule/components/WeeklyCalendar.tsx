@@ -1,0 +1,112 @@
+'use client';
+
+import { useMemo } from 'react';
+import { motion } from 'framer-motion';
+import { Calendar } from 'lucide-react';
+import { GlassCard } from '@/components/molecules/GlassCard';
+import CalendarCell from './CalendarCell';
+import type { CalendarSession } from '../types';
+import { DAYS_OF_WEEK, TIME_SLOTS } from '../types';
+
+interface WeeklyCalendarProps {
+  sessions: CalendarSession[];
+  onSessionClick: (session: CalendarSession) => void;
+  onCellClick?: (dayOfWeek: number, hour: number) => void;
+}
+
+export default function WeeklyCalendar({
+  sessions,
+  onSessionClick,
+  onCellClick,
+}: WeeklyCalendarProps) {
+  // Group sessions by day and hour
+  const sessionGrid = useMemo(() => {
+    const grid: Map<string, CalendarSession[]> = new Map();
+
+    sessions.forEach((session) => {
+      const startHour = parseInt(session.startTime.split(':')[0]);
+      const key = `${session.dayOfWeek}-${startHour}`;
+
+      if (!grid.has(key)) {
+        grid.set(key, []);
+      }
+      grid.get(key)!.push(session);
+    });
+
+    return grid;
+  }, [sessions]);
+
+  const getSessionsForCell = (dayOfWeek: number, hour: number) => {
+    return sessionGrid.get(`${dayOfWeek}-${hour}`) || [];
+  };
+
+  return (
+    <GlassCard variant="solid" padding="none" className="overflow-hidden">
+      {/* Header */}
+      <div className="p-4 border-b border-white/10 flex items-center gap-3">
+        <Calendar className="w-5 h-5 text-mtu-turquoise-400" />
+        <h3 className="text-lg font-semibold text-white">Haftalık Program</h3>
+      </div>
+
+      {/* Calendar Grid */}
+      <div className="overflow-x-auto">
+        <div className="min-w-[800px]">
+          {/* Days Header */}
+          <div className="grid grid-cols-8 border-b border-white/10">
+            <div className="p-3 border-r border-white/10">
+              <span className="text-xs text-mtu-gray-500">Saat</span>
+            </div>
+            {DAYS_OF_WEEK.slice(0, 7).map((day) => (
+              <div
+                key={day.value}
+                className="p-3 text-center border-r border-white/10 last:border-r-0"
+              >
+                <span className="text-sm font-medium text-white">{day.shortLabel}</span>
+                <p className="text-xs text-mtu-gray-500 hidden sm:block">{day.label}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Time Slots */}
+          {TIME_SLOTS.map((slot) => (
+            <div key={slot.hour} className="grid grid-cols-8">
+              {/* Time Label */}
+              <div className="p-2 border-r border-b border-white/10 flex items-center justify-center">
+                <span className="text-xs text-mtu-gray-400 font-mono">{slot.label}</span>
+              </div>
+
+              {/* Day Cells */}
+              {DAYS_OF_WEEK.slice(0, 7).map((day) => (
+                <div
+                  key={`${day.value}-${slot.hour}`}
+                  onClick={() => onCellClick?.(day.value, slot.hour)}
+                  className={onCellClick ? 'cursor-pointer hover:bg-white/5' : ''}
+                >
+                  <CalendarCell
+                    sessions={getSessionsForCell(day.value, slot.hour)}
+                    onSessionClick={onSessionClick}
+                  />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div className="p-4 border-t border-white/10 flex items-center gap-6">
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-blue-500/50" />
+          <span className="text-xs text-mtu-gray-400">Teorik</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-orange-500/50" />
+          <span className="text-xs text-mtu-gray-400">Uygulama</span>
+        </div>
+        <div className="ml-auto text-xs text-mtu-gray-500">
+          {sessions.length} oturum gösteriliyor
+        </div>
+      </div>
+    </GlassCard>
+  );
+}

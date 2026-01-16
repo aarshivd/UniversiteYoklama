@@ -1,0 +1,236 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import { AlertTriangle, AlertCircle, AlertOctagon, Info, Users } from 'lucide-react';
+import { GlassCard } from '@/components/molecules/GlassCard';
+import { Badge } from '@/components/atoms/Badge';
+import { Button } from '@/components/atoms/Button';
+import { ProgressRing } from '@/components/molecules/ProgressRing';
+import type { StudentAtRiskDetail } from '@/types/report.types';
+import { RISK_COLORS, RISK_LABELS } from '../types';
+import type { RiskLevel } from '@/types/report.types';
+
+interface RiskAnalysisPanelProps {
+  riskBreakdown: {
+    total: number;
+    critical: number;
+    high: number;
+    medium: number;
+    low: number;
+  };
+  studentsAtRisk: StudentAtRiskDetail[];
+  isLoading?: boolean;
+}
+
+const riskConfig: { level: RiskLevel; icon: typeof AlertTriangle; label: string; color: string }[] = [
+  { level: 'Critical', icon: AlertOctagon, label: 'Kritik', color: RISK_COLORS.Critical },
+  { level: 'High', icon: AlertTriangle, label: 'Yüksek', color: RISK_COLORS.High },
+  { level: 'Medium', icon: AlertCircle, label: 'Orta', color: RISK_COLORS.Medium },
+  { level: 'Low', icon: Info, label: 'Düşük', color: RISK_COLORS.Low },
+];
+
+export default function RiskAnalysisPanel({
+  riskBreakdown,
+  studentsAtRisk,
+  isLoading,
+}: RiskAnalysisPanelProps) {
+  const getRiskBadgeVariant = (level: RiskLevel) => {
+    switch (level) {
+      case 'Critical':
+        return 'error';
+      case 'High':
+        return 'warning';
+      case 'Medium':
+        return 'default';
+      case 'Low':
+        return 'success';
+      default:
+        return 'default';
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <GlassCard variant="light" padding="md">
+        <div className="animate-pulse">
+          <div className="h-6 bg-white/10 rounded w-40 mb-4" />
+          <div className="grid grid-cols-4 gap-4 mb-6">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-20 bg-white/5 rounded" />
+            ))}
+          </div>
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-16 bg-white/5 rounded" />
+            ))}
+          </div>
+        </div>
+      </GlassCard>
+    );
+  }
+
+  return (
+    <GlassCard variant="light" padding="md">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-orange-500/20">
+            <AlertTriangle className="w-5 h-5 text-orange-400" />
+          </div>
+          <div>
+            <h3 className="text-white font-semibold">Risk Analizi</h3>
+            <p className="text-sm text-mtu-gray-400">
+              {riskBreakdown.total} öğrenci risk altında
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Risk Breakdown Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        {riskConfig.map(({ level, icon: Icon, label, color }) => {
+          const count =
+            level === 'Critical'
+              ? riskBreakdown.critical
+              : level === 'High'
+              ? riskBreakdown.high
+              : level === 'Medium'
+              ? riskBreakdown.medium
+              : riskBreakdown.low;
+
+          const percentage =
+            riskBreakdown.total > 0
+              ? Math.round((count / riskBreakdown.total) * 100)
+              : 0;
+
+          return (
+            <motion.div
+              key={level}
+              whileHover={{ scale: 1.02 }}
+              className="p-4 rounded-xl bg-white/5 border border-white/10"
+            >
+              <div className="flex items-center gap-2 mb-2">
+                <Icon className="w-4 h-4" style={{ color }} />
+                <span className="text-sm text-mtu-gray-400">{label}</span>
+              </div>
+              <div className="flex items-end justify-between">
+                <span className="text-2xl font-bold text-white">{count}</span>
+                <span className="text-xs text-mtu-gray-500">%{percentage}</span>
+              </div>
+              {/* Mini progress bar */}
+              <div className="mt-2 h-1 rounded-full bg-white/10 overflow-hidden">
+                <motion.div
+                  className="h-full rounded-full"
+                  style={{ backgroundColor: color }}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${percentage}%` }}
+                  transition={{ duration: 0.5, delay: 0.2 }}
+                />
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+
+      {/* Risk Distribution Visual */}
+      {riskBreakdown.total > 0 && (
+        <div className="mb-6 p-4 rounded-xl bg-white/5">
+          <p className="text-sm text-mtu-gray-400 mb-3">Risk Dağılımı</p>
+          <div className="flex h-4 rounded-full overflow-hidden">
+            {riskConfig.map(({ level, color }) => {
+              const count =
+                level === 'Critical'
+                  ? riskBreakdown.critical
+                  : level === 'High'
+                  ? riskBreakdown.high
+                  : level === 'Medium'
+                  ? riskBreakdown.medium
+                  : riskBreakdown.low;
+
+              const percentage = (count / riskBreakdown.total) * 100;
+
+              if (percentage === 0) return null;
+
+              return (
+                <motion.div
+                  key={level}
+                  className="h-full"
+                  style={{ backgroundColor: color, width: `${percentage}%` }}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${percentage}%` }}
+                  transition={{ duration: 0.5 }}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Top Risk Students */}
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-sm font-medium text-white">En Riskli Öğrenciler</p>
+          <Button variant="ghost" size="sm" className="text-mtu-turquoise-400">
+            Tümünü Gör
+          </Button>
+        </div>
+
+        {studentsAtRisk.length > 0 ? (
+          <div className="space-y-3">
+            {studentsAtRisk.slice(0, 5).map((student, index) => (
+              <motion.div
+                key={student.studentId}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.1 }}
+                className="flex items-center gap-3 p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+              >
+                {/* Avatar */}
+                <div className="w-10 h-10 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 font-medium">
+                  {student.studentName.charAt(0)}
+                </div>
+
+                {/* Info */}
+                <div className="flex-1 min-w-0">
+                  <p className="text-white font-medium truncate">{student.studentName}</p>
+                  <p className="text-xs text-mtu-gray-400 truncate">
+                    {student.studentNumber} • {student.courseName}
+                  </p>
+                </div>
+
+                {/* Attendance */}
+                <div className="text-right">
+                  <ProgressRing
+                    value={student.attendanceRate}
+                    size={40}
+                    strokeWidth={3}
+                    color={
+                      student.attendanceRate >= 70
+                        ? '#22c55e'
+                        : student.attendanceRate >= 50
+                        ? '#f59e0b'
+                        : '#ef4444'
+                    }
+                  />
+                </div>
+
+                {/* Risk Badge */}
+                <Badge
+                  variant={getRiskBadgeVariant(student.riskLevel)}
+                  size="sm"
+                >
+                  {RISK_LABELS[student.riskLevel]}
+                </Badge>
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-8 text-center">
+            <Users className="w-10 h-10 text-mtu-gray-500 mb-3" />
+            <p className="text-mtu-gray-400">Risk altında öğrenci yok</p>
+          </div>
+        )}
+      </div>
+    </GlassCard>
+  );
+}

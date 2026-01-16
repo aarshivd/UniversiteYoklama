@@ -1,0 +1,233 @@
+'use client';
+
+import { motion, AnimatePresence } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
+import {
+  X,
+  BookOpen,
+  User,
+  Users,
+  Calendar,
+  Clock,
+  Building2,
+  AlertTriangle,
+  CheckCircle,
+  Edit2,
+  Trash2,
+} from 'lucide-react';
+import { GlassCard } from '@/components/molecules/GlassCard';
+import { Button } from '@/components/atoms/Button';
+import { Badge } from '@/components/atoms/Badge';
+import { Spinner } from '@/components/atoms/Spinner';
+import { coursesApi } from '@/services/api';
+import type { Course } from '../types';
+import { DAYS_OF_WEEK, SESSION_TYPES } from '../types';
+
+interface CourseDetailDrawerProps {
+  course: Course;
+  onClose: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  onManageStudents: () => void;
+}
+
+export default function CourseDetailDrawer({
+  course,
+  onClose,
+  onEdit,
+  onDelete,
+  onManageStudents,
+}: CourseDetailDrawerProps) {
+  // Fetch enrolled students count
+  const { data: students = [], isLoading: loadingStudents } = useQuery({
+    queryKey: ['course-students', course.id],
+    queryFn: () => coursesApi.getStudents(course.id),
+  });
+
+  const getDayLabel = (dayValue: number) => {
+    return DAYS_OF_WEEK.find((d) => d.value === dayValue)?.label || '';
+  };
+
+  const getSessionTypeLabel = (type: string) => {
+    return SESSION_TYPES.find((t) => t.value === type)?.label || type;
+  };
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-50 flex justify-end"
+      >
+        {/* Backdrop */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+          onClick={onClose}
+        />
+
+        {/* Drawer */}
+        <motion.div
+          initial={{ x: '100%' }}
+          animate={{ x: 0 }}
+          exit={{ x: '100%' }}
+          transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+          className="relative w-full max-w-lg bg-mtu-navy-600/95 backdrop-blur-xl border-l border-white/10 overflow-y-auto"
+        >
+          {/* Header */}
+          <div className="sticky top-0 z-10 bg-mtu-navy-600/95 backdrop-blur-xl border-b border-white/10 p-6">
+            <div className="flex items-start justify-between">
+              <div>
+                <Badge
+                  variant={course.isActive ? 'success' : 'error'}
+                  size="sm"
+                  className="mb-2"
+                >
+                  {course.isActive ? 'Aktif' : 'Pasif'}
+                </Badge>
+                <h2 className="text-xl font-bold text-white">{course.courseName}</h2>
+                <p className="text-mtu-gray-400 mt-1">{course.courseCode}</p>
+              </div>
+              <Button variant="ghost" size="icon-sm" onClick={onClose}>
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Content */}
+          <div className="p-6 space-y-6">
+            {/* Quick Stats */}
+            <div className="grid grid-cols-2 gap-4">
+              <GlassCard variant="light" padding="md" className="text-center">
+                <Users className="w-6 h-6 text-mtu-turquoise-400 mx-auto mb-2" />
+                <p className="text-2xl font-bold text-white">
+                  {loadingStudents ? <Spinner size="sm" /> : students.length}
+                </p>
+                <p className="text-xs text-mtu-gray-400">Öğrenci</p>
+              </GlassCard>
+              <GlassCard variant="light" padding="md" className="text-center">
+                <Calendar className="w-6 h-6 text-mtu-primary-400 mx-auto mb-2" />
+                <p className="text-2xl font-bold text-white">
+                  {course.sessionTemplates?.length || 0}
+                </p>
+                <p className="text-xs text-mtu-gray-400">Oturum</p>
+              </GlassCard>
+            </div>
+
+            {/* Teacher Info */}
+            <GlassCard variant="light" padding="md">
+              <div className="flex items-center gap-3 mb-4">
+                <User className="w-5 h-5 text-mtu-turquoise-400" />
+                <h3 className="text-white font-medium">Öğretmen</h3>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 font-medium">
+                  {course.teacherName?.charAt(0) || 'T'}
+                </div>
+                <div>
+                  <p className="text-white font-medium">{course.teacherName || 'Atanmadı'}</p>
+                  <p className="text-sm text-mtu-gray-400">Dersin Sorumlusu</p>
+                </div>
+              </div>
+            </GlassCard>
+
+            {/* Session Templates */}
+            <GlassCard variant="light" padding="md">
+              <div className="flex items-center gap-3 mb-4">
+                <Calendar className="w-5 h-5 text-mtu-turquoise-400" />
+                <h3 className="text-white font-medium">Ders Programı</h3>
+              </div>
+              {course.sessionTemplates && course.sessionTemplates.length > 0 ? (
+                <div className="space-y-3">
+                  {course.sessionTemplates.map((template, index) => (
+                    <div
+                      key={index}
+                      className="p-3 rounded-lg bg-white/5 border border-white/10"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <Badge
+                          variant={
+                            template.sessionType === 'Theoretical' ? 'info' : 'warning'
+                          }
+                          size="xs"
+                        >
+                          {getSessionTypeLabel(template.sessionType)}
+                        </Badge>
+                        <span className="text-sm text-mtu-gray-400">
+                          {getDayLabel(template.dayOfWeek)}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-4 text-sm">
+                        <div className="flex items-center gap-1 text-mtu-gray-300">
+                          <Clock className="w-4 h-4" />
+                          {template.startTime} - {template.endTime}
+                        </div>
+                        <div className="flex items-center gap-1 text-mtu-gray-300">
+                          <Building2 className="w-4 h-4" />
+                          {template.classroomName || `Derslik #${template.classroomId}`}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-mtu-gray-400 text-sm">Henüz oturum eklenmemiş</p>
+              )}
+            </GlassCard>
+
+            {/* Absence Limits */}
+            <GlassCard variant="light" padding="md">
+              <div className="flex items-center gap-3 mb-4">
+                <AlertTriangle className="w-5 h-5 text-mtu-gold-400" />
+                <h3 className="text-white font-medium">Devamsızlık Limitleri</h3>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-3 rounded-lg bg-white/5 text-center">
+                  <p className="text-2xl font-bold text-white">
+                    {course.theoreticalAbsenceLimit ?? '-'}
+                  </p>
+                  <p className="text-xs text-mtu-gray-400">Teorik</p>
+                </div>
+                <div className="p-3 rounded-lg bg-white/5 text-center">
+                  <p className="text-2xl font-bold text-white">
+                    {course.practicalAbsenceLimit ?? '-'}
+                  </p>
+                  <p className="text-xs text-mtu-gray-400">Uygulama</p>
+                </div>
+              </div>
+            </GlassCard>
+
+            {/* Actions */}
+            <div className="space-y-3 pt-4 border-t border-white/10">
+              <Button
+                variant="primary"
+                className="w-full"
+                onClick={onManageStudents}
+              >
+                <Users className="w-4 h-4 mr-2" />
+                Öğrencileri Yönet
+              </Button>
+              <div className="grid grid-cols-2 gap-3">
+                <Button variant="outline" onClick={onEdit} className="border-white/20">
+                  <Edit2 className="w-4 h-4 mr-2" />
+                  Düzenle
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={onDelete}
+                  className="border-red-500/50 text-red-400 hover:bg-red-500/10"
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Sil
+                </Button>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+}

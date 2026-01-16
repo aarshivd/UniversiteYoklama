@@ -1,0 +1,159 @@
+'use client';
+
+import { Filter, Calendar, BookOpen, AlertTriangle, X } from 'lucide-react';
+import { GlassCard } from '@/components/molecules/GlassCard';
+import { Select } from '@/components/atoms/Select';
+import { Input } from '@/components/atoms/Input';
+import { Button } from '@/components/atoms/Button';
+import type { ReportFilters as FilterType } from '../types';
+import { DATE_RANGE_OPTIONS } from '../types';
+import type { RiskLevel } from '@/types/report.types';
+
+interface ReportFiltersProps {
+  filters: FilterType;
+  courses: { id: number; courseCode: string; courseName: string }[];
+  onChange: (filters: FilterType) => void;
+}
+
+const RISK_OPTIONS = [
+  { value: '', label: 'Tüm Risk Seviyeleri' },
+  { value: 'Critical', label: 'Kritik' },
+  { value: 'High', label: 'Yüksek' },
+  { value: 'Medium', label: 'Orta' },
+  { value: 'Low', label: 'Düşük' },
+];
+
+export default function ReportFilters({
+  filters,
+  courses,
+  onChange,
+}: ReportFiltersProps) {
+  const hasFilters = filters.courseId || filters.riskLevel || filters.startDate || filters.endDate;
+
+  const clearFilters = () => {
+    onChange({
+      dateRange: 'month',
+      startDate: undefined,
+      endDate: undefined,
+      courseId: undefined,
+      riskLevel: undefined,
+    });
+  };
+
+  const courseOptions = [
+    { value: '', label: 'Tüm Dersler' },
+    ...courses.map((c) => ({
+      value: c.id.toString(),
+      label: `${c.courseCode} - ${c.courseName}`,
+    })),
+  ];
+
+  const dateRangeOptions = DATE_RANGE_OPTIONS.map((opt) => ({
+    value: opt.value,
+    label: opt.label,
+  }));
+
+  return (
+    <GlassCard variant="light" padding="md">
+      <div className="flex items-center gap-2 mb-4">
+        <Filter className="w-4 h-4 text-mtu-turquoise-400" />
+        <span className="text-sm font-medium text-white">Filtreler</span>
+        {hasFilters && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearFilters}
+            className="ml-auto text-mtu-gray-400 hover:text-white"
+          >
+            <X className="w-4 h-4 mr-1" />
+            Temizle
+          </Button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Date Range Preset */}
+        <div>
+          <label className="flex items-center gap-1 text-xs text-mtu-gray-400 mb-1">
+            <Calendar className="w-3 h-3" />
+            Tarih Aralığı
+          </label>
+          <Select
+            value={filters.dateRange}
+            onChange={(val) => {
+              const newFilters: FilterType = {
+                ...filters,
+                dateRange: val as FilterType['dateRange'],
+              };
+
+              // Clear custom dates if not custom
+              if (val !== 'custom') {
+                newFilters.startDate = undefined;
+                newFilters.endDate = undefined;
+              }
+
+              onChange(newFilters);
+            }}
+            options={dateRangeOptions}
+          />
+        </div>
+
+        {/* Custom Date Range */}
+        {filters.dateRange === 'custom' && (
+          <>
+            <div>
+              <label className="text-xs text-mtu-gray-400 mb-1 block">Başlangıç</label>
+              <Input
+                type="date"
+                value={filters.startDate || ''}
+                onChange={(e) =>
+                  onChange({ ...filters, startDate: e.target.value || undefined })
+                }
+              />
+            </div>
+            <div>
+              <label className="text-xs text-mtu-gray-400 mb-1 block">Bitiş</label>
+              <Input
+                type="date"
+                value={filters.endDate || ''}
+                onChange={(e) =>
+                  onChange({ ...filters, endDate: e.target.value || undefined })
+                }
+              />
+            </div>
+          </>
+        )}
+
+        {/* Course Filter */}
+        <div>
+          <label className="flex items-center gap-1 text-xs text-mtu-gray-400 mb-1">
+            <BookOpen className="w-3 h-3" />
+            Ders
+          </label>
+          <Select
+            value={filters.courseId?.toString() || ''}
+            onChange={(val) =>
+              onChange({ ...filters, courseId: val ? parseInt(val) : undefined })
+            }
+            options={courseOptions}
+          />
+        </div>
+
+        {/* Risk Level Filter */}
+        <div>
+          <label className="flex items-center gap-1 text-xs text-mtu-gray-400 mb-1">
+            <AlertTriangle className="w-3 h-3" />
+            Risk Seviyesi
+          </label>
+          <Select
+            value={filters.riskLevel || ''}
+            onChange={(val) =>
+              onChange({ ...filters, riskLevel: (val as RiskLevel) || undefined })
+            }
+            options={RISK_OPTIONS}
+          />
+        </div>
+      </div>
+    </GlassCard>
+  );
+}
