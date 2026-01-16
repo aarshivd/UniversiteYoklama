@@ -1,0 +1,76 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import { BookOpen, TrendingUp, AlertTriangle, CheckCircle } from 'lucide-react';
+import { StatCard } from '@/components/molecules/StatCard';
+import type { ReportSummary as ReportSummaryType } from '../types';
+
+interface ReportSummaryProps {
+  summary: ReportSummaryType;
+  isLoading?: boolean;
+}
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0 },
+};
+
+export default function ReportSummary({ summary, isLoading }: ReportSummaryProps) {
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="animate-pulse">
+            <div className="h-24 bg-white/10 rounded-2xl" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  const getAttendanceColor = (rate: number) => {
+    if (rate >= 80) return 'success';
+    if (rate >= 60) return 'warning';
+    return 'error';
+  };
+
+  return (
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <motion.div variants={itemVariants}>
+        <StatCard
+          title="Toplam Ders"
+          value={summary.totalCourses}
+          icon={BookOpen}
+          variant="primary"
+        />
+      </motion.div>
+
+      <motion.div variants={itemVariants}>
+        <StatCard
+          title="Genel Devam"
+          value={`%${summary.overallAttendanceRate.toFixed(1)}`}
+          icon={TrendingUp}
+          variant={getAttendanceColor(summary.overallAttendanceRate)}
+        />
+      </motion.div>
+
+      <motion.div variants={itemVariants}>
+        <StatCard
+          title="Sağlıklı Ders"
+          value={summary.healthyCourses}
+          icon={CheckCircle}
+          variant="success"
+        />
+      </motion.div>
+
+      <motion.div variants={itemVariants}>
+        <StatCard
+          title="Riskli Ders"
+          value={summary.riskCourses}
+          icon={AlertTriangle}
+          variant={summary.riskCourses > 0 ? 'error' : 'success'}
+        />
+      </motion.div>
+    </div>
+  );
+}

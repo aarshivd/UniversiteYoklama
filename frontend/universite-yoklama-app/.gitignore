@@ -1,5 +1,7 @@
-# Logs
-logs
+############################################
+# LOGS
+############################################
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,18 +9,65 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+############################################
+# NODE / FRONTEND
+############################################
+node_modules/
+dist/
+dist-ssr/
+build/
+.next/
+out/
+coverage/
 *.local
+.env
+.env.*
+!.env.example
 
-# Editor directories and files
+############################################
+# DOTNET / BACKEND
+############################################
+**/bin/
+**/obj/
+
+############################################
+# IDE / EDITOR
+############################################
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
+.idea/
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+
+############################################
+# OS FILES
+############################################
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+############################################
+# TEMP / CACHE
+############################################
+.cache/
+.tmp/
+temp/
+.tmp.*
+*.tmp
+
+############################################
+# TEST / TOOLING
+############################################
+coverage/
+.nyc_output/
+.eslintcache
+
+############################################
+# GIT / SYSTEM EDGE CASES (Windows)
+############################################
+nul
+NUL
+*.nul

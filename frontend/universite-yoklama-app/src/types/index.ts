@@ -658,3 +658,67 @@ export interface Report {
     status: AttendanceStatus;
   }[];
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// RE-EXPORTS FROM DOMAIN TYPE FILES
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// API types (excluding ReportFilter which is defined in report.types.ts)
+export type {
+  DateRangeFilter,
+  AuditLogFilter,
+  BulkOperationResult,
+  FileUploadResponse,
+} from './api.types';
+
+// Attendance types
+export * from './attendance.types';
+
+// Course types
+export * from './course.types';
+
+// Dashboard types (excluding SystemStatistics and ActivityLog which already exist)
+export type {
+  AdminDepartmentStatistics,
+  DepartmentStats,
+  AdminDepartmentDashboard,
+  TodaySession,
+  PendingExcuse,
+  AttendanceStats,
+  TeacherDashboard,
+  TodayTeacherSchedule,
+  StudentDashboard,
+  TodayStudentSchedule,
+  RecentSession,
+  TopPerformingCourse,
+  LowPerformingCourse,
+  RiskStatistics,
+  ActiveSession,
+  DailyStat,
+  MonthlyStat,
+  AdminDashboard,
+} from './dashboard.types';
+
+// Device types
+export * from './device.types';
+
+// Excuse types
+export * from './excuse.types';
+
+// Report types
+export * from './report.types';
+
+// Schedule types
+export * from './schedule.types';
+
+// User types
+export * from './user.types';
+
+// Classroom types
+export * from './classroom.types';
+
+// Faculty types
+export * from './faculty.types';
+
+// Admin types
+export * from './admin.types';

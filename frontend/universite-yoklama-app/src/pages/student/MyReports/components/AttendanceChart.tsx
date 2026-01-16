@@ -1,0 +1,144 @@
+'use client';
+
+import { useMemo } from 'react';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+  Cell,
+} from 'recharts';
+import { GlassCard } from '@/components/molecules/GlassCard';
+import type { CourseComparisonData } from '../types';
+
+interface AttendanceChartProps {
+  data: CourseComparisonData[];
+  isLoading?: boolean;
+}
+
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-mtu-navy-900/95 border border-white/10 rounded-lg p-3 shadow-xl">
+        <p className="text-sm font-medium text-white mb-2">{label}</p>
+        {payload.map((entry: any, index: number) => (
+          <div key={index} className="flex items-center gap-2 text-xs">
+            <div
+              className="w-2 h-2 rounded-full"
+              style={{ backgroundColor: entry.color }}
+            />
+            <span className="text-mtu-gray-400">{entry.name}:</span>
+            <span className="text-white font-medium">%{entry.value?.toFixed(1)}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return null;
+};
+
+export default function AttendanceChart({ data, isLoading }: AttendanceChartProps) {
+  // Transform data for the chart
+  const chartData = useMemo(() => {
+    return data.map(item => ({
+      name: item.courseCode,
+      fullName: item.courseName,
+      Teorik: item.theoretical,
+      Uygulama: item.practical,
+    }));
+  }, [data]);
+
+  if (isLoading) {
+    return (
+      <GlassCard variant="light" padding="md">
+        <div className="animate-pulse">
+          <div className="h-6 w-48 bg-white/10 rounded mb-4" />
+          <div className="h-64 bg-white/10 rounded" />
+        </div>
+      </GlassCard>
+    );
+  }
+
+  if (data.length === 0) {
+    return (
+      <GlassCard variant="light" padding="md">
+        <h3 className="text-lg font-semibold text-white mb-4">
+          Ders Karşılaştırması
+        </h3>
+        <div className="h-64 flex items-center justify-center text-mtu-gray-400">
+          Karşılaştırma için yeterli veri yok
+        </div>
+      </GlassCard>
+    );
+  }
+
+  return (
+    <GlassCard variant="light" padding="md">
+      <h3 className="text-lg font-semibold text-white mb-4">
+        Ders Devam Karşılaştırması
+      </h3>
+
+      <div className="h-64">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={chartData}
+            margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
+          >
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+            <XAxis
+              dataKey="name"
+              tick={{ fill: '#9CA3AF', fontSize: 11 }}
+              axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
+              tickLine={false}
+            />
+            <YAxis
+              tick={{ fill: '#9CA3AF', fontSize: 11 }}
+              axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
+              tickLine={false}
+              domain={[0, 100]}
+              tickFormatter={(value) => `${value}%`}
+            />
+            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
+            <Legend
+              wrapperStyle={{ paddingTop: 12 }}
+              formatter={(value) => <span className="text-xs text-mtu-gray-300">{value}</span>}
+            />
+            <Bar
+              dataKey="Teorik"
+              fill="#14b8a6"
+              radius={[4, 4, 0, 0]}
+              maxBarSize={40}
+            />
+            <Bar
+              dataKey="Uygulama"
+              fill="#8b5cf6"
+              radius={[4, 4, 0, 0]}
+              maxBarSize={40}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className="mt-4 pt-4 border-t border-white/10">
+        <div className="flex flex-wrap gap-4 text-xs text-mtu-gray-400">
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded bg-emerald-500" />
+            <span>%80+: İyi</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded bg-amber-500" />
+            <span>%60-80: Dikkat</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded bg-red-500" />
+            <span>%60-: Riskli</span>
+          </div>
+        </div>
+      </div>
+    </GlassCard>
+  );
+}
