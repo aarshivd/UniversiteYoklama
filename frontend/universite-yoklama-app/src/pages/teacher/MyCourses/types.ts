@@ -1,0 +1,85 @@
+// Teacher MyCourses Types
+
+import type { Course, SessionTemplate, CourseType } from '@/types/course.types';
+
+export type FilterStatus = 'all' | 'active' | 'risk';
+export type SortBy = 'name' | 'code' | 'students' | 'attendance';
+
+export interface TeacherCourse extends Course {
+  // Extended properties for UI
+  averageAttendance?: number;
+  riskStudentsCount?: number;
+  lastSessionDate?: string;
+  nextSessionDate?: string;
+}
+
+export interface CourseFilters {
+  search: string;
+  status: FilterStatus;
+  courseType: CourseType | 'all';
+  sortBy: SortBy;
+  sortOrder: 'asc' | 'desc';
+}
+
+export interface CourseStatsSummary {
+  totalCourses: number;
+  totalStudents: number;
+  activeCourses: number;
+  coursesWithRisk: number;
+  averageAttendance: number;
+}
+
+export interface ScheduleDay {
+  dayOfWeek: number;
+  dayName: string;
+  sessions: SessionTemplate[];
+}
+
+// Day names in Turkish
+export const dayNames: Record<number, string> = {
+  0: 'Pazar',
+  1: 'Pazartesi',
+  2: 'Salı',
+  3: 'Çarşamba',
+  4: 'Perşembe',
+  5: 'Cuma',
+  6: 'Cumartesi',
+};
+
+// Course type configurations
+export const courseTypeConfig = {
+  Theoretical: {
+    label: 'Teorik',
+    color: 'text-blue-400',
+    bgColor: 'bg-blue-500/10',
+    borderColor: 'border-blue-500/30',
+  },
+  Practical: {
+    label: 'Uygulama',
+    color: 'text-purple-400',
+    bgColor: 'bg-purple-500/10',
+    borderColor: 'border-purple-500/30',
+  },
+  Both: {
+    label: 'Teorik + Uygulama',
+    color: 'text-mtu-turquoise-400',
+    bgColor: 'bg-mtu-turquoise-500/10',
+    borderColor: 'border-mtu-turquoise-500/30',
+  },
+} as const;
+
+// Filter status configurations
+export const filterStatusConfig = {
+  all: {
+    label: 'Tümü',
+    color: 'text-mtu-gray-300',
+  },
+  active: {
+    label: 'Aktif',
+    color: 'text-emerald-400',
+  },
+  risk: {
+    label: 'Riskli',
+    color: 'text-red-400',
+  },
+} as const;

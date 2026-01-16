@@ -1,0 +1,83 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import { format } from 'date-fns';
+import { tr } from 'date-fns/locale';
+import { Calendar, Sparkles } from 'lucide-react';
+import { GlassCard } from '@/components/molecules/GlassCard';
+
+interface WelcomeBannerProps {
+  userName: string;
+  departmentName?: string;
+}
+
+export default function WelcomeBanner({ userName, departmentName }: WelcomeBannerProps) {
+  const today = new Date();
+  const formattedDate = format(today, "d MMMM yyyy, EEEE", { locale: tr });
+
+  const getGreeting = () => {
+    const hour = today.getHours();
+    if (hour < 12) return 'Günaydın';
+    if (hour < 18) return 'İyi günler';
+    return 'İyi akşamlar';
+  };
+
+  return (
+    <GlassCard variant="gradient" padding="lg" className="relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute inset-0 opacity-10">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-mtu-turquoise-500 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2" />
+        <div className="absolute bottom-0 left-0 w-48 h-48 bg-mtu-gold-500 rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2" />
+      </div>
+
+      <div className="relative z-10">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="flex items-center gap-2 mb-2"
+            >
+              <Sparkles className="w-5 h-5 text-mtu-gold-500" />
+              <span className="text-sm text-mtu-turquoise-400 font-medium">
+                {getGreeting()}
+              </span>
+            </motion.div>
+
+            <motion.h1
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="text-2xl sm:text-3xl font-bold text-white mb-1"
+            >
+              Hoş Geldiniz, {userName}
+            </motion.h1>
+
+            {departmentName && (
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.2 }}
+                className="text-mtu-gray-300"
+              >
+                {departmentName}
+              </motion.p>
+            )}
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.2 }}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10"
+          >
+            <Calendar className="w-5 h-5 text-mtu-turquoise-400" />
+            <span className="text-sm text-mtu-gray-200">
+              {formattedDate}
+            </span>
+          </motion.div>
+        </div>
+      </div>
+    </GlassCard>
+  );
+}
