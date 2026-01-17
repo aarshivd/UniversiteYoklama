@@ -13,12 +13,21 @@
     "moduleDetection": "force",
     "noEmit": true,
 
+    /* Vite specific */
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+
     /* Linting */
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "forceConsistentCasingInFileNames": true
+    "noUncheckedIndexedAccess": true,
+    "forceConsistentCasingInFileNames": true,
+
+    /* Node.js types */
+    "types": ["node"]
   },
   "include": ["vite.config.ts"]
 }

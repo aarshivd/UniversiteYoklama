@@ -96,6 +96,38 @@ export interface Admin {
 }
 
 /**
+ * SuperAdmin detay
+ * Backend: SuperAdminDto
+ */
+export interface SuperAdmin {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  facultyId: number;
+  facultyName: string;
+  departmentId?: number;
+  departmentName?: string;
+  isActive?: boolean;
+  managedDepartmentCount?: number;
+}
+
+/**
+ * AlfaAdmin detay
+ * Backend: AlfaAdminDto
+ */
+export interface AlfaAdmin {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  isActive?: boolean;
+  managedFacultyCount?: number;
+}
+
+/**
  * Kullanıcı yönetimi detay
  * Backend: UserManagementDto
  */

@@ -25,11 +25,14 @@ const PageLoader = () => (
   </div>
 );
 
-const Loadable = (Component: React.ComponentType<any>) => (props: any) => (
-  <Suspense fallback={<PageLoader />}>
-    <Component {...props} />
-  </Suspense>
-);
+const Loadable = <P extends object>(Component: React.ComponentType<P>) =>
+  function LoadableComponent(props: P) {
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <Component {...props} />
+      </Suspense>
+    );
+  };
 
 // =============================================
 // LAZY LOADED PAGES
@@ -44,47 +47,51 @@ const DeviceBindingPage = Loadable(lazy(() => import('@/pages/auth/DeviceBinding
 const DeviceChangeRequestPage = Loadable(lazy(() => import('@/pages/auth/DeviceChangeRequestPage')));
 
 // Student Pages
-const StudentDashboard = Loadable(lazy(() => import('@/pages/StudentDashboardPage')));
-const StudentCourses = Loadable(lazy(() => import('@/pages/StudentCoursesPage')));
+const StudentDashboard = Loadable(lazy(() => import('@/pages/student/StudentDashboard')));
+const StudentCourses = Loadable(lazy(() => import('@/pages/student/MyCourses')));
 const StudentQRScanner = Loadable(lazy(() => import('@/pages/student/QRScannerPage')));
-const StudentAttendance = Loadable(lazy(() => import('@/pages/AttendancePage')));
-const StudentExcuses = Loadable(lazy(() => import('@/pages/StudentExcusePage')));
-const StudentReports = Loadable(lazy(() => import('@/pages/StudentReportsPage')));
+const StudentAttendance = Loadable(lazy(() => import('@/pages/student/AttendanceHistory')));
+const StudentExcuses = Loadable(lazy(() => import('@/pages/student/MyExcuses')));
+const StudentReports = Loadable(lazy(() => import('@/pages/student/MyReports')));
+const StudentSubmitExcuse = Loadable(lazy(() => import('@/pages/student/SubmitExcuse')));
 
 // Teacher Pages
-const TeacherDashboard = Loadable(lazy(() => import('@/pages/TeacherDashboardPage')));
-const TeacherCourses = Loadable(lazy(() => import('@/pages/TeacherCoursesPage')));
-const TeacherStartSession = Loadable(lazy(() => import('@/pages/teacher/StartSessionPage')));
-const TeacherSessions = Loadable(lazy(() => import('@/pages/teacher/SessionsPage')));
-const TeacherExcuses = Loadable(lazy(() => import('@/pages/teacher/ExcusesPage')));
-const TeacherReports = Loadable(lazy(() => import('@/pages/TeacherReportsPage')));
+const TeacherDashboard = Loadable(lazy(() => import('@/pages/teacher/TeacherDashboard')));
+const TeacherCourses = Loadable(lazy(() => import('@/pages/teacher/MyCourses')));
+const TeacherStartSession = Loadable(lazy(() => import('@/pages/teacher/StartSession')));
+const TeacherSessions = Loadable(lazy(() => import('@/pages/teacher/SessionHistory')));
+const TeacherExcuses = Loadable(lazy(() => import('@/pages/teacher/ExcuseApprovals')));
+const TeacherReports = Loadable(lazy(() => import('@/pages/teacher/TeacherReports')));
+const TeacherActiveSession = Loadable(lazy(() => import('@/pages/teacher/ActiveSession')));
+const TeacherCourseStudents = Loadable(lazy(() => import('@/pages/teacher/CourseStudents')));
 
 // Admin Pages
-const AdminDashboard = Loadable(lazy(() => import('@/pages/AdminDashboardPage')));
-const AdminCourses = Loadable(lazy(() => import('@/pages/AdminCoursesPage')));
-const AdminStudents = Loadable(lazy(() => import('@/pages/UsersPage'))); // Mapped to UsersPage
-const AdminTeachers = Loadable(lazy(() => import('@/pages/admin/TeachersPage')));
-const AdminClassrooms = Loadable(lazy(() => import('@/pages/ClassroomsPage')));
-const AdminSchedule = Loadable(lazy(() => import('@/pages/admin/SchedulePage')));
-const AdminDeviceRequests = Loadable(lazy(() => import('@/pages/admin/DeviceRequestsPage')));
-const AdminExcuses = Loadable(lazy(() => import('@/pages/AdminExcusePage')));
-const AdminReports = Loadable(lazy(() => import('@/pages/AdminReportsPage')));
+const AdminDashboard = Loadable(lazy(() => import('@/pages/admin/AdminDashboard')));
+const AdminCourses = Loadable(lazy(() => import('@/pages/admin/ManageCourses')));
+const AdminStudents = Loadable(lazy(() => import('@/pages/admin/ManageStudents')));
+const AdminTeachers = Loadable(lazy(() => import('@/pages/admin/ManageTeachers')));
+const AdminClassrooms = Loadable(lazy(() => import('@/pages/admin/ManageClassrooms')));
+const AdminSchedule = Loadable(lazy(() => import('@/pages/admin/ManageSchedule')));
+const AdminDeviceRequests = Loadable(lazy(() => import('@/pages/admin/DeviceRequests')));
+const AdminExcuses = Loadable(lazy(() => import('@/pages/admin/ExcuseManagement')));
+const AdminReports = Loadable(lazy(() => import('@/pages/admin/AdminReports')));
+const AdminAuditLogs = Loadable(lazy(() => import('@/pages/admin/AuditLogs')));
 
 // SuperAdmin Pages
-const SuperAdminDashboard = Loadable(lazy(() => import('@/pages/superadmin/DashboardPage')));
-const SuperAdminFacultyOverview = Loadable(lazy(() => import('@/pages/superadmin/FacultyOverviewPage')));
-const SuperAdminDepartments = Loadable(lazy(() => import('@/pages/superadmin/DepartmentsPage')));
-const SuperAdminAdmins = Loadable(lazy(() => import('@/pages/superadmin/AdminsPage')));
-const SuperAdminPromoteTeachers = Loadable(lazy(() => import('@/pages/superadmin/PromoteTeachersPage')));
-const SuperAdminReports = Loadable(lazy(() => import('@/pages/superadmin/ReportsPage')));
+const SuperAdminDashboard = Loadable(lazy(() => import('@/pages/superadmin/SuperAdminDashboard')));
+const SuperAdminFacultyOverview = Loadable(lazy(() => import('@/pages/superadmin/FacultyOverview')));
+const SuperAdminDepartments = Loadable(lazy(() => import('@/pages/superadmin/ManageDepartments')));
+const SuperAdminAdmins = Loadable(lazy(() => import('@/pages/superadmin/ManageAdmins')));
+const SuperAdminPromoteTeachers = Loadable(lazy(() => import('@/pages/superadmin/PromoteTeachers')));
+const SuperAdminReports = Loadable(lazy(() => import('@/pages/superadmin/FacultyReports')));
 
 // AlfaAdmin Pages
-const AlfaAdminDashboard = Loadable(lazy(() => import('@/pages/alfaadmin/DashboardPage')));
-const AlfaAdminUniversityOverview = Loadable(lazy(() => import('@/pages/alfaadmin/UniversityOverviewPage')));
-const AlfaAdminFaculties = Loadable(lazy(() => import('@/pages/alfaadmin/FacultiesPage')));
-const AlfaAdminSuperAdmins = Loadable(lazy(() => import('@/pages/alfaadmin/SuperAdminsPage')));
-const AlfaAdminSettings = Loadable(lazy(() => import('@/pages/alfaadmin/SettingsPage')));
-const AlfaAdminReports = Loadable(lazy(() => import('@/pages/alfaadmin/ReportsPage')));
+const AlfaAdminDashboard = Loadable(lazy(() => import('@/pages/alfaadmin/AlfaAdminDashboard')));
+const AlfaAdminUniversityOverview = Loadable(lazy(() => import('@/pages/alfaadmin/UniversityOverview')));
+const AlfaAdminFaculties = Loadable(lazy(() => import('@/pages/alfaadmin/ManageFaculties')));
+const AlfaAdminSuperAdmins = Loadable(lazy(() => import('@/pages/alfaadmin/ManageSuperAdmins')));
+const AlfaAdminSettings = Loadable(lazy(() => import('@/pages/alfaadmin/SystemSettings')));
+const AlfaAdminReports = Loadable(lazy(() => import('@/pages/alfaadmin/GlobalReports')));
 
 // Common Pages
 const ProfilePage = Loadable(lazy(() => import('@/pages/common/ProfilePage')));
@@ -132,6 +139,7 @@ export const router = createBrowserRouter([
       { path: 'attendance', element: <StudentAttendance /> },
       { path: 'excuses', element: <StudentExcuses /> },
       { path: 'reports', element: <StudentReports /> },
+      { path: 'submit-excuse', element: <StudentSubmitExcuse /> },
     ],
   },
 
@@ -151,6 +159,8 @@ export const router = createBrowserRouter([
       { path: 'sessions', element: <TeacherSessions /> },
       { path: 'excuses', element: <TeacherExcuses /> },
       { path: 'reports', element: <TeacherReports /> },
+      { path: 'active-session', element: <TeacherActiveSession /> },
+      { path: 'course/:courseId/students', element: <TeacherCourseStudents /> },
     ],
   },
 
@@ -173,6 +183,7 @@ export const router = createBrowserRouter([
       { path: 'device-requests', element: <AdminDeviceRequests /> },
       { path: 'excuses', element: <AdminExcuses /> },
       { path: 'reports', element: <AdminReports /> },
+      { path: 'audit-logs', element: <AdminAuditLogs /> },
     ],
   },
 

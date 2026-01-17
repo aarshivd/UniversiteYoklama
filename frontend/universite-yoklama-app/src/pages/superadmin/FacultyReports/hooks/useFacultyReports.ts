@@ -1,0 +1,184 @@
+// ═══════════════════════════════════════════════════════════════════════════════
+// USE FACULTY REPORTS HOOK
+// Data fetching and state management for faculty reports
+// ═══════════════════════════════════════════════════════════════════════════════
+
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { superAdminApi } from '@/services/api';
+import type { ReportFilters, DepartmentChartData } from '../types';
+import { DEPARTMENT_COLORS } from '../types';
+import type { DepartmentAttendanceSummary, FacultyCourseAttendance } from '@/types/admin.types';
+
+interface UseFacultyReportsOptions {
+  filters: ReportFilters;
+}
+
+export function useFacultyReports({ filters }: UseFacultyReportsOptions) {
+  // Fetch overview report
+  const {
+    data: overview,
+    isLoading: overviewLoading,
+    error: overviewError,
+    refetch: refetchOverview,
+  } = useQuery({
+    queryKey: ['superadmin', 'reports', 'overview'],
+    queryFn: () => superAdminApi.getOverviewReport(),
+    staleTime: 60000,
+  });
+
+  // Fetch courses report
+  const {
+    data: coursesData,
+    isLoading: coursesLoading,
+    refetch: refetchCourses,
+  } = useQuery({
+    queryKey: ['superadmin', 'reports', 'courses'],
+    queryFn: () => superAdminApi.getCoursesReport(),
+    staleTime: 60000,
+  });
+
+  // Fetch students at risk
+  const {
+    data: studentsAtRisk,
+    isLoading: riskLoading,
+    refetch: refetchRisk,
+  } = useQuery({
+    queryKey: ['superadmin', 'reports', 'students-at-risk'],
+    queryFn: () => superAdminApi.getStudentsAtRisk(),
+    staleTime: 60000,
+  });
+
+  // Filter and sort departments
+  const departments = useMemo(() => {
+    if (!overview?.departmentSummaries) return [];
+
+    let filtered = [...overview.departmentSummaries];
+
+    // Filter by department
+    if (filters.departmentId) {
+      filtered = filtered.filter((d) => d.departmentId === filters.departmentId);
+    }
+
+    // Sort
+    const sortKey = filters.sortBy || 'attendance';
+    const sortOrder = filters.sortOrder || 'desc';
+
+    filtered.sort((a, b) => {
+      let valueA: number, valueB: number;
+
+      switch (sortKey) {
+        case 'attendance':
+          valueA = a.attendanceRate;
+          valueB = b.attendanceRate;
+          break;
+        case 'students':
+          valueA = a.studentCount;
+          valueB = b.studentCount;
+          break;
+        case 'courses':
+          valueA = a.courseCount;
+          valueB = b.courseCount;
+          break;
+        case 'risk':
+          valueA = a.studentsAtRisk;
+          valueB = b.studentsAtRisk;
+          break;
+        default:
+          valueA = a.attendanceRate;
+          valueB = b.attendanceRate;
+      }
+
+      return sortOrder === 'asc' ? valueA - valueB : valueB - valueA;
+    });
+
+    return filtered;
+  }, [overview?.departmentSummaries, filters]);
+
+  // Filter courses
+  const courses = useMemo(() => {
+    if (!coursesData) return [];
+
+    let filtered = [...coursesData];
+
+    // Filter by department
+    if (filters.departmentId) {
+      filtered = filtered.filter((c) => c.departmentId === filters.departmentId);
+    }
+
+    // Sort by attendance rate descending
+    filtered.sort((a, b) => b.attendanceRate - a.attendanceRate);
+
+    return filtered;
+  }, [coursesData, filters]);
+
+  // Prepare chart data
+  const departmentChartData: DepartmentChartData[] = useMemo(() => {
+    return departments.map((d, index) => ({
+      name: d.departmentName.length > 15
+        ? d.departmentName.substring(0, 15) + '...'
+        : d.departmentName,
+      attendanceRate: d.attendanceRate,
+      studentCount: d.studentCount,
+      courseCount: d.courseCount,
+      studentsAtRisk: d.studentsAtRisk,
+      fill: DEPARTMENT_COLORS[index % DEPARTMENT_COLORS.length],
+    }));
+  }, [departments]);
+
+  // Summary stats
+  const summaryStats = useMemo(() => {
+    if (!overview) {
+      return {
+        totalDepartments: 0,
+        totalCourses: 0,
+        totalStudents: 0,
+        totalTeachers: 0,
+        overallAttendanceRate: 0,
+        totalStudentsAtRisk: studentsAtRisk?.length || 0,
+      };
+    }
+
+    return {
+      totalDepartments: overview.totalDepartments,
+      totalCourses: overview.totalCourses,
+      totalStudents: overview.totalStudents,
+      totalTeachers: overview.totalTeachers,
+      overallAttendanceRate: overview.overallAttendanceRate,
+      totalStudentsAtRisk: studentsAtRisk?.length || 0,
+    };
+  }, [overview, studentsAtRisk]);
+
+  // Top and bottom performers
+  const topPerformers = useMemo(() => {
+    return [...departments].sort((a, b) => b.attendanceRate - a.attendanceRate).slice(0, 3);
+  }, [departments]);
+
+  const bottomPerformers = useMemo(() => {
+    return [...departments].sort((a, b) => a.attendanceRate - b.attendanceRate).slice(0, 3);
+  }, [departments]);
+
+  const isLoading = overviewLoading || coursesLoading || riskLoading;
+
+  const refetch = () => {
+    refetchOverview();
+    refetchCourses();
+    refetchRisk();
+  };
+
+  return {
+    overview,
+    departments,
+    courses,
+    studentsAtRisk: studentsAtRisk || [],
+    departmentChartData,
+    summaryStats,
+    topPerformers,
+    bottomPerformers,
+    isLoading,
+    error: overviewError,
+    refetch,
+  };
+}
+
+export default useFacultyReports;

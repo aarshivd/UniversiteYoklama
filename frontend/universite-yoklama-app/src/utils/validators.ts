@@ -78,20 +78,17 @@ export const registerSchema = z.object({
   password: passwordValidator,
   confirmPassword: z.string().min(1, 'Şifre tekrarı gereklidir'),
   userType: z.enum(['Student', 'Teacher'], {
-    required_error: 'Kullanıcı tipi seçiniz',
-    invalid_type_error: 'Geçerli bir kullanıcı tipi seçiniz',
+    message: 'Kullanıcı tipi seçiniz',
   }),
   studentNumber: z
     .string()
     .max(20, 'Öğrenci numarası en fazla 20 karakter olabilir')
     .optional(),
   facultyId: z.number({
-    required_error: 'Fakülte seçimi gereklidir',
-    invalid_type_error: 'Geçerli bir fakülte seçiniz',
+    message: 'Fakülte seçimi gereklidir',
   }).positive('Fakülte seçimi gereklidir'),
   departmentId: z.number({
-    required_error: 'Bölüm seçimi gereklidir',
-    invalid_type_error: 'Geçerli bir bölüm seçiniz',
+    message: 'Bölüm seçimi gereklidir',
   }).positive('Bölüm seçimi gereklidir'),
   acceptTerms: z.boolean().refine((val) => val === true, {
     message: 'Kullanım şartlarını kabul etmelisiniz',
@@ -128,7 +125,7 @@ export const verifyEmailSchema = z.object({
 export const forgotPasswordSchema = z.object({
   email: emailValidator,
   userType: z.enum(['Student', 'Teacher', 'Admin', 'SuperAdmin', 'AlfaAdmin'], {
-    required_error: 'Kullanıcı tipi seçiniz',
+    message: 'Kullanıcı tipi seçiniz',
   }),
   studentNumber: z.string().optional(),
 }).refine(
@@ -239,16 +236,13 @@ export const deactivateDeviceSchema = z.object({
  */
 export const startAttendanceSchema = z.object({
   courseId: z.number({
-    required_error: 'Ders seçimi gereklidir',
-    invalid_type_error: 'Geçerli bir ders seçiniz',
+    message: 'Ders seçimi gereklidir',
   }).positive('Ders seçimi gereklidir'),
   classroomId: z.number({
-    required_error: 'Derslik seçimi gereklidir',
-    invalid_type_error: 'Geçerli bir derslik seçiniz',
+    message: 'Derslik seçimi gereklidir',
   }).positive('Derslik seçimi gereklidir'),
   sessionType: z.enum(['Theoretical', 'Practical'], {
-    required_error: 'Oturum türü seçiniz',
-    invalid_type_error: 'Geçerli bir oturum türü seçiniz',
+    message: 'Oturum türü seçiniz',
   }),
   validityDurationMinutes: z
     .number()
@@ -267,6 +261,68 @@ export const submitAttendanceSchema = z.object({
   locationLongitude: longitudeValidator,
 });
 
+/**
+ * Mark Attendance Schema (Teacher - Manual)
+ * Backend: MarkAttendanceDto
+ */
+export const markAttendanceSchema = z.object({
+  sessionId: z.number().positive('Oturum seçimi gereklidir'),
+  studentId: z.number().positive('Öğrenci seçimi gereklidir'),
+  latitude: latitudeValidator.optional(),
+  longitude: longitudeValidator.optional(),
+});
+
+/**
+ * Attendance Submit With Code Schema (Student)
+ * Backend: AttendanceSubmitWithCodeDto
+ */
+export const attendanceSubmitWithCodeSchema = z.object({
+  sessionId: z.number().positive('Oturum seçimi gereklidir'),
+  sessionCode: z.string().min(1, 'Oturum kodu gereklidir'),
+  latitude: latitudeValidator.optional(),
+  longitude: longitudeValidator.optional(),
+});
+
+/**
+ * Finalize Session Schema (Teacher)
+ * Backend: FinalizeSessionDto
+ */
+export const finalizeSessionSchema = z.object({
+  sessionId: z.number().positive('Oturum seçimi gereklidir'),
+  teacherId: z.number().positive('Öğretmen ID gereklidir'),
+});
+
+/**
+ * Extended Start Session Schema (Teacher - with extra options)
+ */
+export const extendedStartSessionSchema = z.object({
+  courseId: z.number({
+    message: 'Ders seçimi gereklidir',
+  }).positive('Ders seçimi gereklidir'),
+  classroomId: z.number({
+    message: 'Derslik seçimi gereklidir',
+  }).positive('Derslik seçimi gereklidir'),
+  sessionType: z.enum(['Theoretical', 'Practical'], {
+    message: 'Oturum türü seçiniz',
+  }),
+  validityDuration: z
+    .number()
+    .min(5, 'Geçerlilik süresi en az 5 dakika olmalıdır')
+    .max(120, 'Geçerlilik süresi en fazla 120 dakika olabilir')
+    .default(45),
+  qrRefreshInterval: z
+    .number()
+    .min(30, 'QR yenileme süresi en az 30 saniye olmalıdır')
+    .max(300, 'QR yenileme süresi en fazla 300 saniye olabilir')
+    .default(60),
+  locationRequired: z.boolean().default(true),
+  maxDistance: z
+    .number()
+    .min(10, 'Maksimum mesafe en az 10 metre olmalıdır')
+    .max(500, 'Maksimum mesafe en fazla 500 metre olabilir')
+    .default(100),
+});
+
 // ════════════════════════════════════════════════════════════════════════════
 // COURSE SCHEMAS - Ders Yönetimi Formları
 // ════════════════════════════════════════════════════════════════════════════
@@ -277,14 +333,14 @@ export const submitAttendanceSchema = z.object({
  */
 export const sessionTemplateSchema = z.object({
   sessionType: z.enum(['Theoretical', 'Practical'], {
-    required_error: 'Oturum türü seçiniz',
+    message: 'Oturum türü seçiniz',
   }),
   dayOfWeek: z
     .number()
     .min(0, 'Gün seçimi gereklidir')
     .max(6, 'Geçersiz gün'),
   classroomId: z.number({
-    required_error: 'Derslik seçimi gereklidir',
+    message: 'Derslik seçimi gereklidir',
   }).positive('Derslik seçimi gereklidir'),
   startTime: timeValidator,
   endTime: timeValidator,
@@ -336,7 +392,7 @@ export const createCourseSchema = z.object({
     .max(20, 'Ders kodu en fazla 20 karakter olabilir')
     .regex(/^[A-Z0-9]+$/, 'Ders kodu sadece büyük harf ve rakam içermelidir'),
   teacherId: z.number({
-    required_error: 'Öğretmen seçimi gereklidir',
+    message: 'Öğretmen seçimi gereklidir',
   }).positive('Öğretmen seçimi gereklidir'),
   sessionTemplates: z
     .array(sessionTemplateSchema)
@@ -371,7 +427,7 @@ export const bulkAssignStudentsSchema = z.object({
  */
 export const submitExcuseSchema = z.object({
   attendanceRecordId: z.number({
-    required_error: 'Yoklama kaydı seçimi gereklidir',
+    message: 'Yoklama kaydı seçimi gereklidir',
   }).positive('Yoklama kaydı seçimi gereklidir'),
   reason: z
     .string()
@@ -453,7 +509,7 @@ export const createUserSchema = z.object({
     .min(1, 'Soyad gereklidir')
     .max(50, 'Soyad en fazla 50 karakter olabilir'),
   userType: z.enum(['Student', 'Teacher', 'Admin'], {
-    required_error: 'Kullanıcı tipi seçiniz',
+    message: 'Kullanıcı tipi seçiniz',
   }),
   studentNumber: z.string().optional(),
   facultyId: z.number().optional(),
@@ -521,13 +577,39 @@ export const changePasswordSchema = z.object({
 export const createFacultySchema = z.object({
   name: z
     .string()
-    .min(1, 'Fakülte adı gereklidir')
-    .max(200, 'Fakülte adı en fazla 200 karakter olabilir'),
+    .min(3, 'Fakülte adı en az 3 karakter olmalıdır')
+    .max(100, 'Fakülte adı en fazla 100 karakter olabilir'),
   code: z
     .string()
-    .min(1, 'Fakülte kodu gereklidir')
     .max(20, 'Fakülte kodu en fazla 20 karakter olabilir')
-    .regex(/^[A-Z]+$/, 'Fakülte kodu sadece büyük harf içermelidir'),
+    .regex(/^[A-Z0-9\-_]*$/, 'Sadece büyük harf, rakam, - ve _ kullanılabilir')
+    .optional()
+    .or(z.literal('')),
+});
+
+/**
+ * Update Faculty Schema (AlfaAdmin)
+ */
+export const updateFacultySchema = z.object({
+  name: z
+    .string()
+    .min(3, 'Fakülte adı en az 3 karakter olmalıdır')
+    .max(100, 'Fakülte adı en fazla 100 karakter olabilir'),
+  code: z
+    .string()
+    .max(20, 'Fakülte kodu en fazla 20 karakter olabilir')
+    .regex(/^[A-Z0-9\-_]*$/, 'Sadece büyük harf, rakam, - ve _ kullanılabilir')
+    .optional()
+    .or(z.literal('')),
+});
+
+/**
+ * Assign Dean Schema (AlfaAdmin)
+ */
+export const assignDeanSchema = z.object({
+  superAdminId: z.number({
+    message: 'Dekan seçimi zorunludur',
+  }).gte(1, 'Dekan seçimi zorunludur'),
 });
 
 /**
@@ -536,16 +618,195 @@ export const createFacultySchema = z.object({
 export const createDepartmentSchema = z.object({
   name: z
     .string()
-    .min(1, 'Bölüm adı gereklidir')
-    .max(200, 'Bölüm adı en fazla 200 karakter olabilir'),
+    .min(3, 'Bölüm adı en az 3 karakter olmalıdır')
+    .max(100, 'Bölüm adı en fazla 100 karakter olabilir'),
   code: z
     .string()
-    .min(1, 'Bölüm kodu gereklidir')
     .max(20, 'Bölüm kodu en fazla 20 karakter olabilir')
-    .regex(/^[A-Z]+$/, 'Bölüm kodu sadece büyük harf içermelidir'),
+    .regex(/^[A-Z0-9\-_]*$/, 'Sadece büyük harf, rakam, - ve _ kullanılabilir')
+    .optional()
+    .or(z.literal('')),
   facultyId: z.number({
-    required_error: 'Fakülte seçimi gereklidir',
+    message: 'Fakülte seçimi gereklidir',
   }).positive('Fakülte seçimi gereklidir'),
+});
+
+/**
+ * Update Department Schema (SuperAdmin)
+ */
+export const updateDepartmentSchema = z.object({
+  name: z
+    .string()
+    .min(3, 'Bölüm adı en az 3 karakter olmalıdır')
+    .max(100, 'Bölüm adı en fazla 100 karakter olabilir'),
+  code: z
+    .string()
+    .max(20, 'Bölüm kodu en fazla 20 karakter olabilir')
+    .regex(/^[A-Z0-9\-_]*$/, 'Sadece büyük harf, rakam, - ve _ kullanılabilir')
+    .optional()
+    .or(z.literal('')),
+  isActive: z.boolean().optional(),
+});
+
+/**
+ * Promote Teacher Schema (SuperAdmin)
+ */
+export const promoteTeacherSchema = z.object({
+  departmentId: z.number({
+    message: 'Bölüm seçimi zorunludur',
+  }).gte(1, 'Bölüm seçimi zorunludur'),
+  note: z.string().max(500, 'Not en fazla 500 karakter olabilir').optional(),
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+// STUDENT MANAGEMENT SCHEMAS - Öğrenci Yönetimi
+// ════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Create Student Schema (Admin)
+ */
+export const createStudentSchema = z.object({
+  email: z
+    .string()
+    .min(1, 'E-posta gereklidir')
+    .email('Geçerli bir e-posta giriniz'),
+  firstName: z
+    .string()
+    .min(2, 'Ad en az 2 karakter olmalıdır')
+    .max(50, 'Ad en fazla 50 karakter olabilir'),
+  lastName: z
+    .string()
+    .min(2, 'Soyad en az 2 karakter olmalıdır')
+    .max(50, 'Soyad en fazla 50 karakter olabilir'),
+  studentNumber: z
+    .string()
+    .min(5, 'Öğrenci numarası en az 5 karakter olmalıdır')
+    .max(20, 'Öğrenci numarası en fazla 20 karakter olabilir'),
+  password: z
+    .string()
+    .min(6, 'Şifre en az 6 karakter olmalıdır')
+    .max(50, 'Şifre en fazla 50 karakter olabilir'),
+  confirmPassword: z.string(),
+  facultyId: z.number().optional(),
+  departmentId: z.number().optional(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: 'Şifreler eşleşmiyor',
+  path: ['confirmPassword'],
+});
+
+/**
+ * Update Student Schema (Admin)
+ */
+export const updateStudentSchema = z.object({
+  email: z
+    .string()
+    .min(1, 'E-posta gereklidir')
+    .email('Geçerli bir e-posta giriniz'),
+  firstName: z
+    .string()
+    .min(2, 'Ad en az 2 karakter olmalıdır')
+    .max(50, 'Ad en fazla 50 karakter olabilir'),
+  lastName: z
+    .string()
+    .min(2, 'Soyad en az 2 karakter olmalıdır')
+    .max(50, 'Soyad en fazla 50 karakter olabilir'),
+  studentNumber: z
+    .string()
+    .min(5, 'Öğrenci numarası en az 5 karakter olmalıdır')
+    .max(20, 'Öğrenci numarası en fazla 20 karakter olabilir'),
+  facultyId: z.number().optional(),
+  departmentId: z.number().optional(),
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+// TEACHER MANAGEMENT SCHEMAS - Öğretmen Yönetimi
+// ════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Create Teacher Schema (Admin)
+ */
+export const createTeacherSchema = z.object({
+  email: z
+    .string()
+    .min(1, 'E-posta gereklidir')
+    .email('Geçerli bir e-posta giriniz'),
+  firstName: z
+    .string()
+    .min(2, 'Ad en az 2 karakter olmalıdır')
+    .max(50, 'Ad en fazla 50 karakter olabilir'),
+  lastName: z
+    .string()
+    .min(2, 'Soyad en az 2 karakter olmalıdır')
+    .max(50, 'Soyad en fazla 50 karakter olabilir'),
+  password: z
+    .string()
+    .min(6, 'Şifre en az 6 karakter olmalıdır')
+    .max(50, 'Şifre en fazla 50 karakter olabilir'),
+  confirmPassword: z.string(),
+  facultyId: z.number().optional(),
+  departmentId: z.number().optional(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: 'Şifreler eşleşmiyor',
+  path: ['confirmPassword'],
+});
+
+/**
+ * Update Teacher Schema (Admin)
+ */
+export const updateTeacherSchema = z.object({
+  email: z
+    .string()
+    .min(1, 'E-posta gereklidir')
+    .email('Geçerli bir e-posta giriniz'),
+  firstName: z
+    .string()
+    .min(2, 'Ad en az 2 karakter olmalıdır')
+    .max(50, 'Ad en fazla 50 karakter olabilir'),
+  lastName: z
+    .string()
+    .min(2, 'Soyad en az 2 karakter olmalıdır')
+    .max(50, 'Soyad en fazla 50 karakter olabilir'),
+  facultyId: z.number().optional(),
+  departmentId: z.number().optional(),
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+// ROLE MANAGEMENT SCHEMAS - Rol Yönetimi
+// ════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Promote to Admin Schema (SuperAdmin)
+ */
+export const promoteToAdminSchema = z.object({
+  teacherId: z.number().positive('Öğretmen seçimi gereklidir'),
+  departmentId: z.number().positive('Bölüm seçimi gereklidir'),
+  note: z.string().max(500, 'Not en fazla 500 karakter olabilir').optional(),
+});
+
+/**
+ * Demote to Teacher Schema (SuperAdmin)
+ */
+export const demoteToTeacherSchema = z.object({
+  adminId: z.number().positive('Admin seçimi gereklidir'),
+  note: z.string().max(500, 'Not en fazla 500 karakter olabilir').optional(),
+});
+
+/**
+ * Promote to SuperAdmin Schema (AlfaAdmin)
+ */
+export const promoteToSuperAdminSchema = z.object({
+  adminId: z.number().positive('Admin seçimi gereklidir'),
+  facultyId: z.number().positive('Fakülte seçimi gereklidir'),
+  note: z.string().max(500, 'Not en fazla 500 karakter olabilir').optional(),
+});
+
+/**
+ * Demote to Admin Schema (AlfaAdmin)
+ */
+export const demoteToAdminSchema = z.object({
+  superAdminId: z.number().positive('SuperAdmin seçimi gereklidir'),
+  departmentId: z.number().positive('Bölüm seçimi gereklidir'),
+  note: z.string().max(500, 'Not en fazla 500 karakter olabilir').optional(),
 });
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -559,14 +820,85 @@ export const createSingleSessionSchema = z.object({
   courseId: z.number().positive('Ders seçimi gereklidir'),
   classroomId: z.number().positive('Derslik seçimi gereklidir'),
   sessionType: z.enum(['Theoretical', 'Practical'], {
-    required_error: 'Oturum türü seçiniz',
+    message: 'Oturum türü seçiniz',
   }),
   date: z.date({
-    required_error: 'Tarih seçimi gereklidir',
-    invalid_type_error: 'Geçerli bir tarih seçiniz',
+    message: 'Tarih seçimi gereklidir',
   }),
   startTime: timeValidator,
   endTime: timeValidator,
+  notes: z.string().max(500, 'Notlar en fazla 500 karakter olabilir').optional(),
+}).refine(
+  (data) => {
+    const start = data.startTime.split(':').map(Number);
+    const end = data.endTime.split(':').map(Number);
+    const startMinutes = start[0] * 60 + start[1];
+    const endMinutes = end[0] * 60 + end[1];
+    return endMinutes > startMinutes;
+  },
+  {
+    message: 'Bitiş saati başlangıç saatinden sonra olmalıdır',
+    path: ['endTime'],
+  }
+);
+
+// ════════════════════════════════════════════════════════════════════════════
+// SCHEDULE SCHEMAS - Ders Programı
+// ════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Schedule Session Template Schema (Admin)
+ */
+export const scheduleSessionTemplateSchema = z.object({
+  courseId: z.number({
+    message: 'Ders seçimi gereklidir',
+  }).gte(1, 'Ders seçimi gereklidir'),
+  classroomId: z.number({
+    message: 'Derslik seçimi gereklidir',
+  }).gte(1, 'Derslik seçimi gereklidir'),
+  dayOfWeek: z
+    .number()
+    .gte(1, 'Gün seçimi gereklidir')
+    .lte(7, 'Geçersiz gün'),
+  startTime: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/, 'Geçerli saat formatı: HH:MM'),
+  endTime: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/, 'Geçerli saat formatı: HH:MM'),
+  sessionType: z.enum(['Theoretical', 'Practical'], {
+    message: 'Oturum türü seçiniz',
+  }),
+}).refine(
+  (data) => {
+    const start = data.startTime.split(':').map(Number);
+    const end = data.endTime.split(':').map(Number);
+    const startMinutes = start[0] * 60 + start[1];
+    const endMinutes = end[0] * 60 + end[1];
+    return endMinutes > startMinutes;
+  },
+  {
+    message: 'Bitiş saati başlangıç saatinden sonra olmalıdır',
+    path: ['endTime'],
+  }
+);
+
+/**
+ * Single Session Schema (Admin - Tek seferlik oturum)
+ */
+export const singleSessionSchema = z.object({
+  courseId: z.number().gte(1, 'Ders seçimi gereklidir'),
+  classroomId: z.number().gte(1, 'Derslik seçimi gereklidir'),
+  date: z.string().min(1, 'Tarih seçimi gereklidir'),
+  startTime: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/, 'Geçerli saat formatı: HH:MM'),
+  endTime: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/, 'Geçerli saat formatı: HH:MM'),
+  sessionType: z.enum(['Theoretical', 'Practical'], {
+    message: 'Oturum türü seçiniz',
+  }),
   notes: z.string().max(500, 'Notlar en fazla 500 karakter olabilir').optional(),
 }).refine(
   (data) => {
@@ -630,25 +962,70 @@ export const auditLogFilterSchema = z.object({
 // TYPE EXPORTS
 // ════════════════════════════════════════════════════════════════════════════
 
+// Auth Types
 export type LoginFormData = z.infer<typeof loginSchema>;
 export type RegisterFormData = z.infer<typeof registerSchema>;
 export type VerifyEmailFormData = z.infer<typeof verifyEmailSchema>;
 export type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
+
+// Device Types
 export type DeviceBindingFormData = z.infer<typeof deviceBindingSchema>;
 export type DeviceChangeRequestFormData = z.infer<typeof deviceChangeRequestSchema>;
+
+// Attendance Types
 export type StartAttendanceFormData = z.infer<typeof startAttendanceSchema>;
 export type SubmitAttendanceFormData = z.infer<typeof submitAttendanceSchema>;
+export type MarkAttendanceFormData = z.infer<typeof markAttendanceSchema>;
+export type AttendanceSubmitWithCodeFormData = z.infer<typeof attendanceSubmitWithCodeSchema>;
+export type FinalizeSessionFormData = z.infer<typeof finalizeSessionSchema>;
+export type ExtendedStartSessionFormData = z.infer<typeof extendedStartSessionSchema>;
+
+// Course Types
 export type SessionTemplateFormData = z.infer<typeof sessionTemplateSchema>;
+export type AbsenceLimitsFormData = z.infer<typeof absenceLimitsSchema>;
 export type CreateCourseFormData = z.infer<typeof createCourseSchema>;
+
+// Excuse Types
 export type SubmitExcuseFormData = z.infer<typeof submitExcuseSchema>;
 export type ReviewExcuseFormData = z.infer<typeof reviewExcuseSchema>;
+
+// Classroom Types
 export type ClassroomFormData = z.infer<typeof classroomSchema>;
+
+// User Types
 export type CreateUserFormData = z.infer<typeof createUserSchema>;
 export type UpdateProfileFormData = z.infer<typeof updateProfileSchema>;
 export type ChangePasswordFormData = z.infer<typeof changePasswordSchema>;
+
+// Faculty & Department Types
 export type CreateFacultyFormData = z.infer<typeof createFacultySchema>;
+export type UpdateFacultyFormData = z.infer<typeof updateFacultySchema>;
+export type AssignDeanFormData = z.infer<typeof assignDeanSchema>;
 export type CreateDepartmentFormData = z.infer<typeof createDepartmentSchema>;
+export type UpdateDepartmentFormData = z.infer<typeof updateDepartmentSchema>;
+export type PromoteTeacherFormData = z.infer<typeof promoteTeacherSchema>;
+
+// Student Management Types
+export type CreateStudentFormData = z.infer<typeof createStudentSchema>;
+export type UpdateStudentFormData = z.infer<typeof updateStudentSchema>;
+
+// Teacher Management Types
+export type CreateTeacherFormData = z.infer<typeof createTeacherSchema>;
+export type UpdateTeacherFormData = z.infer<typeof updateTeacherSchema>;
+
+// Role Management Types
+export type PromoteToAdminFormData = z.infer<typeof promoteToAdminSchema>;
+export type DemoteToTeacherFormData = z.infer<typeof demoteToTeacherSchema>;
+export type PromoteToSuperAdminFormData = z.infer<typeof promoteToSuperAdminSchema>;
+export type DemoteToAdminFormData = z.infer<typeof demoteToAdminSchema>;
+
+// Session & Schedule Types
 export type CreateSingleSessionFormData = z.infer<typeof createSingleSessionSchema>;
+export type ScheduleSessionTemplateFormData = z.infer<typeof scheduleSessionTemplateSchema>;
+export type SingleSessionFormData = z.infer<typeof singleSessionSchema>;
+
+// Filter Types
 export type SearchFormData = z.infer<typeof searchSchema>;
 export type DateRangeFormData = z.infer<typeof dateRangeSchema>;
+export type AuditLogFilterFormData = z.infer<typeof auditLogFilterSchema>;

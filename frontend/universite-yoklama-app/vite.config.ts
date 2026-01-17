@@ -19,6 +19,7 @@ export default defineConfig({
       '@services': path.resolve(__dirname, './src/services'),
       '@contexts': path.resolve(__dirname, './src/contexts'),
       '@assets': path.resolve(__dirname, './src/assets'),
+      '@pages': path.resolve(__dirname, './src/pages'),
     },
   },
   server: {
@@ -51,12 +52,15 @@ export default defineConfig({
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-query': ['@tanstack/react-query'],
           'vendor-ui': ['framer-motion', 'lucide-react', '@heroicons/react'],
           'vendor-data': ['axios'],
           'vendor-charts': ['recharts'],
           'vendor-forms': ['react-hook-form', 'zod', '@hookform/resolvers', 'yup'],
           'vendor-utils': ['date-fns', 'clsx', 'tailwind-merge', 'class-variance-authority'],
           'vendor-pdf': ['jspdf', 'jspdf-autotable'],
+          'vendor-scanner': ['@yudiel/react-qr-scanner', 'qrcode'],
+          'vendor-misc': ['@fingerprintjs/fingerprintjs', 'react-hot-toast', 'react-to-print'],
         },
       },
     },
@@ -67,11 +71,12 @@ export default defineConfig({
       'react',
       'react-dom',
       'react-router-dom',
+      '@tanstack/react-query',
+      'axios',
       'date-fns',
       'clsx',
       'framer-motion',
     ],
-    exclude: ['axios'],
   },
 });
 
