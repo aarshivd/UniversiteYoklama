@@ -3,6 +3,8 @@
 // Backend: ApiResponseDto<T> karşılığı
 // ═══════════════════════════════════════════════════════════════════════════════
 
+import type { AxiosError } from 'axios';
+
 /**
  * Generic API Response wrapper
  * Backend ApiResponseDto<T> ile uyumlu
@@ -12,6 +14,46 @@ export interface ApiResponse<T> {
   message?: string;
   data?: T;
   error?: string;
+}
+
+/**
+ * Standard API error response from backend
+ */
+export interface ApiErrorData {
+  success: false;
+  message?: string;
+  errorCode?: string;
+  deviceChangeAllowed?: boolean;
+}
+
+/**
+ * Typed Axios error for our API
+ */
+export type ApiError = AxiosError<ApiErrorData>;
+
+/**
+ * Type guard for API errors
+ */
+export function isApiError(error: unknown): error is ApiError {
+  return (
+    error !== null &&
+    typeof error === 'object' &&
+    'isAxiosError' in error &&
+    (error as { isAxiosError: boolean }).isAxiosError === true
+  );
+}
+
+/**
+ * Extract error message from any error type
+ */
+export function getErrorMessage(error: unknown, defaultMessage = 'Bir hata oluştu'): string {
+  if (isApiError(error)) {
+    return error.response?.data?.message || error.message || defaultMessage;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return defaultMessage;
 }
 
 /**
@@ -46,6 +88,8 @@ export interface DateRangeFilter {
 
 /**
  * Genel rapor filtresi
+ * @deprecated Bu tip report.types.ts'de tanımlı. O dosyadaki ReportFilter'ı kullanın.
+ * NOT: index.ts bu tipi export etmiyor, report.types.ts'deki kullanılıyor.
  */
 export interface ReportFilter extends DateRangeFilter {
   courseId?: number;

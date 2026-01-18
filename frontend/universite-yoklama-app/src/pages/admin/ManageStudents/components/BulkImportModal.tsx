@@ -19,7 +19,7 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { authApi } from '@/services/api';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 
 import type { ImportRow, ImportResult } from '../types';
 import { EXCEL_TEMPLATE_COLUMNS } from '../types';

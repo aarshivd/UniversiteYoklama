@@ -57,6 +57,25 @@ export const excusesApi = {
   },
 
   // ─────────────────────────────────────────────────────────────────────────────
+  // TEACHER ENDPOINTS
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Öğretmenin derslerindeki mazeretleri getir (Teacher)
+   * GET /api/excuses/by-teacher
+   * Fallback: getPending() kullanılır
+   */
+  async getByTeacher(): Promise<Excuse[]> {
+    try {
+      const { data } = await apiClient.get<ApiResponse<Excuse[]>>('/excuses/by-teacher');
+      return data.data || [];
+    } catch {
+      // Backend endpoint yoksa pending mazeretleri getir
+      return this.getPending();
+    }
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────────
   // ADMIN ENDPOINTS
   // ─────────────────────────────────────────────────────────────────────────────
 

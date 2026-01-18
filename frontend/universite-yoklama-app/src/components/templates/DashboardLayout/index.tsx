@@ -6,6 +6,8 @@ import { cn } from '@/utils/cn';
 import { Sidebar } from '@/components/organisms/Sidebar';
 import { Header } from '@/components/organisms/Header';
 import { MobileNav } from '@/components/organisms/MobileNav';
+import { AuthNavigationBridge } from '@/components/auth/AuthNavigationBridge';
+import { SidebarRouteSync } from '@/components/layout/SidebarRouteSync';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 
@@ -23,6 +25,12 @@ export function DashboardLayout() {
 
   return (
     <div className="min-h-screen bg-mtu-gray-50 dark:bg-mtu-navy-950">
+      {/* Auth Navigation Bridge */}
+      <AuthNavigationBridge />
+
+      {/* Route change listener for mobile sidebar */}
+      <SidebarRouteSync />
+
       {/* Sidebar */}
       <Sidebar />
 

@@ -17,6 +17,8 @@ import {
   UserCog,
   Globe,
   HelpCircle,
+  ScrollText,
+  UserCircle,
   type LucideIcon,
 } from 'lucide-react';
 import { USER_ROLES, type UserRole } from './constants';
@@ -257,13 +259,20 @@ const adminNavigation: NavSection[] = [
   },
   {
     id: 'reports',
-    title: 'Raporlar',
+    title: 'Raporlar & Denetim',
     items: [
       {
         id: 'admin-reports',
         label: 'Bölüm Raporları',
         href: '/admin/reports',
         icon: BarChart3,
+        roles: [USER_ROLES.ADMIN],
+      },
+      {
+        id: 'admin-audit-logs',
+        label: 'Denetim Kayıtları',
+        href: '/admin/audit-logs',
+        icon: ScrollText,
         roles: [USER_ROLES.ADMIN],
       },
     ],
@@ -463,7 +472,7 @@ export const commonNavigation: NavItem[] = [
     id: 'profile',
     label: 'Profilim',
     href: '/profile',
-    icon: Users,
+    icon: UserCircle,
     roles: Object.values(USER_ROLES) as UserRole[],
   },
   {
@@ -481,3 +490,82 @@ export const commonNavigation: NavItem[] = [
     roles: Object.values(USER_ROLES) as UserRole[],
   },
 ];
+
+// ============================================================================
+// NAVIGATION HELPER FUNCTIONS
+// ============================================================================
+
+/**
+ * Verilen path'in aktif olup olmadığını kontrol eder
+ * Alt sayfa kontrolü yapar: /admin/courses/123 → /admin/courses aktif
+ */
+export function isActivePath(currentPath: string, itemPath: string): boolean {
+  if (currentPath === itemPath) return true;
+  return currentPath.startsWith(itemPath + '/');
+}
+
+/**
+ * Navigation section'larındaki tüm item'ları düz liste olarak döndürür
+ * Children varsa onları da dahil eder
+ */
+export function flattenNavigation(sections: NavSection[]): NavItem[] {
+  return sections.flatMap((section) =>
+    section.items.flatMap((item) =>
+      item.children ? [item, ...item.children] : [item]
+    )
+  );
+}
+
+/**
+ * Verilen path'e göre NavItem bulur
+ * Aktif path kontrolü ile eşleşme yapar
+ */
+export function findNavItemByPath(path: string, role: UserRole): NavItem | null {
+  const sections = getNavigationByRole(role);
+  const allItems = flattenNavigation(sections);
+
+  // Tam eşleşme öncelikli
+  const exactMatch = allItems.find((item) => item.href === path);
+  if (exactMatch) return exactMatch;
+
+  // Alt sayfa kontrolü
+  return allItems.find((item) => isActivePath(path, item.href)) ?? null;
+}
+
+/**
+ * Breadcrumb için path segmentlerini NavItem'lara dönüştürür
+ * Her segment için karşılık gelen NavItem'ı bulur
+ */
+export function getBreadcrumbs(path: string, role: UserRole): NavItem[] {
+  const sections = getNavigationByRole(role);
+  const allItems = [...flattenNavigation(sections), ...commonNavigation];
+  const breadcrumbs: NavItem[] = [];
+
+  const segments = path.split('/').filter(Boolean);
+  let currentPath = '';
+
+  for (const segment of segments) {
+    currentPath += '/' + segment;
+    const item = allItems.find((i) => i.href === currentPath);
+    if (item) {
+      breadcrumbs.push(item);
+    }
+  }
+
+  return breadcrumbs;
+}
+
+/**
+ * Verilen role göre ana sayfa (dashboard) path'ini döndürür
+ */
+export function getDashboardPathByRole(role: UserRole): string {
+  const dashboardPaths: Record<UserRole, string> = {
+    [USER_ROLES.STUDENT]: '/student/dashboard',
+    [USER_ROLES.TEACHER]: '/teacher/dashboard',
+    [USER_ROLES.ADMIN]: '/admin/dashboard',
+    [USER_ROLES.SUPER_ADMIN]: '/superadmin/dashboard',
+    [USER_ROLES.ALFA_ADMIN]: '/alfaadmin/dashboard',
+  };
+
+  return dashboardPaths[role] || '/';
+}

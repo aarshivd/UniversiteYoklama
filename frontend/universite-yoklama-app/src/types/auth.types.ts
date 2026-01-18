@@ -2,8 +2,14 @@
 // AUTH TYPES - Kimlik Doğrulama Sistemine Özel Tipler
 // ============================================================================
 
-// User role type is imported from constants for consistency
-export type { UserRole } from '@/utils/constants';
+// Import from constants (single source of truth)
+import type { UserRole } from '@/utils/constants';
+
+// Import DeviceErrorCode from device.types (single source of truth)
+import type { DeviceErrorCode } from './device.types';
+
+// Re-export for backwards compatibility
+export type { UserRole, DeviceErrorCode };
 
 // ════════════════════════════════════════════════════════════════════════════
 // USER TYPES
@@ -17,26 +23,28 @@ export interface User {
   email: string;
   firstName: string;
   lastName: string;
-  userType: 'Student' | 'Teacher' | 'Admin' | 'SuperAdmin' | 'AlfaAdmin';
+  userType: UserRole;
   studentNumber?: string;
   facultyId?: number;
   facultyName?: string;
   departmentId?: number;
   departmentName?: string;
   isEmailVerified: boolean;
-  isActive: boolean;
-  createdDate: string;
+  // Backend'de yok, frontend tarafından ekleniyor
+  isActive?: boolean;
+  createdDate?: string;
   hasActiveDevice?: boolean;
   profileImageUrl?: string;
 }
 
 /**
  * JWT token bilgileri
+ * Backend sadece tek token dönüyor, refreshToken desteklemiyor
  */
 export interface AuthTokens {
   accessToken: string;
-  refreshToken: string;
-  expiresIn: number;
+  expiresIn: number;       // Backend'den gelen saniye değeri (varsayılan: 900 = 15 dakika)
+  expiresAt?: number;      // Token'ın sona erme timestamp'i (computed)
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -52,22 +60,8 @@ export interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  sessionExpiryWarning: boolean;  // Oturum sona erme uyarısı göster
 }
-
-// ════════════════════════════════════════════════════════════════════════════
-// DEVICE ERROR CODES
-// ════════════════════════════════════════════════════════════════════════════
-
-/**
- * Cihaz doğrulama hata kodları
- */
-export type DeviceErrorCode =
-  | 'DEVICE_REQUIRED'
-  | 'DEVICE_MISMATCH'
-  | 'NO_ACTIVE_DEVICE'
-  | 'TOKEN_REVOKED'
-  | 'PENDING_REQUEST_EXISTS'
-  | 'RATE_LIMIT_EXCEEDED';
 
 // ════════════════════════════════════════════════════════════════════════════
 // LOGIN
@@ -194,27 +188,26 @@ export interface Department {
  * AuthContext value - tüm auth fonksiyonları
  */
 export interface AuthContextValue extends AuthState {
+  // Authentication
   login: (credentials: LoginCredentials) => Promise<LoginResponse>;
   logout: () => void;
   register: (data: RegisterData) => Promise<SendCodeResponse>;
   verifyEmail: (data: VerifyEmailData) => Promise<LoginResponse>;
+
+  // Password Reset
   forgotPassword: (data: ForgotPasswordData) => Promise<SendCodeResponse>;
   verifyResetCode: (email: string, code: string) => Promise<SendCodeResponse>;
   resetPassword: (data: ResetPasswordData) => Promise<LoginResponse>;
-  refreshToken: () => Promise<void>;
+
+  // Session Management
+  dismissSessionWarning: () => void;
+  extendSession: () => void;
+
+  // User Management
   updateUser: (user: Partial<User>) => void;
   clearError: () => void;
+
+  // Navigation Bridge
+  setNavigate: (navigate: (path: string) => void) => void;
 }
 
-// ════════════════════════════════════════════════════════════════════════════
-// DEVICE TYPES
-// ════════════════════════════════════════════════════════════════════════════
-
-export interface DeviceInfo {
-  fingerprint: string;
-  userAgent: string;
-  platform: string;
-  screenResolution: string;
-  timezone: string;
-  language: string;
-}

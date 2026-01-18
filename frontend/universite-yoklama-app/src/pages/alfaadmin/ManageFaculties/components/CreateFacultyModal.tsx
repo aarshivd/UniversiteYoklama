@@ -9,7 +9,7 @@ import { FormField } from '@/components/molecules/FormField';
 import { Input } from '@/components/atoms/Input';
 import { Button } from '@/components/atoms/Button';
 import { alfaAdminApi } from '@/services/api';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 import { createFacultySchema, type CreateFacultyFormData } from '../types';
 
 interface CreateFacultyModalProps {

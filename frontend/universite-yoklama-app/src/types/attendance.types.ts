@@ -3,12 +3,8 @@
 // Backend: AttendanceDTOs.cs karşılığı
 // ═══════════════════════════════════════════════════════════════════════════════
 
-import type { SessionType } from './course.types';
-
-/**
- * Yoklama durumu
- */
-export type AttendanceStatus = 'Present' | 'Absent' | 'Late' | 'Excused';
+// Re-export AttendanceStatus from constants (single source of truth)
+export type { AttendanceStatus } from '@/utils/constants';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ATTENDANCE SESSION

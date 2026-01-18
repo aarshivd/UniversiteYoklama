@@ -1,26 +1,67 @@
 import { useEffect, useCallback } from 'react';
 import { useApi } from './useApi';
-import { useAuth } from '../contexts/AuthContext';
-import { coursesAPI } from '../Services/api';
-import type { Course } from '../types';
+import { useAuth } from '@/contexts/AuthContext';
+import { coursesApi } from '@/services/api';
+import type { Course } from '@/types';
 
-export const useCourses = () => {
+// ============================================================================
+// TYPES
+// ============================================================================
+
+/**
+ * Return type for useCourses hook
+ */
+export interface UseCoursesReturn {
+  /** List of courses based on user role */
+  courses: Course[];
+  /** Loading state */
+  loading: boolean;
+  /** Error object if any */
+  error: Error | null;
+  /** Function to refetch courses */
+  refetch: (...args: unknown[]) => Promise<Course[] | null>;
+}
+
+// ============================================================================
+// USE COURSES HOOK
+// ============================================================================
+
+/**
+ * Custom hook to fetch courses based on user role
+ * - Admin: All courses
+ * - Teacher: Only their assigned courses
+ * - Student: Only enrolled courses
+ *
+ * @returns Courses data and loading state
+ * @example
+ * ```tsx
+ * const { courses, loading, error, refetch } = useCourses();
+ *
+ * if (loading) return <Spinner />;
+ * if (error) return <Error message={error} />;
+ *
+ * return (
+ *   <CourseList courses={courses} onRefresh={refetch} />
+ * );
+ * ```
+ */
+export const useCourses = (): UseCoursesReturn => {
   const { user } = useAuth();
-  
+
   // API çağrısını kullanıcı türüne göre belirle
   const getCoursesByRole = useCallback(() => {
     if (!user) return Promise.resolve([]);
-    
+
     switch (user.userType) {
       case 'Admin':
         // Admin tüm dersleri görebilir
-        return coursesAPI.getAll();
+        return coursesApi.getAll();
       case 'Teacher':
         // Öğretmen sadece kendi derslerini görebilir
-        return coursesAPI.getTeacherCourses(user.id);
+        return coursesApi.getByTeacher(user.id);
       case 'Student':
         // Öğrenci sadece kayıtlı olduğu dersleri görebilir
-        return coursesAPI.getStudentCourses(user.id);
+        return coursesApi.getByStudent(user.id);
       default:
         return Promise.resolve([]);
     }

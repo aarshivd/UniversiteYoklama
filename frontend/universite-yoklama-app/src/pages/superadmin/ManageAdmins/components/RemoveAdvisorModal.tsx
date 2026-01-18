@@ -6,7 +6,7 @@ import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { superAdminApi } from '@/services/api';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 import type { UserListItem } from '@/types/user.types';
 
 interface RemoveAdvisorModalProps {

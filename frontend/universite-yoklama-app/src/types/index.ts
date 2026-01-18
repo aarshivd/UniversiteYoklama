@@ -25,7 +25,6 @@ export type {
   ForgotPasswordData,
   ResetPasswordData,
   AuthContextValue,
-  DeviceInfo,
 } from './auth.types';
 
 // API types (Genel API tipleri) - ReportFilter hariç (report.types.ts'de)
@@ -68,7 +67,7 @@ export * from './report.types';
 // Device types (Cihaz yönetimi) - DeviceErrorCode burada tanımlı
 export * from './device.types';
 
-// Admin types (Yönetici işlemleri) - SystemStatistics hariç (dashboard.types.ts'de)
+// Admin types (Yönetici işlemleri) - SystemStatistics hariç (dashboard.types.ts'de tanımlı)
 export type {
   PromoteToAdminDto,
   DemoteToTeacherDto,
@@ -84,6 +83,7 @@ export type {
   UniversityAttendanceOverview,
   FacultyAttendanceSummary,
   UserRoleDistribution,
+  AbsenceRiskLevel,
   StudentAbsenceLimit,
   CourseAbsenceLimits,
   AtRiskStudent,

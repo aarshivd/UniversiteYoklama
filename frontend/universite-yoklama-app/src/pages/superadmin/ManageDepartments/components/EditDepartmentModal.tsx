@@ -15,7 +15,7 @@ import { Input } from '@/components/atoms/Input';
 import { Button } from '@/components/atoms/Button';
 import { Toggle } from '@/components/atoms/Toggle';
 import { superAdminApi } from '@/services/api';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 import type { Department } from '@/types/faculty.types';
 import {
   updateDepartmentSchema,

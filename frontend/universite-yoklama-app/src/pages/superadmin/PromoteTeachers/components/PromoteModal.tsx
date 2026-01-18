@@ -12,7 +12,7 @@ import { Textarea } from '@/components/atoms/Textarea';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { superAdminApi } from '@/services/api';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 import type { FacultyTeacher } from '@/types/admin.types';
 import type { DepartmentOption, PromoteTeacherFormData } from '../types';
 import { promoteTeacherSchema } from '../types';

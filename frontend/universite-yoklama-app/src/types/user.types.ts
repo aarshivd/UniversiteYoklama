@@ -3,10 +3,11 @@
 // Backend: FacultyDTOs.cs (UserListDto, UpdateUserDto) karşılığı
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Kullanıcı rolleri
- */
-export type UserRole = 'Student' | 'Teacher' | 'Admin' | 'SuperAdmin' | 'AlfaAdmin';
+// Import UserRole from constants (single source of truth)
+import type { UserRole } from '@/utils/constants';
+
+// Re-export for external use
+export type { UserRole };
 
 /**
  * Kullanıcı listesi

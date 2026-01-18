@@ -2,19 +2,59 @@ import { useState, useEffect, useCallback } from 'react';
 import FingerprintJS from '@fingerprintjs/fingerprintjs';
 
 // ============================================================================
+// TYPES
+// ============================================================================
+
+/**
+ * Return type for useDeviceFingerprint hook
+ */
+export interface UseDeviceFingerprintReturn {
+  /** The device fingerprint hash (visitorId) */
+  fingerprint: string | null;
+  /** Loading state while generating fingerprint */
+  isLoading: boolean;
+  /** Error if fingerprint generation fails */
+  error: Error | null;
+  /** Function to regenerate fingerprint (useful for retry after error) */
+  regenerate: () => Promise<void>;
+}
+
+// ============================================================================
 // USE DEVICE FINGERPRINT HOOK
 // ============================================================================
+
 /**
- * Generate and manage device fingerprint for student authentication
+ * Custom hook to generate and manage device fingerprint for student authentication
  * Uses FingerprintJS to create a unique device identifier
  *
- * @returns {Object} - Device fingerprint data and loading state
- * @property {string | null} fingerprint - The device fingerprint hash
- * @property {boolean} isLoading - Loading state while generating fingerprint
- * @property {Error | null} error - Error if fingerprint generation fails
- * @property {() => Promise<void>} regenerate - Function to regenerate fingerprint
+ * @returns Device fingerprint data and loading state
+ * @example
+ * ```tsx
+ * const { fingerprint, isLoading, error, regenerate } = useDeviceFingerprint();
+ *
+ * // Use in login
+ * const handleLogin = async (credentials) => {
+ *   await login({
+ *     ...credentials,
+ *     deviceFingerprint: fingerprint,
+ *   });
+ * };
+ *
+ * // Show loading state
+ * if (isLoading) return <Spinner />;
+ *
+ * // Handle error with retry
+ * if (error) {
+ *   return (
+ *     <div>
+ *       <p>Cihaz tanımlama hatası: {error.message}</p>
+ *       <Button onClick={regenerate}>Tekrar Dene</Button>
+ *     </div>
+ *   );
+ * }
+ * ```
  */
-export function useDeviceFingerprint() {
+export function useDeviceFingerprint(): UseDeviceFingerprintReturn {
   const [fingerprint, setFingerprint] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);

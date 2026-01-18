@@ -3,7 +3,7 @@
 import { Wrench, Database, Trash2, RefreshCw, AlertTriangle } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 
 export default function SystemMaintenancePanel() {
   const handleClearCache = () => {

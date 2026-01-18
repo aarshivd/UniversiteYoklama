@@ -178,10 +178,24 @@ export function useScrollToTop(): (behavior?: ScrollBehavior) => void {
 // ============================================================================
 /**
  * Scroll element into view
- * @returns [ref, scrollIntoView]
+ * @returns Tuple of [ref, scrollIntoView function]
+ * @example
+ * ```tsx
+ * const [ref, scrollIntoView] = useScrollIntoView<HTMLDivElement>();
+ *
+ * return (
+ *   <>
+ *     <button onClick={() => scrollIntoView()}>Scroll to element</button>
+ *     <div ref={ref}>Target element</div>
+ *   </>
+ * );
+ * ```
  */
-export function useScrollIntoView<T extends HTMLElement = HTMLElement>() {
-  const ref = useRef<T>(null);
+export function useScrollIntoView<T extends HTMLElement = HTMLElement>(): [
+  React.RefObject<T | null>,
+  (options?: ScrollIntoViewOptions) => void
+] {
+  const ref = useRef<T | null>(null);
 
   const scrollIntoView = useCallback((options?: ScrollIntoViewOptions) => {
     if (ref.current) {

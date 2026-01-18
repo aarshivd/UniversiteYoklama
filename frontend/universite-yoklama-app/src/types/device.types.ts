@@ -212,12 +212,13 @@ export interface DeviceAuditLogFilter {
 
 /**
  * Cihaz değişiklik kotası
+ * Backend: DevicesController.GetRequestQuota() inline response
  */
 export interface DeviceChangeQuota {
-  monthlyLimit: number;
-  usedThisMonth: number;
-  remainingRequests: number;
-  nextResetDate: string;
+  used: number;
+  remaining: number;
+  maxPerMonth: number;
+  canCreateRequest: boolean;
 }
 
 /**

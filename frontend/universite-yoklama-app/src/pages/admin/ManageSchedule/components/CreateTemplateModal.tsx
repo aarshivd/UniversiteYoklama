@@ -12,7 +12,7 @@ import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
 import { coursesApi } from '@/services/api';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 
 import type { SessionTemplateFormData } from '../types';
 import { sessionTemplateSchema, DAYS_OF_WEEK } from '../types';

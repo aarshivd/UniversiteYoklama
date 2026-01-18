@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { attendanceApi } from '@/services/api';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 import type {
   LiveSessionDto,
   SessionStats,
@@ -84,10 +84,10 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
           if (newIds.length === 1) {
             const student = result.attendedStudents.find((s: any) => s.studentId === newIds[0]);
             if (student) {
-              toast.success(`${student.fullName} katılım yaptı!`, { duration: 2000 });
+              toast.success(`${student.fullName} katılım yaptı!`, undefined, 2000);
             }
           } else {
-            toast.success(`${newIds.length} yeni katılım!`, { duration: 2000 });
+            toast.success(`${newIds.length} yeni katılım!`, undefined, 2000);
           }
         }
 

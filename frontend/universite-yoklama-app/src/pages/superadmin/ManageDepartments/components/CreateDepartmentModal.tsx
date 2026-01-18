@@ -14,7 +14,7 @@ import { FormField } from '@/components/molecules/FormField';
 import { Input } from '@/components/atoms/Input';
 import { Button } from '@/components/atoms/Button';
 import { superAdminApi } from '@/services/api';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 import {
   createDepartmentSchema,
   type CreateDepartmentFormData,

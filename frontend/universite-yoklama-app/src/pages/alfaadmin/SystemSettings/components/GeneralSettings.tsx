@@ -6,7 +6,7 @@ import { FormField } from '@/components/molecules/FormField';
 import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
 import { Button } from '@/components/atoms/Button';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 
 const SEMESTER_OPTIONS = [
   { value: 'fall', label: 'Güz Dönemi' },

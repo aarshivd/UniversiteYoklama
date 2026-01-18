@@ -14,7 +14,7 @@ import {
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 import type { ExportConfig } from '../types';
 import { EXPORT_FORMATS, REPORT_TYPES } from '../types';
 

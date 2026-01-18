@@ -17,9 +17,22 @@ namespace UniversiteYoklamaAPI.DTOs
         public int Id { get; set; }
         public required string Name { get; set; }
         public string? Code { get; set; }
+        public int FacultyId { get; set; }
+        public string? FacultyName { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedDate { get; set; }
         public int CourseCount { get; set; }
+    }
+
+    /// <summary>
+    /// Bölüm detay bilgisi - öğrenci ve öğretmen sayıları dahil
+    /// </summary>
+    public class DepartmentDetailDto : DepartmentDto
+    {
+        public int StudentCount { get; set; }
+        public int TeacherCount { get; set; }
+        public int? AdminId { get; set; }
+        public string? AdminName { get; set; }
     }
 
     public class UpdateDepartmentDto

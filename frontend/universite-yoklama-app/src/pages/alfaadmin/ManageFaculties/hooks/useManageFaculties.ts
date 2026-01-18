@@ -7,7 +7,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { alfaAdminApi } from '@/services/api';
 import type { FacultyFilters, FacultyStats } from '../types';
-import type { Faculty } from '@/types/faculty.types';
+import type { FacultyDetail } from '@/types/faculty.types';
 
 interface UseManageFacultiesOptions {
   filters: FacultyFilters;
@@ -37,7 +37,7 @@ export function useManageFaculties({ filters }: UseManageFacultiesOptions) {
   const filteredFaculties = useMemo(() => {
     if (!facultiesData) return [];
 
-    return facultiesData.filter((faculty: Faculty) => {
+    return facultiesData.filter((faculty: FacultyDetail) => {
       // Search filter
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
@@ -66,8 +66,8 @@ export function useManageFaculties({ filters }: UseManageFacultiesOptions) {
 
     return {
       total: facultiesData.length,
-      withDean: facultiesData.filter((f: Faculty) => f.deanId).length,
-      withoutDean: facultiesData.filter((f: Faculty) => !f.deanId).length,
+      withDean: facultiesData.filter((f: FacultyDetail) => f.deanId).length,
+      withoutDean: facultiesData.filter((f: FacultyDetail) => !f.deanId).length,
     };
   }, [facultiesData]);
 

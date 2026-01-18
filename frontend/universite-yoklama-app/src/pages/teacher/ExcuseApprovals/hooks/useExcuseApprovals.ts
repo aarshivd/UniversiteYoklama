@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { excusesApi, coursesApi } from '@/services/api';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 import type { Course } from '@/types/course.types';
+import type { ReviewExcuseDto } from '@/types/excuse.types';
 import type {
   ExcuseRequest,
   ExcuseFilters,
@@ -62,28 +63,28 @@ export function useExcuseApprovals(teacherId: number | undefined): UseExcuseAppr
       setError(null);
 
       // Fetch all excuses for the teacher
-      const data = await excusesApi.getByTeacher(teacherId);
+      const data = await excusesApi.getByTeacher();
 
       // Transform to ExcuseRequest format
       const transformed: ExcuseRequest[] = (data || []).map((excuse: any) => ({
         id: excuse.id,
         studentId: excuse.studentId,
-        studentNumber: excuse.studentNumber,
-        studentName: excuse.studentName || excuse.fullName,
-        courseId: excuse.courseId,
-        courseName: excuse.courseName,
-        courseCode: excuse.courseCode,
+        studentNumber: excuse.studentNumber || '',
+        studentName: excuse.studentName || '',
+        courseId: excuse.courseId || excuse.sessionId,
+        courseName: excuse.courseName || '',
+        courseCode: excuse.courseCode || '',
         sessionId: excuse.sessionId,
         sessionDate: excuse.sessionDate,
         sessionType: excuse.sessionType || 'Theoretical',
-        reason: excuse.reason || excuse.description,
-        documentPath: excuse.documentPath || excuse.filePath,
-        documentName: excuse.documentName || excuse.fileName,
+        reason: excuse.reason || '',
+        documentPath: excuse.filePath,  // Backend: filePath
+        documentName: excuse.fileName,
         status: excuse.status,
-        createdAt: excuse.createdAt,
+        createdAt: excuse.submittedAt,  // Backend: submittedAt
         reviewedAt: excuse.reviewedAt,
-        reviewedBy: excuse.reviewedBy,
-        rejectionReason: excuse.rejectionReason,
+        reviewedBy: excuse.reviewerName,  // Backend: reviewerName (string)
+        rejectionReason: excuse.adminResponse,  // Backend: adminResponse
       }));
 
       setExcuses(transformed);
@@ -183,7 +184,13 @@ export function useExcuseApprovals(teacherId: number | undefined): UseExcuseAppr
     try {
       setIsReviewing(true);
 
-      await excusesApi.review(excuseId, request);
+      // Convert ExcuseReviewRequest to ReviewExcuseDto (backend format)
+      const reviewDto: ReviewExcuseDto = {
+        isApproved: request.status === 'Approved',
+        adminResponse: request.rejectionReason,
+      };
+
+      await excusesApi.review(excuseId, reviewDto);
 
       // Update local state
       setExcuses(prev => prev.map(e =>

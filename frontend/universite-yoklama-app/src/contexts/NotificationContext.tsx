@@ -12,6 +12,7 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, CheckCircle2, XCircle, AlertCircle, Info } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { STORAGE_KEYS } from '@/utils/constants';
 
 // ============================================================================
 // TYPES
@@ -75,6 +76,9 @@ export interface NotificationContextValue {
   markAllAsRead: () => void;
   removeNotification: (id: string) => void;
   clearAll: () => void;
+
+  // Combined helper - shows toast AND adds persistent notification
+  showToastAndPersist: (notification: Omit<Notification, 'id' | 'timestamp' | 'read'>) => void;
 }
 
 // ============================================================================
@@ -243,7 +247,7 @@ export function NotificationProvider({
   // Load persistent notifications from localStorage on mount
   useEffect(() => {
     try {
-      const stored = localStorage.getItem('notifications');
+      const stored = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
       if (stored) {
         setNotifications(JSON.parse(stored));
       }
@@ -255,11 +259,17 @@ export function NotificationProvider({
   // Save persistent notifications to localStorage
   useEffect(() => {
     try {
-      localStorage.setItem('notifications', JSON.stringify(notifications));
+      localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(notifications));
     } catch (error) {
       console.error('Error saving notifications:', error);
     }
   }, [notifications]);
+
+  // Cleanup old notifications (older than 7 days) on mount
+  useEffect(() => {
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    setNotifications((prev) => prev.filter((n) => n.timestamp > sevenDaysAgo));
+  }, []);
 
   // Calculate unread count
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -344,14 +354,28 @@ export function NotificationProvider({
   // Persistent notification methods
   const addNotification = useCallback(
     (notification: Omit<Notification, 'id' | 'timestamp' | 'read'>) => {
-      const newNotification: Notification = {
-        ...notification,
-        id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`,
-        timestamp: new Date().toISOString(),
-        read: false,
-      };
+      setNotifications((prev) => {
+        // Deduplication: Check if similar notification exists within last hour
+        const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+        const isDuplicate = prev.some(
+          (n) =>
+            n.type === notification.type &&
+            n.title === notification.title &&
+            n.timestamp > oneHourAgo
+        );
 
-      setNotifications((prev) => [newNotification, ...prev]);
+        if (isDuplicate) return prev;
+
+        const newNotification: Notification = {
+          ...notification,
+          id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`,
+          timestamp: new Date().toISOString(),
+          read: false,
+        };
+
+        // Keep max 50 notifications
+        return [newNotification, ...prev].slice(0, 50);
+      });
     },
     []
   );
@@ -374,6 +398,19 @@ export function NotificationProvider({
     setNotifications([]);
   }, []);
 
+  // Combined helper - shows toast AND adds persistent notification
+  const showToastAndPersist = useCallback(
+    (notification: Omit<Notification, 'id' | 'timestamp' | 'read'>) => {
+      // Show toast
+      showNotification(notification.type, notification.message, {
+        title: notification.title,
+      });
+      // Add persistent notification
+      addNotification(notification);
+    },
+    [showNotification, addNotification]
+  );
+
   const value: NotificationContextValue = useMemo(
     () => ({
       toasts,
@@ -391,6 +428,7 @@ export function NotificationProvider({
       markAllAsRead,
       removeNotification,
       clearAll,
+      showToastAndPersist,
     }),
     [
       toasts,
@@ -408,6 +446,7 @@ export function NotificationProvider({
       markAllAsRead,
       removeNotification,
       clearAll,
+      showToastAndPersist,
     ]
   );
 

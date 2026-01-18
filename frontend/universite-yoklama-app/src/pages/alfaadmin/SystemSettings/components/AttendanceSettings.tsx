@@ -5,7 +5,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { FormField } from '@/components/molecules/FormField';
 import { Input } from '@/components/atoms/Input';
 import { Button } from '@/components/atoms/Button';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 
 export default function AttendanceSettings() {
   const handleSave = () => {

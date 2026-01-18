@@ -3,6 +3,8 @@
 // Backend: ReportDTOs.cs karşılığı
 // ═══════════════════════════════════════════════════════════════════════════════
 
+import type { SessionType } from './course.types';
+
 /**
  * Risk seviyesi
  */
@@ -65,7 +67,7 @@ export interface StudentCourseReport {
 export interface StudentSessionDetail {
   sessionId: number;
   sessionDate: string;
-  sessionType: string;
+  sessionType: SessionType;
   classroomName: string;
   startTime: string;
   endTime: string;
@@ -88,7 +90,7 @@ export interface StudentAtRiskDetail {
   courseId: number;
   courseName: string;
   courseCode: string;
-  sessionType: string;
+  sessionType: SessionType;
   totalSessions: number;
   attendedSessions: number;
   absenceLimit: number;
@@ -131,7 +133,7 @@ export interface CourseAttendanceReport {
 export interface SessionReport {
   sessionId: number;
   sessionDate: string;
-  sessionType: string;
+  sessionType: SessionType;
   classroomName: string;
   startTime: string;
   endTime: string;
@@ -217,7 +219,7 @@ export interface TeacherSessionSummary {
   courseName: string;
   courseCode: string;
   sessionDate: string;
-  sessionType: string;
+  sessionType: SessionType;
   attendanceRate: number;
   presentCount: number;
   totalCount: number;
@@ -300,7 +302,7 @@ export interface DetailedSessionReport {
   courseCode: string;
   teacherName: string;
   sessionDate: string;
-  sessionType: string;
+  sessionType: SessionType;
   classroomName: string;
   buildingName: string;
   startTime: string;
@@ -347,6 +349,6 @@ export interface ReportFilter {
   studentId?: number;
   departmentId?: number;
   facultyId?: number;
-  sessionType?: 'Theoretical' | 'Practical';
+  sessionType?: SessionType;
   riskLevel?: RiskLevel;
 }

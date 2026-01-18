@@ -12,7 +12,7 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 
 // Components
 import ScheduleFilters from './components/ScheduleFilters';

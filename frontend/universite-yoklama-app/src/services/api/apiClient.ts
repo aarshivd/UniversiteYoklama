@@ -70,13 +70,18 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401) {
       // Clear auth data
       localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
-      localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+      localStorage.removeItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
       localStorage.removeItem(STORAGE_KEYS.USER);
 
-      // Redirect to login (only if not already on auth page)
-      if (!window.location.pathname.startsWith('/auth') && !window.location.pathname.startsWith('/login')) {
-        window.location.href = '/login';
-      }
+      // Dispatch auth event for cross-tab sync
+      localStorage.setItem(STORAGE_KEYS.AUTH_EVENT, `LOGOUT:${Date.now()}`);
+
+      // Dispatch custom event for same-tab notification (AuthContext listens)
+      window.dispatchEvent(
+        new CustomEvent('auth:logout', {
+          detail: { reason: 'token_expired' },
+        })
+      );
 
       return Promise.reject(error);
     }

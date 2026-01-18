@@ -26,7 +26,8 @@ export function useStudentExcuses(studentId: number | undefined): UseStudentExcu
       setIsLoading(true);
       setError(null);
 
-      const data = await excusesApi.getStudentExcuses(studentId);
+      // Öğrenci kendi mazeretlerini görüyor - getMyExcuses kullan
+      const data = await excusesApi.getMyExcuses();
       setRawExcuses(data);
     } catch (err) {
       console.error('Error fetching excuses:', err);
@@ -46,12 +47,12 @@ export function useStudentExcuses(studentId: number | undefined): UseStudentExcu
       sessionDate: excuse.sessionDate,
       sessionType: excuse.sessionType || 'Theoretical',
       reason: excuse.reason,
-      documentPath: excuse.documentPath,
+      documentPath: excuse.filePath || null,  // Backend: filePath
       status: excuse.status,
       submittedAt: excuse.submittedAt,
-      reviewedAt: excuse.reviewedAt,
-      reviewedBy: excuse.reviewedBy,
-      rejectionReason: excuse.rejectionReason,
+      reviewedAt: excuse.reviewedAt || null,
+      reviewedBy: excuse.reviewerName || null,  // Backend: reviewerName (string)
+      rejectionReason: excuse.adminResponse || null,  // Backend: adminResponse
     }));
 
     // Apply filter

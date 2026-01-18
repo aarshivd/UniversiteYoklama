@@ -1,14 +1,55 @@
 import { useState, useEffect, useCallback } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 
-interface LocationData {
+/**
+ * Location data from geolocation API
+ */
+export interface LocationData {
+  /** Latitude in degrees */
   latitude: number;
+  /** Longitude in degrees */
   longitude: number;
+  /** Accuracy in meters */
   accuracy?: number;
+  /** Timestamp when position was acquired */
   timestamp?: number;
 }
 
-export const useGeolocation = () => {
+/**
+ * Return type for useGeolocation hook
+ */
+export interface UseGeolocationReturn {
+  /** Current position data */
+  position: LocationData | null;
+  /** Loading state */
+  loading: boolean;
+  /** Error message if any */
+  error: string | null;
+  /** Function to manually refresh position */
+  getCurrentPosition: () => void;
+}
+
+/**
+ * Custom hook for getting user's geolocation
+ * Automatically requests position on mount and provides manual refresh
+ *
+ * @returns Geolocation state and refresh function
+ * @example
+ * ```tsx
+ * const { position, loading, error, getCurrentPosition } = useGeolocation();
+ *
+ * if (loading) return <Spinner />;
+ * if (error) return <Error message={error} />;
+ *
+ * return (
+ *   <div>
+ *     Lat: {position?.latitude}, Lng: {position?.longitude}
+ *     <button onClick={getCurrentPosition}>Refresh</button>
+ *   </div>
+ * );
+ * ```
+ */
+export const useGeolocation = (): UseGeolocationReturn => {
   const [position, setPosition] = useState<LocationData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -15,9 +15,10 @@ export interface Notification {
   id: string;
   title: string;
   message: string;
-  type?: 'info' | 'success' | 'warning' | 'error';
-  timestamp: Date;
+  type?: 'info' | 'success' | 'warning' | 'error' | 'attendance' | 'excuse';
+  timestamp: Date | string;
   read?: boolean;
+  href?: string;
   action?: {
     label: string;
     onClick: () => void;
@@ -183,7 +184,12 @@ export const NotificationBell = forwardRef<HTMLButtonElement, NotificationBellPr
                                 {notification.message}
                               </p>
                               <p className="text-xs text-gray-500 dark:text-gray-500">
-                                {format(notification.timestamp, 'MMM dd, HH:mm')}
+                                {format(
+                                  typeof notification.timestamp === 'string'
+                                    ? new Date(notification.timestamp)
+                                    : notification.timestamp,
+                                  'MMM dd, HH:mm'
+                                )}
                               </p>
                             </div>
                           </div>

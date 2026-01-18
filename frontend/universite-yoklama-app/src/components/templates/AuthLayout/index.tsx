@@ -3,6 +3,7 @@
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
+import { AuthNavigationBridge } from '@/components/auth/AuthNavigationBridge';
 import { getDashboardPath } from '@/utils/formatters';
 import { APP_CONFIG } from '@/utils/constants';
 
@@ -26,6 +27,9 @@ export function AuthLayout() {
 
   return (
     <div className="min-h-screen bg-mtu-gradient relative overflow-hidden">
+      {/* Auth Navigation Bridge */}
+      <AuthNavigationBridge />
+
       {/* Animated Background Shapes */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Large Blurred Circles */}

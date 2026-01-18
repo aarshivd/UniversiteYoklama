@@ -7,11 +7,13 @@ import {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
   type ReactNode,
 } from 'react';
-import { STORAGE_KEYS } from '@/utils/constants';
+import { STORAGE_KEYS, TOKEN_CONFIG } from '@/utils/constants';
 import { getDashboardPath } from '@/utils/formatters';
 import { authApi } from '@/services/api/authApi';
+import { isApiError, getErrorMessage } from '@/types/api.types';
 import type {
   User,
   AuthTokens,
@@ -24,6 +26,7 @@ import type {
   VerifyEmailData,
   ForgotPasswordData,
   ResetPasswordData,
+  DeviceErrorCode,
 } from '@/types/auth.types';
 
 // ============================================================================
@@ -36,7 +39,10 @@ type AuthAction =
   | { type: 'LOGOUT' }
   | { type: 'UPDATE_USER'; payload: Partial<User> }
   | { type: 'UPDATE_TOKENS'; payload: AuthTokens }
-  | { type: 'CLEAR_ERROR' };
+  | { type: 'CLEAR_ERROR' }
+  | { type: 'SHOW_SESSION_WARNING' }
+  | { type: 'HIDE_SESSION_WARNING' }
+  | { type: 'SYNC_AUTH_STATE'; payload: { user: User | null; tokens: AuthTokens | null } };
 
 // ============================================================================
 // INITIAL STATE
@@ -47,6 +53,7 @@ const initialState: AuthState = {
   isAuthenticated: false,
   isLoading: true,
   error: null,
+  sessionExpiryWarning: false,
 };
 
 // ============================================================================
@@ -69,6 +76,7 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
         isAuthenticated: true,
         isLoading: false,
         error: null,
+        sessionExpiryWarning: false,
       };
 
     case 'AUTH_FAILURE':
@@ -79,6 +87,7 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
         isAuthenticated: false,
         isLoading: false,
         error: action.payload,
+        sessionExpiryWarning: false,
       };
 
     case 'LOGOUT':
@@ -109,6 +118,34 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
         error: null,
       };
 
+    case 'SHOW_SESSION_WARNING':
+      return {
+        ...state,
+        sessionExpiryWarning: true,
+      };
+
+    case 'HIDE_SESSION_WARNING':
+      return {
+        ...state,
+        sessionExpiryWarning: false,
+      };
+
+    case 'SYNC_AUTH_STATE':
+      if (action.payload.user && action.payload.tokens) {
+        return {
+          ...state,
+          user: action.payload.user,
+          tokens: action.payload.tokens,
+          isAuthenticated: true,
+          isLoading: false,
+          sessionExpiryWarning: false,
+        };
+      }
+      return {
+        ...initialState,
+        isLoading: false,
+      };
+
     default:
       return state;
   }
@@ -117,44 +154,88 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
 // ============================================================================
 // STORAGE HELPERS
 // ============================================================================
+
+/**
+ * Cross-tab sync için auth event dispatch
+ */
+function dispatchAuthEvent(eventType: 'AUTH_SUCCESS' | 'LOGOUT'): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.AUTH_EVENT, `${eventType}:${Date.now()}`);
+  } catch (error) {
+    console.error('[Auth] Error dispatching auth event:', error);
+  }
+}
+
+/**
+ * User ve token bilgilerini localStorage'a kaydet
+ */
 function saveToStorage(user: User, tokens: AuthTokens): void {
   try {
     localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
     localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, tokens.accessToken);
-    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, tokens.refreshToken);
+
+    // expiresAt hesapla ve kaydet
+    const expiresAt = tokens.expiresAt || Date.now() + tokens.expiresIn * 1000;
+    localStorage.setItem(STORAGE_KEYS.TOKEN_EXPIRES_AT, String(expiresAt));
+
+    // Cross-tab sync için event dispatch
+    dispatchAuthEvent('AUTH_SUCCESS');
   } catch (error) {
-    console.error('Error saving to storage:', error);
+    console.error('[Auth] Error saving to storage:', error);
   }
 }
 
+/**
+ * localStorage'dan auth verilerini temizle
+ */
 function clearStorage(): void {
   try {
     localStorage.removeItem(STORAGE_KEYS.USER);
     localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
-    localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+    localStorage.removeItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
+
+    // Cross-tab sync için event dispatch
+    dispatchAuthEvent('LOGOUT');
   } catch (error) {
-    console.error('Error clearing storage:', error);
+    console.error('[Auth] Error clearing storage:', error);
   }
 }
 
+/**
+ * localStorage'dan auth verilerini yükle
+ */
 function loadFromStorage(): { user: User | null; tokens: AuthTokens | null } {
   try {
     const userStr = localStorage.getItem(STORAGE_KEYS.USER);
     const accessToken = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
-    const refreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+    const expiresAtStr = localStorage.getItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
 
-    if (userStr && accessToken && refreshToken) {
-      const user = JSON.parse(userStr) as User;
-      const tokens: AuthTokens = {
-        accessToken,
-        refreshToken,
-        expiresIn: 3600, // Default 1 hour
-      };
-      return { user, tokens };
+    if (userStr && accessToken && expiresAtStr) {
+      const expiresAt = Number(expiresAtStr);
+
+      // Token hala geçerli mi kontrol et
+      if (expiresAt > Date.now()) {
+        const user = JSON.parse(userStr) as User;
+        const tokens: AuthTokens = {
+          accessToken,
+          expiresIn: TOKEN_CONFIG.EXPIRY_SECONDS,
+          expiresAt,
+        };
+        return { user, tokens };
+      } else {
+        // Token süresi dolmuş, storage'ı temizle
+        console.log('[Auth] Token expired, clearing storage');
+        localStorage.removeItem(STORAGE_KEYS.USER);
+        localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
+        localStorage.removeItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
+      }
     }
   } catch (error) {
-    console.error('Error loading from storage:', error);
-    clearStorage();
+    console.error('[Auth] Error loading from storage:', error);
+    // Hata durumunda storage'ı temizle
+    localStorage.removeItem(STORAGE_KEYS.USER);
+    localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
+    localStorage.removeItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
   }
 
   return { user: null, tokens: null };
@@ -183,7 +264,31 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
+  // Navigation bridge - React Router entegrasyonu için
+  const navigateRef = useRef<((path: string) => void) | null>(null);
+
+  /**
+   * Navigation fonksiyonunu ayarla (AuthNavigationBridge tarafından çağrılır)
+   */
+  const setNavigate = useCallback((navigate: (path: string) => void) => {
+    navigateRef.current = navigate;
+  }, []);
+
+  /**
+   * Yönlendirme yap - React Router varsa onu kullan, yoksa fallback
+   */
+  const navigateTo = useCallback((path: string) => {
+    if (navigateRef.current) {
+      navigateRef.current(path);
+    } else {
+      // Fallback - React Router henüz hazır değilse
+      window.location.href = path;
+    }
+  }, []);
+
+  // ──────────────────────────────────────────────────────────────────────────
   // Initialize auth state from storage
+  // ──────────────────────────────────────────────────────────────────────────
   useEffect(() => {
     const { user, tokens } = loadFromStorage();
 
@@ -197,84 +302,211 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, []);
 
-  // Login
-  const login = useCallback(async (credentials: LoginCredentials): Promise<LoginResponse> => {
-    dispatch({ type: 'AUTH_START' });
+  // ──────────────────────────────────────────────────────────────────────────
+  // Multi-tab session synchronization
+  // ──────────────────────────────────────────────────────────────────────────
+  useEffect(() => {
+    const handleStorageChange = (event: StorageEvent) => {
+      // Auth event değişikliği (başka sekmeden)
+      if (event.key === STORAGE_KEYS.AUTH_EVENT && event.newValue) {
+        const [eventType] = event.newValue.split(':');
 
-    try {
-      const response = await authApi.login(credentials);
-
-      if (response.success && response.token && response.user) {
-        const tokens: AuthTokens = {
-          accessToken: response.token,
-          refreshToken: response.token, // Backend tek token dönüyor
-          expiresIn: 3600,
-        };
-
-        saveToStorage(response.user, tokens);
-        dispatch({ type: 'AUTH_SUCCESS', payload: { user: response.user, tokens } });
-
-        // Role-based redirect
-        const dashboardPath = getDashboardPath(response.user.userType);
-        window.location.href = dashboardPath;
+        if (eventType === 'LOGOUT') {
+          // Başka sekme logout oldu
+          dispatch({ type: 'LOGOUT' });
+          navigateTo('/login');
+        } else if (eventType === 'AUTH_SUCCESS') {
+          // Başka sekme login oldu - state'i güncelle
+          const { user, tokens } = loadFromStorage();
+          if (user && tokens) {
+            dispatch({ type: 'SYNC_AUTH_STATE', payload: { user, tokens } });
+          }
+        }
       }
 
-      return response;
-    } catch (error: unknown) {
-      const message =
-        (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Giriş başarısız';
-      dispatch({ type: 'AUTH_FAILURE', payload: message });
-
-      // Device error için özel response dön
-      if ((error as { isDeviceMismatch?: boolean }).isDeviceMismatch) {
-        return {
-          success: false,
-          message,
-          errorCode: 'DEVICE_MISMATCH' as const,
-          deviceChangeAllowed: (error as { deviceChangeAllowed?: boolean }).deviceChangeAllowed,
-        };
+      // Doğrudan token kaldırılması
+      if (event.key === STORAGE_KEYS.ACCESS_TOKEN && event.newValue === null) {
+        dispatch({ type: 'LOGOUT' });
+        navigateTo('/login');
       }
+    };
 
-      return {
-        success: false,
-        message,
-        errorCode: (error as { response?: { data?: { errorCode?: string } } })?.response?.data
-          ?.errorCode as 'DEVICE_REQUIRED' | 'NO_ACTIVE_DEVICE' | undefined,
-      };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [navigateTo]);
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // API Client logout event handler
+  // ──────────────────────────────────────────────────────────────────────────
+  useEffect(() => {
+    const handleApiLogout = (event: Event) => {
+      const customEvent = event as CustomEvent<{ reason: string }>;
+      dispatch({ type: 'LOGOUT' });
+
+      // Login sayfasında değilsek yönlendir
+      if (!window.location.pathname.includes('/login')) {
+        navigateTo(`/login?reason=${customEvent.detail?.reason || 'session_expired'}`);
+      }
+    };
+
+    window.addEventListener('auth:logout', handleApiLogout);
+    return () => window.removeEventListener('auth:logout', handleApiLogout);
+  }, [navigateTo]);
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // Session expiry check
+  // ──────────────────────────────────────────────────────────────────────────
+  const checkSessionExpiry = useCallback(() => {
+    if (!state.tokens?.expiresAt) return;
+
+    const now = Date.now();
+    const expiresAt = state.tokens.expiresAt;
+    const timeUntilExpiry = expiresAt - now;
+
+    // Token süresi dolmuş
+    if (timeUntilExpiry <= 0) {
+      clearStorage();
+      dispatch({ type: 'LOGOUT' });
+      navigateTo('/login?reason=session_expired');
+      return;
     }
+
+    // Uyarı zamanı geldiyse ve henüz gösterilmediyse
+    if (timeUntilExpiry <= TOKEN_CONFIG.WARNING_BEFORE_EXPIRY_MS && !state.sessionExpiryWarning) {
+      dispatch({ type: 'SHOW_SESSION_WARNING' });
+    }
+  }, [state.tokens?.expiresAt, state.sessionExpiryWarning, navigateTo]);
+
+  // Session expiry timer
+  useEffect(() => {
+    if (!state.isAuthenticated || !state.tokens?.expiresAt) return;
+
+    // İlk kontrol
+    checkSessionExpiry();
+
+    // Periyodik kontrol
+    const intervalId = setInterval(() => {
+      checkSessionExpiry();
+    }, TOKEN_CONFIG.CHECK_INTERVAL_MS);
+
+    return () => clearInterval(intervalId);
+  }, [state.isAuthenticated, state.tokens?.expiresAt, checkSessionExpiry]);
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // Session warning actions
+  // ──────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Session uyarısını kapat (kullanıcı çalışmaya devam edebilir)
+   */
+  const dismissSessionWarning = useCallback(() => {
+    dispatch({ type: 'HIDE_SESSION_WARNING' });
   }, []);
 
-  // Logout
-  const logout = useCallback(() => {
+  /**
+   * Session'ı uzat - Backend refresh token desteklemediği için yeniden giriş gerekli
+   */
+  const extendSession = useCallback(() => {
+    // Mevcut route'u kaydet
+    const currentPath = window.location.pathname;
+    localStorage.setItem(STORAGE_KEYS.LAST_ROUTE, currentPath);
+
+    // Auth'u temizle ve login'e yönlendir
     clearStorage();
     dispatch({ type: 'LOGOUT' });
+    navigateTo('/login?session_expired=true');
+  }, [navigateTo]);
 
-    // Redirect to login
-    window.location.href = '/login';
-  }, []);
-
-  // Register - Step 1: Send verification code
-  const register = useCallback(
-    async (data: RegisterData): Promise<SendCodeResponse> => {
+  // ──────────────────────────────────────────────────────────────────────────
+  // LOGIN
+  // ──────────────────────────────────────────────────────────────────────────
+  const login = useCallback(
+    async (credentials: LoginCredentials): Promise<LoginResponse> => {
       dispatch({ type: 'AUTH_START' });
 
       try {
-        const response = await authApi.sendRegistrationCode(data);
-        dispatch({ type: 'CLEAR_ERROR' });
+        const response = await authApi.login(credentials);
+
+        if (response.success && response.token && response.user) {
+          const expiresAt = Date.now() + TOKEN_CONFIG.EXPIRY_SECONDS * 1000;
+          const tokens: AuthTokens = {
+            accessToken: response.token,
+            expiresIn: TOKEN_CONFIG.EXPIRY_SECONDS,
+            expiresAt,
+          };
+
+          saveToStorage(response.user, tokens);
+          dispatch({ type: 'AUTH_SUCCESS', payload: { user: response.user, tokens } });
+
+          // Role-based redirect
+          const dashboardPath = getDashboardPath(response.user.userType);
+          navigateTo(dashboardPath);
+        }
+
         return response;
       } catch (error: unknown) {
-        const message =
-          (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-          'Kayıt başarısız';
+        const message = getErrorMessage(error, 'Giriş başarısız');
         dispatch({ type: 'AUTH_FAILURE', payload: message });
-        throw error;
+
+        // Device error için özel response
+        if (isApiError(error)) {
+          const errorData = error.response?.data;
+
+          // Device mismatch flag kontrolü (apiClient tarafından eklenir)
+          if ('isDeviceMismatch' in error && (error as { isDeviceMismatch?: boolean }).isDeviceMismatch) {
+            return {
+              success: false,
+              message,
+              errorCode: 'DEVICE_MISMATCH' as DeviceErrorCode,
+              deviceChangeAllowed: (error as { deviceChangeAllowed?: boolean }).deviceChangeAllowed,
+            };
+          }
+
+          return {
+            success: false,
+            message,
+            errorCode: errorData?.errorCode as DeviceErrorCode | undefined,
+          };
+        }
+
+        return {
+          success: false,
+          message,
+        };
       }
     },
-    []
+    [navigateTo]
   );
 
-  // Verify Email - Step 2: Complete registration
+  // ──────────────────────────────────────────────────────────────────────────
+  // LOGOUT
+  // ──────────────────────────────────────────────────────────────────────────
+  const logout = useCallback(() => {
+    clearStorage();
+    dispatch({ type: 'LOGOUT' });
+    navigateTo('/login');
+  }, [navigateTo]);
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // REGISTER - Step 1: Send verification code
+  // ──────────────────────────────────────────────────────────────────────────
+  const register = useCallback(async (data: RegisterData): Promise<SendCodeResponse> => {
+    dispatch({ type: 'AUTH_START' });
+
+    try {
+      const response = await authApi.sendRegistrationCode(data);
+      dispatch({ type: 'CLEAR_ERROR' });
+      return response;
+    } catch (error: unknown) {
+      const message = getErrorMessage(error, 'Kayıt başarısız');
+      dispatch({ type: 'AUTH_FAILURE', payload: message });
+      throw error;
+    }
+  }, []);
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // VERIFY EMAIL - Step 2: Complete registration
+  // ──────────────────────────────────────────────────────────────────────────
   const verifyEmail = useCallback(
     async (data: VerifyEmailData): Promise<LoginResponse> => {
       dispatch({ type: 'AUTH_START' });
@@ -283,10 +515,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const response = await authApi.verifyEmailAndRegister(data);
 
         if (response.success && response.token && response.user) {
+          const expiresAt = Date.now() + TOKEN_CONFIG.EXPIRY_SECONDS * 1000;
           const tokens: AuthTokens = {
             accessToken: response.token,
-            refreshToken: response.token,
-            expiresIn: 3600,
+            expiresIn: TOKEN_CONFIG.EXPIRY_SECONDS,
+            expiresAt,
           };
 
           saveToStorage(response.user, tokens);
@@ -294,55 +527,52 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
           // Role-based redirect
           const dashboardPath = getDashboardPath(response.user.userType);
-          window.location.href = dashboardPath;
+          navigateTo(dashboardPath);
         }
 
         return response;
       } catch (error: unknown) {
-        const message =
-          (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-          'Doğrulama başarısız';
+        const message = getErrorMessage(error, 'Doğrulama başarısız');
         dispatch({ type: 'AUTH_FAILURE', payload: message });
         throw error;
       }
     },
-    []
+    [navigateTo]
   );
 
-  // Forgot Password
-  const forgotPassword = useCallback(
-    async (data: ForgotPasswordData): Promise<SendCodeResponse> => {
-      dispatch({ type: 'AUTH_START' });
+  // ──────────────────────────────────────────────────────────────────────────
+  // FORGOT PASSWORD
+  // ──────────────────────────────────────────────────────────────────────────
+  const forgotPassword = useCallback(async (data: ForgotPasswordData): Promise<SendCodeResponse> => {
+    dispatch({ type: 'AUTH_START' });
 
-      try {
-        const response = await authApi.sendPasswordResetCode(data);
-        dispatch({ type: 'CLEAR_ERROR' });
-        return response;
-      } catch (error: unknown) {
-        const message =
-          (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-          'İstek başarısız';
-        dispatch({ type: 'AUTH_FAILURE', payload: message });
-        throw error;
-      }
-    },
-    []
-  );
+    try {
+      const response = await authApi.sendPasswordResetCode(data);
+      dispatch({ type: 'CLEAR_ERROR' });
+      return response;
+    } catch (error: unknown) {
+      const message = getErrorMessage(error, 'İstek başarısız');
+      dispatch({ type: 'AUTH_FAILURE', payload: message });
+      throw error;
+    }
+  }, []);
 
-  // Verify Reset Code
+  // ──────────────────────────────────────────────────────────────────────────
+  // VERIFY RESET CODE
+  // ──────────────────────────────────────────────────────────────────────────
   const verifyResetCode = useCallback(async (email: string, code: string): Promise<SendCodeResponse> => {
     try {
       const response = await authApi.verifyResetCode(email, code);
       return response;
     } catch (error: unknown) {
-      const message =
-        (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Kod doğrulama başarısız';
+      const message = getErrorMessage(error, 'Kod doğrulama başarısız');
       throw new Error(message);
     }
   }, []);
 
-  // Reset Password
+  // ──────────────────────────────────────────────────────────────────────────
+  // RESET PASSWORD
+  // ──────────────────────────────────────────────────────────────────────────
   const resetPassword = useCallback(
     async (data: ResetPasswordData): Promise<LoginResponse> => {
       dispatch({ type: 'AUTH_START' });
@@ -351,70 +581,39 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const response = await authApi.setNewPassword(data);
 
         if (response.success && response.token && response.user) {
+          const expiresAt = Date.now() + TOKEN_CONFIG.EXPIRY_SECONDS * 1000;
           const tokens: AuthTokens = {
             accessToken: response.token,
-            refreshToken: response.token,
-            expiresIn: 3600,
+            expiresIn: TOKEN_CONFIG.EXPIRY_SECONDS,
+            expiresAt,
           };
 
           saveToStorage(response.user, tokens);
           dispatch({ type: 'AUTH_SUCCESS', payload: { user: response.user, tokens } });
+
+          // Role-based redirect
+          const dashboardPath = getDashboardPath(response.user.userType);
+          navigateTo(dashboardPath);
         }
 
         return response;
       } catch (error: unknown) {
-        const message =
-          (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-          'Şifre sıfırlama başarısız';
+        const message = getErrorMessage(error, 'Şifre sıfırlama başarısız');
         dispatch({ type: 'AUTH_FAILURE', payload: message });
         throw error;
       }
     },
-    []
+    [navigateTo]
   );
 
-  // Refresh token
-  const refreshToken = useCallback(async () => {
-    if (!state.tokens?.refreshToken) {
-      logout();
-      return;
-    }
-
-    try {
-      // TODO: Replace with actual API call
-      // const response = await authAPI.refreshToken(state.tokens.refreshToken);
-
-      // Mock implementation
-      await new Promise((resolve) => setTimeout(resolve, 500));
-
-      const newTokens: AuthTokens = {
-        accessToken: 'new-mock-access-token',
-        refreshToken: state.tokens.refreshToken,
-        expiresIn: 3600,
-      };
-
-      // Update storage
-      if (state.user) {
-        saveToStorage(state.user, newTokens);
-      }
-
-      // Update state
-      dispatch({
-        type: 'UPDATE_TOKENS',
-        payload: newTokens,
-      });
-    } catch (error) {
-      console.error('Token refresh failed:', error);
-      logout();
-    }
-  }, [state.tokens, state.user, logout]);
-
-  // Update user
+  // ──────────────────────────────────────────────────────────────────────────
+  // UPDATE USER
+  // ──────────────────────────────────────────────────────────────────────────
   const updateUser = useCallback(
     (user: Partial<User>) => {
       dispatch({ type: 'UPDATE_USER', payload: user });
 
-      // Update storage
+      // Storage'ı güncelle
       if (state.user && state.tokens) {
         const updatedUser = { ...state.user, ...user };
         saveToStorage(updatedUser, state.tokens);
@@ -423,26 +622,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     [state.user, state.tokens]
   );
 
-  // Clear error
+  // ──────────────────────────────────────────────────────────────────────────
+  // CLEAR ERROR
+  // ──────────────────────────────────────────────────────────────────────────
   const clearError = useCallback(() => {
     dispatch({ type: 'CLEAR_ERROR' });
   }, []);
 
-  // Auto refresh token before expiry
-  useEffect(() => {
-    if (!state.isAuthenticated || !state.tokens) return;
-
-    const expiresIn = state.tokens.expiresIn * 1000; // Convert to ms
-    const refreshBuffer = 5 * 60 * 1000; // Refresh 5 minutes before expiry
-    const refreshTime = expiresIn - refreshBuffer;
-
-    const timer = setTimeout(() => {
-      refreshToken();
-    }, refreshTime);
-
-    return () => clearTimeout(timer);
-  }, [state.isAuthenticated, state.tokens, refreshToken]);
-
+  // ──────────────────────────────────────────────────────────────────────────
+  // CONTEXT VALUE
+  // ──────────────────────────────────────────────────────────────────────────
   const value: AuthContextValue = useMemo(
     () => ({
       ...state,
@@ -453,9 +642,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       forgotPassword,
       verifyResetCode,
       resetPassword,
-      refreshToken,
       updateUser,
       clearError,
+      dismissSessionWarning,
+      extendSession,
+      setNavigate,
     }),
     [
       state,
@@ -466,9 +657,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       forgotPassword,
       verifyResetCode,
       resetPassword,
-      refreshToken,
       updateUser,
       clearError,
+      dismissSessionWarning,
+      extendSession,
+      setNavigate,
     ]
   );
 

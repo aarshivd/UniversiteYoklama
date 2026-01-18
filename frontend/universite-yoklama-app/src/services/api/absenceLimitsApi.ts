@@ -1,10 +1,6 @@
 import apiClient from './apiClient';
 import type { ApiResponse } from '@/types/api.types';
-import type {
-  StudentAbsenceLimit,
-  CourseAbsenceLimits,
-  AtRiskStudent,
-} from '@/types/admin.types';
+import type { StudentAbsenceLimit } from '@/types/admin.types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // ABSENCE LIMITS API - /api/absenceLimits endpoints
@@ -36,20 +32,22 @@ export const absenceLimitsApi = {
   /**
    * Dersin devamsızlık limitleri (Teacher/Admin)
    * GET /api/absenceLimits/course/{courseId}
+   * Backend: List<StudentAbsenceLimitDto> döner
    */
-  async getCourseLimits(courseId: number): Promise<CourseAbsenceLimits> {
-    const { data } = await apiClient.get<ApiResponse<CourseAbsenceLimits>>(
+  async getCourseLimits(courseId: number): Promise<StudentAbsenceLimit[]> {
+    const { data } = await apiClient.get<ApiResponse<StudentAbsenceLimit[]>>(
       `/absenceLimits/course/${courseId}`
     );
-    return data.data!;
+    return data.data || [];
   },
 
   /**
    * Riskli öğrenciler (Admin)
    * GET /api/absenceLimits/at-risk
+   * Backend: List<StudentAbsenceLimitDto> döner
    */
-  async getAtRiskStudents(): Promise<AtRiskStudent[]> {
-    const { data } = await apiClient.get<ApiResponse<AtRiskStudent[]>>(
+  async getAtRiskStudents(): Promise<StudentAbsenceLimit[]> {
+    const { data } = await apiClient.get<ApiResponse<StudentAbsenceLimit[]>>(
       '/absenceLimits/at-risk'
     );
     return data.data || [];

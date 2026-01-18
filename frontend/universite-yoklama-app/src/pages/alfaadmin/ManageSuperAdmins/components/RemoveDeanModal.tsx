@@ -7,7 +7,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { alfaAdminApi } from '@/services/api';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 import type { SuperAdminListItem } from '@/types/admin.types';
 
 interface RemoveDeanModalProps {

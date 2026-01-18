@@ -3,7 +3,7 @@
 import { Download, FileText, Table, FileSpreadsheet } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 import type { ExportFormat } from '../types';
 
 interface ExportButtonsProps {

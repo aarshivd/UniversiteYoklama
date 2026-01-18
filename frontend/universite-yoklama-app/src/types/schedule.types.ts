@@ -4,6 +4,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import type { SessionType } from './course.types';
+import type { UserRole } from '@/utils/constants';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // WEEKLY SCHEDULE
@@ -16,7 +17,7 @@ import type { SessionType } from './course.types';
 export interface WeeklySchedule {
   userId: number;
   userName: string;
-  userRole: string;
+  userRole: UserRole;
   departmentId?: number;
   departmentName?: string;
   days: ScheduleDay[];

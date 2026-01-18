@@ -17,9 +17,11 @@ export interface SystemStatistics {
   totalFaculties: number;
   totalDepartments: number;
   totalCourses: number;
+  totalClassrooms?: number; // Backend'de yok, frontend için optional
   totalSessions: number;
   totalAttendanceRecords: number;
   pendingExcuses: number;
+  pendingDeviceRequests?: number; // Backend'de yok, frontend için optional
   overallAttendanceRate: number;
   lastUpdated: string;
 }

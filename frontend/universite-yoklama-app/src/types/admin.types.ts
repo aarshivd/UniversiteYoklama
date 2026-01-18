@@ -255,27 +255,46 @@ export interface SuperAdminListItem {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
+ * Risk seviyeleri (Backend ile uyumlu)
+ * Backend: AbsenceRiskLevel
+ */
+export type AbsenceRiskLevel = 'Safe' | 'Warning' | 'Critical' | 'Exceeded';
+
+/**
  * Öğrenci devamsızlık limiti
+ * Backend: StudentAbsenceLimitDto
  */
 export interface StudentAbsenceLimit {
   studentId: number;
-  studentName: string;
   studentNumber: string;
+  studentName: string;
   courseId: number;
-  courseName: string;
   courseCode: string;
-  sessionType: 'Theoretical' | 'Practical';
-  totalSessions: number;
-  attendedSessions: number;
-  absenceLimit: number;
-  currentAbsences: number;
-  remainingAbsences: number;
+  courseName: string;
+  courseType: string;
+  // Teorik devamsızlık bilgileri
+  theoreticalAbsenceLimit?: number;
+  theoreticalTotalSessions: number;
+  theoreticalAttendedSessions: number;
+  theoreticalAbsences: number;
+  theoreticalRemainingAbsences?: number;
+  theoreticalRiskLevel: AbsenceRiskLevel;
+  // Uygulama devamsızlık bilgileri
+  practicalAbsenceLimit?: number;
+  practicalTotalSessions: number;
+  practicalAttendedSessions: number;
+  practicalAbsences: number;
+  practicalRemainingAbsences?: number;
+  practicalRiskLevel: AbsenceRiskLevel;
+  // Genel durum
+  overallRiskLevel: AbsenceRiskLevel;
   isAtRisk: boolean;
-  riskLevel: 'Low' | 'Medium' | 'High' | 'Critical';
 }
 
 /**
  * Ders devamsızlık limitleri
+ * @deprecated Backend bu tipi dönmüyor. StudentAbsenceLimit[] kullanın.
+ * NOT: /api/absenceLimits/course/{id} endpoint'i StudentAbsenceLimitDto[] döner
  */
 export interface CourseAbsenceLimits {
   courseId: number;
@@ -289,6 +308,8 @@ export interface CourseAbsenceLimits {
 
 /**
  * Riskli öğrenci
+ * @deprecated Backend bu tipi dönmüyor. StudentAbsenceLimit[] kullanın.
+ * NOT: /api/absenceLimits/at-risk endpoint'i StudentAbsenceLimitDto[] döner
  */
 export interface AtRiskStudent {
   studentId: number;
@@ -310,6 +331,10 @@ export interface AtRiskStudent {
 
 /**
  * Sistem istatistikleri
+ * @deprecated Bu tip dashboard.types.ts'de tanımlı. O dosyadaki SystemStatistics'i kullanın.
+ * NOT: index.ts dashboard.types.ts'deki versiyonu export ediyor.
+ * Bu versiyon ek alanlar içerir: totalClassrooms, pendingDeviceRequests
+ * Backend: SystemStatisticsDto
  */
 export interface SystemStatistics {
   totalUsers: number;
@@ -317,11 +342,11 @@ export interface SystemStatistics {
   totalFaculties: number;
   totalDepartments: number;
   totalCourses: number;
-  totalClassrooms: number;
+  totalClassrooms?: number; // Backend'de yok, frontend için optional
   totalSessions: number;
   totalAttendanceRecords: number;
   pendingExcuses: number;
-  pendingDeviceRequests: number;
+  pendingDeviceRequests?: number; // Backend'de yok, frontend için optional
   overallAttendanceRate: number;
   lastUpdated: string;
 }

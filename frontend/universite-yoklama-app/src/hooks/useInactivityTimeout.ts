@@ -1,6 +1,30 @@
 import { useEffect, useRef, useCallback } from 'react';
 
 /**
+ * Return type for useInactivityTimeout hook
+ */
+export interface UseInactivityTimeoutReturn {
+  /** Reset the inactivity timer */
+  resetTimer: () => void;
+  /** Get remaining time in seconds before timeout */
+  getRemainingTime: () => number;
+  /** Get last activity timestamp */
+  getLastActivity: () => number;
+}
+
+/**
+ * Options for useInactivityTimeout hook
+ */
+export interface UseInactivityTimeoutOptions {
+  /** Callback function to execute when user becomes inactive */
+  onInactive: () => void;
+  /** Inactivity timeout in minutes (default: 15) */
+  timeoutMinutes?: number;
+  /** Whether the inactivity detection is enabled (default: true) */
+  enabled?: boolean;
+}
+
+/**
  * Custom hook for detecting user inactivity
  * Tracks user activity (mouse, keyboard, touch, scroll) and triggers callback after timeout
  * 
@@ -12,7 +36,7 @@ export const useInactivityTimeout = (
   onInactive: () => void,
   timeoutMinutes: number = 15,
   enabled: boolean = true
-) => {
+): UseInactivityTimeoutReturn => {
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastActivityRef = useRef<number>(Date.now());
 

@@ -6,15 +6,15 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
-import type { Faculty } from '@/types/faculty.types';
+import type { FacultyDetail } from '@/types/faculty.types';
 
 interface FacultyTableProps {
-  faculties: Faculty[];
+  faculties: FacultyDetail[];
   isLoading: boolean;
-  onView: (faculty: Faculty) => void;
-  onEdit: (faculty: Faculty) => void;
-  onDelete: (faculty: Faculty) => void;
-  onAssignDean: (faculty: Faculty) => void;
+  onView: (faculty: FacultyDetail) => void;
+  onEdit: (faculty: FacultyDetail) => void;
+  onDelete: (faculty: FacultyDetail) => void;
+  onAssignDean: (faculty: FacultyDetail) => void;
 }
 
 export default function FacultyTable({

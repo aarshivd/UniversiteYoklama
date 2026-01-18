@@ -18,7 +18,7 @@ import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
 import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
 import { classroomsApi } from '@/services/api';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 
 // Components
 import ClassroomTable from './components/ClassroomTable';

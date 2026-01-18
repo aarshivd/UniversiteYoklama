@@ -17,7 +17,7 @@ import { StatCard } from '@/components/molecules/StatCard';
 import { Select } from '@/components/atoms/Select';
 import { ProgressRing } from '@/components/atoms/ProgressRing';
 import { Badge } from '@/components/atoms/Badge';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 
 import { useGlobalReports } from './hooks/useGlobalReports';
 import { defaultFilters, type ReportFilters, CHART_COLORS } from './types';

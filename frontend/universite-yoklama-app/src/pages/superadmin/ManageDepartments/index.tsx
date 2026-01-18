@@ -13,7 +13,7 @@ import { superAdminApi } from '@/services/api';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 
 // Components
 import DepartmentTable from './components/DepartmentTable';

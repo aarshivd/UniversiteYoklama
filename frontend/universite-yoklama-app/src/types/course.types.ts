@@ -3,15 +3,11 @@
 // Backend: CourseDTOs.cs, SessionTemplateDTOs.cs, SingleSessionDTOs.cs karşılığı
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Ders tipi
- */
-export type CourseType = 'Theoretical' | 'Practical' | 'Both';
+// Re-export from constants (single source of truth)
+export type { SessionType, CourseType } from '@/utils/constants';
 
-/**
- * Oturum tipi
- */
-export type SessionType = 'Theoretical' | 'Practical';
+// Import for local use within this file
+import type { SessionType, CourseType } from '@/utils/constants';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // COURSE
@@ -282,4 +278,26 @@ export interface StartSessionDto {
   classroomId: number;
   sessionType?: SessionType;
   validityDurationMinutes?: number;
+}
+
+/**
+ * Tek seferlik oturum güncelleme
+ * Backend: UpdateSingleSessionDto
+ */
+export interface UpdateSingleSessionDto {
+  sessionType: SessionType;
+  date: string;        // "YYYY-MM-DD"
+  classroomId: number;
+  startTime: string;   // "HH:mm"
+  endTime: string;     // "HH:mm"
+  notes?: string;
+}
+
+/**
+ * Öğrenciyi dersten çıkarma
+ * Backend: RemoveStudentFromCourseDto
+ */
+export interface RemoveStudentFromCourseDto {
+  courseId: number;
+  studentId: number;
 }

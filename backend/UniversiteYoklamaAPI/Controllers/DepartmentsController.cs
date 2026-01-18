@@ -81,14 +81,13 @@ namespace UniversiteYoklamaAPI.Controllers
                         Id = d.Id,
                         Name = d.Name,
                         Code = d.Code,
+                        FacultyId = d.FacultyId,
+                        FacultyName = d.Faculty != null ? d.Faculty.Name : null,
                         IsActive = d.IsActive,
                         CreatedDate = d.CreatedDate,
-                        CourseCount = d.Courses.Count(c => c.IsActive),
-                        // Yeni eklenen alanlar (DepartmentDto'da bu alanların var olduğu varsayılır)
-                        // FacultyId = d.FacultyId, 
-                        // FacultyName = d.Faculty != null ? d.Faculty.Name : null 
+                        CourseCount = d.Courses.Count(c => c.IsActive)
                     })
-                    .OrderBy(d => d.Name) // Yeni eklenen sıralama
+                    .OrderBy(d => d.Name)
                     .ToListAsync();
 
                 return Ok(ApiResponseDto<List<DepartmentDto>>.SuccessResult(departments));
@@ -106,16 +105,18 @@ namespace UniversiteYoklamaAPI.Controllers
             try
             {
                 var department = await _context.Departments
+                    .Include(d => d.Faculty)
                     .Where(d => d.Id == id && d.IsActive)
                     .Select(d => new DepartmentDto
                     {
                         Id = d.Id,
                         Name = d.Name,
                         Code = d.Code,
+                        FacultyId = d.FacultyId,
+                        FacultyName = d.Faculty != null ? d.Faculty.Name : null,
                         IsActive = d.IsActive,
                         CreatedDate = d.CreatedDate,
                         CourseCount = d.Courses.Count(c => c.IsActive)
-                        // Faculty alanları buraya da eklenebilir
                     })
                     .FirstOrDefaultAsync();
 

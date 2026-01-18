@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form';
 import type { UseFormProps, UseFormReturn, FieldValues, Resolver, Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ZodSchema } from 'zod';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 import { useState, useCallback } from 'react';
 
 export interface UseFormWithValidationOptions<TFormData extends FieldValues>
@@ -63,20 +63,14 @@ export function useFormWithValidation<TFormData extends FieldValues>({
         await onSuccess?.(data);
 
         if (showToast && successMessage) {
-          toast.success(successMessage, {
-            duration: 3000,
-            position: 'top-right',
-          });
+          toast.success(successMessage, undefined, 3000);
         }
       } catch (error) {
         console.error('Form submission error:', error);
 
         if (showToast) {
           const message = error instanceof Error ? error.message : errorMessage;
-          toast.error(message, {
-            duration: 4000,
-            position: 'top-right',
-          });
+          toast.error(message, undefined, 4000);
         }
 
         onError?.(error);
@@ -89,10 +83,7 @@ export function useFormWithValidation<TFormData extends FieldValues>({
       if (showToast) {
         const firstError = Object.values(errors)[0];
         const message = firstError?.message?.toString() || 'Lütfen formu kontrol edin';
-        toast.error(message, {
-          duration: 3000,
-          position: 'top-right',
-        });
+        toast.error(message, undefined, 3000);
       }
     }
   );

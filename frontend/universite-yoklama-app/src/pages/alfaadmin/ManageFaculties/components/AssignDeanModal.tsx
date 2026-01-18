@@ -11,7 +11,7 @@ import { Select } from '@/components/atoms/Select';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { alfaAdminApi } from '@/services/api';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 import type { Faculty } from '@/types/faculty.types';
 import type { FacultyAdmin } from '@/types/admin.types';
 import { assignDeanSchema, type AssignDeanFormData } from '../types';

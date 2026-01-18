@@ -13,7 +13,7 @@ import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
 import { classroomsApi } from '@/services/api';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 
 import LocationPicker from './LocationPicker';
 import type { Classroom, ClassroomFormData } from '../types';

@@ -44,24 +44,15 @@ export interface UpdateClassroomDto {
 }
 
 /**
- * Derslik listesi özet
- */
-export interface ClassroomListItem {
-  id: number;
-  name: string;
-  buildingName: string;
-  isActive: boolean;
-}
-
-/**
  * Derslik kullanım bilgisi
- * Backend: ClassroomUsageDto
+ * Backend: ClassroomUsageDto (ReportDTOs.cs)
  */
 export interface ClassroomUsage {
   classroomId: number;
   classroomName: string;
   buildingName: string;
-  totalSessions: number;
-  activeSessionsCount: number;
-  usageRate: number;
+  sessionCount: number;
+  theoreticalCount: number;
+  practicalCount: number;
+  averageAttendanceRate: number;
 }

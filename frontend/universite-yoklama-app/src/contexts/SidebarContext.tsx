@@ -6,24 +6,47 @@ import {
   useState,
   useCallback,
   useEffect,
+  useMemo,
   type ReactNode,
 } from 'react';
-import { STORAGE_KEYS, BREAKPOINTS } from '@/utils/constants';
+import { STORAGE_KEYS } from '@/utils/constants';
 import { getFromStorage, setToStorage } from '@/utils/helpers';
+import { useIsDesktop } from '@/hooks/useMediaQuery';
+import { useScrollLock } from '@/hooks/useScrollLock';
+
+// ============================================================================
+// TYPES
+// ============================================================================
 
 interface SidebarContextValue {
+  /** Desktop sidebar daraltma durumu */
   isCollapsed: boolean;
+  /** Mobile drawer açık durumu */
   isMobileOpen: boolean;
+  /** Desktop sidebar hover durumu */
   isHovered: boolean;
+  /** Collapsed durumunu ayarla (localStorage'a kaydeder) */
   setCollapsed: (collapsed: boolean) => void;
+  /** Collapsed durumunu toggle et */
   toggleCollapsed: () => void;
+  /** Mobile drawer durumunu ayarla */
   setMobileOpen: (open: boolean) => void;
+  /** Mobile drawer durumunu toggle et */
   toggleMobileOpen: () => void;
+  /** Hover durumunu ayarla */
   setHovered: (hovered: boolean) => void;
 }
 
+// ============================================================================
+// CONTEXT
+// ============================================================================
+
 const SidebarContext = createContext<SidebarContextValue | null>(null);
 
+/**
+ * Sidebar context hook
+ * @throws Error if used outside SidebarProvider
+ */
 export function useSidebar() {
   const context = useContext(SidebarContext);
   if (!context) {
@@ -32,40 +55,48 @@ export function useSidebar() {
   return context;
 }
 
+// ============================================================================
+// PROVIDER
+// ============================================================================
+
 interface SidebarProviderProps {
   children: ReactNode;
 }
 
+/**
+ * Sidebar state provider
+ *
+ * Features:
+ * - localStorage persistence for collapsed state
+ * - Auto-collapse on mobile via useIsDesktop hook
+ * - Scroll lock when mobile drawer is open
+ * - Memoized context value for performance
+ */
 export function SidebarProvider({ children }: SidebarProviderProps) {
+  // State
   const [isCollapsed, setIsCollapsed] = useState(() =>
     getFromStorage(STORAGE_KEYS.SIDEBAR_COLLAPSED, false)
   );
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
-  // Auto-collapse on mobile
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth < BREAKPOINTS.LG) {
-        setIsCollapsed(true);
-        setIsMobileOpen(false);
-      }
-    };
+  // Hooks
+  const isDesktop = useIsDesktop();
 
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  // Mobile menu açıkken scroll'u kilitle
+  useScrollLock(isMobileOpen);
 
-  // Close mobile menu on route change
+  // Mobile'a geçişte sidebar'ı kapat
   useEffect(() => {
-    const handleRouteChange = () => {
+    if (!isDesktop) {
+      setIsCollapsed(true);
       setIsMobileOpen(false);
-    };
+    }
+  }, [isDesktop]);
 
-    window.addEventListener('popstate', handleRouteChange);
-    return () => window.removeEventListener('popstate', handleRouteChange);
-  }, []);
+  // =========================================================================
+  // CALLBACKS
+  // =========================================================================
 
   const setCollapsed = useCallback((collapsed: boolean) => {
     setIsCollapsed(collapsed);
@@ -82,35 +113,45 @@ export function SidebarProvider({ children }: SidebarProviderProps) {
 
   const setMobileOpen = useCallback((open: boolean) => {
     setIsMobileOpen(open);
-    // Prevent body scroll when mobile menu is open
-    document.body.style.overflow = open ? 'hidden' : '';
   }, []);
 
   const toggleMobileOpen = useCallback(() => {
-    setIsMobileOpen((prev) => {
-      const newValue = !prev;
-      document.body.style.overflow = newValue ? 'hidden' : '';
-      return newValue;
-    });
+    setIsMobileOpen((prev) => !prev);
   }, []);
 
   const setHovered = useCallback((hovered: boolean) => {
     setIsHovered(hovered);
   }, []);
 
+  // =========================================================================
+  // MEMOIZED VALUE
+  // =========================================================================
+
+  const value = useMemo(
+    () => ({
+      isCollapsed,
+      isMobileOpen,
+      isHovered,
+      setCollapsed,
+      toggleCollapsed,
+      setMobileOpen,
+      toggleMobileOpen,
+      setHovered,
+    }),
+    [
+      isCollapsed,
+      isMobileOpen,
+      isHovered,
+      setCollapsed,
+      toggleCollapsed,
+      setMobileOpen,
+      toggleMobileOpen,
+      setHovered,
+    ]
+  );
+
   return (
-    <SidebarContext.Provider
-      value={{
-        isCollapsed,
-        isMobileOpen,
-        isHovered,
-        setCollapsed,
-        toggleCollapsed,
-        setMobileOpen,
-        toggleMobileOpen,
-        setHovered,
-      }}
-    >
+    <SidebarContext.Provider value={value}>
       {children}
     </SidebarContext.Provider>
   );

@@ -2,7 +2,7 @@
 
 import { RefreshCw, StopCircle, Download, Share2 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
-import toast from 'react-hot-toast';
+import { toast } from '@/components/molecules/Toast';
 
 interface SessionControlsProps {
   sessionCode: string;
