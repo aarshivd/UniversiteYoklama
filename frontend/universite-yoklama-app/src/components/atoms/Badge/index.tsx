@@ -1,9 +1,12 @@
 'use client';
 
 import { forwardRef } from 'react';
+import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/utils/cn';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { safeScaleVariants, safeSpringTransition } from '@/utils/motion';
 
 const badgeVariants = cva(
   'inline-flex items-center gap-1.5 font-medium rounded-full transition-colors duration-150',
@@ -47,7 +50,7 @@ const dotColors = {
 };
 
 export interface BadgeProps extends VariantProps<typeof badgeVariants> {
-  children?: React.ReactNode;
+  children?: ReactNode;
   dot?: boolean;
   dotPulse?: boolean;
   removable?: boolean;
@@ -75,13 +78,24 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
     },
     ref
   ) => {
+    // Accessibility: Reduced motion support
+    const reducedMotion = usePrefersReducedMotion();
+    const motionConfig = safeScaleVariants(reducedMotion);
+    const springTransition = safeSpringTransition(reducedMotion);
+
     const badgeContent = (
       <>
         {dot && (
           <motion.span
             className={cn('w-1.5 h-1.5 rounded-full', dotColors[variant || 'default'])}
-            animate={dotPulse ? { scale: [1, 1.3, 1], opacity: [1, 0.7, 1] } : undefined}
-            transition={dotPulse ? { repeat: Infinity, duration: 1.5, ease: 'easeInOut' } : undefined}
+            animate={dotPulse && !reducedMotion
+              ? { scale: [1, 1.3, 1], opacity: [1, 0.7, 1] }
+              : undefined
+            }
+            transition={dotPulse && !reducedMotion
+              ? { repeat: Infinity, duration: 1.5, ease: 'easeInOut' }
+              : undefined
+            }
           />
         )}
 
@@ -96,8 +110,8 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
             }}
             aria-label="Kaldır"
             className="ml-0.5 -mr-1 p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
+            whileHover={reducedMotion ? undefined : { scale: 1.1 }}
+            whileTap={reducedMotion ? undefined : { scale: 0.9 }}
           >
             <svg className="w-3 h-3" viewBox="0 0 12 12" fill="none">
               <path
@@ -118,11 +132,11 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
           ref={ref}
           id={id}
           aria-label={ariaLabel}
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.8 }}
-          transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-          whileHover={{ scale: 1.02 }}
+          initial={motionConfig.initial}
+          animate={motionConfig.animate}
+          exit={motionConfig.exit}
+          transition={springTransition}
+          whileHover={reducedMotion ? undefined : { scale: 1.02 }}
           className={cn(badgeVariants({ variant, size }), className)}
         >
           {badgeContent}
@@ -165,6 +179,9 @@ export function BadgeCount({
   animated = true,
   className,
 }: BadgeCountProps) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+
   if (count === 0 && !showZero) return null;
 
   const displayCount = count > max ? `${max}+` : count;
@@ -180,10 +197,13 @@ export function BadgeCount({
       >
         <motion.span
           key={displayCount}
-          initial={{ y: -10, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 10, opacity: 0 }}
-          transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+          initial={reducedMotion ? { opacity: 0 } : { y: -10, opacity: 0 }}
+          animate={reducedMotion ? { opacity: 1 } : { y: 0, opacity: 1 }}
+          exit={reducedMotion ? { opacity: 0 } : { y: 10, opacity: 0 }}
+          transition={reducedMotion
+            ? { duration: 0 }
+            : { type: 'spring', stiffness: 500, damping: 30 }
+          }
         >
           {displayCount}
         </motion.span>
@@ -194,12 +214,15 @@ export function BadgeCount({
 
 // Badge Group - Multiple badges together
 export interface BadgeGroupProps {
-  children: React.ReactNode;
+  children: ReactNode;
   max?: number;
   className?: string;
 }
 
 export function BadgeGroup({ children, max, className }: BadgeGroupProps) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+
   const badges = Array.isArray(children) ? children : [children];
   const visibleBadges = max ? badges.slice(0, max) : badges;
   const hiddenCount = max ? badges.length - max : 0;
@@ -210,11 +233,14 @@ export function BadgeGroup({ children, max, className }: BadgeGroupProps) {
         {visibleBadges.map((badge, index) => (
           <motion.div
             key={index}
-            layout
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+            layout={!reducedMotion}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
+            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
+            transition={reducedMotion
+              ? { duration: 0 }
+              : { type: 'spring', stiffness: 500, damping: 30 }
+            }
           >
             {badge}
           </motion.div>

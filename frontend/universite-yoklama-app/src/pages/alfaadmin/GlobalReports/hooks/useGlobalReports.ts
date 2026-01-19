@@ -8,27 +8,36 @@ import { alfaAdminApi } from '@/services/api';
 import type { ReportFilters } from '../types';
 
 export function useGlobalReports({ filters }: { filters: ReportFilters }) {
-  const { data: overview, isLoading: overviewLoading, refetch: refetchOverview } = useQuery({
+  const {
+    data: overview,
+    isLoading: overviewLoading,
+    error: overviewError,
+    refetch: refetchOverview,
+  } = useQuery({
     queryKey: ['alfaadmin', 'reports', 'overview'],
     queryFn: () => alfaAdminApi.getOverviewReport(),
     staleTime: 60000,
   });
 
-  const { data: facultiesReport, isLoading: facultiesLoading, refetch: refetchFaculties } = useQuery({
+  const {
+    data: facultiesReport,
+    isLoading: facultiesLoading,
+    error: facultiesError,
+    refetch: refetchFaculties,
+  } = useQuery({
     queryKey: ['alfaadmin', 'reports', 'faculties'],
     queryFn: () => alfaAdminApi.getFacultiesReport(),
     staleTime: 60000,
   });
 
-  const { data: studentsAtRisk, isLoading: riskLoading, refetch: refetchRisk } = useQuery({
+  const {
+    data: studentsAtRisk,
+    isLoading: riskLoading,
+    error: riskError,
+    refetch: refetchRisk,
+  } = useQuery({
     queryKey: ['alfaadmin', 'reports', 'students-at-risk', filters.facultyId],
     queryFn: () => alfaAdminApi.getStudentsAtRisk(filters.facultyId),
-    staleTime: 60000,
-  });
-
-  const { data: courses, isLoading: coursesLoading, refetch: refetchCourses } = useQuery({
-    queryKey: ['alfaadmin', 'reports', 'courses', filters.facultyId],
-    queryFn: () => alfaAdminApi.getCoursesReport(filters.facultyId),
     staleTime: 60000,
   });
 
@@ -57,22 +66,24 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
     };
   }, [overview, studentsAtRisk]);
 
-  const isLoading = overviewLoading || facultiesLoading || riskLoading || coursesLoading;
+  const isLoading = overviewLoading || facultiesLoading || riskLoading;
+  const error = overviewError || facultiesError || riskError;
+  const hasError = !!error;
 
   const refetch = () => {
     refetchOverview();
     refetchFaculties();
     refetchRisk();
-    refetchCourses();
   };
 
   return {
     overview,
     faculties: filteredFaculties,
     studentsAtRisk: studentsAtRisk || [],
-    courses: courses || [],
     summaryStats,
     isLoading,
+    error,
+    hasError,
     refetch,
   };
 }

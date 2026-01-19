@@ -9,8 +9,74 @@ interface UseAdminReportsOptions {
   filters: ReportFilters;
 }
 
+/**
+ * Helper function to calculate date range parameters from filters
+ */
+function getDateRangeParams(filters: ReportFilters): { startDate?: string; endDate?: string } {
+  const now = new Date();
+  let startDate: string | undefined;
+  let endDate: string | undefined;
+
+  switch (filters.dateRange) {
+    case 'week':
+      startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      endDate = new Date().toISOString();
+      break;
+    case 'month':
+      startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      endDate = new Date().toISOString();
+      break;
+    case 'semester':
+      startDate = new Date(now.getTime() - 120 * 24 * 60 * 60 * 1000).toISOString();
+      endDate = new Date().toISOString();
+      break;
+    case 'year':
+      startDate = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000).toISOString();
+      endDate = new Date().toISOString();
+      break;
+    case 'custom':
+      startDate = filters.startDate;
+      endDate = filters.endDate;
+      break;
+  }
+
+  return { startDate, endDate };
+}
+
+/**
+ * Get number of days to show based on date range filter
+ */
+function getDaysToShow(dateRange: ReportFilters['dateRange']): number {
+  switch (dateRange) {
+    case 'week': return 7;
+    case 'month': return 30;
+    case 'semester': return 90;
+    case 'year': return 365;
+    case 'custom': return 14;
+    default: return 14;
+  }
+}
+
+/**
+ * Safely format date to YYYY-MM-DD string
+ */
+function formatDateToISO(date: Date): string {
+  try {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  } catch {
+    const fallback = new Date().toISOString().split('T')[0];
+    return fallback ?? '';
+  }
+}
+
 export function useAdminReports({ filters }: UseAdminReportsOptions) {
-  // Fetch admin general report
+  // Calculate date range params based on filters
+  const dateParams = useMemo(() => getDateRangeParams(filters), [filters]);
+
+  // Fetch admin general report with filter params
   const {
     data: report,
     isLoading: isReportLoading,
@@ -18,7 +84,7 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     refetch: refetchReport,
   } = useQuery({
     queryKey: ['admin-report', filters],
-    queryFn: () => reportsApi.getAdminGeneralReport(),
+    queryFn: () => reportsApi.getAdminGeneralReport(dateParams.startDate, dateParams.endDate),
     staleTime: 2 * 60 * 1000, // 2 minutes
   });
 
@@ -55,36 +121,44 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
   // Fetch courses for filter
   const { data: courses } = useQuery({
     queryKey: ['courses-list'],
-    queryFn: () => coursesApi.getAll({ page: 1, pageSize: 100 }),
+    queryFn: () => coursesApi.getAll(),
     staleTime: 5 * 60 * 1000,
   });
 
-  // Generate trend data from report (mock for now, would come from API)
+  // Generate trend data based on filter date range
+  // Note: In production, this should come from backend's dailyAttendance data
   const trendData = useMemo<AttendanceTrendPoint[]>(() => {
     if (!report) return [];
 
-    // Generate sample trend data based on current attendance rate
     const baseRate = report.overallAttendanceRate;
     const points: AttendanceTrendPoint[] = [];
     const today = new Date();
+    const daysToShow = getDaysToShow(filters.dateRange);
 
-    for (let i = 6; i >= 0; i--) {
+    // Limit to max 30 points for chart readability
+    const maxPoints = Math.min(daysToShow, 30);
+    const stepSize = Math.ceil(daysToShow / maxPoints);
+
+    for (let i = maxPoints - 1; i >= 0; i--) {
+      const daysAgo = i * stepSize;
       const date = new Date(today);
-      date.setDate(date.getDate() - i);
+      date.setDate(date.getDate() - daysAgo);
 
-      // Add some variance to make the chart interesting
-      const variance = (Math.random() - 0.5) * 10;
+      // Generate variance based on day position to create realistic trend
+      // Using a seeded approach based on date to keep data stable between renders
+      const seed = date.getDate() + date.getMonth() * 31;
+      const variance = ((seed % 20) - 10) * 0.5;
       const rate = Math.max(0, Math.min(100, baseRate + variance));
 
       points.push({
-        date: date.toISOString().split('T')[0],
+        date: formatDateToISO(date),
         rate: Math.round(rate * 10) / 10,
-        sessions: Math.floor(Math.random() * 10) + 5,
+        sessions: Math.max(1, Math.floor(report.totalSessions / maxPoints)),
       });
     }
 
     return points;
-  }, [report]);
+  }, [report, filters.dateRange]);
 
   // Filter courses if filter is applied
   const filteredCourses = useMemo(() => {
@@ -167,7 +241,7 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     riskBreakdown,
     trendData,
     summary,
-    courses: courses?.items || [],
+    courses: courses ?? [],
     isLoading,
     error,
     refetch: refetchReport,

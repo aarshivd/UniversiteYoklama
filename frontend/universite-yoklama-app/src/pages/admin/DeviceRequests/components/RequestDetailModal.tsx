@@ -17,7 +17,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import type { DeviceChangeRequest } from '../types';
-import { STATUS_LABELS, STATUS_COLORS } from '../types';
+import { STATUS_LABELS } from '../types';
 
 interface RequestDetailModalProps {
   request: DeviceChangeRequest;

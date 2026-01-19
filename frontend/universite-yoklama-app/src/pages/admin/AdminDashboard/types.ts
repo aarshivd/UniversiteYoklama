@@ -1,6 +1,7 @@
 // AdminDashboard Types
 // Extended types for admin dashboard page components
 
+import type { ComponentType } from 'react';
 import type {
   AdminDepartmentDashboard,
   AdminDepartmentStatistics,
@@ -30,7 +31,7 @@ export interface StatCardConfig {
   title: string;
   value: string | number;
   subtitle?: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string }>;
   variant: 'default' | 'navy' | 'turquoise' | 'gold' | 'orange';
   trend?: {
     value: number;

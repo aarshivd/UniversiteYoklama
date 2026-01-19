@@ -4,8 +4,9 @@ import { motion } from 'framer-motion';
 import { Building, Users, BookOpen, AlertTriangle, User } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
-import { ProgressRing } from '@/components/atoms/ProgressRing';
+import { ProgressRing } from '@/components/molecules/ProgressRing';
 import { Spinner } from '@/components/atoms/Spinner';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { FacultyAttendanceSummary } from '@/types/admin.types';
 
 interface FacultyOverviewCardsProps {
@@ -16,26 +17,30 @@ interface FacultyOverviewCardsProps {
 export default function FacultyOverviewCards({
   faculties,
   isLoading,
-}: FacultyOverviewCardsProps) {
-  const getAttendanceColor = (rate: number) => {
-    if (rate >= 85) return '#22c55e';
-    if (rate >= 70) return '#f59e0b';
-    return '#ef4444';
+}: Readonly<FacultyOverviewCardsProps>) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+
+  const getAttendanceVariant = (rate: number): 'success' | 'warning' | 'danger' => {
+    if (rate >= 85) return 'success';
+    if (rate >= 70) return 'warning';
+    return 'danger';
   };
 
   if (isLoading) {
     return (
-      <GlassCard variant="solid" padding="md">
-        <div className="flex items-center justify-center py-12">
+      <GlassCard variant="strong" padding="md">
+        <output className="flex items-center justify-center py-12" aria-live="polite">
           <Spinner size="lg" />
-        </div>
+          <span className="sr-only">Fakülte verileri yükleniyor...</span>
+        </output>
       </GlassCard>
     );
   }
 
   if (faculties.length === 0) {
     return (
-      <GlassCard variant="solid" padding="lg">
+      <GlassCard variant="strong" padding="lg">
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <Building className="w-12 h-12 text-mtu-gray-500 mb-4" />
           <h3 className="text-lg font-medium text-white mb-2">Fakülte Bulunamadı</h3>
@@ -48,7 +53,7 @@ export default function FacultyOverviewCards({
   }
 
   return (
-    <GlassCard variant="solid" padding="md">
+    <GlassCard variant="strong" padding="md">
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 rounded-lg bg-mtu-turquoise-500/20">
           <Building className="w-5 h-5 text-mtu-turquoise-400" />
@@ -63,9 +68,9 @@ export default function FacultyOverviewCards({
         {faculties.map((faculty, index) => (
           <motion.div
             key={faculty.facultyId}
-            initial={{ opacity: 0, y: 10 }}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.05 }}
+            transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
           >
             <div className="p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-colors">
               <div className="flex items-start justify-between mb-3">
@@ -79,10 +84,10 @@ export default function FacultyOverviewCards({
                 </div>
                 <ProgressRing
                   value={faculty.attendanceRate}
-                  size={48}
+                  size="sm"
                   strokeWidth={4}
-                  color={getAttendanceColor(faculty.attendanceRate)}
-                  showLabel
+                  variant={getAttendanceVariant(faculty.attendanceRate)}
+                  showValue
                 />
               </div>
 

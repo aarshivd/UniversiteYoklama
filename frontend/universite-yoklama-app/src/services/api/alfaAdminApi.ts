@@ -213,8 +213,8 @@ export const alfaAdminApi = {
    * Tüm fakülteler
    * GET /api/alfaadmin/faculties
    */
-  async getFaculties(): Promise<Faculty[]> {
-    const { data } = await apiClient.get<ApiResponse<Faculty[]>>(
+  async getFaculties(): Promise<FacultyDetail[]> {
+    const { data } = await apiClient.get<ApiResponse<FacultyDetail[]>>(
       '/alfaadmin/faculties'
     );
     return data.data || [];

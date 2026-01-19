@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { excusesApi, coursesApi } from '@/services/api';
-import type { ExcuseFilters, Excuse, ExcuseSummary } from '../types';
+import type { ExcuseFilters, Excuse } from '../types';
 
 export function useExcuseManagement(filters: ExcuseFilters = { search: '' }) {
   const { search, status, courseId, startDate, endDate } = filters;
@@ -24,13 +24,15 @@ export function useExcuseManagement(filters: ExcuseFilters = { search: '' }) {
     staleTime: 60000,
   });
 
-  // Calculate summary
-  const summary: ExcuseSummary = {
-    totalCount: allExcuses.length,
-    pendingCount: allExcuses.filter((e: Excuse) => e.status === 'Pending').length,
-    approvedCount: allExcuses.filter((e: Excuse) => e.status === 'Approved').length,
-    rejectedCount: allExcuses.filter((e: Excuse) => e.status === 'Rejected').length,
-  };
+  // Fetch summary from backend
+  const {
+    data: summary = { totalCount: 0, pendingCount: 0, approvedCount: 0, rejectedCount: 0 },
+    isLoading: loadingSummary,
+  } = useQuery({
+    queryKey: ['excuse-summary'],
+    queryFn: () => excusesApi.getSummary(),
+    staleTime: 30000,
+  });
 
   // Client-side filtering for search
   const excuses: Excuse[] = search
@@ -49,7 +51,7 @@ export function useExcuseManagement(filters: ExcuseFilters = { search: '' }) {
     excuses,
     courses,
     summary,
-    isLoading: loadingExcuses || loadingCourses,
+    isLoading: loadingExcuses || loadingCourses || loadingSummary,
     error: excusesError ? 'Mazeretler yüklenirken bir hata oluştu' : null,
     refetch,
   };

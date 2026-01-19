@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Calendar, Clock, User, Play, CheckCircle } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { TodaySession } from '../types';
 
 interface TodaySessionsProps {
@@ -11,8 +12,10 @@ interface TodaySessionsProps {
 }
 
 export default function TodaySessions({ sessions }: TodaySessionsProps) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+
   const activeCount = sessions.filter((s) => s.isActive).length;
-  const completedCount = sessions.filter((s) => !s.isActive).length;
 
   // Sort sessions: active first, then by start time
   const sortedSessions = [...sessions].sort((a, b) => {
@@ -47,13 +50,13 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
           <p>Bugün planlanmış oturum yok</p>
         </div>
       ) : (
-        <div className="space-y-3 max-h-80 overflow-y-auto pr-2 custom-scrollbar">
+        <div className="space-y-3 max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
           {sortedSessions.slice(0, 6).map((session, index) => (
             <motion.div
               key={`${session.courseName}-${session.startTime}-${index}`}
-              initial={{ opacity: 0, y: 10 }}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.05 }}
+              transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
               className={`
                 p-3 rounded-xl border transition-all
                 ${

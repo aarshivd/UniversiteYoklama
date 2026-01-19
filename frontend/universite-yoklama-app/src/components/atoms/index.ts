@@ -1,6 +1,22 @@
 // Atoms - Atomic Design System Base Components
 // Auto-generated barrel export file
 
+// ActionMenu exports
+export {
+  ActionMenu,
+  ActionMenuTrigger,
+  ActionMenuContent,
+  ActionMenuItem,
+  ActionMenuSeparator,
+  ActionMenuLabel,
+  type ActionMenuProps,
+  type ActionMenuTriggerProps,
+  type ActionMenuContentProps,
+  type ActionMenuItemProps,
+  type ActionMenuSeparatorProps,
+  type ActionMenuLabelProps,
+} from './ActionMenu';
+
 export * from './Avatar';
 export * from './Badge';
 
@@ -67,4 +83,18 @@ export * from './Switch';
 export * from './TagInput';
 export * from './Textarea';
 export * from './TimePicker';
-export * from './Tooltip';
+// Tooltip exports
+export {
+  Tooltip,
+  TooltipProvider,
+  useTooltip,
+  tooltipVariants,
+  type TooltipProps,
+  type TooltipProviderProps,
+  type UseTooltipOptions,
+  type UseTooltipReturn,
+} from './Tooltip';
+
+// Accessibility Components
+export { AnnounceProvider, useAnnounce } from './ScreenReaderAnnounce';
+export { SkipLinks } from './SkipLinks';

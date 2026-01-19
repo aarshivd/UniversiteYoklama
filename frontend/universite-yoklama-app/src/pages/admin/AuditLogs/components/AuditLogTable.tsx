@@ -3,50 +3,91 @@
 import { motion } from 'framer-motion';
 import {
   Activity,
-  Plus,
-  Edit,
-  Trash2,
   LogIn,
   LogOut,
-  UserCheck,
-  FileText,
   Smartphone,
-  Shield,
-  Settings,
-  Eye,
+  AlertTriangle,
+  RefreshCw,
+  CheckCircle,
+  XCircle,
+  Key,
+  Ban,
   Clock,
+  Trash2,
+  ShieldAlert,
+  Eye,
+  User,
+  Globe,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
-import type { AuditLog, ActivityType } from '../types';
-import { getActivityTypeConfig } from '../types';
+import { Select } from '@/components/atoms/Select';
+import type { DeviceAuditLog } from '@/types/device.types';
+import type { PaginationState } from '../types';
+import { getActionConfig } from '../types';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PROPS INTERFACE
+// ═══════════════════════════════════════════════════════════════════════════════
 
 interface AuditLogTableProps {
-  logs: AuditLog[];
+  logs: DeviceAuditLog[];
   isLoading: boolean;
-  onViewDetails: (log: AuditLog) => void;
+  onViewDetails: (log: DeviceAuditLog) => void;
+  pagination: PaginationState;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// ICON MAP - Backend action'ları ile uyumlu
+// ═══════════════════════════════════════════════════════════════════════════════
+
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-  Plus,
-  Edit,
-  Trash2,
+  Smartphone,
+  AlertTriangle,
   LogIn,
   LogOut,
-  UserCheck,
-  FileText,
-  Smartphone,
-  Shield,
-  Settings,
+  RefreshCw,
+  CheckCircle,
+  XCircle,
+  Key,
+  Ban,
+  Clock,
+  Trash2,
+  ShieldAlert,
+  Activity,
+  SmartphoneOff: Smartphone, // Fallback
+  QrCode: RefreshCw, // Fallback
 };
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PAGE SIZE OPTIONS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const PAGE_SIZE_OPTIONS = [
+  { value: '10', label: '10' },
+  { value: '25', label: '25' },
+  { value: '50', label: '50' },
+  { value: '100', label: '100' },
+];
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// COMPONENT
+// ═══════════════════════════════════════════════════════════════════════════════
 
 export default function AuditLogTable({
   logs,
   isLoading,
   onViewDetails,
-}: AuditLogTableProps) {
+  pagination,
+  onPageChange,
+  onPageSizeChange,
+}: Readonly<AuditLogTableProps>) {
   const formatTimestamp = (timestamp: string) => {
     const date = new Date(timestamp);
     return {
@@ -63,29 +104,11 @@ export default function AuditLogTable({
     };
   };
 
-  const getActivityBadgeVariant = (type: ActivityType) => {
-    switch (type) {
-      case 'Create':
-        return 'success';
-      case 'Update':
-        return 'info';
-      case 'Delete':
-        return 'error';
-      case 'Login':
-      case 'Logout':
-        return 'default';
-      case 'Attendance':
-        return 'info';
-      case 'Excuse':
-        return 'warning';
-      default:
-        return 'default';
-    }
-  };
+  const totalPages = Math.ceil(pagination.totalCount / pagination.pageSize) || 1;
 
   if (isLoading) {
     return (
-      <GlassCard variant="solid" padding="none">
+      <GlassCard variant="strong" padding="none">
         <div className="flex items-center justify-center py-12">
           <Spinner size="lg" />
         </div>
@@ -95,7 +118,7 @@ export default function AuditLogTable({
 
   if (logs.length === 0) {
     return (
-      <GlassCard variant="solid" padding="lg">
+      <GlassCard variant="strong" padding="lg">
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <Activity className="w-12 h-12 text-mtu-gray-500 mb-4" />
           <h3 className="text-lg font-medium text-white mb-2">Kayıt Bulunamadı</h3>
@@ -108,7 +131,7 @@ export default function AuditLogTable({
   }
 
   return (
-    <GlassCard variant="solid" padding="none" className="overflow-hidden">
+    <GlassCard variant="strong" padding="none" className="overflow-hidden">
       {/* Header */}
       <div className="p-4 border-b border-white/10">
         <div className="flex items-center gap-3">
@@ -117,7 +140,7 @@ export default function AuditLogTable({
           </div>
           <div>
             <h3 className="text-white font-semibold">Denetim Kayıtları</h3>
-            <p className="text-sm text-mtu-gray-400">{logs.length} kayıt</p>
+            <p className="text-sm text-mtu-gray-400">{pagination.totalCount} kayıt</p>
           </div>
         </div>
       </div>
@@ -131,13 +154,16 @@ export default function AuditLogTable({
                 Zaman
               </th>
               <th className="text-left py-3 px-4 text-sm font-medium text-mtu-gray-400">
+                Kullanıcı
+              </th>
+              <th className="text-left py-3 px-4 text-sm font-medium text-mtu-gray-400">
                 İşlem
               </th>
               <th className="text-left py-3 px-4 text-sm font-medium text-mtu-gray-400">
-                Varlık
+                Durum
               </th>
               <th className="text-left py-3 px-4 text-sm font-medium text-mtu-gray-400">
-                Detay
+                IP Adresi
               </th>
               <th className="text-right py-3 px-4 text-sm font-medium text-mtu-gray-400">
                 İşlemler
@@ -146,9 +172,9 @@ export default function AuditLogTable({
           </thead>
           <tbody>
             {logs.map((log, index) => {
-              const config = getActivityTypeConfig(log.activityType);
-              const Icon = iconMap[config.icon] || Settings;
-              const { date, time } = formatTimestamp(log.timestamp);
+              const config = getActionConfig(log.action);
+              const Icon = iconMap[config.icon] || Activity;
+              const { date, time } = formatTimestamp(log.createdAt);
 
               return (
                 <motion.tr
@@ -169,7 +195,22 @@ export default function AuditLogTable({
                     </div>
                   </td>
 
-                  {/* Activity Type */}
+                  {/* User */}
+                  <td className="py-4 px-4">
+                    <div className="flex items-center gap-2">
+                      <User className="w-4 h-4 text-mtu-gray-500" />
+                      <div>
+                        <p className="text-white text-sm">
+                          {log.userName || 'Bilinmiyor'}
+                        </p>
+                        {log.userEmail && (
+                          <p className="text-xs text-mtu-gray-500">{log.userEmail}</p>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+
+                  {/* Action */}
                   <td className="py-4 px-4">
                     <div className="flex items-center gap-2">
                       <div
@@ -181,30 +222,28 @@ export default function AuditLogTable({
                           style={{ color: config.color }}
                         />
                       </div>
-                      <Badge
-                        variant={getActivityBadgeVariant(log.activityType)}
-                        size="sm"
-                      >
-                        {config.label}
-                      </Badge>
+                      <span className="text-white text-sm">{config.label}</span>
                     </div>
                   </td>
 
-                  {/* Entity */}
+                  {/* Status */}
                   <td className="py-4 px-4">
-                    <div>
-                      <p className="text-white font-medium">{log.entityName}</p>
-                      {log.entityId && (
-                        <p className="text-xs text-mtu-gray-500">ID: {log.entityId}</p>
-                      )}
-                    </div>
+                    <Badge
+                      variant={log.isSuccess ? 'success' : 'error'}
+                      size="sm"
+                    >
+                      {log.isSuccess ? 'Başarılı' : 'Başarısız'}
+                    </Badge>
                   </td>
 
-                  {/* Activity */}
+                  {/* IP Address */}
                   <td className="py-4 px-4">
-                    <p className="text-mtu-gray-300 text-sm max-w-xs truncate">
-                      {log.activity}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-mtu-gray-500" />
+                      <span className="text-mtu-gray-300 text-sm font-mono">
+                        {log.ipAddress || '-'}
+                      </span>
+                    </div>
                   </td>
 
                   {/* Actions */}
@@ -222,6 +261,51 @@ export default function AuditLogTable({
             })}
           </tbody>
         </table>
+      </div>
+
+      {/* Pagination */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 border-t border-white/10">
+        <div className="flex items-center gap-2 text-sm text-mtu-gray-400">
+          <span>Sayfa başına:</span>
+          <Select
+            options={PAGE_SIZE_OPTIONS}
+            value={String(pagination.pageSize)}
+            onChange={(val) => onPageSizeChange(Number(val))}
+          />
+        </div>
+
+        <div className="text-sm text-mtu-gray-400">
+          {pagination.totalCount > 0
+            ? `${(pagination.page - 1) * pagination.pageSize + 1}-${Math.min(
+                pagination.page * pagination.pageSize,
+                pagination.totalCount
+              )} / ${pagination.totalCount}`
+            : '0 kayıt'}
+        </div>
+
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => onPageChange(pagination.page - 1)}
+            disabled={pagination.page <= 1}
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </Button>
+
+          <span className="px-3 text-sm text-white">
+            {pagination.page} / {totalPages}
+          </span>
+
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => onPageChange(pagination.page + 1)}
+            disabled={pagination.page >= totalPages}
+          >
+            <ChevronRight className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
     </GlassCard>
   );

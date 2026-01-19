@@ -12,12 +12,12 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { alfaAdminApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
-import type { Faculty } from '@/types/faculty.types';
+import type { FacultyDetail } from '@/types/faculty.types';
 import type { FacultyAdmin } from '@/types/admin.types';
 import { assignDeanSchema, type AssignDeanFormData } from '../types';
 
 interface AssignDeanModalProps {
-  faculty: Faculty | null;
+  faculty: FacultyDetail | null;
   promotableAdmins: FacultyAdmin[];
   onClose: () => void;
   onSuccess?: () => void;
@@ -84,7 +84,10 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
         <FormField label="Dekan Olarak Atanacak Admin" error={errors.superAdminId?.message} required>
           <Select
             value={selectedAdminId?.toString() || ''}
-            onChange={(val) => setValue('superAdminId', val ? parseInt(val, 10) : 0)}
+            onChange={(val) => {
+              const numericVal = typeof val === 'number' ? val : Number.parseInt(val, 10);
+              setValue('superAdminId', Number.isNaN(numericVal) ? 0 : numericVal);
+            }}
             options={adminOptions}
           />
         </FormField>

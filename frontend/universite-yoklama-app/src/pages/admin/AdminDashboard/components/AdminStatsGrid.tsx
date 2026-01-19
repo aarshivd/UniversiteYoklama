@@ -10,6 +10,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { StatCard } from '@/components/molecules/StatCard';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { AdminDepartmentStatistics } from '../types';
 
 interface AdminStatsGridProps {
@@ -17,6 +18,9 @@ interface AdminStatsGridProps {
 }
 
 export default function AdminStatsGrid({ statistics }: AdminStatsGridProps) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+
   if (!statistics) {
     return <StatsGridSkeleton />;
   }
@@ -70,9 +74,9 @@ export default function AdminStatsGrid({ statistics }: AdminStatsGridProps) {
       {stats.map((stat, index) => (
         <motion.div
           key={stat.title}
-          initial={{ opacity: 0, y: 20 }}
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: index * 0.05 }}
+          transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
         >
           <StatCard {...stat} />
         </motion.div>

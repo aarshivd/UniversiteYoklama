@@ -18,6 +18,7 @@ import { Input } from '@/components/atoms/Input';
 import { Spinner } from '@/components/atoms/Spinner';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
 import type { AdminCourseOverview } from '@/types/report.types';
+import { CHART_COLORS } from '../types';
 
 interface CoursePerformanceTableProps {
   courses: AdminCourseOverview[];
@@ -26,6 +27,16 @@ interface CoursePerformanceTableProps {
 
 type SortField = 'courseName' | 'studentCount' | 'attendanceRate' | 'studentsAtRisk' | 'sessionCount';
 type SortOrder = 'asc' | 'desc';
+
+// Table columns configuration for dynamic colSpan
+const TABLE_COLUMNS = [
+  { key: 'courseName', label: 'Ders' },
+  { key: 'studentCount', label: 'Öğrenci' },
+  { key: 'sessionCount', label: 'Oturum' },
+  { key: 'attendanceRate', label: 'Katılım' },
+  { key: 'studentsAtRisk', label: 'Risk' },
+  { key: 'lastSession', label: 'Son Oturum' },
+] as const;
 
 export default function CoursePerformanceTable({
   courses,
@@ -82,9 +93,9 @@ export default function CoursePerformanceTable({
   };
 
   const getAttendanceColor = (rate: number) => {
-    if (rate >= 80) return '#22c55e';
-    if (rate >= 60) return '#f59e0b';
-    return '#ef4444';
+    if (rate >= 80) return CHART_COLORS.success;
+    if (rate >= 60) return CHART_COLORS.warning;
+    return CHART_COLORS.danger;
   };
 
   const SortIcon = ({ field }: { field: SortField }) => {
@@ -98,7 +109,7 @@ export default function CoursePerformanceTable({
 
   if (isLoading) {
     return (
-      <GlassCard variant="solid" padding="none">
+      <GlassCard variant="strong" padding="none">
         <div className="flex items-center justify-center py-12">
           <Spinner size="lg" />
         </div>
@@ -107,7 +118,7 @@ export default function CoursePerformanceTable({
   }
 
   return (
-    <GlassCard variant="solid" padding="none" className="overflow-hidden">
+    <GlassCard variant="strong" padding="none" className="overflow-hidden">
       {/* Header */}
       <div className="p-4 border-b border-white/10">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -266,7 +277,7 @@ export default function CoursePerformanceTable({
               ))
             ) : (
               <tr>
-                <td colSpan={6} className="py-12 text-center">
+                <td colSpan={TABLE_COLUMNS.length} className="py-12 text-center">
                   <BookOpen className="w-12 h-12 text-mtu-gray-500 mx-auto mb-4" />
                   <p className="text-mtu-gray-400">
                     {search ? 'Arama kriterlerine uygun ders bulunamadı' : 'Henüz ders kaydı yok'}

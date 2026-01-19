@@ -9,6 +9,8 @@ import { motion } from 'framer-motion';
 import { Crown, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { safeStaggerVariants, safeStaggerItemVariants } from '@/utils/motion';
 
 // Components
 import SystemStatsGrid from './components/SystemStatsGrid';
@@ -19,21 +21,12 @@ import UniversityTrendChart from './components/UniversityTrendChart';
 // Hook
 import { useAlfaAdminDashboard } from './hooks/useAlfaAdminDashboard';
 
-// Animation variants
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
-
 export default function AlfaAdminDashboard() {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+  const containerVariants = safeStaggerVariants(reducedMotion);
+  const itemVariants = safeStaggerItemVariants(reducedMotion);
+
   const {
     overview,
     roleDistributionData,
@@ -43,15 +36,19 @@ export default function AlfaAdminDashboard() {
     refetch,
   } = useAlfaAdminDashboard();
 
-  // Loading state
+  // Loading state with accessibility
   if (isLoading && !overview) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
+      <output
+        className="flex items-center justify-center min-h-[60vh]"
+        aria-live="polite"
+      >
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
           <p className="text-mtu-gray-400">Üniversite verileri yükleniyor...</p>
+          <span className="sr-only">Üniversite verileri yükleniyor, lütfen bekleyin.</span>
         </div>
-      </div>
+      </output>
     );
   }
 

@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { Button } from '@/components/atoms/Button';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { safeScaleVariants, safeFadeVariants } from '@/utils/motion';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -19,6 +22,12 @@ export interface ModalProps {
   closeOnEscape?: boolean;
   showCloseButton?: boolean;
   className?: string;
+  /** ARIA role for the modal */
+  role?: 'dialog' | 'alertdialog';
+  /** ID for aria-labelledby */
+  labelledBy?: string;
+  /** ID for aria-describedby */
+  describedBy?: string;
 }
 
 const sizeClasses = {
@@ -41,20 +50,22 @@ export function Modal({
   closeOnEscape = true,
   showCloseButton = true,
   className,
+  role = 'dialog',
+  labelledBy,
+  describedBy,
 }: ModalProps) {
-  // Handle escape key
-  useEffect(() => {
-    if (!closeOnEscape) return;
+  const reducedMotion = usePrefersReducedMotion();
+  const modalId = useRef(`modal-${Math.random().toString(36).slice(2, 11)}`);
+  const titleId = labelledBy || `${modalId.current}-title`;
+  const descriptionId = describedBy || `${modalId.current}-description`;
 
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [isOpen, onClose, closeOnEscape]);
+  // Focus trap hook
+  const focusTrapRef = useFocusTrap<HTMLDivElement>({
+    enabled: isOpen,
+    initialFocus: 'first',
+    returnFocus: true,
+    onEscape: closeOnEscape ? onClose : undefined,
+  });
 
   // Lock body scroll when open
   useEffect(() => {
@@ -75,26 +86,36 @@ export function Modal({
     }
   }, [closeOnBackdrop, onClose]);
 
+  // Motion variants respecting reduced motion
+  const backdropVariants = safeFadeVariants(reducedMotion);
+  const modalVariants = safeScaleVariants(reducedMotion);
+
   return (
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           {/* Backdrop */}
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            initial={backdropVariants.initial}
+            animate={backdropVariants.animate}
+            exit={backdropVariants.exit}
+            transition={backdropVariants.transition}
             onClick={handleBackdropClick}
             className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            aria-hidden="true"
           />
 
           {/* Modal */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ duration: 0.2 }}
+            ref={focusTrapRef}
+            role={role}
+            aria-modal="true"
+            aria-labelledby={title ? titleId : undefined}
+            aria-describedby={description ? descriptionId : undefined}
+            initial={modalVariants.initial}
+            animate={modalVariants.animate}
+            exit={modalVariants.exit}
+            transition={modalVariants.transition}
             className={cn(
               'relative w-full bg-white dark:bg-mtu-navy-900',
               'rounded-2xl shadow-2xl',
@@ -111,12 +132,18 @@ export function Modal({
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     {title && (
-                      <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white">
+                      <h2
+                        id={titleId}
+                        className="text-xl font-bold text-mtu-navy-900 dark:text-white"
+                      >
                         {title}
                       </h2>
                     )}
                     {description && (
-                      <p className="mt-1 text-sm text-mtu-gray-600 dark:text-mtu-gray-400">
+                      <p
+                        id={descriptionId}
+                        className="mt-1 text-sm text-mtu-gray-600 dark:text-mtu-gray-400"
+                      >
                         {description}
                       </p>
                     )}
@@ -131,7 +158,8 @@ export function Modal({
                       className={cn(
                         'shrink-0 p-2 rounded-lg transition-colors',
                         'text-mtu-gray-400 hover:text-mtu-gray-600',
-                        'hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-800'
+                        'hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-800',
+                        'focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500'
                       )}
                     >
                       <X className="w-5 h-5" />
@@ -192,6 +220,7 @@ export function ConfirmModal({
       title={title}
       description={description}
       size="sm"
+      role="alertdialog"
       footer={
         <div className="flex items-center justify-end gap-3">
           <Button

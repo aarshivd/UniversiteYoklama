@@ -5,14 +5,14 @@ import { Drawer } from '@/components/organisms/Drawer';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
-import type { Faculty } from '@/types/faculty.types';
+import type { FacultyDetail } from '@/types/faculty.types';
 
 interface FacultyDetailDrawerProps {
-  faculty: Faculty | null;
+  faculty: FacultyDetail | null;
   onClose: () => void;
-  onEdit: (faculty: Faculty) => void;
-  onDelete: (faculty: Faculty) => void;
-  onAssignDean: (faculty: Faculty) => void;
+  onEdit: (faculty: FacultyDetail) => void;
+  onDelete: (faculty: FacultyDetail) => void;
+  onAssignDean: (faculty: FacultyDetail) => void;
 }
 
 export default function FacultyDetailDrawer({ faculty, onClose, onEdit, onDelete, onAssignDean }: FacultyDetailDrawerProps) {

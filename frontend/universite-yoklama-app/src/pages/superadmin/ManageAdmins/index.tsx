@@ -7,9 +7,10 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Users, RefreshCw } from 'lucide-react';
+import { Users, RefreshCw, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { GlassCard } from '@/components/molecules/GlassCard';
 
 // Components
 import AdminTable from './components/AdminTable';
@@ -45,7 +46,7 @@ export default function ManageAdmins() {
   const [removingAdmin, setRemovingAdmin] = useState<UserListItem | null>(null);
 
   // Fetch data
-  const { admins, departments, stats, isLoading, refetch } = useManageAdmins({
+  const { admins, departments, stats, isLoading, error, refetch } = useManageAdmins({
     filters,
   });
 
@@ -67,6 +68,29 @@ export default function ManageAdmins() {
           <Spinner size="lg" className="mx-auto mb-4" />
           <p className="text-mtu-gray-400">Adminler yükleniyor...</p>
         </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <GlassCard variant="strong" padding="lg" className="max-w-md">
+          <div className="text-center">
+            <AlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-white mb-2">
+              Veriler Yüklenemedi
+            </h3>
+            <p className="text-mtu-gray-400 mb-4">
+              Adminler yüklenirken bir hata oluştu. Lütfen tekrar deneyin.
+            </p>
+            <Button onClick={() => refetch()} variant="primary">
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Yeniden Dene
+            </Button>
+          </div>
+        </GlassCard>
       </div>
     );
   }

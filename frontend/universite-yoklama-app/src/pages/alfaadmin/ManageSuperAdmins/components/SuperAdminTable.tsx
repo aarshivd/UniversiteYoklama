@@ -18,7 +18,7 @@ interface SuperAdminTableProps {
 export default function SuperAdminTable({ superAdmins, isLoading, onView, onRemoveDean }: SuperAdminTableProps) {
   if (isLoading) {
     return (
-      <GlassCard variant="solid" padding="none">
+      <GlassCard variant="strong" padding="none">
         <div className="flex items-center justify-center py-12">
           <Spinner size="lg" />
         </div>
@@ -28,7 +28,7 @@ export default function SuperAdminTable({ superAdmins, isLoading, onView, onRemo
 
   if (superAdmins.length === 0) {
     return (
-      <GlassCard variant="solid" padding="lg">
+      <GlassCard variant="strong" padding="lg">
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <Shield className="w-12 h-12 text-mtu-gray-500 mb-4" />
           <h3 className="text-lg font-medium text-white mb-2">Dekan Bulunamadı</h3>
@@ -39,7 +39,7 @@ export default function SuperAdminTable({ superAdmins, isLoading, onView, onRemo
   }
 
   return (
-    <GlassCard variant="solid" padding="none" className="overflow-hidden">
+    <GlassCard variant="strong" padding="none" className="overflow-hidden">
       <div className="p-4 border-b border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-yellow-500/20">
@@ -69,7 +69,9 @@ export default function SuperAdminTable({ superAdmins, isLoading, onView, onRemo
                 <td className="py-4 px-4">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-yellow-500/20 flex items-center justify-center">
-                      <span className="text-yellow-400 font-medium">{sa.firstName[0]}{sa.lastName[0]}</span>
+                      <span className="text-yellow-400 font-medium">
+                        {sa.firstName?.[0] || ''}{sa.lastName?.[0] || ''}
+                      </span>
                     </div>
                     <div>
                       <p className="text-white font-medium">{sa.firstName} {sa.lastName}</p>
@@ -103,10 +105,23 @@ export default function SuperAdminTable({ superAdmins, isLoading, onView, onRemo
                 </td>
                 <td className="py-4 px-4">
                   <div className="flex items-center justify-end gap-2">
-                    <Button variant="ghost" size="icon-sm" onClick={() => onView(sa)} title="Detay">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => onView(sa)}
+                      title="Detay"
+                      aria-label={`${sa.firstName} ${sa.lastName} dekan detaylarını görüntüle`}
+                    >
                       <Eye className="w-4 h-4" />
                     </Button>
-                    <Button variant="ghost" size="icon-sm" onClick={() => onRemoveDean(sa)} className="text-red-400 hover:text-red-300" title="Dekanlığı Kaldır">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => onRemoveDean(sa)}
+                      className="text-red-400 hover:text-red-300"
+                      title="Dekanlığı Kaldır"
+                      aria-label={`${sa.firstName} ${sa.lastName} dekanlığını kaldır`}
+                    >
                       <UserMinus className="w-4 h-4" />
                     </Button>
                   </div>

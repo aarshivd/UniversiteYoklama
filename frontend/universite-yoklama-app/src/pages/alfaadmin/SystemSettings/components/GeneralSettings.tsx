@@ -1,12 +1,16 @@
 'use client';
 
-import { Settings, Building, Calendar } from 'lucide-react';
+import { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Settings } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { FormField } from '@/components/molecules/FormField';
 import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
 import { Button } from '@/components/atoms/Button';
-import { toast } from '@/components/molecules/Toast';
+import { useSystemSettings } from '../hooks/useSystemSettings';
+import { generalSettingsSchema, type GeneralSettingsFormData } from '../types';
 
 const SEMESTER_OPTIONS = [
   { value: 'fall', label: 'Güz Dönemi' },
@@ -15,12 +19,23 @@ const SEMESTER_OPTIONS = [
 ];
 
 export default function GeneralSettings() {
-  const handleSave = () => {
-    toast.success('Genel ayarlar kaydedildi');
+  const { settings, saveGeneralSettings, isSavingGeneral } = useSystemSettings();
+
+  const { register, handleSubmit, formState: { errors, isDirty }, reset, watch, setValue } = useForm<GeneralSettingsFormData>({
+    resolver: zodResolver(generalSettingsSchema),
+    defaultValues: settings?.general,
+  });
+
+  useEffect(() => {
+    if (settings?.general) reset(settings.general);
+  }, [settings?.general, reset]);
+
+  const onSubmit = (data: GeneralSettingsFormData) => {
+    saveGeneralSettings(data);
   };
 
   return (
-    <GlassCard variant="solid" padding="lg">
+    <GlassCard variant="light" padding="lg">
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 rounded-lg bg-mtu-turquoise-500/20">
           <Settings className="w-5 h-5 text-mtu-turquoise-400" />
@@ -31,28 +46,60 @@ export default function GeneralSettings() {
         </div>
       </div>
 
-      <div className="space-y-4">
-        <FormField label="Üniversite Adı">
-          <Input defaultValue="Malatya Turgut Özal Üniversitesi" placeholder="Üniversite adı" />
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <FormField label="Üniversite Adı" error={errors.universityName?.message} required>
+          <Input
+            {...register('universityName')}
+            placeholder="Üniversite adı"
+            aria-label="Üniversite adı"
+          />
         </FormField>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField label="Akademik Yıl">
-            <Input defaultValue="2024-2025" placeholder="Örn: 2024-2025" />
+          <FormField label="Akademik Yıl" error={errors.academicYear?.message} required>
+            <Input
+              {...register('academicYear')}
+              placeholder="Örn: 2024-2025"
+              aria-label="Akademik yıl"
+            />
           </FormField>
-          <FormField label="Dönem">
-            <Select value="fall" onChange={() => {}} options={SEMESTER_OPTIONS} />
+          <FormField label="Dönem" error={errors.semester?.message} required>
+            <Select
+              value={watch('semester')}
+              onChange={(val) => setValue('semester', val as 'fall' | 'spring' | 'summer', { shouldDirty: true })}
+              options={SEMESTER_OPTIONS}
+              aria-label="Dönem seçimi"
+            />
           </FormField>
         </div>
 
-        <FormField label="Zaman Dilimi">
-          <Select value="Europe/Istanbul" onChange={() => {}} options={[{ value: 'Europe/Istanbul', label: 'Türkiye (UTC+3)' }]} />
+        <FormField label="Zaman Dilimi" error={errors.timezone?.message} required>
+          <Select
+            value={watch('timezone')}
+            onChange={(val) => setValue('timezone', val as string, { shouldDirty: true })}
+            options={[{ value: 'Europe/Istanbul', label: 'Türkiye (UTC+3)' }]}
+            aria-label="Zaman dilimi"
+          />
         </FormField>
-      </div>
 
-      <div className="mt-6 pt-4 border-t border-white/10 flex justify-end">
-        <Button variant="primary" onClick={handleSave}>Kaydet</Button>
-      </div>
+        <div className="mt-6 pt-4 border-t border-white/10 flex justify-end gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => reset()}
+            disabled={!isDirty || isSavingGeneral}
+          >
+            Sıfırla
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!isDirty || isSavingGeneral}
+          >
+            {isSavingGeneral ? 'Kaydediliyor...' : 'Kaydet'}
+          </Button>
+        </div>
+      </form>
     </GlassCard>
   );
 }

@@ -12,6 +12,7 @@ import {
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
+import { formatDateLong, getInitials } from '@/utils/formatters';
 import type { UserListItem } from '@/types/user.types';
 import { STATUS_CONFIG } from '../types';
 
@@ -30,15 +31,6 @@ export default function AdminDetailModal({
     ? STATUS_CONFIG.active
     : STATUS_CONFIG.inactive;
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('tr-TR', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  };
-
   return (
     <Modal isOpen={true} onClose={onClose} title="Admin Detayları" size="md">
       <div className="space-y-6">
@@ -46,8 +38,7 @@ export default function AdminDetailModal({
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-full bg-mtu-navy-500 flex items-center justify-center">
             <span className="text-white text-xl font-bold">
-              {admin.firstName[0]}
-              {admin.lastName[0]}
+              {getInitials(`${admin.firstName} ${admin.lastName}`)}
             </span>
           </div>
           <div>
@@ -135,7 +126,7 @@ export default function AdminDetailModal({
               <Calendar className="w-4 h-4 text-mtu-gray-500" />
               <div>
                 <p className="text-sm text-mtu-gray-400">Kayıt Tarihi</p>
-                <p className="text-white">{formatDate(admin.createdDate)}</p>
+                <p className="text-white">{formatDateLong(admin.createdDate)}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">

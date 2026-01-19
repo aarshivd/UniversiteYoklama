@@ -1,24 +1,35 @@
 'use client';
 
-import { forwardRef, useState } from 'react';
+// ═══════════════════════════════════════════════════════════════════════════════
+// LABEL COMPONENT
+// Form field label with accessibility features
+// ═══════════════════════════════════════════════════════════════════════════════
+
+import { forwardRef } from 'react';
 import type { LabelHTMLAttributes } from 'react';
 import { HelpCircle } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { Tooltip } from '@/components/atoms/Tooltip';
 
 export interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
+  /** Mark field as required (shows asterisk) */
   required?: boolean;
+  /** Mark field as optional (shows text) */
   optional?: boolean;
+  /** Tooltip text for help icon */
   tooltip?: string;
+  /** Label size */
   size?: 'sm' | 'md' | 'lg';
+  /** Enable floating label style */
   floating?: boolean;
+  /** Active state for floating label */
   active?: boolean;
+  /** Error state */
   error?: boolean;
 }
 
 export const Label = forwardRef<HTMLLabelElement, LabelProps>(
   ({ children, required, optional, tooltip, size = 'md', floating, active, error, className, ...props }, ref) => {
-    const [showTooltip, setShowTooltip] = useState(false);
-
     const sizeClasses = {
       sm: 'text-xs',
       md: 'text-sm',
@@ -60,35 +71,15 @@ export const Label = forwardRef<HTMLLabelElement, LabelProps>(
         )}
 
         {tooltip && (
-          <div className="relative group">
+          <Tooltip content={tooltip} position="top" size="sm" trigger="hover">
             <button
               type="button"
-              onMouseEnter={() => setShowTooltip(true)}
-              onMouseLeave={() => setShowTooltip(false)}
-              onClick={(e) => {
-                e.preventDefault();
-                setShowTooltip(!showTooltip);
-              }}
-              className="text-mtu-gray-400 hover:text-mtu-turquoise-500 transition-colors"
-              aria-label="Show tooltip"
+              className="text-mtu-gray-400 hover:text-mtu-turquoise-500 transition-colors pointer-events-auto"
+              aria-label="Yardım bilgisi"
             >
               <HelpCircle className="w-4 h-4" />
             </button>
-            <div className={cn(
-              'absolute left-1/2 -translate-x-1/2 bottom-full mb-2',
-              'px-3 py-2 rounded-lg',
-              'bg-mtu-navy-900 text-white text-xs',
-              'whitespace-nowrap z-50',
-              'shadow-lg',
-              'transition-all duration-200',
-              showTooltip ? 'opacity-100 visible' : 'opacity-0 invisible'
-            )}>
-              {tooltip}
-              <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-px">
-                <div className="border-4 border-transparent border-t-mtu-navy-900" />
-              </div>
-            </div>
-          </div>
+          </Tooltip>
         )}
       </label>
     );

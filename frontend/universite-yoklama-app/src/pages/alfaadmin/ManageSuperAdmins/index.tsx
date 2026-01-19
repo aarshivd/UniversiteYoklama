@@ -14,6 +14,8 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
 import { Modal } from '@/components/organisms/Modal';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { safeStaggerVariants, safeStaggerItemVariants } from '@/utils/motion';
 
 import SuperAdminTable from './components/SuperAdminTable';
 import RemoveDeanModal from './components/RemoveDeanModal';
@@ -21,16 +23,6 @@ import RemoveDeanModal from './components/RemoveDeanModal';
 import { useManageSuperAdmins } from './hooks/useManageSuperAdmins';
 import { defaultFilters, type SuperAdminFilters } from './types';
 import type { SuperAdminListItem } from '@/types/admin.types';
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
 
 const FACULTY_OPTIONS = [
   { value: '', label: 'Tümü' },
@@ -44,6 +36,11 @@ export default function ManageSuperAdmins() {
   const [removingSuperAdmin, setRemovingSuperAdmin] = useState<SuperAdminListItem | null>(null);
 
   const { superAdmins, stats, isLoading, refetch } = useManageSuperAdmins({ filters });
+
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+  const containerVariants = safeStaggerVariants(reducedMotion);
+  const itemVariants = safeStaggerItemVariants(reducedMotion);
 
   const handleView = (sa: SuperAdminListItem) => setViewingSuperAdmin(sa);
   const handleRemoveDean = (sa: SuperAdminListItem) => { setViewingSuperAdmin(null); setRemovingSuperAdmin(sa); };

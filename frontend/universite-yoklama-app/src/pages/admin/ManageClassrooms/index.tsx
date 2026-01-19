@@ -16,7 +16,7 @@ import { Badge } from '@/components/atoms/Badge';
 import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
-import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
+import { ConfirmModal } from '@/components/organisms/Modal';
 import { classroomsApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 
@@ -105,10 +105,11 @@ export default function ManageClassrooms() {
     setEditingClassroom(null);
   };
 
-  const handleStatusChange = (value: string) => {
+  const handleStatusChange = (value: string | number) => {
+    const strValue = typeof value === 'number' ? value.toString() : value;
     let isActive: boolean | undefined;
-    if (value === 'active') isActive = true;
-    else if (value === 'inactive') isActive = false;
+    if (strValue === 'active') isActive = true;
+    else if (strValue === 'inactive') isActive = false;
     else isActive = undefined;
 
     setFilters({ ...filters, isActive });
@@ -248,7 +249,10 @@ export default function ManageClassrooms() {
                 <label className="text-xs text-mtu-gray-400 mb-1 block">Bina</label>
                 <Select
                   value={filters.buildingName || ''}
-                  onChange={(val) => setFilters({ ...filters, buildingName: val || undefined })}
+                  onChange={(val) => {
+                    const strValue = typeof val === 'number' ? val.toString() : val;
+                    setFilters({ ...filters, buildingName: strValue || undefined });
+                  }}
                   options={buildingOptions}
                 />
               </div>
@@ -269,7 +273,7 @@ export default function ManageClassrooms() {
 
       {/* Table */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="solid" padding="none" className="overflow-hidden">
+        <GlassCard variant="strong" padding="none" className="overflow-hidden">
           <ClassroomTable
             classrooms={classrooms}
             isLoading={isLoading}
@@ -302,7 +306,7 @@ export default function ManageClassrooms() {
       )}
 
       {/* Delete Confirmation */}
-      <ConfirmDialog
+      <ConfirmModal
         isOpen={!!deletingClassroom}
         onClose={() => setDeletingClassroom(null)}
         onConfirm={() => {
@@ -311,7 +315,7 @@ export default function ManageClassrooms() {
           }
         }}
         title="Dersliği Sil"
-        message={`"${deletingClassroom?.name}" dersliğini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`}
+        description={`"${deletingClassroom?.name}" dersliğini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`}
         confirmText="Sil"
         cancelText="İptal"
         variant="danger"

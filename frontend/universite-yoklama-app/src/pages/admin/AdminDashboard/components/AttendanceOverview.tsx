@@ -1,6 +1,5 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import {
   LineChart,
   Line,
@@ -9,15 +8,28 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Legend,
 } from 'recharts';
-import { TrendingUp, Calendar } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
-import { Badge } from '@/components/atoms/Badge';
+import type { ChartTooltipProps } from '@/components/organisms/Charts';
 import type { AdminDepartmentStatistics } from '../types';
 
 interface AttendanceOverviewProps {
   statistics: AdminDepartmentStatistics | undefined;
+}
+
+// Custom tooltip component for attendance chart
+function AttendanceTooltip({ active, payload, label }: Readonly<ChartTooltipProps>) {
+  if (!active || !payload?.length) return null;
+
+  return (
+    <div className="bg-mtu-navy-900 border border-white/10 rounded-lg p-3 shadow-lg">
+      <p className="font-medium text-white mb-1">{label}</p>
+      <p className="text-sm text-mtu-turquoise-400">
+        Katılım: %{payload[0]?.value?.toFixed(1) ?? '0'}
+      </p>
+    </div>
+  );
 }
 
 export default function AttendanceOverview({
@@ -44,20 +56,6 @@ export default function AttendanceOverview({
     ...item,
     rate: Math.min(100, Math.max(0, item.rate)),
   }));
-
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-mtu-navy-900 border border-white/10 rounded-lg p-3 shadow-lg">
-          <p className="font-medium text-white mb-1">{label}</p>
-          <p className="text-sm text-mtu-turquoise-400">
-            Katılım: %{payload[0].value.toFixed(1)}
-          </p>
-        </div>
-      );
-    }
-    return null;
-  };
 
   return (
     <GlassCard variant="default" padding="lg">
@@ -131,7 +129,7 @@ export default function AttendanceOverview({
               axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
               tickFormatter={(value) => `${value}%`}
             />
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip content={<AttendanceTooltip />} />
             <Line
               type="monotone"
               dataKey="rate"

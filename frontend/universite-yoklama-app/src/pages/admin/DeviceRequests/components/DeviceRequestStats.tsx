@@ -1,44 +1,42 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import {
-  Smartphone,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertTriangle,
-} from 'lucide-react';
+import { Smartphone, Clock, CheckCircle, XCircle } from 'lucide-react';
 import { StatCard } from '@/components/molecules/StatCard';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { DeviceStats } from '../types';
 
 interface DeviceRequestStatsProps {
   stats?: DeviceStats;
 }
 
-export default function DeviceRequestStats({ stats }: DeviceRequestStatsProps) {
+export default function DeviceRequestStats({ stats }: Readonly<DeviceRequestStatsProps>) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+
   const statCards = [
     {
       label: 'Bekleyen Talepler',
       value: stats?.pendingRequests || 0,
-      icon: <Clock className="w-6 h-6" />,
+      icon: Clock,
       variant: 'gold' as const,
     },
     {
       label: 'Son 24 Saat',
       value: stats?.requestsLast24Hours || 0,
-      icon: <Smartphone className="w-6 h-6" />,
+      icon: Smartphone,
       variant: 'turquoise' as const,
     },
     {
       label: 'Onaylanan (7 Gün)',
       value: stats?.approvedLast7Days || 0,
-      icon: <CheckCircle className="w-6 h-6" />,
+      icon: CheckCircle,
       variant: 'default' as const,
     },
     {
       label: 'Reddedilen (7 Gün)',
       value: stats?.rejectedLast7Days || 0,
-      icon: <XCircle className="w-6 h-6" />,
+      icon: XCircle,
       variant: 'orange' as const,
     },
   ];
@@ -48,9 +46,9 @@ export default function DeviceRequestStats({ stats }: DeviceRequestStatsProps) {
       {statCards.map((stat, index) => (
         <motion.div
           key={stat.label}
-          initial={{ opacity: 0, y: 20 }}
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: index * 0.1 }}
+          transition={reducedMotion ? { duration: 0 } : { delay: index * 0.1 }}
         >
           <StatCard
             title={stat.label}

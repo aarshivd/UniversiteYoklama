@@ -39,7 +39,7 @@ namespace UniversiteYoklamaAPI.Data
                 
                 // Faculty ilişkisi
                 entity.HasOne(u => u.Faculty)
-                    .WithMany()
+                    .WithMany(f => f.Users)
                     .HasForeignKey(u => u.FacultyId)
                     .OnDelete(DeleteBehavior.SetNull);
                     
@@ -255,12 +255,12 @@ namespace UniversiteYoklamaAPI.Data
                     .HasDefaultValue("Both");
                 
                 entity.HasOne(c => c.Teacher)
-                    .WithMany()
+                    .WithMany(u => u.TeacherCourses)
                     .HasForeignKey(c => c.TeacherId)
                     .OnDelete(DeleteBehavior.Restrict);
-                
+
                 entity.HasOne(c => c.Department)
-                    .WithMany()
+                    .WithMany(d => d.Courses)
                     .HasForeignKey(c => c.DepartmentId)
                     .OnDelete(DeleteBehavior.SetNull);
                 
@@ -415,8 +415,8 @@ namespace UniversiteYoklamaAPI.Data
                     .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasOne(e => e.AttendanceRecord)
-                    .WithMany()
-                    .HasForeignKey(e => e.AttendanceRecordId)
+                    .WithOne(ar => ar.Excuse)
+                    .HasForeignKey<Excuse>(e => e.AttendanceRecordId)
                     .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasOne(e => e.Reviewer)
@@ -482,6 +482,22 @@ namespace UniversiteYoklamaAPI.Data
                     .WithMany()
                     .HasForeignKey(ss => ss.CreatedBy)
                     .OnDelete(DeleteBehavior.NoAction);
+            });
+
+            // StudentDevice ilişkileri
+            modelBuilder.Entity<StudentDevice>(entity =>
+            {
+                // User ilişkisi (cihazın sahibi olan öğrenci)
+                entity.HasOne(sd => sd.User)
+                    .WithMany(u => u.StudentDevices)
+                    .HasForeignKey(sd => sd.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Deactivator ilişkisi (cihazı deaktive eden admin)
+                entity.HasOne(sd => sd.Deactivator)
+                    .WithMany()
+                    .HasForeignKey(sd => sd.DeactivatedBy)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             // DeviceChangeRequest ilişkileri

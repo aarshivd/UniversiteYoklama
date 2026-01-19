@@ -110,15 +110,28 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
   ) => {
     const generatedId = useId();
     const checkboxId = id || generatedId;
-    const [isChecked, setIsChecked] = useState(Boolean(checkedProp === true));
+
+    // Controlled/Uncontrolled pattern: checkedProp varsa controlled, yoksa uncontrolled
+    const [internalChecked, setInternalChecked] = useState(false);
+    const isControlled = checkedProp !== undefined;
+    const isChecked = isControlled ? Boolean(checkedProp) : internalChecked;
+
     const [isHovered, setIsHovered] = useState(false);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      setIsChecked(e.target.checked);
+      // Sadece uncontrolled modda internal state'i güncelle
+      if (!isControlled) {
+        setInternalChecked(e.target.checked);
+      }
       onChange?.(e);
     };
 
-    const checkedState = indeterminate ? 'indeterminate' : (checkedProp === true) ? true : false;
+    // checkedState: görsel stil için kullanılır
+    const getCheckedState = (): boolean | 'indeterminate' => {
+      if (indeterminate) return 'indeterminate';
+      return isChecked;
+    };
+    const checkedState = getCheckedState();
 
     const IconComponent = icon || Check;
     const iconSizes = {

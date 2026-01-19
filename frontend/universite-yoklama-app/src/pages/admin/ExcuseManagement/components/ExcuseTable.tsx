@@ -15,11 +15,11 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/atoms/Dropdown';
+  ActionMenu,
+  ActionMenuContent,
+  ActionMenuItem,
+  ActionMenuTrigger,
+} from '@/components/atoms/ActionMenu';
 import type { Excuse } from '../types';
 import { STATUS_LABELS } from '../types';
 
@@ -104,6 +104,7 @@ export default function ExcuseTable({
                   checked={selectedIds.length === pendingExcuses.length && pendingExcuses.length > 0}
                   onChange={toggleAll}
                   className="rounded border-white/20 bg-white/5 text-mtu-turquoise-500 focus:ring-mtu-turquoise-500"
+                  aria-label="Tüm bekleyen mazeretleri seç"
                 />
               )}
             </th>
@@ -144,6 +145,7 @@ export default function ExcuseTable({
                     checked={selectedIds.includes(excuse.id)}
                     onChange={() => toggleSelection(excuse.id)}
                     className="rounded border-white/20 bg-white/5 text-mtu-turquoise-500 focus:ring-mtu-turquoise-500"
+                    aria-label={`${excuse.studentName || 'Öğrenci'} - ${excuse.courseName} mazeretini seç`}
                   />
                 )}
               </td>
@@ -203,8 +205,8 @@ export default function ExcuseTable({
 
               {/* Actions */}
               <td className="py-4 px-4 text-right">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
+                <ActionMenu>
+                  <ActionMenuTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon-sm"
@@ -212,29 +214,29 @@ export default function ExcuseTable({
                     >
                       <MoreVertical className="w-4 h-4" />
                     </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => onView(excuse)}>
+                  </ActionMenuTrigger>
+                  <ActionMenuContent align="end">
+                    <ActionMenuItem onClick={() => onView(excuse)}>
                       <Eye className="w-4 h-4 mr-2" />
                       Detay Görüntüle
-                    </DropdownMenuItem>
+                    </ActionMenuItem>
                     {excuse.status === 'Pending' && (
                       <>
-                        <DropdownMenuItem onClick={() => onApprove(excuse)}>
+                        <ActionMenuItem onClick={() => onApprove(excuse)}>
                           <CheckCircle className="w-4 h-4 mr-2 text-green-400" />
                           Onayla
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
+                        </ActionMenuItem>
+                        <ActionMenuItem
                           onClick={() => onReject(excuse)}
                           className="text-red-400 focus:text-red-400"
                         >
                           <XCircle className="w-4 h-4 mr-2" />
                           Reddet
-                        </DropdownMenuItem>
+                        </ActionMenuItem>
                       </>
                     )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                  </ActionMenuContent>
+                </ActionMenu>
               </td>
             </motion.tr>
           ))}

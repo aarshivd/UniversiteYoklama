@@ -1,10 +1,30 @@
 'use client';
 
-import { forwardRef, useState, useRef, useEffect, useCallback } from 'react';
+// ═══════════════════════════════════════════════════════════════════════════════
+// TOOLTIP COMPONENT
+// Accessible tooltip with reduced motion support
+// ═══════════════════════════════════════════════════════════════════════════════
+
+import {
+  forwardRef,
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+  createContext,
+  useContext,
+} from 'react';
+import type { ReactNode } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { motion, AnimatePresence, type HTMLMotionProps } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { createPortal } from 'react-dom';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { safeTooltipVariants } from '@/utils/motion';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TOOLTIP VARIANTS
+// ═══════════════════════════════════════════════════════════════════════════════
 
 const tooltipVariants = cva(
   [
@@ -70,58 +90,107 @@ const tooltipVariants = cva(
   }
 );
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// TOOLTIP CONTEXT
+// ═══════════════════════════════════════════════════════════════════════════════
+
+interface TooltipContextValue {
+  delay: number;
+  defaultPosition: TooltipProps['position'];
+  defaultVariant: TooltipProps['variant'];
+}
+
+const TooltipContext = createContext<TooltipContextValue | null>(null);
+
+function useTooltipContext() {
+  return useContext(TooltipContext);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TOOLTIP PROPS
+// ═══════════════════════════════════════════════════════════════════════════════
+
 export interface TooltipProps extends Omit<HTMLMotionProps<'div'>, 'content'> {
-  content: React.ReactNode;
-  children: React.ReactNode;
+  /** Tooltip content */
+  content: ReactNode;
+  /** Trigger element */
+  children: ReactNode;
+  /** Tooltip position */
   position?: 'top' | 'bottom' | 'left' | 'right' | 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end' | 'left-start' | 'left-end' | 'right-start' | 'right-end';
+  /** Visual variant */
   variant?: VariantProps<typeof tooltipVariants>['variant'];
+  /** Size variant */
   size?: VariantProps<typeof tooltipVariants>['size'];
+  /** Trigger type */
   trigger?: 'hover' | 'click' | 'focus';
+  /** Delay before showing (ms) */
   delay?: number;
+  /** Disable tooltip */
   disabled?: boolean;
+  /** Show arrow pointer */
   showArrow?: boolean;
+  /** Trigger element className */
   className?: string;
+  /** Tooltip className */
   tooltipClassName?: string;
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// TOOLTIP COMPONENT
+// ═══════════════════════════════════════════════════════════════════════════════
+
 const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
-  ({
-    content,
-    children,
-    position = 'top',
-    variant = 'default',
-    size = 'md',
-    trigger = 'hover',
-    delay = 300,
-    disabled = false,
-    showArrow = true,
-    className,
-    tooltipClassName
-  }, _ref) => {
+  (props, _ref) => {
+    // Get context values
+    const context = useTooltipContext();
+
+    const {
+      content,
+      children,
+      position = context?.defaultPosition ?? 'top',
+      variant = context?.defaultVariant ?? 'default',
+      size = 'md',
+      trigger = 'hover',
+      delay = context?.delay ?? 300,
+      disabled = false,
+      showArrow = true,
+      className,
+      tooltipClassName,
+    } = props;
+
+    // State
     const [isVisible, setIsVisible] = useState(false);
     const [tooltipPosition, setTooltipPosition] = useState({ top: 0, left: 0 });
+    const [mounted, setMounted] = useState(false);
+
+    // Refs
     const triggerRef = useRef<HTMLDivElement>(null);
     const tooltipRef = useRef<HTMLDivElement>(null);
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const [mounted, setMounted] = useState(false);
+    const tooltipId = useRef(`tooltip-${Math.random().toString(36).slice(2, 11)}`);
 
-    // Portal için mount kontrolü
+    // Accessibility: Reduced motion support
+    const reducedMotion = usePrefersReducedMotion();
+    const motionVariants = safeTooltipVariants(reducedMotion);
+
+    // Portal mount check
     useEffect(() => {
       setMounted(true);
       return () => setMounted(false);
     }, []);
 
+    // Position calculation
     const calculatePosition = useCallback(() => {
       if (!triggerRef.current || !tooltipRef.current) return;
 
       const triggerRect = triggerRef.current.getBoundingClientRect();
       const tooltipRect = tooltipRef.current.getBoundingClientRect();
-      const offset = 8; // Tooltip ile trigger arası mesafe
+      const offset = 8;
 
       let top = 0;
       let left = 0;
 
-      // Ana pozisyonlar
+      // Base positions
       const basePositions = {
         top: {
           top: triggerRect.top - tooltipRect.height - offset,
@@ -141,15 +210,15 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
         },
       };
 
-      // Temel pozisyon
-      const basePosition = position.includes('-')
+      // Get base position
+      const basePos = position.includes('-')
         ? basePositions[position.split('-')[0] as keyof typeof basePositions]
         : basePositions[position as keyof typeof basePositions];
 
-      top = basePosition.top;
-      left = basePosition.left;
+      top = basePos.top;
+      left = basePos.left;
 
-      // Alt pozisyon ayarı (start/end)
+      // Handle alignment (start/end)
       if (position.includes('-')) {
         const [, alignment] = position.split('-');
 
@@ -162,26 +231,19 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
         }
       }
 
-      // Ekran sınırları kontrolü
+      // Viewport boundary checks
       const viewportWidth = window.innerWidth;
       const viewportHeight = window.innerHeight;
 
-      // Sağ kenar kontrolü
       if (left + tooltipRect.width > viewportWidth) {
         left = viewportWidth - tooltipRect.width - 8;
       }
-
-      // Sol kenar kontrolü
       if (left < 8) {
         left = 8;
       }
-
-      // Alt kenar kontrolü
       if (top + tooltipRect.height > viewportHeight) {
         top = viewportHeight - tooltipRect.height - 8;
       }
-
-      // Üst kenar kontrolü
       if (top < 8) {
         top = 8;
       }
@@ -189,7 +251,8 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
       setTooltipPosition({ top, left });
     }, [position]);
 
-    const showTooltip = () => {
+    // Show/hide handlers
+    const showTooltip = useCallback(() => {
       if (disabled) return;
 
       if (delay > 0) {
@@ -199,22 +262,30 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
       } else {
         setIsVisible(true);
       }
-    };
+    }, [disabled, delay]);
 
-    const hideTooltip = () => {
+    const hideTooltip = useCallback(() => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
       setIsVisible(false);
-    };
+    }, []);
 
-    // Pozisyon hesaplama
+    // Position update effect
     useEffect(() => {
       if (isVisible) {
-        // Tooltip görünür olduktan sonra pozisyon hesapla
         setTimeout(calculatePosition, 0);
       }
     }, [isVisible, position, calculatePosition]);
+
+    // Cleanup timeout on unmount
+    useEffect(() => {
+      return () => {
+        if (timeoutRef.current) {
+          clearTimeout(timeoutRef.current);
+        }
+      };
+    }, []);
 
     // Event handlers
     const handleMouseEnter = () => {
@@ -236,11 +307,11 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
     };
 
     const handleFocus = () => {
-      if (trigger === 'focus') showTooltip();
+      if (trigger === 'focus' || trigger === 'hover') showTooltip();
     };
 
     const handleBlur = () => {
-      if (trigger === 'focus') hideTooltip();
+      if (trigger === 'focus' || trigger === 'hover') hideTooltip();
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -249,7 +320,7 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
       }
     };
 
-    // Arrow element
+    // Arrow component
     const Arrow = () => {
       if (!showArrow) return null;
 
@@ -272,31 +343,35 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
           style={{
             filter: variant === 'glass' ? 'none' : 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1))',
           }}
+          aria-hidden="true"
         />
       );
     };
 
+    // Tooltip content with portal
     const tooltipContent = (
       <AnimatePresence>
         {isVisible && (
           <motion.div
             ref={tooltipRef}
-            initial={{ opacity: 0, scale: 0.95, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -4 }}
-            transition={{
-              duration: 0.15,
-              ease: [0.16, 1, 0.3, 1],
-            }}
+            id={tooltipId.current}
+            role="tooltip"
+            initial={motionVariants.initial}
+            animate={motionVariants.animate}
+            exit={motionVariants.exit}
+            transition={motionVariants.transition}
             className={cn(
-              tooltipVariants({ variant, size, position: position as 'top' | 'bottom' | 'left' | 'right' }),
+              tooltipVariants({
+                variant,
+                size,
+                position: (position.includes('-') ? position.split('-')[0] : position) as 'top' | 'bottom' | 'left' | 'right',
+              }),
               tooltipClassName
             )}
             style={{
               top: tooltipPosition.top,
               left: tooltipPosition.left,
             }}
-            role="tooltip"
           >
             {content}
             <Arrow />
@@ -317,12 +392,11 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
           tabIndex={trigger === 'focus' ? 0 : undefined}
-          aria-describedby={isVisible ? 'tooltip' : undefined}
+          aria-describedby={isVisible ? tooltipId.current : undefined}
         >
           {children}
         </div>
 
-        {/* Portal kullanarak tooltip'i document.body'ye monte et */}
         {mounted && createPortal(tooltipContent, document.body)}
       </>
     );
@@ -331,28 +405,45 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
 
 Tooltip.displayName = 'Tooltip';
 
-// TooltipProvider - Global tooltip yönetimi için
+// ═══════════════════════════════════════════════════════════════════════════════
+// TOOLTIP PROVIDER
+// ═══════════════════════════════════════════════════════════════════════════════
+
 export interface TooltipProviderProps {
-  children: React.ReactNode;
+  children: ReactNode;
+  /** Default delay for all tooltips (ms) */
   delay?: number;
+  /** Default position for all tooltips */
   defaultPosition?: TooltipProps['position'];
+  /** Default variant for all tooltips */
   defaultVariant?: TooltipProps['variant'];
 }
 
 export function TooltipProvider({
   children,
-  delay: _delay = 300,
-  defaultPosition: _defaultPosition = 'top',
-  defaultVariant: _defaultVariant = 'default',
+  delay = 300,
+  defaultPosition = 'top',
+  defaultVariant = 'default',
 }: TooltipProviderProps) {
-  // Context ile global ayarları sağlayabiliriz
-  // Şimdilik sadece wrapper olarak kullanıyoruz
-  return <>{children}</>;
+  const value: TooltipContextValue = {
+    delay,
+    defaultPosition,
+    defaultVariant,
+  };
+
+  return (
+    <TooltipContext.Provider value={value}>
+      {children}
+    </TooltipContext.Provider>
+  );
 }
 
-// Hook versiyonu - daha kolay kullanım için
+// ═══════════════════════════════════════════════════════════════════════════════
+// USE TOOLTIP HOOK
+// ═══════════════════════════════════════════════════════════════════════════════
+
 export interface UseTooltipOptions {
-  content: React.ReactNode;
+  content: ReactNode;
   position?: TooltipProps['position'];
   variant?: TooltipProps['variant'];
   trigger?: TooltipProps['trigger'];
@@ -360,10 +451,40 @@ export interface UseTooltipOptions {
   disabled?: boolean;
 }
 
-export function useTooltip(options: UseTooltipOptions) {
+export interface UseTooltipReturn {
+  /** Props to spread on the Tooltip component */
+  tooltipProps: UseTooltipOptions;
+  /** Manually show the tooltip */
+  show: () => void;
+  /** Manually hide the tooltip */
+  hide: () => void;
+  /** Toggle tooltip visibility */
+  toggle: () => void;
+  /** Current visibility state */
+  isVisible: boolean;
+}
+
+export function useTooltip(options: UseTooltipOptions): UseTooltipReturn {
+  const [isVisible, setIsVisible] = useState(false);
+
+  const show = useCallback(() => setIsVisible(true), []);
+  const hide = useCallback(() => setIsVisible(false), []);
+  const toggle = useCallback(() => setIsVisible((prev) => !prev), []);
+
   return {
-    tooltipProps: options,
+    tooltipProps: {
+      ...options,
+      disabled: options.disabled || isVisible,
+    },
+    show,
+    hide,
+    toggle,
+    isVisible,
   };
 }
 
-export { tooltipVariants };
+// ═══════════════════════════════════════════════════════════════════════════════
+// EXPORTS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export { Tooltip, tooltipVariants };

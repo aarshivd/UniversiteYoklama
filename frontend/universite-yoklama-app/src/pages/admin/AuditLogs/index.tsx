@@ -2,10 +2,7 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import {
-  Activity,
-  RefreshCw,
-} from 'lucide-react';
+import { Activity, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 
@@ -19,9 +16,13 @@ import LogDetailModal from './components/LogDetailModal';
 import { useAuditLogs } from './hooks/useAuditLogs';
 
 // Types
-import type { AuditLog, AuditLogFilters as FilterType } from './types';
+import type { DeviceAuditLog } from '@/types/device.types';
+import type { AuditLogFilters as FilterType } from './types';
 
-// Animation variants
+// ═══════════════════════════════════════════════════════════════════════════════
+// ANIMATION VARIANTS
+// ═══════════════════════════════════════════════════════════════════════════════
+
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -35,26 +36,55 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// COMPONENT
+// ═══════════════════════════════════════════════════════════════════════════════
+
 export default function AuditLogs() {
   // Filters state
   const [filters, setFilters] = useState<FilterType>({
-    search: '',
-    activityType: undefined,
+    searchTerm: '',
+    action: undefined,
     startDate: undefined,
     endDate: undefined,
     userId: undefined,
+    departmentId: undefined,
+    facultyId: undefined,
+    isSuccess: undefined,
   });
 
+  // Pagination state
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+
   // Detail modal state
-  const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
+  const [selectedLog, setSelectedLog] = useState<DeviceAuditLog | null>(null);
 
   // Fetch data
   const {
     logs,
     summary,
+    pagination,
     isLoading,
     refetch,
-  } = useAuditLogs({ filters });
+  } = useAuditLogs({ filters, page, pageSize });
+
+  // Handle filter changes (reset page)
+  const handleFilterChange = (newFilters: FilterType) => {
+    setFilters(newFilters);
+    setPage(1);
+  };
+
+  // Handle page change
+  const handlePageChange = (newPage: number) => {
+    setPage(newPage);
+  };
+
+  // Handle page size change
+  const handlePageSizeChange = (newSize: number) => {
+    setPageSize(newSize);
+    setPage(1);
+  };
 
   // Loading state
   if (isLoading && logs.length === 0) {
@@ -91,7 +121,7 @@ export default function AuditLogs() {
         </div>
         <Button
           variant="outline"
-          onClick={() => refetch()}
+          onClick={refetch}
           disabled={isLoading}
           className="border-white/20 text-white hover:bg-white/10"
         >
@@ -111,7 +141,7 @@ export default function AuditLogs() {
       <motion.div variants={itemVariants}>
         <AuditLogFilters
           filters={filters}
-          onChange={setFilters}
+          onChange={handleFilterChange}
         />
       </motion.div>
 
@@ -121,12 +151,16 @@ export default function AuditLogs() {
           logs={logs}
           isLoading={isLoading}
           onViewDetails={setSelectedLog}
+          pagination={pagination}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
         />
       </motion.div>
 
-      {/* Detail Modal */}
+      {/* Detail Modal - Fixed: pass isOpen prop */}
       <LogDetailModal
         log={selectedLog}
+        isOpen={selectedLog !== null}
         onClose={() => setSelectedLog(null)}
       />
     </motion.div>

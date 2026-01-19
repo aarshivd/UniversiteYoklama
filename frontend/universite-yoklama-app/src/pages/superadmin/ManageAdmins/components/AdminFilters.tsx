@@ -81,12 +81,14 @@ export default function AdminFilters({
           <label className="text-xs text-mtu-gray-400 mb-1 block">Bölüm</label>
           <Select
             value={filters.departmentId?.toString() || ''}
-            onChange={(val) =>
+            onChange={(val) => {
+              const stringValue = String(val);
+              const departmentId = stringValue ? Number(stringValue) : undefined;
               onChange({
                 ...filters,
-                departmentId: val ? parseInt(val, 10) : undefined,
-              })
-            }
+                departmentId: departmentId && !Number.isNaN(departmentId) ? departmentId : undefined,
+              });
+            }}
             options={departmentOptions}
           />
         </div>
@@ -96,12 +98,13 @@ export default function AdminFilters({
           <label className="text-xs text-mtu-gray-400 mb-1 block">Durum</label>
           <Select
             value={filters.isActive === undefined ? '' : filters.isActive.toString()}
-            onChange={(val) =>
+            onChange={(val) => {
+              const stringValue = String(val);
               onChange({
                 ...filters,
-                isActive: val === '' ? undefined : val === 'true',
-              })
-            }
+                isActive: stringValue === '' ? undefined : stringValue === 'true',
+              });
+            }}
             options={STATUS_OPTIONS}
           />
         </div>

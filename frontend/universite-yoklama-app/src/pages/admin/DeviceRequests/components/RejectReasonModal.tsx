@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { XCircle, AlertTriangle } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
-import { FormField } from '@/components/molecules/FormField';
+import { Textarea } from '@/components/atoms/Textarea';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import type { DeviceChangeRequest } from '../types';
@@ -69,35 +69,30 @@ export default function RejectReasonModal({
         </GlassCard>
 
         {/* Reason */}
-        <FormField
-          label="Red Gerekçesi"
+        <Textarea
+          label="Red Gerekçesi *"
+          value={reason}
+          onChange={(e) => {
+            setReason(e.target.value);
+            setError('');
+          }}
+          placeholder="Talebin neden reddedildiğini açıklayın..."
           error={error}
-          required
           hint="Öğrenciye gösterilecek gerekçe"
-        >
-          <textarea
-            value={reason}
-            onChange={(e) => {
-              setReason(e.target.value);
-              setError('');
-            }}
-            placeholder="Talebin neden reddedildiğini açıklayın..."
-            className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-mtu-gray-500 focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500 focus:border-transparent min-h-[100px] resize-none"
-          />
-        </FormField>
+          variant="glass"
+          rows={4}
+        />
 
         {/* Admin Notes */}
-        <FormField
+        <Textarea
           label="Yönetici Notu"
+          value={adminNotes}
+          onChange={(e) => setAdminNotes(e.target.value)}
+          placeholder="İç notlar..."
           hint="Sadece yöneticiler görebilir (isteğe bağlı)"
-        >
-          <textarea
-            value={adminNotes}
-            onChange={(e) => setAdminNotes(e.target.value)}
-            placeholder="İç notlar..."
-            className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-mtu-gray-500 focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500 focus:border-transparent min-h-[80px] resize-none"
-          />
-        </FormField>
+          variant="glass"
+          rows={3}
+        />
 
         {/* Actions */}
         <div className="flex justify-end gap-3 pt-4 border-t border-white/10">

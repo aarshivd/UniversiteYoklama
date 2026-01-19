@@ -5,27 +5,28 @@ import { BookOpen, User, Users, AlertTriangle, Calendar } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
-import { ProgressRing } from '@/components/atoms/ProgressRing';
+import { CircularProgress } from '@/components/atoms/ProgressBar';
+import { getRiskColor } from '@/utils/chartHelpers';
 import type { FacultyCourseAttendance } from '@/types/admin.types';
 
 interface CoursePerformanceTableProps {
-  courses: FacultyCourseAttendance[];
-  isLoading: boolean;
+  readonly courses: FacultyCourseAttendance[];
+  readonly isLoading: boolean;
 }
 
 export default function CoursePerformanceTable({
   courses,
   isLoading,
 }: CoursePerformanceTableProps) {
-  const getAttendanceColor = (rate: number) => {
-    if (rate >= 85) return '#22c55e';
-    if (rate >= 70) return '#f59e0b';
-    return '#ef4444';
-  };
-
   const getAttendanceBadgeVariant = (rate: number): 'success' | 'warning' | 'error' => {
     if (rate >= 85) return 'success';
     if (rate >= 70) return 'warning';
+    return 'error';
+  };
+
+  const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
+    if (rate >= 70) return 'success';
+    if (rate >= 50) return 'warning';
     return 'error';
   };
 
@@ -40,7 +41,7 @@ export default function CoursePerformanceTable({
 
   if (isLoading) {
     return (
-      <GlassCard variant="solid" padding="none">
+      <GlassCard variant="strong" padding="none">
         <div className="flex items-center justify-center py-12">
           <Spinner size="lg" />
         </div>
@@ -50,7 +51,7 @@ export default function CoursePerformanceTable({
 
   if (courses.length === 0) {
     return (
-      <GlassCard variant="solid" padding="lg">
+      <GlassCard variant="strong" padding="lg">
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <BookOpen className="w-12 h-12 text-mtu-gray-500 mb-4" />
           <h3 className="text-lg font-medium text-white mb-2">Ders Bulunamadı</h3>
@@ -63,7 +64,7 @@ export default function CoursePerformanceTable({
   }
 
   return (
-    <GlassCard variant="solid" padding="none" className="overflow-hidden">
+    <GlassCard variant="strong" padding="none" className="overflow-hidden">
       {/* Header */}
       <div className="p-4 border-b border-white/10">
         <div className="flex items-center gap-3">
@@ -178,12 +179,12 @@ export default function CoursePerformanceTable({
                 {/* Attendance Rate */}
                 <td className="py-4 px-4">
                   <div className="flex items-center justify-center">
-                    <ProgressRing
+                    <CircularProgress
                       value={course.attendanceRate}
                       size={40}
                       strokeWidth={4}
-                      color={getAttendanceColor(course.attendanceRate)}
-                      showLabel
+                      color={getProgressColor(course.attendanceRate)}
+                      showPercentage
                     />
                   </div>
                 </td>

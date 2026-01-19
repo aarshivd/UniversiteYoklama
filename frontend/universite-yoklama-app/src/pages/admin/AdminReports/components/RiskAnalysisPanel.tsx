@@ -29,6 +29,27 @@ const riskConfig: { level: RiskLevel; icon: typeof AlertTriangle; label: string;
   { level: 'Low', icon: Info, label: 'Düşük', color: RISK_COLORS.Low },
 ];
 
+// Helper function to get risk count by level
+const getRiskCount = (
+  level: RiskLevel,
+  breakdown: { critical: number; high: number; medium: number; low: number }
+): number => {
+  const countMap: Record<RiskLevel, number> = {
+    Critical: breakdown.critical,
+    High: breakdown.high,
+    Medium: breakdown.medium,
+    Low: breakdown.low,
+  };
+  return countMap[level];
+};
+
+// Helper function to get attendance color based on rate
+const getAttendanceRateColor = (rate: number): string => {
+  if (rate >= 70) return RISK_COLORS.Low;
+  if (rate >= 50) return RISK_COLORS.Medium;
+  return RISK_COLORS.Critical;
+};
+
 export default function RiskAnalysisPanel({
   riskBreakdown,
   studentsAtRisk,
@@ -89,15 +110,7 @@ export default function RiskAnalysisPanel({
       {/* Risk Breakdown Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {riskConfig.map(({ level, icon: Icon, label, color }) => {
-          const count =
-            level === 'Critical'
-              ? riskBreakdown.critical
-              : level === 'High'
-              ? riskBreakdown.high
-              : level === 'Medium'
-              ? riskBreakdown.medium
-              : riskBreakdown.low;
-
+          const count = getRiskCount(level, riskBreakdown);
           const percentage =
             riskBreakdown.total > 0
               ? Math.round((count / riskBreakdown.total) * 100)
@@ -137,31 +150,23 @@ export default function RiskAnalysisPanel({
         <div className="mb-6 p-4 rounded-xl bg-white/5">
           <p className="text-sm text-mtu-gray-400 mb-3">Risk Dağılımı</p>
           <div className="flex h-4 rounded-full overflow-hidden">
-            {riskConfig.map(({ level, color }) => {
-              const count =
-                level === 'Critical'
-                  ? riskBreakdown.critical
-                  : level === 'High'
-                  ? riskBreakdown.high
-                  : level === 'Medium'
-                  ? riskBreakdown.medium
-                  : riskBreakdown.low;
+            {riskConfig
+              .filter(({ level }) => getRiskCount(level, riskBreakdown) > 0)
+              .map(({ level, color }) => {
+                const count = getRiskCount(level, riskBreakdown);
+                const percentage = (count / riskBreakdown.total) * 100;
 
-              const percentage = (count / riskBreakdown.total) * 100;
-
-              if (percentage === 0) return null;
-
-              return (
-                <motion.div
-                  key={level}
-                  className="h-full"
-                  style={{ backgroundColor: color, width: `${percentage}%` }}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${percentage}%` }}
-                  transition={{ duration: 0.5 }}
-                />
-              );
-            })}
+                return (
+                  <motion.div
+                    key={level}
+                    className="h-full"
+                    style={{ backgroundColor: color, width: `${percentage}%` }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${percentage}%` }}
+                    transition={{ duration: 0.5 }}
+                  />
+                );
+              })}
           </div>
         </div>
       )}
@@ -204,13 +209,7 @@ export default function RiskAnalysisPanel({
                     value={student.attendanceRate}
                     size={40}
                     strokeWidth={3}
-                    color={
-                      student.attendanceRate >= 70
-                        ? '#22c55e'
-                        : student.attendanceRate >= 50
-                        ? '#f59e0b'
-                        : '#ef4444'
-                    }
+                    color={getAttendanceRateColor(student.attendanceRate)}
                   />
                 </div>
 

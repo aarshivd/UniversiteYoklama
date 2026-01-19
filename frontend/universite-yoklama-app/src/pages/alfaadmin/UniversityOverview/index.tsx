@@ -11,27 +11,20 @@ import { Building, RefreshCw } from 'lucide-react';
 import { alfaAdminApi } from '@/services/api';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { safeStaggerVariants, safeStaggerItemVariants } from '@/utils/motion';
 
 // Components
 import UniversityStatsCard from './components/UniversityStatsCard';
 import FacultyComparisonChart from './components/FacultyComparisonChart';
 import RiskAnalysisPanel from './components/RiskAnalysisPanel';
 
-// Animation variants
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
-
 export default function UniversityOverview() {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+  const containerVariants = safeStaggerVariants(reducedMotion);
+  const itemVariants = safeStaggerItemVariants(reducedMotion);
+
   // Fetch overview
   const {
     data: overview,
@@ -98,6 +91,7 @@ export default function UniversityOverview() {
           variant="outline"
           onClick={refetch}
           disabled={isLoading}
+          aria-label="Verileri yenile"
           className="border-white/20 text-white hover:bg-white/10"
         >
           <RefreshCw

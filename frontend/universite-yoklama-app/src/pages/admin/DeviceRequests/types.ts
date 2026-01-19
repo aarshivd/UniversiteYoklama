@@ -2,6 +2,7 @@
 // DEVICE REQUESTS TYPES
 // ═══════════════════════════════════════════════════════════════════════════════
 
+import type { ReactNode } from 'react';
 import type { DeviceChangeRequest, DeviceChangeRequestStatus, DeviceStats } from '@/types/device.types';
 
 // Re-export for convenience
@@ -22,7 +23,7 @@ export interface RequestFilters {
 export interface StatsCardData {
   label: string;
   value: number;
-  icon: React.ReactNode;
+  icon: ReactNode;
   color: 'turquoise' | 'gold' | 'green' | 'red';
 }
 

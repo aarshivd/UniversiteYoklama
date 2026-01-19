@@ -5,6 +5,7 @@ import { AlertTriangle, Building, Users, TrendingDown } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { FacultyAttendanceSummary } from '@/types/admin.types';
 import type { StudentAtRiskDetail } from '@/types/report.types';
 
@@ -19,9 +20,11 @@ export default function RiskAnalysisPanel({
   studentsAtRisk,
   isLoading,
 }: RiskAnalysisPanelProps) {
+  const reducedMotion = usePrefersReducedMotion();
+
   if (isLoading) {
     return (
-      <GlassCard variant="solid" padding="md">
+      <GlassCard variant="strong" padding="md">
         <div className="flex items-center justify-center py-12">
           <Spinner size="lg" />
         </div>
@@ -42,7 +45,7 @@ export default function RiskAnalysisPanel({
   );
 
   return (
-    <GlassCard variant="solid" padding="md">
+    <GlassCard variant="strong" padding="md">
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 rounded-lg bg-red-500/20">
           <AlertTriangle className="w-5 h-5 text-red-400" />
@@ -81,9 +84,12 @@ export default function RiskAnalysisPanel({
           {lowAttendanceFaculties.map((faculty, index) => (
             <motion.div
               key={faculty.facultyId}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.05 }}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+              animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+              transition={{
+                duration: reducedMotion ? 0 : 0.2,
+                delay: reducedMotion ? 0 : index * 0.05,
+              }}
               className="flex items-center justify-between p-3 rounded-lg bg-white/5"
             >
               <div className="flex items-center gap-3">

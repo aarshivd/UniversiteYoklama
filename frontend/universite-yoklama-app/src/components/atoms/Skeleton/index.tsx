@@ -317,4 +317,4 @@ export const TableSkeleton = forwardRef<HTMLDivElement, TableSkeletonProps>(
 
 TableSkeleton.displayName = 'TableSkeleton';
 
-export { skeletonVariants };
+export { Skeleton, skeletonVariants };

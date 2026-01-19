@@ -301,24 +301,8 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool IsActive { get; set; } = true;
     }
 
-    /// <summary>
-    /// Bölüm detay bilgileri (SuperAdmin için)
-    /// </summary>
-    public class DepartmentDetailDto
-    {
-        public int Id { get; set; }
-        public required string Name { get; set; }
-        public string? Code { get; set; }
-        public int FacultyId { get; set; }
-        public required string FacultyName { get; set; }
-        public bool IsActive { get; set; }
-        public DateTime CreatedDate { get; set; }
-        public int CourseCount { get; set; }
-        public int StudentCount { get; set; }
-        public int TeacherCount { get; set; }
-        public string? AdminName { get; set; }
-        public int? AdminId { get; set; }
-    }
+    // NOTE: DepartmentDetailDto is defined in DepartmentDTOs.cs
+    // It extends DepartmentDto with StudentCount, TeacherCount, AdminId, AdminName
 
     // ============================================
     // KULLANICI DURUM DEĞİŞİKLİĞİ DTO'LARI

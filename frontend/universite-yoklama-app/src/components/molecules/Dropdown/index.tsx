@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback, forwardRef } from 'react';
+import { useState, useRef, useEffect, useCallback, forwardRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Check } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 import { GlassCard } from '../GlassCard';
 import { Icon } from '../../atoms/Icon';
-import { Button } from '../../atoms/Button';
 
 export interface DropdownOption {
   value: string;

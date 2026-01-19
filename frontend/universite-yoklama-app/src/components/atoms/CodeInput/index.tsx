@@ -3,8 +3,9 @@
 import React, { forwardRef, useState, useRef, useEffect, useId, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cva } from 'class-variance-authority';
-import { AlertCircle, CheckCircle2, Copy, RefreshCw, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Copy, Check, RefreshCw, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
 export interface CodeInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'value' | 'onChange'> {
   length?: number;
@@ -15,7 +16,7 @@ export interface CodeInputProps extends Omit<React.InputHTMLAttributes<HTMLInput
   error?: string;
   hint?: string;
   disabled?: boolean;
-  variant?: 'default' | 'glass' | 'glass-light' | 'minimal';
+  variant?: 'default' | 'filled' | 'glass' | 'glass-light' | 'minimal';
   size?: 'sm' | 'md' | 'lg';
   className?: string;
   id?: string;
@@ -128,6 +129,10 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
     const [focusedIndex, setFocusedIndex] = useState<number>(-1);
     const [showMasked, setShowMasked] = useState(maskInput);
     const [resendTimer, setResendTimer] = useState(0);
+    const [copied, setCopied] = useState(false);
+
+    // Accessibility: Reduced motion support
+    const reducedMotion = usePrefersReducedMotion();
     const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
     const generatedId = useId();
     const codeInputId = id || generatedId;
@@ -286,6 +291,8 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
       if (fullCode) {
         try {
           await navigator.clipboard.writeText(fullCode);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
         } catch (err) {
           console.error('Failed to copy code:', err);
         }
@@ -316,16 +323,21 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
             >
               {label}
             </label>
-            {showCopyButton && code.some(digit => digit) && (
+            {showCopyButton && code.some(Boolean) && (
               <motion.button
                 type="button"
                 onClick={handleCopy}
-                className="text-xs text-mtu-turquoise-600 hover:text-mtu-turquoise-700 dark:text-mtu-turquoise-400 dark:hover:text-mtu-turquoise-300 flex items-center gap-1"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+                className={cn(
+                  'text-xs flex items-center gap-1 transition-colors',
+                  copied
+                    ? 'text-green-600 dark:text-green-400'
+                    : 'text-mtu-turquoise-600 hover:text-mtu-turquoise-700 dark:text-mtu-turquoise-400 dark:hover:text-mtu-turquoise-300'
+                )}
+                whileHover={reducedMotion ? undefined : { scale: 1.05 }}
+                whileTap={reducedMotion ? undefined : { scale: 0.95 }}
               >
-                <Copy className="w-3 h-3" />
-                Kopyala
+                {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                {copied ? 'Kopyalandı!' : 'Kopyala'}
               </motion.button>
             )}
           </div>
@@ -336,14 +348,14 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
           <div className="flex-1 max-w-xs">
             <div className="w-full bg-mtu-gray-200 dark:bg-mtu-navy-700 rounded-full h-1">
               <motion.div
-                className="bg-gradient-to-r from-mtu-turquoise-400 to-mtu-turquoise-600 h-1 rounded-full"
+                className="bg-linear-to-r from-mtu-turquoise-400 to-mtu-turquoise-600 h-1 rounded-full"
                 initial={{ width: 0 }}
                 animate={{ width: `${completionPercentage}%` }}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: reducedMotion ? 0 : 0.3 }}
               />
             </div>
           </div>
-          <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 min-w-[2rem] text-center">
+          <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 min-w-8 text-center">
             {filledDigits}/{length}
           </span>
         </div>
@@ -351,19 +363,22 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
         <div className="flex items-center justify-center gap-3">
           {code.map((digit, index) => (
             <motion.div
-              key={index}
-              initial={{ opacity: 0, scale: 0.8, y: -10 }}
+              key={`digit-${index}`}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.8, y: -10 }}
               animate={{
                 opacity: 1,
-                scale: focusedIndex === index ? 1.05 : 1,
+                scale: focusedIndex === index && !reducedMotion ? 1.05 : 1,
                 y: 0,
               }}
-              transition={{
-                delay: index * 0.05,
-                type: 'spring',
-                stiffness: 300,
-                damping: 20
-              }}
+              transition={reducedMotion
+                ? { duration: 0 }
+                : {
+                    delay: index * 0.05,
+                    type: 'spring',
+                    stiffness: 300,
+                    damping: 20
+                  }
+              }
               className="relative"
             >
               <input
@@ -378,10 +393,10 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
                   }
                 }}
                 id={index === 0 ? codeInputId : undefined}
-                type="text"
+                type={showMasked ? 'password' : 'text'}
                 inputMode="numeric"
                 maxLength={1}
-                value={digit}
+                value={showMasked && digit ? '•' : digit}
                 onChange={(e) => handleChange(index, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(index, e)}
                 onFocus={() => handleFocus(index)}
@@ -409,7 +424,7 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
                   animate={{
                     scaleX: focusedIndex === index || digit ? 1 : 0,
                   }}
-                  transition={{ duration: 0.2 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.2 }}
                 />
               )}
 
@@ -417,9 +432,10 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
               <AnimatePresence>
                 {isSuccess && digit && (
                   <motion.div
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    exit={{ scale: 0, opacity: 0 }}
+                    initial={reducedMotion ? { opacity: 0 } : { scale: 0, opacity: 0 }}
+                    animate={reducedMotion ? { opacity: 1 } : { scale: 1, opacity: 1 }}
+                    exit={reducedMotion ? { opacity: 0 } : { scale: 0, opacity: 0 }}
+                    transition={{ duration: reducedMotion ? 0 : 0.2 }}
                     className="absolute -top-1 -right-1 w-4 h-4 bg-green-500 rounded-full flex items-center justify-center"
                   >
                     <CheckCircle2 className="w-2.5 h-2.5 text-white" />
@@ -430,13 +446,14 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
           ))}
 
           {/* Mask toggle button */}
-          {maskInput && code.some(digit => digit) && (
+          {maskInput && code.some(Boolean) && (
             <motion.button
               type="button"
               onClick={toggleMask}
               className="p-2 text-mtu-gray-400 hover:text-mtu-turquoise-500 transition-colors"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              whileHover={reducedMotion ? undefined : { scale: 1.05 }}
+              whileTap={reducedMotion ? undefined : { scale: 0.95 }}
+              aria-label={showMasked ? 'Kodu göster' : 'Kodu gizle'}
             >
               {showMasked ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
             </motion.button>
@@ -456,10 +473,10 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
                   ? 'text-mtu-gray-400 cursor-not-allowed'
                   : 'text-mtu-turquoise-600 hover:text-mtu-turquoise-700 hover:bg-mtu-turquoise-50 dark:text-mtu-turquoise-400 dark:hover:text-mtu-turquoise-300 dark:hover:bg-mtu-turquoise-900/20'
               )}
-              whileHover={resendTimer === 0 ? { scale: 1.02 } : undefined}
-              whileTap={resendTimer === 0 ? { scale: 0.98 } : undefined}
+              whileHover={resendTimer === 0 && !reducedMotion ? { scale: 1.02 } : undefined}
+              whileTap={resendTimer === 0 && !reducedMotion ? { scale: 0.98 } : undefined}
             >
-              <RefreshCw className={cn('w-4 h-4', resendTimer > 0 && 'animate-spin')} />
+              <RefreshCw className={cn('w-4 h-4', resendTimer > 0 && !reducedMotion && 'animate-spin')} />
               {resendTimer > 0 ? `${resendTimer}s` : 'Tekrar Gönder'}
             </motion.button>
           )}
@@ -469,11 +486,13 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
         <AnimatePresence>
           {hasError && (
             <motion.p
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+              animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+              transition={{ duration: reducedMotion ? 0 : 0.2 }}
               className="text-sm text-red-500 flex items-center justify-center gap-1.5"
               role="alert"
+              aria-live="assertive"
             >
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
               {error}
@@ -485,10 +504,13 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
         <AnimatePresence>
           {isSuccess && !hasError && (
             <motion.p
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.8 }}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
+              animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
+              transition={{ duration: reducedMotion ? 0 : 0.2 }}
               className="text-sm text-green-600 flex items-center justify-center gap-1.5"
+              role="status"
+              aria-live="polite"
             >
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
               Kod başarıyla doğrulandı
@@ -502,6 +524,7 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.2 }}
             className="text-sm text-center text-mtu-gray-500 dark:text-mtu-gray-400"
           >
             {hint}

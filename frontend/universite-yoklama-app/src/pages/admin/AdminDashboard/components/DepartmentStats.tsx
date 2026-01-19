@@ -1,6 +1,5 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import {
   BarChart,
   Bar,
@@ -12,10 +11,25 @@ import {
 } from 'recharts';
 import { Building2 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import type { ChartTooltipProps } from '@/components/organisms/Charts';
 import type { DepartmentStats as DepartmentStatsType } from '../types';
 
 interface DepartmentStatsProps {
   stats: DepartmentStatsType | undefined;
+}
+
+// Custom tooltip component for department stats chart
+function DepartmentTooltip({ active, payload, label }: Readonly<ChartTooltipProps>) {
+  if (!active || !payload?.length) return null;
+
+  return (
+    <div className="bg-mtu-navy-900 border border-white/10 rounded-lg p-3 shadow-lg">
+      <p className="font-medium text-white">{label}</p>
+      <p className="text-sm text-mtu-turquoise-400">
+        {payload[0]?.value?.toLocaleString('tr-TR') ?? '0'}
+      </p>
+    </div>
+  );
 }
 
 export default function DepartmentStats({ stats }: DepartmentStatsProps) {
@@ -47,27 +61,13 @@ export default function DepartmentStats({ stats }: DepartmentStatsProps) {
     },
   ];
 
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-mtu-navy-900 border border-white/10 rounded-lg p-3 shadow-lg">
-          <p className="font-medium text-white">{label}</p>
-          <p className="text-sm text-mtu-turquoise-400">
-            {payload[0].value.toLocaleString('tr-TR')}
-          </p>
-        </div>
-      );
-    }
-    return null;
-  };
-
   return (
     <GlassCard variant="default" padding="lg" className="h-full">
       <div className="flex items-center gap-3 mb-6">
         <Building2 className="w-5 h-5 text-mtu-turquoise-400" />
         <div>
           <h3 className="text-lg font-semibold text-white">Bölüm İstatistikleri</h3>
-          <p className="text-sm text-mtu-gray-400">{stats.departmentName}</p>
+          <p className="text-sm text-mtu-gray-400">{stats.departmentName ?? 'Bölüm'}</p>
         </div>
       </div>
 
@@ -87,7 +87,7 @@ export default function DepartmentStats({ stats }: DepartmentStatsProps) {
               tick={{ fill: '#9CA3AF', fontSize: 12 }}
               axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
             />
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip content={<DepartmentTooltip />} />
             <Bar dataKey="value" radius={[8, 8, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>

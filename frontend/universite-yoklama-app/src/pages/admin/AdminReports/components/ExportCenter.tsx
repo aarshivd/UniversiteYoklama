@@ -15,12 +15,30 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { toast } from '@/components/molecules/Toast';
+import { exportDashboardSummaryPDF } from '@/utils/pdfExport';
+import { downloadFile } from '@/utils/formatters';
+import type { AdminCourseOverview, StudentAtRiskDetail } from '@/types/report.types';
 import type { ExportConfig } from '../types';
 import { EXPORT_FORMATS, REPORT_TYPES } from '../types';
+
+interface ReportSummary {
+  totalCourses: number;
+  totalStudents: number;
+  totalTeachers: number;
+  totalSessions: number;
+  attendanceRate: number;
+  studentsAtRisk: number;
+  pendingExcuses: number;
+  departmentName: string;
+  facultyName: string;
+}
 
 interface ExportCenterProps {
   isOpen: boolean;
   onClose: () => void;
+  summary?: ReportSummary;
+  coursesOverview?: AdminCourseOverview[];
+  studentsAtRisk?: StudentAtRiskDetail[];
 }
 
 const iconMap = {
@@ -29,7 +47,13 @@ const iconMap = {
   FileCode,
 };
 
-export default function ExportCenter({ isOpen, onClose }: ExportCenterProps) {
+export default function ExportCenter({
+  isOpen,
+  onClose,
+  summary,
+  coursesOverview = [],
+  studentsAtRisk = [],
+}: ExportCenterProps) {
   const [config, setConfig] = useState<ExportConfig>({
     format: 'excel',
     reportType: 'general',
@@ -38,16 +62,131 @@ export default function ExportCenter({ isOpen, onClose }: ExportCenterProps) {
   });
   const [isExporting, setIsExporting] = useState(false);
 
+  /**
+   * Export to PDF using pdfExport utilities
+   */
+  const exportToPDF = (): void => {
+    if (!summary) {
+      toast.error('Rapor verisi bulunamadı');
+      return;
+    }
+
+    const reportType = REPORT_TYPES.find(r => r.value === config.reportType);
+
+    exportDashboardSummaryPDF({
+      title: reportType?.label || 'Yoklama Raporu',
+      subtitle: summary.departmentName || summary.facultyName,
+      generatedBy: 'Admin',
+      stats: [
+        { label: 'Toplam Ders', value: summary.totalCourses },
+        { label: 'Toplam Öğrenci', value: summary.totalStudents },
+        { label: 'Toplam Öğretmen', value: summary.totalTeachers },
+        { label: 'Toplam Oturum', value: summary.totalSessions },
+        { label: 'Katılım Oranı', value: `%${summary.attendanceRate.toFixed(1)}` },
+        { label: 'Riskli Öğrenci', value: summary.studentsAtRisk },
+        { label: 'Bekleyen Mazeret', value: summary.pendingExcuses },
+      ],
+      courses: coursesOverview.map(c => ({
+        courseName: c.courseName,
+        courseCode: c.courseCode,
+        attendanceRate: c.attendanceRate,
+        totalStudents: c.studentCount,
+      })),
+    });
+  };
+
+  /**
+   * Export to CSV format
+   */
+  const exportToCSV = (): void => {
+    let csvContent = '';
+    const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+
+    if (config.reportType === 'courses' || config.reportType === 'general') {
+      // Course-based CSV
+      const headers = ['Ders Kodu', 'Ders Adı', 'Öğretmen', 'Öğrenci Sayısı', 'Oturum Sayısı', 'Katılım Oranı', 'Riskli Öğrenci'];
+      const rows = coursesOverview.map(c => [
+        c.courseCode,
+        c.courseName,
+        c.teacherName,
+        c.studentCount.toString(),
+        c.sessionCount.toString(),
+        `${c.attendanceRate.toFixed(1)}%`,
+        c.studentsAtRisk.toString(),
+      ]);
+
+      csvContent = [
+        headers.join(','),
+        ...rows.map(r => r.map(cell => `"${cell}"`).join(',')),
+      ].join('\n');
+
+      downloadFile(csvContent, `Ders_Raporu_${dateStr}.csv`, 'text/csv;charset=utf-8');
+    } else if (config.reportType === 'risk' || config.reportType === 'students') {
+      // Risk students CSV
+      const headers = ['Öğrenci No', 'Ad Soyad', 'Bölüm', 'Ders Kodu', 'Ders Adı', 'Katılım Oranı', 'Risk Seviyesi'];
+      const rows = studentsAtRisk.map(s => [
+        s.studentNumber,
+        s.studentName,
+        s.departmentName,
+        s.courseCode,
+        s.courseName,
+        `${s.attendanceRate.toFixed(1)}%`,
+        s.riskLevel,
+      ]);
+
+      csvContent = [
+        headers.join(','),
+        ...rows.map(r => r.map(cell => `"${cell}"`).join(',')),
+      ].join('\n');
+
+      downloadFile(csvContent, `Riskli_Ogrenciler_${dateStr}.csv`, 'text/csv;charset=utf-8');
+    } else {
+      // General summary CSV
+      csvContent = [
+        'İstatistik,Değer',
+        `"Toplam Ders",${summary?.totalCourses || 0}`,
+        `"Toplam Öğrenci",${summary?.totalStudents || 0}`,
+        `"Toplam Öğretmen",${summary?.totalTeachers || 0}`,
+        `"Toplam Oturum",${summary?.totalSessions || 0}`,
+        `"Katılım Oranı",${summary?.attendanceRate.toFixed(1) || 0}%`,
+        `"Riskli Öğrenci",${summary?.studentsAtRisk || 0}`,
+        `"Bekleyen Mazeret",${summary?.pendingExcuses || 0}`,
+      ].join('\n');
+
+      downloadFile(csvContent, `Ozet_Rapor_${dateStr}.csv`, 'text/csv;charset=utf-8');
+    }
+  };
+
+  /**
+   * Export to Excel (XLSX) format - simplified version using CSV
+   * Note: For true XLSX support, use a library like xlsx or exceljs
+   */
+  const exportToExcel = (): void => {
+    // For now, export as CSV which Excel can open
+    exportToCSV();
+  };
+
   const handleExport = async () => {
     setIsExporting(true);
 
     try {
-      // Simulate export process
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      switch (config.format) {
+        case 'pdf':
+          exportToPDF();
+          break;
+        case 'csv':
+          exportToCSV();
+          break;
+        case 'excel':
+          exportToExcel();
+          break;
+      }
 
-      toast.success(`${REPORT_TYPES.find(r => r.value === config.reportType)?.label} başarıyla indirildi`);
+      const reportName = REPORT_TYPES.find(r => r.value === config.reportType)?.label || 'Rapor';
+      toast.success(`${reportName} başarıyla indirildi`);
       onClose();
-    } catch {
+    } catch (error) {
+      console.error('Export error:', error);
       toast.error('Dışa aktarma başarısız oldu');
     } finally {
       setIsExporting(false);
@@ -72,7 +211,7 @@ export default function ExportCenter({ isOpen, onClose }: ExportCenterProps) {
           className="w-full max-w-lg"
           onClick={(e) => e.stopPropagation()}
         >
-          <GlassCard variant="solid" padding="lg">
+          <GlassCard variant="strong" padding="lg">
             {/* Header */}
             <div className="flex items-center gap-3 mb-6">
               <div className="p-2 rounded-lg bg-mtu-turquoise-500/20">

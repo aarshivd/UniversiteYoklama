@@ -1,19 +1,35 @@
 'use client';
 
+import { useEffect } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Bell, Mail, FileText } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { FormField } from '@/components/molecules/FormField';
 import { Input } from '@/components/atoms/Input';
+import { Checkbox } from '@/components/atoms/Checkbox';
 import { Button } from '@/components/atoms/Button';
-import { toast } from '@/components/molecules/Toast';
+import { useSystemSettings } from '../hooks/useSystemSettings';
+import { notificationSettingsSchema, type NotificationSettingsFormData } from '../types';
 
 export default function NotificationSettings() {
-  const handleSave = () => {
-    toast.success('Bildirim ayarları kaydedildi');
+  const { settings, saveNotificationSettings, isSavingNotification } = useSystemSettings();
+
+  const { register, handleSubmit, formState: { errors, isDirty }, reset, control } = useForm<NotificationSettingsFormData>({
+    resolver: zodResolver(notificationSettingsSchema),
+    defaultValues: settings?.notifications,
+  });
+
+  useEffect(() => {
+    if (settings?.notifications) reset(settings.notifications);
+  }, [settings?.notifications, reset]);
+
+  const onSubmit = (data: NotificationSettingsFormData) => {
+    saveNotificationSettings(data);
   };
 
   return (
-    <GlassCard variant="solid" padding="lg">
+    <GlassCard variant="light" padding="lg">
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 rounded-lg bg-purple-500/20">
           <Bell className="w-5 h-5 text-purple-400" />
@@ -24,16 +40,27 @@ export default function NotificationSettings() {
         </div>
       </div>
 
-      <div className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="flex items-center justify-between p-4 rounded-lg bg-white/5">
           <div className="flex items-center gap-3">
             <Mail className="w-5 h-5 text-mtu-gray-400" />
             <div>
               <p className="text-white font-medium">E-posta Bildirimleri</p>
-              <p className="text-sm text-mtu-gray-400">Devamsızlık uyarıları için e-posta gönder</p>
+              <p className="text-sm text-mtu-gray-400">Devamsızlık uyarıları için e-posta</p>
             </div>
           </div>
-          <input type="checkbox" defaultChecked className="w-5 h-5 rounded" />
+          <Controller
+            name="emailNotifications"
+            control={control}
+            render={({ field }) => (
+              <Checkbox
+                checked={field.value}
+                onChange={(e) => field.onChange(e.target.checked)}
+                variant="glass"
+                aria-label="E-posta bildirimleri"
+              />
+            )}
+          />
         </div>
 
         <div className="flex items-center justify-between p-4 rounded-lg bg-white/5">
@@ -41,21 +68,51 @@ export default function NotificationSettings() {
             <FileText className="w-5 h-5 text-mtu-gray-400" />
             <div>
               <p className="text-white font-medium">Haftalık Raporlar</p>
-              <p className="text-sm text-mtu-gray-400">Dekanlara haftalık özet rapor gönder</p>
+              <p className="text-sm text-mtu-gray-400">Dekanlara haftalık özet</p>
             </div>
           </div>
-          <input type="checkbox" defaultChecked className="w-5 h-5 rounded" />
+          <Controller
+            name="sendWeeklyReports"
+            control={control}
+            render={({ field }) => (
+              <Checkbox
+                checked={field.value}
+                onChange={(e) => field.onChange(e.target.checked)}
+                variant="glass"
+                aria-label="Haftalık raporlar"
+              />
+            )}
+          />
         </div>
 
-        <FormField label="Devamsızlık Uyarı Eşiği (%)">
-          <Input type="number" defaultValue="70" min="50" max="100" />
-          <p className="text-xs text-mtu-gray-500 mt-1">Bu oranın altına düşen öğrencilere uyarı gönderilir</p>
+        <FormField label="Devamsızlık Uyarı Eşiği (%)" error={errors.absenceWarningThreshold?.message} required>
+          <Input
+            type="number"
+            {...register('absenceWarningThreshold', { valueAsNumber: true })}
+            min="50"
+            max="100"
+            aria-label="Uyarı eşiği"
+          />
         </FormField>
-      </div>
 
-      <div className="mt-6 pt-4 border-t border-white/10 flex justify-end">
-        <Button variant="primary" onClick={handleSave}>Kaydet</Button>
-      </div>
+        <div className="mt-6 pt-4 border-t border-white/10 flex justify-end gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => reset()}
+            disabled={!isDirty || isSavingNotification}
+          >
+            Sıfırla
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!isDirty || isSavingNotification}
+          >
+            {isSavingNotification ? 'Kaydediliyor...' : 'Kaydet'}
+          </Button>
+        </div>
+      </form>
     </GlassCard>
   );
 }

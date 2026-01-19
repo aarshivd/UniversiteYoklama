@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { devicesApi } from '@/services/api';
-import type { RequestFilters, DeviceChangeRequest, DeviceStats } from '../types';
+import type { RequestFilters, DeviceChangeRequest } from '../types';
 
 export function useDeviceRequests(filters: RequestFilters = { search: '' }) {
   const { search, status, departmentId } = filters;
@@ -13,14 +13,14 @@ export function useDeviceRequests(filters: RequestFilters = { search: '' }) {
     refetch,
   } = useQuery({
     queryKey: ['device-requests', { search, status, departmentId }],
-    queryFn: () => devicesApi.getChangeRequests({ status, departmentId }),
+    queryFn: () => devicesApi.admin.getRequests(status),
     staleTime: 30000,
   });
 
   // Fetch device stats
   const { data: stats, isLoading: loadingStats } = useQuery({
     queryKey: ['device-stats'],
-    queryFn: () => devicesApi.getStats(),
+    queryFn: () => devicesApi.admin.getStats(),
     staleTime: 60000,
   });
 
@@ -39,7 +39,7 @@ export function useDeviceRequests(filters: RequestFilters = { search: '' }) {
 
   return {
     requests,
-    stats: stats as DeviceStats | undefined,
+    stats,
     totalCount: requestsData?.totalCount || 0,
     pendingCount: requestsData?.pendingCount || 0,
     isLoading: loadingRequests || loadingStats,

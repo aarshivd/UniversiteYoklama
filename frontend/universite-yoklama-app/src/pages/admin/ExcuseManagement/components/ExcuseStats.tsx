@@ -19,25 +19,25 @@ export default function ExcuseStats({ summary }: ExcuseStatsProps) {
     {
       label: 'Toplam Mazeret',
       value: summary.totalCount,
-      icon: <FileText className="w-6 h-6" />,
+      icon: FileText,
       variant: 'turquoise' as const,
     },
     {
       label: 'Beklemede',
       value: summary.pendingCount,
-      icon: <Clock className="w-6 h-6" />,
+      icon: Clock,
       variant: 'gold' as const,
     },
     {
       label: 'Onaylanan',
       value: summary.approvedCount,
-      icon: <CheckCircle className="w-6 h-6" />,
+      icon: CheckCircle,
       variant: 'default' as const,
     },
     {
       label: 'Reddedilen',
       value: summary.rejectedCount,
-      icon: <XCircle className="w-6 h-6" />,
+      icon: XCircle,
       variant: 'orange' as const,
     },
   ];

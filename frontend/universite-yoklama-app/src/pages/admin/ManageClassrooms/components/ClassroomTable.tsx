@@ -16,11 +16,11 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/atoms/Dropdown';
+  ActionMenu,
+  ActionMenuContent,
+  ActionMenuItem,
+  ActionMenuTrigger,
+} from '@/components/atoms/ActionMenu';
 import type { Classroom } from '../types';
 
 interface ClassroomTableProps {
@@ -148,8 +148,8 @@ export default function ClassroomTable({
 
               {/* Actions */}
               <td className="py-4 px-6 text-right">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
+                <ActionMenu>
+                  <ActionMenuTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon-sm"
@@ -157,25 +157,25 @@ export default function ClassroomTable({
                     >
                       <MoreVertical className="w-4 h-4" />
                     </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => onViewDetails(classroom)}>
+                  </ActionMenuTrigger>
+                  <ActionMenuContent align="end">
+                    <ActionMenuItem onClick={() => onViewDetails(classroom)}>
                       <Eye className="w-4 h-4 mr-2" />
                       Detay Görüntüle
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => onEdit(classroom)}>
+                    </ActionMenuItem>
+                    <ActionMenuItem onClick={() => onEdit(classroom)}>
                       <Edit2 className="w-4 h-4 mr-2" />
                       Düzenle
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
+                    </ActionMenuItem>
+                    <ActionMenuItem
                       onClick={() => onDelete(classroom)}
                       className="text-red-400 focus:text-red-400"
                     >
                       <Trash2 className="w-4 h-4 mr-2" />
                       Sil
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                    </ActionMenuItem>
+                  </ActionMenuContent>
+                </ActionMenu>
               </td>
             </motion.tr>
           ))}

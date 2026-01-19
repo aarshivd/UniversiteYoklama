@@ -7,6 +7,8 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { superAdminApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import { handleApiError } from '@/utils/errorHandler';
+import { getInitials } from '@/utils/formatters';
 import type { UserListItem } from '@/types/user.types';
 
 interface RemoveAdvisorModalProps {
@@ -31,8 +33,10 @@ export default function RemoveAdvisorModal({
       onClose();
       onSuccess?.();
     },
-    onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Danışmanlık kaldırılamadı');
+    onError: (error) => {
+      handleApiError(error, {
+        defaultMessage: 'Danışmanlık kaldırılamadı',
+      });
     },
   });
 
@@ -65,8 +69,7 @@ export default function RemoveAdvisorModal({
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-full bg-mtu-navy-500 flex items-center justify-center">
               <span className="text-white font-medium">
-                {admin.firstName[0]}
-                {admin.lastName[0]}
+                {getInitials(`${admin.firstName} ${admin.lastName}`)}
               </span>
             </div>
             <div>

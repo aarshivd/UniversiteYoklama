@@ -1,8 +1,9 @@
 import { motion } from 'framer-motion';
 import { TrendingUp, TrendingDown, type LucideIcon } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
-interface StatCardProps {
+export interface StatCardProps {
   title: string;
   value: string | number;
   subtitle?: string;
@@ -68,16 +69,18 @@ export function StatCard({
   trend,
   variant = 'default',
   className,
-}: StatCardProps) {
+}: Readonly<StatCardProps>) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
   const styles = variantStyles[variant];
   const isPositive = trend && trend.value >= 0;
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -4, scale: 1.01 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+      whileHover={reducedMotion ? undefined : { y: -4, scale: 1.01 }}
+      transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 300, damping: 20 }}
       className={cn(
         'p-6 rounded-2xl shadow-lg',
         styles.card,

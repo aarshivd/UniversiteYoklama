@@ -1,5 +1,6 @@
 'use client';
 
+import type { ElementType } from 'react';
 import { motion } from 'framer-motion';
 import {
   Activity,
@@ -15,8 +16,9 @@ import {
   Clock,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, isValid, parseISO } from 'date-fns';
 import { tr } from 'date-fns/locale';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { ActivityLog } from '../types';
 import { activityTypeColors } from '../types';
 
@@ -24,7 +26,7 @@ interface RecentActivitiesProps {
   activities: ActivityLog[];
 }
 
-const activityIcons: Record<string, React.ElementType> = {
+const activityIcons: Record<string, ElementType> = {
   Create: Plus,
   Update: Edit,
   Delete: Trash2,
@@ -36,7 +38,21 @@ const activityIcons: Record<string, React.ElementType> = {
   End: Square,
 };
 
+// Safe timestamp formatting with validation
+function safeFormatTimestamp(timestamp: string): string {
+  try {
+    const date = parseISO(timestamp);
+    if (!isValid(date)) return 'Bilinmeyen zaman';
+    return formatDistanceToNow(date, { addSuffix: true, locale: tr });
+  } catch {
+    return 'Bilinmeyen zaman';
+  }
+}
+
 export default function RecentActivities({ activities }: RecentActivitiesProps) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+
   return (
     <GlassCard variant="default" padding="lg" className="h-full">
       <div className="flex items-center gap-3 mb-6">
@@ -50,7 +66,7 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
           <p>Henüz aktivite yok</p>
         </div>
       ) : (
-        <div className="space-y-4 max-h-80 overflow-y-auto pr-2 custom-scrollbar">
+        <div className="space-y-4 max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
           {activities.slice(0, 8).map((activity, index) => {
             const IconComponent = activityIcons[activity.activityType] || Activity;
             const colorClass =
@@ -59,9 +75,9 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
             return (
               <motion.div
                 key={activity.id}
-                initial={{ opacity: 0, x: -10 }}
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.05 }}
+                transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
                 className="flex items-start gap-3"
               >
                 <div
@@ -78,10 +94,7 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
                     <span className="text-xs text-mtu-gray-600">•</span>
                     <span className="text-xs text-mtu-gray-500 flex items-center gap-1">
                       <Clock className="w-3 h-3" />
-                      {formatDistanceToNow(new Date(activity.timestamp), {
-                        addSuffix: true,
-                        locale: tr,
-                      })}
+                      {safeFormatTimestamp(activity.timestamp)}
                     </span>
                   </div>
                 </div>

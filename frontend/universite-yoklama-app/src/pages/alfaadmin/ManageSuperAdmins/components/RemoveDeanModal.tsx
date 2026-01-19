@@ -9,6 +9,7 @@ import { Badge } from '@/components/atoms/Badge';
 import { alfaAdminApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import type { SuperAdminListItem } from '@/types/admin.types';
+import type { ApiError } from '@/types/api.types';
 
 interface RemoveDeanModalProps {
   superAdmin: SuperAdminListItem | null;
@@ -28,8 +29,8 @@ export default function RemoveDeanModal({ superAdmin, onClose, onSuccess }: Remo
       onClose();
       onSuccess?.();
     },
-    onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Dekanlık kaldırılamadı');
+    onError: (error: ApiError) => {
+      toast.error(error.response?.data?.message || 'Dekanlık kaldırılamadı');
     },
   });
 

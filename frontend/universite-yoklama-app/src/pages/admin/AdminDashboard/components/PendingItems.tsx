@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { PendingItemsData } from '../types';
 
 interface PendingItemsProps {
@@ -18,6 +19,8 @@ interface PendingItemsProps {
 }
 
 export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
   const pendingItems = [
     {
       title: 'Bekleyen Mazeretler',
@@ -70,9 +73,9 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
         {pendingItems.map((item, index) => (
           <motion.div
             key={item.title}
-            initial={{ opacity: 0, x: -20 }}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: index * 0.1 }}
+            transition={reducedMotion ? { duration: 0 } : { delay: index * 0.1 }}
             onClick={() => item.count > 0 && onNavigate(item.path)}
             className={`
               p-4 rounded-xl border transition-all duration-300

@@ -321,3 +321,23 @@ export function formatCredits(credits: number): string {
 export function formatTimeRange(startTime: string, endTime: string): string {
   return `${formatTimeSpan(startTime)} - ${formatTimeSpan(endTime)}`;
 }
+
+// ═══════════════════════════════════════════════════════════════
+// FILE DOWNLOAD HELPERS
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Dosya indirme yardımcı fonksiyonu
+ * Geçici bir link oluşturarak dosya indirir
+ */
+export function downloadFile(content: string, fileName: string, mimeType: string): void {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}

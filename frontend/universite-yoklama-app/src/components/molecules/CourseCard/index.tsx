@@ -1,6 +1,6 @@
 'use client';
 
-import React, { forwardRef } from 'react';
+import { forwardRef } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, Users, Clock, MapPin, ChevronRight } from 'lucide-react';
 import { cn } from '@/utils/cn';

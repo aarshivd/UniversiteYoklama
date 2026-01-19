@@ -1,16 +1,17 @@
 'use client';
 
+import { useCallback, useMemo, useRef, useEffect } from 'react';
 import { Filter, X, ArrowUpDown } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Select } from '@/components/atoms/Select';
 import { Button } from '@/components/atoms/Button';
 import type { ReportFilters as FilterType } from '../types';
-import type { Department } from '@/types/faculty.types';
+import type { DepartmentAttendanceSummary } from '@/types/admin.types';
 
 interface ReportFiltersProps {
-  filters: FilterType;
-  onChange: (filters: FilterType) => void;
-  departments: Department[];
+  readonly filters: FilterType;
+  readonly onChange: (filters: FilterType) => void;
+  readonly departments: DepartmentAttendanceSummary[];
 }
 
 const SORT_OPTIONS = [
@@ -22,6 +23,21 @@ const SORT_OPTIONS = [
   { value: 'risk-asc', label: 'Riskli Öğrenci (Düşük → Yüksek)' },
 ];
 
+// Type guards for safe parsing
+const VALID_SORT_BY = ['attendance', 'students', 'courses', 'risk'] as const;
+const VALID_SORT_ORDER = ['asc', 'desc'] as const;
+
+type SortBy = typeof VALID_SORT_BY[number];
+type SortOrder = typeof VALID_SORT_ORDER[number];
+
+const isSortBy = (value: string): value is SortBy => {
+  return VALID_SORT_BY.includes(value as SortBy);
+};
+
+const isSortOrder = (value: string): value is SortOrder => {
+  return VALID_SORT_ORDER.includes(value as SortOrder);
+};
+
 export default function ReportFilters({
   filters,
   onChange,
@@ -29,29 +45,66 @@ export default function ReportFilters({
 }: ReportFiltersProps) {
   const hasFilters = filters.departmentId !== undefined;
 
-  const departmentOptions = [
-    { value: '', label: 'Tüm Bölümler' },
-    ...departments.map((d) => ({
-      value: d.id.toString(),
-      label: d.name,
-    })),
-  ];
+  // Use ref to maintain stable callbacks while accessing current filter values
+  const filtersRef = useRef(filters);
+  useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
+
+  const departmentOptions = useMemo(
+    () => [
+      { value: '', label: 'Tüm Bölümler' },
+      ...departments.map((d) => ({
+        value: d.departmentId.toString(),
+        label: d.departmentName,
+      })),
+    ],
+    [departments]
+  );
 
   const currentSortValue = `${filters.sortBy || 'attendance'}-${filters.sortOrder || 'desc'}`;
 
-  const handleSortChange = (value: string) => {
-    const [sortBy, sortOrder] = value.split('-') as [FilterType['sortBy'], FilterType['sortOrder']];
-    onChange({ ...filters, sortBy, sortOrder });
-  };
+  const handleDepartmentChange = useCallback(
+    (val: string | number) => {
+      const stringValue = String(val);
+      const departmentId = stringValue ? Number(stringValue) : undefined;
+      onChange({
+        ...filtersRef.current,
+        departmentId: departmentId && !Number.isNaN(departmentId) ? departmentId : undefined,
+      });
+    },
+    [onChange]
+  );
 
-  const clearFilters = () => {
+  const handleSortChange = useCallback(
+    (value: string | number) => {
+      const stringValue = String(value);
+      const parts = stringValue.split('-');
+      if (parts.length !== 2) return;
+
+      const [sortByCandidate, sortOrderCandidate] = parts;
+
+      // Guard against empty strings and validate types
+      if (
+        sortByCandidate &&
+        sortOrderCandidate &&
+        isSortBy(sortByCandidate) &&
+        isSortOrder(sortOrderCandidate)
+      ) {
+        onChange({ ...filtersRef.current, sortBy: sortByCandidate, sortOrder: sortOrderCandidate });
+      }
+    },
+    [onChange]
+  );
+
+  const clearFilters = useCallback(() => {
     onChange({
       departmentId: undefined,
       dateRange: 'all',
       sortBy: 'attendance',
       sortOrder: 'desc',
     });
-  };
+  }, [onChange]);
 
   return (
     <GlassCard variant="light" padding="md">
@@ -74,29 +127,30 @@ export default function ReportFilters({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Department */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Bölüm</label>
+          <label htmlFor="department-filter" className="text-xs text-mtu-gray-400 mb-1 block">
+            Bölüm
+          </label>
           <Select
+            id="department-filter"
             value={filters.departmentId?.toString() || ''}
-            onChange={(val) =>
-              onChange({
-                ...filters,
-                departmentId: val ? parseInt(val, 10) : undefined,
-              })
-            }
+            onChange={handleDepartmentChange}
             options={departmentOptions}
+            aria-label="Bölüm seçeneği"
           />
         </div>
 
         {/* Sort */}
         <div>
-          <label className="flex items-center gap-1 text-xs text-mtu-gray-400 mb-1">
+          <label htmlFor="sort-filter" className="flex items-center gap-1 text-xs text-mtu-gray-400 mb-1">
             <ArrowUpDown className="w-3 h-3" />
             Sıralama
           </label>
           <Select
+            id="sort-filter"
             value={currentSortValue}
             onChange={handleSortChange}
             options={SORT_OPTIONS}
+            aria-label="Sıralama seçeneği"
           />
         </div>
       </div>

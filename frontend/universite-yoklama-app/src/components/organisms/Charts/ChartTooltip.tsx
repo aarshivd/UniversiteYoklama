@@ -2,12 +2,15 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/utils/cn';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { safeScaleVariants } from '@/utils/motion';
 import type { ChartTooltipProps } from './types';
 
 /**
  * Glassmorphism tasarımlı custom tooltip komponenti
  *
  * Recharts ile kullanılmak üzere tasarlanmış özel tooltip.
+ * Accessibility: prefers-reduced-motion desteği
  *
  * @example
  * ```tsx
@@ -24,15 +27,19 @@ export function ChartTooltip({
   labelFormatter,
   className,
 }: ChartTooltipProps) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+  const motionVariants = safeScaleVariants(reducedMotion);
+
   if (!active || !payload?.length) return null;
 
   return (
     <AnimatePresence>
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: -5 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: -5 }}
-        transition={{ duration: 0.15 }}
+        initial={motionVariants.initial}
+        animate={motionVariants.animate}
+        exit={motionVariants.exit}
+        transition={motionVariants.transition}
         className={cn(
           // Glassmorphism effect
           'backdrop-blur-xl bg-white/90 dark:bg-gray-900/90',

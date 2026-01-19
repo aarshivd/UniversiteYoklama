@@ -1,10 +1,10 @@
 'use client';
 
-import { Search, X, Filter } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
 import { Button } from '@/components/atoms/Button';
-import type { RequestFilters as FilterType } from '../types';
+import type { RequestFilters as FilterType, DeviceChangeRequestStatus } from '../types';
 import { STATUS_OPTIONS } from '../types';
 
 interface RequestFiltersProps {
@@ -15,7 +15,7 @@ interface RequestFiltersProps {
 export default function RequestFilters({
   filters,
   onChange,
-}: RequestFiltersProps) {
+}: Readonly<RequestFiltersProps>) {
   const hasFilters = filters.status || filters.departmentId;
 
   const clearFilters = () => {
@@ -60,7 +60,7 @@ export default function RequestFilters({
           <Select
             value={filters.status || ''}
             onChange={(val) =>
-              onChange({ ...filters, status: val as any || undefined })
+              onChange({ ...filters, status: (val || undefined) as DeviceChangeRequestStatus | undefined })
             }
             options={STATUS_OPTIONS}
           />

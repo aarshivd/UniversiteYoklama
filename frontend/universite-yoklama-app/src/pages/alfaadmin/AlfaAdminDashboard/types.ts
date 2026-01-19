@@ -3,6 +3,8 @@
 // Types for AlfaAdmin dashboard components
 // ═══════════════════════════════════════════════════════════════════════════════
 
+import type { LucideIcon } from 'lucide-react';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // STAT CARD CONFIG
 // ─────────────────────────────────────────────────────────────────────────────
@@ -10,9 +12,8 @@
 export interface StatCardConfig {
   title: string;
   value: number | string;
-  icon: string;
-  iconBgColor: string;
-  iconColor: string;
+  icon: LucideIcon;
+  variant?: 'default' | 'navy' | 'turquoise' | 'gold' | 'orange' | 'gradient';
   change?: number;
   changeType?: 'increase' | 'decrease' | 'neutral';
   subtitle?: string;
@@ -36,26 +37,6 @@ export interface TrendDataPoint {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// RECENT ACTIVITIES
-// ─────────────────────────────────────────────────────────────────────────────
-
-export type SystemActivityType =
-  | 'faculty_created'
-  | 'dean_assigned'
-  | 'dean_removed'
-  | 'user_registered'
-  | 'system_update';
-
-export interface SystemActivity {
-  id: number;
-  type: SystemActivityType;
-  title: string;
-  description: string;
-  timestamp: string;
-  actorName?: string;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // CHART COLORS
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -75,40 +56,4 @@ export const ROLE_COLORS = {
   admin: '#22c55e',
   superAdmin: '#f59e0b',
   alfaAdmin: '#8b5cf6',
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// ACTIVITY TYPE CONFIG
-// ─────────────────────────────────────────────────────────────────────────────
-
-export const ACTIVITY_TYPE_CONFIG: Record<SystemActivityType, {
-  icon: string;
-  color: string;
-  label: string;
-}> = {
-  faculty_created: {
-    icon: 'Building',
-    color: '#22c55e',
-    label: 'Fakülte Oluşturuldu',
-  },
-  dean_assigned: {
-    icon: 'UserPlus',
-    color: '#12A7CD',
-    label: 'Dekan Atandı',
-  },
-  dean_removed: {
-    icon: 'UserMinus',
-    color: '#f59e0b',
-    label: 'Dekan Kaldırıldı',
-  },
-  user_registered: {
-    icon: 'User',
-    color: '#8b5cf6',
-    label: 'Kullanıcı Kayıt',
-  },
-  system_update: {
-    icon: 'Settings',
-    color: '#6b7280',
-    label: 'Sistem Güncellemesi',
-  },
 };

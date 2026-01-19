@@ -1,13 +1,14 @@
 'use client';
 
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { LayoutDashboard, RefreshCw, AlertTriangle } from 'lucide-react';
-import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { Badge } from '@/components/atoms/Badge';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
 // Components
 import AdminStatsGrid from './components/AdminStatsGrid';
@@ -20,23 +21,12 @@ import AttendanceOverview from './components/AttendanceOverview';
 // Hook
 import { useAdminDashboard } from './hooks/useAdminDashboard';
 
-// Animation variants
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
-
 export default function AdminDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
+
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
 
   const {
     statistics,
@@ -47,6 +37,26 @@ export default function AdminDashboard() {
     error,
     refetch,
   } = useAdminDashboard();
+
+  // Animation variants - respect reduced motion preference
+  const containerVariants = useMemo(
+    () => ({
+      hidden: { opacity: 0 },
+      visible: {
+        opacity: 1,
+        transition: { staggerChildren: reducedMotion ? 0 : 0.1 },
+      },
+    }),
+    [reducedMotion]
+  );
+
+  const itemVariants = useMemo(
+    () => ({
+      hidden: { opacity: 0, y: reducedMotion ? 0 : 20 },
+      visible: { opacity: 1, y: 0 },
+    }),
+    [reducedMotion]
+  );
 
   // Loading state
   if (isLoading && !statistics) {

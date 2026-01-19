@@ -23,6 +23,7 @@ import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { superAdminApi } from '@/services/api';
+import { formatDateLong } from '@/utils/formatters';
 import type { Department } from '@/types/faculty.types';
 
 interface DepartmentDetailDrawerProps {
@@ -45,15 +46,6 @@ export default function DepartmentDetailDrawer({
     enabled: !!department?.id,
     staleTime: 30000,
   });
-
-  const formatDate = (dateStr: string | undefined) => {
-    if (!dateStr) return '-';
-    return new Date(dateStr).toLocaleDateString('tr-TR', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  };
 
   return (
     <AnimatePresence>
@@ -147,7 +139,7 @@ export default function DepartmentDetailDrawer({
                               Oluşturulma Tarihi
                             </p>
                             <p className="text-white">
-                              {formatDate(detail.createdDate)}
+                              {formatDateLong(detail.createdDate)}
                             </p>
                           </div>
                         </div>

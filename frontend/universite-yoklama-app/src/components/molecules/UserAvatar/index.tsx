@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { User, MoreVertical } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { getInitials as getFormatterInitials } from '@/utils/formatters';
 
 import { Avatar } from '../../atoms/Avatar';
 import { Icon } from '../../atoms/Icon';
@@ -43,12 +44,11 @@ export interface UserAvatarProps extends VariantProps<typeof userAvatarVariants>
   onClick?: () => void;
 }
 
+/** Wrapper for getInitials that returns '?' for empty results */
 const getInitials = (name?: string): string => {
   if (!name) return '?';
-  const parts = name.trim().split(' ').filter(Boolean);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return (parts[0]?.[0] ?? '?').toUpperCase();
-  return ((parts[0]?.[0] ?? '') + (parts.at(-1)?.[0] ?? '')).toUpperCase() || '?';
+  const initials = getFormatterInitials(name);
+  return initials || '?';
 };
 
 const getStatusColor = (status?: UserStatus): string => {
@@ -102,7 +102,7 @@ export const UserAvatar = forwardRef<HTMLDivElement, UserAvatarProps>(
             <div
               className={cn(
                 'rounded-full flex items-center justify-center',
-                'bg-gradient-to-br from-navy-500 to-turquoise-500',
+                'bg-gradient-to-br from-mtu-navy-500 to-mtu-turquoise-500',
                 'text-white font-semibold',
                 sizeKey === 'sm' && 'w-8 h-8 text-xs',
                 sizeKey === 'md' && 'w-10 h-10 text-sm',
@@ -138,7 +138,7 @@ export const UserAvatar = forwardRef<HTMLDivElement, UserAvatarProps>(
                 e.stopPropagation();
                 onMenuClick?.();
               }}
-              className="absolute -bottom-1 -right-1 rounded-full bg-white dark:bg-gray-800 p-1 shadow-lg hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-turquoise-500"
+              className="absolute -bottom-1 -right-1 rounded-full bg-white dark:bg-gray-800 p-1 shadow-lg hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500"
               aria-label="User menu"
             >
               <Icon icon={MoreVertical} size="xs" />

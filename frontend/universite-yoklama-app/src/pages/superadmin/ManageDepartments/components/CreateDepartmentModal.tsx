@@ -15,6 +15,7 @@ import { Input } from '@/components/atoms/Input';
 import { Button } from '@/components/atoms/Button';
 import { superAdminApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import { handleApiError } from '@/utils/errorHandler';
 import {
   createDepartmentSchema,
   type CreateDepartmentFormData,
@@ -66,8 +67,8 @@ export default function CreateDepartmentModal({
       onClose();
       onSuccess?.();
     },
-    onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Bölüm oluşturulamadı');
+    onError: (error) => {
+      handleApiError(error, { defaultMessage: 'Bölüm oluşturulamadı' });
     },
   });
 
@@ -112,7 +113,7 @@ export default function CreateDepartmentModal({
         <FormField
           label="Bölüm Kodu"
           error={errors.code?.message}
-          hint="İsteğe bağlı. Sadece büyük harf, rakam, tire ve alt çizgi."
+          helperText="İsteğe bağlı. Sadece büyük harf, rakam, tire ve alt çizgi."
         >
           <Input
             {...register('code')}

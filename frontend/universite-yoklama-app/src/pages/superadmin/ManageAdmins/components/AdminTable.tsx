@@ -15,6 +15,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { formatDate, getInitials } from '@/utils/formatters';
 import type { UserListItem } from '@/types/user.types';
 import { STATUS_CONFIG } from '../types';
 
@@ -31,18 +32,9 @@ export default function AdminTable({
   onView,
   onRemoveAdvisor,
 }: AdminTableProps) {
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('tr-TR', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-  };
-
   if (isLoading) {
     return (
-      <GlassCard variant="solid" padding="none">
+      <GlassCard variant="strong" padding="none">
         <div className="flex items-center justify-center py-12">
           <Spinner size="lg" />
         </div>
@@ -52,7 +44,7 @@ export default function AdminTable({
 
   if (admins.length === 0) {
     return (
-      <GlassCard variant="solid" padding="lg">
+      <GlassCard variant="strong" padding="lg">
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <User className="w-12 h-12 text-mtu-gray-500 mb-4" />
           <h3 className="text-lg font-medium text-white mb-2">Admin Bulunamadı</h3>
@@ -65,7 +57,7 @@ export default function AdminTable({
   }
 
   return (
-    <GlassCard variant="solid" padding="none" className="overflow-hidden">
+    <GlassCard variant="strong" padding="none" className="overflow-hidden">
       {/* Header */}
       <div className="p-4 border-b border-white/10">
         <div className="flex items-center gap-3">
@@ -120,8 +112,7 @@ export default function AdminTable({
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-mtu-navy-500 flex items-center justify-center">
                         <span className="text-white font-medium">
-                          {admin.firstName[0]}
-                          {admin.lastName[0]}
+                          {getInitials(`${admin.firstName} ${admin.lastName}`)}
                         </span>
                       </div>
                       <div>

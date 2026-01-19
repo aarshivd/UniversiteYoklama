@@ -71,9 +71,10 @@ export default function CourseFilters({
       <div className="w-full lg:w-48">
         <Select
           value={filters.teacherId?.toString() || ''}
-          onChange={(val) =>
-            onChange({ ...filters, teacherId: val ? parseInt(val) : null })
-          }
+          onChange={(val) => {
+            const strVal = typeof val === 'number' ? val.toString() : val;
+            onChange({ ...filters, teacherId: strVal ? parseInt(strVal, 10) : null });
+          }}
           options={teacherOptions}
         />
       </div>

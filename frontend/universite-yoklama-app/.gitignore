@@ -71,6 +71,3 @@ coverage/
 nul
 NUL
 *.nul
-# Windows invalid device files
-nul
-NUL

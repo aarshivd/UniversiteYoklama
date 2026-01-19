@@ -9,6 +9,9 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Settings, Clock, Bell, Wrench } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { Spinner } from '@/components/atoms/Spinner';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { safeStaggerVariants, safeStaggerItemVariants } from '@/utils/motion';
 
 import GeneralSettings from './components/GeneralSettings';
 import AttendanceSettings from './components/AttendanceSettings';
@@ -16,16 +19,6 @@ import NotificationSettings from './components/NotificationSettings';
 import SystemMaintenancePanel from './components/SystemMaintenancePanel';
 
 import type { SettingsSection } from './types';
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
 
 const SECTIONS = [
   { id: 'general' as const, label: 'Genel', icon: Settings, color: 'text-mtu-turquoise-400', bgColor: 'bg-mtu-turquoise-500/20' },
@@ -36,6 +29,11 @@ const SECTIONS = [
 
 export default function SystemSettings() {
   const [activeSection, setActiveSection] = useState<SettingsSection>('general');
+
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+  const containerVariants = safeStaggerVariants(reducedMotion);
+  const itemVariants = safeStaggerItemVariants(reducedMotion);
 
   const renderSection = () => {
     switch (activeSection) {
@@ -68,6 +66,8 @@ export default function SystemSettings() {
                 <button
                   key={section.id}
                   onClick={() => setActiveSection(section.id)}
+                  aria-label={`${section.label} ayarları bölümüne git`}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`w-full flex items-center gap-3 p-3 rounded-lg transition-colors ${
                     isActive ? 'bg-white/10 text-white' : 'text-mtu-gray-400 hover:bg-white/5 hover:text-white'
                   }`}

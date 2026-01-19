@@ -8,12 +8,14 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Building2, Plus, RefreshCw } from 'lucide-react';
+import { Building2, Plus, RefreshCw, AlertTriangle } from 'lucide-react';
 import { superAdminApi } from '@/services/api';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { GlassCard } from '@/components/molecules/GlassCard';
 import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
 import { toast } from '@/components/molecules/Toast';
+import { handleApiError } from '@/utils/errorHandler';
 
 // Components
 import DepartmentTable from './components/DepartmentTable';
@@ -66,8 +68,8 @@ export default function ManageDepartments() {
       toast.success('Bölüm başarıyla silindi');
       setDeletingDepartment(null);
     },
-    onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Bölüm silinemedi');
+    onError: (error) => {
+      handleApiError(error, { defaultMessage: 'Bölüm silinemedi' });
     },
   });
 
@@ -100,6 +102,29 @@ export default function ManageDepartments() {
           <Spinner size="lg" className="mx-auto mb-4" />
           <p className="text-mtu-gray-400">Bölümler yükleniyor...</p>
         </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <GlassCard variant="strong" padding="lg" className="max-w-md">
+          <div className="text-center">
+            <AlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-white mb-2">
+              Veriler Yüklenemedi
+            </h3>
+            <p className="text-mtu-gray-400 mb-4">
+              Bölümler yüklenirken bir hata oluştu. Lütfen tekrar deneyin.
+            </p>
+            <Button onClick={() => refetch()} variant="primary">
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Yeniden Dene
+            </Button>
+          </div>
+        </GlassCard>
       </div>
     );
   }

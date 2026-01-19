@@ -247,7 +247,13 @@ export default function CreateCourseModal({
                         render={({ field }) => (
                           <Select
                             value={field.value?.toString() || ''}
-                            onChange={(val) => field.onChange(parseInt(val))}
+                            onChange={(val) => {
+                              const strVal = typeof val === 'number' ? val.toString() : val;
+                              const parsed = parseInt(strVal, 10);
+                              if (!Number.isNaN(parsed)) {
+                                field.onChange(parsed);
+                              }
+                            }}
                             options={[
                               { value: '', label: 'Öğretmen seçin...' },
                               ...teacherOptions,
@@ -320,7 +326,7 @@ export default function CreateCourseModal({
                             value={field.value || ''}
                             onChange={(e) =>
                               field.onChange(
-                                e.target.value ? parseInt(e.target.value) : null
+                                e.target.value ? parseInt(e.target.value, 10) : null
                               )
                             }
                             placeholder="4"
@@ -341,7 +347,7 @@ export default function CreateCourseModal({
                             value={field.value || ''}
                             onChange={(e) =>
                               field.onChange(
-                                e.target.value ? parseInt(e.target.value) : null
+                                e.target.value ? parseInt(e.target.value, 10) : null
                               )
                             }
                             placeholder="3"

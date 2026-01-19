@@ -15,25 +15,22 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { StatCard } from '@/components/molecules/StatCard';
 import { Select } from '@/components/atoms/Select';
-import { ProgressRing } from '@/components/atoms/ProgressRing';
+import { ProgressRing } from '@/components/molecules/ProgressRing';
 import { Badge } from '@/components/atoms/Badge';
 import { toast } from '@/components/molecules/Toast';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { safeStaggerVariants, safeStaggerItemVariants } from '@/utils/motion';
 
 import { useGlobalReports } from './hooks/useGlobalReports';
-import { defaultFilters, type ReportFilters, CHART_COLORS } from './types';
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
+import { defaultFilters, type ReportFilters, type ExportFormat, CHART_COLORS } from './types';
 
 export default function GlobalReports() {
   const [filters, setFilters] = useState<ReportFilters>(defaultFilters);
+
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+  const containerVariants = safeStaggerVariants(reducedMotion);
+  const itemVariants = safeStaggerItemVariants(reducedMotion);
 
   const { data: faculties } = useQuery({
     queryKey: ['alfaadmin', 'faculties'],
@@ -41,31 +38,53 @@ export default function GlobalReports() {
     staleTime: 60000,
   });
 
-  const { overview, faculties: facultiesReport, studentsAtRisk, courses, summaryStats, isLoading, refetch } = useGlobalReports({ filters });
+  const { overview, faculties: facultiesReport, studentsAtRisk, summaryStats, isLoading, refetch, hasError } = useGlobalReports({ filters });
 
   const facultyOptions = [
     { value: '', label: 'Tüm Fakülteler' },
     ...(faculties || []).map((f) => ({ value: f.id.toString(), label: f.name })),
   ];
 
-  const handleExport = (format: string) => {
-    toast.success(`${format.toUpperCase()} raporu hazırlanıyor...`);
+  const handleExport = (format: ExportFormat) => {
+    if (format === 'pdf') {
+      toast.info('PDF export özelliği yakında eklenecek');
+    } else if (format === 'excel') {
+      toast.info('Excel export özelliği yakında eklenecek');
+    } else {
+      toast.info('CSV export özelliği yakında eklenecek');
+    }
   };
 
-  const getAttendanceColor = (rate: number) => {
-    if (rate >= 85) return '#22c55e';
-    if (rate >= 70) return '#f59e0b';
-    return '#ef4444';
+  const getAttendanceVariant = (rate: number): 'success' | 'warning' | 'danger' => {
+    if (rate >= 85) return 'success';
+    if (rate >= 70) return 'warning';
+    return 'danger';
   };
 
+  // Error state
+  if (hasError) {
+    return (
+      <GlassCard variant="strong" padding="lg">
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <AlertTriangle className="w-12 h-12 text-red-500 mb-4" />
+          <h3 className="text-lg font-medium text-white mb-2">Veriler yüklenemedi</h3>
+          <p className="text-mtu-gray-400 mb-4">Lütfen tekrar deneyin</p>
+          <Button onClick={() => refetch()}>Tekrar Dene</Button>
+        </div>
+      </GlassCard>
+    );
+  }
+
+  // Loading state
   if (isLoading && !overview) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
+      <output className="flex items-center justify-center min-h-[60vh]" aria-live="polite">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
           <p className="text-mtu-gray-400">Raporlar yükleniyor...</p>
+          <span className="sr-only">Lütfen bekleyin</span>
         </div>
-      </div>
+      </output>
     );
   }
 
@@ -90,12 +109,12 @@ export default function GlobalReports() {
 
       {/* Stats */}
       <motion.div variants={itemVariants} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <StatCard title="Fakülteler" value={summaryStats.totalFaculties} icon={<Building className="w-5 h-5" />} iconBgColor="bg-mtu-turquoise-500/20" iconColor="text-mtu-turquoise-400" />
-        <StatCard title="Bölümler" value={summaryStats.totalDepartments} icon={<Building className="w-5 h-5" />} iconBgColor="bg-blue-500/20" iconColor="text-blue-400" />
-        <StatCard title="Öğrenciler" value={summaryStats.totalStudents} icon={<Users className="w-5 h-5" />} iconBgColor="bg-green-500/20" iconColor="text-green-400" />
-        <StatCard title="Dersler" value={summaryStats.totalCourses} icon={<BookOpen className="w-5 h-5" />} iconBgColor="bg-purple-500/20" iconColor="text-purple-400" />
-        <StatCard title="Katılım" value={`%${summaryStats.overallAttendanceRate.toFixed(1)}`} icon={<TrendingUp className="w-5 h-5" />} iconBgColor="bg-yellow-500/20" iconColor="text-yellow-400" />
-        <StatCard title="Riskli" value={summaryStats.totalStudentsAtRisk} icon={<AlertTriangle className="w-5 h-5" />} iconBgColor="bg-red-500/20" iconColor="text-red-400" />
+        <StatCard title="Fakülteler" value={summaryStats.totalFaculties} icon={Building} variant="turquoise" subtitle="Toplam fakülte" />
+        <StatCard title="Bölümler" value={summaryStats.totalDepartments} icon={Building} variant="default" subtitle="Toplam bölüm" />
+        <StatCard title="Öğrenciler" value={summaryStats.totalStudents} icon={Users} variant="turquoise" subtitle="Kayıtlı öğrenci" />
+        <StatCard title="Dersler" value={summaryStats.totalCourses} icon={BookOpen} variant="default" subtitle="Aktif ders" />
+        <StatCard title="Katılım" value={`%${summaryStats.overallAttendanceRate.toFixed(1)}`} icon={TrendingUp} variant="gold" subtitle="Genel oran" />
+        <StatCard title="Riskli" value={summaryStats.totalStudentsAtRisk} icon={AlertTriangle} variant="orange" subtitle="Dikkat gerektiren" />
       </motion.div>
 
       {/* Filters & Export */}
@@ -110,7 +129,18 @@ export default function GlobalReports() {
               </Button>
             )}
           </div>
-          <Select value={filters.facultyId?.toString() || ''} onChange={(val) => setFilters({ ...filters, facultyId: val ? parseInt(val, 10) : undefined })} options={facultyOptions} />
+          <Select
+                label="Fakülte Seçimi"
+                placeholder="Fakülte seçiniz..."
+                value={filters.facultyId?.toString() || ''}
+                onChange={(val) => {
+                  const numericVal = typeof val === 'number' ? val : (val ? parseInt(val, 10) : undefined);
+                  setFilters({ ...filters, facultyId: numericVal || undefined });
+                }}
+                options={facultyOptions}
+                variant="glass"
+                clearable={!!filters.facultyId}
+              />
         </GlassCard>
 
         <GlassCard variant="light" padding="md">
@@ -128,7 +158,7 @@ export default function GlobalReports() {
 
       {/* Faculty Comparison */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="solid" padding="md">
+        <GlassCard variant="strong" padding="md">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2 rounded-lg bg-blue-500/20">
               <Building className="w-5 h-5 text-blue-400" />
@@ -161,7 +191,7 @@ export default function GlobalReports() {
       {/* Risk Analysis */}
       {studentsAtRisk.length > 0 && (
         <motion.div variants={itemVariants}>
-          <GlassCard variant="solid" padding="md">
+          <GlassCard variant="strong" padding="md">
             <div className="flex items-center gap-3 mb-6">
               <div className="p-2 rounded-lg bg-red-500/20">
                 <AlertTriangle className="w-5 h-5 text-red-400" />
@@ -195,7 +225,7 @@ export default function GlobalReports() {
                       <td className="py-3 px-3 text-mtu-gray-300">{student.departmentName}</td>
                       <td className="py-3 px-3">
                         <div className="flex justify-center">
-                          <ProgressRing value={student.attendanceRate} size={36} strokeWidth={3} color={getAttendanceColor(student.attendanceRate)} showLabel />
+                          <ProgressRing value={student.attendanceRate} size={36} strokeWidth={3} variant={getAttendanceVariant(student.attendanceRate)} showValue />
                         </div>
                       </td>
                     </tr>

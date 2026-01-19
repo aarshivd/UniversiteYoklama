@@ -32,12 +32,30 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
+// Helper functions for variant selection
+const getAttendanceVariant = (rate: number) => {
+  if (rate >= 80) return 'turquoise';
+  if (rate >= 60) return 'gold';
+  return 'orange';
+};
+
+const getRiskVariant = (count: number) => {
+  if (count > 10) return 'orange';
+  if (count > 5) return 'gold';
+  return 'turquoise';
+};
+
+const getExcuseVariant = (count: number) => {
+  return count > 10 ? 'orange' : 'navy';
+};
+
+const getAttendanceLabel = (rate: number) => {
+  if (rate >= 80) return 'İyi seviye';
+  if (rate >= 60) return 'Orta seviye';
+  return 'Düşük seviye';
+};
+
 export default function ReportSummary({ summary }: ReportSummaryProps) {
-  const getAttendanceVariant = (rate: number) => {
-    if (rate >= 80) return 'turquoise';
-    if (rate >= 60) return 'gold';
-    return 'orange';
-  };
 
   return (
     <div className="space-y-6">
@@ -58,7 +76,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
           <StatCard
             title="Toplam Öğrenci"
             value={summary.totalStudents}
-            icon={<GraduationCap className="w-5 h-5" />}
+            icon={GraduationCap}
             variant="navy"
           />
         </motion.div>
@@ -67,7 +85,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
           <StatCard
             title="Toplam Öğretmen"
             value={summary.totalTeachers}
-            icon={<Users className="w-5 h-5" />}
+            icon={Users}
             variant="navy"
           />
         </motion.div>
@@ -76,7 +94,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
           <StatCard
             title="Toplam Ders"
             value={summary.totalCourses}
-            icon={<BookOpen className="w-5 h-5" />}
+            icon={BookOpen}
             variant="navy"
           />
         </motion.div>
@@ -85,7 +103,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
           <StatCard
             title="Toplam Oturum"
             value={summary.totalSessions}
-            icon={<Calendar className="w-5 h-5" />}
+            icon={Calendar}
             variant="navy"
           />
         </motion.div>
@@ -97,15 +115,9 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
           <StatCard
             title="Genel Katılım Oranı"
             value={`%${summary.attendanceRate.toFixed(1)}`}
-            icon={<TrendingUp className="w-5 h-5" />}
+            icon={TrendingUp}
             variant={getAttendanceVariant(summary.attendanceRate)}
-            trend={
-              summary.attendanceRate >= 80
-                ? { value: 'İyi', direction: 'up' }
-                : summary.attendanceRate >= 60
-                ? { value: 'Orta', direction: 'neutral' }
-                : { value: 'Düşük', direction: 'down' }
-            }
+            subtitle={getAttendanceLabel(summary.attendanceRate)}
           />
         </motion.div>
 
@@ -113,8 +125,8 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
           <StatCard
             title="Riskli Öğrenci"
             value={summary.studentsAtRisk}
-            icon={<AlertTriangle className="w-5 h-5" />}
-            variant={summary.studentsAtRisk > 10 ? 'orange' : summary.studentsAtRisk > 5 ? 'gold' : 'turquoise'}
+            icon={AlertTriangle}
+            variant={getRiskVariant(summary.studentsAtRisk)}
             subtitle={summary.totalStudents > 0 ? `Toplam öğrencinin %${((summary.studentsAtRisk / summary.totalStudents) * 100).toFixed(1)}'i` : undefined}
           />
         </motion.div>
@@ -123,8 +135,8 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
           <StatCard
             title="Bekleyen Mazeret"
             value={summary.pendingExcuses}
-            icon={<FileText className="w-5 h-5" />}
-            variant={summary.pendingExcuses > 10 ? 'orange' : 'navy'}
+            icon={FileText}
+            variant={getExcuseVariant(summary.pendingExcuses)}
           />
         </motion.div>
       </div>

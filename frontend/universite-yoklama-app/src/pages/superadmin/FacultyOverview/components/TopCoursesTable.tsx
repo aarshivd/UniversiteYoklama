@@ -7,11 +7,18 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { BookOpen, TrendingUp, TrendingDown, Users, AlertTriangle } from 'lucide-react';
+import { BookOpen, TrendingUp, TrendingDown, Users } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import type { FacultyCourseAttendance } from '@/types/admin.types';
+
+/** Katılım oranına göre text renk sınıfı döndürür */
+const getRiskTextClass = (rate: number): string => {
+  if (rate >= 70) return 'text-emerald-400';
+  if (rate >= 50) return 'text-amber-400';
+  return 'text-red-400';
+};
 
 interface TopCoursesTableProps {
   courses: FacultyCourseAttendance[] | undefined;
@@ -32,7 +39,7 @@ export default function TopCoursesTable({
 
   if (courses.length === 0) {
     return (
-      <GlassCard variant="solid" padding="lg">
+      <GlassCard variant="strong" padding="lg">
         <div className="flex flex-col items-center justify-center py-8 text-center">
           <BookOpen className="w-12 h-12 text-mtu-gray-500 mb-4" />
           <h3 className="text-lg font-medium text-white mb-2">Ders Bulunamadı</h3>
@@ -64,7 +71,7 @@ export default function TopCoursesTable({
   };
 
   return (
-    <GlassCard variant="solid" padding="none" className="overflow-hidden">
+    <GlassCard variant="strong" padding="none" className="overflow-hidden">
       {/* Header */}
       <div className="p-4 border-b border-white/10">
         <div className="flex items-center justify-between">
@@ -177,13 +184,7 @@ export default function TopCoursesTable({
                 </td>
                 <td className="py-4 px-4 text-right">
                   <span
-                    className={`text-lg font-bold ${
-                      course.attendanceRate >= 70
-                        ? 'text-emerald-400'
-                        : course.attendanceRate >= 50
-                        ? 'text-amber-400'
-                        : 'text-red-400'
-                    }`}
+                    className={`text-lg font-bold ${getRiskTextClass(course.attendanceRate)}`}
                   >
                     %{course.attendanceRate.toFixed(1)}
                   </span>
@@ -199,7 +200,7 @@ export default function TopCoursesTable({
 
 function TopCoursesTableSkeleton() {
   return (
-    <GlassCard variant="solid" padding="none">
+    <GlassCard variant="strong" padding="none">
       <div className="p-4 border-b border-white/10">
         <div className="flex items-center justify-between">
           <div className="h-6 w-40 bg-white/10 rounded animate-pulse" />

@@ -208,7 +208,7 @@ export default function ClassroomForm({
           <FormField
             label="Tolerans Mesafesi"
             error={errors.tolerance?.message}
-            hint="Öğrencilerin yoklama verebilmesi için dersliğe maksimum uzaklığı"
+            helperText="Öğrencilerin yoklama verebilmesi için dersliğe maksimum uzaklığı"
             required
           >
             <Controller
@@ -217,7 +217,12 @@ export default function ClassroomForm({
               render={({ field }) => (
                 <Select
                   value={field.value.toString()}
-                  onChange={(val) => field.onChange(parseInt(val))}
+                  onChange={(val) => {
+                    const parsed = typeof val === 'number' ? val : parseInt(val, 10);
+                    if (!Number.isNaN(parsed)) {
+                      field.onChange(parsed);
+                    }
+                  }}
                   options={toleranceOptions}
                 />
               )}

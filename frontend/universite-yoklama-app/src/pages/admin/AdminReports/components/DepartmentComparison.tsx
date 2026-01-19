@@ -35,7 +35,9 @@ export default function DepartmentComparison({
     (a, b) => b.attendanceRate - a.attendanceRate
   );
 
-  const maxRate = Math.max(...departments.map((d) => d.attendanceRate), 100);
+  const maxRate = departments.length > 0
+    ? Math.max(...departments.map((d) => d.attendanceRate), 100)
+    : 100;
 
   const getBarColor = (rate: number) => {
     if (rate >= 80) return CHART_COLORS.success;

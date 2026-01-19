@@ -36,9 +36,9 @@ export type {
   // Area Chart
   AreaConfig,
   AreaChartProps,
-  // Stat Card
-  StatCardTrend,
-  StatCardProps,
+  // Stat Card (renamed to avoid conflict with molecules/StatCard)
+  StatCardTrend as ChartStatCardTrend,
+  StatCardProps as ChartStatCardProps,
   // Common
   ReferenceLineConfig,
   TooltipPayload,
@@ -74,4 +74,5 @@ export { LineChart } from './LineChart';
 export { BarChart } from './BarChart';
 export { PieChart } from './PieChart';
 export { AreaChart } from './AreaChart';
-export { StatCard, StatCardGrid } from './StatCard';
+// Renamed to avoid conflict with molecules/StatCard
+export { StatCard as ChartStatCard, StatCardGrid } from './StatCard';

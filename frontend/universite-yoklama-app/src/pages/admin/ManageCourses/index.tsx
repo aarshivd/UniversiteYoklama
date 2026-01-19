@@ -14,7 +14,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
-import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
+import { ConfirmModal } from '@/components/organisms/Modal';
 import { coursesApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 
@@ -211,7 +211,7 @@ export default function ManageCourses() {
             onEdit={handleEdit}
             onDelete={handleDelete}
             onManageStudents={handleManageStudents}
-            onViewDetails={handleViewDetails}
+            onView={handleViewDetails}
           />
         </GlassCard>
       </motion.div>
@@ -264,7 +264,7 @@ export default function ManageCourses() {
       )}
 
       {/* Delete Confirmation */}
-      <ConfirmDialog
+      <ConfirmModal
         isOpen={!!deletingCourse}
         onClose={() => setDeletingCourse(null)}
         onConfirm={() => {
@@ -273,7 +273,7 @@ export default function ManageCourses() {
           }
         }}
         title="Dersi Sil"
-        message={`"${deletingCourse?.courseName}" dersini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`}
+        description={`"${deletingCourse?.courseName}" dersini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`}
         confirmText="Sil"
         cancelText="İptal"
         variant="danger"

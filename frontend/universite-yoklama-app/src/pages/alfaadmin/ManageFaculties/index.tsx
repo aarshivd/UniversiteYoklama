@@ -12,8 +12,10 @@ import { Building, Plus, RefreshCw } from 'lucide-react';
 import { alfaAdminApi } from '@/services/api';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
-import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
+import { ConfirmModal } from '@/components/organisms/Modal';
 import { toast } from '@/components/molecules/Toast';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { safeStaggerVariants, safeStaggerItemVariants } from '@/utils/motion';
 
 import FacultyTable from './components/FacultyTable';
 import FacultyFilters from './components/FacultyFilters';
@@ -24,28 +26,23 @@ import FacultyDetailDrawer from './components/FacultyDetailDrawer';
 
 import { useManageFaculties } from './hooks/useManageFaculties';
 import { defaultFilters, type FacultyFilters as FilterType } from './types';
-import type { Faculty } from '@/types/faculty.types';
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
+import type { FacultyDetail } from '@/types/faculty.types';
 
 export default function ManageFaculties() {
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState<FilterType>(defaultFilters);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [editingFaculty, setEditingFaculty] = useState<Faculty | null>(null);
-  const [viewingFaculty, setViewingFaculty] = useState<Faculty | null>(null);
-  const [deletingFaculty, setDeletingFaculty] = useState<Faculty | null>(null);
-  const [assigningDeanFaculty, setAssigningDeanFaculty] = useState<Faculty | null>(null);
+  const [editingFaculty, setEditingFaculty] = useState<FacultyDetail | null>(null);
+  const [viewingFaculty, setViewingFaculty] = useState<FacultyDetail | null>(null);
+  const [deletingFaculty, setDeletingFaculty] = useState<FacultyDetail | null>(null);
+  const [assigningDeanFaculty, setAssigningDeanFaculty] = useState<FacultyDetail | null>(null);
 
   const { faculties, promotableAdmins, stats, isLoading, refetch } = useManageFaculties({ filters });
+
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+  const containerVariants = safeStaggerVariants(reducedMotion);
+  const itemVariants = safeStaggerItemVariants(reducedMotion);
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => alfaAdminApi.deleteFaculty(id),
@@ -59,10 +56,10 @@ export default function ManageFaculties() {
     },
   });
 
-  const handleView = (faculty: Faculty) => setViewingFaculty(faculty);
-  const handleEdit = (faculty: Faculty) => { setViewingFaculty(null); setEditingFaculty(faculty); };
-  const handleDelete = (faculty: Faculty) => { setViewingFaculty(null); setDeletingFaculty(faculty); };
-  const handleAssignDean = (faculty: Faculty) => { setViewingFaculty(null); setAssigningDeanFaculty(faculty); };
+  const handleView = (faculty: FacultyDetail) => setViewingFaculty(faculty);
+  const handleEdit = (faculty: FacultyDetail) => { setViewingFaculty(null); setEditingFaculty(faculty); };
+  const handleDelete = (faculty: FacultyDetail) => { setViewingFaculty(null); setDeletingFaculty(faculty); };
+  const handleAssignDean = (faculty: FacultyDetail) => { setViewingFaculty(null); setAssigningDeanFaculty(faculty); };
 
   if (isLoading && faculties.length === 0) {
     return (
@@ -111,7 +108,17 @@ export default function ManageFaculties() {
       <EditFacultyModal isOpen={!!editingFaculty} onClose={() => setEditingFaculty(null)} faculty={editingFaculty} onSuccess={() => refetch()} />
       <FacultyDetailDrawer faculty={viewingFaculty} onClose={() => setViewingFaculty(null)} onEdit={handleEdit} onDelete={handleDelete} onAssignDean={handleAssignDean} />
       {assigningDeanFaculty && <AssignDeanModal faculty={assigningDeanFaculty} promotableAdmins={promotableAdmins} onClose={() => setAssigningDeanFaculty(null)} onSuccess={() => refetch()} />}
-      <ConfirmDialog isOpen={!!deletingFaculty} onClose={() => setDeletingFaculty(null)} onConfirm={() => deleteMutation.mutate(deletingFaculty!.id)} title="Fakülteyi Sil" message={`"${deletingFaculty?.name}" fakültesini silmek istediğinize emin misiniz?`} confirmText="Sil" cancelText="İptal" variant="danger" isLoading={deleteMutation.isPending} />
+      <ConfirmModal
+        isOpen={!!deletingFaculty}
+        onClose={() => setDeletingFaculty(null)}
+        onConfirm={() => deleteMutation.mutate(deletingFaculty!.id)}
+        title="Fakülteyi Sil"
+        description={`"${deletingFaculty?.name}" fakültesini silmek istediğinize emin misiniz?`}
+        confirmText="Sil"
+        cancelText="İptal"
+        variant="danger"
+        isLoading={deleteMutation.isPending}
+      />
     </motion.div>
   );
 }

@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState, forwardRef } from 'react';
+import { useState, forwardRef } from 'react';
 import { motion } from 'framer-motion';
-import { Calendar, Clock } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subDays, addDays, subWeeks, addWeeks, subMonths, addMonths, startOfYear, endOfYear } from 'date-fns';
+import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subDays, subWeeks, subMonths } from 'date-fns';
 
 import { DatePicker as AtomDatePicker, DateRangePicker as AtomDateRangePicker } from '../../atoms/DatePicker';
 import { GlassCard } from '../GlassCard';

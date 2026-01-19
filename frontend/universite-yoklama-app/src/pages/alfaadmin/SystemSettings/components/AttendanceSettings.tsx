@@ -1,19 +1,34 @@
 'use client';
 
-import { Clock, AlertTriangle, Smartphone } from 'lucide-react';
+import { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Clock, AlertTriangle } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { FormField } from '@/components/molecules/FormField';
 import { Input } from '@/components/atoms/Input';
 import { Button } from '@/components/atoms/Button';
-import { toast } from '@/components/molecules/Toast';
+import { useSystemSettings } from '../hooks/useSystemSettings';
+import { attendanceSettingsSchema, type AttendanceSettingsFormData } from '../types';
 
 export default function AttendanceSettings() {
-  const handleSave = () => {
-    toast.success('Yoklama ayarları kaydedildi');
+  const { settings, saveAttendanceSettings, isSavingAttendance } = useSystemSettings();
+
+  const { register, handleSubmit, formState: { errors, isDirty }, reset } = useForm<AttendanceSettingsFormData>({
+    resolver: zodResolver(attendanceSettingsSchema),
+    defaultValues: settings?.attendance,
+  });
+
+  useEffect(() => {
+    if (settings?.attendance) reset(settings.attendance);
+  }, [settings?.attendance, reset]);
+
+  const onSubmit = (data: AttendanceSettingsFormData) => {
+    saveAttendanceSettings(data);
   };
 
   return (
-    <GlassCard variant="solid" padding="lg">
+    <GlassCard variant="light" padding="lg">
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 rounded-lg bg-blue-500/20">
           <Clock className="w-5 h-5 text-blue-400" />
@@ -24,22 +39,46 @@ export default function AttendanceSettings() {
         </div>
       </div>
 
-      <div className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField label="Teorik Ders Devamsızlık Limiti (%)">
-            <Input type="number" defaultValue="30" min="0" max="100" />
+          <FormField label="Teorik Ders Devamsızlık Limiti (%)" error={errors.theoreticalAbsenceLimit?.message} required>
+            <Input
+              type="number"
+              {...register('theoreticalAbsenceLimit', { valueAsNumber: true })}
+              min="0"
+              max="100"
+              aria-label="Teorik ders devamsızlık limiti"
+            />
           </FormField>
-          <FormField label="Uygulama Ders Devamsızlık Limiti (%)">
-            <Input type="number" defaultValue="20" min="0" max="100" />
+          <FormField label="Uygulama Ders Devamsızlık Limiti (%)" error={errors.practicalAbsenceLimit?.message} required>
+            <Input
+              type="number"
+              {...register('practicalAbsenceLimit', { valueAsNumber: true })}
+              min="0"
+              max="100"
+              aria-label="Uygulama ders devamsızlık limiti"
+            />
           </FormField>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField label="Geç Kalma Toleransı (dakika)">
-            <Input type="number" defaultValue="15" min="0" max="60" />
+          <FormField label="Geç Kalma Toleransı (dakika)" error={errors.lateGracePeriodMinutes?.message} required>
+            <Input
+              type="number"
+              {...register('lateGracePeriodMinutes', { valueAsNumber: true })}
+              min="0"
+              max="60"
+              aria-label="Geç kalma toleransı"
+            />
           </FormField>
-          <FormField label="Oturum Otomatik Kapanma (dakika)">
-            <Input type="number" defaultValue="90" min="30" max="180" />
+          <FormField label="Oturum Otomatik Kapanma (dakika)" error={errors.autoCloseSessionMinutes?.message} required>
+            <Input
+              type="number"
+              {...register('autoCloseSessionMinutes', { valueAsNumber: true })}
+              min="30"
+              max="180"
+              aria-label="Oturum kapanma süresi"
+            />
           </FormField>
         </div>
 
@@ -49,16 +88,30 @@ export default function AttendanceSettings() {
             <div>
               <p className="text-yellow-500 font-medium text-sm mb-1">Uyarı</p>
               <p className="text-mtu-gray-300 text-sm">
-                Bu değişiklikler tüm mevcut dersleri etkileyecektir. Yeni limitlere uymayan öğrenciler için uyarı gönderilecektir.
+                Bu değişiklikler tüm mevcut dersleri etkileyecektir.
               </p>
             </div>
           </div>
         </div>
-      </div>
 
-      <div className="mt-6 pt-4 border-t border-white/10 flex justify-end">
-        <Button variant="primary" onClick={handleSave}>Kaydet</Button>
-      </div>
+        <div className="mt-6 pt-4 border-t border-white/10 flex justify-end gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => reset()}
+            disabled={!isDirty || isSavingAttendance}
+          >
+            Sıfırla
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!isDirty || isSavingAttendance}
+          >
+            {isSavingAttendance ? 'Kaydediliyor...' : 'Kaydet'}
+          </Button>
+        </div>
+      </form>
     </GlassCard>
   );
 }

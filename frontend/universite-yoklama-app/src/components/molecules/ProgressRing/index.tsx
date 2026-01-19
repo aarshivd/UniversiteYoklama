@@ -27,7 +27,7 @@ const progressRingVariants = cva('', {
   },
 });
 
-export interface ProgressRingProps extends VariantProps<typeof progressRingVariants> {
+export interface ProgressRingProps extends Omit<VariantProps<typeof progressRingVariants>, 'size'> {
   value: number; // 0-100
   max?: number;
   label?: string;
@@ -35,6 +35,10 @@ export interface ProgressRingProps extends VariantProps<typeof progressRingVaria
   strokeWidth?: number;
   className?: string;
   animated?: boolean;
+  /** Size variant or custom pixel size */
+  size?: 'sm' | 'md' | 'lg' | 'xl' | number;
+  /** Custom color (overrides variant) */
+  color?: string;
 }
 
 const sizeMap = {
@@ -56,13 +60,20 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
       variant = 'default',
       className,
       animated = true,
+      color,
       ...props
     },
     ref
   ) => {
     const normalizedValue = Math.min(Math.max((value / max) * 100, 0), 100);
-    const sizeKey = size ?? 'md';
-    const dimensions = sizeMap[sizeKey];
+
+    // Handle both string variants and numeric sizes
+    const isCustomSize = typeof size === 'number';
+    const sizeKey = isCustomSize ? 'sm' : (size ?? 'md');
+    const dimensions = isCustomSize
+      ? { size, stroke: Math.max(2, Math.round(size / 16)) }
+      : sizeMap[sizeKey];
+
     const radius = (dimensions.size - (strokeWidth || dimensions.stroke)) / 2;
     const circumference = 2 * Math.PI * radius;
     const offset = circumference - (normalizedValue / 100) * circumference;
@@ -73,7 +84,10 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
         className={cn('relative inline-flex flex-col items-center gap-2', className)}
         {...props}
       >
-        <div className={cn('relative', progressRingVariants({ size: sizeKey }))}>
+        <div
+          className={cn('relative', !isCustomSize && progressRingVariants({ size: sizeKey }))}
+          style={isCustomSize ? { width: dimensions.size, height: dimensions.size } : undefined}
+        >
           <svg
             className="transform -rotate-90"
             width={dimensions.size}
@@ -89,10 +103,11 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
               cx={dimensions.size / 2}
               cy={dimensions.size / 2}
               r={radius}
-              stroke="currentColor"
+              stroke={color || 'currentColor'}
               strokeWidth={strokeWidth || dimensions.stroke}
               fill="none"
-              className="text-gray-200 dark:text-gray-700 opacity-30"
+              className={cn(!color && 'text-gray-200 dark:text-gray-700')}
+              opacity={0.3}
             />
 
             {/* Progress circle */}
@@ -101,7 +116,7 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
                 cx={dimensions.size / 2}
                 cy={dimensions.size / 2}
                 r={radius}
-                stroke="currentColor"
+                stroke={color || 'currentColor'}
                 strokeWidth={strokeWidth || dimensions.stroke}
                 fill="none"
                 strokeLinecap="round"
@@ -109,20 +124,20 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
                 initial={{ strokeDashoffset: circumference }}
                 animate={{ strokeDashoffset: offset }}
                 transition={{ duration: 1, ease: 'easeOut' }}
-                className={progressRingVariants({ variant })}
+                className={cn(!color && progressRingVariants({ variant }))}
               />
             ) : (
               <circle
                 cx={dimensions.size / 2}
                 cy={dimensions.size / 2}
                 r={radius}
-                stroke="currentColor"
+                stroke={color || 'currentColor'}
                 strokeWidth={strokeWidth || dimensions.stroke}
                 fill="none"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
                 strokeDashoffset={offset}
-                className={progressRingVariants({ variant })}
+                className={cn(!color && progressRingVariants({ variant }))}
               />
             )}
           </svg>
@@ -135,11 +150,13 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
                 transition={{ delay: 0.2 }}
                 className={cn(
                   'text-sm font-bold',
-                  progressRingVariants({ variant }),
-                  sizeKey === 'sm' && 'text-xs',
-                  sizeKey === 'lg' && 'text-lg',
-                  sizeKey === 'xl' && 'text-xl'
+                  !color && progressRingVariants({ variant }),
+                  isCustomSize && 'text-xs',
+                  !isCustomSize && sizeKey === 'sm' && 'text-xs',
+                  !isCustomSize && sizeKey === 'lg' && 'text-lg',
+                  !isCustomSize && sizeKey === 'xl' && 'text-xl'
                 )}
+                style={color ? { color } : undefined}
               >
                 {normalizedValue.toFixed(0)}%
               </motion.span>

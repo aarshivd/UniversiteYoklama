@@ -1,10 +1,13 @@
 'use client';
 
-import { forwardRef } from 'react';
+import { forwardRef, useState, useRef, useCallback, createElement } from 'react';
+import type { ReactNode, MouseEvent } from 'react';
 import { motion, type HTMLMotionProps, AnimatePresence } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Loader2, type LucideIcon } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { safeSpringTransition } from '@/utils/motion';
 
 const buttonVariants = cva(
   [
@@ -36,6 +39,15 @@ const buttonVariants = cva(
           'shadow-lg shadow-mtu-turquoise-500/30',
           'hover:shadow-xl hover:shadow-mtu-turquoise-500/40',
           'hover:shadow-mtu-turquoise-500/50',
+        ].join(' '),
+
+        // MTÜ Turquoise - Standalone (for CTA buttons)
+        turquoise: [
+          'bg-mtu-turquoise-500 text-white',
+          'hover:bg-mtu-turquoise-600 active:bg-mtu-turquoise-700',
+          'focus:ring-mtu-turquoise-500',
+          'shadow-lg shadow-mtu-turquoise-500/30',
+          'hover:shadow-xl hover:shadow-mtu-turquoise-500/40',
         ].join(' '),
 
         // MTÜ Orange - CTA/Action
@@ -178,6 +190,11 @@ const buttonVariants = cva(
         className: 'shadow-xl shadow-mtu-turquoise-500/50 hover:shadow-2xl hover:shadow-mtu-turquoise-500/60',
       },
       {
+        variant: 'turquoise',
+        glow: true,
+        className: 'shadow-xl shadow-mtu-turquoise-500/50 hover:shadow-2xl hover:shadow-mtu-turquoise-500/60',
+      },
+      {
         variant: 'action',
         glow: true,
         className: 'shadow-xl shadow-mtu-orange-500/50 hover:shadow-2xl hover:shadow-mtu-orange-500/60',
@@ -199,11 +216,11 @@ const buttonVariants = cva(
 export interface ButtonProps
   extends Omit<HTMLMotionProps<'button'>, 'children'>,
     VariantProps<typeof buttonVariants> {
-  children: React.ReactNode;
+  children: ReactNode;
   isLoading?: boolean;
   loadingText?: string;
-  leftIcon?: React.ReactNode | LucideIcon;
-  rightIcon?: React.ReactNode | LucideIcon;
+  leftIcon?: ReactNode | LucideIcon;
+  rightIcon?: ReactNode | LucideIcon;
   iconSpacing?: 'tight' | 'normal' | 'wide';
   ripple?: boolean;
 }
@@ -240,9 +257,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref
   ) => {
-    const [ripples, setRipples] = React.useState<{ x: number; y: number; id: number }[]>([]);
-    const buttonRef = React.useRef<HTMLButtonElement>(null);
-    const mergedRef = React.useCallback(
+    // Accessibility: Reduced motion support
+    const reducedMotion = usePrefersReducedMotion();
+    const springTransition = safeSpringTransition(reducedMotion);
+
+    const [ripples, setRipples] = useState<{ x: number; y: number; id: number }[]>([]);
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const mergedRef = useCallback(
       (instance: HTMLButtonElement | null) => {
         if (ref) {
           if (typeof ref === 'function') ref(instance);
@@ -253,13 +274,14 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       [ref]
     );
 
-    const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-      if (ripple && !disabled && !isLoading && buttonRef.current) {
+    const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
+      // Only show ripple if reduced motion is not preferred
+      if (ripple && !reducedMotion && !disabled && !isLoading && buttonRef.current) {
         const rect = buttonRef.current.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
         const id = Date.now();
-        
+
         setRipples(prev => [...prev, { x, y, id }]);
         setTimeout(() => {
           setRipples(prev => prev.filter(r => r.id !== id));
@@ -277,32 +299,28 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     // Render icons
     const LeftIconComponent = leftIcon && (
-      typeof leftIcon === 'function' 
-        ? React.createElement(leftIcon as LucideIcon, { className: 'h-4 w-4' })
+      typeof leftIcon === 'function'
+        ? createElement(leftIcon as LucideIcon, { className: 'h-4 w-4' })
         : leftIcon
     );
 
     const RightIconComponent = rightIcon && (
       typeof rightIcon === 'function'
-        ? React.createElement(rightIcon as LucideIcon, { className: 'h-4 w-4' })
+        ? createElement(rightIcon as LucideIcon, { className: 'h-4 w-4' })
         : rightIcon
     );
 
     return (
       <motion.button
         ref={mergedRef}
-        whileHover={{ 
+        whileHover={reducedMotion ? undefined : {
           scale: disabled || isLoading ? 1 : 1.02,
           y: disabled || isLoading ? 0 : -2,
         }}
-        whileTap={{ 
+        whileTap={reducedMotion ? undefined : {
           scale: disabled || isLoading ? 1 : 0.98,
         }}
-        transition={{ 
-          type: 'spring',
-          stiffness: 400,
-          damping: 17,
-        }}
+        transition={springTransition}
         className={cn(
           buttonVariants({ variant, size, fullWidth, glow }),
           iconSpacingClasses[iconSpacing],
@@ -348,7 +366,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         </span>
 
         {/* Gradient shine effect for premium/glass variants */}
-        {(variant === 'premium' || variant === 'glass') && !isLoading && (
+        {(variant === 'premium' || variant === 'glass') && !isLoading && !reducedMotion && (
           <motion.div
             className="absolute inset-0 opacity-0 hover:opacity-100 pointer-events-none"
             style={{
@@ -374,15 +392,15 @@ Button.displayName = 'Button';
 
 // IconButton component
 export interface IconButtonProps extends Omit<ButtonProps, 'children' | 'leftIcon' | 'rightIcon'> {
-  icon: React.ReactNode | LucideIcon;
+  icon: ReactNode | LucideIcon;
   'aria-label': string;
 }
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
   ({ icon, size = 'icon', ...props }, ref) => {
     const IconComponent = typeof icon === 'function'
-      ? React.createElement(icon as LucideIcon, { 
-          className: size === 'icon-sm' ? 'h-4 w-4' : size === 'icon-xl' ? 'h-6 w-6' : 'h-5 w-5' 
+      ? createElement(icon as LucideIcon, {
+          className: size === 'icon-sm' ? 'h-4 w-4' : size === 'icon-xl' ? 'h-6 w-6' : 'h-5 w-5'
         })
       : icon;
 
@@ -398,13 +416,13 @@ IconButton.displayName = 'IconButton';
 
 // ButtonGroup component
 export interface ButtonGroupProps {
-  children: React.ReactNode;
+  children: ReactNode;
   variant?: 'separate' | 'connected';
   className?: string;
 }
 
 export function ButtonGroup({ children, variant = 'separate', className }: ButtonGroupProps) {
-  const classes = variant === 'connected' 
+  const classes = variant === 'connected'
     ? '[&>*:not(:first-child)]:rounded-l-none [&>*:not(:last-child)]:rounded-r-none [&>*:not(:last-child)]:border-r-0'
     : 'gap-2';
 
@@ -416,6 +434,3 @@ export function ButtonGroup({ children, variant = 'separate', className }: Butto
 }
 
 export { buttonVariants };
-
-// Add React import for useState
-import React from 'react';

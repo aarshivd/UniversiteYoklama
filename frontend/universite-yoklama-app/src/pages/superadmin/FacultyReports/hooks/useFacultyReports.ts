@@ -44,10 +44,25 @@ export function useFacultyReports({ filters }: UseFacultyReportsOptions) {
     isLoading: riskLoading,
     refetch: refetchRisk,
   } = useQuery({
-    queryKey: ['superadmin', 'reports', 'students-at-risk'],
+    queryKey: ['superadmin', 'reports', 'students-at-risk', filters.departmentId],
     queryFn: () => superAdminApi.getStudentsAtRisk(),
     staleTime: 60000,
   });
+
+  // Filter students at risk by department (client-side)
+  const filteredStudentsAtRisk = useMemo(() => {
+    if (!studentsAtRisk) return [];
+    if (!filters.departmentId || !overview?.departmentSummaries) return studentsAtRisk;
+
+    // Find department name from departmentId
+    const selectedDepartment = overview.departmentSummaries.find(
+      (d) => d.departmentId === filters.departmentId
+    );
+    if (!selectedDepartment) return studentsAtRisk;
+
+    // Filter by department name (StudentAtRiskDetail uses departmentName, not departmentId)
+    return studentsAtRisk.filter((s) => s.departmentName === selectedDepartment.departmentName);
+  }, [studentsAtRisk, filters.departmentId, overview?.departmentSummaries]);
 
   // Filter and sort departments
   const departments = useMemo(() => {
@@ -135,7 +150,7 @@ export function useFacultyReports({ filters }: UseFacultyReportsOptions) {
         totalStudents: 0,
         totalTeachers: 0,
         overallAttendanceRate: 0,
-        totalStudentsAtRisk: studentsAtRisk?.length || 0,
+        totalStudentsAtRisk: filteredStudentsAtRisk.length,
       };
     }
 
@@ -145,9 +160,9 @@ export function useFacultyReports({ filters }: UseFacultyReportsOptions) {
       totalStudents: overview.totalStudents,
       totalTeachers: overview.totalTeachers,
       overallAttendanceRate: overview.overallAttendanceRate,
-      totalStudentsAtRisk: studentsAtRisk?.length || 0,
+      totalStudentsAtRisk: filteredStudentsAtRisk.length,
     };
-  }, [overview, studentsAtRisk]);
+  }, [overview, filteredStudentsAtRisk]);
 
   // Top and bottom performers
   const topPerformers = useMemo(() => {
@@ -170,7 +185,7 @@ export function useFacultyReports({ filters }: UseFacultyReportsOptions) {
     overview,
     departments,
     courses,
-    studentsAtRisk: studentsAtRisk || [],
+    studentsAtRisk: filteredStudentsAtRisk,
     departmentChartData,
     summaryStats,
     topPerformers,

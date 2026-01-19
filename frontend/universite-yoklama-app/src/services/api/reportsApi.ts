@@ -187,11 +187,19 @@ export const reportsApi = {
   /**
    * Admin genel rapor (Admin)
    * GET /api/reports/Admin/general-report
+   * @param startDate - Optional start date filter (ISO string)
+   * @param endDate - Optional end date filter (ISO string)
    */
-  async getAdminGeneralReport(): Promise<AdminReport> {
-    const { data } = await apiClient.get<ApiResponse<AdminReport>>(
-      '/reports/Admin/general-report'
-    );
+  async getAdminGeneralReport(startDate?: string, endDate?: string): Promise<AdminReport> {
+    const params = new URLSearchParams();
+    if (startDate) params.append('startDate', startDate);
+    if (endDate) params.append('endDate', endDate);
+
+    const queryString = params.toString();
+    const url = queryString
+      ? '/reports/Admin/general-report?' + queryString
+      : '/reports/Admin/general-report';
+    const { data } = await apiClient.get<ApiResponse<AdminReport>>(url);
     return data.data!;
   },
 

@@ -84,9 +84,10 @@ export default function ExcuseFilters({
           <label className="text-xs text-mtu-gray-400 mb-1 block">Ders</label>
           <Select
             value={filters.courseId?.toString() || ''}
-            onChange={(val) =>
-              onChange({ ...filters, courseId: val ? parseInt(val) : undefined })
-            }
+            onChange={(val) => {
+              const parsed = typeof val === 'number' ? val : (val ? parseInt(val, 10) : undefined);
+              onChange({ ...filters, courseId: parsed && !Number.isNaN(parsed) ? parsed : undefined });
+            }}
             options={courseOptions}
           />
         </div>

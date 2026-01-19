@@ -9,7 +9,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
-import { ProgressRing } from '@/components/atoms/ProgressRing';
+import { CircularProgress } from '@/components/atoms/ProgressBar';
 import { Spinner } from '@/components/atoms/Spinner';
 import type { UniversityAttendanceOverview } from '@/types/admin.types';
 
@@ -24,7 +24,7 @@ export default function UniversityStatsCard({
 }: UniversityStatsCardProps) {
   if (isLoading) {
     return (
-      <GlassCard variant="solid" padding="lg">
+      <GlassCard variant="strong" padding="lg">
         <div className="flex items-center justify-center py-8">
           <Spinner size="lg" />
         </div>
@@ -34,7 +34,7 @@ export default function UniversityStatsCard({
 
   if (!overview) {
     return (
-      <GlassCard variant="solid" padding="lg">
+      <GlassCard variant="strong" padding="lg">
         <div className="text-center py-8">
           <p className="text-mtu-gray-400">Veri yüklenemedi</p>
         </div>
@@ -42,14 +42,14 @@ export default function UniversityStatsCard({
     );
   }
 
-  const getAttendanceColor = (rate: number) => {
-    if (rate >= 85) return '#22c55e';
-    if (rate >= 70) return '#f59e0b';
-    return '#ef4444';
+  const getAttendanceColor = (rate: number): 'success' | 'warning' | 'error' => {
+    if (rate >= 85) return 'success';
+    if (rate >= 70) return 'warning';
+    return 'error';
   };
 
   return (
-    <GlassCard variant="solid" padding="lg">
+    <GlassCard variant="strong" padding="lg">
       <div className="flex items-center gap-3 mb-6">
         <div className="p-3 rounded-xl bg-mtu-turquoise-500/20">
           <Building className="w-6 h-6 text-mtu-turquoise-400" />
@@ -63,12 +63,12 @@ export default function UniversityStatsCard({
       <div className="flex flex-col lg:flex-row items-center gap-8">
         {/* Attendance Ring */}
         <div className="flex-shrink-0">
-          <ProgressRing
+          <CircularProgress
             value={overview.overallAttendanceRate}
             size={160}
             strokeWidth={12}
             color={getAttendanceColor(overview.overallAttendanceRate)}
-            showLabel
+            showPercentage
           />
           <p className="text-center text-mtu-gray-400 mt-2">Genel Katılım</p>
         </div>

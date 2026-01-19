@@ -158,7 +158,13 @@ export default function AdminReports() {
       </motion.div>
 
       {/* Export Modal */}
-      <ExportCenter isOpen={showExport} onClose={() => setShowExport(false)} />
+      <ExportCenter
+        isOpen={showExport}
+        onClose={() => setShowExport(false)}
+        summary={summary}
+        coursesOverview={coursesOverview}
+        studentsAtRisk={studentsAtRisk}
+      />
     </motion.div>
   );
 }

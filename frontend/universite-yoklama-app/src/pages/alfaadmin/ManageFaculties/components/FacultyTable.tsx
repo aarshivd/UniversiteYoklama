@@ -27,7 +27,7 @@ export default function FacultyTable({
 }: FacultyTableProps) {
   if (isLoading) {
     return (
-      <GlassCard variant="solid" padding="none">
+      <GlassCard variant="strong" padding="none">
         <div className="flex items-center justify-center py-12">
           <Spinner size="lg" />
         </div>
@@ -37,7 +37,7 @@ export default function FacultyTable({
 
   if (faculties.length === 0) {
     return (
-      <GlassCard variant="solid" padding="lg">
+      <GlassCard variant="strong" padding="lg">
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <Building className="w-12 h-12 text-mtu-gray-500 mb-4" />
           <h3 className="text-lg font-medium text-white mb-2">Fakülte Bulunamadı</h3>
@@ -50,7 +50,7 @@ export default function FacultyTable({
   }
 
   return (
-    <GlassCard variant="solid" padding="none" className="overflow-hidden">
+    <GlassCard variant="strong" padding="none" className="overflow-hidden">
       <div className="p-4 border-b border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-mtu-turquoise-500/20">
@@ -114,18 +114,44 @@ export default function FacultyTable({
                 </td>
                 <td className="py-4 px-4">
                   <div className="flex items-center justify-end gap-2">
-                    <Button variant="ghost" size="icon-sm" onClick={() => onView(faculty)} title="Detay">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => onView(faculty)}
+                      title="Detay"
+                      aria-label={`${faculty.name} fakültesi detaylarını görüntüle`}
+                    >
                       <Eye className="w-4 h-4" />
                     </Button>
-                    <Button variant="ghost" size="icon-sm" onClick={() => onEdit(faculty)} title="Düzenle">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => onEdit(faculty)}
+                      title="Düzenle"
+                      aria-label={`${faculty.name} fakültesini düzenle`}
+                    >
                       <Edit className="w-4 h-4" />
                     </Button>
                     {!faculty.deanId && (
-                      <Button variant="ghost" size="icon-sm" onClick={() => onAssignDean(faculty)} title="Dekan Ata" className="text-yellow-400 hover:text-yellow-300">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => onAssignDean(faculty)}
+                        title="Dekan Ata"
+                        aria-label={`${faculty.name} fakültesine dekan ata`}
+                        className="text-yellow-400 hover:text-yellow-300"
+                      >
                         <UserPlus className="w-4 h-4" />
                       </Button>
                     )}
-                    <Button variant="ghost" size="icon-sm" onClick={() => onDelete(faculty)} className="text-red-400 hover:text-red-300" title="Sil">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => onDelete(faculty)}
+                      title="Sil"
+                      aria-label={`${faculty.name} fakültesini sil`}
+                      className="text-red-400 hover:text-red-300"
+                    >
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>

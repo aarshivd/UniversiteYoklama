@@ -5,20 +5,18 @@
 // Displays detailed faculty statistics
 // ═══════════════════════════════════════════════════════════════════════════════
 
-import { motion } from 'framer-motion';
 import {
   Building,
   Building2,
-  BookOpen,
   GraduationCap,
   Users,
   Calendar,
-  TrendingUp,
   AlertTriangle,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
+import { getRiskColor } from '@/utils/chartHelpers';
 import type { FacultyAttendanceOverview } from '@/types/admin.types';
 
 interface FacultyStatsCardProps {
@@ -40,7 +38,7 @@ export default function FacultyStatsCard({
   );
 
   return (
-    <GlassCard variant="gradient" padding="lg">
+    <GlassCard variant="strong" padding="lg">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
         {/* Faculty Info */}
         <div className="flex items-start gap-4">
@@ -74,13 +72,7 @@ export default function FacultyStatsCard({
             value={overview.overallAttendanceRate}
             size={80}
             strokeWidth={8}
-            color={
-              overview.overallAttendanceRate >= 70
-                ? '#22c55e'
-                : overview.overallAttendanceRate >= 50
-                ? '#f59e0b'
-                : '#ef4444'
-            }
+            color={getRiskColor(overview.overallAttendanceRate)}
           />
           <div>
             <p className="text-3xl font-bold text-white">
@@ -139,7 +131,7 @@ export default function FacultyStatsCard({
 
 function FacultyStatsCardSkeleton() {
   return (
-    <GlassCard variant="gradient" padding="lg">
+    <GlassCard variant="strong" padding="lg">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
         <div className="flex items-start gap-4">
           <div className="w-18 h-18 rounded-2xl bg-white/10 animate-pulse" />

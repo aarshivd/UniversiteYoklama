@@ -3,7 +3,6 @@
 import { motion } from 'framer-motion';
 import {
   Smartphone,
-  User,
   Clock,
   MoreVertical,
   Eye,
@@ -14,13 +13,14 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/atoms/Dropdown';
+  ActionMenu,
+  ActionMenuTrigger,
+  ActionMenuContent,
+  ActionMenuItem,
+} from '@/components/atoms/ActionMenu';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { DeviceChangeRequest } from '../types';
-import { STATUS_COLORS, STATUS_LABELS } from '../types';
+import { STATUS_LABELS } from '../types';
 
 interface RequestTableProps {
   requests: DeviceChangeRequest[];
@@ -36,7 +36,9 @@ export default function RequestTable({
   onView,
   onApprove,
   onReject,
-}: RequestTableProps) {
+}: Readonly<RequestTableProps>) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('tr-TR', {
       day: 'numeric',
@@ -91,14 +93,12 @@ export default function RequestTable({
         </thead>
         <tbody>
           {requests.map((request, index) => {
-            const colors = STATUS_COLORS[request.status];
-
             return (
               <motion.tr
                 key={request.id}
-                initial={{ opacity: 0, y: 10 }}
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.02 }}
+                transition={reducedMotion ? { duration: 0 } : { delay: index * 0.02 }}
                 className="border-b border-white/5 hover:bg-white/5 transition-colors cursor-pointer"
                 onClick={() => onView(request)}
               >
@@ -163,8 +163,8 @@ export default function RequestTable({
 
                 {/* Actions */}
                 <td className="py-4 px-6 text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
+                  <ActionMenu>
+                    <ActionMenuTrigger asChild>
                       <Button
                         variant="ghost"
                         size="icon-sm"
@@ -172,29 +172,29 @@ export default function RequestTable({
                       >
                         <MoreVertical className="w-4 h-4" />
                       </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => onView(request)}>
+                    </ActionMenuTrigger>
+                    <ActionMenuContent align="end">
+                      <ActionMenuItem onClick={() => onView(request)}>
                         <Eye className="w-4 h-4 mr-2" />
                         Detay Görüntüle
-                      </DropdownMenuItem>
+                      </ActionMenuItem>
                       {request.status === 'Pending' && (
                         <>
-                          <DropdownMenuItem onClick={() => onApprove(request)}>
+                          <ActionMenuItem onClick={() => onApprove(request)}>
                             <CheckCircle className="w-4 h-4 mr-2 text-green-400" />
                             Onayla
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
+                          </ActionMenuItem>
+                          <ActionMenuItem
                             onClick={() => onReject(request)}
-                            className="text-red-400 focus:text-red-400"
+                            variant="danger"
                           >
                             <XCircle className="w-4 h-4 mr-2" />
                             Reddet
-                          </DropdownMenuItem>
+                          </ActionMenuItem>
                         </>
                       )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                    </ActionMenuContent>
+                  </ActionMenu>
                 </td>
               </motion.tr>
             );

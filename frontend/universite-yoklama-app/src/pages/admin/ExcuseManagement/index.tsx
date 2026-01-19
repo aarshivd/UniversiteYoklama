@@ -11,7 +11,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
-import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
+import { ConfirmModal } from '@/components/organisms/Modal';
 import { excusesApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 
@@ -21,6 +21,7 @@ import ExcuseFilters from './components/ExcuseFilters';
 import ExcuseTable from './components/ExcuseTable';
 import ExcuseDetailModal from './components/ExcuseDetailModal';
 import BulkActionsBar from './components/BulkActionsBar';
+import RejectReasonModal from './components/RejectReasonModal';
 
 // Hook
 import { useExcuseManagement } from './hooks/useExcuseManagement';
@@ -63,6 +64,10 @@ export default function ExcuseManagement() {
     type: 'approve' | 'reject' | 'bulk-approve' | 'bulk-reject';
     excuse?: Excuse;
   } | null>(null);
+  const [rejectReasonModal, setRejectReasonModal] = useState<{
+    type: 'single' | 'bulk';
+    excuse?: Excuse;
+  } | null>(null);
 
   // Fetch data
   const {
@@ -89,22 +94,20 @@ export default function ExcuseManagement() {
 
   // Reject mutation
   const rejectMutation = useMutation({
-    mutationFn: (excuseId: number) =>
-      excusesApi.review(excuseId, { isApproved: false, adminResponse: 'Reddedildi' }),
+    mutationFn: ({ excuseId, reason }: { excuseId: number; reason: string }) =>
+      excusesApi.review(excuseId, { isApproved: false, adminResponse: reason }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-excuses'] });
       toast.success('Mazeret reddedildi');
       setSelectedExcuse(null);
-      setConfirmAction(null);
+      setRejectReasonModal(null);
     },
     onError: () => toast.error('Mazeret reddedilemedi'),
   });
 
   // Bulk approve mutation
   const bulkApproveMutation = useMutation({
-    mutationFn: async (ids: number[]) => {
-      await Promise.all(ids.map((id) => excusesApi.review(id, { isApproved: true })));
-    },
+    mutationFn: (ids: number[]) => excusesApi.bulkApprove(ids),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-excuses'] });
       toast.success(`${selectedIds.length} mazeret onaylandı`);
@@ -116,18 +119,13 @@ export default function ExcuseManagement() {
 
   // Bulk reject mutation
   const bulkRejectMutation = useMutation({
-    mutationFn: async (ids: number[]) => {
-      await Promise.all(
-        ids.map((id) =>
-          excusesApi.review(id, { isApproved: false, adminResponse: 'Toplu red' })
-        )
-      );
-    },
+    mutationFn: ({ ids, reason }: { ids: number[]; reason?: string }) =>
+      excusesApi.bulkReject(ids, reason),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-excuses'] });
       toast.success(`${selectedIds.length} mazeret reddedildi`);
       setSelectedIds([]);
-      setConfirmAction(null);
+      setRejectReasonModal(null);
     },
     onError: () => toast.error('Toplu red başarısız'),
   });
@@ -142,17 +140,29 @@ export default function ExcuseManagement() {
           approveMutation.mutate(confirmAction.excuse.id);
         }
         break;
-      case 'reject':
-        if (confirmAction.excuse) {
-          rejectMutation.mutate(confirmAction.excuse.id);
-        }
-        break;
       case 'bulk-approve':
         bulkApproveMutation.mutate(selectedIds);
         break;
+      case 'reject':
       case 'bulk-reject':
-        bulkRejectMutation.mutate(selectedIds);
+        // RejectReasonModal açılacak, burada işlem yapılmayacak
         break;
+    }
+  };
+
+  const handleRejectClick = (excuse?: Excuse) => {
+    if (excuse) {
+      setRejectReasonModal({ type: 'single', excuse });
+    } else {
+      setRejectReasonModal({ type: 'bulk' });
+    }
+  };
+
+  const handleRejectConfirm = (reason: string) => {
+    if (rejectReasonModal?.type === 'single' && rejectReasonModal.excuse) {
+      rejectMutation.mutate({ excuseId: rejectReasonModal.excuse.id, reason });
+    } else if (rejectReasonModal?.type === 'bulk') {
+      bulkRejectMutation.mutate({ ids: selectedIds, reason });
     }
   };
 
@@ -228,7 +238,7 @@ export default function ExcuseManagement() {
               selectedCount={selectedIds.length}
               onClear={() => setSelectedIds([])}
               onApproveAll={() => setConfirmAction({ type: 'bulk-approve' })}
-              onRejectAll={() => setConfirmAction({ type: 'bulk-reject' })}
+              onRejectAll={() => handleRejectClick()}
               isLoading={isConfirmLoading}
             />
           </motion.div>
@@ -248,7 +258,7 @@ export default function ExcuseManagement() {
 
       {/* Table */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="solid" padding="none" className="overflow-hidden">
+        <GlassCard variant="strong" padding="none" className="overflow-hidden">
           <ExcuseTable
             excuses={excuses}
             isLoading={isLoading}
@@ -256,7 +266,7 @@ export default function ExcuseManagement() {
             onSelectionChange={setSelectedIds}
             onView={setSelectedExcuse}
             onApprove={(excuse) => setConfirmAction({ type: 'approve', excuse })}
-            onReject={(excuse) => setConfirmAction({ type: 'reject', excuse })}
+            onReject={handleRejectClick}
           />
         </GlassCard>
       </motion.div>
@@ -267,32 +277,36 @@ export default function ExcuseManagement() {
           excuse={selectedExcuse}
           onClose={() => setSelectedExcuse(null)}
           onApprove={() => setConfirmAction({ type: 'approve', excuse: selectedExcuse })}
-          onReject={() => setConfirmAction({ type: 'reject', excuse: selectedExcuse })}
+          onReject={() => handleRejectClick(selectedExcuse)}
         />
       )}
 
-      {/* Confirm Dialog */}
-      <ConfirmDialog
-        isOpen={!!confirmAction}
+      {/* Reject Reason Modal */}
+      {rejectReasonModal && (
+        <RejectReasonModal
+          isOpen={true}
+          isBulk={rejectReasonModal.type === 'bulk'}
+          selectedCount={selectedIds.length}
+          onClose={() => setRejectReasonModal(null)}
+          onConfirm={handleRejectConfirm}
+          isLoading={rejectMutation.isPending || bulkRejectMutation.isPending}
+        />
+      )}
+
+      {/* Confirm Dialog - Only for approve actions */}
+      <ConfirmModal
+        isOpen={!!confirmAction && confirmAction.type !== 'reject' && confirmAction.type !== 'bulk-reject'}
         onClose={() => setConfirmAction(null)}
         onConfirm={handleConfirm}
-        title={
-          confirmAction?.type.includes('approve')
-            ? 'Mazereti Onayla'
-            : 'Mazereti Reddet'
+        title="Mazereti Onayla"
+        description={
+          confirmAction?.type === 'bulk-approve'
+            ? `${selectedIds.length} mazereti onaylamak istediğinize emin misiniz?`
+            : 'Bu mazereti onaylamak istediğinize emin misiniz?'
         }
-        message={
-          confirmAction?.type.includes('bulk')
-            ? `${selectedIds.length} mazereti ${
-                confirmAction?.type.includes('approve') ? 'onaylamak' : 'reddetmek'
-              } istediğinize emin misiniz?`
-            : `Bu mazereti ${
-                confirmAction?.type === 'approve' ? 'onaylamak' : 'reddetmek'
-              } istediğinize emin misiniz?`
-        }
-        confirmText={confirmAction?.type.includes('approve') ? 'Onayla' : 'Reddet'}
+        confirmText="Onayla"
         cancelText="İptal"
-        variant={confirmAction?.type.includes('reject') ? 'danger' : 'default'}
+        variant="info"
         isLoading={isConfirmLoading}
       />
     </motion.div>

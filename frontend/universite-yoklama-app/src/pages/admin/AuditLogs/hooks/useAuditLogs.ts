@@ -2,119 +2,97 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { dashboardApi } from '@/services/api';
-import type { AuditLog, AuditLogFilters, AuditLogSummary, ActivityType } from '../types';
+import { devicesApi } from '@/services/api';
+import type { DeviceAuditLog, DeviceAuditLogFilter } from '@/types/device.types';
+import type { AuditLogFilters, AuditLogSummary, PaginationState } from '../types';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// HOOK OPTIONS & RETURN TYPES
+// ═══════════════════════════════════════════════════════════════════════════════
 
 interface UseAuditLogsOptions {
   filters: AuditLogFilters;
+  page: number;
+  pageSize: number;
 }
 
-export function useAuditLogs({ filters }: UseAuditLogsOptions) {
-  // Fetch recent activities
+interface UseAuditLogsReturn {
+  logs: DeviceAuditLog[];
+  summary: AuditLogSummary;
+  pagination: PaginationState;
+  isLoading: boolean;
+  error: string | null;
+  refetch: () => void;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MAIN HOOK
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export function useAuditLogs({ filters, page, pageSize }: UseAuditLogsOptions): UseAuditLogsReturn {
+  // Build API filter object
+  const apiFilter = useMemo<DeviceAuditLogFilter>(() => ({
+    userId: filters.userId,
+    departmentId: filters.departmentId,
+    facultyId: filters.facultyId,
+    action: filters.action,
+    startDate: filters.startDate,
+    endDate: filters.endDate,
+    isSuccess: filters.isSuccess,
+    searchTerm: filters.searchTerm || undefined,
+    page,
+    pageSize,
+  }), [filters, page, pageSize]);
+
+  // Fetch audit logs from correct API endpoint
   const {
-    data: rawActivities,
+    data: logs = [],
     isLoading,
     error,
     refetch,
   } = useQuery({
-    queryKey: ['audit-logs', filters],
-    queryFn: () => dashboardApi.getRecentActivities(100), // Get more for filtering
+    queryKey: ['audit-logs', apiFilter],
+    queryFn: () => devicesApi.admin.getAuditLogs(apiFilter),
     staleTime: 30 * 1000, // 30 seconds
   });
 
-  // Transform to AuditLog format
-  const auditLogs = useMemo<AuditLog[]>(() => {
-    if (!rawActivities) return [];
-
-    return rawActivities.map((activity) => ({
-      id: activity.id,
-      timestamp: activity.timestamp,
-      activity: activity.activity,
-      activityType: mapActivityType(activity.activityType),
-      entityName: activity.entityName,
-      entityId: activity.entityId,
-    }));
-  }, [rawActivities]);
-
-  // Apply filters
-  const filteredLogs = useMemo(() => {
-    let logs = [...auditLogs];
-
-    // Search filter
-    if (filters.search) {
-      const searchLower = filters.search.toLowerCase();
-      logs = logs.filter(
-        (log) =>
-          log.activity.toLowerCase().includes(searchLower) ||
-          log.entityName.toLowerCase().includes(searchLower) ||
-          (log.userName && log.userName.toLowerCase().includes(searchLower))
-      );
-    }
-
-    // Activity type filter
-    if (filters.activityType) {
-      logs = logs.filter((log) => log.activityType === filters.activityType);
-    }
-
-    // Date filters
-    if (filters.startDate) {
-      const startDate = new Date(filters.startDate);
-      logs = logs.filter((log) => new Date(log.timestamp) >= startDate);
-    }
-
-    if (filters.endDate) {
-      const endDate = new Date(filters.endDate);
-      endDate.setHours(23, 59, 59, 999);
-      logs = logs.filter((log) => new Date(log.timestamp) <= endDate);
-    }
-
-    // Sort by timestamp descending
-    logs.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-
-    return logs;
-  }, [auditLogs, filters]);
-
-  // Calculate summary
+  // Calculate summary from fetched logs
   const summary = useMemo<AuditLogSummary>(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const todayLogs = auditLogs.filter((log) => new Date(log.timestamp) >= today);
+    const todayLogs = logs.filter((log) => new Date(log.createdAt) >= today);
 
     return {
-      totalLogs: auditLogs.length,
+      totalLogs: logs.length,
       todayLogs: todayLogs.length,
-      createCount: auditLogs.filter((log) => log.activityType === 'Create').length,
-      updateCount: auditLogs.filter((log) => log.activityType === 'Update').length,
-      deleteCount: auditLogs.filter((log) => log.activityType === 'Delete').length,
-      loginCount: auditLogs.filter((log) => log.activityType === 'Login').length,
+      successCount: logs.filter((log) => log.isSuccess).length,
+      failureCount: logs.filter((log) => !log.isSuccess).length,
+      deviceRegistrations: logs.filter((log) => log.action === 'DEVICE_REGISTERED').length,
+      loginAttempts: logs.filter((log) =>
+        log.action === 'LOGIN_SUCCESS' || log.action === 'LOGIN_FAILED'
+      ).length,
     };
-  }, [auditLogs]);
+  }, [logs]);
+
+  // Pagination state
+  const pagination = useMemo<PaginationState>(() => ({
+    page,
+    pageSize,
+    totalCount: logs.length, // Backend ideally should return actual total
+  }), [page, pageSize, logs.length]);
+
+  // Wrap refetch to return void
+  const handleRefetch = () => {
+    void refetch();
+  };
 
   return {
-    logs: filteredLogs,
+    logs,
     summary,
+    pagination,
     isLoading,
-    error,
-    refetch,
+    error: error ? 'Denetim kayıtları yüklenirken bir hata oluştu' : null,
+    refetch: handleRefetch,
   };
-}
-
-// Helper function to map activity type strings to our enum
-function mapActivityType(type: string): ActivityType {
-  const typeMap: Record<string, ActivityType> = {
-    create: 'Create',
-    update: 'Update',
-    delete: 'Delete',
-    login: 'Login',
-    logout: 'Logout',
-    attendance: 'Attendance',
-    excuse: 'Excuse',
-    devicechange: 'DeviceChange',
-    rolechange: 'RoleChange',
-    system: 'System',
-  };
-
-  const normalizedType = type.toLowerCase().replace(/[^a-z]/g, '');
-  return typeMap[normalizedType] || 'System';
 }

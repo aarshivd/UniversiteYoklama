@@ -15,6 +15,24 @@ interface ReportFiltersProps {
   onChange: (filters: FilterType) => void;
 }
 
+const VALID_RISK_LEVELS = ['Critical', 'High', 'Medium', 'Low'] as const;
+const VALID_DATE_RANGES = ['week', 'month', 'semester', 'year', 'custom'] as const;
+
+const isValidRiskLevel = (value: string): value is RiskLevel => {
+  return VALID_RISK_LEVELS.includes(value as RiskLevel);
+};
+
+const isValidDateRange = (value: string): value is FilterType['dateRange'] => {
+  return VALID_DATE_RANGES.includes(value as FilterType['dateRange']);
+};
+
+/** Safely parse course ID from string */
+const parseCourseId = (value: string): number | undefined => {
+  if (!value) return undefined;
+  const parsed = parseInt(value, 10);
+  return Number.isNaN(parsed) ? undefined : parsed;
+};
+
 const RISK_OPTIONS = [
   { value: '', label: 'Tüm Risk Seviyeleri' },
   { value: 'Critical', label: 'Kritik' },
@@ -81,13 +99,16 @@ export default function ReportFilters({
           <Select
             value={filters.dateRange}
             onChange={(val) => {
+              const strVal = String(val);
+              if (!isValidDateRange(strVal)) return;
+
               const newFilters: FilterType = {
                 ...filters,
-                dateRange: val as FilterType['dateRange'],
+                dateRange: strVal,
               };
 
               // Clear custom dates if not custom
-              if (val !== 'custom') {
+              if (strVal !== 'custom') {
                 newFilters.startDate = undefined;
                 newFilters.endDate = undefined;
               }
@@ -133,7 +154,7 @@ export default function ReportFilters({
           <Select
             value={filters.courseId?.toString() || ''}
             onChange={(val) =>
-              onChange({ ...filters, courseId: val ? parseInt(val) : undefined })
+              onChange({ ...filters, courseId: parseCourseId(String(val)) })
             }
             options={courseOptions}
           />
@@ -147,9 +168,11 @@ export default function ReportFilters({
           </label>
           <Select
             value={filters.riskLevel || ''}
-            onChange={(val) =>
-              onChange({ ...filters, riskLevel: (val as RiskLevel) || undefined })
-            }
+            onChange={(val) => {
+              const strVal = String(val);
+              const riskLevel = strVal && isValidRiskLevel(strVal) ? strVal : undefined;
+              onChange({ ...filters, riskLevel });
+            }}
             options={RISK_OPTIONS}
           />
         </div>

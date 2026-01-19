@@ -16,6 +16,7 @@ import { Button } from '@/components/atoms/Button';
 import { Toggle } from '@/components/atoms/Toggle';
 import { superAdminApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import { handleApiError } from '@/utils/errorHandler';
 import type { Department } from '@/types/faculty.types';
 import {
   updateDepartmentSchema,
@@ -79,8 +80,8 @@ export default function EditDepartmentModal({
       onClose();
       onSuccess?.();
     },
-    onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Bölüm güncellenemedi');
+    onError: (error) => {
+      handleApiError(error, { defaultMessage: 'Bölüm güncellenemedi' });
     },
   });
 
@@ -131,7 +132,7 @@ export default function EditDepartmentModal({
         <FormField
           label="Bölüm Kodu"
           error={errors.code?.message}
-          hint="İsteğe bağlı. Sadece büyük harf, rakam, tire ve alt çizgi."
+          helperText="İsteğe bağlı. Sadece büyük harf, rakam, tire ve alt çizgi."
         >
           <Input
             {...register('code')}

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { TrendingUp } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Spinner } from '@/components/atoms/Spinner';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { TrendDataPoint } from '../types';
 import { CHART_COLORS } from '../types';
 
@@ -15,20 +16,24 @@ interface UniversityTrendChartProps {
 export default function UniversityTrendChart({
   data,
   isLoading,
-}: UniversityTrendChartProps) {
+}: Readonly<UniversityTrendChartProps>) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+
   if (isLoading) {
     return (
-      <GlassCard variant="solid" padding="md">
-        <div className="flex items-center justify-center py-12">
+      <GlassCard variant="strong" padding="md">
+        <output className="flex items-center justify-center py-12" aria-live="polite">
           <Spinner size="lg" />
-        </div>
+          <span className="sr-only">Trend verileri yükleniyor...</span>
+        </output>
       </GlassCard>
     );
   }
 
   if (data.length === 0) {
     return (
-      <GlassCard variant="solid" padding="md">
+      <GlassCard variant="strong" padding="md">
         <div className="flex items-center gap-3 mb-4">
           <div className="p-2 rounded-lg bg-emerald-500/20">
             <TrendingUp className="w-5 h-5 text-emerald-400" />
@@ -62,13 +67,16 @@ export default function UniversityTrendChart({
   const linePath = points.map((p, i) => (i === 0 ? `M ${p.x},${p.y}` : `L ${p.x},${p.y}`)).join(' ');
 
   // Area path
-  const areaPath = `${linePath} L ${points[points.length - 1].x},${height - padding} L ${padding},${height - padding} Z`;
+  const lastPoint = points.at(-1);
+  const areaPath = lastPoint
+    ? `${linePath} L ${lastPoint.x},${height - padding} L ${padding},${height - padding} Z`
+    : '';
 
   // Calculate average
   const avgAttendance = data.reduce((sum, d) => sum + d.attendance, 0) / data.length;
 
   return (
-    <GlassCard variant="solid" padding="md">
+    <GlassCard variant="strong" padding="md">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-emerald-500/20">
@@ -91,6 +99,8 @@ export default function UniversityTrendChart({
           viewBox={`0 0 ${width} ${height}`}
           preserveAspectRatio="none"
           className="w-full h-full"
+          role="img"
+          aria-label={`Haftalık katılım trend grafiği. Ortalama katılım: %${avgAttendance.toFixed(1)}`}
         >
           {/* Gradient */}
           <defs>
@@ -120,9 +130,9 @@ export default function UniversityTrendChart({
           <motion.path
             d={areaPath}
             fill="url(#alfaAreaGradient)"
-            initial={{ opacity: 0 }}
+            initial={reducedMotion ? undefined : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.5 }}
+            transition={reducedMotion ? { duration: 0 } : { duration: 0.5 }}
           />
 
           {/* Line */}
@@ -131,9 +141,9 @@ export default function UniversityTrendChart({
             fill="none"
             stroke={CHART_COLORS.primary}
             strokeWidth="0.5"
-            initial={{ pathLength: 0 }}
+            initial={reducedMotion ? undefined : { pathLength: 0 }}
             animate={{ pathLength: 1 }}
-            transition={{ duration: 1 }}
+            transition={reducedMotion ? { duration: 0 } : { duration: 1 }}
           />
 
           {/* Data points */}
@@ -144,9 +154,9 @@ export default function UniversityTrendChart({
               cy={point.y}
               r="1"
               fill={CHART_COLORS.primary}
-              initial={{ opacity: 0, scale: 0 }}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.5 + index * 0.05 }}
+              transition={reducedMotion ? { duration: 0 } : { delay: 0.5 + index * 0.05 }}
             />
           ))}
         </svg>

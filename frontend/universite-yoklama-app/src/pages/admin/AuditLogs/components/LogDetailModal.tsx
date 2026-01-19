@@ -4,47 +4,69 @@ import {
   Activity,
   Clock,
   User,
-  FileText,
   Hash,
   Globe,
-  Plus,
-  Edit,
-  Trash2,
   LogIn,
   LogOut,
-  UserCheck,
   Smartphone,
-  Shield,
-  Settings,
+  AlertTriangle,
+  RefreshCw,
+  CheckCircle,
+  XCircle,
+  Key,
+  Ban,
+  Clock as ClockIcon,
+  Trash2,
+  ShieldAlert,
+  Link,
+  FileText,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
-import type { AuditLog, ActivityType } from '../types';
-import { getActivityTypeConfig } from '../types';
+import type { DeviceAuditLog } from '@/types/device.types';
+import { getActionConfig } from '../types';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PROPS INTERFACE
+// ═══════════════════════════════════════════════════════════════════════════════
 
 interface LogDetailModalProps {
-  log: AuditLog | null;
+  log: DeviceAuditLog | null;
+  isOpen: boolean;
   onClose: () => void;
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// ICON MAP - Backend action'ları ile uyumlu
+// ═══════════════════════════════════════════════════════════════════════════════
+
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-  Plus,
-  Edit,
-  Trash2,
+  Smartphone,
+  AlertTriangle,
   LogIn,
   LogOut,
-  UserCheck,
-  FileText,
-  Smartphone,
-  Shield,
-  Settings,
+  RefreshCw,
+  CheckCircle,
+  XCircle,
+  Key,
+  Ban,
+  Clock: ClockIcon,
+  Trash2,
+  ShieldAlert,
+  Activity,
+  SmartphoneOff: Smartphone, // Fallback
+  QrCode: RefreshCw, // Fallback
 };
 
-export default function LogDetailModal({ log, onClose }: LogDetailModalProps) {
+// ═══════════════════════════════════════════════════════════════════════════════
+// COMPONENT
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDetailModalProps>) {
   if (!log) return null;
 
-  const config = getActivityTypeConfig(log.activityType);
+  const config = getActionConfig(log.action);
   const Icon = iconMap[config.icon] || Activity;
 
   const formatTimestamp = (timestamp: string) => {
@@ -59,30 +81,10 @@ export default function LogDetailModal({ log, onClose }: LogDetailModalProps) {
     });
   };
 
-  const getActivityBadgeVariant = (type: ActivityType) => {
-    switch (type) {
-      case 'Create':
-        return 'success';
-      case 'Update':
-        return 'info';
-      case 'Delete':
-        return 'error';
-      case 'Login':
-      case 'Logout':
-        return 'default';
-      case 'Attendance':
-        return 'info';
-      case 'Excuse':
-        return 'warning';
-      default:
-        return 'default';
-    }
-  };
-
   return (
-    <Modal isOpen={true} onClose={onClose} title="Kayıt Detayları" size="md">
+    <Modal isOpen={isOpen} onClose={onClose} title="Kayıt Detayları" size="md">
       <div className="space-y-6">
-        {/* Activity Type & Time */}
+        {/* Action Type & Status */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div
@@ -92,17 +94,18 @@ export default function LogDetailModal({ log, onClose }: LogDetailModalProps) {
               <Icon className="w-6 h-6" style={{ color: config.color }} />
             </div>
             <div>
-              <Badge
-                variant={getActivityBadgeVariant(log.activityType)}
-                size="lg"
-              >
-                {config.label}
-              </Badge>
-              <p className="text-sm text-mtu-gray-400 mt-1">
+              <p className="text-white font-medium">{config.label}</p>
+              <p className="text-sm text-mtu-gray-400">
                 Kayıt #{log.id}
               </p>
             </div>
           </div>
+          <Badge
+            variant={log.isSuccess ? 'success' : 'error'}
+            size="lg"
+          >
+            {log.isSuccess ? 'Başarılı' : 'Başarısız'}
+          </Badge>
         </div>
 
         {/* Timestamp */}
@@ -112,46 +115,14 @@ export default function LogDetailModal({ log, onClose }: LogDetailModalProps) {
             <div>
               <p className="text-sm text-mtu-gray-400">Zaman Damgası</p>
               <p className="text-white font-medium">
-                {formatTimestamp(log.timestamp)}
+                {formatTimestamp(log.createdAt)}
               </p>
             </div>
           </div>
         </GlassCard>
 
-        {/* Entity Info */}
-        <GlassCard variant="light" padding="md">
-          <h4 className="text-white font-medium mb-4">Varlık Bilgileri</h4>
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <FileText className="w-4 h-4 text-mtu-gray-500" />
-              <div>
-                <p className="text-sm text-mtu-gray-400">Varlık Adı</p>
-                <p className="text-white">{log.entityName}</p>
-              </div>
-            </div>
-            {log.entityId && (
-              <div className="flex items-center gap-3">
-                <Hash className="w-4 h-4 text-mtu-gray-500" />
-                <div>
-                  <p className="text-sm text-mtu-gray-400">Varlık ID</p>
-                  <p className="text-white">{log.entityId}</p>
-                </div>
-              </div>
-            )}
-          </div>
-        </GlassCard>
-
-        {/* Activity Details */}
-        <GlassCard variant="light" padding="md">
-          <div className="flex items-center gap-2 mb-3">
-            <Activity className="w-4 h-4 text-mtu-turquoise-400" />
-            <h4 className="text-white font-medium">İşlem Açıklaması</h4>
-          </div>
-          <p className="text-mtu-gray-300">{log.activity}</p>
-        </GlassCard>
-
-        {/* User Info (if available) */}
-        {(log.userName || log.userRole) && (
+        {/* User Info */}
+        {(log.userName || log.userEmail || log.userId) && (
           <GlassCard variant="light" padding="md">
             <h4 className="text-white font-medium mb-4">Kullanıcı Bilgileri</h4>
             <div className="space-y-3">
@@ -159,26 +130,26 @@ export default function LogDetailModal({ log, onClose }: LogDetailModalProps) {
                 <div className="flex items-center gap-3">
                   <User className="w-4 h-4 text-mtu-gray-500" />
                   <div>
-                    <p className="text-sm text-mtu-gray-400">Kullanıcı</p>
+                    <p className="text-sm text-mtu-gray-400">Kullanıcı Adı</p>
                     <p className="text-white">{log.userName}</p>
                   </div>
                 </div>
               )}
-              {log.userRole && (
+              {log.userEmail && (
                 <div className="flex items-center gap-3">
-                  <Shield className="w-4 h-4 text-mtu-gray-500" />
+                  <FileText className="w-4 h-4 text-mtu-gray-500" />
                   <div>
-                    <p className="text-sm text-mtu-gray-400">Rol</p>
-                    <p className="text-white">{log.userRole}</p>
+                    <p className="text-sm text-mtu-gray-400">E-posta</p>
+                    <p className="text-white">{log.userEmail}</p>
                   </div>
                 </div>
               )}
-              {log.ipAddress && (
+              {log.userId && (
                 <div className="flex items-center gap-3">
-                  <Globe className="w-4 h-4 text-mtu-gray-500" />
+                  <Hash className="w-4 h-4 text-mtu-gray-500" />
                   <div>
-                    <p className="text-sm text-mtu-gray-400">IP Adresi</p>
-                    <p className="text-white font-mono text-sm">{log.ipAddress}</p>
+                    <p className="text-sm text-mtu-gray-400">Kullanıcı ID</p>
+                    <p className="text-white">{log.userId}</p>
                   </div>
                 </div>
               )}
@@ -186,13 +157,59 @@ export default function LogDetailModal({ log, onClose }: LogDetailModalProps) {
           </GlassCard>
         )}
 
-        {/* Additional Details (if available) */}
+        {/* Device & Network Info */}
+        <GlassCard variant="light" padding="md">
+          <h4 className="text-white font-medium mb-4">Cihaz & Ağ Bilgileri</h4>
+          <div className="space-y-3">
+            {log.ipAddress && (
+              <div className="flex items-center gap-3">
+                <Globe className="w-4 h-4 text-mtu-gray-500" />
+                <div>
+                  <p className="text-sm text-mtu-gray-400">IP Adresi</p>
+                  <p className="text-white font-mono text-sm">{log.ipAddress}</p>
+                </div>
+              </div>
+            )}
+            {log.deviceHashSuffix && (
+              <div className="flex items-center gap-3">
+                <Smartphone className="w-4 h-4 text-mtu-gray-500" />
+                <div>
+                  <p className="text-sm text-mtu-gray-400">Cihaz Hash</p>
+                  <p className="text-white font-mono text-sm">...{log.deviceHashSuffix}</p>
+                </div>
+              </div>
+            )}
+            {log.endpoint && (
+              <div className="flex items-center gap-3">
+                <Link className="w-4 h-4 text-mtu-gray-500" />
+                <div>
+                  <p className="text-sm text-mtu-gray-400">Endpoint</p>
+                  <p className="text-white font-mono text-sm">{log.endpoint}</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </GlassCard>
+
+        {/* Details */}
         {log.details && (
           <GlassCard variant="light" padding="md">
-            <h4 className="text-white font-medium mb-3">Ek Detaylar</h4>
-            <div className="p-3 rounded-lg bg-white/5 font-mono text-sm text-mtu-gray-300 whitespace-pre-wrap">
-              {log.details}
+            <div className="flex items-center gap-2 mb-3">
+              <Activity className="w-4 h-4 text-mtu-turquoise-400" />
+              <h4 className="text-white font-medium">Detaylar</h4>
             </div>
+            <p className="text-mtu-gray-300">{log.details}</p>
+          </GlassCard>
+        )}
+
+        {/* Error Message (if failed) */}
+        {!log.isSuccess && log.errorMessage && (
+          <GlassCard variant="light" padding="md" className="border border-red-500/20">
+            <div className="flex items-center gap-2 mb-3">
+              <AlertTriangle className="w-4 h-4 text-red-400" />
+              <h4 className="text-red-400 font-medium">Hata Mesajı</h4>
+            </div>
+            <p className="text-red-300 font-mono text-sm">{log.errorMessage}</p>
           </GlassCard>
         )}
       </div>

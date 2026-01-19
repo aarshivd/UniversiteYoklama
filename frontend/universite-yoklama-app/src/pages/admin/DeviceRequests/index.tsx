@@ -1,18 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Smartphone,
-  RefreshCw,
-} from 'lucide-react';
+import { Smartphone, RefreshCw } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { devicesApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import { handleApiError } from '@/utils/errorHandler';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
 // Components
 import DeviceRequestStats from './components/DeviceRequestStats';
@@ -27,22 +26,31 @@ import { useDeviceRequests } from './hooks/useDeviceRequests';
 // Types
 import type { DeviceChangeRequest, RequestFilters as FilterType } from './types';
 
-// Animation variants
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
-
 export default function DeviceRequests() {
   const queryClient = useQueryClient();
+
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+
+  // Animation variants - respect reduced motion preference
+  const containerVariants = useMemo(
+    () => ({
+      hidden: { opacity: 0 },
+      visible: {
+        opacity: 1,
+        transition: { staggerChildren: reducedMotion ? 0 : 0.1 },
+      },
+    }),
+    [reducedMotion]
+  );
+
+  const itemVariants = useMemo(
+    () => ({
+      hidden: { opacity: 0, y: reducedMotion ? 0 : 20 },
+      visible: { opacity: 1, y: 0 },
+    }),
+    [reducedMotion]
+  );
 
   // Filters state
   const [filters, setFilters] = useState<FilterType>({
@@ -61,22 +69,21 @@ export default function DeviceRequests() {
     stats,
     pendingCount,
     isLoading,
-    error,
     refetch,
   } = useDeviceRequests(filters);
 
   // Approve mutation
   const approveMutation = useMutation({
     mutationFn: (requestId: number) =>
-      devicesApi.approveRequest(requestId, {}),
+      devicesApi.admin.approveRequest(requestId, {}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['device-requests'] });
       queryClient.invalidateQueries({ queryKey: ['device-stats'] });
       toast.success('Talep onaylandı');
       setSelectedRequest(null);
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Talep onaylanamadı');
+    onError: (error: unknown) => {
+      handleApiError(error, { defaultMessage: 'Talep onaylanamadı' });
     },
   });
 
@@ -90,7 +97,7 @@ export default function DeviceRequests() {
       requestId: number;
       reason: string;
       adminNotes?: string;
-    }) => devicesApi.rejectRequest(requestId, { reason, adminNotes }),
+    }) => devicesApi.admin.rejectRequest(requestId, { reason, adminNotes }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['device-requests'] });
       queryClient.invalidateQueries({ queryKey: ['device-stats'] });
@@ -98,8 +105,8 @@ export default function DeviceRequests() {
       setRejectingRequest(null);
       setSelectedRequest(null);
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Talep reddedilemedi');
+    onError: (error: unknown) => {
+      handleApiError(error, { defaultMessage: 'Talep reddedilemedi' });
     },
   });
 
@@ -192,7 +199,7 @@ export default function DeviceRequests() {
 
       {/* Table */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="solid" padding="none" className="overflow-hidden">
+        <GlassCard variant="strong" padding="none" className="overflow-hidden">
           <RequestTable
             requests={requests}
             isLoading={isLoading}

@@ -4,6 +4,8 @@ import { motion } from 'framer-motion';
 import { BarChart3 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Spinner } from '@/components/atoms/Spinner';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { safeTransition } from '@/utils/motion';
 import type { FacultyAttendanceSummary } from '@/types/admin.types';
 
 interface FacultyComparisonChartProps {
@@ -26,9 +28,11 @@ export default function FacultyComparisonChart({
   faculties,
   isLoading,
 }: FacultyComparisonChartProps) {
+  const reducedMotion = usePrefersReducedMotion();
+
   if (isLoading) {
     return (
-      <GlassCard variant="solid" padding="md">
+      <GlassCard variant="strong" padding="md">
         <div className="flex items-center justify-center py-12">
           <Spinner size="lg" />
         </div>
@@ -41,7 +45,7 @@ export default function FacultyComparisonChart({
   );
 
   return (
-    <GlassCard variant="solid" padding="md">
+    <GlassCard variant="strong" padding="md">
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 rounded-lg bg-blue-500/20">
           <BarChart3 className="w-5 h-5 text-blue-400" />
@@ -59,9 +63,9 @@ export default function FacultyComparisonChart({
           return (
             <motion.div
               key={faculty.facultyId}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.05 }}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
+              animate={reducedMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
+              transition={safeTransition(reducedMotion, index * 0.05)}
             >
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm text-white font-medium truncate max-w-[200px]">
@@ -80,7 +84,10 @@ export default function FacultyComparisonChart({
                   style={{ backgroundColor: color }}
                   initial={{ width: 0 }}
                   animate={{ width: `${faculty.attendanceRate}%` }}
-                  transition={{ duration: 0.5, delay: index * 0.05 }}
+                  transition={{
+                    duration: reducedMotion ? 0 : 0.5,
+                    delay: reducedMotion ? 0 : index * 0.05,
+                  }}
                 />
                 {faculty.deanName && (
                   <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-mtu-gray-400">

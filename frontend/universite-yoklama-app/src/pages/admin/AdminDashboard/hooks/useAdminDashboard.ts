@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { dashboardApi } from '@/services/api';
+import { handleApiError } from '@/utils/errorHandler';
 import type { AdminDepartmentDashboard } from '../types';
 
 const AUTO_REFRESH_INTERVAL = 60000; // 60 seconds
@@ -15,9 +16,13 @@ export function useAdminDashboard() {
       setError(null);
       const result = await dashboardApi.getAdminDashboard();
       setData(result);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Admin dashboard fetch error:', err);
-      setError(err.response?.data?.message || 'Dashboard verileri yüklenemedi');
+      const errorMessage = handleApiError(err, {
+        showToast: false,
+        defaultMessage: 'Dashboard verileri yüklenemedi',
+      });
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { usersApi, facultyApi } from '@/services/api';
+import { usersApi, facultiesApi } from '@/services/api';
 import type { StudentFilters, Student } from '../types';
 
 interface UseManageStudentsOptions extends StudentFilters {
@@ -25,14 +25,14 @@ export function useManageStudents(options: UseManageStudentsOptions = { search: 
   // Fetch faculties for filter
   const { data: faculties = [], isLoading: loadingFaculties } = useQuery({
     queryKey: ['faculties'],
-    queryFn: () => facultyApi.getAll(),
+    queryFn: () => facultiesApi.getAll(),
     staleTime: 60000,
   });
 
   // Fetch departments for filter
   const { data: departments = [], isLoading: loadingDepartments } = useQuery({
     queryKey: ['departments', facultyId],
-    queryFn: () => facultyId ? facultyApi.getDepartments(facultyId) : Promise.resolve([]),
+    queryFn: () => facultyId ? facultiesApi.getDepartments(facultyId) : Promise.resolve([]),
     enabled: !!facultyId,
     staleTime: 60000,
   });

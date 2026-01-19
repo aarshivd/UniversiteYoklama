@@ -12,11 +12,11 @@ import {
 import { motion } from 'framer-motion';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { StatCard } from '@/components/molecules/StatCard';
-import { ProgressRing } from '@/components/atoms/ProgressRing';
+import { CircularProgress } from '@/components/atoms/ProgressBar';
 import type { DepartmentAttendanceSummary } from '@/types/admin.types';
 
 interface ReportSummaryProps {
-  stats: {
+  readonly stats: {
     totalDepartments: number;
     totalCourses: number;
     totalStudents: number;
@@ -24,9 +24,9 @@ interface ReportSummaryProps {
     overallAttendanceRate: number;
     totalStudentsAtRisk: number;
   };
-  topPerformers: DepartmentAttendanceSummary[];
-  bottomPerformers: DepartmentAttendanceSummary[];
-  isLoading: boolean;
+  readonly topPerformers: DepartmentAttendanceSummary[];
+  readonly bottomPerformers: DepartmentAttendanceSummary[];
+  readonly isLoading: boolean;
 }
 
 export default function ReportSummary({
@@ -35,6 +35,12 @@ export default function ReportSummary({
   bottomPerformers,
   isLoading,
 }: ReportSummaryProps) {
+  const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
+    if (rate >= 70) return 'success';
+    if (rate >= 50) return 'warning';
+    return 'error';
+  };
+
   return (
     <div className="space-y-6">
       {/* Stats Grid */}
@@ -42,51 +48,45 @@ export default function ReportSummary({
         <StatCard
           title="Bölümler"
           value={stats.totalDepartments}
-          icon={<Building2 className="w-5 h-5" />}
-          iconBgColor="bg-mtu-turquoise-500/20"
-          iconColor="text-mtu-turquoise-400"
+          icon={Building2}
+          variant="turquoise"
         />
         <StatCard
           title="Dersler"
           value={stats.totalCourses}
-          icon={<BookOpen className="w-5 h-5" />}
-          iconBgColor="bg-blue-500/20"
-          iconColor="text-blue-400"
+          icon={BookOpen}
+          variant="navy"
         />
         <StatCard
           title="Öğrenciler"
           value={stats.totalStudents}
-          icon={<GraduationCap className="w-5 h-5" />}
-          iconBgColor="bg-purple-500/20"
-          iconColor="text-purple-400"
+          icon={GraduationCap}
+          variant="default"
         />
         <StatCard
           title="Öğretmenler"
           value={stats.totalTeachers}
-          icon={<Users className="w-5 h-5" />}
-          iconBgColor="bg-green-500/20"
-          iconColor="text-green-400"
+          icon={Users}
+          variant="default"
         />
         <StatCard
           title="Katılım"
           value={`%${stats.overallAttendanceRate.toFixed(1)}`}
-          icon={<TrendingUp className="w-5 h-5" />}
-          iconBgColor="bg-yellow-500/20"
-          iconColor="text-yellow-400"
+          icon={TrendingUp}
+          variant="gold"
         />
         <StatCard
           title="Riskli Öğrenci"
           value={stats.totalStudentsAtRisk}
-          icon={<AlertTriangle className="w-5 h-5" />}
-          iconBgColor="bg-red-500/20"
-          iconColor="text-red-400"
+          icon={AlertTriangle}
+          variant="orange"
         />
       </div>
 
       {/* Top & Bottom Performers */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Top Performers */}
-        <GlassCard variant="solid" padding="md">
+        <GlassCard variant="strong" padding="md">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2 rounded-lg bg-green-500/20">
               <TrendingUp className="w-5 h-5 text-green-400" />
@@ -113,12 +113,12 @@ export default function ReportSummary({
                     </p>
                   </div>
                 </div>
-                <ProgressRing
+                <CircularProgress
                   value={dept.attendanceRate}
                   size={48}
                   strokeWidth={4}
-                  color="#22c55e"
-                  showLabel
+                  color={getProgressColor(dept.attendanceRate)}
+                  showPercentage
                 />
               </motion.div>
             ))}
@@ -129,7 +129,7 @@ export default function ReportSummary({
         </GlassCard>
 
         {/* Bottom Performers */}
-        <GlassCard variant="solid" padding="md">
+        <GlassCard variant="strong" padding="md">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2 rounded-lg bg-red-500/20">
               <TrendingDown className="w-5 h-5 text-red-400" />
@@ -156,12 +156,12 @@ export default function ReportSummary({
                     </p>
                   </div>
                 </div>
-                <ProgressRing
+                <CircularProgress
                   value={dept.attendanceRate}
                   size={48}
                   strokeWidth={4}
-                  color={dept.attendanceRate < 70 ? '#ef4444' : '#f59e0b'}
-                  showLabel
+                  color={getProgressColor(dept.attendanceRate)}
+                  showPercentage
                 />
               </motion.div>
             ))}

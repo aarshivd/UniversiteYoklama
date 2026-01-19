@@ -45,6 +45,32 @@ export default function ExcuseDetailModal({
     return timeString.slice(0, 5);
   };
 
+  const handleFileView = () => {
+    if (!excuse.filePath) return;
+
+    const fileExtension = excuse.filePath.split('.').pop()?.toLowerCase() || '';
+    const previewableTypes = ['pdf', 'jpg', 'jpeg', 'png'];
+
+    if (previewableTypes.includes(fileExtension)) {
+      window.open(excuse.filePath, '_blank');
+    } else {
+      // Download için link oluştur
+      const link = document.createElement('a');
+      link.href = excuse.filePath;
+      link.download = `mazeret_${excuse.id}.${fileExtension}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  };
+
+  const getFileButtonText = () => {
+    if (!excuse.filePath) return 'Görüntüle';
+    const fileExtension = excuse.filePath.split('.').pop()?.toLowerCase() || '';
+    const previewableTypes = ['pdf', 'jpg', 'jpeg', 'png'];
+    return previewableTypes.includes(fileExtension) ? 'Görüntüle' : 'İndir';
+  };
+
   const isPending = excuse.status === 'Pending';
 
   return (
@@ -146,9 +172,9 @@ export default function ExcuseDetailModal({
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => window.open(excuse.filePath, '_blank')}
+                onClick={handleFileView}
               >
-                Görüntüle
+                {getFileButtonText()}
               </Button>
             </div>
           )}

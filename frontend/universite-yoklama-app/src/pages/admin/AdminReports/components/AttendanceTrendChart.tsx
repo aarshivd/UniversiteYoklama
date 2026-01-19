@@ -38,7 +38,7 @@ export default function AttendanceTrendChart({ data, isLoading }: AttendanceTren
     if (data.length === 0) return '';
 
     const range = maxRate - minRate || 1;
-    const xStep = 100 / (data.length - 1 || 1);
+    const xStep = chartWidth / (data.length - 1 || 1);
 
     const points = data.map((point, index) => {
       const x = index * xStep;
@@ -47,14 +47,14 @@ export default function AttendanceTrendChart({ data, isLoading }: AttendanceTren
     });
 
     return `M ${points.join(' L ')}`;
-  }, [data, minRate, maxRate]);
+  }, [data, minRate, maxRate, chartWidth]);
 
   // Generate area path (filled area under line)
   const areaPath = useMemo(() => {
     if (data.length === 0) return '';
 
     const range = maxRate - minRate || 1;
-    const xStep = 100 / (data.length - 1 || 1);
+    const xStep = chartWidth / (data.length - 1 || 1);
 
     const points = data.map((point, index) => {
       const x = index * xStep;
@@ -62,12 +62,17 @@ export default function AttendanceTrendChart({ data, isLoading }: AttendanceTren
       return `${x},${y}`;
     });
 
-    return `M 0,${chartHeight} L ${points.join(' L ')} L 100,${chartHeight} Z`;
-  }, [data, minRate, maxRate]);
+    return `M 0,${chartHeight} L ${points.join(' L ')} L ${chartWidth},${chartHeight} Z`;
+  }, [data, minRate, maxRate, chartWidth]);
 
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+    try {
+      const date = new Date(dateString);
+      if (Number.isNaN(date.getTime())) return dateString;
+      return date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+    } catch {
+      return dateString;
+    }
   };
 
   if (isLoading) {
@@ -113,7 +118,7 @@ export default function AttendanceTrendChart({ data, isLoading }: AttendanceTren
           {/* Chart area */}
           <div className="ml-12 mr-2">
             <svg
-              viewBox={`0 0 100 ${chartHeight}`}
+              viewBox={`0 0 ${chartWidth} ${chartHeight}`}
               className="w-full h-48"
               preserveAspectRatio="none"
             >
@@ -131,7 +136,7 @@ export default function AttendanceTrendChart({ data, isLoading }: AttendanceTren
                   key={percent}
                   x1="0"
                   y1={(percent / 100) * chartHeight}
-                  x2="100"
+                  x2={chartWidth}
                   y2={(percent / 100) * chartHeight}
                   stroke="white"
                   strokeOpacity="0.1"
@@ -164,21 +169,22 @@ export default function AttendanceTrendChart({ data, isLoading }: AttendanceTren
               {/* Data points */}
               {data.map((point, index) => {
                 const range = maxRate - minRate || 1;
-                const xStep = 100 / (data.length - 1 || 1);
+                const xStep = chartWidth / (data.length - 1 || 1);
                 const x = index * xStep;
                 const y = chartHeight - ((point.rate - minRate) / range) * chartHeight;
 
                 return (
                   <motion.circle
-                    key={index}
+                    key={`point-${point.date}`}
                     cx={x}
                     cy={y}
-                    r="3"
+                    r={3}
                     fill={CHART_COLORS.primary}
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
+                    initial={{ scale: 0, r: 3 }}
+                    animate={{ scale: 1, r: 3 }}
+                    whileHover={{ scale: 1.5, r: 4 }}
                     transition={{ delay: 0.5 + index * 0.1 }}
-                    className="cursor-pointer hover:r-4"
+                    style={{ cursor: 'pointer' }}
                   />
                 );
               })}
@@ -186,8 +192,8 @@ export default function AttendanceTrendChart({ data, isLoading }: AttendanceTren
 
             {/* X-axis labels */}
             <div className="flex justify-between mt-2 text-xs text-mtu-gray-500">
-              {data.map((point, index) => (
-                <span key={index} className="text-center">
+              {data.map((point) => (
+                <span key={`label-${point.date}`} className="text-center">
                   {formatDate(point.date)}
                 </span>
               ))}

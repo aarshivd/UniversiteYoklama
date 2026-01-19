@@ -7,9 +7,14 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { FileBarChart, RefreshCw } from 'lucide-react';
+import { FileBarChart, RefreshCw, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { GlassCard } from '@/components/molecules/GlassCard';
+import { toast } from '@/components/molecules/Toast';
+import { exportDashboardSummaryPDF } from '@/utils/pdfExport';
+import { downloadFile } from '@/utils/formatters';
+import { handleApiError } from '@/utils/errorHandler';
 
 // Components
 import ReportSummary from './components/ReportSummary';
@@ -50,13 +55,68 @@ export default function FacultyReports() {
     topPerformers,
     bottomPerformers,
     isLoading,
+    error,
     refetch,
   } = useFacultyReports({ filters });
 
   // Export handler
-  const handleExport = (format: ExportFormat) => {
-    // In a real app, this would trigger a download
-    console.log(`Exporting as ${format}...`);
+  const handleExport = async (format: ExportFormat) => {
+    try {
+      const reportData = {
+        title: 'Fakülte Raporları',
+        subtitle: filters.departmentId
+          ? departments.find(d => d.departmentId === filters.departmentId)?.departmentName || 'Seçili Bölüm'
+          : 'Tüm Bölümler',
+        generatedBy: 'Super Admin',
+        generatedAt: new Date().toLocaleDateString('tr-TR'),
+        stats: [
+          { label: 'Toplam Bölüm', value: summaryStats.totalDepartments.toString() },
+          { label: 'Toplam Ders', value: summaryStats.totalCourses.toString() },
+          { label: 'Toplam Öğrenci', value: summaryStats.totalStudents.toString() },
+          { label: 'Toplam Öğretmen', value: summaryStats.totalTeachers.toString() },
+          { label: 'Genel Katılım', value: `%${summaryStats.overallAttendanceRate.toFixed(1)}` },
+          { label: 'Riskli Öğrenci', value: summaryStats.totalStudentsAtRisk.toString() },
+        ],
+        courses: courses.slice(0, 20).map(c => ({
+          courseName: c.courseName,
+          courseCode: c.courseCode,
+          attendanceRate: c.attendanceRate,
+          totalStudents: c.studentCount,
+        })),
+      };
+
+      switch (format) {
+        case 'pdf': {
+          exportDashboardSummaryPDF(reportData);
+          toast.success('PDF raporu başarıyla indirildi');
+          break;
+        }
+        case 'csv': {
+          const headers = ['Ders Kodu', 'Ders Adı', 'Öğretmen', 'Bölüm', 'Öğrenci', 'Oturum', 'Riskli', 'Katılım (%)'];
+          const rows = courses.map(c => [
+            c.courseCode,
+            `"${c.courseName}"`,
+            `"${c.teacherName}"`,
+            `"${c.departmentName}"`,
+            c.studentCount,
+            c.totalSessions,
+            c.studentsAtRisk,
+            c.attendanceRate.toFixed(1),
+          ]);
+          const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+          downloadFile(csv, 'fakulte-raporu.csv', 'text/csv');
+          toast.success('CSV dosyası başarıyla indirildi');
+          break;
+        }
+        case 'excel': {
+          toast.info('Excel export özelliği yakında eklenecek');
+          break;
+        }
+      }
+    } catch (error) {
+      handleApiError(error);
+      toast.error('Rapor dışa aktarılırken hata oluştu');
+    }
   };
 
   // Loading state
@@ -67,6 +127,29 @@ export default function FacultyReports() {
           <Spinner size="lg" className="mx-auto mb-4" />
           <p className="text-mtu-gray-400">Raporlar yükleniyor...</p>
         </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="p-6">
+        <GlassCard variant="strong" padding="lg">
+          <div className="text-center">
+            <AlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-white mb-2">
+              Raporlar Yüklenemedi
+            </h3>
+            <p className="text-slate-400 mb-4">
+              Veriler yüklenirken bir hata oluştu. Lütfen tekrar deneyin.
+            </p>
+            <Button onClick={() => refetch()} variant="primary">
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Yeniden Dene
+            </Button>
+          </div>
+        </GlassCard>
       </div>
     );
   }

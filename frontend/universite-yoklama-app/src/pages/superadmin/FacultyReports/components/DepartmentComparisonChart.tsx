@@ -18,7 +18,7 @@ export default function DepartmentComparisonChart({
 }: DepartmentComparisonChartProps) {
   if (isLoading) {
     return (
-      <GlassCard variant="solid" padding="md">
+      <GlassCard variant="strong" padding="md">
         <div className="flex items-center justify-center py-12">
           <Spinner size="lg" />
         </div>
@@ -28,7 +28,7 @@ export default function DepartmentComparisonChart({
 
   if (data.length === 0) {
     return (
-      <GlassCard variant="solid" padding="md">
+      <GlassCard variant="strong" padding="md">
         <div className="flex items-center gap-3 mb-4">
           <div className="p-2 rounded-lg bg-mtu-turquoise-500/20">
             <BarChart3 className="w-5 h-5 text-mtu-turquoise-400" />
@@ -45,7 +45,7 @@ export default function DepartmentComparisonChart({
   const maxValue = Math.max(...data.map((d) => d.attendanceRate));
 
   return (
-    <GlassCard variant="solid" padding="md">
+    <GlassCard variant="strong" padding="md">
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 rounded-lg bg-mtu-turquoise-500/20">
           <BarChart3 className="w-5 h-5 text-mtu-turquoise-400" />
@@ -59,7 +59,7 @@ export default function DepartmentComparisonChart({
       {/* Horizontal Bar Chart */}
       <div className="space-y-4">
         {data.map((item, index) => {
-          const percentage = (item.attendanceRate / 100) * 100;
+          const percentage = item.attendanceRate;
           const color = DEPARTMENT_COLORS[index % DEPARTMENT_COLORS.length];
 
           return (

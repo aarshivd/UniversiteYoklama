@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { PieChart, Users } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Spinner } from '@/components/atoms/Spinner';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { RoleDistributionData } from '../types';
 
 interface RoleDistributionChartProps {
@@ -14,13 +15,17 @@ interface RoleDistributionChartProps {
 export default function RoleDistributionChart({
   data,
   isLoading,
-}: RoleDistributionChartProps) {
+}: Readonly<RoleDistributionChartProps>) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+
   if (isLoading) {
     return (
-      <GlassCard variant="solid" padding="md">
-        <div className="flex items-center justify-center py-12">
+      <GlassCard variant="strong" padding="md">
+        <output className="flex items-center justify-center py-12" aria-live="polite">
           <Spinner size="lg" />
-        </div>
+          <span className="sr-only">Rol dağılımı yükleniyor...</span>
+        </output>
       </GlassCard>
     );
   }
@@ -31,7 +36,7 @@ export default function RoleDistributionChart({
   const segments = data.reduce<{ start: number; end: number; color: string; name: string; value: number; percentage: number }[]>(
     (acc, item) => {
       const percentage = (item.value / total) * 100;
-      const start = acc.length > 0 ? acc[acc.length - 1].end : 0;
+      const start = acc.at(-1)?.end ?? 0;
       const end = start + percentage;
       acc.push({
         start,
@@ -68,7 +73,7 @@ export default function RoleDistributionChart({
   };
 
   return (
-    <GlassCard variant="solid" padding="md">
+    <GlassCard variant="strong" padding="md">
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 rounded-lg bg-purple-500/20">
           <PieChart className="w-5 h-5 text-purple-400" />
@@ -82,7 +87,12 @@ export default function RoleDistributionChart({
       <div className="flex flex-col lg:flex-row items-center gap-8">
         {/* Pie Chart */}
         <div className="relative w-48 h-48">
-          <svg viewBox="0 0 100 100" className="transform -rotate-90">
+          <svg
+            viewBox="0 0 100 100"
+            className="transform -rotate-90"
+            role="img"
+            aria-label={`Kullanıcı dağılımı pasta grafiği. Toplam ${total} kullanıcı.`}
+          >
             {segments.map((segment, index) => {
               const startAngle = (segment.start / 100) * 360;
               const endAngle = (segment.end / 100) * 360;
@@ -105,9 +115,9 @@ export default function RoleDistributionChart({
                   key={index}
                   d={describeArc(50, 50, 40, startAngle, endAngle)}
                   fill={segment.color}
-                  initial={{ opacity: 0 }}
+                  initial={reducedMotion ? undefined : { opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ delay: index * 0.1 }}
+                  transition={reducedMotion ? { duration: 0 } : { delay: index * 0.1 }}
                 />
               );
             })}
@@ -129,9 +139,9 @@ export default function RoleDistributionChart({
           {data.map((item, index) => (
             <motion.div
               key={item.name}
-              initial={{ opacity: 0, x: 10 }}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.05 }}
+              transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
               className="flex items-center justify-between"
             >
               <div className="flex items-center gap-3">
