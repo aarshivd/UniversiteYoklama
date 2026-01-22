@@ -13,7 +13,7 @@ import { Modal } from '@/components/organisms/Modal';
 import { FormField } from '@/components/molecules/FormField';
 import { Input } from '@/components/atoms/Input';
 import { Button } from '@/components/atoms/Button';
-import { Toggle } from '@/components/atoms/Toggle';
+import { Switch } from '@/components/atoms/Switch';
 import { superAdminApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import { handleApiError } from '@/utils/errorHandler';
@@ -150,9 +150,9 @@ export default function EditDepartmentModal({
               Bölümün aktif olup olmadığını belirler
             </p>
           </div>
-          <Toggle
+          <Switch
             checked={isActive}
-            onChange={(checked) => setValue('isActive', checked)}
+            onChange={(e) => setValue('isActive', e.target.checked)}
           />
         </div>
 

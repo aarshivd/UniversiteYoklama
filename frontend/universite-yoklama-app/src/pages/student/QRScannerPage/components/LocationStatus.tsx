@@ -10,10 +10,12 @@ interface LocationStatusProps {
   error: string | null;
 }
 
-export default function LocationStatus({ position, loading, error }: LocationStatusProps) {
+export default function LocationStatus({ position, loading, error }: Readonly<LocationStatusProps>) {
   if (loading) {
     return (
       <motion.div
+        role="status"
+        aria-live="polite"
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/30 backdrop-blur-sm"
@@ -27,6 +29,8 @@ export default function LocationStatus({ position, loading, error }: LocationSta
   if (error) {
     return (
       <motion.div
+        role="alert"
+        aria-live="assertive"
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-500/20 backdrop-blur-sm border border-red-500/30"
@@ -40,6 +44,8 @@ export default function LocationStatus({ position, loading, error }: LocationSta
   if (position) {
     return (
       <motion.div
+        role="status"
+        aria-live="polite"
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/20 backdrop-blur-sm border border-emerald-500/30"
@@ -52,6 +58,8 @@ export default function LocationStatus({ position, loading, error }: LocationSta
 
   return (
     <motion.div
+      role="status"
+      aria-live="polite"
       initial={{ opacity: 0, scale: 0.9 }}
       animate={{ opacity: 1, scale: 1 }}
       className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/30 backdrop-blur-sm"

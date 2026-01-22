@@ -1,8 +1,9 @@
 import { motion } from 'framer-motion';
-import { User, Mail, Phone, Building2, GraduationCap, Shield, Calendar, Edit2 } from 'lucide-react';
+import { User, Mail, Building2, GraduationCap, Shield, Calendar, Edit2, Hash } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { getRoleLabel, formatDateLong } from '@/utils/formatters';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -92,7 +93,7 @@ export default function ProfilePage() {
             <h2 className="text-2xl font-bold">{fullName}</h2>
             <p className="text-white/80">{user.email}</p>
             <span className="inline-block mt-2 px-3 py-1 bg-white/20 rounded-full text-sm">
-              {user.userType}
+              {getRoleLabel(user.userType)}
             </span>
           </div>
         </div>
@@ -110,15 +111,17 @@ export default function ProfilePage() {
           label="E-posta"
           value={user.email}
         />
-        <ProfileField
-          icon={<Phone className="h-5 w-5 text-mtu-turquoise-500" />}
-          label="Telefon"
-          value={user.phoneNumber}
-        />
+        {user.studentNumber && (
+          <ProfileField
+            icon={<Hash className="h-5 w-5 text-mtu-turquoise-500" />}
+            label="Öğrenci Numarası"
+            value={user.studentNumber}
+          />
+        )}
         <ProfileField
           icon={<Shield className="h-5 w-5 text-mtu-turquoise-500" />}
           label="Rol"
-          value={user.userType}
+          value={getRoleLabel(user.userType)}
         />
         <ProfileField
           icon={<Building2 className="h-5 w-5 text-mtu-turquoise-500" />}
@@ -133,7 +136,7 @@ export default function ProfilePage() {
         <ProfileField
           icon={<Calendar className="h-5 w-5 text-mtu-turquoise-500" />}
           label="Kayıt Tarihi"
-          value={user.createdAt ? new Date(user.createdAt).toLocaleDateString('tr-TR') : undefined}
+          value={user.createdDate ? formatDateLong(user.createdDate) : undefined}
         />
       </motion.div>
     </motion.div>

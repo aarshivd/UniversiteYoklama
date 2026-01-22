@@ -1,8 +1,9 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Trash2, Clock, Building2, AlertCircle } from 'lucide-react';
-import { useFieldArray, Control, FieldErrors } from 'react-hook-form';
+import { Plus, Trash2, Clock, AlertCircle } from 'lucide-react';
+import { useFieldArray } from 'react-hook-form';
+import type { Control, FieldErrors } from 'react-hook-form';
 import { Button } from '@/components/atoms/Button';
 import { Select } from '@/components/atoms/Select';
 import { Input } from '@/components/atoms/Input';
@@ -21,7 +22,7 @@ export default function SessionTemplatesEditor({
   errors,
   classrooms,
 }: SessionTemplatesEditorProps) {
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, update } = useFieldArray({
     control,
     name: 'sessionTemplates',
   });
@@ -86,7 +87,7 @@ export default function SessionTemplatesEditor({
               className="p-4 rounded-xl bg-white/5 border border-white/10"
             >
               <div className="flex items-start justify-between gap-4 mb-3">
-                <Badge variant="soft" size="xs">
+                <Badge variant="outline" size="xs">
                   Şablon {index + 1}
                 </Badge>
                 {fields.length > 1 && (
@@ -108,8 +109,8 @@ export default function SessionTemplatesEditor({
                   <Select
                     value={field.sessionType}
                     onChange={(val) => {
-                      const newFields = [...fields];
-                      newFields[index] = { ...newFields[index], sessionType: val as any };
+                      const stringValue = String(val);
+                      update(index, { ...field, sessionType: stringValue as any });
                     }}
                     options={sessionTypeOptions}
                   />
@@ -121,8 +122,9 @@ export default function SessionTemplatesEditor({
                   <Select
                     value={field.dayOfWeek.toString()}
                     onChange={(val) => {
-                      const newFields = [...fields];
-                      newFields[index] = { ...newFields[index], dayOfWeek: parseInt(val) };
+                      const stringValue = String(val);
+                      const dayOfWeek = Number.parseInt(stringValue, 10);
+                      update(index, { ...field, dayOfWeek });
                     }}
                     options={dayOptions}
                   />
@@ -134,8 +136,9 @@ export default function SessionTemplatesEditor({
                   <Select
                     value={field.classroomId.toString()}
                     onChange={(val) => {
-                      const newFields = [...fields];
-                      newFields[index] = { ...newFields[index], classroomId: parseInt(val) };
+                      const stringValue = String(val);
+                      const classroomId = Number.parseInt(stringValue, 10);
+                      update(index, { ...field, classroomId });
                     }}
                     options={classroomOptions}
                   />
@@ -150,8 +153,7 @@ export default function SessionTemplatesEditor({
                       type="time"
                       value={field.startTime}
                       onChange={(e) => {
-                        const newFields = [...fields];
-                        newFields[index] = { ...newFields[index], startTime: e.target.value };
+                        update(index, { ...field, startTime: e.target.value });
                       }}
                       className="pl-10"
                     />
@@ -167,8 +169,7 @@ export default function SessionTemplatesEditor({
                       type="time"
                       value={field.endTime}
                       onChange={(e) => {
-                        const newFields = [...fields];
-                        newFields[index] = { ...newFields[index], endTime: e.target.value };
+                        update(index, { ...field, endTime: e.target.value });
                       }}
                       className="pl-10"
                     />

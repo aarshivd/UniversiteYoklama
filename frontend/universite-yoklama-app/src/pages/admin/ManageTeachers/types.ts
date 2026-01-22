@@ -1,7 +1,96 @@
 import { z } from 'zod';
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// MANAGE TEACHERS TYPES
+// ZOD SCHEMAS (Önce schema'lar - z.infer için gerekli)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Öğretmen oluşturma şeması
+ */
+export const createTeacherSchema = z.object({
+  email: z
+    .string()
+    .min(1, 'E-posta gereklidir')
+    .email('Geçerli bir e-posta giriniz'),
+  firstName: z
+    .string()
+    .min(2, 'Ad en az 2 karakter olmalıdır')
+    .max(50, 'Ad en fazla 50 karakter olabilir'),
+  lastName: z
+    .string()
+    .min(2, 'Soyad en az 2 karakter olmalıdır')
+    .max(50, 'Soyad en fazla 50 karakter olabilir'),
+  password: z
+    .string()
+    .min(6, 'Şifre en az 6 karakter olmalıdır')
+    .max(50, 'Şifre en fazla 50 karakter olabilir'),
+  confirmPassword: z.string(),
+  facultyId: z.number().optional(),
+  departmentId: z.number().optional(),
+})
+.refine((data) => data.password === data.confirmPassword, {
+  message: 'Şifreler eşleşmiyor',
+  path: ['confirmPassword'],
+})
+.refine((data) => data.facultyId && data.facultyId > 0, {
+  message: 'Fakülte seçimi gereklidir',
+  path: ['facultyId'],
+})
+.refine((data) => data.departmentId && data.departmentId > 0, {
+  message: 'Bölüm seçimi gereklidir',
+  path: ['departmentId'],
+});
+
+/**
+ * Öğretmen güncelleme şeması
+ */
+export const updateTeacherSchema = z.object({
+  email: z
+    .string()
+    .min(1, 'E-posta gereklidir')
+    .email('Geçerli bir e-posta giriniz'),
+  firstName: z
+    .string()
+    .min(2, 'Ad en az 2 karakter olmalıdır')
+    .max(50, 'Ad en fazla 50 karakter olabilir'),
+  lastName: z
+    .string()
+    .min(2, 'Soyad en az 2 karakter olmalıdır')
+    .max(50, 'Soyad en fazla 50 karakter olabilir'),
+  facultyId: z.number().optional(),
+  departmentId: z.number().optional(),
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TYPE DEFINITIONS (Zod schema'lardan türetilmiş tipler)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Öğretmen oluşturma form verisi (Zod'dan çıkarılmış - validation sonrası)
+ */
+export type CreateTeacherFormData = z.infer<typeof createTeacherSchema>;
+
+/**
+ * Öğretmen güncelleme form verisi (Zod'dan çıkarılmış)
+ */
+export type UpdateTeacherFormData = z.infer<typeof updateTeacherSchema>;
+
+/**
+ * Öğretmen oluşturma form input (form state için - validation öncesi)
+ * facultyId ve departmentId optional çünkü kullanıcı henüz seçmemiş olabilir
+ */
+export interface CreateTeacherFormInput {
+  email: string;
+  firstName: string;
+  lastName: string;
+  password: string;
+  confirmPassword: string;
+  facultyId?: number;
+  departmentId?: number;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ENTITY TYPES
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /**
@@ -34,30 +123,6 @@ export interface TeacherFilters {
 }
 
 /**
- * Öğretmen oluşturma form verisi
- */
-export interface CreateTeacherFormData {
-  email: string;
-  firstName: string;
-  lastName: string;
-  password: string;
-  confirmPassword: string;
-  facultyId?: number;
-  departmentId?: number;
-}
-
-/**
- * Öğretmen güncelleme form verisi
- */
-export interface UpdateTeacherFormData {
-  email: string;
-  firstName: string;
-  lastName: string;
-  facultyId?: number;
-  departmentId?: number;
-}
-
-/**
  * Atanmış ders
  */
 export interface AssignedCourse {
@@ -67,58 +132,6 @@ export interface AssignedCourse {
   studentCount: number;
   sessionCount: number;
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// ZOD SCHEMAS
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * Öğretmen oluşturma şeması
- */
-export const createTeacherSchema = z.object({
-  email: z
-    .string()
-    .min(1, 'E-posta gereklidir')
-    .email('Geçerli bir e-posta giriniz'),
-  firstName: z
-    .string()
-    .min(2, 'Ad en az 2 karakter olmalıdır')
-    .max(50, 'Ad en fazla 50 karakter olabilir'),
-  lastName: z
-    .string()
-    .min(2, 'Soyad en az 2 karakter olmalıdır')
-    .max(50, 'Soyad en fazla 50 karakter olabilir'),
-  password: z
-    .string()
-    .min(6, 'Şifre en az 6 karakter olmalıdır')
-    .max(50, 'Şifre en fazla 50 karakter olabilir'),
-  confirmPassword: z.string(),
-  facultyId: z.number().optional(),
-  departmentId: z.number().optional(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: 'Şifreler eşleşmiyor',
-  path: ['confirmPassword'],
-});
-
-/**
- * Öğretmen güncelleme şeması
- */
-export const updateTeacherSchema = z.object({
-  email: z
-    .string()
-    .min(1, 'E-posta gereklidir')
-    .email('Geçerli bir e-posta giriniz'),
-  firstName: z
-    .string()
-    .min(2, 'Ad en az 2 karakter olmalıdır')
-    .max(50, 'Ad en fazla 50 karakter olabilir'),
-  lastName: z
-    .string()
-    .min(2, 'Soyad en az 2 karakter olmalıdır')
-    .max(50, 'Soyad en fazla 50 karakter olabilir'),
-  facultyId: z.number().optional(),
-  departmentId: z.number().optional(),
-});
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // CONSTANTS

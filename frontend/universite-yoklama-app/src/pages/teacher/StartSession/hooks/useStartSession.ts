@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useForm } from 'react-hook-form';
+import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { coursesApi, classroomsApi, attendanceApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
-import type { Course } from '@/types/course.types';
+import { handleApiError } from '@/utils/errorHandler';
 import type { Classroom } from '@/types/classroom.types';
 import {
   startSessionSchema,
@@ -15,45 +16,37 @@ import {
 
 interface UseStartSessionResult {
   // Form
-  form: ReturnType<typeof useForm<StartSessionFormData>>;
+  readonly form: UseFormReturn<StartSessionFormData>;
 
   // Data
-  courses: CourseWithSchedule[];
-  classrooms: Classroom[];
-  selectedCourse: CourseWithSchedule | null;
-  selectedClassroom: Classroom | null;
+  readonly courses: readonly CourseWithSchedule[];
+  readonly classrooms: readonly Classroom[];
+  readonly selectedCourse: CourseWithSchedule | null;
+  readonly selectedClassroom: Classroom | null;
 
   // Loading states
-  isLoadingCourses: boolean;
-  isLoadingClassrooms: boolean;
-  isSubmitting: boolean;
+  readonly isLoadingCourses: boolean;
+  readonly isLoadingClassrooms: boolean;
+  readonly isSubmitting: boolean;
 
   // Error
-  error: string | null;
+  readonly error: string | null;
 
   // Actions
-  handleSubmit: (data: StartSessionFormData) => Promise<void>;
-  handleCourseChange: (courseId: number) => void;
-  handleClassroomChange: (classroomId: number) => void;
+  readonly handleSubmit: (data: StartSessionFormData) => void;
+  readonly handleCourseChange: (courseId: number) => void;
+  readonly handleClassroomChange: (classroomId: number) => void;
 
   // Modal
-  isConfirmModalOpen: boolean;
-  setIsConfirmModalOpen: (open: boolean) => void;
-  pendingFormData: StartSessionFormData | null;
-  confirmAndSubmit: () => Promise<void>;
+  readonly isConfirmModalOpen: boolean;
+  readonly setIsConfirmModalOpen: (open: boolean) => void;
+  readonly pendingFormData: StartSessionFormData | null;
+  readonly confirmAndSubmit: () => void;
 }
 
 export function useStartSession(teacherId: number | undefined): UseStartSessionResult {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-
-  // State
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [classrooms, setClassrooms] = useState<Classroom[]>([]);
-  const [isLoadingCourses, setIsLoadingCourses] = useState(true);
-  const [isLoadingClassrooms, setIsLoadingClassrooms] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   // Modal state
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
@@ -61,7 +54,8 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
 
   // Form setup
   const form = useForm<StartSessionFormData>({
-    resolver: zodResolver(startSessionSchema),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    resolver: zodResolver(startSessionSchema) as any,
     defaultValues: defaultFormValues,
   });
 
@@ -71,9 +65,46 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
   // Get today's day of week (0 = Sunday, 1 = Monday, etc.)
   const today = new Date().getDay();
 
+  // React Query - Courses
+  const {
+    data: rawCourses = [],
+    isLoading: isLoadingCourses,
+    error: coursesError,
+  } = useQuery({
+    queryKey: ['teacher-courses', teacherId],
+    queryFn: () => coursesApi.getByTeacher(teacherId!),
+    enabled: !!teacherId,
+    staleTime: 60000,
+  });
+
+  // React Query - Classrooms
+  const {
+    data: classrooms = [],
+    isLoading: isLoadingClassrooms,
+    error: classroomsError,
+  } = useQuery({
+    queryKey: ['classrooms'],
+    queryFn: () => classroomsApi.getAll(),
+    staleTime: 300000,
+  });
+
+  // Mutation for starting session
+  const startSessionMutation = useMutation({
+    mutationFn: (dto: { courseId: number; classroomId: number; validityDurationMinutes: number }) =>
+      attendanceApi.startSession(dto),
+    onSuccess: (session) => {
+      toast.success('Yoklama oturumu başlatıldı!');
+      setIsConfirmModalOpen(false);
+      navigate(`/teacher/active-session/${session.id}`);
+    },
+    onError: (err) => {
+      handleApiError(err, { defaultMessage: 'Oturum başlatılamadı' });
+    },
+  });
+
   // Enrich courses with today's schedule info
   const coursesWithSchedule = useMemo<CourseWithSchedule[]>(() => {
-    return courses.map(course => {
+    return rawCourses.map(course => {
       const todaySession = course.sessionTemplates?.find(
         session => session.dayOfWeek === today
       );
@@ -88,7 +119,18 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
       if (!a.isToday && b.isToday) return 1;
       return a.courseName.localeCompare(b.courseName);
     });
-  }, [courses, today]);
+  }, [rawCourses, today]);
+
+  // Error handling with handleApiError
+  const error = useMemo(() => {
+    if (coursesError) {
+      return handleApiError(coursesError, { showToast: false, defaultMessage: 'Dersler yüklenemedi' });
+    }
+    if (classroomsError) {
+      return handleApiError(classroomsError, { showToast: false, defaultMessage: 'Derslikler yüklenemedi' });
+    }
+    return null;
+  }, [coursesError, classroomsError]);
 
   // Selected course
   const selectedCourse = useMemo(() => {
@@ -100,58 +142,21 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
     return classrooms.find(c => c.id === watchedClassroomId) || null;
   }, [classrooms, watchedClassroomId]);
 
-  // Fetch courses
-  const fetchCourses = useCallback(async () => {
-    if (!teacherId) return;
-
-    try {
-      setIsLoadingCourses(true);
-      setError(null);
-      const data = await coursesApi.getByTeacher(teacherId);
-      setCourses(data);
-    } catch (err) {
-      console.error('Error fetching courses:', err);
-      setError('Dersler yüklenemedi');
-    } finally {
-      setIsLoadingCourses(false);
-    }
-  }, [teacherId]);
-
-  // Fetch classrooms
-  const fetchClassrooms = useCallback(async () => {
-    try {
-      setIsLoadingClassrooms(true);
-      const data = await classroomsApi.getAll();
-      setClassrooms(data);
-    } catch (err) {
-      console.error('Error fetching classrooms:', err);
-      setError('Derslikler yüklenemedi');
-    } finally {
-      setIsLoadingClassrooms(false);
-    }
-  }, []);
-
-  // Initial data fetch
-  useEffect(() => {
-    fetchCourses();
-    fetchClassrooms();
-  }, [fetchCourses, fetchClassrooms]);
-
   // Handle URL params (pre-select course and classroom)
   useEffect(() => {
     const courseIdParam = searchParams.get('courseId');
     const classroomIdParam = searchParams.get('classroomId');
 
     if (courseIdParam) {
-      const courseId = parseInt(courseIdParam, 10);
-      if (!isNaN(courseId)) {
+      const courseId = Number.parseInt(courseIdParam, 10);
+      if (!Number.isNaN(courseId)) {
         form.setValue('courseId', courseId);
       }
     }
 
     if (classroomIdParam) {
-      const classroomId = parseInt(classroomIdParam, 10);
-      if (!isNaN(classroomId)) {
+      const classroomId = Number.parseInt(classroomIdParam, 10);
+      if (!Number.isNaN(classroomId)) {
         form.setValue('classroomId', classroomId);
       }
     }
@@ -178,49 +183,31 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
   }, [form]);
 
   // Handle form submission (opens confirm modal)
-  const handleSubmit = useCallback(async (data: StartSessionFormData) => {
+  const handleSubmit = useCallback((data: StartSessionFormData) => {
     setPendingFormData(data);
     setIsConfirmModalOpen(true);
   }, []);
 
-  // Confirm and actually submit
-  const confirmAndSubmit = useCallback(async () => {
+  // Confirm and actually submit using mutation
+  const confirmAndSubmit = useCallback(() => {
     if (!pendingFormData) return;
 
-    try {
-      setIsSubmitting(true);
-      setError(null);
-
-      const response = await attendanceApi.startSession({
-        courseId: pendingFormData.courseId,
-        classroomId: pendingFormData.classroomId,
-        validityDurationMinutes: pendingFormData.validityDuration,
-      });
-
-      toast.success('Yoklama oturumu başlatıldı!');
-      setIsConfirmModalOpen(false);
-
-      // Navigate to active session page
-      navigate(`/teacher/active-session/${response.id}`);
-    } catch (err: any) {
-      console.error('Error starting session:', err);
-      const message = err.response?.data?.message || 'Oturum başlatılamadı';
-      setError(message);
-      toast.error(message);
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, [pendingFormData, navigate]);
+    startSessionMutation.mutate({
+      courseId: pendingFormData.courseId,
+      classroomId: pendingFormData.classroomId,
+      validityDurationMinutes: pendingFormData.validityDuration,
+    });
+  }, [pendingFormData, startSessionMutation]);
 
   return {
-    form,
+    form: form as unknown as UseFormReturn<StartSessionFormData>,
     courses: coursesWithSchedule,
     classrooms,
     selectedCourse,
     selectedClassroom,
     isLoadingCourses,
     isLoadingClassrooms,
-    isSubmitting,
+    isSubmitting: startSessionMutation.isPending,
     error,
     handleSubmit,
     handleCourseChange,

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
   HelpCircle,
@@ -9,9 +10,14 @@ import {
   QrCode,
   Calendar,
   FileText,
-  Shield
+  Shield,
+  Users,
+  PlayCircle,
+  CheckSquare,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { getDashboardPath } from '@/utils/formatters';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -92,6 +98,82 @@ const faqs: FAQItemProps[] = [
 ];
 
 export default function HelpPage() {
+  const { user } = useAuth();
+
+  // Rol bazlı quick links
+  const quickLinks = useMemo(() => {
+    const userType = user?.userType;
+    const dashboardPath = getDashboardPath(userType || 'Student');
+
+    const baseLinks = [
+      {
+        icon: <Shield className="h-6 w-6 text-mtu-turquoise-500" />,
+        title: 'Güvenlik Ayarları',
+        description: 'Hesap güvenlik ayarları',
+        to: '/settings',
+      },
+    ];
+
+    if (userType === 'Student') {
+      return [
+        {
+          icon: <QrCode className="h-6 w-6 text-mtu-turquoise-500" />,
+          title: 'QR Kod Tarama',
+          description: 'Yoklama için QR kod tara',
+          to: '/student/qr-scanner',
+        },
+        {
+          icon: <Calendar className="h-6 w-6 text-mtu-turquoise-500" />,
+          title: 'Derslerim',
+          description: 'Kayıtlı dersleriniz',
+          to: '/student/courses',
+        },
+        {
+          icon: <FileText className="h-6 w-6 text-mtu-turquoise-500" />,
+          title: 'Mazeret Başvurusu',
+          description: 'Mazeret dilekçesi oluştur',
+          to: '/student/excuses',
+        },
+        ...baseLinks,
+      ];
+    }
+
+    if (userType === 'Teacher') {
+      return [
+        {
+          icon: <PlayCircle className="h-6 w-6 text-mtu-turquoise-500" />,
+          title: 'Oturum Başlat',
+          description: 'Yoklama oturumu başlat',
+          to: '/teacher/start-session',
+        },
+        {
+          icon: <Calendar className="h-6 w-6 text-mtu-turquoise-500" />,
+          title: 'Derslerim',
+          description: 'Verdiğiniz dersler',
+          to: '/teacher/courses',
+        },
+        {
+          icon: <CheckSquare className="h-6 w-6 text-mtu-turquoise-500" />,
+          title: 'Mazeret Onayları',
+          description: 'Bekleyen mazeret başvuruları',
+          to: '/teacher/excuses',
+        },
+        ...baseLinks,
+      ];
+    }
+
+    // Admin, SuperAdmin, AlfaAdmin için
+    return [
+      {
+        icon: <Users className="h-6 w-6 text-mtu-turquoise-500" />,
+        title: 'Dashboard',
+        description: 'Yönetim paneli',
+        to: dashboardPath,
+      },
+      ...baseLinks,
+    ];
+  }, [user?.userType]);
+
   return (
     <motion.div
       variants={containerVariants}
@@ -116,30 +198,9 @@ export default function HelpPage() {
           Hızlı Erişim
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
-          <QuickLink
-            icon={<QrCode className="h-6 w-6 text-mtu-turquoise-500" />}
-            title="QR Kod Tarama"
-            description="Yoklama için QR kod tara"
-            to="/student/qr-scanner"
-          />
-          <QuickLink
-            icon={<Calendar className="h-6 w-6 text-mtu-turquoise-500" />}
-            title="Ders Programı"
-            description="Haftalık ders programın"
-            to="/student/courses"
-          />
-          <QuickLink
-            icon={<FileText className="h-6 w-6 text-mtu-turquoise-500" />}
-            title="Mazeret Başvurusu"
-            description="Mazeret dilekçesi oluştur"
-            to="/student/excuses"
-          />
-          <QuickLink
-            icon={<Shield className="h-6 w-6 text-mtu-turquoise-500" />}
-            title="Güvenlik Ayarları"
-            description="Hesap güvenlik ayarları"
-            to="/settings"
-          />
+          {quickLinks.map((link, index) => (
+            <QuickLink key={index} {...link} />
+          ))}
         </div>
       </motion.div>
 

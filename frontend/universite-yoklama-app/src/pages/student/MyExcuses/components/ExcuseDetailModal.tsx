@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
@@ -30,7 +31,19 @@ const statusConfig: Record<ExcuseStatus, { label: string; variant: 'warning' | '
   Rejected: { label: 'Reddedildi', variant: 'error', icon: XCircle, bgClass: 'bg-red-500/20' },
 };
 
-export default function ExcuseDetailModal({ excuse, onClose }: ExcuseDetailModalProps) {
+export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDetailModalProps>) {
+  // ESC tuşu ile kapatma
+  useEffect(() => {
+    if (!excuse) return;
+
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [excuse, onClose]);
+
   if (!excuse) return null;
 
   const config = statusConfig[excuse.status];
@@ -44,6 +57,9 @@ export default function ExcuseDetailModal({ excuse, onClose }: ExcuseDetailModal
         exit={{ opacity: 0 }}
         className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="excuse-detail-title"
       >
         <motion.div
           initial={{ scale: 0.95, opacity: 0 }}
@@ -66,7 +82,7 @@ export default function ExcuseDetailModal({ excuse, onClose }: ExcuseDetailModal
                       {config.label}
                     </Badge>
                   </div>
-                  <h2 className="text-xl font-bold text-white truncate">
+                  <h2 id="excuse-detail-title" className="text-xl font-bold text-white truncate">
                     {excuse.courseName}
                   </h2>
                 </div>
@@ -74,6 +90,7 @@ export default function ExcuseDetailModal({ excuse, onClose }: ExcuseDetailModal
                   variant="ghost"
                   size="sm"
                   onClick={onClose}
+                  aria-label="Modalı kapat"
                   className="text-mtu-gray-400 hover:text-white shrink-0"
                 >
                   <X className="w-5 h-5" />

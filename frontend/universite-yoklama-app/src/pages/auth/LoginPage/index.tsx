@@ -18,14 +18,19 @@ import { DeviceMismatchModal } from '@/components/auth/DeviceMismatchModal';
 // Context & Hooks
 import { useAuth } from '@/contexts/AuthContext';
 import { useDeviceFingerprint } from '@/hooks/useDeviceFingerprint';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
 // Utils
 import { loginSchema, type LoginFormData } from '@/utils/validators';
+import { handleApiError } from '@/utils/errorHandler';
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const { login, isLoading: authLoading } = useAuth();
   const { fingerprint } = useDeviceFingerprint();
+
+  // Accessibility: Reduced motion preference
+  const reducedMotion = usePrefersReducedMotion();
 
   // Form state
   const {
@@ -33,13 +38,16 @@ export default function LoginPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
     watch,
-  } = useForm<LoginFormData>({
+  } = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: '',
       password: '',
       rememberMe: false,
-    },
+      deviceFingerprint: undefined,
+      deviceName: undefined,
+    } satisfies LoginFormData,
+    mode: 'onSubmit',
   });
 
   // Local state
@@ -81,15 +89,23 @@ export default function LoginPage() {
         setRootError(response.message || 'Giriş başarısız. Lütfen bilgilerinizi kontrol edin.');
       }
       // Success case is handled by AuthContext (redirect)
-    } catch {
-      setRootError('Bir hata oluştu. Lütfen tekrar deneyin.');
+    } catch (error) {
+      const errorMessage = handleApiError(error, {
+        showToast: false,
+        defaultMessage: 'Giriş sırasında bir hata oluştu. Lütfen tekrar deneyin.',
+      });
+      setRootError(errorMessage);
     }
   };
 
   return (
     <>
       {/* Form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form
+        onSubmit={handleSubmit((data) => onSubmit(data))}
+        className="space-y-5"
+        aria-label="Giriş formu"
+      >
         {/* Header */}
         <div className="text-center mb-6">
           <h2 className="text-xl font-bold text-white">Giriş Yap</h2>
@@ -99,12 +115,15 @@ export default function LoginPage() {
         {/* Root Error */}
         {rootError && (
           <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.2 }}
             className="p-3 rounded-xl bg-red-500/10 border border-red-500/20"
+            role="alert"
+            aria-live="polite"
           >
             <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
-              <AlertCircle className="w-4 h-4" />
+              <AlertCircle className="w-4 h-4" aria-hidden="true" />
               {rootError}
             </p>
           </motion.div>

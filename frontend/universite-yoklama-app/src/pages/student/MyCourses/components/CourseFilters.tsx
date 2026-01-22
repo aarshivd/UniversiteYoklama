@@ -2,7 +2,6 @@
 
 import { motion } from 'framer-motion';
 import { Filter } from 'lucide-react';
-import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import type { FilterStatus } from '../types';
 
@@ -22,7 +21,7 @@ const filters: { value: FilterStatus; label: string; variant: 'default' | 'succe
   { value: 'at-risk', label: 'Riskli', variant: 'warning' },
 ];
 
-export default function CourseFilters({ value, onChange, counts }: CourseFiltersProps) {
+export default function CourseFilters({ value, onChange, counts }: Readonly<CourseFiltersProps>) {
   return (
     <div className="flex items-center gap-2">
       <Filter className="w-4 h-4 text-mtu-gray-400" />
@@ -49,7 +48,7 @@ export default function CourseFilters({ value, onChange, counts }: CourseFilters
               {filter.label}
               {count !== undefined && count > 0 && (
                 <Badge
-                  variant={isActive ? 'info' : 'soft'}
+                  variant={isActive ? 'info' : 'default'}
                   size="sm"
                   className="ml-1"
                 >

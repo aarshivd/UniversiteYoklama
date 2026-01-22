@@ -13,7 +13,7 @@ import { superAdminApi } from '@/services/api';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { GlassCard } from '@/components/molecules/GlassCard';
-import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
+import { ConfirmModal } from '@/components/organisms/Modal';
 import { toast } from '@/components/molecules/Toast';
 import { handleApiError } from '@/utils/errorHandler';
 
@@ -212,12 +212,12 @@ export default function ManageDepartments() {
       />
 
       {/* Delete Confirmation */}
-      <ConfirmDialog
+      <ConfirmModal
         isOpen={!!deletingDepartment}
         onClose={() => setDeletingDepartment(null)}
         onConfirm={handleConfirmDelete}
         title="Bölümü Sil"
-        message={`"${deletingDepartment?.name}" bölümünü silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`}
+        description={`"${deletingDepartment?.name}" bölümünü silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`}
         confirmText="Sil"
         cancelText="İptal"
         variant="danger"

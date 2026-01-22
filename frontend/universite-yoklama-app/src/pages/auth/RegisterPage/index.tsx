@@ -14,8 +14,12 @@ import VerificationStep from './VerificationStep';
 // Context
 import { useAuth } from '@/contexts/AuthContext';
 
+// Hooks
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+
 // Utils
 import { cn } from '@/utils/cn';
+import { handleApiError } from '@/utils/errorHandler';
 
 // ============================================================================
 // TYPES
@@ -58,20 +62,9 @@ const stepTitles: Record<number, { title: string; subtitle: string }> = {
   4: { title: 'Doğrulama', subtitle: 'E-postanızı doğrulayın' },
 };
 
-// Animation variants
-const slideVariants = {
-  enter: (direction: number) => ({
-    x: direction > 0 ? 100 : -100,
-    opacity: 0,
-  }),
-  center: {
-    x: 0,
-    opacity: 1,
-  },
-  exit: (direction: number) => ({
-    x: direction < 0 ? 100 : -100,
-    opacity: 0,
-  }),
+// Helper function to safely get step title
+const getStepTitle = (step: number) => {
+  return stepTitles[step] ?? { title: '', subtitle: '' };
 };
 
 // ============================================================================
@@ -79,6 +72,22 @@ const slideVariants = {
 // ============================================================================
 export default function RegisterPage() {
   const { register, verifyEmail, isLoading } = useAuth();
+
+  // Accessibility: Reduced motion preference
+  const reducedMotion = usePrefersReducedMotion();
+
+  // Dynamic animation variants based on reduced motion preference
+  const slideVariants = {
+    enter: (direction: number) => reducedMotion
+      ? { opacity: 0 }
+      : { x: direction > 0 ? 100 : -100, opacity: 0 },
+    center: reducedMotion
+      ? { opacity: 1 }
+      : { x: 0, opacity: 1 },
+    exit: (direction: number) => reducedMotion
+      ? { opacity: 0 }
+      : { x: direction < 0 ? 100 : -100, opacity: 0 },
+  };
 
   // Step state
   const [currentStep, setCurrentStep] = useState(1);
@@ -230,8 +239,10 @@ export default function RegisterPage() {
               isValid = false;
             }
           } catch (error: unknown) {
-            const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
-              || 'Bir hata oluştu. Lütfen tekrar deneyin.';
+            const message = handleApiError(error, {
+              showToast: false,
+              defaultMessage: 'Kayıt sırasında bir hata oluştu. Lütfen tekrar deneyin.',
+            });
             setApiError(message);
             isValid = false;
           } finally {
@@ -269,13 +280,6 @@ export default function RegisterPage() {
       const response = await verifyEmail({
         email: formData.email,
         verificationCode: code,
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        password: formData.password,
-        userType: formData.userType!,
-        studentNumber: formData.userType === 'Student' ? formData.studentNumber : undefined,
-        facultyId: formData.facultyId!,
-        departmentId: formData.departmentId!,
       });
 
       if (!response.success) {
@@ -285,8 +289,10 @@ export default function RegisterPage() {
       // Success - AuthContext handles redirect
       return { success: true };
     } catch (error: unknown) {
-      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
-        || 'Doğrulama başarısız oldu.';
+      const message = handleApiError(error, {
+        showToast: false,
+        defaultMessage: 'Doğrulama başarısız oldu.',
+      });
       return { success: false, message };
     } finally {
       setIsSubmitting(false);
@@ -312,8 +318,10 @@ export default function RegisterPage() {
       }
       return { success: false, message: response.message || 'Kod gönderilemedi.' };
     } catch (error: unknown) {
-      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
-        || 'Kod gönderilemedi.';
+      const message = handleApiError(error, {
+        showToast: false,
+        defaultMessage: 'Kod gönderilemedi.',
+      });
       return { success: false, message };
     }
   };
@@ -361,16 +369,18 @@ export default function RegisterPage() {
             <button
               onClick={handleBack}
               className="flex items-center gap-1 text-white/60 hover:text-white transition-colors text-sm"
+              aria-label="Önceki adıma geri dön"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Geri</span>
             </button>
           ) : (
             <Link
               to="/login"
               className="flex items-center gap-1 text-white/60 hover:text-white transition-colors text-sm"
+              aria-label="Giriş sayfasına git"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Giriş Yap</span>
             </Link>
           )}
@@ -381,31 +391,44 @@ export default function RegisterPage() {
         </div>
 
         {/* Progress Indicator */}
-        <div className="flex items-center justify-center gap-2 mb-4">
-          {Array.from({ length: TOTAL_STEPS }, (_, i) => i + 1).map((step) => (
-            <motion.div
-              key={step}
-              className={cn(
-                'w-2.5 h-2.5 rounded-full transition-all duration-300',
-                currentStep >= step
-                  ? 'bg-mtu-turquoise-500 shadow-lg shadow-mtu-turquoise-500/50'
-                  : 'bg-white/20'
-              )}
-              initial={false}
-              animate={{
-                scale: currentStep === step ? 1.2 : 1,
-              }}
-            />
-          ))}
+        <div className="mb-4">
+          <progress
+            value={currentStep}
+            max={TOTAL_STEPS}
+            aria-label={`Kayıt ilerlemesi: Adım ${currentStep} / ${TOTAL_STEPS} - ${getStepTitle(currentStep).title}`}
+            className="sr-only"
+          />
+          <div className="flex items-center justify-center gap-2" aria-hidden="true">
+            {Array.from({ length: TOTAL_STEPS }, (_, i) => i + 1).map((step) => {
+              const isActive = currentStep === step;
+              const isCompleted = currentStep > step;
+              const stepScale = isActive && !reducedMotion ? 1.2 : 1;
+
+              return (
+                <motion.div
+                  key={step}
+                  className={cn(
+                    'w-2.5 h-2.5 rounded-full transition-all duration-300',
+                    isCompleted || isActive
+                      ? 'bg-mtu-turquoise-500 shadow-lg shadow-mtu-turquoise-500/50'
+                      : 'bg-white/20'
+                  )}
+                  initial={false}
+                  animate={{ scale: stepScale }}
+                  transition={{ duration: reducedMotion ? 0 : 0.2 }}
+                />
+              );
+            })}
+          </div>
         </div>
 
         {/* Step Title */}
         <div className="text-center">
           <h2 className="text-xl font-bold text-white">
-            {stepTitles[currentStep].title}
+            {getStepTitle(currentStep).title}
           </h2>
           <p className="text-white/60 text-sm mt-1">
-            {stepTitles[currentStep].subtitle}
+            {getStepTitle(currentStep).subtitle}
           </p>
         </div>
       </div>
@@ -419,10 +442,13 @@ export default function RegisterPage() {
           initial="enter"
           animate="center"
           exit="exit"
-          transition={{
-            x: { type: 'spring', stiffness: 300, damping: 30 },
-            opacity: { duration: 0.2 },
-          }}
+          transition={reducedMotion
+            ? { duration: 0 }
+            : {
+                x: { type: 'spring', stiffness: 300, damping: 30 },
+                opacity: { duration: 0.2 },
+              }
+          }
         >
           {renderStep()}
         </motion.div>

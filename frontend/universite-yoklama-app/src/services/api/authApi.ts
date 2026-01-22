@@ -32,6 +32,23 @@ export const authApi = {
   },
 
   // ─────────────────────────────────────────────────────────────────────────────
+  // REGISTER - Direct registration (for admin bulk import)
+  // POST /api/auth/register
+  // ─────────────────────────────────────────────────────────────────────────────
+  /**
+   * Direct user registration (admin only)
+   * This endpoint is deprecated for public use but may still work for admin bulk operations
+   * For normal registration, use sendRegistrationCode + verifyEmailAndRegister
+   */
+  async register(registerData: RegisterData): Promise<LoginResponse> {
+    const { data } = await apiClient.post<{ data: LoginResponse }>(
+      '/auth/register',
+      registerData
+    );
+    return data.data;
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────────
   // REGISTER - Step 1: Send verification code
   // POST /api/auth/register/send-code
   // ─────────────────────────────────────────────────────────────────────────────

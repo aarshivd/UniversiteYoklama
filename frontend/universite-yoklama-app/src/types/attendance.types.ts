@@ -26,6 +26,7 @@ export interface AttendanceSession {
   teacherName: string;
   sessionCode: string;
   qrCodeData?: string;
+  qrCodeExpiry?: string;
   startTime: string;
   endTime: string;
   validityDuration: number;

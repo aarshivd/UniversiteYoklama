@@ -31,7 +31,6 @@ export * from './GlassCard';
 export * from './NotificationBell';
 export * from './PageHeader';
 export * from './ProgressRing';
-export * from './QRCodeDisplay';
 export * from './QRScanner';
 
 // SearchBar - exclude SearchSuggestion to avoid conflict with atoms/SearchInput

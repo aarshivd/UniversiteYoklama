@@ -13,6 +13,12 @@ import { PasswordStrength } from '@/components/atoms/PasswordStrength';
 // Context
 import { useAuth } from '@/contexts/AuthContext';
 
+// Hooks
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+
+// Utils
+import { handleApiError } from '@/utils/errorHandler';
+
 // ============================================================================
 // TYPES
 // ============================================================================
@@ -28,6 +34,9 @@ export default function ResetPasswordPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { resetPassword, isLoading } = useAuth();
+
+  // Accessibility: Reduced motion preference
+  const reducedMotion = usePrefersReducedMotion();
 
   // Get state from navigation
   const state = location.state as LocationState | null;
@@ -84,7 +93,6 @@ export default function ResetPasswordPage() {
         email: state.email,
         verificationCode: state.verificationCode,
         newPassword: password,
-        confirmPassword,
       });
 
       if (!response.success) {
@@ -92,8 +100,10 @@ export default function ResetPasswordPage() {
       }
       // Success - AuthContext handles redirect to dashboard
     } catch (error: unknown) {
-      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
-        || 'Bir hata oluştu.';
+      const message = handleApiError(error, {
+        showToast: false,
+        defaultMessage: 'Şifre değiştirilemedi. Lütfen tekrar deneyin.',
+      });
       setApiError(message);
     } finally {
       setIsSubmitting(false);
@@ -112,15 +122,16 @@ export default function ResetPasswordPage() {
         <Link
           to="/forgot-password"
           className="flex items-center gap-1 text-white/60 hover:text-white transition-colors text-sm mb-4"
+          aria-label="Şifremi unuttum sayfasına geri dön"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>Geri</span>
         </Link>
 
         {/* Title */}
         <div className="text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-500/20 mb-4">
-            <KeyRound className="w-8 h-8 text-mtu-turquoise-400" />
+            <KeyRound className="w-8 h-8 text-mtu-turquoise-400" aria-hidden="true" />
           </div>
           <h2 className="text-xl font-bold text-white">Yeni Şifre Belirle</h2>
           <p className="text-white/60 text-sm mt-1">
@@ -132,12 +143,15 @@ export default function ResetPasswordPage() {
       {/* API Error */}
       {apiError && (
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.2 }}
           className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 mb-4"
+          role="alert"
+          aria-live="polite"
         >
           <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
-            <AlertCircle className="w-4 h-4" />
+            <AlertCircle className="w-4 h-4" aria-hidden="true" />
             {apiError}
           </p>
         </motion.div>
@@ -158,7 +172,12 @@ export default function ResetPasswordPage() {
             if (errors.password) setErrors((prev) => ({ ...prev, password: '' }));
           }}
           error={errors.password}
+          aria-label="Yeni şifre"
+          aria-describedby="password-requirements"
         />
+        <div id="password-requirements" className="sr-only">
+          Şifre en az 6 karakter, 1 büyük harf, 1 küçük harf ve 1 rakam içermelidir
+        </div>
 
         {/* Password Strength Indicator */}
         {password && (
@@ -185,6 +204,7 @@ export default function ResetPasswordPage() {
             if (errors.confirmPassword) setErrors((prev) => ({ ...prev, confirmPassword: '' }));
           }}
           error={errors.confirmPassword}
+          aria-label="Şifre tekrarı"
         />
 
         {/* Submit Button */}

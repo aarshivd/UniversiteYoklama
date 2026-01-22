@@ -34,19 +34,37 @@ export const attendanceApi = {
   },
 
   /**
+   * Aktif oturum bilgilerini getir (Teacher)
+   * GET /api/attendance/session/{sessionId}/live
+   */
+  async getSessionLive(sessionId: number): Promise<any> {
+    const { data } = await apiClient.get<ApiResponse<any>>(
+      `/attendance/session/${sessionId}/live`
+    );
+    return data.data!;
+  },
+
+  /**
    * Yoklama oturumunu sonlandır (Teacher)
    * POST /api/attendance/end-session/{sessionId}
    */
-  async endSession(sessionId: number): Promise<void> {
-    await apiClient.post(`/attendance/end-session/${sessionId}`);
+  async endSession(
+    sessionId: number,
+    dto?: { markAbsentForNotAttended: boolean }
+  ): Promise<{ totalPresent?: number; totalAbsent?: number; markedAbsentCount?: number }> {
+    const { data } = await apiClient.post<ApiResponse<any>>(
+      `/attendance/end-session/${sessionId}`,
+      dto
+    );
+    return data.data || {};
   },
 
   /**
    * QR kodu yenile (Teacher)
    * POST /api/attendance/session/{sessionId}/refresh-qr
    */
-  async refreshQrCode(sessionId: number): Promise<AttendanceSession> {
-    const { data } = await apiClient.post<ApiResponse<AttendanceSession>>(
+  async refreshQrCode(sessionId: number): Promise<{ qrCodeData: string; qrCodeExpiry: string }> {
+    const { data } = await apiClient.post<ApiResponse<{ qrCodeData: string; qrCodeExpiry: string }>>(
       `/attendance/session/${sessionId}/refresh-qr`
     );
     return data.data!;

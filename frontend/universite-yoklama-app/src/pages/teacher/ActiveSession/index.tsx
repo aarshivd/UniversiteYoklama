@@ -1,12 +1,12 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, RefreshCw, BookOpen, Building, Beaker } from 'lucide-react';
+import { ArrowLeft, RefreshCw, BookOpen, Building, Beaker, WifiOff } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
-import { Spinner } from '@/components/atoms/Spinner';
 import { Badge } from '@/components/atoms/Badge';
+import { Skeleton } from '@/components/atoms/Skeleton';
 
 // Components
 import QRCodeDisplay from './components/QRCodeDisplay';
@@ -23,21 +23,69 @@ import { useActiveSession } from './hooks/useActiveSession';
 // Types
 import { sessionTypeConfig } from '../StartSession/types';
 
-// Animation variants
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
+// Type guard for session type
+type SessionType = 'Theoretical' | 'Practical';
+const isValidSessionType = (type: string): type is SessionType => {
+  return type === 'Theoretical' || type === 'Practical';
 };
 
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
+// Loading skeleton component
+function ActiveSessionSkeleton() {
+  return (
+    <div className="space-y-6" role="status" aria-label="Oturum yükleniyor">
+      {/* Header skeleton */}
+      <div className="flex items-start gap-4">
+        <Skeleton shape="rectangle" className="w-10 h-10 rounded-lg" />
+        <div className="space-y-2 flex-1">
+          <div className="flex gap-2">
+            <Skeleton shape="rectangle" className="w-20 h-6 rounded-full" />
+            <Skeleton shape="rectangle" className="w-24 h-6 rounded-full" />
+            <Skeleton shape="rectangle" className="w-16 h-6 rounded-full" />
+          </div>
+          <Skeleton shape="rectangle" className="w-48 h-8" />
+          <Skeleton shape="rectangle" className="w-32 h-4" />
+        </div>
+      </div>
+
+      {/* Grid skeleton */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left column */}
+        <div className="space-y-6">
+          <Skeleton variant="card" className="h-80" />
+          <Skeleton variant="card" className="h-32" />
+          <Skeleton variant="card" className="h-40" />
+        </div>
+        {/* Right column */}
+        <div className="lg:col-span-2 space-y-6">
+          <Skeleton variant="card" className="h-48" />
+          <Skeleton variant="card" className="h-96" />
+        </div>
+      </div>
+      <span className="sr-only">Oturum verileri yükleniyor, lütfen bekleyin...</span>
+    </div>
+  );
+}
 
 export default function ActiveSession() {
+  const prefersReducedMotion = useReducedMotion();
+
+  // Animation variants - respects reduced motion preference
+  const containerVariants = prefersReducedMotion
+    ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
+    : {
+        hidden: { opacity: 0 },
+        visible: {
+          opacity: 1,
+          transition: { staggerChildren: 0.1 },
+        },
+      };
+
+  const itemVariants = prefersReducedMotion
+    ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
+    : {
+        hidden: { opacity: 0, y: 20 },
+        visible: { opacity: 1, y: 0 },
+      };
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
   const numericSessionId = sessionId ? parseInt(sessionId, 10) : undefined;
@@ -49,9 +97,11 @@ export default function ActiveSession() {
     isRefreshingQR,
     isEnding,
     error,
+    isPollingPaused,
     refreshQR,
     endSession,
     refetch,
+    retryConnection,
     isEndModalOpen,
     setIsEndModalOpen,
     isFullScreenQROpen,
@@ -60,38 +110,33 @@ export default function ActiveSession() {
     clearNewAttendees,
   } = useActiveSession(numericSessionId);
 
-  // Loading state
+  // Loading state - use skeleton
   if (isLoading && !session) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-            Oturum yükleniyor...
-          </p>
-        </div>
-      </div>
-    );
+    return <ActiveSessionSkeleton />;
   }
 
   // Error state
   if (error && !session) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
+      <div
+        className="flex items-center justify-center min-h-[60vh]"
+        role="alert"
+        aria-live="assertive"
+      >
         <div className="text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <RefreshCw className="w-8 h-8 text-red-500" />
+            <RefreshCw className="w-8 h-8 text-red-500" aria-hidden="true" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
             Bir Hata Oluştu
           </h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <div className="flex gap-3 justify-center">
-            <Button variant="outline" onClick={() => navigate(-1)}>
+            <Button variant="outline" onClick={() => navigate(-1)} aria-label="Önceki sayfaya geri dön">
               Geri Dön
             </Button>
-            <Button variant="turquoise" onClick={() => refetch()}>
-              <RefreshCw className="w-4 h-4 mr-2" />
+            <Button variant="turquoise" onClick={() => refetch()} aria-label="Oturumu tekrar yüklemeyi dene">
+              <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
               Tekrar Dene
             </Button>
           </div>
@@ -102,7 +147,11 @@ export default function ActiveSession() {
 
   if (!session) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
+      <div
+        className="flex items-center justify-center min-h-[60vh]"
+        role="status"
+        aria-live="polite"
+      >
         <div className="text-center">
           <h2 className="text-xl font-bold text-white mb-2">
             Oturum Bulunamadı
@@ -110,7 +159,7 @@ export default function ActiveSession() {
           <p className="text-mtu-gray-400 mb-4">
             Bu oturum mevcut değil veya sonlandırılmış olabilir.
           </p>
-          <Button variant="turquoise" onClick={() => navigate('/teacher/courses')}>
+          <Button variant="turquoise" onClick={() => navigate('/teacher/courses')} aria-label="Derslerim sayfasına dön">
             Derslerime Dön
           </Button>
         </div>
@@ -118,7 +167,9 @@ export default function ActiveSession() {
     );
   }
 
-  const typeConfig = session.sessionType ? sessionTypeConfig[session.sessionType] : null;
+  const typeConfig = session.sessionType && isValidSessionType(session.sessionType)
+    ? sessionTypeConfig[session.sessionType]
+    : null;
 
   return (
     <motion.div
@@ -126,34 +177,64 @@ export default function ActiveSession() {
       initial="hidden"
       animate="visible"
       className="space-y-6"
+      aria-label={`${session.courseName} aktif yoklama oturumu`}
     >
+      {/* Connection Lost Banner */}
+      {isPollingPaused && (
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-6 py-3 bg-red-500/90 backdrop-blur-sm rounded-xl shadow-lg flex items-center gap-3"
+          role="alert"
+          aria-live="assertive"
+        >
+          <WifiOff className="w-5 h-5 text-white" aria-hidden="true" />
+          <span className="text-white font-medium">Bağlantı kesildi</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={retryConnection}
+            className="text-white hover:bg-white/20"
+            aria-label="Bağlantıyı yeniden kur"
+          >
+            <RefreshCw className="w-4 h-4 mr-1" aria-hidden="true" />
+            Yeniden Bağlan
+          </Button>
+        </motion.div>
+      )}
+
       {/* Header */}
-      <motion.div variants={itemVariants} className="flex items-start justify-between gap-4">
+      <motion.header variants={itemVariants} className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-4">
           <button
             onClick={() => navigate('/teacher/courses')}
             className="p-2 rounded-lg hover:bg-white/10 transition-colors mt-1"
+            aria-label="Derslerim sayfasına dön"
           >
-            <ArrowLeft className="w-6 h-6 text-mtu-gray-400" />
+            <ArrowLeft className="w-6 h-6 text-mtu-gray-400" aria-hidden="true" />
           </button>
           <div>
             <div className="flex items-center gap-2 flex-wrap mb-1">
               <Badge variant="outline" size="sm">{session.courseCode}</Badge>
               {typeConfig && (
-                <Badge variant="soft" size="sm" className={typeConfig.bgColor}>
+                <Badge
+                  variant="outline"
+                  size="sm"
+                  className={`${typeConfig.bgColor} border ${typeConfig.borderColor}`}
+                >
                   <span className={typeConfig.color}>
                     {session.sessionType === 'Theoretical' ? (
-                      <BookOpen className="w-3 h-3 inline mr-1" />
+                      <BookOpen className="w-3 h-3 inline mr-1" aria-hidden="true" />
                     ) : (
-                      <Beaker className="w-3 h-3 inline mr-1" />
+                      <Beaker className="w-3 h-3 inline mr-1" aria-hidden="true" />
                     )}
                     {typeConfig.label}
                   </span>
                 </Badge>
               )}
-              <Badge variant="success" size="sm">
-                <span className="relative flex h-2 w-2 mr-1">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <Badge variant="success" size="sm" aria-label="Oturum aktif">
+                <span className="relative flex h-2 w-2 mr-1" aria-hidden="true">
+                  <span className={`${prefersReducedMotion ? '' : 'animate-ping'} absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75`}></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                 </span>
                 Aktif
@@ -163,19 +244,19 @@ export default function ActiveSession() {
               {session.courseName}
             </h1>
             <div className="flex items-center gap-2 mt-1 text-mtu-gray-400">
-              <Building className="w-4 h-4" />
+              <Building className="w-4 h-4" aria-hidden="true" />
               <span>{session.classroomName}</span>
             </div>
           </div>
         </div>
-      </motion.div>
+      </motion.header>
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <main className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column - QR Code & Controls */}
-        <motion.div variants={itemVariants} className="lg:col-span-1 space-y-6">
+        <motion.aside variants={itemVariants} className="lg:col-span-1 space-y-6" aria-label="QR kod ve oturum kontrolleri">
           {/* QR Code Card */}
-          <GlassCard variant="gradient" padding="lg">
+          <GlassCard variant="strong" padding="lg">
             <QRCodeDisplay
               qrCodeData={session.qrCodeData}
               sessionCode={session.sessionCode}
@@ -204,10 +285,10 @@ export default function ActiveSession() {
               onEndSession={() => setIsEndModalOpen(true)}
             />
           </GlassCard>
-        </motion.div>
+        </motion.aside>
 
         {/* Right Column - Attendance */}
-        <motion.div variants={itemVariants} className="lg:col-span-2 space-y-6">
+        <motion.section variants={itemVariants} className="lg:col-span-2 space-y-6" aria-label="Katılım bilgileri">
           {/* Progress */}
           <GlassCard variant="light" padding="lg">
             <AttendanceProgress stats={stats} />
@@ -222,8 +303,8 @@ export default function ActiveSession() {
               onClearNewAttendees={clearNewAttendees}
             />
           </GlassCard>
-        </motion.div>
-      </div>
+        </motion.section>
+      </main>
 
       {/* Full Screen QR */}
       <FullScreenQR

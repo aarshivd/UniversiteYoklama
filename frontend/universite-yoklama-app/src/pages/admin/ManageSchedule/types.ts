@@ -92,7 +92,7 @@ export interface ConflictInfo {
 export const sessionTemplateSchema = z.object({
   courseId: z.number().min(1, 'Ders seçilmelidir'),
   classroomId: z.number().min(1, 'Derslik seçilmelidir'),
-  dayOfWeek: z.number().min(1).max(7, 'Gün seçilmelidir'),
+  dayOfWeek: z.number().min(0).max(6, 'Gün seçilmelidir'),
   startTime: z.string().regex(/^\d{2}:\d{2}$/, 'Geçerli bir saat giriniz'),
   endTime: z.string().regex(/^\d{2}:\d{2}$/, 'Geçerli bir saat giriniz'),
   sessionType: z.enum(['Theoretical', 'Practical']),
@@ -116,7 +116,7 @@ export const singleSessionSchema = z.object({
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /**
- * Haftanın günleri
+ * Haftanın günleri (Backend ile uyumlu: 0=Pazar, 1=Pazartesi, ..., 6=Cumartesi)
  */
 export const DAYS_OF_WEEK = [
   { value: 1, label: 'Pazartesi', shortLabel: 'Pzt' },
@@ -125,7 +125,7 @@ export const DAYS_OF_WEEK = [
   { value: 4, label: 'Perşembe', shortLabel: 'Per' },
   { value: 5, label: 'Cuma', shortLabel: 'Cum' },
   { value: 6, label: 'Cumartesi', shortLabel: 'Cmt' },
-  { value: 7, label: 'Pazar', shortLabel: 'Paz' },
+  { value: 0, label: 'Pazar', shortLabel: 'Paz' },
 ];
 
 /**

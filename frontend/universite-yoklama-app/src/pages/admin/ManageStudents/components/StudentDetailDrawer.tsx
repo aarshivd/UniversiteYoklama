@@ -20,7 +20,7 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { coursesApi } from '@/services/api';
-import type { Student } from '../types';
+import type { Student, EnrolledCourse } from '../types';
 
 interface StudentDetailDrawerProps {
   student: Student;
@@ -86,12 +86,12 @@ export default function StudentDetailDrawer({
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 text-xl font-bold">
-                  {student.firstName[0]}
-                  {student.lastName[0]}
+                  {student.firstName?.[0] ?? ''}
+                  {student.lastName?.[0] ?? ''}
                 </div>
                 <div>
                   <h2 className="text-xl font-bold text-white">
-                    {student.firstName} {student.lastName}
+                    {student.firstName ?? '-'} {student.lastName ?? '-'}
                   </h2>
                   <p className="text-mtu-gray-400">{student.studentNumber}</p>
                   <Badge
@@ -191,7 +191,7 @@ export default function StudentDetailDrawer({
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {enrolledCourses.map((course: any) => (
+                  {enrolledCourses.map((course: EnrolledCourse) => (
                     <div
                       key={course.id}
                       className="p-3 rounded-lg bg-white/5 flex items-center justify-between"

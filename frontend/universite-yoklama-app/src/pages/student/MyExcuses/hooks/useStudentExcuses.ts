@@ -1,5 +1,7 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { excusesApi } from '@/services/api';
+import { handleApiError } from '@/utils/errorHandler';
 import type { Excuse } from '@/types/excuse.types';
 import type { StudentExcuse, FilterStatus, ExcuseStats } from '../types';
 
@@ -10,45 +12,37 @@ interface UseStudentExcusesResult {
   setFilter: (filter: FilterStatus) => void;
   isLoading: boolean;
   error: string | null;
-  refetch: () => Promise<void>;
+  refetch: () => void;
 }
 
 export function useStudentExcuses(studentId: number | undefined): UseStudentExcusesResult {
-  const [rawExcuses, setRawExcuses] = useState<Excuse[]>([]);
   const [filter, setFilter] = useState<FilterStatus>('all');
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  const fetchData = useCallback(async () => {
-    if (!studentId) return;
-
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      // Öğrenci kendi mazeretlerini görüyor - getMyExcuses kullan
-      const data = await excusesApi.getMyExcuses();
-      setRawExcuses(data);
-    } catch (err) {
-      console.error('Error fetching excuses:', err);
-      setError('Mazeretler y\u00fcklenemedi');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [studentId]);
+  // React Query ile veri çekme
+  const {
+    data: rawExcuses = [],
+    isLoading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['student-excuses', studentId],
+    queryFn: () => excusesApi.getMyExcuses(),
+    enabled: !!studentId,
+    staleTime: 30000,
+  });
 
   // Transform and filter excuses
   const excuses = useMemo<StudentExcuse[]>(() => {
-    let items = rawExcuses.map(excuse => ({
+    let items = rawExcuses.map((excuse: Excuse) => ({
       id: excuse.id,
       attendanceRecordId: excuse.attendanceRecordId,
       courseCode: excuse.courseCode || '',
       courseName: excuse.courseName || '',
       sessionDate: excuse.sessionDate,
       sessionType: excuse.sessionType || 'Theoretical',
-      reason: excuse.reason,
+      reason: excuse.reason || '',
       documentPath: excuse.filePath || null,  // Backend: filePath
-      status: excuse.status,
+      status: excuse.status || 'Pending',
       submittedAt: excuse.submittedAt,
       reviewedAt: excuse.reviewedAt || null,
       reviewedBy: excuse.reviewerName || null,  // Backend: reviewerName (string)
@@ -61,20 +55,23 @@ export function useStudentExcuses(studentId: number | undefined): UseStudentExcu
     }
 
     // Sort by submitted date descending
-    return items.sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime());
+    return items.sort((a, b) =>
+      new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
+    );
   }, [rawExcuses, filter]);
 
   // Calculate stats
   const stats = useMemo<ExcuseStats>(() => ({
     total: rawExcuses.length,
-    pending: rawExcuses.filter(e => e.status === 'Pending').length,
-    approved: rawExcuses.filter(e => e.status === 'Approved').length,
-    rejected: rawExcuses.filter(e => e.status === 'Rejected').length,
+    pending: rawExcuses.filter((e: Excuse) => e.status === 'Pending').length,
+    approved: rawExcuses.filter((e: Excuse) => e.status === 'Approved').length,
+    rejected: rawExcuses.filter((e: Excuse) => e.status === 'Rejected').length,
   }), [rawExcuses]);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  // Error handling with handleApiError
+  const error = queryError
+    ? handleApiError(queryError, { showToast: false, defaultMessage: 'Mazeretler yüklenemedi' })
+    : null;
 
   return {
     excuses,
@@ -83,6 +80,6 @@ export function useStudentExcuses(studentId: number | undefined): UseStudentExcu
     setFilter,
     isLoading,
     error,
-    refetch: fetchData,
+    refetch: () => void refetch(),
   };
 }

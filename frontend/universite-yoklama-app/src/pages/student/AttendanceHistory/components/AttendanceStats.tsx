@@ -1,8 +1,9 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { CheckCircle, XCircle, Clock, FileText } from 'lucide-react';
-import { StatCard } from '@/components/molecules/StatCard';
+import { CheckCircle, XCircle, FileText } from 'lucide-react';
+import { StatCard, type StatCardProps } from '@/components/molecules/StatCard';
+import { getAttendanceColorKey } from '@/utils/chartHelpers';
 import type { AttendanceStatsSummary } from '../types';
 
 interface AttendanceStatsProps {
@@ -10,35 +11,41 @@ interface AttendanceStatsProps {
   isLoading?: boolean;
 }
 
-export default function AttendanceStats({ stats, isLoading }: AttendanceStatsProps) {
-  const items = [
+export default function AttendanceStats({ stats }: Readonly<AttendanceStatsProps>) {
+  const attendanceVariant: 'turquoise' | 'orange' =
+    getAttendanceColorKey(stats.attendanceRate) === 'success' ? 'turquoise' : 'orange';
+
+  const absentVariant: 'orange' | 'default' =
+    stats.absentCount > 0 ? 'orange' : 'default';
+
+  const items: StatCardProps[] = [
     {
       title: 'Kat\u0131l\u0131m Oran\u0131',
       value: `%${stats.attendanceRate.toFixed(1)}`,
       subtitle: `${stats.totalSessions} toplam oturum`,
       icon: CheckCircle,
-      variant: stats.attendanceRate >= 70 ? 'turquoise' : 'orange' as const,
+      variant: attendanceVariant,
     },
     {
       title: 'Kat\u0131l\u0131nan',
       value: stats.presentCount.toString(),
       subtitle: 'oturum',
       icon: CheckCircle,
-      variant: 'default' as const,
+      variant: 'default',
     },
     {
       title: 'Ka\u00e7\u0131r\u0131lan',
       value: stats.absentCount.toString(),
       subtitle: 'oturum',
       icon: XCircle,
-      variant: stats.absentCount > 0 ? 'orange' : 'default' as const,
+      variant: absentVariant,
     },
     {
       title: 'Mazeretli',
       value: stats.excusedCount.toString(),
       subtitle: 'oturum',
       icon: FileText,
-      variant: 'default' as const,
+      variant: 'default',
     },
   ];
 

@@ -12,7 +12,7 @@ interface AttendanceResultProps {
   onGoToDashboard: () => void;
 }
 
-export default function AttendanceResult({ result, onClose, onGoToDashboard }: AttendanceResultProps) {
+export default function AttendanceResult({ result, onClose, onGoToDashboard }: Readonly<AttendanceResultProps>) {
   const isSuccess = result.success && (result.isLocationValid !== false);
 
   return (
@@ -23,6 +23,9 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: A
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
     >
       <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="result-heading"
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.9, opacity: 0 }}
@@ -62,6 +65,7 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: A
 
         {/* Title */}
         <motion.h2
+          id="result-heading"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}

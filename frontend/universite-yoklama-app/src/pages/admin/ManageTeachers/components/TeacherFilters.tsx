@@ -24,25 +24,28 @@ export default function TeacherFilters({
     onChange({ ...filters, search: e.target.value });
   };
 
-  const handleFacultyChange = (value: string) => {
+  const handleFacultyChange = (value: string | number) => {
+    const numVal = typeof value === 'number' ? value : (value ? parseInt(value, 10) : undefined);
     onChange({
       ...filters,
-      facultyId: value ? parseInt(value) : undefined,
+      facultyId: numVal,
       departmentId: undefined,
     });
   };
 
-  const handleDepartmentChange = (value: string) => {
+  const handleDepartmentChange = (value: string | number) => {
+    const numVal = typeof value === 'number' ? value : (value ? parseInt(value, 10) : undefined);
     onChange({
       ...filters,
-      departmentId: value ? parseInt(value) : undefined,
+      departmentId: numVal,
     });
   };
 
-  const handleStatusChange = (value: string) => {
+  const handleStatusChange = (value: string | number) => {
+    const strVal = typeof value === 'string' ? value : value.toString();
     let isActive: boolean | undefined;
-    if (value === 'active') isActive = true;
-    else if (value === 'inactive') isActive = false;
+    if (strVal === 'active') isActive = true;
+    else if (strVal === 'inactive') isActive = false;
     else isActive = undefined;
 
     onChange({ ...filters, isActive });
@@ -111,6 +114,7 @@ export default function TeacherFilters({
             value={filters.facultyId?.toString() || ''}
             onChange={handleFacultyChange}
             options={facultyOptions}
+            aria-label="Fakülte filtresi"
           />
         </div>
 
@@ -122,6 +126,7 @@ export default function TeacherFilters({
             onChange={handleDepartmentChange}
             options={departmentOptions}
             disabled={!filters.facultyId}
+            aria-label="Bölüm filtresi"
           />
         </div>
 
@@ -132,6 +137,7 @@ export default function TeacherFilters({
             value={statusValue}
             onChange={handleStatusChange}
             options={STATUS_OPTIONS}
+            aria-label="Durum filtresi"
           />
         </div>
       </div>

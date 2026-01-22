@@ -10,9 +10,9 @@ import {
   Tooltip,
   ResponsiveContainer,
   Legend,
-  Cell,
 } from 'recharts';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import type { ChartTooltipProps, TooltipPayload } from '@/components/organisms/Charts';
 import type { CourseComparisonData } from '../types';
 
 interface AttendanceChartProps {
@@ -20,12 +20,12 @@ interface AttendanceChartProps {
   isLoading?: boolean;
 }
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+const CustomTooltip = ({ active, payload, label }: Readonly<ChartTooltipProps>) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-mtu-navy-900/95 border border-white/10 rounded-lg p-3 shadow-xl">
         <p className="text-sm font-medium text-white mb-2">{label}</p>
-        {payload.map((entry: any, index: number) => (
+        {payload.map((entry: TooltipPayload, index: number) => (
           <div key={index} className="flex items-center gap-2 text-xs">
             <div
               className="w-2 h-2 rounded-full"
@@ -41,7 +41,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
-export default function AttendanceChart({ data, isLoading }: AttendanceChartProps) {
+export default function AttendanceChart({ data, isLoading }: Readonly<AttendanceChartProps>) {
   // Transform data for the chart
   const chartData = useMemo(() => {
     return data.map(item => ({

@@ -32,8 +32,22 @@ export default function ExcuseReviewModal({
 
   if (!excuse) return null;
 
-  const sConfig = statusConfig[excuse.status];
-  const typeConfig = sessionTypeConfig[excuse.sessionType];
+  // Default config for safety
+  const defaultStatusConfig = {
+    label: 'Bilinmiyor',
+    color: 'text-mtu-gray-400',
+    bgColor: 'bg-mtu-gray-500/20',
+    borderColor: 'border-mtu-gray-500/30',
+  };
+
+  const defaultTypeConfig = {
+    label: 'Bilinmiyor',
+    color: 'text-mtu-gray-400',
+    bgColor: 'bg-mtu-gray-500/20',
+  };
+
+  const sConfig = statusConfig[excuse.status] ?? defaultStatusConfig;
+  const typeConfig = sessionTypeConfig[excuse.sessionType] ?? defaultTypeConfig;
   const isPending = excuse.status === 'Pending';
 
   const formatDate = (dateString: string) => {
@@ -94,12 +108,14 @@ export default function ExcuseReviewModal({
                       </p>
                     </div>
                   </div>
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={onClose}
-                    className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+                    className="text-mtu-gray-400 hover:text-white"
                   >
-                    <X className="w-5 h-5 text-mtu-gray-400" />
-                  </button>
+                    <X className="w-5 h-5" />
+                  </Button>
                 </div>
               </div>
 
@@ -107,7 +123,7 @@ export default function ExcuseReviewModal({
               <div className="flex-1 overflow-y-auto p-4 space-y-6">
                 {/* Status */}
                 <Badge
-                  variant="soft"
+                  variant="default"
                   size="sm"
                   className={`${sConfig.bgColor} ${sConfig.borderColor}`}
                 >
@@ -126,7 +142,7 @@ export default function ExcuseReviewModal({
                     </div>
                     <div className="flex items-center gap-3 text-sm text-mtu-gray-400">
                       <Badge
-                        variant="soft"
+                        variant="default"
                         size="xs"
                         className={typeConfig.bgColor}
                       >

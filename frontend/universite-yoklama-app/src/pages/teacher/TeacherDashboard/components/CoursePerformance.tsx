@@ -6,11 +6,15 @@ import { useNavigate } from 'react-router-dom';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
+import { Skeleton } from '@/components/atoms/Skeleton';
+import { ProgressBar } from '@/components/atoms/ProgressBar';
+import { cn } from '@/utils/cn';
 import type { CoursePerformanceItem } from '../types';
 
 interface CoursePerformanceProps {
-  courses: CoursePerformanceItem[];
-  isLoading?: boolean;
+  readonly courses: readonly CoursePerformanceItem[];
+  readonly isLoading?: boolean;
+  readonly reducedMotion?: boolean;
 }
 
 const getPerformanceColor = (rate: number): string => {
@@ -19,23 +23,27 @@ const getPerformanceColor = (rate: number): string => {
   return 'text-red-400';
 };
 
-const getPerformanceBgColor = (rate: number): string => {
-  if (rate >= 80) return 'bg-emerald-500';
-  if (rate >= 60) return 'bg-amber-500';
-  return 'bg-red-500';
+const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
+  if (rate >= 80) return 'success';
+  if (rate >= 60) return 'warning';
+  return 'error';
 };
 
-export default function CoursePerformance({ courses, isLoading }: CoursePerformanceProps) {
+export default function CoursePerformance({
+  courses,
+  isLoading,
+  reducedMotion = false,
+}: Readonly<CoursePerformanceProps>) {
   const navigate = useNavigate();
 
   if (isLoading) {
     return (
       <GlassCard variant="default" padding="md">
-        <div className="animate-pulse">
-          <div className="h-5 w-32 bg-white/10 rounded mb-4" />
+        <div aria-busy="true">
+          <Skeleton variant="glass" height="20px" width="128px" className="mb-4 rounded" />
           <div className="space-y-3">
             {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-12 bg-white/10 rounded-lg" />
+              <Skeleton key={i} variant="glass" height="48px" className="rounded-lg" />
             ))}
           </div>
         </div>
@@ -48,7 +56,7 @@ export default function CoursePerformance({ courses, isLoading }: CoursePerforma
       <GlassCard variant="default" padding="md">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-mtu-turquoise-400" />
+            <TrendingUp className="w-5 h-5 text-mtu-turquoise-400" aria-hidden="true" />
             <h3 className="font-semibold text-white">
               Ders Performansı
             </h3>
@@ -56,7 +64,7 @@ export default function CoursePerformance({ courses, isLoading }: CoursePerforma
         </div>
         <div className="py-6 text-center">
           <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-mtu-turquoise-500/10 flex items-center justify-center">
-            <BookOpen className="w-6 h-6 text-mtu-turquoise-400" />
+            <BookOpen className="w-6 h-6 text-mtu-turquoise-400" aria-hidden="true" />
           </div>
           <p className="text-sm text-mtu-gray-400">
             Henüz performans verisi yok
@@ -73,7 +81,7 @@ export default function CoursePerformance({ courses, isLoading }: CoursePerforma
     <GlassCard variant="default" padding="md">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-mtu-turquoise-400" />
+          <TrendingUp className="w-5 h-5 text-mtu-turquoise-400" aria-hidden="true" />
           <h3 className="font-semibold text-white">
             Ders Performansı
           </h3>
@@ -85,7 +93,7 @@ export default function CoursePerformance({ courses, isLoading }: CoursePerforma
           className="text-mtu-gray-400 hover:text-white"
         >
           Detay
-          <ChevronRight className="w-4 h-4 ml-1" />
+          <ChevronRight className="w-4 h-4 ml-1" aria-hidden="true" />
         </Button>
       </div>
 
@@ -93,9 +101,9 @@ export default function CoursePerformance({ courses, isLoading }: CoursePerforma
         {sortedCourses.slice(0, 4).map((course, index) => (
           <motion.div
             key={course.courseId}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.05 }}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
             className="group"
           >
             <div className="flex items-center justify-between mb-1">
@@ -107,34 +115,34 @@ export default function CoursePerformance({ courses, isLoading }: CoursePerforma
                   {course.courseName}
                 </span>
               </div>
-              <span className={`text-sm font-semibold ${getPerformanceColor(course.averageAttendance)}`}>
+              <span className={cn('text-sm font-semibold', getPerformanceColor(course.averageAttendance))}>
                 %{course.averageAttendance.toFixed(0)}
               </span>
             </div>
 
             {/* Progress Bar */}
-            <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${Math.min(course.averageAttendance, 100)}%` }}
-                transition={{ duration: 0.8, ease: 'easeOut', delay: index * 0.1 }}
-                className={`h-full rounded-full ${getPerformanceBgColor(course.averageAttendance)}`}
-              />
-            </div>
+            <ProgressBar
+              value={course.averageAttendance}
+              max={100}
+              variant="glass"
+              size="sm"
+              color={getProgressColor(course.averageAttendance)}
+              animated={!reducedMotion}
+            />
 
             {/* Course Stats */}
             <div className="flex items-center gap-3 mt-1 text-xs text-mtu-gray-500">
               <span className="flex items-center gap-1">
-                <Users className="w-3 h-3" />
+                <Users className="w-3 h-3" aria-hidden="true" />
                 {course.studentCount}
               </span>
-              <span>•</span>
+              <span aria-hidden="true">•</span>
               <span>{course.totalSessions} oturum</span>
               {course.riskStudentsCount > 0 && (
                 <>
-                  <span>•</span>
+                  <span aria-hidden="true">•</span>
                   <span className="flex items-center gap-1 text-amber-400">
-                    <AlertTriangle className="w-3 h-3" />
+                    <AlertTriangle className="w-3 h-3" aria-hidden="true" />
                     {course.riskStudentsCount} riskli
                   </span>
                 </>

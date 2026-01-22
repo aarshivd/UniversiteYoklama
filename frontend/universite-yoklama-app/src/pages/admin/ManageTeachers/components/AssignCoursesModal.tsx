@@ -7,7 +7,6 @@ import {
   BookOpen,
   Search,
   Plus,
-  Trash2,
   Users,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
@@ -18,20 +17,13 @@ import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { coursesApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { Teacher } from '../types';
+import type { Course } from '@/types/course.types';
 
 interface AssignCoursesModalProps {
   teacher: Teacher;
   onClose: () => void;
-}
-
-interface Course {
-  id: number;
-  courseCode: string;
-  courseName: string;
-  teacherId?: number;
-  teacherName?: string;
-  studentCount?: number;
 }
 
 export default function AssignCoursesModal({
@@ -42,6 +34,9 @@ export default function AssignCoursesModal({
   const [showAddPanel, setShowAddPanel] = useState(false);
   const queryClient = useQueryClient();
 
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+
   // Fetch all courses
   const { data: allCourses = [], isLoading: loadingCourses } = useQuery({
     queryKey: ['all-courses-for-assignment'],
@@ -50,16 +45,16 @@ export default function AssignCoursesModal({
   });
 
   // Filter courses
-  const assignedCourses = allCourses.filter((c: Course) => c.teacherId === teacher.id);
-  const availableCourses = allCourses.filter((c: Course) => c.teacherId !== teacher.id);
+  const assignedCourses = allCourses.filter((c) => c.teacherId === teacher.id);
+  const availableCourses = allCourses.filter((c) => c.teacherId !== teacher.id);
 
-  const filteredAssigned = assignedCourses.filter((c: Course) =>
+  const filteredAssigned = assignedCourses.filter((c) =>
     searchQuery
       ? `${c.courseCode} ${c.courseName}`.toLowerCase().includes(searchQuery.toLowerCase())
       : true
   );
 
-  const filteredAvailable = availableCourses.filter((c: Course) =>
+  const filteredAvailable = availableCourses.filter((c) =>
     searchQuery
       ? `${c.courseCode} ${c.courseName}`.toLowerCase().includes(searchQuery.toLowerCase())
       : true
@@ -67,8 +62,28 @@ export default function AssignCoursesModal({
 
   // Assign mutation
   const assignMutation = useMutation({
-    mutationFn: (courseId: number) =>
-      coursesApi.update(courseId, { teacherId: teacher.id }),
+    mutationFn: async (courseId: number) => {
+      // Fetch full course data first
+      const course = await coursesApi.getById(courseId);
+
+      // Update with full DTO (backend requirement)
+      return coursesApi.update(courseId, {
+        courseName: course.courseName,
+        courseCode: course.courseCode,
+        teacherId: teacher.id,
+        sessionTemplates: course.sessionTemplates.map(st => ({
+          sessionType: st.sessionType,
+          dayOfWeek: st.dayOfWeek,
+          classroomId: st.classroomId,
+          startTime: st.startTime,
+          endTime: st.endTime,
+        })),
+        absenceLimits: {
+          theoreticalAbsenceLimit: course.theoreticalAbsenceLimit,
+          practicalAbsenceLimit: course.practicalAbsenceLimit,
+        },
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['all-courses-for-assignment'] });
       queryClient.invalidateQueries({ queryKey: ['admin-teachers'] });
@@ -77,17 +92,9 @@ export default function AssignCoursesModal({
     onError: () => toast.error('Ders atanamadı'),
   });
 
-  // Unassign mutation
-  const unassignMutation = useMutation({
-    mutationFn: (courseId: number) =>
-      coursesApi.update(courseId, { teacherId: null }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['all-courses-for-assignment'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-teachers'] });
-      toast.success('Ders ataması kaldırıldı');
-    },
-    onError: () => toast.error('Atama kaldırılamadı'),
-  });
+  // Note: Unassign functionality removed - backend requires full UpdateCourseDto
+  // To change teacher assignment, assign the course to a different teacher
+  // TODO: Backend should add PATCH /api/courses/{id}/teacher endpoint for partial updates
 
   return (
     <Modal
@@ -133,9 +140,10 @@ export default function AssignCoursesModal({
             /* Add Courses Panel */
             <motion.div
               key="add"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+              animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+              transition={{ duration: reducedMotion ? 0 : 0.2 }}
             >
               <GlassCard variant="light" padding="md">
                 <h4 className="text-white font-medium mb-3">Atanabilir Dersler</h4>
@@ -150,7 +158,7 @@ export default function AssignCoursesModal({
                   </div>
                 ) : (
                   <div className="max-h-80 overflow-y-auto space-y-2">
-                    {filteredAvailable.slice(0, 50).map((course: Course) => (
+                    {filteredAvailable.slice(0, 50).map((course) => (
                       <div
                         key={course.id}
                         className="flex items-center justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
@@ -180,9 +188,10 @@ export default function AssignCoursesModal({
             /* Assigned Courses List */
             <motion.div
               key="list"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+              animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+              transition={{ duration: reducedMotion ? 0 : 0.2 }}
             >
               <GlassCard variant="light" padding="md">
                 <h4 className="text-white font-medium mb-3">Atanmış Dersler</h4>
@@ -206,38 +215,29 @@ export default function AssignCoursesModal({
                   </div>
                 ) : (
                   <div className="max-h-80 overflow-y-auto space-y-2">
-                    {filteredAssigned.map((course: Course, index: number) => (
+                    {filteredAssigned.map((course, index) => (
                       <motion.div
                         key={course.id}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: index * 0.02 }}
+                        initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
+                        animate={reducedMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
+                        transition={{ delay: reducedMotion ? 0 : index * 0.02 }}
                         className="flex items-center justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 flex-1">
                           <div className="w-8 h-8 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 text-sm font-medium">
                             {course.courseCode.substring(0, 2)}
                           </div>
-                          <div>
+                          <div className="flex-1">
                             <p className="text-white font-medium">{course.courseName}</p>
                             <p className="text-sm text-mtu-gray-400 flex items-center gap-2">
                               {course.courseCode}
                               <Badge variant="outline" size="xs">
-                                <Users className="w-3 h-3 mr-1" />
+                                <Users className="w-3 h-3 mr-1" aria-hidden="true" />
                                 {course.studentCount || 0}
                               </Badge>
                             </p>
                           </div>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => unassignMutation.mutate(course.id)}
-                          disabled={unassignMutation.isPending}
-                          className="text-red-400 hover:text-red-300"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
                       </motion.div>
                     ))}
                   </div>

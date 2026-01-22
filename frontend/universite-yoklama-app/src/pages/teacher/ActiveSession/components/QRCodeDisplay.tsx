@@ -1,18 +1,11 @@
 'use client';
 
-import { QRCodeSVG } from 'qrcode.react';
+import { useState, useEffect, useRef } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { RefreshCw, Maximize2, Clock } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
-
-interface QRCodeDisplayProps {
-  qrCodeData: string;
-  sessionCode: string;
-  expiryTime: string;
-  isRefreshing: boolean;
-  onRefresh: () => void;
-  onFullScreen: () => void;
-}
+import type { QRCodeDisplayProps } from '../types';
 
 export default function QRCodeDisplay({
   qrCodeData,
@@ -22,10 +15,48 @@ export default function QRCodeDisplay({
   onRefresh,
   onFullScreen,
 }: QRCodeDisplayProps) {
-  // Calculate remaining time
-  const now = new Date().getTime();
-  const expiry = new Date(expiryTime).getTime();
-  const remainingSeconds = Math.max(0, Math.floor((expiry - now) / 1000));
+  const prefersReducedMotion = useReducedMotion();
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Generate QR code with qrcode library
+  useEffect(() => {
+    const generateQR = async () => {
+      if (!canvasRef.current || !qrCodeData) return;
+
+      try {
+        const QRCode = (await import('qrcode')).default;
+        await QRCode.toCanvas(canvasRef.current, qrCodeData, {
+          width: 200,
+          margin: 2,
+          color: {
+            dark: '#1e293b',
+            light: '#ffffff',
+          },
+        });
+      } catch (error) {
+        console.error('QR code generation failed:', error);
+      }
+    };
+
+    generateQR();
+  }, [qrCodeData]);
+
+  // Update remaining time every second
+  useEffect(() => {
+    const updateTimer = () => {
+      const now = Date.now();
+      const expiry = new Date(expiryTime).getTime();
+      const remaining = Math.max(0, Math.floor((expiry - now) / 1000));
+      setRemainingSeconds(remaining);
+    };
+
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
+
+    return () => clearInterval(interval);
+  }, [expiryTime]);
+
   const isExpiring = remainingSeconds < 30;
 
   const formatTime = (seconds: number) => {
@@ -35,22 +66,35 @@ export default function QRCodeDisplay({
   };
 
   return (
-    <div className="flex flex-col items-center">
+    <section
+      className="flex flex-col items-center"
+      aria-label="QR Kod Alanı"
+    >
       {/* QR Code Container */}
-      <div className="relative p-6 bg-white rounded-2xl shadow-lg">
-        <QRCodeSVG
-          value={qrCodeData}
-          size={200}
-          level="H"
-          includeMargin={false}
-          className="w-full h-auto"
+      <div
+        className="relative p-6 bg-white rounded-2xl shadow-lg"
+        aria-label={`Yoklama QR kodu. Oturum kodu: ${sessionCode}`}
+      >
+        <canvas
+          ref={canvasRef}
+          width={200}
+          height={200}
+          className="block"
+          aria-label={`Yoklama QR kodu. Oturum kodu: ${sessionCode}`}
         />
 
         {/* Expiring overlay */}
         {isExpiring && (
-          <div className="absolute inset-0 bg-white/80 rounded-2xl flex items-center justify-center">
+          <div
+            className="absolute inset-0 bg-white/80 rounded-2xl flex items-center justify-center"
+            role="alert"
+            aria-live="polite"
+          >
             <div className="text-center">
-              <RefreshCw className="w-8 h-8 text-amber-500 mx-auto mb-2 animate-spin" />
+              <RefreshCw
+                className={`w-8 h-8 text-amber-500 mx-auto mb-2 ${prefersReducedMotion ? '' : 'animate-spin'}`}
+                aria-hidden="true"
+              />
               <p className="text-sm font-medium text-amber-600">QR Süresi Doluyor</p>
             </div>
           </div>
@@ -59,33 +103,45 @@ export default function QRCodeDisplay({
 
       {/* Session Code */}
       <div className="mt-4 text-center">
-        <p className="text-xs text-mtu-gray-400 mb-1">Oturum Kodu</p>
-        <p className="text-2xl font-mono font-bold text-white tracking-widest">
+        <p className="text-xs text-mtu-gray-400 mb-1" id="session-code-label">
+          Oturum Kodu
+        </p>
+        <p
+          className="text-2xl font-mono font-bold text-white tracking-widest"
+          aria-labelledby="session-code-label"
+        >
           {sessionCode}
         </p>
       </div>
 
       {/* QR Expiry Timer */}
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-3 flex items-center gap-2" aria-live="polite">
         <Badge
           variant={isExpiring ? 'warning' : 'info'}
           size="sm"
         >
-          <Clock className="w-3 h-3 mr-1" />
-          QR Geçerlilik: {formatTime(remainingSeconds)}
+          <Clock className="w-3 h-3 mr-1" aria-hidden="true" />
+          <span aria-label={`QR geçerlilik süresi: ${formatTime(remainingSeconds)}`}>
+            QR Geçerlilik: {formatTime(remainingSeconds)}
+          </span>
         </Badge>
       </div>
 
       {/* Actions */}
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex gap-2" aria-label="QR kod işlemleri">
         <Button
           variant="outline"
           size="sm"
           onClick={onRefresh}
           disabled={isRefreshing}
           className="border-white/20 text-white hover:bg-white/10"
+          aria-label={isRefreshing ? 'QR kod yenileniyor' : 'QR kodu yenile'}
+          aria-busy={isRefreshing}
         >
-          <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+          <RefreshCw
+            className={`w-4 h-4 mr-2 ${isRefreshing && !prefersReducedMotion ? 'animate-spin' : ''}`}
+            aria-hidden="true"
+          />
           Yenile
         </Button>
         <Button
@@ -93,8 +149,9 @@ export default function QRCodeDisplay({
           size="sm"
           onClick={onFullScreen}
           className="border-white/20 text-white hover:bg-white/10"
+          aria-label="QR kodu tam ekran görüntüle"
         >
-          <Maximize2 className="w-4 h-4 mr-2" />
+          <Maximize2 className="w-4 h-4 mr-2" aria-hidden="true" />
           Tam Ekran
         </Button>
       </div>
@@ -103,6 +160,6 @@ export default function QRCodeDisplay({
       <p className="mt-4 text-xs text-mtu-gray-500 text-center max-w-xs">
         Öğrenciler bu QR kodu tarayarak veya oturum kodunu girerek katılım yapabilir
       </p>
-    </div>
+    </section>
   );
 }

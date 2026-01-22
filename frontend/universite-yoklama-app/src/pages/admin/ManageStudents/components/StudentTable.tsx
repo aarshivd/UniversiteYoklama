@@ -18,11 +18,11 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/atoms/Dropdown';
+  ActionMenu,
+  ActionMenuContent,
+  ActionMenuItem,
+  ActionMenuTrigger,
+} from '@/components/atoms/ActionMenu';
 import type { Student } from '../types';
 
 interface StudentTableProps {
@@ -101,8 +101,8 @@ export default function StudentTable({
               <td className="py-4 px-6">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 font-medium">
-                    {student.firstName[0]}
-                    {student.lastName[0]}
+                    {student.firstName?.[0] ?? ''}
+                    {student.lastName?.[0] ?? ''}
                   </div>
                   <div>
                     <p className="text-white font-medium">
@@ -166,8 +166,8 @@ export default function StudentTable({
 
               {/* Actions */}
               <td className="py-4 px-6 text-right">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
+                <ActionMenu>
+                  <ActionMenuTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon-sm"
@@ -175,29 +175,29 @@ export default function StudentTable({
                     >
                       <MoreVertical className="w-4 h-4" />
                     </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => onViewDetails(student)}>
+                  </ActionMenuTrigger>
+                  <ActionMenuContent align="end">
+                    <ActionMenuItem onClick={() => onViewDetails(student)}>
                       <Eye className="w-4 h-4 mr-2" />
                       Detay Görüntüle
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => onEnrollCourses(student)}>
+                    </ActionMenuItem>
+                    <ActionMenuItem onClick={() => onEnrollCourses(student)}>
                       <BookOpen className="w-4 h-4 mr-2" />
                       Ders Kayıtları
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => onEdit(student)}>
+                    </ActionMenuItem>
+                    <ActionMenuItem onClick={() => onEdit(student)}>
                       <Edit2 className="w-4 h-4 mr-2" />
                       Düzenle
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
+                    </ActionMenuItem>
+                    <ActionMenuItem
                       onClick={() => onDelete(student)}
                       className="text-red-400 focus:text-red-400"
                     >
                       <Trash2 className="w-4 h-4 mr-2" />
                       Sil
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                    </ActionMenuItem>
+                  </ActionMenuContent>
+                </ActionMenu>
               </td>
             </motion.tr>
           ))}

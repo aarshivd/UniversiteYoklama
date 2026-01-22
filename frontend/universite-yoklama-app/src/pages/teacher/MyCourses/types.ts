@@ -1,14 +1,20 @@
 // Teacher MyCourses Types
 
 import type { Course, SessionTemplate, CourseType } from '@/types/course.types';
+export type { TeacherCourseStatus } from '@/types/attendance.types';
 
 export type FilterStatus = 'all' | 'active' | 'risk';
 export type SortBy = 'name' | 'code' | 'students' | 'attendance';
 
 export interface TeacherCourse extends Course {
-  // Extended properties for UI
-  averageAttendance?: number;
-  riskStudentsCount?: number;
+  // Extended properties from TeacherCourseStatus API
+  hasActiveSession: boolean;
+  activeSessionId?: number;
+  todaySessionCount: number;
+  completedSessionCount: number;
+  // Statistics - populated from attendance data
+  averageAttendance: number;
+  riskStudentsCount: number;
   lastSessionDate?: string;
   nextSessionDate?: string;
 }
@@ -83,3 +89,13 @@ export const filterStatusConfig = {
     color: 'text-red-400',
   },
 } as const;
+
+// Attendance status configurations
+export const attendanceStatusConfig = {
+  excellent: { label: 'Mükemmel', variant: 'success' as const, threshold: 80 },
+  good: { label: 'İyi', variant: 'info' as const, threshold: 60 },
+  warning: { label: 'Dikkat', variant: 'warning' as const, threshold: 40 },
+  critical: { label: 'Kritik', variant: 'error' as const, threshold: 0 },
+} as const;
+
+export type AttendanceStatusKey = keyof typeof attendanceStatusConfig;

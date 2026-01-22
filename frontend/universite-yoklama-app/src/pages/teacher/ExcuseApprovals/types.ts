@@ -1,6 +1,6 @@
 // ExcuseApprovals Page Types
 
-// Excuse status
+// Mazeret durumu - Backend ExcuseStatus ile uyumlu
 export type ExcuseStatus = 'Pending' | 'Approved' | 'Rejected';
 
 // Excuse request

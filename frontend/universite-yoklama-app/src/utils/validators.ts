@@ -54,7 +54,7 @@ const longitudeValidator = z
 export const loginSchema = z.object({
   email: emailValidator,
   password: simplePasswordValidator,
-  rememberMe: z.boolean().optional().default(false),
+  rememberMe: z.boolean().default(false),
   deviceFingerprint: z.string().optional(),
   deviceName: z.string().max(200, 'Cihaz adı en fazla 200 karakter olabilir').optional(),
 });
@@ -348,8 +348,8 @@ export const sessionTemplateSchema = z.object({
   (data) => {
     const start = data.startTime.split(':').map(Number);
     const end = data.endTime.split(':').map(Number);
-    const startMinutes = start[0] * 60 + start[1];
-    const endMinutes = end[0] * 60 + end[1];
+    const startMinutes = (start[0] ?? 0) * 60 + (start[1] ?? 0);
+    const endMinutes = (end[0] ?? 0) * 60 + (end[1] ?? 0);
     return endMinutes > startMinutes;
   },
   {
@@ -832,8 +832,8 @@ export const createSingleSessionSchema = z.object({
   (data) => {
     const start = data.startTime.split(':').map(Number);
     const end = data.endTime.split(':').map(Number);
-    const startMinutes = start[0] * 60 + start[1];
-    const endMinutes = end[0] * 60 + end[1];
+    const startMinutes = (start[0] ?? 0) * 60 + (start[1] ?? 0);
+    const endMinutes = (end[0] ?? 0) * 60 + (end[1] ?? 0);
     return endMinutes > startMinutes;
   },
   {
@@ -873,8 +873,8 @@ export const scheduleSessionTemplateSchema = z.object({
   (data) => {
     const start = data.startTime.split(':').map(Number);
     const end = data.endTime.split(':').map(Number);
-    const startMinutes = start[0] * 60 + start[1];
-    const endMinutes = end[0] * 60 + end[1];
+    const startMinutes = (start[0] ?? 0) * 60 + (start[1] ?? 0);
+    const endMinutes = (end[0] ?? 0) * 60 + (end[1] ?? 0);
     return endMinutes > startMinutes;
   },
   {
@@ -904,8 +904,8 @@ export const singleSessionSchema = z.object({
   (data) => {
     const start = data.startTime.split(':').map(Number);
     const end = data.endTime.split(':').map(Number);
-    const startMinutes = start[0] * 60 + start[1];
-    const endMinutes = end[0] * 60 + end[1];
+    const startMinutes = (start[0] ?? 0) * 60 + (start[1] ?? 0);
+    const endMinutes = (end[0] ?? 0) * 60 + (end[1] ?? 0);
     return endMinutes > startMinutes;
   },
   {

@@ -124,3 +124,70 @@ export const attendanceStatusConfig: Record<AttendanceStatus, { label: string; c
     color: 'text-blue-400',
   },
 };
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// COMPONENT PROPS INTERFACES
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/** QRCodeDisplay component props */
+export interface QRCodeDisplayProps {
+  qrCodeData: string;
+  sessionCode: string;
+  expiryTime: string;
+  isRefreshing: boolean;
+  onRefresh: () => void;
+  onFullScreen: () => void;
+}
+
+/** SessionTimer component props */
+export interface SessionTimerProps {
+  expiryTime: string;
+  validityDuration: number;
+}
+
+/** LiveAttendanceList component props */
+export interface LiveAttendanceListProps {
+  attendedStudents: AttendedStudent[];
+  notAttendedStudents: NotAttendedStudent[];
+  newAttendeeIds: number[];
+  onClearNewAttendees: () => void;
+}
+
+/** AttendanceProgress component props */
+export interface AttendanceProgressProps {
+  stats: SessionStats;
+}
+
+/** SessionControls component props */
+export interface SessionControlsProps {
+  sessionCode: string;
+  isRefreshing: boolean;
+  isEnding: boolean;
+  onRefreshQR: () => void;
+  onEndSession: () => void;
+}
+
+/** FullScreenQR component props */
+export interface FullScreenQRProps {
+  isOpen: boolean;
+  onClose: () => void;
+  qrCodeData: string;
+  sessionCode: string;
+  courseName: string;
+  courseCode: string;
+  expiryTime: string;
+  presentCount: number;
+  totalStudents: number;
+  onRefreshQR: () => void;
+  isRefreshing: boolean;
+}
+
+/** EndSessionModal component props */
+export interface EndSessionModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: (markAbsent: boolean) => void;
+  presentCount: number;
+  absentCount: number;
+  isEnding: boolean;
+}

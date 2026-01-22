@@ -1,9 +1,10 @@
 'use client';
 
-import { Search, X, ChevronDown, ArrowUpDown } from 'lucide-react';
+import { Search, X, ArrowUpDown } from 'lucide-react';
 import { Input } from '@/components/atoms/Input';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
+import { Select, type SelectOption } from '@/components/atoms/Select';
 import type { StudentFilters as StudentFiltersType, StudentAttendanceStatus } from '../types';
 import { statusConfig } from '../types';
 
@@ -40,7 +41,7 @@ export default function StudentFilters({
     { value: 'Critical', label: 'Kritik' },
   ];
 
-  const sortOptions = [
+  const sortOptions: SelectOption[] = [
     { value: 'name', label: 'İsim' },
     { value: 'studentNumber', label: 'Numara' },
     { value: 'attendanceRate', label: 'Katılım' },
@@ -70,6 +71,8 @@ export default function StudentFilters({
           <button
             onClick={() => onSearchChange('')}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-mtu-gray-400 hover:text-white"
+            aria-label="Aramayı temizle"
+            title="Aramayı temizle"
           >
             <X className="w-4 h-4" />
           </button>
@@ -89,6 +92,8 @@ export default function StudentFilters({
               <button
                 key={option.value}
                 onClick={() => onStatusChange(option.value)}
+                aria-label={`${option.label} durumundaki öğrencileri göster`}
+                title={`${option.label} (${count} öğrenci)`}
                 className={`
                   px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2
                   ${isActive
@@ -101,7 +106,7 @@ export default function StudentFilters({
               >
                 {option.label}
                 <Badge
-                  variant={isActive ? 'info' : 'soft'}
+                  variant={isActive ? 'info' : 'default'}
                   size="xs"
                   className={isActive ? '' : 'bg-white/10'}
                 >
@@ -127,33 +132,28 @@ export default function StudentFilters({
         {/* Sort */}
         <div className="flex items-center gap-2">
           <span className="text-sm text-mtu-gray-400">Sırala:</span>
-          <div className="relative">
-            <select
+          <div className="w-40">
+            <Select
+              options={sortOptions}
               value={filters.sortBy}
-              onChange={(e) => onFiltersChange({ ...filters, sortBy: e.target.value as any })}
-              className="h-9 px-3 pr-8 rounded-lg bg-white/5 border border-white/10 text-white text-sm appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
-            >
-              {sortOptions.map(option => (
-                <option key={option.value} value={option.value} className="bg-mtu-navy-800">
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400 pointer-events-none" />
+              onChange={(value) => onFiltersChange({ ...filters, sortBy: value as StudentFiltersType['sortBy'] })}
+              variant="glass"
+              size="sm"
+            />
           </div>
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={toggleSortOrder}
-            className={`
-              p-2 rounded-lg border transition-all
-              ${filters.sortOrder === 'desc'
-                ? 'bg-mtu-turquoise-500/20 border-mtu-turquoise-500/30 text-mtu-turquoise-400'
-                : 'bg-white/5 border-white/10 text-mtu-gray-400 hover:bg-white/10'
-              }
-            `}
+            className={filters.sortOrder === 'desc'
+              ? 'bg-mtu-turquoise-500/20 border-mtu-turquoise-500/30 text-mtu-turquoise-400'
+              : ''
+            }
             title={filters.sortOrder === 'asc' ? 'Artan sıra' : 'Azalan sıra'}
+            aria-label={filters.sortOrder === 'asc' ? 'Artan sıra' : 'Azalan sıra'}
           >
             <ArrowUpDown className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
       </div>
     </div>

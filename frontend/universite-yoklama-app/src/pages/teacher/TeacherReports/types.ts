@@ -6,62 +6,65 @@ export type { TeacherCourseOverview, TeacherRiskSummary };
 
 // Report summary stats
 export interface ReportSummary {
-  totalCourses: number;
-  totalStudents: number;
-  totalSessions: number;
-  averageAttendanceRate: number;
-  coursesAtRisk: number;
-  studentsAtRisk: number;
+  readonly totalCourses: number;
+  readonly totalStudents: number;
+  readonly totalSessions: number;
+  readonly averageAttendanceRate: number;
+  readonly coursesAtRisk: number;
+  readonly studentsAtRisk: number;
 }
 
 // Course report data
 export interface CourseReportData {
-  courseId: number;
-  courseCode: string;
-  courseName: string;
-  studentCount: number;
-  totalSessions: number;
-  theoreticalSessions: number;
-  practicalSessions: number;
-  averageAttendanceRate: number;
-  theoreticalAttendanceRate: number;
-  practicalAttendanceRate: number;
-  studentsAtRisk: number;
-  trend: 'Improving' | 'Stable' | 'Deteriorating';
+  readonly courseId: number;
+  readonly courseCode: string;
+  readonly courseName: string;
+  readonly studentCount: number;
+  readonly totalSessions: number;
+  readonly theoreticalSessions: number;
+  readonly practicalSessions: number;
+  readonly averageAttendanceRate: number;
+  readonly theoreticalAttendanceRate: number;
+  readonly practicalAttendanceRate: number;
+  readonly studentsAtRisk: number;
+  readonly trend: TrendType;
 }
 
 // Chart data types
 export interface CourseComparisonData {
-  courseCode: string;
-  courseName: string;
-  theoretical: number;
-  practical: number;
-  average: number;
+  readonly courseCode: string;
+  readonly courseName: string;
+  readonly theoretical: number;
+  readonly practical: number;
+  readonly average: number;
 }
 
 export interface TrendData {
-  month: string;
-  attendanceRate: number;
-  sessions: number;
+  readonly month: string;
+  readonly attendanceRate: number;
+  readonly sessions: number;
 }
 
 export interface RiskData {
-  courseCode: string;
-  courseName: string;
-  warningCount: number;
-  criticalCount: number;
-  totalAtRisk: number;
+  readonly courseCode: string;
+  readonly courseName: string;
+  readonly warningCount: number;
+  readonly criticalCount: number;
+  readonly totalAtRisk: number;
 }
+
+// Trend type
+export type TrendType = 'Improving' | 'Stable' | 'Deteriorating';
 
 // Trend configuration
 export interface TrendConfig {
-  label: string;
-  color: string;
-  bgColor: string;
-  icon: 'up' | 'down' | 'stable';
+  readonly label: string;
+  readonly color: string;
+  readonly bgColor: string;
+  readonly icon: 'up' | 'down' | 'stable';
 }
 
-export const trendConfig: Record<string, TrendConfig> = {
+export const trendConfig: Readonly<Record<TrendType, TrendConfig>> = {
   Improving: {
     label: 'Yükseliyor',
     color: 'text-emerald-400',
@@ -80,12 +83,12 @@ export const trendConfig: Record<string, TrendConfig> = {
     bgColor: 'bg-red-500/20',
     icon: 'down',
   },
-};
+} as const;
 
 // Filter types
 export interface ReportFilters {
-  period: 'week' | 'month' | 'semester' | 'year';
-  courseId: number | null;
+  readonly period: 'week' | 'month' | 'semester' | 'year';
+  readonly courseId: number | null;
 }
 
 export const defaultFilters: ReportFilters = {
@@ -98,4 +101,4 @@ export const periodOptions = [
   { value: 'month', label: 'Bu Ay' },
   { value: 'semester', label: 'Bu Dönem' },
   { value: 'year', label: 'Bu Yıl' },
-];
+] as const;

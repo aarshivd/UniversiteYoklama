@@ -2,22 +2,49 @@
 
 import { AlertTriangle, UserX, BookOpen, CheckCircle } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
+import { Skeleton } from '@/components/atoms/Skeleton';
+import { cn } from '@/utils/cn';
 import type { RiskData } from '../types';
 
 interface RiskAnalysisProps {
-  data: RiskData[];
+  readonly data: readonly RiskData[];
+  readonly isLoading?: boolean;
+  readonly reducedMotion?: boolean;
 }
 
-export default function RiskAnalysis({ data }: RiskAnalysisProps) {
+export default function RiskAnalysis({
+  data,
+  isLoading = false,
+  reducedMotion = false,
+}: Readonly<RiskAnalysisProps>) {
+  // Loading state
+  if (isLoading) {
+    return (
+      <div aria-busy="true">
+        <div className="grid grid-cols-3 gap-3 mb-4">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={`summary-skeleton-${i}`} variant="glass" height="80px" className="rounded-xl" />
+          ))}
+        </div>
+        <div className="space-y-2">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={`course-skeleton-${i}`} variant="glass" height="64px" className="rounded-xl" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   const totalWarning = data.reduce((sum, d) => sum + d.warningCount, 0);
   const totalCritical = data.reduce((sum, d) => sum + d.criticalCount, 0);
   const totalAtRisk = totalWarning + totalCritical;
 
+  // Empty state - no risk
   if (data.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-8">
         <div className="w-16 h-16 rounded-full bg-emerald-500/10 flex items-center justify-center mb-4">
-          <CheckCircle className="w-8 h-8 text-emerald-400" />
+          <CheckCircle className="w-8 h-8 text-emerald-400" aria-hidden="true" />
         </div>
         <h3 className="text-lg font-semibold text-white mb-2">Riskli Öğrenci Yok</h3>
         <p className="text-mtu-gray-400 text-center">
@@ -33,21 +60,21 @@ export default function RiskAnalysis({ data }: RiskAnalysisProps) {
       <div className="grid grid-cols-3 gap-3">
         <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-center">
           <div className="flex items-center justify-center gap-1 mb-1">
-            <UserX className="w-4 h-4 text-mtu-gray-400" />
+            <UserX className="w-4 h-4 text-mtu-gray-400" aria-hidden="true" />
           </div>
           <p className="text-xl font-bold text-white">{totalAtRisk}</p>
           <p className="text-xs text-mtu-gray-500">Toplam Riskli</p>
         </div>
         <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-center">
           <div className="flex items-center justify-center gap-1 mb-1">
-            <AlertTriangle className="w-4 h-4 text-amber-400" />
+            <AlertTriangle className="w-4 h-4 text-amber-400" aria-hidden="true" />
           </div>
           <p className="text-xl font-bold text-amber-400">{totalWarning}</p>
           <p className="text-xs text-amber-400/70">Uyarı</p>
         </div>
         <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-center">
           <div className="flex items-center justify-center gap-1 mb-1">
-            <AlertTriangle className="w-4 h-4 text-red-400" />
+            <AlertTriangle className="w-4 h-4 text-red-400" aria-hidden="true" />
           </div>
           <p className="text-xl font-bold text-red-400">{totalCritical}</p>
           <p className="text-xs text-red-400/70">Kritik</p>
@@ -56,17 +83,20 @@ export default function RiskAnalysis({ data }: RiskAnalysisProps) {
 
       {/* Course breakdown */}
       <div className="space-y-2">
-        {data.slice(0, 5).map((course, index) => (
+        {data.slice(0, 5).map((course) => (
           <div
             key={course.courseCode}
             className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className={`
-                w-8 h-8 rounded-lg flex items-center justify-center
-                ${course.criticalCount > 0 ? 'bg-red-500/20' : 'bg-amber-500/20'}
-              `}>
-                <BookOpen className={`w-4 h-4 ${course.criticalCount > 0 ? 'text-red-400' : 'text-amber-400'}`} />
+              <div className={cn(
+                'w-8 h-8 rounded-lg flex items-center justify-center',
+                course.criticalCount > 0 ? 'bg-red-500/20' : 'bg-amber-500/20'
+              )}>
+                <BookOpen
+                  className={cn('w-4 h-4', course.criticalCount > 0 ? 'text-red-400' : 'text-amber-400')}
+                  aria-hidden="true"
+                />
               </div>
               <div className="min-w-0">
                 <p className="font-medium text-white truncate">{course.courseCode}</p>

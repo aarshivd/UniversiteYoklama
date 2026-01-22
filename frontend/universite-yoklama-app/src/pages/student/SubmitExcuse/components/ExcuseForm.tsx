@@ -1,25 +1,28 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'framer-motion';
 import { Send, AlertCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
+import { Textarea } from '@/components/atoms/Textarea';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { cn } from '@/utils/cn';
 import SessionSelector from './SessionSelector';
 import FileUpload from './FileUpload';
-import { excuseFormSchema, type ExcuseFormData, type ExcusableAttendance, type UploadedFile } from '../types';
+import { submitExcuseSchema, type ExcuseFormData, type ExcusableAttendance, type UploadedFile } from '../types';
 
 interface ExcuseFormProps {
-  sessions: ExcusableAttendance[];
-  isLoadingSessions: boolean;
-  sessionsError: string | null;
-  uploadedFile: UploadedFile | null;
-  onUploadFile: (file: File) => void;
-  onRemoveFile: () => void;
-  onSubmit: (data: ExcuseFormData) => void;
-  isSubmitting: boolean;
+  readonly sessions: readonly ExcusableAttendance[];
+  readonly isLoadingSessions: boolean;
+  readonly sessionsError: string | null;
+  readonly uploadedFile: UploadedFile | null;
+  readonly onUploadFile: (file: File) => void;
+  readonly onRemoveFile: () => void;
+  readonly onSubmit: (data: ExcuseFormData) => void;
+  readonly isSubmitting: boolean;
 }
 
 export default function ExcuseForm({
@@ -31,23 +34,20 @@ export default function ExcuseForm({
   onRemoveFile,
   onSubmit,
   isSubmitting,
-}: ExcuseFormProps) {
+}: Readonly<ExcuseFormProps>) {
+  const reducedMotion = usePrefersReducedMotion();
+
   const {
     control,
-    register,
     handleSubmit,
     setValue,
-    watch,
     formState: { errors },
   } = useForm<ExcuseFormData>({
-    resolver: zodResolver(excuseFormSchema),
+    resolver: zodResolver(submitExcuseSchema),
     defaultValues: {
       reason: '',
     },
   });
-
-  const selectedSessionId = watch('attendanceRecordId');
-  const reason = watch('reason');
 
   // Update filePath when file is uploaded
   useEffect(() => {
@@ -58,12 +58,43 @@ export default function ExcuseForm({
     }
   }, [uploadedFile, setValue]);
 
+  // Collect error messages for screen reader announcement
+  const errorMessages = useMemo(() => {
+    return Object.values(errors)
+      .map((error) => error?.message)
+      .filter(Boolean)
+      .join(', ');
+  }, [errors]);
+
+  const hasErrors = Object.keys(errors).length > 0;
+
   const handleFormSubmit = (data: ExcuseFormData) => {
     onSubmit(data);
   };
 
+  const getAnimationProps = (delay = 0) =>
+    reducedMotion
+      ? {}
+      : {
+          initial: { opacity: 0, y: -10 },
+          animate: { opacity: 1, y: 0 },
+          transition: { delay },
+        };
+
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
+    <form
+      onSubmit={handleSubmit(handleFormSubmit)}
+      className="space-y-6"
+      aria-label="Mazeret başvuru formu"
+      noValidate
+    >
+      {/* Error summary for screen readers */}
+      {hasErrors && (
+        <div role="alert" aria-live="assertive" className="sr-only">
+          Form hataları: {errorMessages}
+        </div>
+      )}
+
       {/* Session Selector */}
       <GlassCard variant="light" padding="md">
         <Controller
@@ -82,11 +113,11 @@ export default function ExcuseForm({
         />
         {errors.attendanceRecordId && (
           <motion.p
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
+            {...getAnimationProps()}
+            role="alert"
             className="mt-2 text-sm text-red-400 flex items-center gap-1"
           >
-            <AlertCircle className="w-4 h-4" />
+            <AlertCircle className="w-4 h-4" aria-hidden="true" />
             {errors.attendanceRecordId.message}
           </motion.p>
         )}
@@ -94,55 +125,25 @@ export default function ExcuseForm({
 
       {/* Reason Input */}
       <GlassCard variant="light" padding="md">
-        <div className="space-y-3">
-          <label htmlFor="reason" className="block text-sm font-medium text-mtu-gray-300">
-            Mazeret Açıklaması <span className="text-red-400">*</span>
-          </label>
-
-          <div className="relative">
-            <textarea
+        <Controller
+          name="reason"
+          control={control}
+          render={({ field }) => (
+            <Textarea
+              {...field}
               id="reason"
-              {...register('reason')}
+              label="Mazeret Açıklaması *"
+              variant="glass"
               rows={5}
               disabled={isSubmitting}
               placeholder="Devamsızlığınızın nedenini detaylı olarak açıklayınız..."
-              className={`
-                w-full px-4 py-3 rounded-xl text-sm text-white
-                bg-white/5 border transition-all duration-200
-                placeholder:text-mtu-gray-500
-                focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50
-                disabled:opacity-50 disabled:cursor-not-allowed
-                resize-none
-                ${errors.reason
-                  ? 'border-red-500/50 focus:border-red-500/50'
-                  : 'border-white/10 hover:border-white/20 focus:border-mtu-turquoise-500/50'
-                }
-              `}
+              error={errors.reason?.message}
+              hint="Minimum 10, maksimum 2000 karakter"
+              showCharCount
+              maxLength={2000}
             />
-
-            {/* Character Counter */}
-            <div className={`
-              absolute bottom-3 right-3 text-xs
-              ${reason?.length > 450
-                ? reason?.length > 500 ? 'text-red-400' : 'text-amber-400'
-                : 'text-mtu-gray-500'
-              }
-            `}>
-              {reason?.length || 0}/500
-            </div>
-          </div>
-
-          {errors.reason && (
-            <motion.p
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-sm text-red-400 flex items-center gap-1"
-            >
-              <AlertCircle className="w-4 h-4" />
-              {errors.reason.message}
-            </motion.p>
           )}
-        </div>
+        />
       </GlassCard>
 
       {/* File Upload */}
@@ -157,32 +158,33 @@ export default function ExcuseForm({
 
       {/* Submit Button */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={reducedMotion ? undefined : { opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
+        transition={reducedMotion ? undefined : { delay: 0.3 }}
       >
         <Button
           type="submit"
           variant="turquoise"
           size="lg"
           disabled={isSubmitting || isLoadingSessions || sessions.length === 0}
+          aria-describedby={sessions.length === 0 && !isLoadingSessions && !sessionsError ? 'submit-hint' : undefined}
           className="w-full"
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+              <Loader2 className={cn('w-5 h-5 mr-2', !reducedMotion && 'animate-spin')} aria-hidden="true" />
               Gönderiliyor...
             </>
           ) : (
             <>
-              <Send className="w-5 h-5 mr-2" />
+              <Send className="w-5 h-5 mr-2" aria-hidden="true" />
               Mazeret Gönder
             </>
           )}
         </Button>
 
         {sessions.length === 0 && !isLoadingSessions && !sessionsError && (
-          <p className="mt-3 text-xs text-center text-mtu-gray-400">
+          <p id="submit-hint" className="mt-3 text-xs text-center text-mtu-gray-400" role="status">
             Mazeret bildirebileceğiniz devamsızlık olmadığı için form gönderilemez.
           </p>
         )}

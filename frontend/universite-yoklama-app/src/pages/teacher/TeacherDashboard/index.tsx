@@ -4,9 +4,11 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { RefreshCw, Play } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { cn } from '@/utils/cn';
 
 // Components
 import WelcomeBanner from './components/WelcomeBanner';
@@ -20,23 +22,22 @@ import CoursePerformance from './components/CoursePerformance';
 // Hooks
 import { useTeacherDashboard } from './hooks/useTeacherDashboard';
 
-// Animation variants
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
-
 export default function TeacherDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const reducedMotion = usePrefersReducedMotion();
+
+  // Animation variants - conditional based on reduced motion preference
+  const containerVariants = reducedMotion
+    ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
+    : {
+        hidden: { opacity: 0 },
+        visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
+      };
+
+  const itemVariants = reducedMotion
+    ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
+    : { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } };
 
   const {
     data,
@@ -60,9 +61,9 @@ export default function TeacherDashboard() {
   // Loading state
   if (isLoading && !data) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
+      <div className="flex items-center justify-center min-h-[60vh]" aria-live="polite">
         <div className="text-center">
-          <Spinner size="lg" className="mx-auto mb-4" />
+          <Spinner size="lg" className="mx-auto mb-4" aria-hidden="true" />
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
             Dashboard yükleniyor...
           </p>
@@ -74,17 +75,17 @@ export default function TeacherDashboard() {
   // Error state
   if (error && !data) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
+      <div className="flex items-center justify-center min-h-[60vh]" role="alert">
         <div className="text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <RefreshCw className="w-8 h-8 text-red-500" />
+            <RefreshCw className="w-8 h-8 text-red-500" aria-hidden="true" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
             Bir Hata Oluştu
           </h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="turquoise" onClick={() => refetch()}>
-            <RefreshCw className="w-4 h-4 mr-2" />
+            <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
             Tekrar Dene
           </Button>
         </div>
@@ -101,41 +102,57 @@ export default function TeacherDashboard() {
     >
       {/* Welcome Banner */}
       <motion.div variants={itemVariants}>
-        <WelcomeBanner userName={userName} departmentName={departmentName} />
+        <WelcomeBanner
+          userName={userName}
+          departmentName={departmentName}
+          reducedMotion={reducedMotion}
+        />
       </motion.div>
 
       {/* Active Session Alert - Prominent display if exists */}
-      {hasActiveSessions && activeSessions[0] && (
-        <motion.div variants={itemVariants}>
-          <GlassCard variant="gradient" padding="lg" className="border-2 border-mtu-turquoise-500/50">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center">
-                  <Play className="w-6 h-6 text-mtu-turquoise-400 animate-pulse" />
+      {(() => {
+        const firstActiveSession = activeSessions[0];
+        if (!hasActiveSessions || !firstActiveSession) return null;
+
+        return (
+          <motion.div variants={itemVariants}>
+            <GlassCard variant="gradient" padding="lg" className="border-2 border-mtu-turquoise-500/50">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center">
+                    <Play
+                      className={cn('w-6 h-6 text-mtu-turquoise-400', !reducedMotion && 'animate-pulse')}
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white">
+                      Aktif Yoklama Oturumu
+                    </h3>
+                    <p className="text-mtu-gray-300">
+                      {firstActiveSession.courseName} - {firstActiveSession.attendedCount}/{firstActiveSession.totalStudents} katıldı
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white">
-                    Aktif Yoklama Oturumu
-                  </h3>
-                  <p className="text-mtu-gray-300">
-                    {activeSessions[0].courseName} - {activeSessions[0].attendedCount}/{activeSessions[0].totalStudents} katıldı
-                  </p>
-                </div>
+                <Button
+                  variant="turquoise"
+                  onClick={() => navigate(`/teacher/active-session/${firstActiveSession.sessionId}`)}
+                >
+                  Oturuma Git
+                </Button>
               </div>
-              <Button
-                variant="turquoise"
-                onClick={() => navigate(`/teacher/active-session/${activeSessions[0].sessionId}`)}
-              >
-                Oturuma Git
-              </Button>
-            </div>
-          </GlassCard>
-        </motion.div>
-      )}
+            </GlassCard>
+          </motion.div>
+        );
+      })()}
 
       {/* Stats Grid */}
       <motion.div variants={itemVariants}>
-        <StatsGrid statistics={statistics} isLoading={isLoading} />
+        <StatsGrid
+          statistics={statistics}
+          isLoading={isLoading}
+          reducedMotion={reducedMotion}
+        />
       </motion.div>
 
       {/* Main Content Grid */}
@@ -146,6 +163,7 @@ export default function TeacherDashboard() {
             schedule={todaySchedule}
             onStartSession={(courseId) => navigate(`/teacher/start-session?courseId=${courseId}`)}
             isLoading={isLoading}
+            reducedMotion={reducedMotion}
           />
         </motion.div>
 
@@ -154,6 +172,7 @@ export default function TeacherDashboard() {
           <ActiveSessions
             sessions={activeSessions}
             isLoading={isLoading}
+            reducedMotion={reducedMotion}
           />
         </motion.div>
       </div>
@@ -166,6 +185,7 @@ export default function TeacherDashboard() {
             excuses={pendingExcuses}
             totalCount={pendingExcusesCount}
             isLoading={isLoading}
+            reducedMotion={reducedMotion}
           />
         </motion.div>
 
@@ -174,6 +194,7 @@ export default function TeacherDashboard() {
           <RiskStudents
             students={riskStudents}
             isLoading={isLoading}
+            reducedMotion={reducedMotion}
           />
         </motion.div>
 
@@ -182,6 +203,7 @@ export default function TeacherDashboard() {
           <CoursePerformance
             courses={coursePerformance}
             isLoading={isLoading}
+            reducedMotion={reducedMotion}
           />
         </motion.div>
       </div>
@@ -192,8 +214,13 @@ export default function TeacherDashboard() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           className="fixed bottom-4 right-4 px-4 py-2 rounded-full bg-mtu-turquoise-500 text-white text-sm flex items-center gap-2 shadow-lg"
+          role="status"
+          aria-live="polite"
         >
-          <RefreshCw className="w-4 h-4 animate-spin" />
+          <RefreshCw
+            className={cn('w-4 h-4', !reducedMotion && 'animate-spin')}
+            aria-hidden="true"
+          />
           Güncelleniyor...
         </motion.div>
       )}

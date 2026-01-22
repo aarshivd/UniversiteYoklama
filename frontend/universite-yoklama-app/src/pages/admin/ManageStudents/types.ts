@@ -10,8 +10,8 @@ import { z } from 'zod';
 export interface Student {
   id: number;
   email: string;
-  firstName: string;
-  lastName: string;
+  firstName?: string;
+  lastName?: string;
   fullName?: string;
   studentNumber: string;
   facultyId?: number;
@@ -70,6 +70,8 @@ export interface ImportRow {
   lastName: string;
   studentNumber: string;
   departmentName?: string;
+  departmentId?: number;
+  facultyId?: number;
   isValid: boolean;
   errors: string[];
 }

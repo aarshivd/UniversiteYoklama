@@ -7,11 +7,12 @@ import { useNavigate } from 'react-router-dom';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { TodayScheduleItem } from '../types';
 
 interface TodayScheduleProps {
-  schedule: TodayScheduleItem[];
-  isLoading?: boolean;
+  readonly schedule: readonly TodayScheduleItem[];
+  readonly isLoading?: boolean;
 }
 
 const getSessionStatus = (
@@ -42,11 +43,12 @@ const getSessionStatus = (
 
 function ScheduleSkeleton() {
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" role="status" aria-label="Program yükleniyor">
       {[1, 2, 3].map((i) => (
         <div
           key={i}
           className="p-4 rounded-xl bg-mtu-gray-100 dark:bg-mtu-navy-800/50 animate-pulse"
+          aria-hidden="true"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 space-y-3">
@@ -69,8 +71,11 @@ function ScheduleSkeleton() {
 
 function EmptySchedule() {
   return (
-    <div className="text-center py-8">
-      <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-gray-100 dark:bg-mtu-navy-800 flex items-center justify-center">
+    <div className="text-center py-8" role="status">
+      <div
+        className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-gray-100 dark:bg-mtu-navy-800 flex items-center justify-center"
+        aria-hidden="true"
+      >
         <Calendar className="w-8 h-8 text-mtu-gray-400" />
       </div>
       <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
@@ -83,102 +88,119 @@ function EmptySchedule() {
   );
 }
 
-export default function TodaySchedule({ schedule, isLoading }: TodayScheduleProps) {
+export default function TodaySchedule({ schedule, isLoading }: Readonly<TodayScheduleProps>) {
   const navigate = useNavigate();
+  const reducedMotion = usePrefersReducedMotion();
+
+  // Render content based on state
+  const renderContent = () => {
+    if (isLoading) {
+      return <ScheduleSkeleton />;
+    }
+
+    if (schedule.length === 0) {
+      return <EmptySchedule />;
+    }
+
+    return (
+      <div className="space-y-3" aria-labelledby="today-schedule-heading">
+        <AnimatePresence>
+          {schedule.map((item, index) => {
+            const status = getSessionStatus(
+              item.startTime,
+              item.endTime,
+              item.hasActiveSession,
+              item.alreadyAttended
+            );
+            const StatusIcon = status.icon;
+
+            return (
+              <motion.article
+                key={item.courseId}
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 20 }}
+                transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
+                className="p-4 rounded-xl bg-white/5 dark:bg-mtu-navy-800/50
+                           border border-white/10 hover:border-mtu-turquoise-500/30
+                           transition-all duration-300 group"
+                aria-label={`${item.courseName}, ${status.label}`}
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Badge variant="outline" size="xs">
+                        {item.courseCode}
+                      </Badge>
+                      <Badge variant={status.variant} size="xs">
+                        <StatusIcon className="w-3 h-3 mr-1" aria-hidden="true" />
+                        {status.label}
+                      </Badge>
+                    </div>
+
+                    <p className="font-semibold text-mtu-navy-900 dark:text-white truncate m-0">
+                      {item.courseName}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                        <time dateTime={`T${item.startTime}`}>{item.startTime.slice(0, 5)}</time>
+                        {' - '}
+                        <time dateTime={`T${item.endTime}`}>{item.endTime.slice(0, 5)}</time>
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                        {item.classroomName}
+                      </span>
+                      {item.teacherName && (
+                        <span className="flex items-center gap-1">
+                          <User className="w-3.5 h-3.5" aria-hidden="true" />
+                          {item.teacherName}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {item.hasActiveSession && !item.alreadyAttended && (
+                    <Button
+                      variant="turquoise"
+                      size="sm"
+                      onClick={() =>
+                        navigate('/student/qr-scanner', {
+                          state: { sessionId: item.activeSessionId },
+                        })
+                      }
+                      className="shrink-0"
+                      aria-label={`${item.courseName} için QR kodu tara`}
+                    >
+                      QR Tara
+                    </Button>
+                  )}
+                </div>
+              </motion.article>
+            );
+          })}
+        </AnimatePresence>
+      </div>
+    );
+  };
 
   return (
     <GlassCard variant="default" padding="lg" hover="none">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white">
+        <h2
+          id="today-schedule-heading"
+          className="text-xl font-bold text-mtu-navy-900 dark:text-white"
+        >
           Bugünkü Programın
         </h2>
-        <Badge variant="soft" size="sm">
+        <Badge variant="default" size="sm" aria-label={`${schedule.length} ders`}>
           {schedule.length} ders
         </Badge>
       </div>
 
-      {isLoading ? (
-        <ScheduleSkeleton />
-      ) : schedule.length === 0 ? (
-        <EmptySchedule />
-      ) : (
-        <div className="space-y-3">
-          <AnimatePresence>
-            {schedule.map((item, index) => {
-              const status = getSessionStatus(
-                item.startTime,
-                item.endTime,
-                item.hasActiveSession,
-                item.alreadyAttended
-              );
-              const StatusIcon = status.icon;
-
-              return (
-                <motion.div
-                  key={item.courseId}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 20 }}
-                  transition={{ delay: index * 0.05 }}
-                  className="p-4 rounded-xl bg-white/5 dark:bg-mtu-navy-800/50
-                             border border-white/10 hover:border-mtu-turquoise-500/30
-                             transition-all duration-300 group"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <Badge variant="outline" size="xs">
-                          {item.courseCode}
-                        </Badge>
-                        <Badge variant={status.variant} size="xs">
-                          <StatusIcon className="w-3 h-3 mr-1" />
-                          {status.label}
-                        </Badge>
-                      </div>
-
-                      <h3 className="font-semibold text-mtu-navy-900 dark:text-white truncate">
-                        {item.courseName}
-                      </h3>
-
-                      <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                        <span className="flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5" />
-                          {item.startTime.slice(0, 5)} - {item.endTime.slice(0, 5)}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5" />
-                          {item.classroomName}
-                        </span>
-                        {item.teacherName && (
-                          <span className="flex items-center gap-1">
-                            <User className="w-3.5 h-3.5" />
-                            {item.teacherName}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {item.hasActiveSession && !item.alreadyAttended && (
-                      <Button
-                        variant="turquoise"
-                        size="sm"
-                        onClick={() =>
-                          navigate('/student/qr-scanner', {
-                            state: { sessionId: item.activeSessionId },
-                          })
-                        }
-                        className="shrink-0"
-                      >
-                        QR Tara
-                      </Button>
-                    )}
-                  </div>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        </div>
-      )}
+      {renderContent()}
     </GlassCard>
   );
 }

@@ -6,6 +6,7 @@ import type {
   LiveSessionDto,
   SessionStats,
   EndSessionDto,
+  AttendedStudent,
 } from '../types';
 
 interface UseActiveSessionResult {
@@ -21,10 +22,14 @@ interface UseActiveSessionResult {
   // Error
   error: string | null;
 
+  // Connection status
+  isPollingPaused: boolean;
+
   // Actions
   refreshQR: () => Promise<void>;
   endSession: (markAbsent?: boolean) => Promise<void>;
   refetch: () => Promise<void>;
+  retryConnection: () => Promise<void>;
 
   // Modal states
   isEndModalOpen: boolean;
@@ -38,6 +43,7 @@ interface UseActiveSessionResult {
 }
 
 const POLLING_INTERVAL = 5000; // 5 seconds
+const MAX_CONSECUTIVE_FAILURES = 3;
 
 export function useActiveSession(sessionId: number | undefined): UseActiveSessionResult {
   const navigate = useNavigate();
@@ -48,6 +54,10 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
   const [isRefreshingQR, setIsRefreshingQR] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Connection tracking
+  const [consecutiveFailures, setConsecutiveFailures] = useState(0);
+  const [isPollingPaused, setIsPollingPaused] = useState(false);
 
   // Modal states
   const [isEndModalOpen, setIsEndModalOpen] = useState(false);
@@ -60,19 +70,34 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
   // Polling ref
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Ref to track if initial load is done (fixes memory leak)
+  const isInitialLoadDone = useRef(false);
+
+  // Ref to hold latest fetchSession (fixes dependency array issue)
+  const fetchSessionRef = useRef<((isInitialLoad?: boolean) => Promise<void>) | null>(null);
+
   // Fetch session data
-  const fetchSession = useCallback(async () => {
+  const fetchSession = useCallback(async (isInitialLoad = false) => {
     if (!sessionId) return;
 
     try {
       const result = await attendanceApi.getSessionLive(sessionId);
 
+      // Reset failure count on success
+      if (consecutiveFailures > 0) {
+        setConsecutiveFailures(0);
+        if (isPollingPaused) {
+          setIsPollingPaused(false);
+          toast.success('Bağlantı yeniden kuruldu');
+        }
+      }
+
       // Check for new attendees
       if (result.attendedStudents) {
-        const currentIds = new Set(result.attendedStudents.map((s: any) => s.studentId));
+        const currentIds: Set<number> = new Set(result.attendedStudents.map((s: AttendedStudent) => s.studentId));
         const newIds: number[] = [];
 
-        currentIds.forEach(id => {
+        currentIds.forEach((id: number) => {
           if (!previousAttendeeIds.current.has(id)) {
             newIds.push(id);
           }
@@ -82,7 +107,7 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
           setNewAttendees(newIds);
           // Show toast for new attendees
           if (newIds.length === 1) {
-            const student = result.attendedStudents.find((s: any) => s.studentId === newIds[0]);
+            const student = result.attendedStudents.find((s: AttendedStudent) => s.studentId === newIds[0]);
             if (student) {
               toast.success(`${student.fullName} katılım yaptı!`, undefined, 2000);
             }
@@ -96,28 +121,57 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
 
       setSession(result);
       setError(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching session:', err);
-      // Only set error if this is the initial load
-      if (!session) {
+
+      if (isInitialLoad) {
+        // Initial load error - show error state
         setError('Oturum verileri alınamadı');
+      } else {
+        // Polling error - track consecutive failures
+        setConsecutiveFailures(prev => {
+          const newCount = prev + 1;
+          if (newCount >= MAX_CONSECUTIVE_FAILURES && !isPollingPaused) {
+            setIsPollingPaused(true);
+            toast.error('Bağlantı kesildi. Yeniden bağlanmayı deneyin.');
+          }
+          return newCount;
+        });
       }
     } finally {
       setIsLoading(false);
     }
-  }, [sessionId, session]);
+  }, [sessionId, consecutiveFailures, isPollingPaused]);
+
+  // Keep ref updated with latest fetchSession
+  fetchSessionRef.current = fetchSession;
 
   // Start polling
   useEffect(() => {
-    fetchSession();
+    if (!isInitialLoadDone.current) {
+      fetchSessionRef.current?.(true);
+      isInitialLoadDone.current = true;
+    }
 
-    pollingRef.current = setInterval(fetchSession, POLLING_INTERVAL);
+    pollingRef.current = setInterval(() => {
+      if (!isPollingPaused) {
+        fetchSessionRef.current?.(false);
+      }
+    }, POLLING_INTERVAL);
 
     return () => {
       if (pollingRef.current) {
         clearInterval(pollingRef.current);
       }
     };
+  }, [sessionId, isPollingPaused]);
+
+  // Retry connection
+  const retryConnection = useCallback(async () => {
+    setConsecutiveFailures(0);
+    setIsPollingPaused(false);
+    setIsLoading(true);
+    await fetchSession(false);
   }, [fetchSession]);
 
   // Calculate stats
@@ -133,7 +187,7 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
       };
     }
 
-    const now = new Date().getTime();
+    const now = Date.now();
     const endTime = new Date(session.qrCodeExpiry).getTime();
     const remainingTime = Math.max(0, Math.floor((endTime - now) / 1000));
     const isExpired = remainingTime <= 0;
@@ -167,7 +221,7 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
       } : null);
 
       toast.success('QR kod yenilendi');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error refreshing QR:', err);
       toast.error('QR kod yenilenemedi');
     } finally {
@@ -194,20 +248,20 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
       }
 
       toast.success(
-        `Oturum sonlandırıldı. ${result.totalPresent || session?.presentCount || 0} katılım kaydedildi.`
+        `Oturum sonlandırıldı. ${result.totalPresent ?? session?.presentCount ?? 0} katılım kaydedildi.`
       );
 
       setIsEndModalOpen(false);
 
       // Navigate to session history
       navigate('/teacher/session-history');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error ending session:', err);
       toast.error('Oturum sonlandırılamadı');
     } finally {
       setIsEnding(false);
     }
-  }, [sessionId, session, navigate]);
+  }, [sessionId, session?.presentCount, navigate]);
 
   // Clear new attendees (after animation)
   const clearNewAttendees = useCallback(() => {
@@ -221,9 +275,11 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
     isRefreshingQR,
     isEnding,
     error,
+    isPollingPaused,
     refreshQR,
     endSession,
     refetch: fetchSession,
+    retryConnection,
     isEndModalOpen,
     setIsEndModalOpen,
     isFullScreenQROpen,

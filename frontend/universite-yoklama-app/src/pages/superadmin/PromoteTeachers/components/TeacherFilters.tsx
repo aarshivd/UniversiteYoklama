@@ -74,12 +74,13 @@ export default function TeacherFilters({
           <label className="text-xs text-mtu-gray-400 mb-1 block">Bölüm</label>
           <Select
             value={filters.departmentId?.toString() || ''}
-            onChange={(val) =>
+            onChange={(val) => {
+              const stringVal = String(val);
               onChange({
                 ...filters,
-                departmentId: val ? parseInt(val, 10) : undefined,
-              })
-            }
+                departmentId: stringVal ? Number.parseInt(stringVal, 10) : undefined,
+              });
+            }}
             options={departmentOptions}
           />
         </div>

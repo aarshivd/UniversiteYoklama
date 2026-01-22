@@ -19,7 +19,7 @@ const statusConfig: Record<ExcuseStatus, { label: string; variant: 'warning' | '
   Rejected: { label: 'Reddedildi', variant: 'error', icon: XCircle },
 };
 
-export default function ExcuseCard({ excuse, onClick }: ExcuseCardProps) {
+export default function ExcuseCard({ excuse, onClick }: Readonly<ExcuseCardProps>) {
   const config = statusConfig[excuse.status];
   const Icon = config.icon;
 

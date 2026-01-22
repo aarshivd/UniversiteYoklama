@@ -1,15 +1,48 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { coursesApi } from '@/services/api';
+import { coursesApi, attendanceApi } from '@/services/api';
 import type { Course } from '@/types/course.types';
+import type { StudentAttendance } from '@/types/attendance.types';
 import type {
   CourseStudent,
   StudentFilters,
   StudentStatsSummary,
   StudentDetail,
   StudentAttendanceStatus,
+  StudentAttendanceRecord,
 } from '../types';
 import { defaultFilters, getStatusFromRate } from '../types';
+
+// API response interface for type safety
+interface CourseStudentApiResponse {
+  studentId?: number;
+  id?: number;
+  studentNumber: string;
+  fullName?: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  departmentName?: string;
+  totalSessions?: number;
+  attendedSessions?: number;
+  absenceCount?: number;
+  theoreticalAbsences?: number;
+  practicalAbsences?: number;
+  isAtRisk?: boolean;
+  lastAttendance?: string;
+}
+
+// Helper function to map attendance status
+function mapAttendanceStatus(
+  status: string,
+  isPresent: boolean,
+  isExcused: boolean
+): 'Present' | 'Absent' | 'Late' | 'Excused' {
+  if (isExcused) return 'Excused';
+  if (status.toLowerCase().includes('late') || status.toLowerCase().includes('geç')) return 'Late';
+  if (isPresent) return 'Present';
+  return 'Absent';
+}
 
 interface UseCourseStudentsResult {
   // Data
@@ -37,7 +70,7 @@ interface UseCourseStudentsResult {
   // Detail modal
   selectedStudent: StudentDetail | null;
   isDetailModalOpen: boolean;
-  openDetailModal: (studentId: number) => void;
+  openDetailModal: (studentId: number) => Promise<void>;
   closeDetailModal: () => void;
 
   // Refetch
@@ -77,7 +110,7 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
         if (!isNaN(courseId) && data.some((c: Course) => c.id === courseId)) {
           setSelectedCourseId(courseId);
         }
-      } else if (data.length > 0) {
+      } else if (data.length > 0 && data[0]) {
         setSelectedCourseId(data[0].id);
       }
     } catch (err) {
@@ -99,25 +132,27 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
       const data = await coursesApi.getStudents(selectedCourseId);
 
       // Transform to CourseStudent format
-      const transformed: CourseStudent[] = (data || []).map((student: any) => {
-        const attendanceRate = student.totalSessions > 0
-          ? (student.attendedSessions / student.totalSessions) * 100
+      const transformed: CourseStudent[] = (data || []).map((student: CourseStudentApiResponse) => {
+        const totalSessions = student.totalSessions ?? 0;
+        const attendedSessions = student.attendedSessions ?? 0;
+        const attendanceRate = totalSessions > 0
+          ? (attendedSessions / totalSessions) * 100
           : 100;
 
         return {
-          studentId: student.studentId || student.id,
+          studentId: student.studentId ?? student.id ?? 0,
           studentNumber: student.studentNumber,
-          fullName: student.fullName || `${student.firstName} ${student.lastName}`,
+          fullName: student.fullName ?? `${student.firstName ?? ''} ${student.lastName ?? ''}`.trim(),
           email: student.email,
           departmentName: student.departmentName,
-          totalSessions: student.totalSessions || 0,
-          attendedSessions: student.attendedSessions || 0,
-          absenceCount: student.absenceCount || 0,
+          totalSessions,
+          attendedSessions,
+          absenceCount: student.absenceCount ?? 0,
           attendanceRate,
-          theoreticalAbsences: student.theoreticalAbsences || 0,
-          practicalAbsences: student.practicalAbsences || 0,
+          theoreticalAbsences: student.theoreticalAbsences ?? 0,
+          practicalAbsences: student.practicalAbsences ?? 0,
           status: getStatusFromRate(attendanceRate),
-          isAtRisk: student.isAtRisk || attendanceRate < 60,
+          isAtRisk: student.isAtRisk ?? attendanceRate < 60,
           lastAttendance: student.lastAttendance,
         };
       });
@@ -224,19 +259,37 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
     setFilters(defaultFilters);
   }, []);
 
-  // Open detail modal
-  const openDetailModal = useCallback((studentId: number) => {
+  // Open detail modal with attendance history fetch
+  const openDetailModal = useCallback(async (studentId: number) => {
     const student = students.find(s => s.studentId === studentId);
-    if (student) {
-      // For now, create detail without history (API call would go here)
-      const detail: StudentDetail = {
-        ...student,
-        attendanceHistory: [], // Would be fetched from API
-      };
-      setSelectedStudent(detail);
-      setIsDetailModalOpen(true);
+    if (!student || !selectedCourseId) return;
+
+    // Show modal immediately with loading state
+    setIsLoadingDetail(true);
+    setIsDetailModalOpen(true);
+    setSelectedStudent({ ...student, attendanceHistory: [] });
+
+    try {
+      // Fetch attendance history from API
+      const historyData = await attendanceApi.getStudentCourseHistory(studentId, selectedCourseId);
+
+      // Transform StudentAttendance to StudentAttendanceRecord
+      const attendanceHistory: StudentAttendanceRecord[] = historyData.map((record: StudentAttendance) => ({
+        sessionId: record.sessionId,
+        sessionDate: record.sessionDate,
+        sessionType: record.sessionType as 'Theoretical' | 'Practical',
+        status: mapAttendanceStatus(record.attendanceStatus, record.isPresent, record.isExcused),
+        attendanceTime: record.timestamp,
+      }));
+
+      // Update detail with fetched history
+      setSelectedStudent(prev => prev ? { ...prev, attendanceHistory } : null);
+    } catch (err) {
+      console.error('Error fetching attendance history:', err);
+    } finally {
+      setIsLoadingDetail(false);
     }
-  }, [students]);
+  }, [students, selectedCourseId]);
 
   // Close detail modal
   const closeDetailModal = useCallback(() => {

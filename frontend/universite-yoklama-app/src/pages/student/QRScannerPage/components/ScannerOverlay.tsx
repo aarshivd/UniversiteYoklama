@@ -6,9 +6,13 @@ interface ScannerOverlayProps {
   isScanning: boolean;
 }
 
-export default function ScannerOverlay({ isScanning }: ScannerOverlayProps) {
+export default function ScannerOverlay({ isScanning }: Readonly<ScannerOverlayProps>) {
   return (
-    <div className="absolute inset-0 z-10 pointer-events-none">
+    <div
+      role="presentation"
+      aria-hidden="true"
+      className="absolute inset-0 z-10 pointer-events-none"
+    >
       {/* Dark overlay with cutout */}
       <div className="absolute inset-0 flex items-center justify-center">
         {/* Top overlay */}

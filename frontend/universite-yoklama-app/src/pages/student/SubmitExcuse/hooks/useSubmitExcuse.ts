@@ -1,52 +1,62 @@
-import { useState, useEffect, useCallback } from 'react';
+'use client';
+
+import { useState, useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { excusesApi, fileUploadApi } from '@/services/api';
+import { useAuth } from '@/contexts/AuthContext';
+import { handleApiError } from '@/utils/errorHandler';
 import type { ExcusableAttendance, CreateExcuseDto } from '@/types/excuse.types';
 import type { UploadedFile, SubmitState } from '../types';
+import { EXCUSE_FILE_CONFIG } from '../types';
 
 interface UseSubmitExcuseResult {
-  excusableSessions: ExcusableAttendance[];
-  isLoadingSessions: boolean;
-  sessionsError: string | null;
-  uploadedFile: UploadedFile | null;
-  uploadFile: (file: File) => Promise<void>;
-  removeFile: () => void;
-  submitExcuse: (data: CreateExcuseDto) => Promise<boolean>;
-  submitState: SubmitState;
-  resetSubmitState: () => void;
-  refetchSessions: () => Promise<void>;
+  readonly excusableSessions: readonly ExcusableAttendance[];
+  readonly isLoadingSessions: boolean;
+  readonly sessionsError: string | null;
+  readonly uploadedFile: UploadedFile | null;
+  readonly uploadFile: (file: File) => Promise<void>;
+  readonly removeFile: () => void;
+  readonly submitExcuse: (data: CreateExcuseDto) => Promise<boolean>;
+  readonly submitState: SubmitState;
+  readonly resetSubmitState: () => void;
+  readonly resetForm: () => void;
+  readonly refetchSessions: () => Promise<void>;
 }
 
 export function useSubmitExcuse(): UseSubmitExcuseResult {
-  const [excusableSessions, setExcusableSessions] = useState<ExcusableAttendance[]>([]);
-  const [isLoadingSessions, setIsLoadingSessions] = useState(true);
-  const [sessionsError, setSessionsError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const studentId = user?.id;
+
   const [uploadedFile, setUploadedFile] = useState<UploadedFile | null>(null);
   const [submitState, setSubmitState] = useState<SubmitState>({ status: 'idle' });
 
-  // Fetch excusable sessions
-  const fetchSessions = useCallback(async () => {
-    try {
-      setIsLoadingSessions(true);
-      setSessionsError(null);
-      const data = await excusesApi.getExcusableSessions();
-      // Filter out sessions that already have an excuse
-      const filteredSessions = data.filter(session => !session.hasExcuse && !session.isExpired);
-      setExcusableSessions(filteredSessions);
-    } catch (err) {
-      console.error('Error fetching excusable sessions:', err);
-      setSessionsError('Mazeret bildirilebilir oturumlar yüklenemedi');
-    } finally {
-      setIsLoadingSessions(false);
-    }
-  }, []);
+  // Fetch excusable sessions with React Query
+  const {
+    data: excusableSessions = [],
+    isLoading: isLoadingSessions,
+    error: sessionsQueryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['excusable-sessions', studentId],
+    queryFn: () => excusesApi.getExcusableSessions(),
+    enabled: !!studentId,
+    staleTime: 30000,
+    select: (data) => data.filter((session) => !session.hasExcuse && !session.isExpired),
+  });
 
-  // Upload file
+  // Convert query error to string message
+  const sessionsError = sessionsQueryError
+    ? handleApiError(sessionsQueryError, {
+        showToast: false,
+        defaultMessage: 'Mazeret bildirilebilir oturumlar yüklenemedi',
+      })
+    : null;
+
+  // Upload file with validation
   const uploadFile = useCallback(async (file: File) => {
-    // Validate file type
-    const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf',
-      'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-
-    if (!allowedTypes.includes(file.type)) {
+    // Validate file type (cast to readonly string[] for type-safe includes check)
+    if (!(EXCUSE_FILE_CONFIG.allowedTypes as readonly string[]).includes(file.type)) {
       setUploadedFile({
         file,
         filePath: '',
@@ -58,16 +68,15 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
       return;
     }
 
-    // Validate file size (10MB max)
-    const maxSize = 10 * 1024 * 1024;
-    if (file.size > maxSize) {
+    // Validate file size
+    if (file.size > EXCUSE_FILE_CONFIG.maxSizeBytes) {
       setUploadedFile({
         file,
         filePath: '',
         fileName: file.name,
         fileSize: file.size,
         status: 'error',
-        error: 'Dosya boyutu 10MB\'dan büyük olamaz.',
+        error: `Dosya boyutu ${EXCUSE_FILE_CONFIG.maxSizeMB}MB'dan büyük olamaz.`,
       });
       return;
     }
@@ -90,15 +99,18 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
         fileSize: response.fileSize,
         status: 'success',
       });
-    } catch (err) {
-      console.error('Error uploading file:', err);
+    } catch (error) {
+      const errorMessage = handleApiError(error, {
+        showToast: false,
+        defaultMessage: 'Dosya yüklenirken bir hata oluştu.',
+      });
       setUploadedFile({
         file,
         filePath: '',
         fileName: file.name,
         fileSize: file.size,
         status: 'error',
-        error: 'Dosya yüklenirken bir hata oluştu.',
+        error: errorMessage,
       });
     }
   }, []);
@@ -109,30 +121,48 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
   }, []);
 
   // Submit excuse
-  const submitExcuse = useCallback(async (data: CreateExcuseDto): Promise<boolean> => {
-    try {
-      setSubmitState({ status: 'submitting' });
-      await excusesApi.create(data);
-      setSubmitState({ status: 'success' });
-      return true;
-    } catch (err) {
-      console.error('Error submitting excuse:', err);
-      setSubmitState({
-        status: 'error',
-        error: 'Mazeret gönderilirken bir hata oluştu. Lütfen tekrar deneyin.'
-      });
-      return false;
-    }
-  }, []);
+  const submitExcuse = useCallback(
+    async (data: CreateExcuseDto): Promise<boolean> => {
+      try {
+        setSubmitState({ status: 'submitting' });
+        await excusesApi.create(data);
+
+        // Invalidate related queries on success
+        queryClient.invalidateQueries({ queryKey: ['excusable-sessions'] });
+        queryClient.invalidateQueries({ queryKey: ['student-excuses'] });
+
+        setSubmitState({ status: 'success' });
+        return true;
+      } catch (error) {
+        const errorMessage = handleApiError(error, {
+          showToast: false,
+          defaultMessage: 'Mazeret gönderilirken bir hata oluştu. Lütfen tekrar deneyin.',
+        });
+        setSubmitState({
+          status: 'error',
+          error: errorMessage,
+        });
+        return false;
+      }
+    },
+    [queryClient]
+  );
 
   // Reset submit state
   const resetSubmitState = useCallback(() => {
     setSubmitState({ status: 'idle' });
   }, []);
 
-  useEffect(() => {
-    fetchSessions();
-  }, [fetchSessions]);
+  // Reset entire form state
+  const resetForm = useCallback(() => {
+    setUploadedFile(null);
+    setSubmitState({ status: 'idle' });
+  }, []);
+
+  // Wrapper for refetch to match expected signature
+  const refetchSessions = useCallback(async () => {
+    await refetch();
+  }, [refetch]);
 
   return {
     excusableSessions,
@@ -144,6 +174,7 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
     submitExcuse,
     submitState,
     resetSubmitState,
-    refetchSessions: fetchSessions,
+    resetForm,
+    refetchSessions,
   };
 }

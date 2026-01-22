@@ -1,9 +1,15 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings, Bell, Moon, Sun, Globe, Lock, Smartphone, LogOut } from 'lucide-react';
+import { Settings, Bell, Moon, Sun, Globe, Lock, Smartphone, LogOut, RefreshCw } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/atoms/Button';
 import { Switch } from '@/components/atoms/Switch';
+import { Badge } from '@/components/atoms/Badge';
+import { ConfirmModal } from '@/components/organisms/Modal';
+import { devicesApi } from '@/services/api/devicesApi';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -64,7 +70,31 @@ function SettingRow({ icon, label, description, action }: SettingRowProps) {
 
 export default function SettingsPage() {
   const { theme, toggleTheme } = useTheme();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  // Logout onay modalı state
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
+  // Student için cihaz bilgisi
+  const isStudent = user?.userType === 'Student';
+
+  const { data: myDevice } = useQuery({
+    queryKey: ['my-device'],
+    queryFn: () => devicesApi.student.getMyDevice(),
+    enabled: isStudent,
+  });
+
+  const { data: pendingRequest } = useQuery({
+    queryKey: ['pending-device-request'],
+    queryFn: () => devicesApi.student.getPendingRequest(),
+    enabled: isStudent,
+  });
+
+  const handleLogout = () => {
+    logout();
+    setShowLogoutConfirm(false);
+  };
 
   return (
     <motion.div
@@ -94,7 +124,7 @@ export default function SettingsPage() {
             action={
               <Switch
                 checked={theme === 'dark'}
-                onCheckedChange={toggleTheme}
+                onChange={() => toggleTheme()}
               />
             }
           />
@@ -127,6 +157,43 @@ export default function SettingsPage() {
         </SettingSection>
       </motion.div>
 
+      {/* Device Management - Only for Students */}
+      {isStudent && (
+        <motion.div variants={itemVariants}>
+          <SettingSection title="Cihaz Yönetimi" description="Kayıtlı cihaz bilgileriniz">
+            <SettingRow
+              icon={<Smartphone className="h-5 w-5 text-mtu-turquoise-500" />}
+              label="Kayıtlı Cihaz"
+              description={myDevice?.deviceName || 'Henüz cihaz kaydı yok'}
+              action={
+                <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+                  {myDevice ? 'Aktif' : 'Yok'}
+                </span>
+              }
+            />
+            {pendingRequest ? (
+              <SettingRow
+                icon={<RefreshCw className="h-5 w-5 text-amber-500" />}
+                label="Bekleyen Talep"
+                description="Cihaz değişiklik talebiniz inceleniyor"
+                action={<Badge variant="warning" size="sm">Beklemede</Badge>}
+              />
+            ) : myDevice ? (
+              <SettingRow
+                icon={<RefreshCw className="h-5 w-5 text-mtu-turquoise-500" />}
+                label="Cihaz Değiştir"
+                description="Yeni cihazdan giriş yapmak için talep oluşturun"
+                action={
+                  <Link to="/device-change-request">
+                    <Button variant="outline" size="sm">Talep Oluştur</Button>
+                  </Link>
+                }
+              />
+            ) : null}
+          </SettingSection>
+        </motion.div>
+      )}
+
       {/* Security */}
       <motion.div variants={itemVariants}>
         <SettingSection title="Güvenlik" description="Hesap güvenlik ayarları">
@@ -135,7 +202,7 @@ export default function SettingsPage() {
             label="Şifre Değiştir"
             description="Hesap şifrenizi güncelleyin"
             action={
-              <Button variant="outline" size="sm" disabled>
+              <Button variant="outline" size="sm" onClick={() => navigate('/forgot-password')}>
                 Değiştir
               </Button>
             }
@@ -145,13 +212,30 @@ export default function SettingsPage() {
             label="Çıkış Yap"
             description="Hesabınızdan çıkış yapın"
             action={
-              <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600" onClick={logout}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-red-500 hover:text-red-600"
+                onClick={() => setShowLogoutConfirm(true)}
+              >
                 Çıkış
               </Button>
             }
           />
         </SettingSection>
       </motion.div>
+
+      {/* Logout Confirmation Modal */}
+      <ConfirmModal
+        isOpen={showLogoutConfirm}
+        onClose={() => setShowLogoutConfirm(false)}
+        onConfirm={handleLogout}
+        title="Çıkış Yap"
+        description="Hesabınızdan çıkış yapmak istediğinize emin misiniz?"
+        confirmText="Çıkış Yap"
+        cancelText="İptal"
+        variant="danger"
+      />
     </motion.div>
   );
 }

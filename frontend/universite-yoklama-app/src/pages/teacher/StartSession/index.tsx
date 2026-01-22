@@ -4,9 +4,11 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Play, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { cn } from '@/utils/cn';
 
 // Components
 import CourseSelector from './components/CourseSelector';
@@ -19,23 +21,10 @@ import StartConfirmModal from './components/StartConfirmModal';
 // Hook
 import { useStartSession } from './hooks/useStartSession';
 
-// Animation variants
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
-
 export default function StartSession() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const reducedMotion = usePrefersReducedMotion();
 
   const {
     form,
@@ -64,34 +53,46 @@ export default function StartSession() {
 
   const watchedValues = watch();
 
+  // Animation variants with reduced motion support
+  const containerVariants = reducedMotion
+    ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
+    : {
+        hidden: { opacity: 0 },
+        visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
+      };
+
+  const itemVariants = reducedMotion
+    ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
+    : { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } };
+
   // Loading state
   if (isLoadingCourses && isLoadingClassrooms) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
+      <output className="flex items-center justify-center min-h-[60vh]" aria-live="polite">
         <div className="text-center">
-          <Spinner size="lg" className="mx-auto mb-4" />
+          <Spinner size="lg" className="mx-auto mb-4" aria-hidden="true" />
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
             Veriler yükleniyor...
           </p>
         </div>
-      </div>
+      </output>
     );
   }
 
   // Error state
   if (error && courses.length === 0) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
+      <div className="flex items-center justify-center min-h-[60vh]" role="alert">
         <div className="text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <RefreshCw className="w-8 h-8 text-red-500" />
+            <RefreshCw className="w-8 h-8 text-red-500" aria-hidden="true" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
             Bir Hata Oluştu
           </h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="turquoise" onClick={() => window.location.reload()}>
-            <RefreshCw className="w-4 h-4 mr-2" />
+            <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
             Tekrar Dene
           </Button>
         </div>
@@ -109,12 +110,14 @@ export default function StartSession() {
       className="space-y-6 max-w-2xl mx-auto"
     >
       {/* Header */}
-      <motion.div variants={itemVariants} className="flex items-center gap-4">
+      <motion.header variants={itemVariants} className="flex items-center gap-4">
         <button
+          type="button"
           onClick={() => navigate(-1)}
           className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+          aria-label="Geri dön"
         >
-          <ArrowLeft className="w-6 h-6 text-mtu-gray-400" />
+          <ArrowLeft className="w-6 h-6 text-mtu-gray-400" aria-hidden="true" />
         </button>
         <div>
           <h1 className="text-2xl font-bold text-white">
@@ -124,10 +127,10 @@ export default function StartSession() {
             Yeni bir yoklama oturumu başlatın
           </p>
         </div>
-      </motion.div>
+      </motion.header>
 
       {/* Form */}
-      <form onSubmit={onSubmit} className="space-y-6">
+      <form onSubmit={onSubmit} className="space-y-6" aria-label="Yoklama başlat formu">
         {/* Course Selection */}
         <motion.div variants={itemVariants}>
           <GlassCard variant="light" padding="lg">
@@ -186,6 +189,7 @@ export default function StartSession() {
             onMaxDistanceChange={(value) => setValue('maxDistance', value)}
             qrRefreshInterval={watchedValues.qrRefreshInterval}
             onQrRefreshIntervalChange={(value) => setValue('qrRefreshInterval', value)}
+            reducedMotion={reducedMotion}
           />
         </motion.div>
 
@@ -200,12 +204,15 @@ export default function StartSession() {
           >
             {isSubmitting ? (
               <>
-                <RefreshCw className="w-5 h-5 mr-2 animate-spin" />
+                <RefreshCw
+                  className={cn('w-5 h-5 mr-2', !reducedMotion && 'animate-spin')}
+                  aria-hidden="true"
+                />
                 Başlatılıyor...
               </>
             ) : (
               <>
-                <Play className="w-5 h-5 mr-2" />
+                <Play className="w-5 h-5 mr-2" aria-hidden="true" />
                 Yoklama Başlat
               </>
             )}
@@ -217,6 +224,7 @@ export default function StartSession() {
           <motion.div
             variants={itemVariants}
             className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-center"
+            role="alert"
           >
             {error}
           </motion.div>
@@ -232,6 +240,7 @@ export default function StartSession() {
         course={selectedCourse}
         classroom={selectedClassroom}
         isSubmitting={isSubmitting}
+        reducedMotion={reducedMotion}
       />
     </motion.div>
   );

@@ -13,6 +13,7 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { superAdminApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import { handleApiError } from '@/utils/errorHandler';
 import type { FacultyTeacher } from '@/types/admin.types';
 import type { DepartmentOption, PromoteTeacherFormData } from '../types';
 import { promoteTeacherSchema } from '../types';
@@ -57,8 +58,8 @@ export default function PromoteModal({
       onClose();
       onSuccess?.();
     },
-    onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Yükseltme işlemi başarısız');
+    onError: (error) => {
+      handleApiError(error, { defaultMessage: 'Yükseltme işlemi başarısız' });
     },
   });
 
@@ -143,7 +144,10 @@ export default function PromoteModal({
         >
           <Select
             value={selectedDepartmentId?.toString() || ''}
-            onChange={(val) => setValue('departmentId', val ? parseInt(val, 10) : 0)}
+            onChange={(val) => {
+              const stringVal = String(val);
+              setValue('departmentId', stringVal ? Number.parseInt(stringVal, 10) : 0);
+            }}
             options={departmentOptions}
           />
         </FormField>

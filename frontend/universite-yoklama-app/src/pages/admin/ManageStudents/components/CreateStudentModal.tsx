@@ -41,7 +41,7 @@ export default function CreateStudentModal({
     watch,
     reset,
     formState: { errors },
-  } = useForm<CreateStudentFormData>({
+  } = useForm({
     resolver: zodResolver(createStudentSchema),
     defaultValues: {
       email: '',
@@ -52,7 +52,7 @@ export default function CreateStudentModal({
       confirmPassword: '',
       facultyId: undefined,
       departmentId: undefined,
-    },
+    } satisfies CreateStudentFormData,
   });
 
   const selectedFacultyId = watch('facultyId');
@@ -69,7 +69,8 @@ export default function CreateStudentModal({
         lastName: data.lastName,
         studentNumber: data.studentNumber,
         userType: 'Student',
-        departmentId: data.departmentId,
+        facultyId: data.facultyId!,
+        departmentId: data.departmentId!,
       });
     },
     onSuccess: () => {
@@ -214,7 +215,10 @@ export default function CreateStudentModal({
                 render={({ field }) => (
                   <Select
                     value={field.value?.toString() || ''}
-                    onChange={(val) => field.onChange(val ? parseInt(val) : undefined)}
+                    onChange={(val) => {
+                      const strVal = typeof val === 'number' ? val.toString() : val;
+                      field.onChange(strVal ? Number.parseInt(strVal, 10) : undefined);
+                    }}
                     options={facultyOptions}
                   />
                 )}
@@ -228,7 +232,10 @@ export default function CreateStudentModal({
                 render={({ field }) => (
                   <Select
                     value={field.value?.toString() || ''}
-                    onChange={(val) => field.onChange(val ? parseInt(val) : undefined)}
+                    onChange={(val) => {
+                      const strVal = typeof val === 'number' ? val.toString() : val;
+                      field.onChange(strVal ? Number.parseInt(strVal, 10) : undefined);
+                    }}
                     options={departmentOptions}
                     disabled={!selectedFacultyId}
                   />

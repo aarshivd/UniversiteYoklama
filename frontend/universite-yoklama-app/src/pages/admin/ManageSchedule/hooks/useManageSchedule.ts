@@ -1,35 +1,36 @@
 import { useQuery } from '@tanstack/react-query';
-import { scheduleApi, coursesApi, classroomsApi, usersApi } from '@/services/api';
+import { coursesApi, classroomsApi, usersApi } from '@/services/api';
+import type { Course, SessionTemplate } from '@/types/course.types';
 import type { ScheduleFilters, CalendarSession } from '../types';
 
 export function useManageSchedule(filters: ScheduleFilters = {}) {
   const { courseId, teacherId, classroomId, sessionType } = filters;
 
   // Fetch courses for filter and form
-  const { data: courses = [], isLoading: loadingCourses } = useQuery({
+  const { data: courses = [], isLoading: loadingCourses, error: coursesError } = useQuery({
     queryKey: ['all-courses-schedule'],
     queryFn: () => coursesApi.getAll(),
     staleTime: 60000,
   });
 
   // Fetch classrooms for filter and form
-  const { data: classrooms = [], isLoading: loadingClassrooms } = useQuery({
+  const { data: classrooms = [], isLoading: loadingClassrooms, error: classroomsError } = useQuery({
     queryKey: ['all-classrooms-schedule'],
     queryFn: () => classroomsApi.getAll(),
     staleTime: 60000,
   });
 
   // Fetch teachers for filter
-  const { data: teachers = [], isLoading: loadingTeachers } = useQuery({
+  const { data: teachers = [], isLoading: loadingTeachers, error: teachersError } = useQuery({
     queryKey: ['all-teachers-schedule'],
     queryFn: () => usersApi.getTeachers(),
     staleTime: 60000,
   });
 
   // Build calendar sessions from courses' session templates
-  const calendarSessions: CalendarSession[] = courses.flatMap((course: any) => {
-    const templates = course.sessionTemplates || [];
-    return templates.map((t: any) => ({
+  const calendarSessions: CalendarSession[] = courses.flatMap((course: Course) => {
+    const templates: SessionTemplate[] = course.sessionTemplates || [];
+    return templates.map((t: SessionTemplate) => ({
       id: `template_${t.id || Math.random()}`,
       templateId: t.id,
       courseId: course.id,
@@ -38,8 +39,8 @@ export function useManageSchedule(filters: ScheduleFilters = {}) {
       teacherId: course.teacherId,
       teacherName: course.teacherName,
       classroomId: t.classroomId,
-      classroomName: t.classroomName || classrooms.find((c: any) => c.id === t.classroomId)?.name || '',
-      buildingName: t.buildingName || classrooms.find((c: any) => c.id === t.classroomId)?.buildingName || '',
+      classroomName: t.classroomName || classrooms.find((c) => c.id === t.classroomId)?.name || '',
+      buildingName: t.buildingName || classrooms.find((c) => c.id === t.classroomId)?.buildingName || '',
       dayOfWeek: t.dayOfWeek,
       startTime: t.startTime,
       endTime: t.endTime,
@@ -56,12 +57,15 @@ export function useManageSchedule(filters: ScheduleFilters = {}) {
     return true;
   });
 
+  // Combine errors
+  const error = coursesError?.message || classroomsError?.message || teachersError?.message || null;
+
   return {
     sessions: filteredSessions,
     courses,
     classrooms,
     teachers,
     isLoading: loadingCourses || loadingClassrooms || loadingTeachers,
-    error: null,
+    error,
   };
 }

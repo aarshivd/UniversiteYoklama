@@ -1,42 +1,39 @@
 // SubmitExcuse Page Types
 
-import { z } from 'zod';
-import type { ExcusableAttendance } from '@/types/excuse.types';
+// Re-export schema and types for convenience
+export { submitExcuseSchema, type SubmitExcuseFormData as ExcuseFormData } from '@/utils/validators';
+export type { ExcusableAttendance } from '@/types/excuse.types';
 
-// Re-export for convenience
-export type { ExcusableAttendance };
-
-// Form validation schema
-export const excuseFormSchema = z.object({
-  attendanceRecordId: z.number({
-    required_error: 'Lütfen bir oturum seçiniz',
-    invalid_type_error: 'Lütfen geçerli bir oturum seçiniz',
-  }),
-  reason: z
-    .string()
-    .min(10, 'Mazeret açıklaması en az 10 karakter olmalıdır')
-    .max(500, 'Mazeret açıklaması en fazla 500 karakter olabilir'),
-  filePath: z.string().optional(),
-});
-
-export type ExcuseFormData = z.infer<typeof excuseFormSchema>;
+// File upload configuration constants
+export const EXCUSE_FILE_CONFIG = {
+  allowedTypes: [
+    'image/jpeg',
+    'image/png',
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ] as const,
+  allowedExtensions: '.jpg,.jpeg,.png,.pdf,.doc,.docx',
+  maxSizeBytes: 10 * 1024 * 1024,
+  maxSizeMB: 10,
+} as const;
 
 // Upload states
 export type UploadStatus = 'idle' | 'uploading' | 'success' | 'error';
 
 export interface UploadedFile {
-  file: File;
-  filePath: string;
-  fileName: string;
-  fileSize: number;
-  status: UploadStatus;
-  error?: string;
+  readonly file: File;
+  readonly filePath: string;
+  readonly fileName: string;
+  readonly fileSize: number;
+  readonly status: UploadStatus;
+  readonly error?: string;
 }
 
 // Form submission states
 export type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error';
 
 export interface SubmitState {
-  status: SubmitStatus;
-  error?: string;
+  readonly status: SubmitStatus;
+  readonly error?: string;
 }

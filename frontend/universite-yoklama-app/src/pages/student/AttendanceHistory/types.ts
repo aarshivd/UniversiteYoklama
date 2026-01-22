@@ -1,25 +1,13 @@
 // AttendanceHistory Page Types
 
+// Attendance status type
 export type AttendanceStatus = 'Present' | 'Absent' | 'Late' | 'Excused';
 
-export interface AttendanceHistoryItem {
-  id: number;
-  sessionId: number;
-  courseId: number;
-  courseCode: string;
-  courseName: string;
-  sessionDate: string;
-  sessionType: string;
-  status: AttendanceStatus;
-  timestamp: string;
-  distanceFromClassroom: number | null;
-  isLocationValid: boolean;
-}
-
+// Filter - courseCode kullan (courseId değil - backend courseId sağlamıyor!)
 export interface AttendanceHistoryFilter {
   startDate?: string;
   endDate?: string;
-  courseId?: number;
+  courseCode?: string;
   status?: AttendanceStatus | 'all';
 }
 
@@ -30,4 +18,18 @@ export interface AttendanceStatsSummary {
   lateCount: number;
   excusedCount: number;
   attendanceRate: number;
+}
+
+// Mapped attendance record with local status
+export interface MappedAttendanceRecord {
+  id: number;
+  sessionId: number;
+  courseCode: string;
+  courseName: string;
+  sessionDate: string;
+  sessionType: string;
+  status: AttendanceStatus;
+  timestamp?: string;
+  distanceFromClassroom?: number;
+  isLocationValid: boolean;
 }

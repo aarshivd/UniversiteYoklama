@@ -6,23 +6,29 @@ import { useNavigate } from 'react-router-dom';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
-import { EmptyState } from '@/components/molecules/EmptyState';
+import { Skeleton } from '@/components/atoms/Skeleton';
+import { ProgressBar } from '@/components/atoms/ProgressBar';
 import type { ActiveSessionItem } from '../types';
 
 interface ActiveSessionsProps {
-  sessions: ActiveSessionItem[];
-  isLoading?: boolean;
+  readonly sessions: readonly ActiveSessionItem[];
+  readonly isLoading?: boolean;
+  readonly reducedMotion?: boolean;
 }
 
-export default function ActiveSessions({ sessions, isLoading }: ActiveSessionsProps) {
+export default function ActiveSessions({
+  sessions,
+  isLoading,
+  reducedMotion = false,
+}: Readonly<ActiveSessionsProps>) {
   const navigate = useNavigate();
 
   if (isLoading) {
     return (
       <GlassCard variant="default" padding="lg">
-        <div className="animate-pulse">
-          <div className="h-6 w-48 bg-white/10 rounded mb-4" />
-          <div className="h-32 bg-white/10 rounded-xl" />
+        <div aria-busy="true">
+          <Skeleton variant="glass" height="24px" width="192px" className="mb-4 rounded" />
+          <Skeleton variant="card" height="128px" className="rounded-xl" />
         </div>
       </GlassCard>
     );
@@ -30,10 +36,10 @@ export default function ActiveSessions({ sessions, isLoading }: ActiveSessionsPr
 
   if (sessions.length === 0) {
     return (
-      <GlassCard variant="navy" padding="lg">
+      <GlassCard variant="strong" padding="lg">
         <div className="text-center py-8">
           <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center">
-            <Play className="w-10 h-10 text-mtu-turquoise-400" />
+            <Play className="w-10 h-10 text-mtu-turquoise-400" aria-hidden="true" />
           </div>
           <h3 className="text-xl font-bold text-white mb-2">
             Yoklama Başlat
@@ -46,7 +52,7 @@ export default function ActiveSessions({ sessions, isLoading }: ActiveSessionsPr
             size="lg"
             onClick={() => navigate('/teacher/start-session')}
           >
-            <Play className="w-5 h-5 mr-2" />
+            <Play className="w-5 h-5 mr-2" aria-hidden="true" />
             Yoklama Başlat
           </Button>
         </div>
@@ -71,9 +77,9 @@ export default function ActiveSessions({ sessions, isLoading }: ActiveSessionsPr
         {sessions.map((session, index) => (
           <motion.div
             key={session.sessionId || index}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            transition={reducedMotion ? { duration: 0 } : { delay: index * 0.1 }}
             className="p-4 rounded-xl bg-mtu-turquoise-500/10 border border-mtu-turquoise-500/30"
           >
             <div className="flex items-start justify-between gap-4">
@@ -93,40 +99,34 @@ export default function ActiveSessions({ sessions, isLoading }: ActiveSessionsPr
 
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div className="flex items-center gap-1 text-mtu-gray-400">
-                    <Users className="w-3.5 h-3.5" />
+                    <Users className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>
                       <span className="text-mtu-turquoise-400 font-semibold">{session.attendedCount}</span>
                       /{session.totalStudents}
                     </span>
                   </div>
                   <div className="flex items-center gap-1 text-mtu-gray-400">
-                    <Clock className="w-3.5 h-3.5" />
+                    <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{session.startTime.slice(0, 5)} - {session.endTime.slice(0, 5)}</span>
                   </div>
                   <div className="flex items-center gap-1 text-mtu-gray-400 col-span-2">
-                    <MapPin className="w-3.5 h-3.5" />
+                    <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{session.classroomName}</span>
                   </div>
                 </div>
 
                 {/* Attendance Progress */}
                 <div className="mt-3">
-                  <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="text-mtu-gray-400">Katılım</span>
-                    <span className="text-mtu-turquoise-400 font-semibold">
-                      %{session.totalStudents > 0 ? ((session.attendedCount / session.totalStudents) * 100).toFixed(0) : 0}
-                    </span>
-                  </div>
-                  <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{
-                        width: `${session.totalStudents > 0 ? (session.attendedCount / session.totalStudents) * 100 : 0}%`
-                      }}
-                      transition={{ duration: 0.8, ease: 'easeOut' }}
-                      className="h-full bg-mtu-turquoise-500 rounded-full"
-                    />
-                  </div>
+                  <ProgressBar
+                    value={session.attendedCount}
+                    max={session.totalStudents}
+                    label="Katılım"
+                    showPercentage
+                    variant="glass"
+                    size="sm"
+                    color="turquoise"
+                    animated={!reducedMotion}
+                  />
                 </div>
               </div>
 
@@ -135,7 +135,7 @@ export default function ActiveSessions({ sessions, isLoading }: ActiveSessionsPr
                 size="sm"
                 onClick={() => navigate(`/teacher/active-session/${session.sessionId}`)}
               >
-                <ExternalLink className="w-4 h-4 mr-1" />
+                <ExternalLink className="w-4 h-4 mr-1" aria-hidden="true" />
                 Yönet
               </Button>
             </div>

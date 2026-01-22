@@ -1,9 +1,12 @@
 'use client';
 
-import { Search, Filter, X, Calendar, ChevronDown } from 'lucide-react';
+import { useState, useCallback, useMemo } from 'react';
+import { Search, Filter, X } from 'lucide-react';
 import { Input } from '@/components/atoms/Input';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
+import { Select, type SelectOption } from '@/components/atoms/Select';
+import { DatePicker } from '@/components/atoms/DatePicker';
 import type { Course } from '@/types/course.types';
 import type { ExcuseFilters as ExcuseFiltersType, ExcuseStatus, ExcuseStatsSummary } from '../types';
 import { statusConfig } from '../types';
@@ -27,6 +30,43 @@ export default function ExcuseFilters({
   courses,
   stats,
 }: ExcuseFiltersProps) {
+  const [dateError, setDateError] = useState<string | null>(null);
+
+  // Convert courses to SelectOption format
+  const courseOptions = useMemo<SelectOption[]>(() => [
+    { value: '', label: 'Tüm Dersler' },
+    ...courses.map(course => ({
+      value: course.id,
+      label: course.courseCode,
+    })),
+  ], [courses]);
+
+  // Convert string date to Date object
+  const parseDate = useCallback((dateStr: string | null): Date | undefined => {
+    if (!dateStr) return undefined;
+    return new Date(dateStr);
+  }, []);
+
+  // Convert Date object to string (YYYY-MM-DD format)
+  const formatDateToString = useCallback((date: Date | undefined): string | null => {
+    if (!date) return null;
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }, []);
+
+  const validateDates = useCallback((from: Date | undefined, to: Date | undefined): boolean => {
+    if (from && to) {
+      if (from > to) {
+        setDateError('Başlangıç tarihi bitiş tarihinden sonra olamaz');
+        return false;
+      }
+    }
+    setDateError(null);
+    return true;
+  }, []);
+
   const hasActiveFilters =
     filters.status !== 'Pending' ||
     filters.courseId !== null ||
@@ -41,6 +81,36 @@ export default function ExcuseFilters({
     { value: 'Rejected', count: stats.rejected },
   ];
 
+  // Handle course selection
+  const handleCourseChange = useCallback((value: string | number) => {
+    onFiltersChange({
+      ...filters,
+      courseId: value === '' ? null : Number(value),
+    });
+  }, [filters, onFiltersChange]);
+
+  // Handle date from change
+  const handleDateFromChange = useCallback((date: Date | undefined) => {
+    const toDate = parseDate(filters.dateTo);
+    if (validateDates(date, toDate)) {
+      onFiltersChange({
+        ...filters,
+        dateFrom: formatDateToString(date),
+      });
+    }
+  }, [filters, onFiltersChange, parseDate, formatDateToString, validateDates]);
+
+  // Handle date to change
+  const handleDateToChange = useCallback((date: Date | undefined) => {
+    const fromDate = parseDate(filters.dateFrom);
+    if (validateDates(fromDate, date)) {
+      onFiltersChange({
+        ...filters,
+        dateTo: formatDateToString(date),
+      });
+    }
+  }, [filters, onFiltersChange, parseDate, formatDateToString, validateDates]);
+
   return (
     <div className="space-y-4">
       {/* Status Tabs */}
@@ -53,6 +123,7 @@ export default function ExcuseFilters({
           return (
             <button
               key={option.value}
+              type="button"
               onClick={() => onStatusChange(option.value)}
               className={`
                 px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2
@@ -66,7 +137,7 @@ export default function ExcuseFilters({
             >
               {option.value === 'all' ? 'Tümü' : config?.label}
               <Badge
-                variant={isActive ? 'info' : 'soft'}
+                variant={isActive ? 'info' : 'default'}
                 size="xs"
                 className={isActive ? '' : 'bg-white/10'}
               >
@@ -93,7 +164,7 @@ export default function ExcuseFilters({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Search */}
         <div className="relative sm:col-span-2 lg:col-span-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400 z-10" />
           <Input
             type="text"
             placeholder="İsim, numara veya açıklama..."
@@ -104,53 +175,42 @@ export default function ExcuseFilters({
         </div>
 
         {/* Course Filter */}
-        <div className="relative">
-          <select
-            value={filters.courseId || ''}
-            onChange={(e) => onFiltersChange({
-              ...filters,
-              courseId: e.target.value ? parseInt(e.target.value) : null,
-            })}
-            className="w-full h-10 px-3 pr-8 rounded-lg bg-white/5 border border-white/10 text-white text-sm appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
-          >
-            <option value="" className="bg-mtu-navy-800">Tüm Dersler</option>
-            {courses.map(course => (
-              <option key={course.id} value={course.id} className="bg-mtu-navy-800">
-                {course.courseCode}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400 pointer-events-none" />
-        </div>
+        <Select
+          options={courseOptions}
+          value={filters.courseId ?? ''}
+          onChange={handleCourseChange}
+          placeholder="Tüm Dersler"
+          variant="glass"
+          size="md"
+        />
 
         {/* Date From */}
-        <div className="relative">
-          <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400 pointer-events-none" />
-          <input
-            type="date"
-            value={filters.dateFrom || ''}
-            onChange={(e) => onFiltersChange({
-              ...filters,
-              dateFrom: e.target.value || null,
-            })}
-            className="w-full h-10 px-3 pl-10 rounded-lg bg-white/5 border border-white/10 text-white text-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
-          />
-        </div>
+        <DatePicker
+          value={parseDate(filters.dateFrom)}
+          onChange={handleDateFromChange}
+          placeholder="Başlangıç tarihi"
+          maxDate={parseDate(filters.dateTo)}
+          variant="glass"
+          size="md"
+          clearable
+        />
 
         {/* Date To */}
-        <div className="relative">
-          <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400 pointer-events-none" />
-          <input
-            type="date"
-            value={filters.dateTo || ''}
-            onChange={(e) => onFiltersChange({
-              ...filters,
-              dateTo: e.target.value || null,
-            })}
-            className="w-full h-10 px-3 pl-10 rounded-lg bg-white/5 border border-white/10 text-white text-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
-          />
-        </div>
+        <DatePicker
+          value={parseDate(filters.dateTo)}
+          onChange={handleDateToChange}
+          placeholder="Bitiş tarihi"
+          minDate={parseDate(filters.dateFrom)}
+          variant="glass"
+          size="md"
+          clearable
+        />
       </div>
+
+      {/* Date Error */}
+      {dateError && (
+        <p className="text-xs text-red-400 mt-1">{dateError}</p>
+      )}
     </div>
   );
 }

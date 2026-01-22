@@ -8,6 +8,9 @@ import { Mail, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { OTPInput } from '@/components/auth/OTPInput';
 
+// Hooks
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+
 // ============================================================================
 // TYPES
 // ============================================================================
@@ -34,6 +37,8 @@ export default function VerificationStep({
   onBack,
   isLoading = false,
 }: VerificationStepProps) {
+  const reducedMotion = usePrefersReducedMotion();
+
   // State
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -109,12 +114,13 @@ export default function VerificationStep({
     <div className="space-y-6">
       {/* Email Info */}
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+        animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+        transition={{ duration: reducedMotion ? 0 : 0.3 }}
         className="text-center"
       >
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-500/20 mb-4">
-          <Mail className="w-8 h-8 text-mtu-turquoise-400" />
+          <Mail className="w-8 h-8 text-mtu-turquoise-400" aria-hidden="true" />
         </div>
         <p className="text-white/80 text-sm">
           <span className="font-medium text-mtu-turquoise-400">{maskedEmail}</span>
@@ -126,12 +132,15 @@ export default function VerificationStep({
       {/* Success Message */}
       {success && (
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.2 }}
           className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20"
+          role="status"
+          aria-live="polite"
         >
           <p className="text-emerald-400 text-sm text-center flex items-center justify-center gap-2">
-            <CheckCircle2 className="w-4 h-4" />
+            <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
             {success}
           </p>
         </motion.div>
@@ -140,12 +149,15 @@ export default function VerificationStep({
       {/* Error Message */}
       {error && (
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.2 }}
           className="p-3 rounded-xl bg-red-500/10 border border-red-500/20"
+          role="alert"
+          aria-live="polite"
         >
           <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
-            <AlertCircle className="w-4 h-4" />
+            <AlertCircle className="w-4 h-4" aria-hidden="true" />
             {error}
           </p>
         </motion.div>
@@ -159,6 +171,7 @@ export default function VerificationStep({
         error={!!error}
         isLoading={isVerifying || isLoading}
         autoSubmit
+        aria-label="6 haneli doğrulama kodu"
       />
 
       {/* Resend Code */}
@@ -183,7 +196,7 @@ export default function VerificationStep({
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 0.3 }}
+        transition={{ duration: reducedMotion ? 0 : 0.2, delay: reducedMotion ? 0 : 0.3 }}
         className="text-center"
       >
         <p className="text-white/40 text-xs">

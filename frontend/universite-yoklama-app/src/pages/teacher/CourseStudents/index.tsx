@@ -1,12 +1,13 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { RefreshCw, Users, ChevronDown, BookOpen } from 'lucide-react';
+import { RefreshCw, Users, BookOpen } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { Badge } from '@/components/atoms/Badge';
+import { Select, type SelectOption } from '@/components/atoms/Select';
 
 // Components
 import StudentStats from './components/StudentStats';
@@ -58,6 +59,12 @@ export default function CourseStudents() {
 
   // Get selected course
   const selectedCourse = courses.find(c => c.id === selectedCourseId);
+
+  // Course options for Select component
+  const courseOptions: SelectOption[] = courses.map(course => ({
+    value: course.id,
+    label: `${course.courseCode} - ${course.courseName}`,
+  }));
 
   // Student counts for filters
   const studentCounts = {
@@ -140,19 +147,14 @@ export default function CourseStudents() {
               <BookOpen className="w-5 h-5 text-mtu-gray-400" />
               <span className="font-medium text-white">Ders:</span>
             </div>
-            <div className="relative flex-1 max-w-md">
-              <select
+            <div className="flex-1 max-w-md">
+              <Select
+                options={courseOptions}
                 value={selectedCourseId || ''}
-                onChange={(e) => selectCourse(parseInt(e.target.value, 10))}
-                className="w-full h-11 px-4 pr-10 rounded-xl bg-white/5 border border-white/10 text-white appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
-              >
-                {courses.map(course => (
-                  <option key={course.id} value={course.id} className="bg-mtu-navy-800">
-                    {course.courseCode} - {course.courseName}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-mtu-gray-400 pointer-events-none" />
+                onChange={(value) => selectCourse(typeof value === 'number' ? value : Number.parseInt(String(value), 10))}
+                variant="glass"
+                size="lg"
+              />
             </div>
             {selectedCourse && (
               <Badge variant="outline" size="sm">

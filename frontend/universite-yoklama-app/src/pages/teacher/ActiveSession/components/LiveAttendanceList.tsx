@@ -1,20 +1,152 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect, useMemo, useId } from 'react';
+import { motion, AnimatePresence, useReducedMotion, type Variants } from 'framer-motion';
 import { User, Clock, Check, X, Search } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { Input } from '@/components/atoms/Input';
-import type { AttendedStudent, NotAttendedStudent, AttendanceTab } from '../types';
+import { useDebounce } from '@/hooks/useDebounce';
+import type { LiveAttendanceListProps, AttendanceTab, AttendedStudent, NotAttendedStudent } from '../types';
 import { attendanceStatusConfig } from '../types';
 
-interface LiveAttendanceListProps {
-  attendedStudents: AttendedStudent[];
-  notAttendedStudents: NotAttendedStudent[];
-  newAttendeeIds: number[];
-  onClearNewAttendees: () => void;
+// Map AttendanceStatus to Badge variant
+const getStatusVariant = (status: string): 'success' | 'error' | 'warning' | 'info' => {
+  switch (status) {
+    case 'Present':
+      return 'success';
+    case 'Absent':
+      return 'error';
+    case 'Late':
+      return 'warning';
+    case 'Excused':
+      return 'info';
+    default:
+      return 'success';
+  }
+};
+
+// Helper function for tab button classes
+const getTabButtonClasses = (isActive: boolean, variant: 'success' | 'error') => {
+  const activeClasses = variant === 'success'
+    ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+    : 'bg-red-500/20 text-red-400 border-red-500/30';
+
+  const inactiveClasses = 'text-mtu-gray-400 hover:text-white hover:bg-white/5 border-transparent';
+
+  return `
+    flex-1 inline-flex items-center justify-center gap-2 h-9 px-3 text-sm
+    font-medium rounded-xl transition-all duration-200 ease-out border
+    focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-mtu-turquoise-500
+    ${isActive ? activeClasses : inactiveClasses}
+  `;
+};
+
+// Attended Student Item Component
+interface AttendedStudentItemProps {
+  student: AttendedStudent;
+  isNew: boolean;
+  itemVariants: Variants;
+  prefersReducedMotion: boolean | null;
+  index: number;
+  formatTime: (time: string) => string;
 }
 
+function AttendedStudentItem({
+  student,
+  isNew,
+  itemVariants,
+  prefersReducedMotion,
+  index,
+  formatTime,
+}: AttendedStudentItemProps) {
+  const statusConfig = attendanceStatusConfig[student.status];
+
+  return (
+    <motion.li
+      key={student.studentId}
+      variants={itemVariants}
+      initial={isNew ? "initial" : false}
+      animate="animate"
+      exit="exit"
+      transition={{
+        duration: prefersReducedMotion ? 0 : 0.3,
+        delay: isNew && !prefersReducedMotion ? index * 0.1 : 0,
+      }}
+      className={`
+        flex items-center gap-3 p-3 rounded-xl border transition-all
+        ${
+          isNew
+            ? `bg-emerald-500/20 border-emerald-500/50 ${prefersReducedMotion ? '' : 'animate-pulse'}`
+            : 'bg-white/5 border-white/10'
+        }
+      `}
+    >
+      <div
+        className={`
+          w-10 h-10 rounded-full flex items-center justify-center shrink-0
+          ${isNew ? 'bg-emerald-500/30' : 'bg-white/10'}
+        `}
+      >
+        <User
+          className={`w-5 h-5 ${isNew ? 'text-emerald-400' : 'text-mtu-gray-400'}`}
+          aria-hidden="true"
+        />
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <p className="font-medium text-white truncate">{student.fullName}</p>
+          {isNew && <Badge variant="success" size="xs">Yeni</Badge>}
+        </div>
+        <p className="text-xs text-mtu-gray-400">{student.studentNumber}</p>
+      </div>
+
+      <div className="text-right shrink-0">
+        <Badge variant={getStatusVariant(student.status)} size="xs">
+          {statusConfig.label}
+        </Badge>
+        <div className="flex items-center gap-1 mt-1 text-xs text-mtu-gray-500">
+          <Clock className="w-3 h-3" aria-hidden="true" />
+          <time dateTime={student.attendanceTime}>{formatTime(student.attendanceTime)}</time>
+        </div>
+      </div>
+    </motion.li>
+  );
+}
+
+// Not Attended Student Item Component
+interface NotAttendedStudentItemProps {
+  student: NotAttendedStudent;
+  prefersReducedMotion: boolean | null;
+}
+
+function NotAttendedStudentItem({ student, prefersReducedMotion }: NotAttendedStudentItemProps) {
+  return (
+    <motion.li
+      key={student.studentId}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
+      className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10"
+    >
+      <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center shrink-0">
+        <User className="w-5 h-5 text-red-400" aria-hidden="true" />
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <p className="font-medium text-white truncate">{student.fullName}</p>
+        <p className="text-xs text-mtu-gray-400">{student.studentNumber}</p>
+      </div>
+
+      <Badge variant="error" size="xs">
+        Bekleniyor
+      </Badge>
+    </motion.li>
+  );
+}
+
+// Main Component
 export default function LiveAttendanceList({
   attendedStudents,
   notAttendedStudents,
@@ -23,185 +155,170 @@ export default function LiveAttendanceList({
 }: LiveAttendanceListProps) {
   const [activeTab, setActiveTab] = useState<AttendanceTab>('present');
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebounce(searchQuery, 300);
+  const prefersReducedMotion = useReducedMotion();
+
+  const tabListId = useId();
+  const presentPanelId = `panel-present-${tabListId}`;
+  const absentPanelId = `panel-absent-${tabListId}`;
 
   // Clear new attendee animations after delay
   useEffect(() => {
     if (newAttendeeIds.length > 0) {
-      const timer = setTimeout(() => {
-        onClearNewAttendees();
-      }, 3000);
+      const timer = setTimeout(onClearNewAttendees, 3000);
       return () => clearTimeout(timer);
     }
   }, [newAttendeeIds, onClearNewAttendees]);
 
-  // Filter by search
-  const filteredAttended = attendedStudents.filter(
-    s => s.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         s.studentNumber.includes(searchQuery)
+  // Filter students
+  const filteredAttended = useMemo(
+    () =>
+      attendedStudents.filter(
+        (s) =>
+          s.fullName.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+          s.studentNumber.includes(debouncedSearch)
+      ),
+    [attendedStudents, debouncedSearch]
   );
 
-  const filteredNotAttended = notAttendedStudents.filter(
-    s => s.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         s.studentNumber.includes(searchQuery)
+  const filteredNotAttended = useMemo(
+    () =>
+      notAttendedStudents.filter(
+        (s) =>
+          s.fullName.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+          s.studentNumber.includes(debouncedSearch)
+      ),
+    [notAttendedStudents, debouncedSearch]
   );
 
-  // Format time
   const formatTime = (timeString: string) => {
     const date = new Date(timeString);
     return date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
   };
 
+  const handleTabKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      setActiveTab(activeTab === 'present' ? 'absent' : 'present');
+    }
+  };
+
+  const itemVariants = prefersReducedMotion
+    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
+    : {
+        initial: { opacity: 0, x: -20, scale: 0.95 },
+        animate: { opacity: 1, x: 0, scale: 1 },
+        exit: { opacity: 0, x: 20 },
+      };
+
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col" role="region" aria-label="Katılım listesi">
       {/* Tabs */}
-      <div className="flex gap-2 p-1 bg-white/5 rounded-xl mb-4">
+      <div
+        className="flex gap-2 p-1 bg-white/5 rounded-xl mb-4"
+        role="tablist"
+        aria-label="Katılım durumu filtreleri"
+      >
         <button
+          type="button"
+          role="tab"
+          id={`tab-present-${tabListId}`}
+          {...{ 'aria-selected': activeTab === 'present' ? 'true' : 'false' }}
+          aria-controls={presentPanelId}
+          tabIndex={activeTab === 'present' ? 0 : -1}
           onClick={() => setActiveTab('present')}
-          className={`
-            flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-all
-            ${activeTab === 'present'
-              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-              : 'text-mtu-gray-400 hover:text-white hover:bg-white/5'
-            }
-          `}
+          onKeyDown={handleTabKeyDown}
+          className={getTabButtonClasses(activeTab === 'present', 'success')}
+          aria-label={`Katılan öğrencileri göster, ${attendedStudents.length} öğrenci`}
         >
-          <Check className="w-4 h-4" />
-          Katılanlar
-          <Badge variant="success" size="xs">{attendedStudents.length}</Badge>
+          <Check className="w-4 h-4" aria-hidden="true" />
+          <span>Katılanlar</span>
+          <Badge variant="success" size="xs" aria-hidden="true">
+            {attendedStudents.length}
+          </Badge>
         </button>
         <button
+          type="button"
+          role="tab"
+          id={`tab-absent-${tabListId}`}
+          {...{ 'aria-selected': activeTab === 'absent' ? 'true' : 'false' }}
+          aria-controls={absentPanelId}
+          tabIndex={activeTab === 'absent' ? 0 : -1}
           onClick={() => setActiveTab('absent')}
-          className={`
-            flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-all
-            ${activeTab === 'absent'
-              ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-              : 'text-mtu-gray-400 hover:text-white hover:bg-white/5'
-            }
-          `}
+          onKeyDown={handleTabKeyDown}
+          className={getTabButtonClasses(activeTab === 'absent', 'error')}
+          aria-label={`Katılmayan öğrencileri göster, ${notAttendedStudents.length} öğrenci`}
         >
-          <X className="w-4 h-4" />
-          Katılmayanlar
-          <Badge variant="error" size="xs">{notAttendedStudents.length}</Badge>
+          <X className="w-4 h-4" aria-hidden="true" />
+          <span>Katılmayanlar</span>
+          <Badge variant="error" size="xs" aria-hidden="true">
+            {notAttendedStudents.length}
+          </Badge>
         </button>
       </div>
 
       {/* Search */}
       <div className="relative mb-4">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
+        <Search
+          className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400"
+          aria-hidden="true"
+        />
         <Input
-          type="text"
+          type="search"
           placeholder="İsim veya numara ile ara..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-10 bg-white/5 border-white/10 text-white placeholder:text-mtu-gray-500 h-10"
+          aria-label="Öğrenci ara"
+          aria-describedby="search-hint"
         />
+        <span id="search-hint" className="sr-only">
+          İsim veya öğrenci numarası ile filtreleme yapabilirsiniz
+        </span>
       </div>
 
-      {/* List */}
-      <div className="flex-1 overflow-y-auto space-y-2 min-h-0">
+      {/* Tab Panels */}
+      <div
+        role="tabpanel"
+        id={activeTab === 'present' ? presentPanelId : absentPanelId}
+        aria-labelledby={`tab-${activeTab}-${tabListId}`}
+        className="flex-1 overflow-y-auto min-h-0"
+      >
         <AnimatePresence mode="popLayout">
           {activeTab === 'present' ? (
             filteredAttended.length === 0 ? (
-              <div className="text-center py-8 text-mtu-gray-500">
+              <div className="text-center py-8 text-mtu-gray-500" role="status">
                 {searchQuery ? 'Aramanızla eşleşen öğrenci bulunamadı' : 'Henüz katılım yok'}
               </div>
             ) : (
-              filteredAttended.map((student, index) => {
-                const isNew = newAttendeeIds.includes(student.studentId);
-                const statusConfig = attendanceStatusConfig[student.status];
-
-                return (
-                  <motion.div
+              <ul className="space-y-2 list-none">
+                {filteredAttended.map((student, index) => (
+                  <AttendedStudentItem
                     key={student.studentId}
-                    initial={isNew ? { opacity: 0, x: -20, scale: 0.95 } : false}
-                    animate={{ opacity: 1, x: 0, scale: 1 }}
-                    exit={{ opacity: 0, x: 20 }}
-                    transition={{ duration: 0.3, delay: isNew ? index * 0.1 : 0 }}
-                    className={`
-                      flex items-center gap-3 p-3 rounded-xl border transition-all
-                      ${isNew
-                        ? 'bg-emerald-500/20 border-emerald-500/50 animate-pulse'
-                        : 'bg-white/5 border-white/10'
-                      }
-                    `}
-                  >
-                    {/* Avatar */}
-                    <div className={`
-                      w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0
-                      ${isNew ? 'bg-emerald-500/30' : 'bg-white/10'}
-                    `}>
-                      <User className={`w-5 h-5 ${isNew ? 'text-emerald-400' : 'text-mtu-gray-400'}`} />
-                    </div>
-
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium text-white truncate">
-                          {student.fullName}
-                        </p>
-                        {isNew && (
-                          <Badge variant="success" size="xs">Yeni</Badge>
-                        )}
-                      </div>
-                      <p className="text-xs text-mtu-gray-400">
-                        {student.studentNumber}
-                      </p>
-                    </div>
-
-                    {/* Status & Time */}
-                    <div className="text-right flex-shrink-0">
-                      <Badge
-                        variant="soft"
-                        size="xs"
-                        className={`${statusConfig.color}`}
-                      >
-                        {statusConfig.label}
-                      </Badge>
-                      <div className="flex items-center gap-1 mt-1 text-xs text-mtu-gray-500">
-                        <Clock className="w-3 h-3" />
-                        {formatTime(student.attendanceTime)}
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })
+                    student={student}
+                    isNew={newAttendeeIds.includes(student.studentId)}
+                    itemVariants={itemVariants}
+                    prefersReducedMotion={prefersReducedMotion}
+                    index={index}
+                    formatTime={formatTime}
+                  />
+                ))}
+              </ul>
             )
+          ) : filteredNotAttended.length === 0 ? (
+            <div className="text-center py-8 text-mtu-gray-500" role="status">
+              {searchQuery ? 'Aramanızla eşleşen öğrenci bulunamadı' : 'Tüm öğrenciler katılım yaptı!'}
+            </div>
           ) : (
-            filteredNotAttended.length === 0 ? (
-              <div className="text-center py-8 text-mtu-gray-500">
-                {searchQuery ? 'Aramanızla eşleşen öğrenci bulunamadı' : 'Tüm öğrenciler katılım yaptı!'}
-              </div>
-            ) : (
-              filteredNotAttended.map((student) => (
-                <motion.div
+            <ul className="space-y-2 list-none">
+              {filteredNotAttended.map((student) => (
+                <NotAttendedStudentItem
                   key={student.studentId}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10"
-                >
-                  {/* Avatar */}
-                  <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center flex-shrink-0">
-                    <User className="w-5 h-5 text-red-400" />
-                  </div>
-
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-white truncate">
-                      {student.fullName}
-                    </p>
-                    <p className="text-xs text-mtu-gray-400">
-                      {student.studentNumber}
-                    </p>
-                  </div>
-
-                  {/* Status */}
-                  <Badge variant="error" size="xs">
-                    Bekleniyor
-                  </Badge>
-                </motion.div>
-              ))
-            )
+                  student={student}
+                  prefersReducedMotion={prefersReducedMotion}
+                />
+              ))}
+            </ul>
           )}
         </AnimatePresence>
       </div>

@@ -1,61 +1,79 @@
 // Student Dashboard Types
 // Based on backend API response DTOs
 
+/**
+ * Student statistics data
+ */
 export interface StudentStatistics {
-  totalCourses: number;
-  attendanceRate: number;
-  totalAttendance: number;
-  upcomingClasses: number;
+  readonly totalCourses: number;
+  readonly attendanceRate: number;
+  readonly totalAttendance: number;
+  readonly upcomingClasses: number;
 }
 
+/**
+ * Today's schedule item
+ */
 export interface TodayScheduleItem {
-  courseId: number;
-  courseName: string;
-  courseCode: string;
-  classroomName: string;
-  buildingName: string;
-  startTime: string;
-  endTime: string;
-  sessionType: string;
-  teacherName?: string;
-  hasActiveSession: boolean;
-  activeSessionId?: number;
-  alreadyAttended?: boolean;
+  readonly courseId: number;
+  readonly courseName: string;
+  readonly courseCode: string;
+  readonly classroomName: string;
+  readonly buildingName: string;
+  readonly startTime: string;
+  readonly endTime: string;
+  readonly sessionType: string;
+  readonly teacherName?: string;
+  readonly hasActiveSession: boolean;
+  readonly activeSessionId?: number;
+  readonly alreadyAttended?: boolean;
 }
 
+/**
+ * Recent attendance record
+ */
 export interface RecentAttendanceItem {
-  courseId: number;
-  courseName: string;
-  sessionDate: string;
-  status: 'Present' | 'Absent' | 'Late' | 'Excused';
+  readonly courseId: number;
+  readonly courseName: string;
+  readonly sessionDate: string;
+  readonly status: 'Present' | 'Absent' | 'Late' | 'Excused';
 }
 
+/**
+ * Active attendance session
+ */
 export interface ActiveSession {
-  sessionId: number;
-  courseId: number;
-  courseCode: string;
-  courseName: string;
-  teacherName: string;
-  classroomName: string;
-  startTime: string;
-  endTime: string;
-  remainingTime: number;
-  qrCodeExpiry: number;
+  readonly sessionId: number;
+  readonly courseId: number;
+  readonly courseCode: string;
+  readonly courseName: string;
+  readonly teacherName: string;
+  readonly classroomName: string;
+  readonly startTime: string;
+  readonly endTime: string;
+  readonly remainingTime: number;
+  readonly qrCodeExpiry: number;
 }
 
+/**
+ * Risk course alert data
+ */
 export interface RiskCourse {
-  courseId: number;
-  courseCode: string;
-  courseName: string;
-  riskLevel: 'Warning' | 'Critical';
-  riskType: 'Theoretical' | 'Practical';
-  currentAbsences: number;
-  absenceLimit: number;
-  remainingAbsences: number;
+  readonly courseId: number;
+  readonly courseCode: string;
+  readonly courseName: string;
+  readonly riskLevel: 'Warning' | 'Critical';
+  readonly riskType: 'Theoretical' | 'Practical';
+  readonly currentAbsences: number;
+  readonly absenceLimit: number;
+  readonly remainingAbsences: number;
 }
 
+/**
+ * Complete student dashboard data
+ */
 export interface StudentDashboardData {
-  statistics: StudentStatistics;
-  todaySchedule: TodayScheduleItem[];
-  recentAttendance: RecentAttendanceItem[];
+  readonly statistics: StudentStatistics;
+  readonly todaySchedule: readonly TodayScheduleItem[];
+  readonly recentAttendance: readonly RecentAttendanceItem[];
 }

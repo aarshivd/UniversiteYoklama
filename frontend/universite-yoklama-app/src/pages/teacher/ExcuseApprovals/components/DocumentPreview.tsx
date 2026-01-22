@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Download, ExternalLink, FileText, Image, ZoomIn, ZoomOut } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
+import { toast } from '@/components/molecules/Toast';
 
 interface DocumentPreviewProps {
   isOpen: boolean;
@@ -30,8 +31,25 @@ export default function DocumentPreview({
     ? documentPath
     : `${import.meta.env.VITE_API_URL || ''}/uploads/${documentPath}`;
 
-  const handleDownload = () => {
-    window.open(fullUrl, '_blank');
+  const handleDownload = async () => {
+    try {
+      const response = await fetch(fullUrl);
+      if (!response.ok) throw new Error('Download failed');
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = documentName || 'document';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Download error:', error);
+      toast.error('Dosya indirilemedi, yeni sekmede açılıyor');
+      window.open(fullUrl, '_blank');
+    }
   };
 
   const handleZoomIn = () => {
@@ -117,12 +135,16 @@ export default function DocumentPreview({
                 >
                   <ExternalLink className="w-4 h-4" />
                 </Button>
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={onClose}
-                  className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+                  className="text-mtu-gray-400 hover:text-white"
+                  aria-label="Kapat"
+                  title="Kapat"
                 >
-                  <X className="w-5 h-5 text-mtu-gray-400" />
-                </button>
+                  <X className="w-5 h-5" />
+                </Button>
               </div>
             </div>
 
@@ -153,6 +175,7 @@ export default function DocumentPreview({
                   src={fullUrl}
                   className="w-full h-full rounded-lg"
                   title={documentName || 'PDF Document'}
+                  sandbox="allow-same-origin allow-scripts allow-popups"
                   onError={() => setError(true)}
                 />
               ) : (

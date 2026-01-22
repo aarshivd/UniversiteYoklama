@@ -1,5 +1,7 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { reportsApi, coursesApi } from '@/services/api';
+import { handleApiError } from '@/utils/errorHandler';
 import type { Course } from '@/types/course.types';
 import type {
   ReportSummary,
@@ -13,88 +15,84 @@ import { defaultFilters } from '../types';
 
 interface UseTeacherReportsResult {
   // Data
-  summary: ReportSummary;
-  courseReports: CourseReportData[];
-  comparisonData: CourseComparisonData[];
-  trendData: TrendData[];
-  riskData: RiskData[];
-  courses: Course[];
+  readonly summary: ReportSummary;
+  readonly courseReports: readonly CourseReportData[];
+  readonly comparisonData: readonly CourseComparisonData[];
+  readonly trendData: readonly TrendData[];
+  readonly riskData: readonly RiskData[];
+  readonly courses: readonly Course[];
 
   // Filters
-  filters: ReportFilters;
-  setFilters: (filters: ReportFilters) => void;
+  readonly filters: ReportFilters;
+  readonly setFilters: (filters: ReportFilters) => void;
 
   // Loading states
-  isLoading: boolean;
-  error: string | null;
+  readonly isLoading: boolean;
+  readonly error: string | null;
 
   // Actions
-  refetch: () => Promise<void>;
+  readonly refetch: () => void;
 }
 
 export function useTeacherReports(teacherId: number | undefined): UseTeacherReportsResult {
-  // State
-  const [courseReports, setCourseReports] = useState<CourseReportData[]>([]);
-  const [courses, setCourses] = useState<Course[]>([]);
+  // Local state for filters
   const [filters, setFilters] = useState<ReportFilters>(defaultFilters);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  // Fetch report data
-  const fetchReports = useCallback(async () => {
-    if (!teacherId) return;
+  // Fetch detailed courses data with React Query
+  const {
+    data: detailedCoursesData,
+    isLoading: isReportsLoading,
+    error: reportsError,
+    refetch: refetchReports,
+  } = useQuery({
+    queryKey: ['teacher-detailed-courses', teacherId],
+    queryFn: () => reportsApi.getTeacherDetailedCourses(teacherId!),
+    enabled: !!teacherId,
+    staleTime: 60000, // 1 minute
+  });
 
-    try {
-      setIsLoading(true);
-      setError(null);
+  // Fetch risk summary with React Query (for actual warning/critical counts)
+  const {
+    data: riskSummaryData,
+  } = useQuery({
+    queryKey: ['teacher-risk-summary', teacherId],
+    queryFn: () => reportsApi.getTeacherRiskSummary(teacherId!),
+    enabled: !!teacherId,
+    staleTime: 60000, // 1 minute
+  });
 
-      // Fetch all courses report
-      const data = await reportsApi.getTeacherAllCoursesReport(teacherId);
+  // Fetch courses with React Query
+  const {
+    data: coursesData,
+    isLoading: isCoursesLoading,
+  } = useQuery({
+    queryKey: ['teacher-courses', teacherId],
+    queryFn: () => coursesApi.getByTeacher(teacherId!),
+    enabled: !!teacherId,
+    staleTime: 300000, // 5 minutes
+  });
 
-      // Transform to CourseReportData format
-      const transformed: CourseReportData[] = (data?.courseReports || []).map((report: any) => ({
-        courseId: report.courseId,
-        courseCode: report.courseCode,
-        courseName: report.courseName,
-        studentCount: report.totalStudents || 0,
-        totalSessions: report.totalSessions || 0,
-        theoreticalSessions: report.theoreticalSessions || 0,
-        practicalSessions: report.practicalSessions || 0,
-        averageAttendanceRate: report.averageAttendanceRate || 0,
-        theoreticalAttendanceRate: report.theoreticalAttendanceRate || 0,
-        practicalAttendanceRate: report.practicalAttendanceRate || 0,
-        studentsAtRisk: report.studentsAtRisk || 0,
-        trend: report.trend || 'Stable',
-      }));
+  // Transform detailed courses data to CourseReportData format
+  const courseReports = useMemo<CourseReportData[]>(() => {
+    if (!detailedCoursesData || detailedCoursesData.length === 0) return [];
 
-      setCourseReports(transformed);
-    } catch (err) {
-      console.error('Error fetching reports:', err);
-      setError('Raporlar yüklenemedi');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [teacherId]);
+    return detailedCoursesData.map((report) => ({
+      courseId: report.courseId,
+      courseCode: report.courseCode,
+      courseName: report.courseName,
+      studentCount: report.totalStudents || 0,
+      totalSessions: report.totalSessions || 0,
+      theoreticalSessions: report.theoreticalSessions || 0,
+      practicalSessions: report.practicalSessions || 0,
+      averageAttendanceRate: report.overallAttendanceRate || 0,
+      theoreticalAttendanceRate: report.theoreticalAttendanceRate || 0,
+      practicalAttendanceRate: report.practicalAttendanceRate || 0,
+      studentsAtRisk: report.studentsAtRisk || 0,
+      trend: 'Stable' as const, // Default - backend doesn't provide trend for this endpoint
+    }));
+  }, [detailedCoursesData]);
 
-  // Fetch courses
-  const fetchCourses = useCallback(async () => {
-    if (!teacherId) return;
-
-    try {
-      const data = await coursesApi.getByTeacher(teacherId);
-      setCourses(data);
-    } catch (err) {
-      console.error('Error fetching courses:', err);
-    }
-  }, [teacherId]);
-
-  // Initial fetch
-  useEffect(() => {
-    fetchReports();
-    fetchCourses();
-  }, [fetchReports, fetchCourses]);
-
-  // Calculate summary
+  // Calculate summary from course reports
   const summary = useMemo<ReportSummary>(() => {
     const totalStudents = courseReports.reduce((sum, c) => sum + c.studentCount, 0);
     const totalSessions = courseReports.reduce((sum, c) => sum + c.totalSessions, 0);
@@ -124,7 +122,8 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     }));
   }, [courseReports]);
 
-  // Mock trend data (would come from API in real implementation)
+  // TODO: Replace with actual API call when trend endpoint is available
+  // Mock trend data - backend'de trend endpoint'i olmadığı için mock kullanılıyor
   const trendData = useMemo<TrendData[]>(() => {
     const months = ['Eylül', 'Ekim', 'Kasım', 'Aralık', 'Ocak'];
     return months.map((month, index) => ({
@@ -134,8 +133,23 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     }));
   }, []);
 
-  // Prepare risk data
+  // Prepare risk data - use actual API data when available, fallback to course reports
   const riskData = useMemo<RiskData[]>(() => {
+    // If we have risk summary data from API, use it
+    if (riskSummaryData?.courseRiskSummaries && riskSummaryData.courseRiskSummaries.length > 0) {
+      return riskSummaryData.courseRiskSummaries
+        .filter((c) => (c.studentsAtRisk || 0) > 0)
+        .map((course) => ({
+          courseCode: course.courseCode,
+          courseName: course.courseName,
+          warningCount: course.highCount || 0,
+          criticalCount: course.criticalCount || 0,
+          totalAtRisk: course.studentsAtRisk || 0,
+        }))
+        .sort((a, b) => b.totalAtRisk - a.totalAtRisk);
+    }
+
+    // Fallback: derive from course reports
     return courseReports
       .filter(c => c.studentsAtRisk > 0)
       .map(course => ({
@@ -146,9 +160,9 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
         totalAtRisk: course.studentsAtRisk,
       }))
       .sort((a, b) => b.totalAtRisk - a.totalAtRisk);
-  }, [courseReports]);
+  }, [courseReports, riskSummaryData]);
 
-  // Filter course reports
+  // Filter course reports by selected course
   const filteredCourseReports = useMemo(() => {
     if (filters.courseId === null) {
       return courseReports;
@@ -156,17 +170,36 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     return courseReports.filter(c => c.courseId === filters.courseId);
   }, [courseReports, filters.courseId]);
 
+  // Combined loading state
+  const isLoading = isReportsLoading || isCoursesLoading;
+
+  // Error handling
+  const error = useMemo(() => {
+    if (reportsError) {
+      return handleApiError(reportsError, {
+        showToast: false,
+        defaultMessage: 'Raporlar yüklenemedi',
+      });
+    }
+    return null;
+  }, [reportsError]);
+
+  // Refetch function
+  const handleRefetch = useCallback(() => {
+    void refetchReports();
+  }, [refetchReports]);
+
   return {
     summary,
     courseReports: filteredCourseReports,
     comparisonData,
     trendData,
     riskData,
-    courses,
+    courses: coursesData ?? [],
     filters,
     setFilters,
     isLoading,
     error,
-    refetch: fetchReports,
+    refetch: handleRefetch,
   };
 }

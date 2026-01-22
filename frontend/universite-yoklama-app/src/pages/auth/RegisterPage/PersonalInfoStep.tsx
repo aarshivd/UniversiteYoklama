@@ -151,6 +151,7 @@ export default function PersonalInfoStep({
         searchable
         disabled={loadingFaculties}
         error={errors.facultyId}
+        aria-label="Fakülte seçimi"
       />
 
       {/* Department Select */}
@@ -170,6 +171,7 @@ export default function PersonalInfoStep({
         searchable
         disabled={!data.facultyId || loadingDepartments}
         error={errors.departmentId}
+        aria-label="Bölüm seçimi"
       />
 
       {/* Continue Button */}

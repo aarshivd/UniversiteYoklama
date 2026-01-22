@@ -1,24 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { QRCodeSVG } from 'qrcode.react';
+import { useEffect, useState, useId, useRef } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X, Clock, Users, RefreshCw, Minimize2 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
-
-interface FullScreenQRProps {
-  isOpen: boolean;
-  onClose: () => void;
-  qrCodeData: string;
-  sessionCode: string;
-  courseName: string;
-  courseCode: string;
-  expiryTime: string;
-  presentCount: number;
-  totalStudents: number;
-  onRefreshQR: () => void;
-  isRefreshing: boolean;
-}
+import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { useScrollLock } from '@/hooks/useScrollLock';
+import type { FullScreenQRProps } from '../types';
 
 export default function FullScreenQR({
   isOpen,
@@ -33,7 +21,44 @@ export default function FullScreenQR({
   onRefreshQR,
   isRefreshing,
 }: FullScreenQRProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const titleId = useId();
+  const descId = useId();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Generate QR code with qrcode library
+  useEffect(() => {
+    const generateQR = async () => {
+      if (!canvasRef.current || !qrCodeData || !isOpen) return;
+
+      try {
+        const QRCode = (await import('qrcode')).default;
+        await QRCode.toCanvas(canvasRef.current, qrCodeData, {
+          width: 350,
+          margin: 2,
+          color: {
+            dark: '#1e293b',
+            light: '#ffffff',
+          },
+        });
+      } catch (error) {
+        console.error('QR code generation failed:', error);
+      }
+    };
+
+    generateQR();
+  }, [qrCodeData, isOpen]);
+
+  // Focus trap and scroll lock using shared hooks
+  const focusTrapRef = useFocusTrap<HTMLDivElement>({
+    enabled: isOpen,
+    initialFocus: 'first',
+    returnFocus: true,
+    onEscape: onClose,
+  });
+
+  useScrollLock(isOpen);
 
   // Update timer
   useEffect(() => {
@@ -59,65 +84,69 @@ export default function FullScreenQR({
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Handle escape key
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscape);
-      // Lock body scroll
-      document.body.style.overflow = 'hidden';
-    }
-
-    return () => {
-      document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = '';
-    };
-  }, [isOpen, onClose]);
-
   const attendanceRate = totalStudents > 0
     ? Math.round((presentCount / totalStudents) * 100)
     : 0;
+
+  // Determine rate indicator color
+  const getRateColor = () => {
+    if (attendanceRate >= 80) return 'bg-emerald-500';
+    if (attendanceRate >= 50) return 'bg-amber-500';
+    return 'bg-red-500';
+  };
+
+  // Motion variants
+  const modalVariants = prefersReducedMotion
+    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
+    : { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } };
 
   return (
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[100] bg-mtu-navy-900 flex flex-col items-center justify-center p-8"
+          ref={focusTrapRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          aria-describedby={descId}
+          initial={modalVariants.initial}
+          animate={modalVariants.animate}
+          exit={modalVariants.exit}
+          className="fixed inset-0 z-100 bg-mtu-navy-900 flex flex-col items-center justify-center p-8"
         >
           {/* Close button */}
           <button
+            type="button"
             onClick={onClose}
             className="absolute top-6 right-6 p-3 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+            aria-label="Tam ekran modunu kapat"
           >
-            <X className="w-8 h-8 text-white" />
+            <X className="w-8 h-8 text-white" aria-hidden="true" />
           </button>
 
           {/* Course info */}
           <div className="text-center mb-8">
             <p className="text-2xl font-bold text-mtu-turquoise-400">{courseCode}</p>
-            <h1 className="text-4xl font-bold text-white mt-2">{courseName}</h1>
+            <h1 id={titleId} className="text-4xl font-bold text-white mt-2">{courseName}</h1>
           </div>
 
           {/* QR Code - Large */}
-          <div className="p-8 bg-white rounded-3xl shadow-2xl mb-8">
-            <QRCodeSVG
-              value={qrCodeData}
-              size={350}
-              level="H"
-              includeMargin={false}
+          <div
+            id={descId}
+            className="p-8 bg-white rounded-3xl shadow-2xl mb-8"
+            aria-label={`Yoklama QR kodu. Oturum kodu: ${sessionCode}`}
+          >
+            <canvas
+              ref={canvasRef}
+              width={350}
+              height={350}
+              className="block"
+              aria-label={`Yoklama QR kodu. Oturum kodu: ${sessionCode}`}
             />
           </div>
 
           {/* Session code - Large */}
-          <div className="text-center mb-8">
+          <div className="text-center mb-8" aria-label={`Oturum kodu: ${sessionCode}`}>
             <p className="text-mtu-gray-400 text-lg mb-2">Oturum Kodu</p>
             <p className="text-6xl font-mono font-bold text-white tracking-[0.3em]">
               {sessionCode}
@@ -125,10 +154,16 @@ export default function FullScreenQR({
           </div>
 
           {/* Stats bar */}
-          <div className="flex items-center gap-8 text-white">
+          <div className="flex items-center gap-8 text-white" aria-label="Oturum istatistikleri">
             {/* Timer */}
-            <div className="flex items-center gap-3 px-6 py-3 rounded-xl bg-white/10">
-              <Clock className={`w-6 h-6 ${remainingSeconds < 60 ? 'text-red-400' : 'text-mtu-turquoise-400'}`} />
+            <div
+              className="flex items-center gap-3 px-6 py-3 rounded-xl bg-white/10"
+              aria-label={`Kalan süre: ${formatTime(remainingSeconds)}`}
+            >
+              <Clock
+                className={`w-6 h-6 ${remainingSeconds < 60 ? 'text-red-400' : 'text-mtu-turquoise-400'}`}
+                aria-hidden="true"
+              />
               <div>
                 <p className="text-xs text-mtu-gray-400">Kalan Süre</p>
                 <p className={`text-2xl font-bold ${remainingSeconds < 60 ? 'text-red-400' : 'text-white'}`}>
@@ -138,8 +173,11 @@ export default function FullScreenQR({
             </div>
 
             {/* Attendance */}
-            <div className="flex items-center gap-3 px-6 py-3 rounded-xl bg-white/10">
-              <Users className="w-6 h-6 text-mtu-turquoise-400" />
+            <div
+              className="flex items-center gap-3 px-6 py-3 rounded-xl bg-white/10"
+              aria-label={`Katılım: ${presentCount} / ${totalStudents}`}
+            >
+              <Users className="w-6 h-6 text-mtu-turquoise-400" aria-hidden="true" />
               <div>
                 <p className="text-xs text-mtu-gray-400">Katılım</p>
                 <p className="text-2xl font-bold text-white">
@@ -149,11 +187,14 @@ export default function FullScreenQR({
             </div>
 
             {/* Rate */}
-            <div className="flex items-center gap-3 px-6 py-3 rounded-xl bg-white/10">
-              <div className={`
-                w-3 h-3 rounded-full
-                ${attendanceRate >= 80 ? 'bg-emerald-500' : attendanceRate >= 50 ? 'bg-amber-500' : 'bg-red-500'}
-              `} />
+            <div
+              className="flex items-center gap-3 px-6 py-3 rounded-xl bg-white/10"
+              aria-label={`Katılım oranı: %${attendanceRate}`}
+            >
+              <div
+                className={`w-3 h-3 rounded-full ${getRateColor()}`}
+                aria-hidden="true"
+              />
               <div>
                 <p className="text-xs text-mtu-gray-400">Oran</p>
                 <p className="text-2xl font-bold text-white">%{attendanceRate}</p>
@@ -162,15 +203,20 @@ export default function FullScreenQR({
           </div>
 
           {/* Actions */}
-          <div className="flex gap-4 mt-8">
+          <div className="flex gap-4 mt-8" aria-label="QR kod işlemleri">
             <Button
               variant="outline"
               size="lg"
               onClick={onRefreshQR}
               disabled={isRefreshing}
               className="border-white/20 text-white hover:bg-white/10"
+              aria-label={isRefreshing ? 'QR kod yenileniyor' : 'QR kodu yenile'}
+              aria-busy={isRefreshing}
             >
-              <RefreshCw className={`w-5 h-5 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw
+                className={`w-5 h-5 mr-2 ${isRefreshing && !prefersReducedMotion ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
               QR Yenile
             </Button>
             <Button
@@ -178,20 +224,24 @@ export default function FullScreenQR({
               size="lg"
               onClick={onClose}
               className="border-white/20 text-white hover:bg-white/10"
+              aria-label="Tam ekran modundan çık"
             >
-              <Minimize2 className="w-5 h-5 mr-2" />
+              <Minimize2 className="w-5 h-5 mr-2" aria-hidden="true" />
               Küçült
             </Button>
           </div>
 
           {/* Live indicator */}
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2">
-            <span className="relative flex h-3 w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <output
+            className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2"
+            aria-live="polite"
+          >
+            <span className="relative flex h-3 w-3" aria-hidden="true">
+              <span className={`${prefersReducedMotion ? '' : 'animate-ping'} absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75`}></span>
               <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
             </span>
             <span className="text-emerald-400">Canlı</span>
-          </div>
+          </output>
 
           {/* ESC hint */}
           <p className="absolute bottom-6 right-6 text-mtu-gray-500 text-sm">

@@ -106,6 +106,14 @@ export const coursesApi = {
   },
 
   /**
+   * Öğrenciyi dersten çıkar (Admin)
+   * POST /api/courses/unassign-student
+   */
+  async removeStudent(courseId: number, studentId: number): Promise<void> {
+    await apiClient.post('/courses/unassign-student', { courseId, studentId });
+  },
+
+  /**
    * Toplu öğrenci kaydet (Admin)
    * POST /api/courses/bulk-assign-students
    */

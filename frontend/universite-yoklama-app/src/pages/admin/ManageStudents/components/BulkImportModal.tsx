@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -28,27 +28,38 @@ interface BulkImportModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  faculties: { id: number; name: string }[];
+  departments: { id: number; name: string; facultyId: number }[];
 }
 
 export default function BulkImportModal({
   isOpen,
   onClose,
   onSuccess,
+  faculties,
+  departments,
 }: BulkImportModalProps) {
   const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [previewData, setPreviewData] = useState<ImportRow[]>([]);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
   // Validate row
-  const validateRow = (row: any, rowNumber: number): ImportRow => {
+  const toStringValue = useCallback((value: unknown): string => {
+    if (typeof value === 'string') return value;
+    if (typeof value === 'number') return value.toString();
+    return '';
+  }, []);
+
+  const validateRow = useCallback((row: Record<string, unknown>, rowNumber: number): ImportRow => {
     const errors: string[] = [];
 
-    const email = row['E-posta'] || row['email'] || '';
-    const firstName = row['Ad'] || row['firstName'] || '';
-    const lastName = row['Soyad'] || row['lastName'] || '';
-    const studentNumber = row['Öğrenci No'] || row['studentNumber'] || '';
-    const departmentName = row['Bölüm Adı'] || row['departmentName'] || '';
+    const email = toStringValue(row['E-posta']) || toStringValue(row['email']);
+    const firstName = toStringValue(row['Ad']) || toStringValue(row['firstName']);
+    const lastName = toStringValue(row['Soyad']) || toStringValue(row['lastName']);
+    const studentNumber = toStringValue(row['Öğrenci No']) || toStringValue(row['studentNumber']);
+    const departmentName = toStringValue(row['Bölüm Adı']) || toStringValue(row['departmentName']);
 
     if (!email) errors.push('E-posta gerekli');
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Geçersiz e-posta');
@@ -57,6 +68,20 @@ export default function BulkImportModal({
     if (!lastName) errors.push('Soyad gerekli');
     if (!studentNumber) errors.push('Öğrenci numarası gerekli');
 
+    // Find department by name
+    let departmentId: number | undefined;
+    let facultyId: number | undefined;
+
+    if (departmentName) {
+      const department = departments.find(
+        (d) => d.name.toLowerCase() === departmentName.toLowerCase()
+      );
+      if (department) {
+        departmentId = department.id;
+        facultyId = department.facultyId;
+      }
+    }
+
     return {
       rowNumber,
       email,
@@ -64,10 +89,12 @@ export default function BulkImportModal({
       lastName,
       studentNumber,
       departmentName,
+      departmentId,
+      facultyId,
       isValid: errors.length === 0,
       errors,
     };
-  };
+  }, [toStringValue, departments]);
 
   // Handle file upload
   const handleFileUpload = useCallback((file: File) => {
@@ -76,8 +103,20 @@ export default function BulkImportModal({
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
         const workbook = XLSX.read(data, { type: 'array' });
-        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-        const jsonData = XLSX.utils.sheet_to_json(worksheet);
+
+        const firstSheetName = workbook.SheetNames[0];
+        if (!firstSheetName) {
+          toast.error('Excel dosyasında sayfa bulunamadı.');
+          return;
+        }
+
+        const worksheet = workbook.Sheets[firstSheetName];
+        if (!worksheet) {
+          toast.error('Excel sayfası okunamadı.');
+          return;
+        }
+
+        const jsonData = XLSX.utils.sheet_to_json(worksheet) as Record<string, unknown>[];
 
         const validatedData = jsonData.map((row, index) =>
           validateRow(row, index + 2) // +2 for header row and 1-based index
@@ -90,7 +129,7 @@ export default function BulkImportModal({
       }
     };
     reader.readAsArrayBuffer(file);
-  }, []);
+  }, [validateRow]);
 
   // Handle drag & drop
   const handleDrop = useCallback(
@@ -123,7 +162,14 @@ export default function BulkImportModal({
     if (file) {
       handleFileUpload(file);
     }
+    // Reset input value so same file can be selected again
+    e.target.value = '';
   };
+
+  // Handle click to open file dialog
+  const handleUploadClick = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
 
   // Download template
   const downloadTemplate = () => {
@@ -141,6 +187,16 @@ export default function BulkImportModal({
 
       for (const row of validRows) {
         try {
+          // facultyId ve departmentId yoksa hata ver
+          if (!row.facultyId || !row.departmentId) {
+            results.push({
+              success: false,
+              row: row.rowNumber,
+              message: 'Bölüm bilgisi bulunamadı',
+            });
+            continue;
+          }
+
           await authApi.register({
             email: row.email,
             password: 'Student123!', // Default password
@@ -148,13 +204,16 @@ export default function BulkImportModal({
             lastName: row.lastName,
             studentNumber: row.studentNumber,
             userType: 'Student',
+            facultyId: row.facultyId,
+            departmentId: row.departmentId,
           });
           results.push({ success: true, row: row.rowNumber });
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const axiosError = error as { response?: { data?: { message?: string } } };
           results.push({
             success: false,
             row: row.rowNumber,
-            message: error.response?.data?.message || 'Kayıt oluşturulamadı',
+            message: axiosError.response?.data?.message || 'Kayıt oluşturulamadı',
           });
         }
       }
@@ -230,8 +289,9 @@ export default function BulkImportModal({
             onDrop={handleDrop}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
+            onClick={handleUploadClick}
             className={`
-              relative border-2 border-dashed rounded-xl p-8 text-center transition-colors
+              border-2 border-dashed rounded-xl p-8 text-center transition-colors cursor-pointer
               ${
                 isDragging
                   ? 'border-mtu-turquoise-500 bg-mtu-turquoise-500/10'
@@ -240,10 +300,12 @@ export default function BulkImportModal({
             `}
           >
             <input
+              ref={fileInputRef}
               type="file"
               accept=".xlsx,.xls"
               onChange={handleFileInput}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              className="hidden"
+              aria-label="Excel dosyası seçin"
             />
             <FileSpreadsheet className="w-12 h-12 text-mtu-gray-400 mx-auto mb-4" />
             <p className="text-white font-medium mb-2">

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { excusesApi, coursesApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import type { Course } from '@/types/course.types';
-import type { ReviewExcuseDto } from '@/types/excuse.types';
+import type { Excuse, ReviewExcuseDto } from '@/types/excuse.types';
 import type {
   ExcuseRequest,
   ExcuseFilters,
@@ -54,6 +54,28 @@ export function useExcuseApprovals(teacherId: number | undefined): UseExcuseAppr
   const [selectedExcuse, setSelectedExcuse] = useState<ExcuseRequest | null>(null);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
 
+  // Helper: Extract filename from file path
+  const extractFileName = (filePath: string | undefined): string | undefined => {
+    if (!filePath) return undefined;
+    const parts = filePath.split('/');
+    return parts[parts.length - 1] || filePath;
+  };
+
+  // Helper: Map Turkish session type to English
+  const mapSessionType = (sessionType: string | undefined): 'Theoretical' | 'Practical' => {
+    if (sessionType === 'Teorik' || sessionType === 'Theoretical') return 'Theoretical';
+    if (sessionType === 'Uygulamalı' || sessionType === 'Practical') return 'Practical';
+    return 'Theoretical'; // Default
+  };
+
+  // Helper: Map status string to ExcuseStatus
+  const mapStatus = (status: string | undefined): ExcuseStatus => {
+    if (status === 'Pending' || status === 'Approved' || status === 'Rejected') {
+      return status;
+    }
+    return 'Pending'; // Default
+  };
+
   // Fetch excuses
   const fetchExcuses = useCallback(async () => {
     if (!teacherId) return;
@@ -66,25 +88,25 @@ export function useExcuseApprovals(teacherId: number | undefined): UseExcuseAppr
       const data = await excusesApi.getByTeacher();
 
       // Transform to ExcuseRequest format
-      const transformed: ExcuseRequest[] = (data || []).map((excuse: any) => ({
+      const transformed: ExcuseRequest[] = (data || []).map((excuse: Excuse) => ({
         id: excuse.id,
         studentId: excuse.studentId,
         studentNumber: excuse.studentNumber || '',
         studentName: excuse.studentName || '',
-        courseId: excuse.courseId || excuse.sessionId,
+        courseId: 0, // Backend Excuse'da courseId yok - courseCode üzerinden eşleşecek
         courseName: excuse.courseName || '',
         courseCode: excuse.courseCode || '',
         sessionId: excuse.sessionId,
         sessionDate: excuse.sessionDate,
-        sessionType: excuse.sessionType || 'Theoretical',
+        sessionType: mapSessionType(excuse.sessionType),
         reason: excuse.reason || '',
-        documentPath: excuse.filePath,  // Backend: filePath
-        documentName: excuse.fileName,
-        status: excuse.status,
-        createdAt: excuse.submittedAt,  // Backend: submittedAt
+        documentPath: excuse.filePath,
+        documentName: extractFileName(excuse.filePath),
+        status: mapStatus(excuse.status),
+        createdAt: excuse.submittedAt,
         reviewedAt: excuse.reviewedAt,
-        reviewedBy: excuse.reviewerName,  // Backend: reviewerName (string)
-        rejectionReason: excuse.adminResponse,  // Backend: adminResponse
+        reviewedBy: excuse.reviewerName,
+        rejectionReason: excuse.adminResponse,
       }));
 
       setExcuses(transformed);
@@ -105,6 +127,7 @@ export function useExcuseApprovals(teacherId: number | undefined): UseExcuseAppr
       setCourses(data);
     } catch (err) {
       console.error('Error fetching courses:', err);
+      toast.error('Ders listesi yüklenemedi');
     }
   }, [teacherId]);
 
@@ -202,9 +225,10 @@ export function useExcuseApprovals(teacherId: number | undefined): UseExcuseAppr
       toast.success(request.status === 'Approved' ? 'Mazeret onaylandı' : 'Mazeret reddedildi');
       setIsReviewModalOpen(false);
       setSelectedExcuse(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error reviewing excuse:', err);
-      toast.error('İşlem gerçekleştirilemedi');
+      const message = err instanceof Error ? err.message : 'İşlem gerçekleştirilemedi';
+      toast.error(message);
     } finally {
       setIsReviewing(false);
     }

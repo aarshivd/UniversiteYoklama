@@ -7,13 +7,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   BookOpen,
-  User,
-  Calendar,
   Settings,
   ChevronLeft,
   ChevronRight,
   Check,
-  AlertCircle,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -31,12 +28,11 @@ import type {
   Teacher,
   Classroom,
   CreateCourseFormData,
+  CreateCourseDto,
 } from '../types';
 import {
   createCourseSchema,
   CREATE_COURSE_STEPS,
-  DAYS_OF_WEEK,
-  SESSION_TYPES,
 } from '../types';
 
 interface CreateCourseModalProps {
@@ -90,14 +86,14 @@ export default function CreateCourseModal({
 
   const createMutation = useMutation({
     mutationFn: (data: CreateCourseFormData) => {
-      const dto = {
+      const dto: CreateCourseDto = {
         courseCode: data.courseCode,
         courseName: data.courseName,
         teacherId: data.teacherId,
         sessionTemplates: data.sessionTemplates,
         absenceLimits: {
-          theoreticalAbsenceLimit: data.theoreticalAbsenceLimit,
-          practicalAbsenceLimit: data.practicalAbsenceLimit,
+          theoreticalAbsenceLimit: data.theoreticalAbsenceLimit ?? undefined,
+          practicalAbsenceLimit: data.practicalAbsenceLimit ?? undefined,
         },
       };
       return coursesApi.create(dto);

@@ -24,6 +24,7 @@ export default function StudentTable({
     return date.toLocaleDateString('tr-TR', {
       day: '2-digit',
       month: '2-digit',
+      year: 'numeric',
     });
   };
 
@@ -135,7 +136,7 @@ export default function StudentTable({
 
                 {/* Status Badge */}
                 <Badge
-                  variant="soft"
+                  variant="default"
                   size="sm"
                   className={`${config.bgColor} ${config.borderColor} hidden sm:flex`}
                 >

@@ -9,7 +9,9 @@ import {
   Legend,
   Tooltip,
 } from 'recharts';
+import type { PieLabelRenderProps } from 'recharts';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import type { ChartTooltipProps } from '@/components/organisms/Charts';
 import type { StudentCourseReport } from '../types';
 
 interface MonthlyTrendProps {
@@ -24,15 +26,17 @@ const COLORS = {
   excused: '#f59e0b',  // amber-500
 };
 
-const CustomTooltip = ({ active, payload }: any) => {
+const CustomTooltip = ({ active, payload }: Readonly<ChartTooltipProps>) => {
   if (active && payload && payload.length) {
     const data = payload[0];
+    if (!data) return null;
+
     return (
       <div className="bg-mtu-navy-900/95 border border-white/10 rounded-lg p-3 shadow-xl">
         <div className="flex items-center gap-2">
           <div
             className="w-3 h-3 rounded-full"
-            style={{ backgroundColor: data.payload.color }}
+            style={{ backgroundColor: data.color }}
           />
           <span className="text-sm text-white">{data.name}</span>
         </div>
@@ -45,13 +49,17 @@ const CustomTooltip = ({ active, payload }: any) => {
   return null;
 };
 
-const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
+const renderCustomizedLabel = (props: PieLabelRenderProps) => {
+  const { cx, cy, midAngle, innerRadius, outerRadius, percent } = props;
+
+  // Guard against undefined values
+  if (midAngle === undefined || percent === undefined) return null;
+  if (percent < 0.05) return null;
+
   const RADIAN = Math.PI / 180;
   const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
   const x = cx + radius * Math.cos(-midAngle * RADIAN);
   const y = cy + radius * Math.sin(-midAngle * RADIAN);
-
-  if (percent < 0.05) return null;
 
   return (
     <text
@@ -68,7 +76,7 @@ const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, per
   );
 };
 
-export default function MonthlyTrend({ courseReports, overallRate, isLoading }: MonthlyTrendProps) {
+export default function MonthlyTrend({ courseReports, overallRate, isLoading }: Readonly<MonthlyTrendProps>) {
   // Calculate overall statistics from course reports
   const pieData = useMemo(() => {
     let totalSessions = 0;

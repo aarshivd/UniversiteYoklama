@@ -13,6 +13,10 @@ import { Checkbox } from '@/components/atoms/Checkbox';
 // Context & Hooks
 import { useAuth } from '@/contexts/AuthContext';
 import { useDeviceFingerprint } from '@/hooks/useDeviceFingerprint';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+
+// Utils
+import { handleApiError } from '@/utils/errorHandler';
 
 // ============================================================================
 // TYPES
@@ -30,6 +34,9 @@ export default function DeviceBindingPage() {
   const navigate = useNavigate();
   const { login, isLoading: authLoading } = useAuth();
   const { fingerprint, isLoading: fingerprintLoading } = useDeviceFingerprint();
+
+  // Accessibility: Reduced motion preference
+  const reducedMotion = usePrefersReducedMotion();
 
   // Get state from navigation
   const state = location.state as LocationState | null;
@@ -107,8 +114,10 @@ export default function DeviceBindingPage() {
       }
       // Success - AuthContext handles redirect to dashboard
     } catch (error: unknown) {
-      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
-        || 'Bir hata oluştu.';
+      const message = handleApiError(error, {
+        showToast: false,
+        defaultMessage: 'Cihaz kaydı başarısız oldu. Lütfen tekrar deneyin.',
+      });
       setApiError(message);
     } finally {
       setIsSubmitting(false);
@@ -129,15 +138,16 @@ export default function DeviceBindingPage() {
         <Link
           to="/login"
           className="flex items-center gap-1 text-white/60 hover:text-white transition-colors text-sm mb-4"
+          aria-label="Giriş sayfasına geri dön"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>Giriş Yap</span>
         </Link>
 
         {/* Title */}
         <div className="text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-500/20 mb-4">
-            <Smartphone className="w-8 h-8 text-mtu-turquoise-400" />
+            <Smartphone className="w-8 h-8 text-mtu-turquoise-400" aria-hidden="true" />
           </div>
           <h2 className="text-xl font-bold text-white">Cihaz Kaydı</h2>
           <p className="text-white/60 text-sm mt-1">
@@ -148,19 +158,20 @@ export default function DeviceBindingPage() {
 
       {/* Device Info Card */}
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+        animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+        transition={{ duration: reducedMotion ? 0 : 0.3 }}
         className="p-4 rounded-xl bg-white/5 border border-white/10 mb-4"
       >
         <div className="flex items-start gap-3">
           <div className="p-2 rounded-lg bg-mtu-turquoise-500/20">
-            <Fingerprint className="w-5 h-5 text-mtu-turquoise-400" />
+            <Fingerprint className="w-5 h-5 text-mtu-turquoise-400" aria-hidden="true" />
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-white font-medium text-sm">Cihaz Parmak İzi</h3>
             {fingerprintLoading ? (
               <div className="flex items-center gap-2 mt-1">
-                <Loader2 className="w-4 h-4 text-white/40 animate-spin" />
+                <Loader2 className={`w-4 h-4 text-white/40 ${reducedMotion ? '' : 'animate-spin'}`} aria-hidden="true" />
                 <span className="text-white/40 text-xs">Alınıyor...</span>
               </div>
             ) : fingerprint ? (
@@ -179,12 +190,15 @@ export default function DeviceBindingPage() {
       {/* API Error */}
       {apiError && (
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.2 }}
           className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 mb-4"
+          role="alert"
+          aria-live="polite"
         >
           <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
-            <AlertCircle className="w-4 h-4" />
+            <AlertCircle className="w-4 h-4" aria-hidden="true" />
             {apiError}
           </p>
         </motion.div>
@@ -193,12 +207,15 @@ export default function DeviceBindingPage() {
       {/* Fingerprint Error */}
       {errors.fingerprint && (
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.2 }}
           className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 mb-4"
+          role="alert"
+          aria-live="polite"
         >
           <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
-            <AlertCircle className="w-4 h-4" />
+            <AlertCircle className="w-4 h-4" aria-hidden="true" />
             {errors.fingerprint}
           </p>
         </motion.div>
@@ -219,6 +236,7 @@ export default function DeviceBindingPage() {
           }}
           error={errors.deviceName}
           hint="Bu cihazı tanımlamak için bir isim verin"
+          aria-label="Cihaz adı"
         />
 
         {/* Confirm Binding Checkbox */}
@@ -243,13 +261,13 @@ export default function DeviceBindingPage() {
 
         {/* Warning */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.2, delay: reducedMotion ? 0 : 0.1 }}
           className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20"
         >
           <div className="flex items-start gap-2">
-            <ShieldCheck className="w-4 h-4 text-amber-400 mt-0.5 flex-shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" aria-hidden="true" />
             <p className="text-amber-400/80 text-xs">
               <strong>Önemli:</strong> Cihaz bağlandıktan sonra sadece bu cihazdan yoklama verebilirsiniz.
               Cihaz değişikliği için yönetici onayı gerekir.

@@ -1,5 +1,7 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { dashboardApi } from '@/services/api';
+import { handleApiError } from '@/utils/errorHandler';
 import type { TeacherDashboard } from '@/types/dashboard.types';
 import type {
   TeacherDashboardData,
@@ -12,42 +14,46 @@ import type {
 } from '../types';
 
 interface UseTeacherDashboardResult {
-  data: TeacherDashboardData | null;
-  rawData: TeacherDashboard | null;
-  statistics: TeacherStatistics | null;
-  todaySchedule: TodayScheduleItem[];
-  activeSessions: ActiveSessionItem[];
-  riskStudents: RiskStudent[];
-  coursePerformance: CoursePerformanceItem[];
-  pendingExcuses: PendingExcuseItem[];
-  pendingExcusesCount: number;
-  hasActiveSessions: boolean;
-  isLoading: boolean;
-  error: string | null;
-  refetch: () => Promise<void>;
+  readonly data: TeacherDashboardData | null;
+  readonly rawData: TeacherDashboard | null;
+  readonly statistics: TeacherStatistics | null;
+  readonly todaySchedule: readonly TodayScheduleItem[];
+  readonly activeSessions: readonly ActiveSessionItem[];
+  readonly riskStudents: readonly RiskStudent[];
+  readonly coursePerformance: readonly CoursePerformanceItem[];
+  readonly pendingExcuses: readonly PendingExcuseItem[];
+  readonly pendingExcusesCount: number;
+  readonly hasActiveSessions: boolean;
+  readonly isLoading: boolean;
+  readonly error: string | null;
+  readonly refetch: () => void;
 }
 
 export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDashboardResult {
-  const [rawData, setRawData] = useState<TeacherDashboard | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // React Query - Dashboard data
+  const {
+    data: rawData,
+    isLoading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['teacher-dashboard', teacherId],
+    queryFn: () => dashboardApi.getTeacherDashboard(teacherId!),
+    enabled: !!teacherId,
+    staleTime: 30000, // 30 seconds
+    refetchInterval: 30000, // Auto-refetch every 30 seconds
+  });
 
-  const fetchDashboard = useCallback(async () => {
-    if (!teacherId) return;
-
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const dashboardData = await dashboardApi.getTeacherDashboard(teacherId);
-      setRawData(dashboardData);
-    } catch (err) {
-      console.error('Error fetching teacher dashboard:', err);
-      setError('Dashboard verileri yüklenemedi');
-    } finally {
-      setIsLoading(false);
+  // Error handling with handleApiError
+  const error = useMemo(() => {
+    if (queryError) {
+      return handleApiError(queryError, {
+        showToast: false,
+        defaultMessage: 'Dashboard verileri yüklenemedi',
+      });
     }
-  }, [teacherId]);
+    return null;
+  }, [queryError]);
 
   // Transform rawData to statistics
   const statistics = useMemo<TeacherStatistics | null>(() => {
@@ -65,13 +71,13 @@ export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDa
   }, [rawData]);
 
   // Extract today's schedule
-  const todaySchedule = useMemo<TodayScheduleItem[]>(() => {
+  const todaySchedule = useMemo<readonly TodayScheduleItem[]>(() => {
     if (!rawData?.todaySchedule) return [];
     return rawData.todaySchedule;
   }, [rawData?.todaySchedule]);
 
   // Extract active sessions from today's schedule
-  const activeSessions = useMemo<ActiveSessionItem[]>(() => {
+  const activeSessions = useMemo<readonly ActiveSessionItem[]>(() => {
     if (!rawData?.todaySchedule) return [];
 
     return rawData.todaySchedule
@@ -93,26 +99,31 @@ export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDa
   }, [rawData?.todaySchedule]);
 
   // Mock data for risk students (would come from reports API in production)
-  const riskStudents = useMemo<RiskStudent[]>(() => {
+  const riskStudents = useMemo<readonly RiskStudent[]>(() => {
     // This would typically come from a separate API call
     // For now, return empty array
     return [];
   }, []);
 
   // Mock data for course performance (would come from reports API in production)
-  const coursePerformance = useMemo<CoursePerformanceItem[]>(() => {
+  const coursePerformance = useMemo<readonly CoursePerformanceItem[]>(() => {
     // This would typically come from a separate API call
     return [];
   }, []);
 
   // Mock data for pending excuses (would come from excuses API in production)
-  const pendingExcuses = useMemo<PendingExcuseItem[]>(() => {
+  const pendingExcuses = useMemo<readonly PendingExcuseItem[]>(() => {
     // This would typically come from a separate API call
     return [];
   }, []);
 
   const pendingExcusesCount = useMemo(() => pendingExcuses.length, [pendingExcuses]);
   const hasActiveSessions = useMemo(() => activeSessions.length > 0, [activeSessions]);
+
+  // Wrap refetch to return void instead of Promise
+  const handleRefetch = useCallback(() => {
+    void refetch();
+  }, [refetch]);
 
   // Combine all data
   const data = useMemo<TeacherDashboardData | null>(() => {
@@ -128,18 +139,9 @@ export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDa
     };
   }, [statistics, todaySchedule, activeSessions, riskStudents, coursePerformance, pendingExcuses]);
 
-  useEffect(() => {
-    fetchDashboard();
-
-    // Auto-refetch every 30 seconds
-    const interval = setInterval(fetchDashboard, 30000);
-
-    return () => clearInterval(interval);
-  }, [fetchDashboard]);
-
   return {
     data,
-    rawData,
+    rawData: rawData ?? null,
     statistics,
     todaySchedule,
     activeSessions,
@@ -150,6 +152,6 @@ export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDa
     hasActiveSessions,
     isLoading,
     error,
-    refetch: fetchDashboard,
+    refetch: handleRefetch,
   };
 }

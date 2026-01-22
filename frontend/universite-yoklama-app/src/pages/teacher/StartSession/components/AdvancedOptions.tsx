@@ -1,16 +1,19 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Settings, MapPin, RefreshCw, ChevronDown, ChevronUp, Info } from 'lucide-react';
+import { Switch } from '@/components/atoms/Switch';
+import { Button } from '@/components/atoms/Button';
 
 interface AdvancedOptionsProps {
-  locationRequired: boolean;
-  onLocationRequiredChange: (value: boolean) => void;
-  maxDistance: number;
-  onMaxDistanceChange: (value: number) => void;
-  qrRefreshInterval: number;
-  onQrRefreshIntervalChange: (value: number) => void;
+  readonly locationRequired: boolean;
+  readonly onLocationRequiredChange: (value: boolean) => void;
+  readonly maxDistance: number;
+  readonly onMaxDistanceChange: (value: number) => void;
+  readonly qrRefreshInterval: number;
+  readonly onQrRefreshIntervalChange: (value: number) => void;
+  readonly reducedMotion?: boolean;
 }
 
 const distancePresets = [
@@ -36,36 +39,45 @@ export default function AdvancedOptions({
   onMaxDistanceChange,
   qrRefreshInterval,
   onQrRefreshIntervalChange,
-}: AdvancedOptionsProps) {
+  reducedMotion = false,
+}: Readonly<AdvancedOptionsProps>) {
   const [isOpen, setIsOpen] = useState(false);
+  const contentId = 'advanced-options-content';
+
+  // Handler for Switch component
+  const handleLocationChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      onLocationRequiredChange(e.target.checked);
+    },
+    [onLocationRequiredChange]
+  );
 
   return (
     <div className="rounded-xl border border-white/10 overflow-hidden">
       {/* Toggle button */}
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        fullWidth
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between p-4 hover:bg-white/5 transition-colors"
+        aria-expanded={isOpen ? 'true' : 'false'}
+        aria-controls={contentId}
+        leftIcon={Settings}
+        rightIcon={isOpen ? ChevronUp : ChevronDown}
+        className="justify-between p-4 rounded-none hover:bg-white/5 text-white dark:text-white dark:hover:bg-white/5"
       >
-        <div className="flex items-center gap-3">
-          <Settings className="w-5 h-5 text-mtu-gray-400" />
-          <span className="font-medium text-white">Gelişmiş Ayarlar</span>
-        </div>
-        {isOpen ? (
-          <ChevronUp className="w-5 h-5 text-mtu-gray-400" />
-        ) : (
-          <ChevronDown className="w-5 h-5 text-mtu-gray-400" />
-        )}
-      </button>
+        Gelişmiş Ayarlar
+      </Button>
 
       {/* Expandable content */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            id={contentId}
+            initial={reducedMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            animate={reducedMotion ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
+            exit={reducedMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
             className="overflow-hidden"
           >
             <div className="p-4 pt-0 space-y-6 border-t border-white/10">
@@ -73,26 +85,18 @@ export default function AdvancedOptions({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-mtu-gray-400" />
+                    <MapPin className="w-4 h-4 text-mtu-gray-400" aria-hidden="true" />
                     <span className="text-sm font-medium text-mtu-gray-300">
                       Konum Doğrulama
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onLocationRequiredChange(!locationRequired)}
-                    className={`
-                      relative w-12 h-6 rounded-full transition-colors
-                      ${locationRequired ? 'bg-mtu-turquoise-500' : 'bg-white/20'}
-                    `}
-                  >
-                    <div
-                      className={`
-                        absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform
-                        ${locationRequired ? 'left-7' : 'left-1'}
-                      `}
-                    />
-                  </button>
+                  <Switch
+                    checked={locationRequired}
+                    onChange={handleLocationChange}
+                    variant="glass"
+                    size="md"
+                    animated={!reducedMotion}
+                  />
                 </div>
                 <p className="text-xs text-mtu-gray-500">
                   Öğrencilerin derslik yakınında olması zorunluluğu
@@ -103,41 +107,38 @@ export default function AdvancedOptions({
               <AnimatePresence>
                 {locationRequired && (
                   <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
+                    initial={reducedMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                    animate={reducedMotion ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
+                    exit={reducedMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                    transition={reducedMotion ? { duration: 0 } : undefined}
                     className="space-y-3"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium text-mtu-gray-300">
                         Maksimum Mesafe
                       </span>
-                      <span className="text-sm font-bold text-mtu-turquoise-400">
+                      <span className="text-sm font-bold text-mtu-turquoise-400" aria-live="polite">
                         {maxDistance}m
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="Mesafe seçenekleri">
                       {distancePresets.map((preset) => (
-                        <button
+                        <Button
                           key={preset.value}
                           type="button"
+                          variant={maxDistance === preset.value ? 'turquoise' : 'glass'}
+                          size="xs"
                           onClick={() => onMaxDistanceChange(preset.value)}
-                          className={`
-                            px-3 py-1.5 rounded-lg text-sm font-medium transition-all
-                            ${maxDistance === preset.value
-                              ? 'bg-mtu-turquoise-500 text-white'
-                              : 'bg-white/5 text-mtu-gray-400 hover:bg-white/10 border border-white/10'
-                            }
-                          `}
+                          aria-pressed={maxDistance === preset.value ? 'true' : 'false'}
                         >
                           {preset.label}
-                        </button>
+                        </Button>
                       ))}
                     </div>
 
                     <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                      <Info className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
+                      <Info className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
                       <p className="text-xs text-blue-300">
                         Öğrenciler derslikten {maxDistance} metre yarıçap içinde olmalıdır.
                         Geniş amfilerde veya spor salonlarında daha yüksek değer kullanabilirsiniz.
@@ -151,32 +152,28 @@ export default function AdvancedOptions({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <RefreshCw className="w-4 h-4 text-mtu-gray-400" />
+                    <RefreshCw className="w-4 h-4 text-mtu-gray-400" aria-hidden="true" />
                     <span className="text-sm font-medium text-mtu-gray-300">
                       QR Yenileme Sıklığı
                     </span>
                   </div>
-                  <span className="text-sm font-bold text-mtu-turquoise-400">
+                  <span className="text-sm font-bold text-mtu-turquoise-400" aria-live="polite">
                     {qrRefreshInterval}sn
                   </span>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2" role="group" aria-label="QR yenileme seçenekleri">
                   {refreshPresets.map((preset) => (
-                    <button
+                    <Button
                       key={preset.value}
                       type="button"
+                      variant={qrRefreshInterval === preset.value ? 'turquoise' : 'glass'}
+                      size="xs"
                       onClick={() => onQrRefreshIntervalChange(preset.value)}
-                      className={`
-                        px-3 py-1.5 rounded-lg text-sm font-medium transition-all
-                        ${qrRefreshInterval === preset.value
-                          ? 'bg-mtu-turquoise-500 text-white'
-                          : 'bg-white/5 text-mtu-gray-400 hover:bg-white/10 border border-white/10'
-                        }
-                      `}
+                      aria-pressed={qrRefreshInterval === preset.value ? 'true' : 'false'}
                     >
                       {preset.label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
 

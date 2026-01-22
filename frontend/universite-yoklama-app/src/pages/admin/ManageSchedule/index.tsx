@@ -2,16 +2,17 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Calendar,
   Plus,
-  RefreshCw,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
-import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
+import { ConfirmModal } from '@/components/organisms/Modal';
+import { coursesApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 
 // Components
@@ -41,6 +42,8 @@ const itemVariants = {
 };
 
 export default function ManageSchedule() {
+  const queryClient = useQueryClient();
+
   // Filters state
   const [filters, setFilters] = useState<FilterType>({
     courseId: undefined,
@@ -89,10 +92,23 @@ export default function ManageSchedule() {
     setSelectedSession(null);
   };
 
+  // Delete mutation
+  const deleteMutation = useMutation({
+    mutationFn: (templateId: number) => coursesApi.deleteSessionTemplate(templateId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-courses-schedule'] });
+      toast.success('Oturum şablonu silindi');
+      setDeletingSession(null);
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Oturum şablonu silinemedi');
+    },
+  });
+
   const handleConfirmDelete = () => {
-    // Delete functionality would be implemented here
-    toast.success('Oturum şablonu silindi');
-    setDeletingSession(null);
+    if (deletingSession?.templateId) {
+      deleteMutation.mutate(deletingSession.templateId);
+    }
   };
 
   const handleCloseCreateModal = () => {
@@ -191,15 +207,16 @@ export default function ManageSchedule() {
       />
 
       {/* Delete Confirmation */}
-      <ConfirmDialog
+      <ConfirmModal
         isOpen={!!deletingSession}
         onClose={() => setDeletingSession(null)}
         onConfirm={handleConfirmDelete}
         title="Oturumu Sil"
-        message={`"${deletingSession?.courseName}" dersinin bu oturum şablonunu silmek istediğinize emin misiniz?`}
+        description={`"${deletingSession?.courseName}" dersinin bu oturum şablonunu silmek istediğinize emin misiniz?`}
         confirmText="Sil"
         cancelText="İptal"
         variant="danger"
+        isLoading={deleteMutation.isPending}
       />
     </motion.div>
   );

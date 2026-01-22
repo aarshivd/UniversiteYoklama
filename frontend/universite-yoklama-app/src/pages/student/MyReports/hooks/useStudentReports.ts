@@ -1,5 +1,7 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { reportsApi } from '@/services/api';
+import { handleApiError } from '@/utils/errorHandler';
 import type { StudentAttendanceReport, StudentCourseReport } from '@/types/report.types';
 import type { ReportSummary, CourseComparisonData } from '../types';
 
@@ -10,33 +12,25 @@ interface UseStudentReportsResult {
   comparisonData: CourseComparisonData[];
   isLoading: boolean;
   error: string | null;
-  refetch: () => Promise<void>;
+  refetch: () => void;
 }
 
 export function useStudentReports(studentId: number | undefined): UseStudentReportsResult {
-  const [report, setReport] = useState<StudentAttendanceReport | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchData = useCallback(async () => {
-    if (!studentId) return;
-
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const data = await reportsApi.getStudentAllCoursesReport(studentId);
-      setReport(data);
-    } catch (err) {
-      console.error('Error fetching student report:', err);
-      setError('Raporlar yüklenemedi');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [studentId]);
+  // React Query ile veri çekme
+  const {
+    data: report = null,
+    isLoading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['student-reports', studentId],
+    queryFn: () => reportsApi.getStudentAllCoursesReport(studentId!),
+    enabled: !!studentId,
+    staleTime: 30000,
+  });
 
   // Extract course reports
-  const courseReports = useMemo(() => {
+  const courseReports = useMemo<StudentCourseReport[]>(() => {
     return report?.courseReports || [];
   }, [report]);
 
@@ -71,9 +65,10 @@ export function useStudentReports(studentId: number | undefined): UseStudentRepo
     }));
   }, [courseReports]);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  // Error handling with handleApiError
+  const error = queryError
+    ? handleApiError(queryError, { showToast: false, defaultMessage: 'Raporlar yüklenemedi' })
+    : null;
 
   return {
     report,
@@ -82,6 +77,6 @@ export function useStudentReports(studentId: number | undefined): UseStudentRepo
     comparisonData,
     isLoading,
     error,
-    refetch: fetchData,
+    refetch: () => void refetch(),
   };
 }

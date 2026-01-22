@@ -1,19 +1,27 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { coursesApi } from '@/services/api';
+import { useState, useMemo, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { coursesApi, attendanceApi } from '@/services/api';
+import { handleApiError } from '@/utils/errorHandler';
 import type { Course } from '@/types/course.types';
-import type { TeacherCourse, CourseFilters, CourseStatsSummary, FilterStatus } from '../types';
+import type {
+  TeacherCourse,
+  TeacherCourseStatus,
+  CourseFilters,
+  CourseStatsSummary,
+  FilterStatus,
+} from '../types';
 
 interface UseTeacherCoursesResult {
-  courses: TeacherCourse[];
-  filteredCourses: TeacherCourse[];
-  summary: CourseStatsSummary;
-  filters: CourseFilters;
-  setFilters: React.Dispatch<React.SetStateAction<CourseFilters>>;
-  setSearchQuery: (query: string) => void;
-  setStatusFilter: (status: FilterStatus) => void;
-  isLoading: boolean;
-  error: string | null;
-  refetch: () => Promise<void>;
+  readonly courses: readonly TeacherCourse[];
+  readonly filteredCourses: readonly TeacherCourse[];
+  readonly summary: CourseStatsSummary;
+  readonly filters: CourseFilters;
+  readonly setFilters: React.Dispatch<React.SetStateAction<CourseFilters>>;
+  readonly setSearchQuery: (query: string) => void;
+  readonly setStatusFilter: (status: FilterStatus) => void;
+  readonly isLoading: boolean;
+  readonly error: string | null;
+  readonly refetch: () => void;
 }
 
 const defaultFilters: CourseFilters = {
@@ -25,38 +33,51 @@ const defaultFilters: CourseFilters = {
 };
 
 export function useTeacherCourses(teacherId: number | undefined): UseTeacherCoursesResult {
-  const [rawCourses, setRawCourses] = useState<Course[]>([]);
   const [filters, setFilters] = useState<CourseFilters>(defaultFilters);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  const fetchCourses = useCallback(async () => {
-    if (!teacherId) return;
+  // React Query - Courses
+  const {
+    data: rawCourses = [],
+    isLoading: coursesLoading,
+    error: coursesError,
+    refetch: refetchCourses,
+  } = useQuery({
+    queryKey: ['teacher-courses', teacherId],
+    queryFn: () => coursesApi.getByTeacher(teacherId!),
+    enabled: !!teacherId,
+    staleTime: 30000,
+  });
 
-    try {
-      setIsLoading(true);
-      setError(null);
+  // React Query - Course Status (attendance data)
+  const {
+    data: courseStatuses = [],
+    isLoading: statusLoading,
+  } = useQuery({
+    queryKey: ['teacher-courses-status', teacherId],
+    queryFn: () => attendanceApi.getTeacherCoursesStatus(teacherId!),
+    enabled: !!teacherId,
+    staleTime: 30000,
+  });
 
-      const coursesData = await coursesApi.getByTeacher(teacherId);
-      setRawCourses(coursesData);
-    } catch (err) {
-      console.error('Error fetching teacher courses:', err);
-      setError('Dersler yüklenemedi');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [teacherId]);
-
-  // Transform raw courses to TeacherCourse with additional properties
+  // Transform and merge course data with status data
   const courses = useMemo<TeacherCourse[]>(() => {
-    return rawCourses.map(course => ({
-      ...course,
-      averageAttendance: 0, // Would need separate API call
-      riskStudentsCount: 0, // Would need separate API call
-      lastSessionDate: undefined,
-      nextSessionDate: undefined,
-    }));
-  }, [rawCourses]);
+    return rawCourses.map((course: Course) => {
+      const status = courseStatuses.find((s: TeacherCourseStatus) => s.courseId === course.id);
+
+      return {
+        ...course,
+        hasActiveSession: status?.hasActiveSession ?? false,
+        activeSessionId: status?.activeSessionId,
+        todaySessionCount: status?.todaySessionCount ?? 0,
+        completedSessionCount: status?.completedSessionCount ?? 0,
+        // Statistics - will be populated when backend supports these fields
+        averageAttendance: 0,
+        riskStudentsCount: 0,
+        lastSessionDate: undefined,
+        nextSessionDate: undefined,
+      };
+    });
+  }, [rawCourses, courseStatuses]);
 
   // Apply filters and sorting
   const filteredCourses = useMemo<TeacherCourse[]>(() => {
@@ -65,22 +86,23 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     // Search filter
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
-      result = result.filter(course =>
-        course.courseName.toLowerCase().includes(searchLower) ||
-        course.courseCode.toLowerCase().includes(searchLower)
+      result = result.filter(
+        (course) =>
+          course.courseName.toLowerCase().includes(searchLower) ||
+          course.courseCode.toLowerCase().includes(searchLower)
       );
     }
 
     // Status filter
     if (filters.status === 'active') {
-      result = result.filter(course => course.isActive);
+      result = result.filter((course) => course.isActive);
     } else if (filters.status === 'risk') {
-      result = result.filter(course => (course.riskStudentsCount || 0) > 0);
+      result = result.filter((course) => course.riskStudentsCount > 0);
     }
 
     // Course type filter
     if (filters.courseType !== 'all') {
-      result = result.filter(course => course.courseType === filters.courseType);
+      result = result.filter((course) => course.courseType === filters.courseType);
     }
 
     // Sorting
@@ -98,7 +120,7 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
           comparison = a.studentCount - b.studentCount;
           break;
         case 'attendance':
-          comparison = (a.averageAttendance || 0) - (b.averageAttendance || 0);
+          comparison = a.averageAttendance - b.averageAttendance;
           break;
         default:
           comparison = 0;
@@ -112,10 +134,10 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
 
   // Calculate summary
   const summary = useMemo<CourseStatsSummary>(() => {
-    const activeCourses = courses.filter(c => c.isActive);
+    const activeCourses = courses.filter((c) => c.isActive);
     const totalStudents = courses.reduce((sum, c) => sum + c.studentCount, 0);
-    const coursesWithRisk = courses.filter(c => (c.riskStudentsCount || 0) > 0).length;
-    const totalAttendance = courses.reduce((sum, c) => sum + (c.averageAttendance || 0), 0);
+    const coursesWithRisk = courses.filter((c) => c.riskStudentsCount > 0).length;
+    const totalAttendance = courses.reduce((sum, c) => sum + c.averageAttendance, 0);
     const averageAttendance = courses.length > 0 ? totalAttendance / courses.length : 0;
 
     return {
@@ -129,16 +151,22 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
 
   // Helper functions
   const setSearchQuery = useCallback((query: string) => {
-    setFilters(prev => ({ ...prev, search: query }));
+    setFilters((prev) => ({ ...prev, search: query }));
   }, []);
 
   const setStatusFilter = useCallback((status: FilterStatus) => {
-    setFilters(prev => ({ ...prev, status }));
+    setFilters((prev) => ({ ...prev, status }));
   }, []);
 
-  useEffect(() => {
-    fetchCourses();
-  }, [fetchCourses]);
+  // Error handling with centralized error handler
+  const error = coursesError
+    ? handleApiError(coursesError, {
+        showToast: false,
+        defaultMessage: 'Dersler yüklenemedi',
+      })
+    : null;
+
+  const isLoading = coursesLoading || statusLoading;
 
   return {
     courses,
@@ -150,6 +178,8 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     setStatusFilter,
     isLoading,
     error,
-    refetch: fetchCourses,
+    refetch: () => {
+      refetchCourses();
+    },
   };
 }

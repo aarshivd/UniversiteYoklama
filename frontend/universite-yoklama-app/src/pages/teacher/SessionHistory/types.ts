@@ -1,13 +1,13 @@
 // SessionHistory Page Types
-import type { AttendanceSession, AttendanceRecord, AttendanceStatus } from '@/types/attendance.types';
-import type { Course } from '@/types/course.types';
+// Import for local use in this file
+import type { AttendanceStatus } from '@/types/attendance.types';
 
-// Re-export for convenience
-export type { AttendanceSession, AttendanceRecord, AttendanceStatus, Course };
+// Re-export for feature consumers
+export type { AttendanceStatus } from '@/types/attendance.types';
 
 // Session summary for list
 export interface SessionSummary {
-  id: number;
+  id: string; // Format: "template_{id}_{date}" or "single_{id}"
   courseId: number;
   courseName: string;
   courseCode: string;

@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Scanner } from '@yudiel/react-qr-scanner';
+import { Scanner, type IDetectedBarcode } from '@yudiel/react-qr-scanner';
 import {
   Camera,
   CameraOff,
@@ -59,9 +59,11 @@ export default function QRScannerPage() {
   }, []);
 
   // Handle QR code detection
-  const onScan = useCallback((detectedCodes: any[]) => {
+  const onScan = useCallback((detectedCodes: IDetectedBarcode[]) => {
     if (scanState !== 'scanning' || detectedCodes.length === 0) return;
-    const code = detectedCodes[0].rawValue;
+    const firstCode = detectedCodes[0];
+    if (!firstCode) return;
+    const code = firstCode.rawValue;
     if (code) {
       handleScan(code);
     }
@@ -102,6 +104,7 @@ export default function QRScannerPage() {
             variant="ghost"
             size="sm"
             onClick={() => navigate(-1)}
+            aria-label="Geri dön"
             className="text-white bg-black/30 backdrop-blur-sm rounded-full px-4"
           >
             <ArrowLeft className="w-5 h-5 mr-1" />
@@ -118,6 +121,7 @@ export default function QRScannerPage() {
             variant="ghost"
             size="sm"
             onClick={toggleTorch}
+            aria-label={torchEnabled ? 'Flaşı kapat' : 'Flaşı aç'}
             className="text-white bg-black/30 backdrop-blur-sm rounded-full px-4"
             disabled={scanState !== 'scanning'}
           >
@@ -135,12 +139,12 @@ export default function QRScannerPage() {
         <div className="absolute inset-0">
           <Scanner
             onScan={onScan}
+            sound={false}
             constraints={{
               facingMode: 'environment',
             }}
             components={{
               finder: false,
-              audio: false,
             }}
             styles={{
               container: {
@@ -208,7 +212,7 @@ export default function QRScannerPage() {
           )}
 
           {scanState === 'processing' && (
-            <div className="text-center py-4">
+            <div role="status" aria-live="polite" className="text-center py-4">
               <Loader2 className="w-8 h-8 text-mtu-turquoise-500 animate-spin mx-auto mb-3" />
               <p className="text-white">Yoklama kaydediliyor...</p>
             </div>

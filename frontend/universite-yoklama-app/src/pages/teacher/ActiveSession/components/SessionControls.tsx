@@ -1,16 +1,11 @@
 'use client';
 
-import { RefreshCw, StopCircle, Download, Share2 } from 'lucide-react';
+import { useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
+import { RefreshCw, StopCircle, Share2 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { toast } from '@/components/molecules/Toast';
-
-interface SessionControlsProps {
-  sessionCode: string;
-  isRefreshing: boolean;
-  isEnding: boolean;
-  onRefreshQR: () => void;
-  onEndSession: () => void;
-}
+import type { SessionControlsProps } from '../types';
 
 export default function SessionControls({
   sessionCode,
@@ -19,18 +14,28 @@ export default function SessionControls({
   onRefreshQR,
   onEndSession,
 }: SessionControlsProps) {
-  // Copy session code to clipboard
+  const prefersReducedMotion = useReducedMotion();
+  const [copyAnnouncement, setCopyAnnouncement] = useState('');
+
+  // Copy session code to clipboard with screen reader announcement
   const copySessionCode = async () => {
     try {
       await navigator.clipboard.writeText(sessionCode);
       toast.success('Oturum kodu kopyalandı!');
-    } catch (err) {
+      setCopyAnnouncement(`Oturum kodu ${sessionCode} panoya kopyalandı`);
+    } catch {
       toast.error('Kopyalanamadı');
+      setCopyAnnouncement('Kopyalama başarısız oldu');
     }
   };
 
   return (
-    <div className="space-y-3">
+    <section className="space-y-3" aria-label="Oturum kontrolleri">
+      {/* Screen reader announcement for clipboard */}
+      <output aria-live="polite" className="sr-only">
+        {copyAnnouncement}
+      </output>
+
       {/* Primary actions */}
       <div className="grid grid-cols-2 gap-3">
         <Button
@@ -39,8 +44,13 @@ export default function SessionControls({
           onClick={onRefreshQR}
           disabled={isRefreshing}
           className="border-white/20 text-white hover:bg-white/10"
+          aria-label={isRefreshing ? 'QR kod yenileniyor' : 'QR kodu yenile'}
+          aria-busy={isRefreshing}
         >
-          <RefreshCw className={`w-5 h-5 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+          <RefreshCw
+            className={`w-5 h-5 mr-2 ${isRefreshing && !prefersReducedMotion ? 'animate-spin' : ''}`}
+            aria-hidden="true"
+          />
           QR Yenile
         </Button>
 
@@ -49,8 +59,9 @@ export default function SessionControls({
           size="lg"
           onClick={copySessionCode}
           className="border-white/20 text-white hover:bg-white/10"
+          aria-label={`Oturum kodunu kopyala: ${sessionCode}`}
         >
-          <Share2 className="w-5 h-5 mr-2" />
+          <Share2 className="w-5 h-5 mr-2" aria-hidden="true" />
           Kod Paylaş
         </Button>
       </div>
@@ -62,15 +73,20 @@ export default function SessionControls({
         onClick={onEndSession}
         disabled={isEnding}
         className="w-full text-red-400 hover:bg-red-500/10 hover:text-red-300 border border-red-500/30"
+        aria-label={isEnding ? 'Oturum sonlandırılıyor' : 'Oturumu sonlandır'}
+        aria-busy={isEnding}
       >
         {isEnding ? (
           <>
-            <RefreshCw className="w-5 h-5 mr-2 animate-spin" />
+            <RefreshCw
+              className={`w-5 h-5 mr-2 ${prefersReducedMotion ? '' : 'animate-spin'}`}
+              aria-hidden="true"
+            />
             Sonlandırılıyor...
           </>
         ) : (
           <>
-            <StopCircle className="w-5 h-5 mr-2" />
+            <StopCircle className="w-5 h-5 mr-2" aria-hidden="true" />
             Oturumu Sonlandır
           </>
         )}
@@ -80,6 +96,6 @@ export default function SessionControls({
       <p className="text-xs text-mtu-gray-500 text-center">
         Oturumu sonlandırdığınızda katılmayan öğrenciler devamsız olarak işaretlenebilir
       </p>
-    </div>
+    </section>
   );
 }

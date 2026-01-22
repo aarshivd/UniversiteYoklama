@@ -3,7 +3,7 @@
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Clock, MapPin, BookOpen, Check, AlertCircle } from 'lucide-react';
+import { Clock, BookOpen, Check } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { FormField } from '@/components/molecules/FormField';
@@ -58,13 +58,41 @@ export default function CreateTemplateModal({
 
   const createMutation = useMutation({
     mutationFn: async (data: SessionTemplateFormData) => {
-      // This would typically update the course with a new session template
-      const course = courses.find((c) => c.id === data.courseId);
+      // Önce dersi al
+      const course = await coursesApi.getById(data.courseId);
       if (!course) throw new Error('Ders bulunamadı');
 
-      // For now, we'll just simulate success
-      // In real implementation, this would call an API to add session template
-      return { success: true };
+      // Yeni şablonu ekle
+      const newTemplate = {
+        sessionType: data.sessionType,
+        dayOfWeek: data.dayOfWeek,
+        classroomId: data.classroomId,
+        startTime: data.startTime,
+        endTime: data.endTime,
+      };
+
+      // Dersi güncelle (yeni şablonla birlikte)
+      const updateDto = {
+        courseCode: course.courseCode,
+        courseName: course.courseName,
+        teacherId: course.teacherId,
+        sessionTemplates: [
+          ...course.sessionTemplates.map((t) => ({
+            sessionType: t.sessionType,
+            dayOfWeek: t.dayOfWeek,
+            classroomId: t.classroomId,
+            startTime: t.startTime,
+            endTime: t.endTime,
+          })),
+          newTemplate,
+        ],
+        absenceLimits: {
+          theoreticalAbsenceLimit: course.theoreticalAbsenceLimit,
+          practicalAbsenceLimit: course.practicalAbsenceLimit,
+        },
+      };
+
+      return coursesApi.update(course.id, updateDto);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['all-courses-schedule'] });
@@ -73,7 +101,7 @@ export default function CreateTemplateModal({
       onSuccess();
     },
     onError: (error: any) => {
-      toast.error(error.message || 'Oturum şablonu oluşturulamadı');
+      toast.error(error.response?.data?.message || 'Oturum şablonu oluşturulamadı');
     },
   });
 
@@ -139,7 +167,10 @@ export default function CreateTemplateModal({
                 render={({ field }) => (
                   <Select
                     value={field.value?.toString() || ''}
-                    onChange={(val) => field.onChange(val ? parseInt(val) : undefined)}
+                    onChange={(val) => {
+                      const strVal = typeof val === 'number' ? val.toString() : val;
+                      field.onChange(strVal ? Number.parseInt(strVal, 10) : undefined);
+                    }}
                     options={courseOptions}
                   />
                 )}
@@ -185,7 +216,10 @@ export default function CreateTemplateModal({
                 render={({ field }) => (
                   <Select
                     value={field.value.toString()}
-                    onChange={(val) => field.onChange(parseInt(val))}
+                    onChange={(val) => {
+                      const strVal = typeof val === 'number' ? val.toString() : val;
+                      field.onChange(Number.parseInt(strVal, 10));
+                    }}
                     options={dayOptions}
                   />
                 )}
@@ -220,7 +254,10 @@ export default function CreateTemplateModal({
               render={({ field }) => (
                 <Select
                   value={field.value?.toString() || ''}
-                  onChange={(val) => field.onChange(val ? parseInt(val) : undefined)}
+                  onChange={(val) => {
+                    const strVal = typeof val === 'number' ? val.toString() : val;
+                    field.onChange(strVal ? Number.parseInt(strVal, 10) : undefined);
+                  }}
                   options={classroomOptions}
                 />
               )}

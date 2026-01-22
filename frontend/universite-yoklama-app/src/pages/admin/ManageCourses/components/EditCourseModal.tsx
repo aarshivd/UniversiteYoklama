@@ -16,7 +16,7 @@ import { coursesApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 
 import SessionTemplatesEditor from './SessionTemplatesEditor';
-import type { Course, Teacher, Classroom, UpdateCourseFormData } from '../types';
+import type { Course, Teacher, Classroom, UpdateCourseFormData, UpdateCourseDto } from '../types';
 import { updateCourseSchema } from '../types';
 
 interface EditCourseModalProps {
@@ -80,14 +80,14 @@ export default function EditCourseModal({
 
   const updateMutation = useMutation({
     mutationFn: (data: UpdateCourseFormData) => {
-      const dto = {
+      const dto: UpdateCourseDto = {
         courseCode: data.courseCode,
         courseName: data.courseName,
         teacherId: data.teacherId,
         sessionTemplates: data.sessionTemplates,
         absenceLimits: {
-          theoreticalAbsenceLimit: data.theoreticalAbsenceLimit,
-          practicalAbsenceLimit: data.practicalAbsenceLimit,
+          theoreticalAbsenceLimit: data.theoreticalAbsenceLimit ?? undefined,
+          practicalAbsenceLimit: data.practicalAbsenceLimit ?? undefined,
         },
       };
       return coursesApi.update(course.id, dto);
@@ -147,7 +147,13 @@ export default function EditCourseModal({
                 render={({ field }) => (
                   <Select
                     value={field.value?.toString() || ''}
-                    onChange={(val) => field.onChange(parseInt(val))}
+                    onChange={(val) => {
+                      const strVal = typeof val === 'number' ? val.toString() : val;
+                      const parsed = parseInt(strVal, 10);
+                      if (!Number.isNaN(parsed)) {
+                        field.onChange(parsed);
+                      }
+                    }}
                     options={[
                       { value: '', label: 'Öğretmen seçin...' },
                       ...teacherOptions,
@@ -194,7 +200,7 @@ export default function EditCourseModal({
                     value={field.value || ''}
                     onChange={(e) =>
                       field.onChange(
-                        e.target.value ? parseInt(e.target.value) : null
+                        e.target.value ? parseInt(e.target.value, 10) : null
                       )
                     }
                     placeholder="4"
@@ -215,7 +221,7 @@ export default function EditCourseModal({
                     value={field.value || ''}
                     onChange={(e) =>
                       field.onChange(
-                        e.target.value ? parseInt(e.target.value) : null
+                        e.target.value ? parseInt(e.target.value, 10) : null
                       )
                     }
                     placeholder="3"

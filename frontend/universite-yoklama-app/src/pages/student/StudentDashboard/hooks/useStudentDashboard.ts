@@ -1,5 +1,7 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { dashboardApi } from '@/services/api';
+import { handleApiError } from '@/utils/errorHandler';
 import type { StudentDashboard } from '@/types/dashboard.types';
 import type { StudentDashboardData, ActiveSession } from '../types';
 
@@ -8,30 +10,45 @@ interface UseStudentDashboardResult {
   activeSessions: ActiveSession[];
   isLoading: boolean;
   error: string | null;
-  refetch: () => Promise<void>;
+  refetch: () => void;
 }
 
+// Calculate remaining time until end of session
+const calculateRemainingTime = (endTime: string): number => {
+  const now = new Date();
+  const end = new Date();
+  const timeParts = endTime.split(':');
+  const hours = Number.parseInt(timeParts[0] || '0', 10);
+  const minutes = Number.parseInt(timeParts[1] || '0', 10);
+  end.setHours(hours, minutes, 0, 0);
+  return Math.max(0, Math.floor((end.getTime() - now.getTime()) / 1000));
+};
+
+// QR code expiry constant (configurable)
+const QR_CODE_EXPIRY_SECONDS = 30;
+
 export function useStudentDashboard(studentId: number | undefined): UseStudentDashboardResult {
-  const [rawData, setRawData] = useState<StudentDashboard | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // React Query for data fetching with auto-refetch
+  const {
+    data: rawData = null,
+    isLoading,
+    error: queryError,
+    refetch,
+  } = useQuery<StudentDashboard | null>({
+    queryKey: ['student-dashboard', studentId],
+    queryFn: () => dashboardApi.getStudentDashboard(studentId!),
+    enabled: !!studentId,
+    staleTime: 30000,
+    refetchInterval: 30000, // Auto-refetch every 30 seconds
+  });
 
-  const fetchDashboard = useCallback(async () => {
-    if (!studentId) return;
-
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const dashboardData = await dashboardApi.getStudentDashboard(studentId);
-      setRawData(dashboardData);
-    } catch (err) {
-      console.error('Error fetching student dashboard:', err);
-      setError('Dashboard verileri yüklenemedi');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [studentId]);
+  // Handle error with utility
+  const error = queryError
+    ? handleApiError(queryError, {
+        showToast: false,
+        defaultMessage: 'Dashboard verileri yüklenemedi',
+      })
+    : null;
 
   // Transform rawData to StudentDashboardData format
   const data = useMemo<StudentDashboardData | null>(() => {
@@ -62,7 +79,7 @@ export function useStudentDashboard(studentId: number | undefined): UseStudentDa
     };
   }, [rawData]);
 
-  // Extract active sessions from todaySchedule
+  // Extract active sessions from todaySchedule with dynamic remaining time
   const activeSessions = useMemo<ActiveSession[]>(() => {
     if (!rawData?.todaySchedule) return [];
 
@@ -77,25 +94,16 @@ export function useStudentDashboard(studentId: number | undefined): UseStudentDa
         classroomName: item.classroomName,
         startTime: item.startTime,
         endTime: item.endTime,
-        remainingTime: 300, // Default 5 minutes, would need real calculation
-        qrCodeExpiry: 30,
+        remainingTime: calculateRemainingTime(item.endTime),
+        qrCodeExpiry: QR_CODE_EXPIRY_SECONDS,
       }));
   }, [rawData?.todaySchedule]);
-
-  useEffect(() => {
-    fetchDashboard();
-
-    // Auto-refetch every 30 seconds
-    const interval = setInterval(fetchDashboard, 30000);
-
-    return () => clearInterval(interval);
-  }, [fetchDashboard]);
 
   return {
     data,
     activeSessions,
     isLoading,
     error,
-    refetch: fetchDashboard
+    refetch: () => void refetch(),
   };
 }

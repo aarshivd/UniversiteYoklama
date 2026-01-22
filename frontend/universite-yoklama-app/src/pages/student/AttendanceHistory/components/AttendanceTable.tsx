@@ -1,16 +1,15 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { format } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import { CheckCircle, XCircle, Clock, FileText, MapPin } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { EmptyState } from '@/components/molecules/EmptyState';
-import type { AttendanceHistoryItem, AttendanceStatus } from '../types';
+import { formatDateLong, formatWeekday } from '@/utils/formatters';
+import type { MappedAttendanceRecord, AttendanceStatus } from '../types';
 
 interface AttendanceTableProps {
-  records: AttendanceHistoryItem[];
+  records: MappedAttendanceRecord[];
   isLoading?: boolean;
 }
 
@@ -21,7 +20,7 @@ const statusConfig: Record<AttendanceStatus, { label: string; variant: 'success'
   Excused: { label: 'Mazeretli', variant: 'info', icon: FileText },
 };
 
-export default function AttendanceTable({ records, isLoading }: AttendanceTableProps) {
+export default function AttendanceTable({ records }: Readonly<AttendanceTableProps>) {
   if (records.length === 0) {
     return (
       <EmptyState
@@ -33,12 +32,12 @@ export default function AttendanceTable({ records, isLoading }: AttendanceTableP
   }
 
   // Group records by date
-  const groupedRecords = records.reduce((acc, record) => {
-    const date = record.sessionDate.split('T')[0];
-    if (!acc[date]) acc[date] = [];
-    acc[date].push(record);
+  const groupedRecords = records.reduce<Record<string, MappedAttendanceRecord[]>>((acc, record) => {
+    const dateKey = record.sessionDate.split('T')[0] || record.sessionDate;
+    acc[dateKey] ??= [];
+    acc[dateKey].push(record);
     return acc;
-  }, {} as Record<string, AttendanceHistoryItem[]>);
+  }, {});
 
   const sortedDates = Object.keys(groupedRecords).sort((a, b) =>
     new Date(b).getTime() - new Date(a).getTime()
@@ -46,33 +45,55 @@ export default function AttendanceTable({ records, isLoading }: AttendanceTableP
 
   return (
     <div className="space-y-6">
-      {sortedDates.map((date, dateIndex) => (
-        <motion.div
-          key={date}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: dateIndex * 0.05 }}
-        >
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-xl bg-mtu-turquoise-500/20 flex items-center justify-center">
-              <span className="text-sm font-bold text-mtu-turquoise-400">
-                {format(new Date(date), 'dd', { locale: tr })}
-              </span>
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-white">
-                {format(new Date(date), 'EEEE', { locale: tr })}
-              </p>
-              <p className="text-xs text-mtu-gray-400">
-                {format(new Date(date), 'd MMMM yyyy', { locale: tr })}
-              </p>
-            </div>
-          </div>
+      {sortedDates.map((date, dateIndex) => {
+        const dateRecords = groupedRecords[date];
+        if (!dateRecords) return null;
 
-          <div className="space-y-2 ml-[52px]">
-            {groupedRecords[date].map((record, recordIndex) => {
+        return (
+          <motion.div
+            key={date}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: dateIndex * 0.05 }}
+          >
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-10 h-10 rounded-xl bg-mtu-turquoise-500/20 flex items-center justify-center">
+                <span className="text-sm font-bold text-mtu-turquoise-400">
+                  {new Date(date).getDate()}
+                </span>
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-white">
+                  {formatWeekday(date)}
+                </p>
+                <p className="text-xs text-mtu-gray-400">
+                  {formatDateLong(date)}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2 ml-[52px]">
+              {dateRecords.map((record, recordIndex) => {
               const config = statusConfig[record.status];
               const Icon = config.icon;
+
+              // Status-based styling
+              const getStatusBgClass = (status: AttendanceStatus): string => {
+                if (status === 'Present') return 'bg-emerald-500/20';
+                if (status === 'Absent') return 'bg-red-500/20';
+                if (status === 'Late') return 'bg-amber-500/20';
+                return 'bg-blue-500/20';
+              };
+
+              const getStatusIconClass = (status: AttendanceStatus): string => {
+                if (status === 'Present') return 'text-emerald-400';
+                if (status === 'Absent') return 'text-red-400';
+                if (status === 'Late') return 'text-amber-400';
+                return 'text-blue-400';
+              };
+
+              const bgClass = getStatusBgClass(record.status);
+              const iconClass = getStatusIconClass(record.status);
 
               return (
                 <motion.div
@@ -84,18 +105,8 @@ export default function AttendanceTable({ records, isLoading }: AttendanceTableP
                   <GlassCard variant="default" padding="sm" className="group">
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                          record.status === 'Present' ? 'bg-emerald-500/20' :
-                          record.status === 'Absent' ? 'bg-red-500/20' :
-                          record.status === 'Late' ? 'bg-amber-500/20' :
-                          'bg-blue-500/20'
-                        }`}>
-                          <Icon className={`w-4 h-4 ${
-                            record.status === 'Present' ? 'text-emerald-400' :
-                            record.status === 'Absent' ? 'text-red-400' :
-                            record.status === 'Late' ? 'text-amber-400' :
-                            'text-blue-400'
-                          }`} />
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${bgClass}`}>
+                          <Icon className={`w-4 h-4 ${iconClass}`} />
                         </div>
 
                         <div className="flex-1 min-w-0">
@@ -104,7 +115,7 @@ export default function AttendanceTable({ records, isLoading }: AttendanceTableP
                               {record.courseCode}
                             </Badge>
                             <Badge
-                              variant={record.sessionType === 'Theoretical' ? 'soft' : 'info'}
+                              variant={record.sessionType === 'Theoretical' ? 'primary' : 'info'}
                               size="xs"
                             >
                               {record.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama'}
@@ -117,7 +128,7 @@ export default function AttendanceTable({ records, isLoading }: AttendanceTableP
                       </div>
 
                       <div className="flex items-center gap-3 shrink-0">
-                        {record.distanceFromClassroom !== null && (
+                        {record.distanceFromClassroom != null && (
                           <div className="hidden sm:flex items-center gap-1 text-xs text-mtu-gray-400">
                             <MapPin className="w-3 h-3" />
                             <span>{record.distanceFromClassroom.toFixed(0)}m</span>
@@ -134,7 +145,8 @@ export default function AttendanceTable({ records, isLoading }: AttendanceTableP
             })}
           </div>
         </motion.div>
-      ))}
+        );
+      })}
     </div>
   );
 }

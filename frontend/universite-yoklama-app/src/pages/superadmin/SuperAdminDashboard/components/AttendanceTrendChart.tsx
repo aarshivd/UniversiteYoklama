@@ -8,8 +8,16 @@
 import { motion } from 'framer-motion';
 import { TrendingUp } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { MTU_CHART_COLORS } from '@/components/organisms/Charts/constants';
+import { getRiskColor } from '@/utils/chartHelpers';
 import type { TrendDataPoint } from '../types';
-import { CHART_COLORS } from '../types';
+
+// Helper function to get text color class based on attendance rate
+const getRiskTextClass = (rate: number): string => {
+  if (rate >= 70) return 'text-emerald-400';
+  if (rate >= 50) return 'text-amber-400';
+  return 'text-red-400';
+};
 
 interface AttendanceTrendChartProps {
   data: TrendDataPoint[];
@@ -53,7 +61,7 @@ export default function AttendanceTrendChart({
     ` L ${padding.left} ${padding.top + chartHeight} Z`;
 
   return (
-    <GlassCard variant="solid" padding="md">
+    <GlassCard variant="strong" padding="md">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
@@ -77,8 +85,8 @@ export default function AttendanceTrendChart({
           {/* Gradient definition */}
           <defs>
             <linearGradient id="areaGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor={CHART_COLORS.primary} stopOpacity="0.3" />
-              <stop offset="100%" stopColor={CHART_COLORS.primary} stopOpacity="0" />
+              <stop offset="0%" stopColor={MTU_CHART_COLORS.primary} stopOpacity="0.3" />
+              <stop offset="100%" stopColor={MTU_CHART_COLORS.primary} stopOpacity="0" />
             </linearGradient>
           </defs>
 
@@ -125,7 +133,7 @@ export default function AttendanceTrendChart({
           <motion.path
             d={linePath}
             fill="none"
-            stroke={CHART_COLORS.primary}
+            stroke={MTU_CHART_COLORS.primary}
             strokeWidth="0.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -141,7 +149,7 @@ export default function AttendanceTrendChart({
                 cx={point.x}
                 cy={point.y}
                 r="1.5"
-                fill={CHART_COLORS.primary}
+                fill={MTU_CHART_COLORS.primary}
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ delay: 0.5 + i * 0.05 }}
@@ -169,23 +177,12 @@ export default function AttendanceTrendChart({
             <div
               className="w-2 h-2 rounded-full"
               style={{
-                backgroundColor:
-                  item.value >= 70
-                    ? CHART_COLORS.success
-                    : item.value >= 50
-                    ? CHART_COLORS.warning
-                    : CHART_COLORS.danger,
+                backgroundColor: getRiskColor(item.value),
               }}
             />
             <span className="text-xs text-mtu-gray-400">{item.label || item.date}</span>
             <span
-              className={`text-xs font-medium ${
-                item.value >= 70
-                  ? 'text-emerald-400'
-                  : item.value >= 50
-                  ? 'text-amber-400'
-                  : 'text-red-400'
-              }`}
+              className={`text-xs font-medium ${getRiskTextClass(item.value)}`}
             >
               %{item.value.toFixed(1)}
             </span>
@@ -198,7 +195,7 @@ export default function AttendanceTrendChart({
 
 function ChartSkeleton() {
   return (
-    <GlassCard variant="solid" padding="md">
+    <GlassCard variant="strong" padding="md">
       <div className="flex items-center gap-2 mb-4">
         <div className="w-8 h-8 rounded-lg bg-white/10 animate-pulse" />
         <div className="space-y-1">

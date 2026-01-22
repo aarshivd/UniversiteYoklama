@@ -34,7 +34,7 @@ const getRateColor = (rate: number): string => {
   return 'text-red-400';
 };
 
-export default function CourseReportCard({ course }: CourseReportCardProps) {
+export default function CourseReportCard({ course }: Readonly<CourseReportCardProps>) {
   const riskConfig = riskLevelConfig[course.riskLevel];
   const trend = trendConfig[course.trend];
 

@@ -7,7 +7,7 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { UserPlus, RefreshCw, Users, Building2 } from 'lucide-react';
+import { UserPlus, RefreshCw, Users, Building2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -51,6 +51,7 @@ export default function PromoteTeachers() {
     departmentsWithoutAdvisor,
     stats,
     isLoading,
+    error,
     refetch,
   } = usePromoteTeachers({ filters });
 
@@ -67,6 +68,29 @@ export default function PromoteTeachers() {
           <Spinner size="lg" className="mx-auto mb-4" />
           <p className="text-mtu-gray-400">Öğretmenler yükleniyor...</p>
         </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <GlassCard variant="strong" padding="lg" className="max-w-md">
+          <div className="text-center">
+            <AlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-white mb-2">
+              Veriler Yüklenemedi
+            </h3>
+            <p className="text-mtu-gray-400 mb-4">
+              Öğretmenler yüklenirken bir hata oluştu. Lütfen tekrar deneyin.
+            </p>
+            <Button onClick={() => refetch()} variant="primary">
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Yeniden Dene
+            </Button>
+          </div>
+        </GlassCard>
       </div>
     );
   }
@@ -113,25 +137,22 @@ export default function PromoteTeachers() {
           <StatCard
             title="Yükseltilebilir"
             value={stats.totalPromotable}
-            icon={<Users className="w-5 h-5" />}
-            iconBgColor="bg-green-500/20"
-            iconColor="text-green-400"
+            icon={Users}
+            variant="turquoise"
             subtitle="Öğretmen"
           />
           <StatCard
             title="Toplam Bölüm"
             value={departments.length}
-            icon={<Building2 className="w-5 h-5" />}
-            iconBgColor="bg-mtu-turquoise-500/20"
-            iconColor="text-mtu-turquoise-400"
+            icon={Building2}
+            variant="turquoise"
             subtitle="Fakültede"
           />
           <StatCard
             title="Boş Pozisyon"
             value={departmentsWithoutAdvisor.length}
-            icon={<UserPlus className="w-5 h-5" />}
-            iconBgColor="bg-yellow-500/20"
-            iconColor="text-yellow-400"
+            icon={UserPlus}
+            variant="gold"
             subtitle="Danışman bekliyor"
           />
         </div>

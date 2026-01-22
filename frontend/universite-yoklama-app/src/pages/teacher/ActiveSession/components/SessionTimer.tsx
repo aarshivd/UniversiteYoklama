@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { Clock, AlertTriangle } from 'lucide-react';
 
 interface SessionTimerProps {
@@ -12,6 +13,7 @@ export default function SessionTimer({
   expiryTime,
   validityDuration,
 }: SessionTimerProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [remainingSeconds, setRemainingSeconds] = useState(0);
 
   useEffect(() => {
@@ -75,12 +77,20 @@ export default function SessionTimer({
   const strokeDashoffset = circumference * (1 - percentage / 100);
 
   return (
-    <div className={`p-4 rounded-xl ${getBgColor()} border border-white/10`}>
+    <section
+      className={`p-4 rounded-xl ${getBgColor()} border border-white/10`}
+      aria-label="Oturum zamanlayıcısı"
+    >
       <div className="flex items-center justify-between">
         {/* Circular Timer */}
-        <div className="relative" style={{ width: size, height: size }}>
+        <div
+          className="relative"
+          style={{ width: size, height: size }}
+          role="timer"
+          aria-label={`Kalan süre: ${formatTime(remainingSeconds)}`}
+        >
           {/* Background circle */}
-          <svg width={size} height={size} className="transform -rotate-90">
+          <svg width={size} height={size} className="transform -rotate-90" aria-hidden="true">
             <circle
               cx={size / 2}
               cy={size / 2}
@@ -100,16 +110,16 @@ export default function SessionTimer({
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={strokeDashoffset}
-              className="transition-all duration-1000 ease-linear"
+              className={prefersReducedMotion ? '' : 'transition-all duration-1000 ease-linear'}
             />
           </svg>
 
           {/* Center content */}
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <Clock className={`w-5 h-5 ${getColor()} mb-1`} />
-            <span className={`text-xl font-bold ${getColor()}`}>
+            <Clock className={`w-5 h-5 ${getColor()} mb-1`} aria-hidden="true" />
+            <output className={`text-xl font-bold ${getColor()}`} aria-live="polite">
               {formatTime(remainingSeconds)}
-            </span>
+            </output>
           </div>
         </div>
 
@@ -121,32 +131,32 @@ export default function SessionTimer({
           </p>
 
           {isCritical && (
-            <div className="flex items-center gap-2 mt-2 text-red-400">
-              <AlertTriangle className="w-4 h-4" />
+            <div className="flex items-center gap-2 mt-2 text-red-400" role="alert" aria-live="assertive">
+              <AlertTriangle className="w-4 h-4" aria-hidden="true" />
               <span className="text-xs font-medium">Oturum bitmek üzere!</span>
             </div>
           )}
 
           {isWarning && !isCritical && (
-            <div className="flex items-center gap-2 mt-2 text-amber-400">
-              <AlertTriangle className="w-4 h-4" />
+            <div className="flex items-center gap-2 mt-2 text-amber-400" role="status" aria-live="polite">
+              <AlertTriangle className="w-4 h-4" aria-hidden="true" />
               <span className="text-xs font-medium">Az zaman kaldı</span>
             </div>
           )}
 
           {!isWarning && !isCritical && remainingSeconds > 0 && (
-            <p className="text-xs text-emerald-400 mt-2">
-              ✓ Oturum aktif
+            <p className="text-xs text-emerald-400 mt-2" role="status">
+              <span aria-hidden="true">✓</span> Oturum aktif
             </p>
           )}
 
           {remainingSeconds === 0 && (
-            <p className="text-xs text-red-400 mt-2">
-              ⚠ Süre doldu
+            <p className="text-xs text-red-400 mt-2" role="alert" aria-live="assertive">
+              <span aria-hidden="true">⚠</span> Süre doldu
             </p>
           )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

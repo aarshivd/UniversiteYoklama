@@ -10,6 +10,9 @@ import { Input } from '@/components/atoms/Input';
 import { Checkbox } from '@/components/atoms/Checkbox';
 import { PasswordStrength } from '@/components/atoms/PasswordStrength';
 
+// Hooks
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+
 // Types
 import type { StepProps } from './index';
 
@@ -32,17 +35,22 @@ export default function SecurityStep({
   isLoading = false,
   apiError = null,
 }: SecurityStepProps) {
+  const reducedMotion = usePrefersReducedMotion();
+
   return (
     <div className="space-y-4">
       {/* API Error */}
       {apiError && (
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.2 }}
           className="p-3 rounded-xl bg-red-500/10 border border-red-500/20"
+          role="alert"
+          aria-live="polite"
         >
           <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
-            <AlertCircle className="w-4 h-4" />
+            <AlertCircle className="w-4 h-4" aria-hidden="true" />
             {apiError}
           </p>
         </motion.div>
@@ -58,7 +66,12 @@ export default function SecurityStep({
         value={data.password}
         onChange={(e) => onChange('password', e.target.value)}
         error={errors.password}
+        aria-label="Şifre"
+        aria-describedby="password-requirements"
       />
+      <div id="password-requirements" className="sr-only">
+        Şifre en az 6 karakter, 1 büyük harf, 1 küçük harf ve 1 rakam içermelidir
+      </div>
 
       {/* Password Strength Indicator */}
       {data.password && (
@@ -82,6 +95,7 @@ export default function SecurityStep({
         value={data.confirmPassword}
         onChange={(e) => onChange('confirmPassword', e.target.value)}
         error={errors.confirmPassword}
+        aria-label="Şifre tekrarı"
       />
 
       {/* Terms Checkbox */}

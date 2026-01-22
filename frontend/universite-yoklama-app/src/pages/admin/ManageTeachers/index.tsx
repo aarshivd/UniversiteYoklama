@@ -12,9 +12,12 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
-import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
+import { ConfirmModal } from '@/components/organisms/Modal';
 import { usersApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { safeStaggerVariants, safeStaggerItemVariants } from '@/utils/motion';
+import type { ApiError } from '@/types/api.types';
 
 // Components
 import TeacherFilters from './components/TeacherFilters';
@@ -30,22 +33,13 @@ import { useManageTeachers } from './hooks/useManageTeachers';
 // Types
 import type { Teacher, TeacherFilters as FilterType } from './types';
 
-// Animation variants
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
-
 export default function ManageTeachers() {
   const queryClient = useQueryClient();
+
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+  const containerVariants = safeStaggerVariants(reducedMotion);
+  const itemVariants = safeStaggerItemVariants(reducedMotion);
 
   // Filters state
   const [filters, setFilters] = useState<FilterType>({
@@ -83,7 +77,7 @@ export default function ManageTeachers() {
       setDeletingTeacher(null);
       setDetailDrawerTeacher(null);
     },
-    onError: (error: any) => {
+    onError: (error: ApiError) => {
       toast.error(error.response?.data?.message || 'Öğretmen silinemedi');
     },
   });
@@ -113,8 +107,8 @@ export default function ManageTeachers() {
   };
 
   // Map faculties and departments for forms
-  const facultyList = faculties.map((f: any) => ({ id: f.id, name: f.name }));
-  const departmentList = departments.map((d: any) => ({
+  const facultyList = faculties.map((f) => ({ id: f.id, name: f.name }));
+  const departmentList = departments.map((d) => ({
     id: d.id,
     name: d.name,
     facultyId: d.facultyId,
@@ -211,7 +205,7 @@ export default function ManageTeachers() {
 
       {/* Table */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="solid" padding="none" className="overflow-hidden">
+        <GlassCard variant="strong" padding="none" className="overflow-hidden">
           <TeacherTable
             teachers={teachers}
             isLoading={isLoading}
@@ -271,7 +265,7 @@ export default function ManageTeachers() {
       )}
 
       {/* Delete Confirmation */}
-      <ConfirmDialog
+      <ConfirmModal
         isOpen={!!deletingTeacher}
         onClose={() => setDeletingTeacher(null)}
         onConfirm={() => {
@@ -280,7 +274,7 @@ export default function ManageTeachers() {
           }
         }}
         title="Öğretmeni Sil"
-        message={`"${deletingTeacher?.firstName} ${deletingTeacher?.lastName}" öğretmenini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`}
+        description={`"${deletingTeacher?.firstName} ${deletingTeacher?.lastName}" öğretmenini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`}
         confirmText="Sil"
         cancelText="İptal"
         variant="danger"

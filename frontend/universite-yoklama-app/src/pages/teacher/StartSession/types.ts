@@ -11,17 +11,9 @@ export type SessionType = 'Theoretical' | 'Practical';
 
 // Form validation schema
 export const startSessionSchema = z.object({
-  courseId: z.number({
-    required_error: 'Ders seçimi zorunludur',
-    invalid_type_error: 'Geçerli bir ders seçiniz',
-  }),
-  classroomId: z.number({
-    required_error: 'Derslik seçimi zorunludur',
-    invalid_type_error: 'Geçerli bir derslik seçiniz',
-  }),
-  sessionType: z.enum(['Theoretical', 'Practical'], {
-    required_error: 'Oturum tipi seçimi zorunludur',
-  }),
+  courseId: z.number().min(1, 'Ders seçimi zorunludur'),
+  classroomId: z.number().min(1, 'Derslik seçimi zorunludur'),
+  sessionType: z.enum(['Theoretical', 'Practical']),
   validityDuration: z
     .number()
     .min(5, 'Minimum süre 5 dakikadır')

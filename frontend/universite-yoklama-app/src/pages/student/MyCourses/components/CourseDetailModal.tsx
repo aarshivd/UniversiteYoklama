@@ -1,40 +1,42 @@
 'use client';
 
+import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
-  BookOpen,
   User,
   Clock,
   MapPin,
-  TrendingUp,
   AlertTriangle,
   Calendar,
-  CheckCircle,
-  XCircle,
 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
 import type { StudentCourse } from '../types';
+import { STATUS_CONFIG } from '../types';
 
 interface CourseDetailModalProps {
   course: StudentCourse | null;
   onClose: () => void;
 }
 
-const statusConfig = {
-  Excellent: { label: 'M\u00fckemmel', variant: 'success' as const, color: 'text-emerald-400' },
-  Good: { label: '\u0130yi', variant: 'info' as const, color: 'text-blue-400' },
-  Warning: { label: 'Dikkat', variant: 'warning' as const, color: 'text-amber-400' },
-  Critical: { label: 'Kritik', variant: 'error' as const, color: 'text-red-400' },
-};
+export default function CourseDetailModal({ course, onClose }: Readonly<CourseDetailModalProps>) {
+  // ESC key handler - must be before early return
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    if (course) {
+      window.addEventListener('keydown', handleEsc);
+      return () => window.removeEventListener('keydown', handleEsc);
+    }
+  }, [course, onClose]);
 
-export default function CourseDetailModal({ course, onClose }: CourseDetailModalProps) {
   if (!course) return null;
 
-  const config = statusConfig[course.status];
+  const config = STATUS_CONFIG[course.status];
   const theoreticalRemaining = course.theoreticalAbsenceLimit
     ? course.theoreticalAbsenceLimit - course.theoreticalAbsences
     : null;
@@ -50,6 +52,9 @@ export default function CourseDetailModal({ course, onClose }: CourseDetailModal
         exit={{ opacity: 0 }}
         className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="course-modal-title"
       >
         <motion.div
           initial={{ scale: 0.95, opacity: 0 }}
@@ -71,7 +76,7 @@ export default function CourseDetailModal({ course, onClose }: CourseDetailModal
                       {config.label}
                     </Badge>
                   </div>
-                  <h2 className="text-xl font-bold text-white truncate">
+                  <h2 id="course-modal-title" className="text-xl font-bold text-white truncate">
                     {course.courseName}
                   </h2>
                   <p className="text-sm text-mtu-gray-400 flex items-center gap-1 mt-1">
@@ -83,6 +88,7 @@ export default function CourseDetailModal({ course, onClose }: CourseDetailModal
                   variant="ghost"
                   size="sm"
                   onClick={onClose}
+                  aria-label="Modalı kapat"
                   className="text-mtu-gray-400 hover:text-white shrink-0"
                 >
                   <X className="w-5 h-5" />
@@ -107,7 +113,7 @@ export default function CourseDetailModal({ course, onClose }: CourseDetailModal
                         : 'error'
                     }
                   />
-                  <p className="text-sm text-mtu-gray-400 mt-2">Kat\u0131l\u0131m Oran\u0131</p>
+                  <p className="text-sm text-mtu-gray-400 mt-2">Katılım Oranı</p>
                 </div>
               </div>
 
@@ -119,11 +125,11 @@ export default function CourseDetailModal({ course, onClose }: CourseDetailModal
                 </div>
                 <div className="text-center p-4 rounded-xl bg-emerald-500/10">
                   <div className="text-2xl font-bold text-emerald-400">{course.attendedSessions}</div>
-                  <div className="text-xs text-mtu-gray-400">Kat\u0131l\u0131nan</div>
+                  <div className="text-xs text-mtu-gray-400">Katılınan</div>
                 </div>
                 <div className="text-center p-4 rounded-xl bg-red-500/10">
                   <div className="text-2xl font-bold text-red-400">{course.missedSessions}</div>
-                  <div className="text-xs text-mtu-gray-400">Ka\u00e7\u0131r\u0131lan</div>
+                  <div className="text-xs text-mtu-gray-400">Kaçırılan</div>
                 </div>
               </div>
 
@@ -132,7 +138,7 @@ export default function CourseDetailModal({ course, onClose }: CourseDetailModal
                 <div className="space-y-3">
                   <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-mtu-orange-500" />
-                    Devams\u0131zl\u0131k Limitleri
+                    Devamsızlık Limitleri
                   </h3>
                   <div className="grid grid-cols-2 gap-3">
                     {course.theoreticalAbsenceLimit && (
@@ -148,10 +154,10 @@ export default function CourseDetailModal({ course, onClose }: CourseDetailModal
                           </span>
                           {theoreticalRemaining !== null && (
                             <Badge
-                              variant={theoreticalRemaining <= 1 ? 'error' : 'soft'}
+                              variant={theoreticalRemaining <= 1 ? 'error' : 'default'}
                               size="xs"
                             >
-                              {theoreticalRemaining} kald\u0131
+                              {theoreticalRemaining} kaldı
                             </Badge>
                           )}
                         </div>
@@ -170,10 +176,10 @@ export default function CourseDetailModal({ course, onClose }: CourseDetailModal
                           </span>
                           {practicalRemaining !== null && (
                             <Badge
-                              variant={practicalRemaining <= 1 ? 'error' : 'soft'}
+                              variant={practicalRemaining <= 1 ? 'error' : 'default'}
                               size="xs"
                             >
-                              {practicalRemaining} kald\u0131
+                              {practicalRemaining} kaldı
                             </Badge>
                           )}
                         </div>
@@ -188,7 +194,7 @@ export default function CourseDetailModal({ course, onClose }: CourseDetailModal
                 <div className="space-y-3">
                   <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-mtu-turquoise-500" />
-                    Haftal\u0131k Program
+                    Haftalık Program
                   </h3>
                   <div className="space-y-2">
                     {course.schedule.map((item, index) => (
@@ -199,14 +205,14 @@ export default function CourseDetailModal({ course, onClose }: CourseDetailModal
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-lg bg-mtu-turquoise-500/20 flex items-center justify-center">
                             <span className="text-xs font-bold text-mtu-turquoise-400">
-                              {item.dayName.slice(0, 2)}
+                              {item.dayName?.slice(0, 2) || '--'}
                             </span>
                           </div>
                           <div>
                             <p className="text-sm font-medium text-white">{item.dayName}</p>
                             <p className="text-xs text-mtu-gray-400 flex items-center gap-1">
                               <Clock className="w-3 h-3" />
-                              {item.startTime.slice(0, 5)} - {item.endTime.slice(0, 5)}
+                              {item.startTime?.slice(0, 5) || '--:--'} - {item.endTime?.slice(0, 5) || '--:--'}
                             </p>
                           </div>
                         </div>

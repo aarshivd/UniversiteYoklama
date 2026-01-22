@@ -1,28 +1,36 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { BookOpen, Users, TrendingUp, FileText, Calendar, Activity } from 'lucide-react';
+import { BookOpen, Users, TrendingUp, Activity } from 'lucide-react';
 import { StatCard } from '@/components/molecules/StatCard';
+import { Skeleton } from '@/components/atoms/Skeleton';
 import type { TeacherStatistics } from '../types';
 
 interface StatsGridProps {
-  statistics: TeacherStatistics | null;
-  isLoading?: boolean;
+  readonly statistics: TeacherStatistics | null;
+  readonly isLoading?: boolean;
+  readonly reducedMotion?: boolean;
 }
 
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
+export default function StatsGrid({
+  statistics,
+  isLoading,
+  reducedMotion = false,
+}: Readonly<StatsGridProps>) {
+  const itemVariants = reducedMotion
+    ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
+    : { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } };
 
-export default function StatsGrid({ statistics, isLoading }: StatsGridProps) {
   if (isLoading || !statistics) {
     return (
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-busy="true">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="animate-pulse">
-            <div className="h-28 bg-white/10 rounded-2xl" />
-          </div>
+          <Skeleton
+            key={i}
+            variant="card"
+            height="112px"
+            className="rounded-2xl"
+          />
         ))}
       </div>
     );
@@ -55,9 +63,12 @@ export default function StatsGrid({ statistics, isLoading }: StatsGridProps) {
       subtitle: 'Bu hafta',
       icon: TrendingUp,
       variant: getAttendanceVariant(statistics.weeklyAttendanceRate),
-      trend: statistics.weeklyAttendanceRate >= statistics.monthlyAttendanceRate
-        ? { value: Math.abs(statistics.weeklyAttendanceRate - statistics.monthlyAttendanceRate).toFixed(1), label: 'geçen aya göre' }
-        : { value: -Math.abs(statistics.weeklyAttendanceRate - statistics.monthlyAttendanceRate).toFixed(1), label: 'geçen aya göre' },
+      trend: {
+        value: statistics.weeklyAttendanceRate >= statistics.monthlyAttendanceRate
+          ? parseFloat(Math.abs(statistics.weeklyAttendanceRate - statistics.monthlyAttendanceRate).toFixed(1))
+          : -parseFloat(Math.abs(statistics.weeklyAttendanceRate - statistics.monthlyAttendanceRate).toFixed(1)),
+        label: 'geçen aya göre',
+      },
     },
     {
       title: 'Aktif Oturum',
@@ -76,7 +87,7 @@ export default function StatsGrid({ statistics, isLoading }: StatsGridProps) {
           variants={itemVariants}
           initial="hidden"
           animate="visible"
-          transition={{ delay: index * 0.1 }}
+          transition={reducedMotion ? { duration: 0 } : { delay: index * 0.1 }}
         >
           <StatCard {...stat} />
         </motion.div>

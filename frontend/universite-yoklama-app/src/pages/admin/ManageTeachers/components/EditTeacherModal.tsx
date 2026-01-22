@@ -14,6 +14,7 @@ import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
 import { usersApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import type { ApiError } from '@/types/api.types';
 
 import type { Teacher, UpdateTeacherFormData } from '../types';
 import { updateTeacherSchema } from '../types';
@@ -84,7 +85,7 @@ export default function EditTeacherModal({
       onClose();
       onSuccess();
     },
-    onError: (error: any) => {
+    onError: (error: ApiError) => {
       toast.error(error.response?.data?.message || 'Öğretmen güncellenemedi');
     },
   });
@@ -166,7 +167,10 @@ export default function EditTeacherModal({
                 render={({ field }) => (
                   <Select
                     value={field.value?.toString() || ''}
-                    onChange={(val) => field.onChange(val ? parseInt(val) : undefined)}
+                    onChange={(val) => {
+                      const numVal = typeof val === 'number' ? val : (val ? parseInt(val, 10) : undefined);
+                      field.onChange(numVal);
+                    }}
                     options={facultyOptions}
                   />
                 )}
@@ -180,7 +184,10 @@ export default function EditTeacherModal({
                 render={({ field }) => (
                   <Select
                     value={field.value?.toString() || ''}
-                    onChange={(val) => field.onChange(val ? parseInt(val) : undefined)}
+                    onChange={(val) => {
+                      const numVal = typeof val === 'number' ? val : (val ? parseInt(val, 10) : undefined);
+                      field.onChange(numVal);
+                    }}
                     options={departmentOptions}
                     disabled={!selectedFacultyId}
                   />

@@ -25,7 +25,7 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
-export default function ExcuseList({ excuses, onSelect, isLoading }: ExcuseListProps) {
+export default function ExcuseList({ excuses, onSelect, isLoading }: Readonly<ExcuseListProps>) {
   if (excuses.length === 0) {
     return (
       <EmptyState

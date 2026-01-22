@@ -6,6 +6,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { cn } from '@/utils/cn';
 
 // Components
 import SessionStats from './components/SessionStats';
@@ -16,22 +18,9 @@ import SessionDetailModal from './components/SessionDetailModal';
 // Hook
 import { useSessionHistory } from './hooks/useSessionHistory';
 
-// Animation variants
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
-
 export default function SessionHistory() {
   const { user } = useAuth();
+  const reducedMotion = usePrefersReducedMotion();
 
   const {
     sessions,
@@ -53,34 +42,46 @@ export default function SessionHistory() {
     closeDetailModal,
   } = useSessionHistory(user?.id);
 
+  // Animation variants with reduced motion support
+  const containerVariants = reducedMotion
+    ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
+    : {
+        hidden: { opacity: 0 },
+        visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
+      };
+
+  const itemVariants = reducedMotion
+    ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
+    : { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } };
+
   // Loading state
   if (isLoading && sessions.length === 0) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
+      <output className="flex items-center justify-center min-h-[60vh]" aria-live="polite">
         <div className="text-center">
-          <Spinner size="lg" className="mx-auto mb-4" />
+          <Spinner size="lg" className="mx-auto mb-4" aria-hidden="true" />
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
             Oturum geçmişi yükleniyor...
           </p>
         </div>
-      </div>
+      </output>
     );
   }
 
   // Error state
   if (error && sessions.length === 0) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
+      <div className="flex items-center justify-center min-h-[60vh]" role="alert">
         <div className="text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <RefreshCw className="w-8 h-8 text-red-500" />
+            <RefreshCw className="w-8 h-8 text-red-500" aria-hidden="true" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
             Bir Hata Oluştu
           </h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="turquoise" onClick={() => refetch()}>
-            <RefreshCw className="w-4 h-4 mr-2" />
+            <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
             Tekrar Dene
           </Button>
         </div>
@@ -96,10 +97,13 @@ export default function SessionHistory() {
       className="space-y-6"
     >
       {/* Header */}
-      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <motion.header
+        variants={itemVariants}
+        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+      >
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <History className="w-7 h-7 text-mtu-turquoise-400" />
+            <History className="w-7 h-7 text-mtu-turquoise-400" aria-hidden="true" />
             Oturum Geçmişi
           </h1>
           <p className="text-mtu-gray-400 mt-1">
@@ -111,11 +115,15 @@ export default function SessionHistory() {
           onClick={() => refetch()}
           disabled={isLoading}
           className="border-white/20 text-white hover:bg-white/10"
+          aria-label="Oturum listesini yenile"
         >
-          <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+          <RefreshCw
+            className={cn('w-4 h-4 mr-2', isLoading && !reducedMotion && 'animate-spin')}
+            aria-hidden="true"
+          />
           Yenile
         </Button>
-      </motion.div>
+      </motion.header>
 
       {/* Stats */}
       <motion.div variants={itemVariants}>
@@ -135,7 +143,7 @@ export default function SessionHistory() {
       </motion.div>
 
       {/* Sessions Table */}
-      <motion.div variants={itemVariants}>
+      <motion.section variants={itemVariants} aria-label="Oturum listesi">
         <GlassCard variant="light" padding="md">
           <SessionTable
             sessions={sessions}
@@ -144,9 +152,28 @@ export default function SessionHistory() {
             onPageChange={setCurrentPage}
             onViewDetail={openDetailModal}
             isLoading={isLoading}
+            reducedMotion={reducedMotion}
           />
         </GlassCard>
-      </motion.div>
+      </motion.section>
+
+      {/* Refresh indicator */}
+      {isLoading && sessions.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={reducedMotion ? { duration: 0 } : undefined}
+          className="fixed bottom-4 right-4 px-4 py-2 rounded-full bg-mtu-turquoise-500 text-white text-sm flex items-center gap-2 shadow-lg"
+          role="status"
+          aria-live="polite"
+        >
+          <RefreshCw
+            className={cn('w-4 h-4', !reducedMotion && 'animate-spin')}
+            aria-hidden="true"
+          />
+          Güncelleniyor...
+        </motion.div>
+      )}
 
       {/* Detail Modal */}
       <SessionDetailModal
@@ -154,6 +181,7 @@ export default function SessionHistory() {
         onClose={closeDetailModal}
         session={selectedSession}
         isLoading={isLoadingDetail}
+        reducedMotion={reducedMotion}
       />
     </motion.div>
   );

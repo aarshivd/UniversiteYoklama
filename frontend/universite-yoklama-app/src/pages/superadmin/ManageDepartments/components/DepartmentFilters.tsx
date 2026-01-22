@@ -81,7 +81,10 @@ export default function DepartmentFilters({
           <label className="text-xs text-mtu-gray-400 mb-1 block">Durum</label>
           <Select
             value={getCurrentStatusValue()}
-            onChange={(val) => handleStatusChange(val)}
+            onChange={(val) => {
+              const stringValue = String(val);
+              handleStatusChange(stringValue);
+            }}
             options={STATUS_OPTIONS}
           />
         </div>

@@ -7,14 +7,16 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { cn } from '@/utils/cn';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { RiskCourse } from '../types';
 
 interface RiskAlertProps {
-  riskCourses: RiskCourse[];
+  readonly riskCourses: readonly RiskCourse[];
 }
 
-export default function RiskAlert({ riskCourses }: RiskAlertProps) {
+export default function RiskAlert({ riskCourses }: Readonly<RiskAlertProps>) {
   const [isExpanded, setIsExpanded] = useState(true);
+  const reducedMotion = usePrefersReducedMotion();
 
   if (riskCourses.length === 0) {
     return null;
@@ -27,9 +29,12 @@ export default function RiskAlert({ riskCourses }: RiskAlertProps) {
     <AnimatePresence>
       {isExpanded && (
         <motion.div
-          initial={{ opacity: 0, height: 0 }}
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}
-          exit={{ opacity: 0, height: 0 }}
+          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
         >
           <GlassCard
             variant="colored"
@@ -47,6 +52,7 @@ export default function RiskAlert({ riskCourses }: RiskAlertProps) {
                     'p-3 rounded-xl shrink-0',
                     criticalCount > 0 ? 'bg-red-500/20' : 'bg-amber-500/20'
                   )}
+                  aria-hidden="true"
                 >
                   <AlertTriangle
                     className={cn(
@@ -58,6 +64,7 @@ export default function RiskAlert({ riskCourses }: RiskAlertProps) {
 
                 <div>
                   <h3
+                    id="risk-alert-heading"
                     className={cn(
                       'text-lg font-bold mb-1',
                       criticalCount > 0
@@ -78,16 +85,18 @@ export default function RiskAlert({ riskCourses }: RiskAlertProps) {
                     durumunda dersin var. Devamsızlık limitine dikkat et!
                   </p>
 
-                  <div className="space-y-2">
+                  <ul className="space-y-2" role="list" aria-labelledby="risk-alert-heading">
                     {riskCourses.map((course) => (
-                      <div
+                      <li
                         key={course.courseId}
+                        role="listitem"
                         className={cn(
                           'flex items-center justify-between p-3 rounded-lg',
                           course.riskLevel === 'Critical'
                             ? 'bg-red-500/10 border border-red-500/20'
                             : 'bg-amber-500/10 border border-amber-500/20'
                         )}
+                        aria-label={`${course.courseName}, ${course.riskLevel === 'Critical' ? 'Kritik' : 'Uyarı'}, ${course.remainingAbsences} hak kaldı`}
                       >
                         <div className="flex items-center gap-3">
                           <BookOpen
@@ -97,6 +106,7 @@ export default function RiskAlert({ riskCourses }: RiskAlertProps) {
                                 ? 'text-red-500'
                                 : 'text-amber-500'
                             )}
+                            aria-hidden="true"
                           />
                           <div>
                             <p className="font-medium text-mtu-navy-900 dark:text-white text-sm">
@@ -118,6 +128,7 @@ export default function RiskAlert({ riskCourses }: RiskAlertProps) {
                                     ? 'text-red-500'
                                     : 'text-amber-500'
                                 )}
+                                aria-hidden="true"
                               />
                               <span
                                 className={cn(
@@ -142,9 +153,9 @@ export default function RiskAlert({ riskCourses }: RiskAlertProps) {
                             {course.riskLevel === 'Critical' ? 'Kritik' : 'Uyarı'}
                           </Badge>
                         </div>
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
               </div>
 
@@ -153,8 +164,9 @@ export default function RiskAlert({ riskCourses }: RiskAlertProps) {
                 size="icon-sm"
                 onClick={() => setIsExpanded(false)}
                 className="shrink-0 text-mtu-gray-400 hover:text-mtu-gray-600"
+                aria-label="Uyarıyı kapat"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </Button>
             </div>
           </GlassCard>

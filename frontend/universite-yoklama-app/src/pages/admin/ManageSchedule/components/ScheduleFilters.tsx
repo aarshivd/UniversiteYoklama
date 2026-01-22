@@ -1,8 +1,9 @@
 'use client';
 
-import { Search, X, Filter } from 'lucide-react';
+import { X, Filter } from 'lucide-react';
 import { Select } from '@/components/atoms/Select';
 import { Button } from '@/components/atoms/Button';
+import type { SessionType } from '@/types/course.types';
 import type { ScheduleFilters as FilterType } from '../types';
 
 interface ScheduleFiltersProps {
@@ -88,9 +89,10 @@ export default function ScheduleFilters({
           <label className="text-xs text-mtu-gray-400 mb-1 block">Ders</label>
           <Select
             value={filters.courseId?.toString() || ''}
-            onChange={(val) =>
-              onChange({ ...filters, courseId: val ? parseInt(val) : undefined })
-            }
+            onChange={(val) => {
+              const strVal = typeof val === 'number' ? val.toString() : val;
+              onChange({ ...filters, courseId: strVal ? Number.parseInt(strVal, 10) : undefined });
+            }}
             options={courseOptions}
           />
         </div>
@@ -100,9 +102,10 @@ export default function ScheduleFilters({
           <label className="text-xs text-mtu-gray-400 mb-1 block">Öğretmen</label>
           <Select
             value={filters.teacherId?.toString() || ''}
-            onChange={(val) =>
-              onChange({ ...filters, teacherId: val ? parseInt(val) : undefined })
-            }
+            onChange={(val) => {
+              const strVal = typeof val === 'number' ? val.toString() : val;
+              onChange({ ...filters, teacherId: strVal ? Number.parseInt(strVal, 10) : undefined });
+            }}
             options={teacherOptions}
           />
         </div>
@@ -112,9 +115,10 @@ export default function ScheduleFilters({
           <label className="text-xs text-mtu-gray-400 mb-1 block">Derslik</label>
           <Select
             value={filters.classroomId?.toString() || ''}
-            onChange={(val) =>
-              onChange({ ...filters, classroomId: val ? parseInt(val) : undefined })
-            }
+            onChange={(val) => {
+              const strVal = typeof val === 'number' ? val.toString() : val;
+              onChange({ ...filters, classroomId: strVal ? Number.parseInt(strVal, 10) : undefined });
+            }}
             options={classroomOptions}
           />
         </div>
@@ -124,9 +128,13 @@ export default function ScheduleFilters({
           <label className="text-xs text-mtu-gray-400 mb-1 block">Oturum Tipi</label>
           <Select
             value={filters.sessionType || ''}
-            onChange={(val) =>
-              onChange({ ...filters, sessionType: val as any || undefined })
-            }
+            onChange={(val) => {
+              const strVal = typeof val === 'number' ? val.toString() : val;
+              onChange({
+                ...filters,
+                sessionType: strVal ? (strVal as SessionType) : undefined,
+              });
+            }}
             options={sessionTypeOptions}
           />
         </div>

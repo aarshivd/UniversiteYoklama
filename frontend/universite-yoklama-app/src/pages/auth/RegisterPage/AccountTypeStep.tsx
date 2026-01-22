@@ -6,6 +6,9 @@ import { GraduationCap, BookOpen, ArrowRight } from 'lucide-react';
 // Components
 import { Button } from '@/components/atoms/Button';
 
+// Hooks
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+
 // Utils
 import { cn } from '@/utils/cn';
 
@@ -44,6 +47,8 @@ const accountTypes: AccountTypeOption[] = [
 // COMPONENT
 // ============================================================================
 export default function AccountTypeStep({ data, onChange, onNext, errors }: StepProps) {
+  const reducedMotion = usePrefersReducedMotion();
+
   const handleSelect = (type: UserType) => {
     onChange('userType', type);
   };
@@ -69,21 +74,23 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
                   ? 'border-mtu-turquoise-500 bg-mtu-turquoise-500/10 shadow-lg shadow-mtu-turquoise-500/20'
                   : 'border-white/10 hover:border-white/20 hover:bg-white/10'
               )}
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.99 }}
+              whileHover={reducedMotion ? undefined : { scale: 1.01 }}
+              whileTap={reducedMotion ? undefined : { scale: 0.99 }}
+              aria-pressed={isSelected}
+              aria-label={`${option.title}: ${option.description}`}
             >
               <div className="flex items-start gap-4">
                 {/* Icon */}
                 <div
                   className={cn(
-                    'w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0',
+                    'w-12 h-12 rounded-xl flex items-center justify-center shrink-0',
                     'transition-colors duration-300',
                     isSelected
                       ? 'bg-mtu-turquoise-500/20 text-mtu-turquoise-400'
                       : 'bg-white/10 text-white/60'
                   )}
                 >
-                  <Icon className="w-6 h-6" />
+                  <Icon className="w-6 h-6" aria-hidden="true" />
                 </div>
 
                 {/* Content */}
@@ -104,17 +111,19 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
                 {/* Selection Indicator */}
                 <div
                   className={cn(
-                    'w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0',
+                    'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
                     'transition-all duration-300',
                     isSelected
                       ? 'border-mtu-turquoise-500 bg-mtu-turquoise-500'
                       : 'border-white/30'
                   )}
+                  aria-hidden="true"
                 >
                   {isSelected && (
                     <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
+                      initial={reducedMotion ? { opacity: 0 } : { scale: 0 }}
+                      animate={reducedMotion ? { opacity: 1 } : { scale: 1 }}
+                      transition={{ duration: reducedMotion ? 0 : 0.2 }}
                       className="w-2 h-2 bg-white rounded-full"
                     />
                   )}
@@ -128,9 +137,12 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
       {/* Error Message */}
       {errors.userType && (
         <motion.p
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.2 }}
           className="text-red-400 text-sm text-center"
+          role="alert"
+          aria-live="polite"
         >
           {errors.userType}
         </motion.p>

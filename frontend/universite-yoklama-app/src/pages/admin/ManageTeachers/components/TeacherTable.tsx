@@ -17,11 +17,12 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/atoms/Dropdown';
+  ActionMenu,
+  ActionMenuContent,
+  ActionMenuItem,
+  ActionMenuTrigger,
+} from '@/components/atoms/ActionMenu';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { Teacher } from '../types';
 
 interface TeacherTableProps {
@@ -41,6 +42,9 @@ export default function TeacherTable({
   onAssignCourses,
   onViewDetails,
 }: TeacherTableProps) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -87,9 +91,9 @@ export default function TeacherTable({
           {teachers.map((teacher, index) => (
             <motion.tr
               key={teacher.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.02 }}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+              animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+              transition={{ delay: reducedMotion ? 0 : index * 0.02 }}
               className="border-b border-white/5 hover:bg-white/5 transition-colors cursor-pointer"
               onClick={() => onViewDetails(teacher)}
             >
@@ -97,8 +101,7 @@ export default function TeacherTable({
               <td className="py-4 px-6">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-mtu-primary-500/20 flex items-center justify-center text-mtu-primary-400 font-medium">
-                    {teacher.firstName[0]}
-                    {teacher.lastName[0]}
+                    {teacher.firstName?.[0] || ''}{teacher.lastName?.[0] || ''}
                   </div>
                   <div>
                     <p className="text-white font-medium">
@@ -154,38 +157,39 @@ export default function TeacherTable({
 
               {/* Actions */}
               <td className="py-4 px-6 text-right">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
+                <ActionMenu>
+                  <ActionMenuTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon-sm"
                       onClick={(e) => e.stopPropagation()}
+                      aria-label={`${teacher.firstName} ${teacher.lastName} için işlemler menüsü`}
                     >
-                      <MoreVertical className="w-4 h-4" />
+                      <MoreVertical className="w-4 h-4" aria-hidden="true" />
                     </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => onViewDetails(teacher)}>
+                  </ActionMenuTrigger>
+                  <ActionMenuContent align="end">
+                    <ActionMenuItem onClick={() => onViewDetails(teacher)}>
                       <Eye className="w-4 h-4 mr-2" />
                       Detay Görüntüle
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => onAssignCourses(teacher)}>
+                    </ActionMenuItem>
+                    <ActionMenuItem onClick={() => onAssignCourses(teacher)}>
                       <BookOpen className="w-4 h-4 mr-2" />
                       Ders Atamaları
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => onEdit(teacher)}>
+                    </ActionMenuItem>
+                    <ActionMenuItem onClick={() => onEdit(teacher)}>
                       <Edit2 className="w-4 h-4 mr-2" />
                       Düzenle
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
+                    </ActionMenuItem>
+                    <ActionMenuItem
                       onClick={() => onDelete(teacher)}
                       className="text-red-400 focus:text-red-400"
                     >
                       <Trash2 className="w-4 h-4 mr-2" />
                       Sil
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                    </ActionMenuItem>
+                  </ActionMenuContent>
+                </ActionMenu>
               </td>
             </motion.tr>
           ))}

@@ -8,13 +8,12 @@ import {
   Plus,
   RefreshCw,
   Upload,
-  Download,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
-import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
+import { ConfirmModal } from '@/components/organisms/Modal';
 import { usersApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 
@@ -117,8 +116,8 @@ export default function ManageStudents() {
   };
 
   // Map faculties and departments for forms
-  const facultyList = faculties.map((f: any) => ({ id: f.id, name: f.name }));
-  const departmentList = departments.map((d: any) => ({
+  const facultyList = faculties.map((f) => ({ id: f.id, name: f.name }));
+  const departmentList = departments.map((d) => ({
     id: d.id,
     name: d.name,
     facultyId: d.facultyId,
@@ -223,7 +222,7 @@ export default function ManageStudents() {
 
       {/* Table */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="solid" padding="none" className="overflow-hidden">
+        <GlassCard variant="strong" padding="none" className="overflow-hidden">
           <StudentTable
             students={students}
             isLoading={isLoading}
@@ -272,6 +271,8 @@ export default function ManageStudents() {
             setShowImportModal(false);
             refetch();
           }}
+          faculties={facultyList}
+          departments={departmentList}
         />
       )}
 
@@ -295,7 +296,7 @@ export default function ManageStudents() {
       )}
 
       {/* Delete Confirmation */}
-      <ConfirmDialog
+      <ConfirmModal
         isOpen={!!deletingStudent}
         onClose={() => setDeletingStudent(null)}
         onConfirm={() => {
@@ -304,7 +305,7 @@ export default function ManageStudents() {
           }
         }}
         title="Öğrenciyi Sil"
-        message={`"${deletingStudent?.firstName} ${deletingStudent?.lastName}" öğrencisini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`}
+        description={`"${deletingStudent?.firstName} ${deletingStudent?.lastName}" öğrencisini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`}
         confirmText="Sil"
         cancelText="İptal"
         variant="danger"

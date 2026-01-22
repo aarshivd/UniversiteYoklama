@@ -40,8 +40,8 @@ export const superAdminApi = {
    * Fakülte bölümlerini getir
    * GET /api/superadmin/departments
    */
-  async getDepartments(): Promise<Department[]> {
-    const { data } = await apiClient.get<ApiResponse<Department[]>>(
+  async getDepartments(): Promise<DepartmentDetail[]> {
+    const { data } = await apiClient.get<ApiResponse<DepartmentDetail[]>>(
       '/superadmin/departments'
     );
     return data.data || [];

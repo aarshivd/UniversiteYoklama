@@ -14,6 +14,7 @@ const glassCardVariants = cva(
         light: 'backdrop-blur-lg bg-white/20 dark:bg-black/30 border-white/30 dark:border-white/20',
         strong: 'backdrop-blur-xl bg-white/30 dark:bg-black/40 border-white/40 dark:border-white/30',
         colored: 'backdrop-blur-lg bg-turquoise-500/10 border-turquoise-500/20',
+        gradient: 'backdrop-blur-xl bg-gradient-to-br from-mtu-navy-800/90 via-mtu-turquoise-900/50 to-mtu-navy-900/90 border-mtu-turquoise-500/30',
       },
       padding: {
         none: 'p-0',

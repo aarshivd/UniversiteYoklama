@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { BookOpen, TrendingUp, AlertTriangle, CheckCircle } from 'lucide-react';
-import { StatCard } from '@/components/molecules/StatCard';
+import { ChartStatCard } from '@/components/organisms/Charts';
 import type { ReportSummary as ReportSummaryType } from '../types';
 
 interface ReportSummaryProps {
@@ -15,7 +15,7 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
-export default function ReportSummary({ summary, isLoading }: ReportSummaryProps) {
+export default function ReportSummary({ summary, isLoading }: Readonly<ReportSummaryProps>) {
   if (isLoading) {
     return (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -37,7 +37,7 @@ export default function ReportSummary({ summary, isLoading }: ReportSummaryProps
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <motion.div variants={itemVariants}>
-        <StatCard
+        <ChartStatCard
           title="Toplam Ders"
           value={summary.totalCourses}
           icon={BookOpen}
@@ -46,7 +46,7 @@ export default function ReportSummary({ summary, isLoading }: ReportSummaryProps
       </motion.div>
 
       <motion.div variants={itemVariants}>
-        <StatCard
+        <ChartStatCard
           title="Genel Devam"
           value={`%${summary.overallAttendanceRate.toFixed(1)}`}
           icon={TrendingUp}
@@ -55,7 +55,7 @@ export default function ReportSummary({ summary, isLoading }: ReportSummaryProps
       </motion.div>
 
       <motion.div variants={itemVariants}>
-        <StatCard
+        <ChartStatCard
           title="Sağlıklı Ders"
           value={summary.healthyCourses}
           icon={CheckCircle}
@@ -64,7 +64,7 @@ export default function ReportSummary({ summary, isLoading }: ReportSummaryProps
       </motion.div>
 
       <motion.div variants={itemVariants}>
-        <StatCard
+        <ChartStatCard
           title="Riskli Ders"
           value={summary.riskCourses}
           icon={AlertTriangle}

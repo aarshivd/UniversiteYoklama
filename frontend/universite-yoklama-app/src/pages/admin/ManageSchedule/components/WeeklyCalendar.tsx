@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo } from 'react';
-import { motion } from 'framer-motion';
 import { Calendar } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import CalendarCell from './CalendarCell';
@@ -24,7 +23,7 @@ export default function WeeklyCalendar({
     const grid: Map<string, CalendarSession[]> = new Map();
 
     sessions.forEach((session) => {
-      const startHour = parseInt(session.startTime.split(':')[0]);
+      const startHour = Number.parseInt(session.startTime.split(':')[0] ?? '0', 10);
       const key = `${session.dayOfWeek}-${startHour}`;
 
       if (!grid.has(key)) {
@@ -41,7 +40,7 @@ export default function WeeklyCalendar({
   };
 
   return (
-    <GlassCard variant="solid" padding="none" className="overflow-hidden">
+    <GlassCard variant="strong" padding="none" className="overflow-hidden">
       {/* Header */}
       <div className="p-4 border-b border-white/10 flex items-center gap-3">
         <Calendar className="w-5 h-5 text-mtu-turquoise-400" />

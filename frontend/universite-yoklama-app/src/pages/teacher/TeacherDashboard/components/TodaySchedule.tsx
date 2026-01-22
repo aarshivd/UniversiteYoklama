@@ -2,18 +2,21 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, MapPin, Users, Play, CheckCircle, Calendar } from 'lucide-react';
-import { format, parse, isBefore, isAfter, isWithinInterval } from 'date-fns';
+import { parse, isBefore, isAfter, isWithinInterval } from 'date-fns';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
+import { Skeleton } from '@/components/atoms/Skeleton';
 import { EmptyState } from '@/components/molecules/EmptyState';
+import { cn } from '@/utils/cn';
 import type { TodayScheduleItem } from '../types';
 import { sessionStatusConfig } from '../types';
 
 interface TodayScheduleProps {
-  schedule: TodayScheduleItem[];
-  onStartSession: (courseId: number, classroomId?: number) => void;
-  isLoading?: boolean;
+  readonly schedule: readonly TodayScheduleItem[];
+  readonly onStartSession: (courseId: number, classroomId?: number) => void;
+  readonly isLoading?: boolean;
+  readonly reducedMotion?: boolean;
 }
 
 const getSessionStatus = (startTime: string, endTime: string, hasActiveSession: boolean, status: TodayScheduleItem['status']) => {
@@ -50,15 +53,20 @@ const getSessionStatus = (startTime: string, endTime: string, hasActiveSession: 
   return { ...sessionStatusConfig.Upcoming, canStart: false };
 };
 
-export default function TodaySchedule({ schedule, onStartSession, isLoading }: TodayScheduleProps) {
+export default function TodaySchedule({
+  schedule,
+  onStartSession,
+  isLoading,
+  reducedMotion = false,
+}: Readonly<TodayScheduleProps>) {
   if (isLoading) {
     return (
       <GlassCard variant="default" padding="lg">
-        <div className="animate-pulse">
-          <div className="h-6 w-48 bg-white/10 rounded mb-4" />
+        <div aria-busy="true">
+          <Skeleton variant="glass" height="24px" width="192px" className="mb-4 rounded" />
           <div className="space-y-3">
             {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-24 bg-white/10 rounded-xl" />
+              <Skeleton key={i} variant="card" height="96px" className="rounded-xl" />
             ))}
           </div>
         </div>
@@ -72,7 +80,7 @@ export default function TodaySchedule({ schedule, onStartSession, isLoading }: T
         <h2 className="text-xl font-bold text-white">
           Bugünkü Programınız
         </h2>
-        <Badge variant="soft" size="sm">
+        <Badge variant="glass" size="sm">
           {schedule.length} ders
         </Badge>
       </div>
@@ -92,15 +100,16 @@ export default function TodaySchedule({ schedule, onStartSession, isLoading }: T
               return (
                 <motion.div
                   key={`${item.courseId}-${index}`}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 20 }}
-                  transition={{ delay: index * 0.05 }}
-                  className={`p-4 rounded-xl bg-white/5 border transition-all duration-300 ${
+                  initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
+                  animate={reducedMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
+                  exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 20 }}
+                  transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
+                  className={cn(
+                    'p-4 rounded-xl bg-white/5 border transition-all duration-300',
                     item.hasActiveSession
                       ? 'border-mtu-turquoise-500/50 bg-mtu-turquoise-500/5'
                       : 'border-white/10 hover:border-mtu-turquoise-500/30'
-                  }`}
+                  )}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
@@ -109,14 +118,14 @@ export default function TodaySchedule({ schedule, onStartSession, isLoading }: T
                           {item.courseCode}
                         </Badge>
                         <Badge
-                          variant={item.hasActiveSession ? 'success' : status.canStart ? 'warning' : 'soft'}
+                          variant={item.hasActiveSession ? 'success' : status.canStart ? 'warning' : 'default'}
                           size="xs"
                           dot={status.dotPulse}
                           dotPulse={status.dotPulse}
                         >
                           {status.label}
                         </Badge>
-                        <Badge variant="soft" size="xs">
+                        <Badge variant="glass" size="xs">
                           {item.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama'}
                         </Badge>
                       </div>
@@ -127,15 +136,15 @@ export default function TodaySchedule({ schedule, onStartSession, isLoading }: T
 
                       <div className="flex flex-wrap items-center gap-3 text-sm text-mtu-gray-400">
                         <span className="flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5" />
+                          <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                           {item.startTime.slice(0, 5)} - {item.endTime.slice(0, 5)}
                         </span>
                         <span className="flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5" />
+                          <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
                           {item.classroomName}
                         </span>
                         <span className="flex items-center gap-1">
-                          <Users className="w-3.5 h-3.5" />
+                          <Users className="w-3.5 h-3.5" aria-hidden="true" />
                           {item.studentCount} öğrenci
                         </span>
                       </div>
@@ -148,7 +157,7 @@ export default function TodaySchedule({ schedule, onStartSession, isLoading }: T
                           variant="success"
                           size="sm"
                         >
-                          <CheckCircle className="w-4 h-4 mr-1" />
+                          <CheckCircle className="w-4 h-4 mr-1" aria-hidden="true" />
                           Aktif
                         </Button>
                       ) : status.canStart ? (
@@ -157,7 +166,7 @@ export default function TodaySchedule({ schedule, onStartSession, isLoading }: T
                           size="sm"
                           onClick={() => onStartSession(item.courseId)}
                         >
-                          <Play className="w-4 h-4 mr-1" />
+                          <Play className="w-4 h-4 mr-1" aria-hidden="true" />
                           Başlat
                         </Button>
                       ) : null}

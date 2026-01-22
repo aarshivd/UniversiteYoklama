@@ -43,9 +43,9 @@ export function useManageTeachers(options: UseManageTeachersOptions = { search: 
     if (search) {
       const searchLower = search.toLowerCase();
       const matchesSearch =
-        teacher.firstName.toLowerCase().includes(searchLower) ||
-        teacher.lastName.toLowerCase().includes(searchLower) ||
-        teacher.email.toLowerCase().includes(searchLower);
+        teacher.firstName?.toLowerCase().includes(searchLower) ||
+        teacher.lastName?.toLowerCase().includes(searchLower) ||
+        teacher.email?.toLowerCase().includes(searchLower);
       if (!matchesSearch) return false;
     }
 

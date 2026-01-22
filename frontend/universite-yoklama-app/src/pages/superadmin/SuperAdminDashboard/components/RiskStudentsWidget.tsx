@@ -26,7 +26,7 @@ export default function RiskStudentsWidget({
 
   // Group by risk level
   const criticalCount = students.filter((s) => s.riskLevel === 'Critical').length;
-  const warningCount = students.filter((s) => s.riskLevel === 'Warning').length;
+  const warningCount = students.filter((s) => s.riskLevel === 'High').length;
 
   // Get top 5 most at risk students
   const topRiskStudents = [...students]
@@ -41,7 +41,7 @@ export default function RiskStudentsWidget({
     .slice(0, 5);
 
   return (
-    <GlassCard variant="solid" padding="none" className="overflow-hidden">
+    <GlassCard variant="strong" padding="none" className="overflow-hidden">
       {/* Header */}
       <div className="p-4 border-b border-white/10">
         <div className="flex items-center justify-between">
@@ -118,7 +118,7 @@ export default function RiskStudentsWidget({
                     {student.remainingAbsences} devamsızlık hakkı
                   </p>
                   <p className="text-xs text-mtu-gray-500">
-                    {student.currentAbsences}/{student.absenceLimit}
+                    {student.totalSessions - student.attendedSessions}/{student.absenceLimit}
                   </p>
                 </div>
               </div>
@@ -141,7 +141,7 @@ export default function RiskStudentsWidget({
 
 function RiskStudentsWidgetSkeleton() {
   return (
-    <GlassCard variant="solid" padding="none">
+    <GlassCard variant="strong" padding="none">
       <div className="p-4 border-b border-white/10">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-white/10 animate-pulse" />

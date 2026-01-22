@@ -4,79 +4,79 @@
 import type { TodayTeacherSchedule } from '@/types/dashboard.types';
 
 export interface TeacherStatistics {
-  totalCourses: number;
-  totalStudents: number;
-  activeSessions: number;
-  weeklyAttendanceRate: number;
-  monthlyAttendanceRate: number;
-  pendingExcuses: number;
-  todaySessionsCount: number;
+  readonly totalCourses: number;
+  readonly totalStudents: number;
+  readonly activeSessions: number;
+  readonly weeklyAttendanceRate: number;
+  readonly monthlyAttendanceRate: number;
+  readonly pendingExcuses: number;
+  readonly todaySessionsCount: number;
 }
 
 export interface TodayScheduleItem extends TodayTeacherSchedule {
-  // Extended from base type
+  // Extended from base type - already readonly
 }
 
 export interface ActiveSessionItem {
-  sessionId: number;
-  courseId: number;
-  courseCode: string;
-  courseName: string;
-  classroomName: string;
-  startTime: string;
-  endTime: string;
-  sessionType: string;
-  attendedCount: number;
-  totalStudents: number;
-  remainingTime: number;
-  attendanceRate: number;
+  readonly sessionId: number;
+  readonly courseId: number;
+  readonly courseCode: string;
+  readonly courseName: string;
+  readonly classroomName: string;
+  readonly startTime: string;
+  readonly endTime: string;
+  readonly sessionType: string;
+  readonly attendedCount: number;
+  readonly totalStudents: number;
+  readonly remainingTime: number;
+  readonly attendanceRate: number;
 }
 
 export interface RiskStudent {
-  studentId: number;
-  studentNumber: string;
-  studentName: string;
-  courseId: number;
-  courseCode: string;
-  courseName: string;
-  currentAbsences: number;
-  absenceLimit: number;
-  remainingAbsences: number;
-  riskLevel: 'Warning' | 'Critical';
-  attendanceRate: number;
+  readonly studentId: number;
+  readonly studentNumber: string;
+  readonly studentName: string;
+  readonly courseId: number;
+  readonly courseCode: string;
+  readonly courseName: string;
+  readonly currentAbsences: number;
+  readonly absenceLimit: number;
+  readonly remainingAbsences: number;
+  readonly riskLevel: 'Warning' | 'Critical';
+  readonly attendanceRate: number;
 }
 
 export interface CoursePerformanceItem {
-  courseId: number;
-  courseCode: string;
-  courseName: string;
-  studentCount: number;
-  totalSessions: number;
-  averageAttendance: number;
-  riskStudentsCount: number;
+  readonly courseId: number;
+  readonly courseCode: string;
+  readonly courseName: string;
+  readonly studentCount: number;
+  readonly totalSessions: number;
+  readonly averageAttendance: number;
+  readonly riskStudentsCount: number;
 }
 
 export interface PendingExcuseItem {
-  excuseId: number;
-  studentId: number;
-  studentNumber: string;
-  studentName: string;
-  courseId: number;
-  courseCode: string;
-  courseName: string;
-  sessionDate: string;
-  reason: string;
-  submittedAt: string;
-  hasDocument: boolean;
+  readonly excuseId: number;
+  readonly studentId: number;
+  readonly studentNumber: string;
+  readonly studentName: string;
+  readonly courseId: number;
+  readonly courseCode: string;
+  readonly courseName: string;
+  readonly sessionDate: string;
+  readonly reason: string;
+  readonly submittedAt: string;
+  readonly hasDocument: boolean;
 }
 
 export interface TeacherDashboardData {
-  statistics: TeacherStatistics;
-  todaySchedule: TodayScheduleItem[];
-  activeSessions: ActiveSessionItem[];
-  riskStudents: RiskStudent[];
-  coursePerformance: CoursePerformanceItem[];
-  pendingExcuses: PendingExcuseItem[];
+  readonly statistics: TeacherStatistics;
+  readonly todaySchedule: readonly TodayScheduleItem[];
+  readonly activeSessions: readonly ActiveSessionItem[];
+  readonly riskStudents: readonly RiskStudent[];
+  readonly coursePerformance: readonly CoursePerformanceItem[];
+  readonly pendingExcuses: readonly PendingExcuseItem[];
 }
 
 // Status configurations

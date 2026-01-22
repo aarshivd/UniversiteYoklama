@@ -6,25 +6,32 @@ import { useNavigate } from 'react-router-dom';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
+import { Skeleton } from '@/components/atoms/Skeleton';
+import { cn } from '@/utils/cn';
 import type { RiskStudent } from '../types';
 import { riskLevelConfig } from '../types';
 
 interface RiskStudentsProps {
-  students: RiskStudent[];
-  isLoading?: boolean;
+  readonly students: readonly RiskStudent[];
+  readonly isLoading?: boolean;
+  readonly reducedMotion?: boolean;
 }
 
-export default function RiskStudents({ students, isLoading }: RiskStudentsProps) {
+export default function RiskStudents({
+  students,
+  isLoading,
+  reducedMotion = false,
+}: Readonly<RiskStudentsProps>) {
   const navigate = useNavigate();
 
   if (isLoading) {
     return (
       <GlassCard variant="default" padding="md">
-        <div className="animate-pulse">
-          <div className="h-5 w-32 bg-white/10 rounded mb-4" />
+        <div aria-busy="true">
+          <Skeleton variant="glass" height="20px" width="128px" className="mb-4 rounded" />
           <div className="space-y-2">
             {[...Array(2)].map((_, i) => (
-              <div key={i} className="h-16 bg-white/10 rounded-lg" />
+              <Skeleton key={i} variant="glass" height="64px" className="rounded-lg" />
             ))}
           </div>
         </div>
@@ -39,7 +46,7 @@ export default function RiskStudents({ students, isLoading }: RiskStudentsProps)
     <GlassCard variant="default" padding="md">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <AlertTriangle className="w-5 h-5 text-red-400" />
+          <AlertTriangle className="w-5 h-5 text-red-400" aria-hidden="true" />
           <h3 className="font-semibold text-white">
             Riskli Öğrenciler
           </h3>
@@ -57,7 +64,7 @@ export default function RiskStudents({ students, isLoading }: RiskStudentsProps)
             className="text-mtu-gray-400 hover:text-white"
           >
             Tümü
-            <ChevronRight className="w-4 h-4 ml-1" />
+            <ChevronRight className="w-4 h-4 ml-1" aria-hidden="true" />
           </Button>
         )}
       </div>
@@ -65,7 +72,7 @@ export default function RiskStudents({ students, isLoading }: RiskStudentsProps)
       {students.length === 0 ? (
         <div className="py-6 text-center">
           <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-emerald-500/10 flex items-center justify-center">
-            <User className="w-6 h-6 text-emerald-400" />
+            <User className="w-6 h-6 text-emerald-400" aria-hidden="true" />
           </div>
           <p className="text-sm text-mtu-gray-400">
             Riskli öğrenci yok
@@ -99,10 +106,10 @@ export default function RiskStudents({ students, isLoading }: RiskStudentsProps)
               return (
                 <motion.div
                   key={student.studentId}
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                  className={`p-3 rounded-lg ${config.bgColor} border ${config.borderColor}`}
+                  initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
+                  animate={reducedMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
+                  transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
+                  className={cn('p-3 rounded-lg', config.bgColor, 'border', config.borderColor)}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
@@ -119,14 +126,14 @@ export default function RiskStudents({ students, isLoading }: RiskStudentsProps)
                       </div>
                       <div className="flex items-center gap-2 text-xs text-mtu-gray-400">
                         <span>{student.courseCode}</span>
-                        <span>•</span>
+                        <span aria-hidden="true">•</span>
                         <span className={config.color}>
                           {student.currentAbsences}/{student.absenceLimit} devamsızlık
                         </span>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className={`text-lg font-bold ${config.color}`}>
+                      <div className={cn('text-lg font-bold', config.color)}>
                         {student.remainingAbsences}
                       </div>
                       <div className="text-xs text-mtu-gray-500">kalan</div>

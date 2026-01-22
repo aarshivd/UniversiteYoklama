@@ -24,25 +24,28 @@ export default function StudentFilters({
     onChange({ ...filters, search: e.target.value });
   };
 
-  const handleFacultyChange = (value: string) => {
+  const handleFacultyChange = (value: string | number) => {
+    const strValue = value.toString();
     onChange({
       ...filters,
-      facultyId: value ? parseInt(value) : undefined,
+      facultyId: strValue ? Number.parseInt(strValue, 10) : undefined,
       departmentId: undefined, // Reset department when faculty changes
     });
   };
 
-  const handleDepartmentChange = (value: string) => {
+  const handleDepartmentChange = (value: string | number) => {
+    const strValue = value.toString();
     onChange({
       ...filters,
-      departmentId: value ? parseInt(value) : undefined,
+      departmentId: strValue ? Number.parseInt(strValue, 10) : undefined,
     });
   };
 
-  const handleStatusChange = (value: string) => {
+  const handleStatusChange = (value: string | number) => {
+    const strValue = value.toString();
     let isActive: boolean | undefined;
-    if (value === 'active') isActive = true;
-    else if (value === 'inactive') isActive = false;
+    if (strValue === 'active') isActive = true;
+    else if (strValue === 'inactive') isActive = false;
     else isActive = undefined;
 
     onChange({ ...filters, isActive });

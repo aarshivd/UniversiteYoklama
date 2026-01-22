@@ -43,8 +43,8 @@ export function useManageStudents(options: UseManageStudentsOptions = { search: 
     if (search) {
       const searchLower = search.toLowerCase();
       const matchesSearch =
-        student.firstName.toLowerCase().includes(searchLower) ||
-        student.lastName.toLowerCase().includes(searchLower) ||
+        student.firstName?.toLowerCase().includes(searchLower) ||
+        student.lastName?.toLowerCase().includes(searchLower) ||
         student.studentNumber.toLowerCase().includes(searchLower) ||
         student.email.toLowerCase().includes(searchLower);
       if (!matchesSearch) return false;

@@ -1,73 +1,72 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { coursesApi, absenceLimitsApi } from '@/services/api';
-import type { Course } from '@/types/course.types';
-import type { StudentAbsenceLimit } from '@/types/admin.types';
+import { handleApiError } from '@/utils/errorHandler';
 import type { StudentCourse, CourseStatus } from '../types';
 
 interface UseStudentCoursesResult {
   courses: StudentCourse[];
   isLoading: boolean;
   error: string | null;
-  refetch: () => Promise<void>;
+  refetch: () => void;
 }
 
 function calculateStatus(attendanceRate: number, remainingAbsences?: number): CourseStatus {
-  if (remainingAbsences !== undefined && remainingAbsences <= 0) {
-    return 'Critical';
-  }
-  if (remainingAbsences !== undefined && remainingAbsences <= 1) {
-    return 'Warning';
-  }
+  if (remainingAbsences !== undefined && remainingAbsences <= 0) return 'Critical';
+  if (remainingAbsences !== undefined && remainingAbsences <= 1) return 'Warning';
   if (attendanceRate >= 90) return 'Excellent';
   if (attendanceRate >= 70) return 'Good';
   if (attendanceRate >= 50) return 'Warning';
   return 'Critical';
 }
 
+function getDayName(dayOfWeek: number): string {
+  const days = ['', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+  return days[dayOfWeek] || '';
+}
+
 export function useStudentCourses(studentId: number | undefined): UseStudentCoursesResult {
-  const [rawCourses, setRawCourses] = useState<Course[]>([]);
-  const [absenceLimits, setAbsenceLimits] = useState<StudentAbsenceLimit[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // React Query - Courses
+  const {
+    data: rawCourses = [],
+    isLoading: coursesLoading,
+    error: coursesError,
+    refetch,
+  } = useQuery({
+    queryKey: ['student-courses', studentId],
+    queryFn: () => coursesApi.getByStudent(studentId!),
+    enabled: !!studentId,
+    staleTime: 30000,
+  });
 
-  const fetchData = useCallback(async () => {
-    if (!studentId) return;
+  // React Query - Absence Limits
+  const { data: absenceLimits = [], isLoading: limitsLoading } = useQuery({
+    queryKey: ['student-absences', studentId],
+    queryFn: () => absenceLimitsApi.getMyAbsences(),
+    enabled: !!studentId,
+    staleTime: 30000,
+  });
 
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const [coursesData, limitsData] = await Promise.all([
-        coursesApi.getByStudent(studentId),
-        absenceLimitsApi.getMyAbsences().catch(() => [] as StudentAbsenceLimit[]),
-      ]);
-
-      setRawCourses(coursesData);
-      setAbsenceLimits(limitsData);
-    } catch (err) {
-      console.error('Error fetching student courses:', err);
-      setError('Dersler y\u00fcklenemedi');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [studentId]);
-
-  // Transform courses with absence data
+  // Transform courses with correct field names
   const courses = useMemo<StudentCourse[]>(() => {
     return rawCourses.map(course => {
-      // Find absence limits for this course
       const courseLimit = absenceLimits.find(l => l.courseId === course.id);
 
-      const totalSessions = courseLimit?.totalSessions ?? 0;
-      const attendedSessions = courseLimit?.attendedSessions ?? 0;
+      // Calculate totals from theoretical + practical sessions
+      const totalSessions = (courseLimit?.theoreticalTotalSessions ?? 0) +
+                            (courseLimit?.practicalTotalSessions ?? 0);
+      const attendedSessions = (courseLimit?.theoreticalAttendedSessions ?? 0) +
+                                (courseLimit?.practicalAttendedSessions ?? 0);
       const missedSessions = totalSessions - attendedSessions;
       const attendanceRate = totalSessions > 0 ? (attendedSessions / totalSessions) * 100 : 100;
 
       const theoreticalAbsences = courseLimit?.theoreticalAbsences ?? 0;
       const practicalAbsences = courseLimit?.practicalAbsences ?? 0;
+
+      // Use correct field names from StudentAbsenceLimit
       const remainingAbsences = Math.min(
-        (courseLimit?.theoreticalLimit ?? 999) - theoreticalAbsences,
-        (courseLimit?.practicalLimit ?? 999) - practicalAbsences
+        (courseLimit?.theoreticalAbsenceLimit ?? 999) - theoreticalAbsences,
+        (courseLimit?.practicalAbsenceLimit ?? 999) - practicalAbsences
       );
 
       return {
@@ -83,8 +82,8 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
         missedSessions,
         attendanceRate,
         status: calculateStatus(attendanceRate, remainingAbsences < 999 ? remainingAbsences : undefined),
-        theoreticalAbsenceLimit: courseLimit?.theoreticalLimit ?? null,
-        practicalAbsenceLimit: courseLimit?.practicalLimit ?? null,
+        theoreticalAbsenceLimit: courseLimit?.theoreticalAbsenceLimit ?? null,
+        practicalAbsenceLimit: courseLimit?.practicalAbsenceLimit ?? null,
         theoreticalAbsences,
         practicalAbsences,
         schedule: course.sessionTemplates?.map(template => ({
@@ -99,19 +98,15 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
     });
   }, [rawCourses, absenceLimits]);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  // Proper error handling
+  const error = coursesError
+    ? (handleApiError(coursesError, { showToast: false }) || 'Dersler yüklenemedi')
+    : null;
 
   return {
     courses,
-    isLoading,
+    isLoading: coursesLoading || limitsLoading,
     error,
-    refetch: fetchData,
+    refetch: () => { refetch(); },
   };
-}
-
-function getDayName(dayOfWeek: number): string {
-  const days = ['', 'Pazartesi', 'Sal\u0131', '\u00c7ar\u015famba', 'Per\u015fembe', 'Cuma', 'Cumartesi', 'Pazar'];
-  return days[dayOfWeek] || '';
 }

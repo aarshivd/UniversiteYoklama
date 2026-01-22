@@ -21,6 +21,7 @@ import { useStudentCourses } from './hooks/useStudentCourses';
 
 // Types
 import type { FilterStatus, StudentCourse } from './types';
+import { STATUS_CONFIG } from './types';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -33,13 +34,6 @@ const containerVariants = {
 const itemVariants = {
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0 },
-};
-
-const statusConfig = {
-  Excellent: { label: 'M\u00fckemmel', variant: 'success' as const, bgClass: 'bg-emerald-500/10 border-emerald-500/30' },
-  Good: { label: '\u0130yi', variant: 'info' as const, bgClass: 'bg-blue-500/10 border-blue-500/30' },
-  Warning: { label: 'Dikkat', variant: 'warning' as const, bgClass: 'bg-amber-500/10 border-amber-500/30' },
-  Critical: { label: 'Kritik', variant: 'error' as const, bgClass: 'bg-red-500/10 border-red-500/30' },
 };
 
 export default function MyCourses() {
@@ -178,7 +172,7 @@ export default function MyCourses() {
           className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"
         >
           {filteredCourses.map((course) => {
-            const config = statusConfig[course.status];
+            const config = STATUS_CONFIG[course.status];
 
             return (
               <motion.div

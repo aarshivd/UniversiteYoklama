@@ -5,11 +5,19 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
-import { Building2, Users, BookOpen, TrendingUp, AlertTriangle } from 'lucide-react';
+import { Building2, Users, BookOpen, AlertTriangle } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
+import { getRiskColor } from '@/utils/chartHelpers';
 import type { DepartmentAttendanceSummary } from '../types';
+
+// Helper function to get text color class based on attendance rate
+const getRiskTextClass = (rate: number): string => {
+  if (rate >= 70) return 'text-emerald-400';
+  if (rate >= 50) return 'text-amber-400';
+  return 'text-red-400';
+};
 
 interface DepartmentOverviewProps {
   departments: DepartmentAttendanceSummary[] | undefined;
@@ -26,7 +34,7 @@ export default function DepartmentOverview({
 
   if (departments.length === 0) {
     return (
-      <GlassCard variant="solid" padding="lg">
+      <GlassCard variant="strong" padding="lg">
         <div className="flex flex-col items-center justify-center py-8 text-center">
           <Building2 className="w-12 h-12 text-mtu-gray-500 mb-4" />
           <h3 className="text-lg font-medium text-white mb-2">Bölüm Bulunamadı</h3>
@@ -41,7 +49,7 @@ export default function DepartmentOverview({
   );
 
   return (
-    <GlassCard variant="solid" padding="none" className="overflow-hidden">
+    <GlassCard variant="strong" padding="none" className="overflow-hidden">
       {/* Header */}
       <div className="p-4 border-b border-white/10">
         <div className="flex items-center gap-3">
@@ -104,13 +112,7 @@ export default function DepartmentOverview({
               <div className="flex items-center gap-3 ml-4">
                 <div className="text-right">
                   <p
-                    className={`text-lg font-bold ${
-                      dept.attendanceRate >= 70
-                        ? 'text-emerald-400'
-                        : dept.attendanceRate >= 50
-                        ? 'text-amber-400'
-                        : 'text-red-400'
-                    }`}
+                    className={`text-lg font-bold ${getRiskTextClass(dept.attendanceRate)}`}
                   >
                     %{dept.attendanceRate.toFixed(1)}
                   </p>
@@ -120,13 +122,7 @@ export default function DepartmentOverview({
                   value={dept.attendanceRate}
                   size={40}
                   strokeWidth={4}
-                  color={
-                    dept.attendanceRate >= 70
-                      ? '#22c55e'
-                      : dept.attendanceRate >= 50
-                      ? '#f59e0b'
-                      : '#ef4444'
-                  }
+                  color={getRiskColor(dept.attendanceRate)}
                 />
               </div>
             </div>
@@ -139,7 +135,7 @@ export default function DepartmentOverview({
 
 function DepartmentOverviewSkeleton() {
   return (
-    <GlassCard variant="solid" padding="none">
+    <GlassCard variant="strong" padding="none">
       <div className="p-4 border-b border-white/10">
         <div className="h-6 w-32 bg-white/10 rounded animate-pulse" />
       </div>

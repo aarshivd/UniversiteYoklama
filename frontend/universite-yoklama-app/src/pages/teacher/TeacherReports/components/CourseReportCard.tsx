@@ -6,21 +6,28 @@ import {
   AlertTriangle, Beaker
 } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
+import { ProgressBar } from '@/components/atoms/ProgressBar';
+import { cn } from '@/utils/cn';
 import type { CourseReportData } from '../types';
 import { trendConfig } from '../types';
 
 interface CourseReportCardProps {
-  course: CourseReportData;
-  index: number;
+  readonly course: CourseReportData;
+  readonly index: number;
+  readonly reducedMotion?: boolean;
 }
 
 const trendIcons = {
   up: TrendingUp,
   down: TrendingDown,
   stable: Minus,
-};
+} as const;
 
-export default function CourseReportCard({ course, index }: CourseReportCardProps) {
+export default function CourseReportCard({
+  course,
+  index,
+  reducedMotion = false,
+}: Readonly<CourseReportCardProps>) {
   const trend = trendConfig[course.trend];
   const TrendIcon = trendIcons[trend.icon];
 
@@ -31,25 +38,24 @@ export default function CourseReportCard({ course, index }: CourseReportCardProp
     return 'text-red-400';
   };
 
-  const getProgressColor = (rate: number) => {
-    if (rate >= 80) return 'bg-emerald-500';
-    if (rate >= 60) return 'bg-mtu-turquoise-500';
-    if (rate >= 40) return 'bg-amber-500';
-    return 'bg-red-500';
+  const getProgressColor = (rate: number): 'success' | 'turquoise' | 'warning' | 'error' => {
+    if (rate >= 80) return 'success';
+    if (rate >= 60) return 'turquoise';
+    if (rate >= 40) return 'warning';
+    return 'error';
   };
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.05 }}
-      className={`
-        p-4 rounded-xl border transition-colors
-        ${course.studentsAtRisk > 0
+      transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
+      className={cn(
+        'p-4 rounded-xl border transition-colors',
+        course.studentsAtRisk > 0
           ? 'bg-amber-500/5 border-amber-500/30 hover:bg-amber-500/10'
           : 'bg-white/5 border-white/10 hover:bg-white/10'
-        }
-      `}
+      )}
     >
       <div className="flex flex-col lg:flex-row lg:items-start gap-4">
         {/* Course Info */}
@@ -59,16 +65,16 @@ export default function CourseReportCard({ course, index }: CourseReportCardProp
               {course.courseCode}
             </Badge>
             <Badge
-              variant="soft"
+              variant="glass"
               size="xs"
               className={trend.bgColor}
             >
-              <TrendIcon className={`w-3 h-3 mr-1 ${trend.color}`} />
+              <TrendIcon className={cn('w-3 h-3 mr-1', trend.color)} aria-hidden="true" />
               <span className={trend.color}>{trend.label}</span>
             </Badge>
             {course.studentsAtRisk > 0 && (
               <Badge variant="warning" size="xs">
-                <AlertTriangle className="w-3 h-3 mr-1" />
+                <AlertTriangle className="w-3 h-3 mr-1" aria-hidden="true" />
                 {course.studentsAtRisk} riskli
               </Badge>
             )}
@@ -80,19 +86,19 @@ export default function CourseReportCard({ course, index }: CourseReportCardProp
           {/* Stats Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="flex items-center gap-2 text-sm text-mtu-gray-400">
-              <Users className="w-4 h-4" />
+              <Users className="w-4 h-4" aria-hidden="true" />
               <span>{course.studentCount} öğrenci</span>
             </div>
             <div className="flex items-center gap-2 text-sm text-mtu-gray-400">
-              <Calendar className="w-4 h-4" />
+              <Calendar className="w-4 h-4" aria-hidden="true" />
               <span>{course.totalSessions} oturum</span>
             </div>
             <div className="flex items-center gap-2 text-sm">
-              <BookOpen className="w-4 h-4 text-blue-400" />
+              <BookOpen className="w-4 h-4 text-blue-400" aria-hidden="true" />
               <span className="text-blue-400">T: {course.theoreticalSessions}</span>
             </div>
             <div className="flex items-center gap-2 text-sm">
-              <Beaker className="w-4 h-4 text-purple-400" />
+              <Beaker className="w-4 h-4 text-purple-400" aria-hidden="true" />
               <span className="text-purple-400">U: {course.practicalSessions}</span>
             </div>
           </div>
@@ -103,10 +109,13 @@ export default function CourseReportCard({ course, index }: CourseReportCardProp
           {/* Overall Rate */}
           <div className="text-center p-3 rounded-xl bg-white/5">
             <div className="flex items-center justify-center gap-2 mb-1">
-              <TrendingUp className={`w-4 h-4 ${getAttendanceColor(course.averageAttendanceRate)}`} />
+              <TrendingUp
+                className={cn('w-4 h-4', getAttendanceColor(course.averageAttendanceRate))}
+                aria-hidden="true"
+              />
               <span className="text-xs text-mtu-gray-400">Genel Katılım</span>
             </div>
-            <p className={`text-2xl font-bold ${getAttendanceColor(course.averageAttendanceRate)}`}>
+            <p className={cn('text-2xl font-bold', getAttendanceColor(course.averageAttendanceRate))}>
               %{course.averageAttendanceRate.toFixed(0)}
             </p>
           </div>
@@ -131,12 +140,14 @@ export default function CourseReportCard({ course, index }: CourseReportCardProp
 
       {/* Progress Bar */}
       <div className="mt-4">
-        <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-all duration-500 ${getProgressColor(course.averageAttendanceRate)}`}
-            style={{ width: `${Math.min(course.averageAttendanceRate, 100)}%` }}
-          />
-        </div>
+        <ProgressBar
+          value={course.averageAttendanceRate}
+          max={100}
+          variant="glass"
+          size="xs"
+          color={getProgressColor(course.averageAttendanceRate)}
+          animated={!reducedMotion}
+        />
       </div>
     </motion.div>
   );

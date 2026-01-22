@@ -166,7 +166,7 @@ export default function MyExcuses() {
                 <Icon className="w-4 h-4" />
                 {option.label}
                 {count > 0 && (
-                  <Badge variant={isActive ? 'info' : 'soft'} size="xs">
+                  <Badge variant={isActive ? 'info' : 'default'} size="xs">
                     {count}
                   </Badge>
                 )}

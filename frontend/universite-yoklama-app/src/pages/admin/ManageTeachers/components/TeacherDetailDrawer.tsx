@@ -20,7 +20,9 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { coursesApi } from '@/services/api';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { Teacher } from '../types';
+import type { Course } from '@/types/course.types';
 
 interface TeacherDetailDrawerProps {
   teacher: Teacher;
@@ -37,13 +39,16 @@ export default function TeacherDetailDrawer({
   onDelete,
   onAssignCourses,
 }: TeacherDetailDrawerProps) {
+  // Accessibility: Reduced motion support
+  const reducedMotion = usePrefersReducedMotion();
+
   // Fetch assigned courses
   const { data: courses = [], isLoading: loadingCourses } = useQuery({
     queryKey: ['teacher-courses', teacher.id],
     queryFn: async () => {
       // Fetch courses where this teacher is assigned
       const allCourses = await coursesApi.getAll();
-      return allCourses.filter((c: any) => c.teacherId === teacher.id);
+      return allCourses.filter((c: Course) => c.teacherId === teacher.id);
     },
   });
 
@@ -62,6 +67,7 @@ export default function TeacherDetailDrawer({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        transition={{ duration: reducedMotion ? 0 : 0.2 }}
         className="fixed inset-0 z-50 flex justify-end"
       >
         {/* Backdrop */}
@@ -69,16 +75,17 @@ export default function TeacherDetailDrawer({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.2 }}
           className="absolute inset-0 bg-black/60 backdrop-blur-sm"
           onClick={onClose}
         />
 
         {/* Drawer */}
         <motion.div
-          initial={{ x: '100%' }}
-          animate={{ x: 0 }}
-          exit={{ x: '100%' }}
-          transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+          initial={reducedMotion ? { opacity: 0 } : { x: '100%' }}
+          animate={reducedMotion ? { opacity: 1 } : { x: 0 }}
+          exit={reducedMotion ? { opacity: 0 } : { x: '100%' }}
+          transition={reducedMotion ? { duration: 0 } : { type: 'spring', damping: 25, stiffness: 200 }}
           className="relative w-full max-w-lg bg-mtu-navy-600/95 backdrop-blur-xl border-l border-white/10 overflow-y-auto"
         >
           {/* Header */}
@@ -86,8 +93,7 @@ export default function TeacherDetailDrawer({
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-full bg-mtu-primary-500/20 flex items-center justify-center text-mtu-primary-400 text-xl font-bold">
-                  {teacher.firstName[0]}
-                  {teacher.lastName[0]}
+                  {teacher.firstName?.[0] || ''}{teacher.lastName?.[0] || ''}
                 </div>
                 <div>
                   <h2 className="text-xl font-bold text-white">
@@ -113,8 +119,8 @@ export default function TeacherDetailDrawer({
                   </Badge>
                 </div>
               </div>
-              <Button variant="ghost" size="icon-sm" onClick={onClose}>
-                <X className="w-5 h-5" />
+              <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Detay drawer'ını kapat">
+                <X className="w-5 h-5" aria-hidden="true" />
               </Button>
             </div>
           </div>
@@ -184,7 +190,7 @@ export default function TeacherDetailDrawer({
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {courses.map((course: any) => (
+                  {courses.map((course) => (
                     <div
                       key={course.id}
                       className="p-3 rounded-lg bg-white/5 flex items-center justify-between"
@@ -194,7 +200,7 @@ export default function TeacherDetailDrawer({
                         <p className="text-sm text-mtu-gray-400">{course.courseCode}</p>
                       </div>
                       <Badge variant="outline" size="xs">
-                        <Users className="w-3 h-3 mr-1" />
+                        <Users className="w-3 h-3 mr-1" aria-hidden="true" />
                         {course.studentCount || 0}
                       </Badge>
                     </div>

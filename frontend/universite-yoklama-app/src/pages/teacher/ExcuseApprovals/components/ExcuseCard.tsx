@@ -21,8 +21,22 @@ export default function ExcuseCard({
   onReview,
   index,
 }: ExcuseCardProps) {
-  const sConfig = statusConfig[excuse.status];
-  const typeConfig = sessionTypeConfig[excuse.sessionType];
+  // Default config for safety
+  const defaultStatusConfig = {
+    label: 'Bilinmiyor',
+    color: 'text-mtu-gray-400',
+    bgColor: 'bg-mtu-gray-500/20',
+    borderColor: 'border-mtu-gray-500/30',
+  };
+
+  const defaultTypeConfig = {
+    label: 'Bilinmiyor',
+    color: 'text-mtu-gray-400',
+    bgColor: 'bg-mtu-gray-500/20',
+  };
+
+  const sConfig = statusConfig[excuse.status] ?? defaultStatusConfig;
+  const typeConfig = sessionTypeConfig[excuse.sessionType] ?? defaultTypeConfig;
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -71,7 +85,7 @@ export default function ExcuseCard({
                 {excuse.studentName}
               </h4>
               <Badge
-                variant="soft"
+                variant="default"
                 size="xs"
                 className={`${sConfig.bgColor} ${sConfig.borderColor}`}
               >
@@ -89,7 +103,7 @@ export default function ExcuseCard({
                 <span>{excuse.courseCode}</span>
               </div>
               <Badge
-                variant="soft"
+                variant="default"
                 size="xs"
                 className={typeConfig.bgColor}
               >

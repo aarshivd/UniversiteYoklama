@@ -1,27 +1,35 @@
 'use client';
 
+import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, User, Mail, Building, TrendingUp, AlertTriangle,
   Calendar, BookOpen, Beaker, Check, X as XIcon
 } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
+import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
-import type { StudentDetail } from '../types';
+import { formatDate, formatSessionType } from '@/utils/formatters';
+import type { StudentDetail, StudentAttendanceRecord } from '../types';
 import { statusConfig } from '../types';
 
 interface StudentDetailModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  student: StudentDetail | null;
-  isLoading: boolean;
+  readonly isOpen: boolean;
+  readonly onClose: () => void;
+  readonly student: StudentDetail | null;
+  readonly isLoading: boolean;
 }
 
-const attendanceStatusConfig = {
+const attendanceStatusConfig: Record<StudentAttendanceRecord['status'], { label: string; color: string; bgColor: string }> = {
   Present: { label: 'Mevcut', color: 'text-emerald-400', bgColor: 'bg-emerald-500/20' },
   Absent: { label: 'Yok', color: 'text-red-400', bgColor: 'bg-red-500/20' },
   Late: { label: 'Geç', color: 'text-amber-400', bgColor: 'bg-amber-500/20' },
   Excused: { label: 'İzinli', color: 'text-blue-400', bgColor: 'bg-blue-500/20' },
+};
+
+const sessionTypeConfig: Record<StudentAttendanceRecord['sessionType'], { color: string; bgColor: string }> = {
+  Theoretical: { color: 'text-blue-400', bgColor: 'bg-blue-500/10' },
+  Practical: { color: 'text-purple-400', bgColor: 'bg-purple-500/10' },
 };
 
 export default function StudentDetailModal({
@@ -30,18 +38,11 @@ export default function StudentDetailModal({
   student,
   isLoading,
 }: StudentDetailModalProps) {
-  if (!student && !isLoading) return null;
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('tr-TR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  };
-
-  const config = student ? statusConfig[student.status] : null;
+  // Memoize student status config to avoid recalculating on every render
+  const studentStatusConfig = useMemo(() => {
+    if (!student) return null;
+    return statusConfig[student.status];
+  }, [student]);
 
   return (
     <AnimatePresence>
@@ -64,18 +65,18 @@ export default function StudentDetailModal({
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             className="fixed right-0 top-0 h-full w-full max-w-md bg-mtu-navy-800 border-l border-white/10 z-50 flex flex-col"
           >
-            {isLoading ? (
+            {isLoading || !student ? (
               <div className="flex-1 flex items-center justify-center">
                 <Spinner size="lg" />
               </div>
-            ) : student ? (
+            ) : (
               <>
                 {/* Header */}
                 <div className="p-4 border-b border-white/10">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <div className={`w-12 h-12 rounded-full flex items-center justify-center ${config?.bgColor}`}>
-                        <User className={`w-6 h-6 ${config?.color}`} />
+                      <div className={`w-12 h-12 rounded-full flex items-center justify-center ${studentStatusConfig?.bgColor}`}>
+                        <User className={`w-6 h-6 ${studentStatusConfig?.color}`} />
                       </div>
                       <div>
                         <h2 className="text-lg font-bold text-white">
@@ -86,12 +87,15 @@ export default function StudentDetailModal({
                         </p>
                       </div>
                     </div>
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       onClick={onClose}
-                      className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+                      aria-label="Kapat"
+                      title="Kapat"
                     >
-                      <X className="w-5 h-5 text-mtu-gray-400" />
-                    </button>
+                      <X className="w-5 h-5" />
+                    </Button>
                   </div>
                 </div>
 
@@ -99,13 +103,13 @@ export default function StudentDetailModal({
                 <div className="flex-1 overflow-y-auto p-4 space-y-6">
                   {/* Status & Risk */}
                   <div className="flex items-center gap-3">
-                    {config && (
+                    {studentStatusConfig && (
                       <Badge
-                        variant="soft"
+                        variant="default"
                         size="sm"
-                        className={`${config.bgColor} ${config.borderColor}`}
+                        className={`${studentStatusConfig.bgColor} ${studentStatusConfig.borderColor}`}
                       >
-                        <span className={config.color}>{config.label}</span>
+                        <span className={studentStatusConfig.color}>{studentStatusConfig.label}</span>
                       </Badge>
                     )}
                     {student.isAtRisk && (
@@ -136,12 +140,12 @@ export default function StudentDetailModal({
 
                   {/* Stats */}
                   <div className="grid grid-cols-2 gap-3">
-                    <div className={`p-4 rounded-xl ${config?.bgColor} border ${config?.borderColor}`}>
+                    <div className={`p-4 rounded-xl ${studentStatusConfig?.bgColor} border ${studentStatusConfig?.borderColor}`}>
                       <div className="flex items-center gap-2 mb-2">
-                        <TrendingUp className={`w-5 h-5 ${config?.color}`} />
+                        <TrendingUp className={`w-5 h-5 ${studentStatusConfig?.color}`} />
                         <span className="text-sm text-mtu-gray-300">Katılım Oranı</span>
                       </div>
-                      <p className={`text-2xl font-bold ${config?.color}`}>
+                      <p className={`text-2xl font-bold ${studentStatusConfig?.color}`}>
                         %{student.attendanceRate.toFixed(0)}
                       </p>
                     </div>
@@ -185,17 +189,23 @@ export default function StudentDetailModal({
                   </div>
 
                   {/* Attendance History */}
-                  {student.attendanceHistory && student.attendanceHistory.length > 0 && (
-                    <div>
-                      <h3 className="text-sm font-semibold text-mtu-gray-300 mb-3">
-                        Son Yoklama Geçmişi
-                      </h3>
+                  <div>
+                    <h3 className="text-sm font-semibold text-mtu-gray-300 mb-3">
+                      Son Yoklama Geçmişi
+                    </h3>
+                    {isLoading ? (
+                      <div className="flex items-center justify-center py-8">
+                        <Spinner size="md" />
+                        <span className="ml-2 text-mtu-gray-400">Yoklama geçmişi yükleniyor...</span>
+                      </div>
+                    ) : student.attendanceHistory && student.attendanceHistory.length > 0 ? (
                       <div className="space-y-2">
-                        {student.attendanceHistory.slice(0, 10).map((record, idx) => {
+                        {student.attendanceHistory.slice(0, 10).map((record) => {
                           const recConfig = attendanceStatusConfig[record.status];
+                          const sessionConfig = sessionTypeConfig[record.sessionType];
                           return (
                             <div
-                              key={idx}
+                              key={record.sessionId}
                               className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-white/10"
                             >
                               <div className="flex items-center gap-3">
@@ -211,24 +221,18 @@ export default function StudentDetailModal({
                                     {formatDate(record.sessionDate)}
                                   </p>
                                   <Badge
-                                    variant="soft"
+                                    variant="default"
                                     size="xs"
-                                    className={record.sessionType === 'Theoretical'
-                                      ? 'bg-blue-500/10'
-                                      : 'bg-purple-500/10'
-                                    }
+                                    className={sessionConfig.bgColor}
                                   >
-                                    <span className={record.sessionType === 'Theoretical'
-                                      ? 'text-blue-400'
-                                      : 'text-purple-400'
-                                    }>
-                                      {record.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama'}
+                                    <span className={sessionConfig.color}>
+                                      {formatSessionType(record.sessionType)}
                                     </span>
                                   </Badge>
                                 </div>
                               </div>
                               <Badge
-                                variant="soft"
+                                variant="default"
                                 size="xs"
                                 className={recConfig.bgColor}
                               >
@@ -238,20 +242,25 @@ export default function StudentDetailModal({
                           );
                         })}
                       </div>
-                    </div>
-                  )}
+                    ) : (
+                      <div className="text-center py-8">
+                        <Calendar className="w-10 h-10 text-mtu-gray-500 mx-auto mb-2" />
+                        <p className="text-sm text-mtu-gray-400">Henüz yoklama kaydı bulunmuyor</p>
+                      </div>
+                    )}
+                  </div>
 
                   {/* Status Description */}
-                  {config && (
-                    <div className={`p-3 rounded-xl ${config.bgColor} border ${config.borderColor}`}>
-                      <p className={`text-sm ${config.color}`}>
-                        {config.description}
+                  {studentStatusConfig && (
+                    <div className={`p-3 rounded-xl ${studentStatusConfig.bgColor} border ${studentStatusConfig.borderColor}`}>
+                      <p className={`text-sm ${studentStatusConfig.color}`}>
+                        {studentStatusConfig.description}
                       </p>
                     </div>
                   )}
                 </div>
               </>
-            ) : null}
+            )}
           </motion.div>
         </>
       )}

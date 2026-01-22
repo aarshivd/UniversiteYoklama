@@ -14,8 +14,12 @@ import { OTPInput } from '@/components/auth/OTPInput';
 // Context
 import { useAuth } from '@/contexts/AuthContext';
 
+// Hooks
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+
 // Utils
 import { cn } from '@/utils/cn';
+import { handleApiError } from '@/utils/errorHandler';
 
 // ============================================================================
 // TYPES
@@ -35,28 +39,28 @@ const userTypeOptions: SelectOption[] = [
   { value: 'AlfaAdmin', label: 'Alfa Admin' },
 ];
 
-// Animation variants
-const slideVariants = {
-  enter: (direction: number) => ({
-    x: direction > 0 ? 100 : -100,
-    opacity: 0,
-  }),
-  center: {
-    x: 0,
-    opacity: 1,
-  },
-  exit: (direction: number) => ({
-    x: direction < 0 ? 100 : -100,
-    opacity: 0,
-  }),
-};
-
 // ============================================================================
 // COMPONENT
 // ============================================================================
 export default function ForgotPasswordPage() {
   const navigate = useNavigate();
   const { forgotPassword, verifyResetCode, isLoading } = useAuth();
+
+  // Accessibility: Reduced motion preference
+  const reducedMotion = usePrefersReducedMotion();
+
+  // Dynamic animation variants based on reduced motion preference
+  const slideVariants = {
+    enter: (direction: number) => reducedMotion
+      ? { opacity: 0 }
+      : { x: direction > 0 ? 100 : -100, opacity: 0 },
+    center: reducedMotion
+      ? { opacity: 1 }
+      : { x: 0, opacity: 1 },
+    exit: (direction: number) => reducedMotion
+      ? { opacity: 0 }
+      : { x: direction < 0 ? 100 : -100, opacity: 0 },
+  };
 
   // Step state
   const [step, setStep] = useState<1 | 2>(1);
@@ -135,8 +139,10 @@ export default function ForgotPasswordPage() {
         setApiError(response.message || 'Kod gönderilemedi.');
       }
     } catch (error: unknown) {
-      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
-        || 'Bir hata oluştu.';
+      const message = handleApiError(error, {
+        showToast: false,
+        defaultMessage: 'Kod gönderilemedi. Lütfen tekrar deneyin.',
+      });
       setApiError(message);
     } finally {
       setIsSubmitting(false);
@@ -163,7 +169,10 @@ export default function ForgotPasswordPage() {
         setApiError(response.message || 'Kod doğrulanamadı.');
       }
     } catch (error: unknown) {
-      const message = (error as Error).message || 'Kod doğrulanamadı.';
+      const message = handleApiError(error, {
+        showToast: false,
+        defaultMessage: 'Kod doğrulanamadı.',
+      });
       setApiError(message);
     } finally {
       setIsVerifying(false);
@@ -191,8 +200,10 @@ export default function ForgotPasswordPage() {
         setApiError(response.message || 'Kod gönderilemedi.');
       }
     } catch (error: unknown) {
-      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
-        || 'Bir hata oluştu.';
+      const message = handleApiError(error, {
+        showToast: false,
+        defaultMessage: 'Kod gönderilemedi. Lütfen tekrar deneyin.',
+      });
       setApiError(message);
     } finally {
       setIsResending(false);
@@ -224,16 +235,19 @@ export default function ForgotPasswordPage() {
             <Link
               to="/login"
               className="flex items-center gap-1 text-white/60 hover:text-white transition-colors text-sm"
+              aria-label="Giriş sayfasına git"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Giriş Yap</span>
             </Link>
           ) : (
             <button
+              type="button"
               onClick={handleBack}
               className="flex items-center gap-1 text-white/60 hover:text-white transition-colors text-sm"
+              aria-label="Önceki adıma geri dön"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Geri</span>
             </button>
           )}
@@ -242,19 +256,33 @@ export default function ForgotPasswordPage() {
         </div>
 
         {/* Progress Indicator */}
-        <div className="flex items-center justify-center gap-2 mb-4">
-          {[1, 2].map((s) => (
-            <motion.div
-              key={s}
-              className={cn(
-                'w-2.5 h-2.5 rounded-full transition-all duration-300',
-                step >= s
-                  ? 'bg-mtu-turquoise-500 shadow-lg shadow-mtu-turquoise-500/50'
-                  : 'bg-white/20'
-              )}
-              animate={{ scale: step === s ? 1.2 : 1 }}
-            />
-          ))}
+        <div className="mb-4">
+          <progress
+            value={step}
+            max={2}
+            aria-label={`Şifre sıfırlama ilerlemesi: Adım ${step} / 2`}
+            className="sr-only"
+          />
+          <div className="flex items-center justify-center gap-2" aria-hidden="true">
+            {[1, 2].map((s) => {
+              const isActive = step === s;
+              const stepScale = isActive && !reducedMotion ? 1.2 : 1;
+
+              return (
+                <motion.div
+                  key={s}
+                  className={cn(
+                    'w-2.5 h-2.5 rounded-full transition-all duration-300',
+                    step >= s
+                      ? 'bg-mtu-turquoise-500 shadow-lg shadow-mtu-turquoise-500/50'
+                      : 'bg-white/20'
+                  )}
+                  animate={{ scale: stepScale }}
+                  transition={{ duration: reducedMotion ? 0 : 0.2 }}
+                />
+              );
+            })}
+          </div>
         </div>
 
         {/* Title */}
@@ -273,12 +301,15 @@ export default function ForgotPasswordPage() {
       {/* API Error */}
       {apiError && (
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.2 }}
           className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 mb-4"
+          role="alert"
+          aria-live="polite"
         >
           <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
-            <AlertCircle className="w-4 h-4" />
+            <AlertCircle className="w-4 h-4" aria-hidden="true" />
             {apiError}
           </p>
         </motion.div>
@@ -293,10 +324,13 @@ export default function ForgotPasswordPage() {
           initial="enter"
           animate="center"
           exit="exit"
-          transition={{
-            x: { type: 'spring', stiffness: 300, damping: 30 },
-            opacity: { duration: 0.2 },
-          }}
+          transition={reducedMotion
+            ? { duration: 0 }
+            : {
+                x: { type: 'spring', stiffness: 300, damping: 30 },
+                opacity: { duration: 0.2 },
+              }
+          }
         >
           {step === 1 ? (
             <div className="space-y-4">
@@ -327,14 +361,16 @@ export default function ForgotPasswordPage() {
                 }}
                 placeholder="Kullanıcı tipinizi seçin"
                 error={errors.userType}
+                aria-label="Kullanıcı tipi seçimi"
               />
 
               {/* Student Number - Only for Students */}
               {userType === 'Student' && (
                 <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
+                  initial={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                  animate={reducedMotion ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
+                  exit={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.2 }}
                 >
                   <Input
                     variant="glass"
@@ -369,7 +405,7 @@ export default function ForgotPasswordPage() {
               {/* Email Info */}
               <div className="text-center">
                 <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-500/20 mb-4">
-                  <Mail className="w-8 h-8 text-mtu-turquoise-400" />
+                  <Mail className="w-8 h-8 text-mtu-turquoise-400" aria-hidden="true" />
                 </div>
                 <p className="text-white/80 text-sm">
                   <span className="font-medium text-mtu-turquoise-400">{maskedEmail}</span>
@@ -385,6 +421,7 @@ export default function ForgotPasswordPage() {
                 error={!!apiError}
                 isLoading={isVerifying || isLoading}
                 autoSubmit
+                aria-label="6 haneli doğrulama kodu"
               />
 
               {/* Resend Code */}

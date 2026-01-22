@@ -30,7 +30,7 @@ import CourseDetailDrawer from './components/CourseDetailDrawer';
 import { useManageCourses } from './hooks/useManageCourses';
 
 // Types
-import type { Course, CourseFilters as FilterType } from './types';
+import type { Course, CourseFiltersState } from './types';
 
 // Animation variants
 const containerVariants = {
@@ -49,16 +49,6 @@ const itemVariants = {
 export default function ManageCourses() {
   const queryClient = useQueryClient();
 
-  // Filters state
-  const [filters, setFilters] = useState<FilterType>({
-    search: '',
-    teacherId: undefined,
-    courseType: undefined,
-    isActive: undefined,
-  });
-  const [page, setPage] = useState(1);
-  const pageSize = 10;
-
   // Modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
@@ -71,10 +61,12 @@ export default function ManageCourses() {
     courses,
     teachers,
     classrooms,
+    filters,
+    setFilters,
     isLoading,
     error,
     refetch,
-  } = useManageCourses({ ...filters, page, pageSize });
+  } = useManageCourses();
 
   // Delete mutation
   const deleteMutation = useMutation({
@@ -91,9 +83,8 @@ export default function ManageCourses() {
   });
 
   // Handlers
-  const handleFilterChange = (newFilters: FilterType) => {
+  const handleFilterChange = (newFilters: CourseFiltersState) => {
     setFilters(newFilters);
-    setPage(1);
   };
 
   const handleEdit = (course: Course) => {
@@ -204,7 +195,7 @@ export default function ManageCourses() {
 
       {/* Table */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="solid" padding="none" className="overflow-hidden">
+        <GlassCard variant="strong" padding="none" className="overflow-hidden">
           <CourseTable
             courses={courses}
             isLoading={isLoading}

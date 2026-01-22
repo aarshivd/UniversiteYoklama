@@ -6,34 +6,23 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
-import {
-  Activity,
-  Clock,
-  Plus,
-  Edit,
-  Trash2,
-  LogIn,
-  LogOut,
-  CheckCircle,
-  XCircle,
-  ArrowUp,
-  ArrowDown,
-} from 'lucide-react';
+import { Activity, Clock, CheckCircle } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { formatRelativeTime } from '@/utils/formatters';
 import type { FacultyCourseAttendance } from '../types';
-import { activityTypeColors, activityTypeIcons } from '../types';
 
-// Icon mapping
-const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-  Plus,
-  Edit,
-  Trash2,
-  LogIn,
-  LogOut,
-  CheckCircle,
-  XCircle,
-  ArrowUp,
-  ArrowDown,
+// Helper function to get background color class based on attendance rate
+const getRiskBgClass = (rate: number): string => {
+  if (rate >= 70) return 'bg-emerald-500/20';
+  if (rate >= 50) return 'bg-amber-500/20';
+  return 'bg-red-500/20';
+};
+
+// Helper function to get text color class based on attendance rate
+const getRiskTextClass = (rate: number): string => {
+  if (rate >= 70) return 'text-emerald-400';
+  if (rate >= 50) return 'text-amber-400';
+  return 'text-red-400';
 };
 
 interface RecentActivitiesProps {
@@ -60,24 +49,8 @@ export default function RecentActivities({
     })
     .slice(0, 6);
 
-  const formatRelativeTime = (dateStr: string | undefined) => {
-    if (!dateStr) return 'Bilinmiyor';
-    const date = new Date(dateStr);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMins / 60);
-    const diffDays = Math.floor(diffHours / 24);
-
-    if (diffMins < 1) return 'Az önce';
-    if (diffMins < 60) return `${diffMins} dakika önce`;
-    if (diffHours < 24) return `${diffHours} saat önce`;
-    if (diffDays < 7) return `${diffDays} gün önce`;
-    return date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
-  };
-
   return (
-    <GlassCard variant="solid" padding="none" className="overflow-hidden">
+    <GlassCard variant="strong" padding="none" className="overflow-hidden">
       {/* Header */}
       <div className="p-4 border-b border-white/10">
         <div className="flex items-center gap-3">
@@ -112,22 +85,10 @@ export default function RecentActivities({
             >
               <div className="flex items-start gap-3">
                 <div
-                  className={`p-2 rounded-lg ${
-                    course.attendanceRate >= 70
-                      ? 'bg-emerald-500/20'
-                      : course.attendanceRate >= 50
-                      ? 'bg-amber-500/20'
-                      : 'bg-red-500/20'
-                  }`}
+                  className={`p-2 rounded-lg ${getRiskBgClass(course.attendanceRate)}`}
                 >
                   <CheckCircle
-                    className={`w-4 h-4 ${
-                      course.attendanceRate >= 70
-                        ? 'text-emerald-400'
-                        : course.attendanceRate >= 50
-                        ? 'text-amber-400'
-                        : 'text-red-400'
-                    }`}
+                    className={`w-4 h-4 ${getRiskTextClass(course.attendanceRate)}`}
                   />
                 </div>
 
@@ -142,13 +103,7 @@ export default function RecentActivities({
                       </p>
                     </div>
                     <span
-                      className={`text-sm font-medium ${
-                        course.attendanceRate >= 70
-                          ? 'text-emerald-400'
-                          : course.attendanceRate >= 50
-                          ? 'text-amber-400'
-                          : 'text-red-400'
-                      }`}
+                      className={`text-sm font-medium ${getRiskTextClass(course.attendanceRate)}`}
                     >
                       %{course.attendanceRate.toFixed(0)}
                     </span>
@@ -156,7 +111,11 @@ export default function RecentActivities({
 
                   <div className="flex items-center gap-2 mt-2 text-xs text-mtu-gray-500">
                     <Clock className="w-3 h-3" />
-                    <span>{formatRelativeTime(course.lastSessionDate)}</span>
+                    <span>
+                      {course.lastSessionDate
+                        ? formatRelativeTime(course.lastSessionDate)
+                        : 'Bilinmiyor'}
+                    </span>
                     <span>•</span>
                     <span>{course.studentCount} öğrenci</span>
                     <span>•</span>
@@ -174,7 +133,7 @@ export default function RecentActivities({
 
 function RecentActivitiesSkeleton() {
   return (
-    <GlassCard variant="solid" padding="none">
+    <GlassCard variant="strong" padding="none">
       <div className="p-4 border-b border-white/10">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-white/10 animate-pulse" />

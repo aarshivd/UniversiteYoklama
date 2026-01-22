@@ -185,7 +185,10 @@ export default function EditStudentModal({
                 render={({ field }) => (
                   <Select
                     value={field.value?.toString() || ''}
-                    onChange={(val) => field.onChange(val ? parseInt(val) : undefined)}
+                    onChange={(val) => {
+                      const strVal = typeof val === 'number' ? val.toString() : val;
+                      field.onChange(strVal ? Number.parseInt(strVal, 10) : undefined);
+                    }}
                     options={facultyOptions}
                   />
                 )}
@@ -199,7 +202,10 @@ export default function EditStudentModal({
                 render={({ field }) => (
                   <Select
                     value={field.value?.toString() || ''}
-                    onChange={(val) => field.onChange(val ? parseInt(val) : undefined)}
+                    onChange={(val) => {
+                      const strVal = typeof val === 'number' ? val.toString() : val;
+                      field.onChange(strVal ? Number.parseInt(strVal, 10) : undefined);
+                    }}
                     options={departmentOptions}
                     disabled={!selectedFacultyId}
                   />

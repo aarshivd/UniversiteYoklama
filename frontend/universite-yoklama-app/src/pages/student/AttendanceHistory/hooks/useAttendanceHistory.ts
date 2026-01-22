@@ -1,110 +1,126 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { attendanceApi, coursesApi } from '@/services/api';
+import { handleApiError } from '@/utils/errorHandler';
 import type { StudentAttendance } from '@/types/attendance.types';
-import type { Course } from '@/types/course.types';
-import type { AttendanceHistoryItem, AttendanceHistoryFilter, AttendanceStatsSummary, AttendanceStatus } from '../types';
+import type {
+  AttendanceHistoryFilter,
+  AttendanceStatsSummary,
+  AttendanceStatus,
+  MappedAttendanceRecord,
+} from '../types';
 
 interface UseAttendanceHistoryResult {
-  records: AttendanceHistoryItem[];
+  records: MappedAttendanceRecord[];
   stats: AttendanceStatsSummary;
-  courses: { id: number; name: string; code: string }[];
+  courses: { code: string; name: string }[];
   filter: AttendanceHistoryFilter;
   setFilter: (filter: AttendanceHistoryFilter) => void;
   isLoading: boolean;
   error: string | null;
-  refetch: () => Promise<void>;
+  refetch: () => void;
 }
 
-export function useAttendanceHistory(studentId: number | undefined): UseAttendanceHistoryResult {
-  const [rawRecords, setRawRecords] = useState<StudentAttendance[]>([]);
-  const [rawCourses, setRawCourses] = useState<Course[]>([]);
+/**
+ * Backend status string'ini local type'a map'le
+ * Backend: "Katıldı", "Katılmadı", "Geç Kaldı", "Mazeretli"
+ */
+function mapBackendStatus(status: string): AttendanceStatus {
+  const statusMap: Record<string, AttendanceStatus> = {
+    'Katıldı': 'Present',
+    'Present': 'Present',
+    'Katılmadı': 'Absent',
+    'Absent': 'Absent',
+    'Geç Kaldı': 'Late',
+    'Late': 'Late',
+    'Mazeretli': 'Excused',
+    'Excused': 'Excused',
+  };
+  return statusMap[status] || 'Absent';
+}
+
+export function useAttendanceHistory(
+  studentId: number | undefined
+): UseAttendanceHistoryResult {
   const [filter, setFilter] = useState<AttendanceHistoryFilter>({
     status: 'all',
   });
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  const fetchData = useCallback(async () => {
-    if (!studentId) return;
+  // React Query ile veri çekme
+  const {
+    data: rawRecords = [],
+    isLoading: loadingRecords,
+    error: recordsError,
+    refetch,
+  } = useQuery({
+    queryKey: ['student-attendance-history', studentId],
+    queryFn: () => attendanceApi.getStudentHistory(studentId!),
+    enabled: !!studentId,
+    staleTime: 30000, // 30 saniye
+  });
 
-    try {
-      setIsLoading(true);
-      setError(null);
+  // Kursları çek (filtre dropdown için)
+  const { data: rawCourses = [], isLoading: loadingCourses } = useQuery({
+    queryKey: ['student-courses-for-filter', studentId],
+    queryFn: () => coursesApi.getByStudent(studentId!),
+    enabled: !!studentId,
+    staleTime: 60000, // 1 dakika
+  });
 
-      const [attendanceData, coursesData] = await Promise.all([
-        attendanceApi.getStudentHistory(studentId),
-        coursesApi.getByStudent(studentId).catch(() => [] as Course[]),
-      ]);
+  // Backend status'unu kullanarak map'le ve filtrele
+  const records = useMemo<MappedAttendanceRecord[]>(() => {
+    let items = rawRecords.map((record: StudentAttendance) => ({
+      id: record.id,
+      sessionId: record.sessionId,
+      courseCode: record.courseCode,
+      courseName: record.courseName,
+      sessionDate: record.sessionDate,
+      sessionType: record.sessionType,
+      status: mapBackendStatus(record.attendanceStatus), // Backend'den al
+      timestamp: record.timestamp,
+      distanceFromClassroom: record.distanceFromClassroom,
+      isLocationValid: record.isLocationValid,
+    }));
 
-      setRawRecords(attendanceData);
-      setRawCourses(coursesData);
-    } catch (err) {
-      console.error('Error fetching attendance history:', err);
-      setError('Yoklama ge\u00e7mi\u015fi y\u00fcklenemedi');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [studentId]);
-
-  // Transform and filter records
-  const records = useMemo<AttendanceHistoryItem[]>(() => {
-    let items = rawRecords.map(record => {
-      // Determine status based on record fields
-      let status: AttendanceStatus = 'Present';
-      if (!record.isPresent) {
-        status = record.isExcused ? 'Excused' : 'Absent';
-      } else if (!record.isLocationValid) {
-        status = 'Late'; // Treating invalid location as late
-      }
-
-      return {
-        id: record.id,
-        sessionId: record.sessionId,
-        courseId: record.courseId,
-        courseCode: record.courseCode || '',
-        courseName: record.courseName || '',
-        sessionDate: record.sessionDate,
-        sessionType: record.sessionType || 'Theoretical',
-        status,
-        timestamp: record.timestamp,
-        distanceFromClassroom: record.distanceFromClassroom,
-        isLocationValid: record.isLocationValid,
-      };
-    });
-
-    // Apply filters
-    if (filter.courseId) {
-      items = items.filter(item => item.courseId === filter.courseId);
+    // courseCode ile filtrele (courseId değil!)
+    if (filter.courseCode) {
+      items = items.filter((item) => item.courseCode === filter.courseCode);
     }
 
+    // Status filtresi
     if (filter.status && filter.status !== 'all') {
-      items = items.filter(item => item.status === filter.status);
+      items = items.filter((item) => item.status === filter.status);
     }
 
+    // Tarih filtreleri
     if (filter.startDate) {
       const start = new Date(filter.startDate);
-      items = items.filter(item => new Date(item.sessionDate) >= start);
+      items = items.filter((item) => new Date(item.sessionDate) >= start);
     }
 
     if (filter.endDate) {
       const end = new Date(filter.endDate);
-      items = items.filter(item => new Date(item.sessionDate) <= end);
+      items = items.filter((item) => new Date(item.sessionDate) <= end);
     }
 
-    // Sort by date descending
-    return items.sort((a, b) => new Date(b.sessionDate).getTime() - new Date(a.sessionDate).getTime());
+    // Tarihe göre sırala (en yeni en üstte)
+    return items.sort(
+      (a, b) =>
+        new Date(b.sessionDate).getTime() - new Date(a.sessionDate).getTime()
+    );
   }, [rawRecords, filter]);
 
-  // Calculate stats
+  // İstatistikleri hesapla
   const stats = useMemo<AttendanceStatsSummary>(() => {
     const totalSessions = records.length;
-    const presentCount = records.filter(r => r.status === 'Present').length;
-    const absentCount = records.filter(r => r.status === 'Absent').length;
-    const lateCount = records.filter(r => r.status === 'Late').length;
-    const excusedCount = records.filter(r => r.status === 'Excused').length;
-    const attendanceRate = totalSessions > 0
-      ? ((presentCount + lateCount + excusedCount) / totalSessions) * 100
-      : 0;
+    const presentCount = records.filter((r) => r.status === 'Present').length;
+    const absentCount = records.filter((r) => r.status === 'Absent').length;
+    const lateCount = records.filter((r) => r.status === 'Late').length;
+    const excusedCount = records.filter((r) => r.status === 'Excused').length;
+    const attendanceRate =
+      totalSessions > 0
+        ? ((presentCount + lateCount + excusedCount) / totalSessions) * 100
+        : 0;
 
     return {
       totalSessions,
@@ -116,18 +132,40 @@ export function useAttendanceHistory(studentId: number | undefined): UseAttendan
     };
   }, [records]);
 
-  // Course list for filter dropdown
+  // Kurs listesi (courseCode bazlı, unique)
   const courses = useMemo(() => {
-    return rawCourses.map(c => ({
-      id: c.id,
-      name: c.courseName,
-      code: c.courseCode,
-    }));
-  }, [rawCourses]);
+    const uniqueCourses = new Map<string, { code: string; name: string }>();
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    // Attendance kayıtlarından kursları çıkar
+    rawRecords.forEach((record: StudentAttendance) => {
+      if (record.courseCode && !uniqueCourses.has(record.courseCode)) {
+        uniqueCourses.set(record.courseCode, {
+          code: record.courseCode,
+          name: record.courseName,
+        });
+      }
+    });
+
+    // Ayrıca kayıtlı kursları da ekle
+    rawCourses.forEach((course) => {
+      if (!uniqueCourses.has(course.courseCode)) {
+        uniqueCourses.set(course.courseCode, {
+          code: course.courseCode,
+          name: course.courseName,
+        });
+      }
+    });
+
+    return Array.from(uniqueCourses.values());
+  }, [rawRecords, rawCourses]);
+
+  // Error handling
+  const error = recordsError
+    ? handleApiError(recordsError, {
+        showToast: false,
+        defaultMessage: 'Yoklama geçmişi yüklenemedi',
+      })
+    : null;
 
   return {
     records,
@@ -135,8 +173,10 @@ export function useAttendanceHistory(studentId: number | undefined): UseAttendan
     courses,
     filter,
     setFilter,
-    isLoading,
+    isLoading: loadingRecords || loadingCourses,
     error,
-    refetch: fetchData,
+    refetch: () => {
+      refetch();
+    },
   };
 }

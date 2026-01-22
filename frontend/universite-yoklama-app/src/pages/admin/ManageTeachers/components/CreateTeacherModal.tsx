@@ -13,6 +13,7 @@ import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
 import { authApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import type { ApiError } from '@/types/api.types';
 
 import type { CreateTeacherFormData } from '../types';
 import { createTeacherSchema } from '../types';
@@ -61,12 +62,18 @@ export default function CreateTeacherModal({
 
   const createMutation = useMutation({
     mutationFn: (data: CreateTeacherFormData) => {
+      // Zod validation ensures these are set, but TypeScript needs assertion
+      if (!data.facultyId || !data.departmentId) {
+        throw new Error('Fakülte ve bölüm seçimi zorunludur');
+      }
+
       return authApi.register({
         email: data.email,
         password: data.password,
         firstName: data.firstName,
         lastName: data.lastName,
         userType: 'Teacher',
+        facultyId: data.facultyId,
         departmentId: data.departmentId,
       });
     },
@@ -76,7 +83,7 @@ export default function CreateTeacherModal({
       handleClose();
       onSuccess();
     },
-    onError: (error: any) => {
+    onError: (error: ApiError) => {
       toast.error(error.response?.data?.message || 'Öğretmen oluşturulamadı');
     },
   });
@@ -189,28 +196,34 @@ export default function CreateTeacherModal({
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField label="Fakülte">
+            <FormField label="Fakülte" error={errors.facultyId?.message} required>
               <Controller
                 name="facultyId"
                 control={control}
                 render={({ field }) => (
                   <Select
                     value={field.value?.toString() || ''}
-                    onChange={(val) => field.onChange(val ? parseInt(val) : undefined)}
+                    onChange={(val) => {
+                      const numVal = typeof val === 'number' ? val : (val ? parseInt(val, 10) : undefined);
+                      field.onChange(numVal);
+                    }}
                     options={facultyOptions}
                   />
                 )}
               />
             </FormField>
 
-            <FormField label="Bölüm">
+            <FormField label="Bölüm" error={errors.departmentId?.message} required>
               <Controller
                 name="departmentId"
                 control={control}
                 render={({ field }) => (
                   <Select
                     value={field.value?.toString() || ''}
-                    onChange={(val) => field.onChange(val ? parseInt(val) : undefined)}
+                    onChange={(val) => {
+                      const numVal = typeof val === 'number' ? val : (val ? parseInt(val, 10) : undefined);
+                      field.onChange(numVal);
+                    }}
                     options={departmentOptions}
                     disabled={!selectedFacultyId}
                   />
