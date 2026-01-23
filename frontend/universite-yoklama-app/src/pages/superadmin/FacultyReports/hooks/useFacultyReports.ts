@@ -14,7 +14,29 @@ interface UseFacultyReportsOptions {
   filters: ReportFilters;
 }
 
-export function useFacultyReports({ filters }: UseFacultyReportsOptions) {
+// Return type interface for useFacultyReports hook
+interface UseFacultyReportsReturn {
+  overview: ReturnType<typeof superAdminApi.getOverviewReport> extends Promise<infer T> ? T | undefined : never;
+  departments: DepartmentAttendanceSummary[];
+  courses: FacultyCourseAttendance[];
+  studentsAtRisk: ReturnType<typeof superAdminApi.getStudentsAtRisk> extends Promise<infer T> ? T : never;
+  departmentChartData: DepartmentChartData[];
+  summaryStats: {
+    totalDepartments: number;
+    totalCourses: number;
+    totalStudents: number;
+    totalTeachers: number;
+    overallAttendanceRate: number;
+    totalStudentsAtRisk: number;
+  };
+  topPerformers: DepartmentAttendanceSummary[];
+  bottomPerformers: DepartmentAttendanceSummary[];
+  isLoading: boolean;
+  error: Error | null;
+  refetch: () => void;
+}
+
+export function useFacultyReports({ filters }: UseFacultyReportsOptions): UseFacultyReportsReturn {
   // Fetch overview report
   const {
     data: overview,

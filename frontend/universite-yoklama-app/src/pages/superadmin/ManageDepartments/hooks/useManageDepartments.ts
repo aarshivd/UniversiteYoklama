@@ -6,13 +6,29 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { superAdminApi } from '@/services/api';
 import type { DepartmentFilters } from '../types';
-import type { Department } from '@/types/faculty.types';
+import type { DepartmentDetail } from '@/types/faculty.types';
 
 interface UseManageDepartmentsOptions {
   filters: DepartmentFilters;
 }
 
-export function useManageDepartments({ filters }: UseManageDepartmentsOptions) {
+// Return type interface using DepartmentDetail type
+interface UseManageDepartmentsReturn {
+  departments: DepartmentDetail[];
+  allDepartments: DepartmentDetail[];
+  stats: {
+    total: number;
+    active: number;
+    inactive: number;
+    withAdvisor: number;
+    withoutAdvisor: number;
+  };
+  isLoading: boolean;
+  error: string | undefined;
+  refetch: () => void;
+}
+
+export function useManageDepartments({ filters }: UseManageDepartmentsOptions): UseManageDepartmentsReturn {
   // Fetch departments
   const {
     data: departments,

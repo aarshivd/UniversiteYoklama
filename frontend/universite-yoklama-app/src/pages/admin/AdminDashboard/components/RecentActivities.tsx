@@ -56,12 +56,12 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
   return (
     <GlassCard variant="default" padding="lg" className="h-full">
       <div className="flex items-center gap-3 mb-6">
-        <Activity className="w-5 h-5 text-mtu-turquoise-400" />
-        <h3 className="text-lg font-semibold text-white">Son Aktiviteler</h3>
+        <Activity className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
+        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Son Aktiviteler</h3>
       </div>
 
       {activities.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 text-mtu-gray-400">
+        <div className="flex flex-col items-center justify-center py-8 text-mtu-gray-500 dark:text-mtu-gray-400">
           <Activity className="w-12 h-12 mb-4 opacity-50" />
           <p>Henüz aktivite yok</p>
         </div>
@@ -81,12 +81,12 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
                 className="flex items-start gap-3"
               >
                 <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-white/5`}
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-mtu-gray-100 dark:bg-white/5`}
                 >
                   <IconComponent className={`w-4 h-4 ${colorClass}`} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-white truncate">{activity.activity}</p>
+                  <p className="text-sm text-mtu-navy-900 dark:text-white truncate">{activity.activity}</p>
                   <div className="flex items-center gap-2 mt-1">
                     <span className="text-xs text-mtu-gray-500">
                       {activity.entityName}

@@ -28,8 +28,8 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
     <GlassCard variant="default" padding="lg" className="h-full">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <Calendar className="w-5 h-5 text-mtu-turquoise-400" />
-          <h3 className="text-lg font-semibold text-white">Bugünkü Oturumlar</h3>
+          <Calendar className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
+          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Bugünkü Oturumlar</h3>
         </div>
         <div className="flex items-center gap-2">
           {activeCount > 0 && (
@@ -45,7 +45,7 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
       </div>
 
       {sessions.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 text-mtu-gray-400">
+        <div className="flex flex-col items-center justify-center py-8 text-mtu-gray-500 dark:text-mtu-gray-400">
           <Calendar className="w-12 h-12 mb-4 opacity-50" />
           <p>Bugün planlanmış oturum yok</p>
         </div>
@@ -61,15 +61,15 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
                 p-3 rounded-xl border transition-all
                 ${
                   session.isActive
-                    ? 'bg-emerald-500/10 border-emerald-500/30'
-                    : 'bg-white/5 border-white/10'
+                    ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30'
+                    : 'bg-mtu-gray-50 dark:bg-white/5 border-mtu-gray-200 dark:border-white/10'
                 }
               `}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <p className="font-medium text-white truncate">
+                    <p className="font-medium text-mtu-navy-900 dark:text-white truncate">
                       {session.courseName}
                     </p>
                     {session.isActive ? (
@@ -84,7 +84,7 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
                       </Badge>
                     )}
                   </div>
-                  <div className="flex items-center gap-4 text-sm text-mtu-gray-400">
+                  <div className="flex items-center gap-4 text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                     <span className="flex items-center gap-1">
                       <User className="w-3 h-3" />
                       {session.teacherName}

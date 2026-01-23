@@ -1,6 +1,7 @@
 'use client';
 
-import React, { forwardRef, useState, useRef, useId, useMemo } from 'react';
+import React, { forwardRef, useState, useRef, useId, useMemo, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { ChevronDown, Check, AlertCircle, Search, X, type LucideIcon } from 'lucide-react';
@@ -148,9 +149,36 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
     const [isOpen, setIsOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [isFocused, setIsFocused] = useState(false);
+    const [dropdownPosition, setDropdownPosition] = useState<{ top: number; left: number; width: number } | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
+    const buttonRef = useRef<HTMLButtonElement>(null);
     const generatedId = useId();
     const selectId = id || generatedId;
+
+    // Calculate dropdown position relative to viewport
+    const updateDropdownPosition = useCallback(() => {
+      if (buttonRef.current) {
+        const rect = buttonRef.current.getBoundingClientRect();
+        setDropdownPosition({
+          top: rect.bottom + window.scrollY + 4,
+          left: rect.left + window.scrollX,
+          width: rect.width,
+        });
+      }
+    }, []);
+
+    // Update position when dropdown opens or window resizes/scrolls
+    useEffect(() => {
+      if (isOpen) {
+        updateDropdownPosition();
+        window.addEventListener('resize', updateDropdownPosition);
+        window.addEventListener('scroll', updateDropdownPosition, true);
+        return () => {
+          window.removeEventListener('resize', updateDropdownPosition);
+          window.removeEventListener('scroll', updateDropdownPosition, true);
+        };
+      }
+    }, [isOpen, updateDropdownPosition]);
 
     const selectedOption = options.find((opt) => opt.value === value);
     const hasError = !!error;
@@ -242,7 +270,15 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
 
         <div className="relative">
           <motion.button
-            ref={ref}
+            ref={(node) => {
+              // Handle both refs
+              buttonRef.current = node;
+              if (typeof ref === 'function') {
+                ref(node);
+              } else if (ref) {
+                ref.current = node;
+              }
+            }}
             id={selectId}
             type="button"
             disabled={disabled}
@@ -316,36 +352,43 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
             />
           )}
 
-          <AnimatePresence>
-            {isOpen && (
-              <>
-                {/* Backdrop */}
-                <motion.div
-                  className="fixed inset-0 z-40"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  onClick={() => setIsOpen(false)}
-                />
+          {/* Portal for dropdown - renders outside DOM hierarchy */}
+          {typeof document !== 'undefined' && createPortal(
+            <AnimatePresence>
+              {isOpen && dropdownPosition && (
+                <>
+                  {/* Backdrop */}
+                  <motion.div
+                    className="fixed inset-0 z-9990"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={() => setIsOpen(false)}
+                  />
 
-                {/* Dropdown */}
-                <motion.div
-                  initial={{ opacity: 0, y: -8, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -8, scale: 0.96 }}
-                  transition={{ duration: 0.15, ease: 'easeOut' }}
-                  className={cn(
-                    'absolute z-50 w-full mt-1',
-                    'backdrop-blur-lg',
-                    'bg-white/95 dark:bg-mtu-navy-900/95',
-                    'border border-mtu-gray-200/50 dark:border-white/20',
-                    'rounded-xl shadow-2xl shadow-mtu-navy-500/10',
-                    'overflow-hidden',
-                    'max-h-60 overflow-y-auto'
-                  )}
-                  style={{ maxHeight }}
-                  role="listbox"
-                >
+                  {/* Dropdown */}
+                  <motion.div
+                    initial={{ opacity: 0, y: -8, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                    transition={{ duration: 0.15, ease: 'easeOut' }}
+                    className={cn(
+                      'fixed z-9999',
+                      'backdrop-blur-lg',
+                      'bg-white/95 dark:bg-mtu-navy-900/95',
+                      'border border-mtu-gray-200/50 dark:border-white/20',
+                      'rounded-xl shadow-2xl shadow-mtu-navy-500/10',
+                      'overflow-hidden',
+                      'max-h-60 overflow-y-auto'
+                    )}
+                    style={{
+                      top: dropdownPosition.top,
+                      left: dropdownPosition.left,
+                      width: dropdownPosition.width,
+                      maxHeight,
+                    }}
+                    role="listbox"
+                  >
                   {/* Search input */}
                   {searchable && (
                     <div className="p-3 border-b border-mtu-gray-100 dark:border-mtu-navy-700">
@@ -433,10 +476,12 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                       ))
                     )}
                   </div>
-                </motion.div>
-              </>
-            )}
-          </AnimatePresence>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>,
+            document.body
+          )}
         </div>
 
         {/* Error message */}

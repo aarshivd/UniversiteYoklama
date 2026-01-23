@@ -19,7 +19,6 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
-import { coursesApi } from '@/services/api';
 import type { Student, EnrolledCourse } from '../types';
 
 interface StudentDetailDrawerProps {
@@ -86,11 +85,10 @@ export default function StudentDetailDrawer({
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 text-xl font-bold">
-                  {student.firstName?.[0] ?? ''}
-                  {student.lastName?.[0] ?? ''}
+                  <User className="w-7 h-7" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-white">
+                  <h2 className="text-xl font-bold text-white flex items-center gap-2">
                     {student.firstName ?? '-'} {student.lastName ?? '-'}
                   </h2>
                   <p className="text-mtu-gray-400">{student.studentNumber}</p>

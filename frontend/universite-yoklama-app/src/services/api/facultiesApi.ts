@@ -2,7 +2,6 @@ import apiClient from './apiClient';
 import type { ApiResponse } from '@/types/api.types';
 import type {
   Faculty,
-  FacultyDetail,
   FacultyWithDepartments,
   CreateFacultyDto,
   UpdateFacultyDto,

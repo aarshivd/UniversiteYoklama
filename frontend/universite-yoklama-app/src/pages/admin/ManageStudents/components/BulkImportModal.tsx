@@ -316,11 +316,23 @@ export default function BulkImportModal({
           </div>
         )}
 
+        {/* Faculty Info Badge */}
+        {faculties.length > 0 && (
+          <div className="flex items-center gap-2 text-sm text-mtu-gray-400">
+            <Badge variant="outline" size="sm">
+              {faculties.length} Fakülte Mevcut
+            </Badge>
+          </div>
+        )}
+
         {/* Preview Table */}
+        <AnimatePresence mode="wait">
         {previewData.length > 0 && !importResult && (
           <motion.div
+            key="preview"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
           >
             <GlassCard variant="light" padding="none">
               <div className="p-4 border-b border-white/10 flex items-center justify-between">
@@ -413,8 +425,10 @@ export default function BulkImportModal({
         {/* Import Result */}
         {importResult && (
           <motion.div
+            key="result"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
           >
             <GlassCard variant="light" padding="lg">
               <div className="text-center">
@@ -462,6 +476,7 @@ export default function BulkImportModal({
             </GlassCard>
           </motion.div>
         )}
+        </AnimatePresence>
 
         {/* Actions */}
         <div className="flex justify-end gap-3 pt-4 border-t border-white/10">

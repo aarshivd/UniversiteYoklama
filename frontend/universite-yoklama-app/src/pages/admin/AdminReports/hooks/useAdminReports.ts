@@ -84,7 +84,10 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     refetch: refetchReport,
   } = useQuery({
     queryKey: ['admin-report', filters],
-    queryFn: () => reportsApi.getAdminGeneralReport(dateParams.startDate, dateParams.endDate),
+    queryFn: () => reportsApi.getAdminGeneralReport({
+      startDate: dateParams.startDate,
+      endDate: dateParams.endDate,
+    }),
     staleTime: 2 * 60 * 1000, // 2 minutes
   });
 

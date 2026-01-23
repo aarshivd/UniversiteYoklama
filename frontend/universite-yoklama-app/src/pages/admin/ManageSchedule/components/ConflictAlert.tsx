@@ -51,6 +51,12 @@ export default function ConflictAlert({ conflict }: ConflictAlertProps) {
                   <Clock className="w-3 h-3" />
                   {conflictingSession.startTime} - {conflictingSession.endTime}
                 </span>
+                {conflictingSession.classroomName && (
+                  <span className="flex items-center gap-1">
+                    <MapPin className="w-3 h-3" />
+                    {conflictingSession.classroomName}
+                  </span>
+                )}
               </div>
             </div>
           </div>

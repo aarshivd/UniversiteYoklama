@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Calendar,
   Plus,
+  RefreshCw,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
@@ -69,6 +70,7 @@ export default function ManageSchedule() {
     teachers,
     isLoading,
     error,
+    refetch,
   } = useManageSchedule(filters);
 
   // Handlers
@@ -123,6 +125,25 @@ export default function ManageSchedule() {
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
           <p className="text-mtu-gray-400">Program yükleniyor...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error && sessions.length === 0) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
+            <Calendar className="w-8 h-8 text-red-500" />
+          </div>
+          <h2 className="text-xl font-bold text-white mb-2">Bir Hata Oluştu</h2>
+          <p className="text-mtu-gray-400 mb-4">Program yüklenirken bir sorun oluştu.</p>
+          <Button variant="primary" onClick={() => refetch()}>
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Tekrar Dene
+          </Button>
         </div>
       </div>
     );

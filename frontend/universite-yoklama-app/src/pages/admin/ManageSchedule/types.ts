@@ -79,6 +79,7 @@ export interface ConflictInfo {
     teacherName: string;
     startTime: string;
     endTime: string;
+    classroomName?: string;
   };
 }
 

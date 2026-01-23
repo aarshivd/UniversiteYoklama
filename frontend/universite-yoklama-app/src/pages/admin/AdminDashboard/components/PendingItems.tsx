@@ -56,7 +56,7 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
   return (
     <GlassCard variant="default" padding="lg" className="h-full">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-lg font-semibold text-white">Bekleyen İşlemler</h3>
+        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Bekleyen İşlemler</h3>
         {totalPending > 0 ? (
           <Badge variant="warning" size="sm" className="animate-pulse">
             {totalPending} bekliyor
@@ -81,8 +81,8 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
               p-4 rounded-xl border transition-all duration-300
               ${
                 item.count > 0
-                  ? 'bg-white/5 border-white/10 hover:border-mtu-turquoise-500/30 cursor-pointer hover:bg-white/10'
-                  : 'bg-white/2 border-white/5 opacity-50'
+                  ? 'bg-mtu-gray-50 dark:bg-white/5 border-mtu-gray-200 dark:border-white/10 hover:border-mtu-turquoise-500/30 cursor-pointer hover:bg-mtu-gray-100 dark:hover:bg-white/10'
+                  : 'bg-mtu-gray-50/50 dark:bg-white/2 border-mtu-gray-100 dark:border-white/5 opacity-50'
               }
             `}
           >
@@ -100,8 +100,8 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
                   />
                 </div>
                 <div>
-                  <p className="font-medium text-white">{item.title}</p>
-                  <p className="text-sm text-mtu-gray-400">
+                  <p className="font-medium text-mtu-navy-900 dark:text-white">{item.title}</p>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                     {item.count > 0
                       ? `${item.count} adet bekliyor`
                       : 'Tümü işlendi'}
@@ -114,7 +114,7 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
                   <Badge variant="error" size="xs">
                     {item.count}
                   </Badge>
-                  <ChevronRight className="w-5 h-5 text-mtu-gray-400" />
+                  <ChevronRight className="w-5 h-5 text-mtu-gray-400 dark:text-mtu-gray-400" />
                 </div>
               )}
             </div>

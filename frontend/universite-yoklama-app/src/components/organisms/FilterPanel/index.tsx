@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Filter, X, RotateCcw } from 'lucide-react';
 import { cva, type VariantProps } from 'class-variance-authority';

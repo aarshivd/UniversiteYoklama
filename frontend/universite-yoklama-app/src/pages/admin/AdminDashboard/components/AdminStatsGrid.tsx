@@ -91,7 +91,7 @@ function StatsGridSkeleton() {
       {[...Array(6)].map((_, i) => (
         <div
           key={i}
-          className="h-28 rounded-xl bg-white/5 animate-pulse border border-white/10"
+          className="h-28 rounded-xl bg-mtu-gray-100 dark:bg-white/5 animate-pulse border border-mtu-gray-200 dark:border-white/10"
         />
       ))}
     </div>

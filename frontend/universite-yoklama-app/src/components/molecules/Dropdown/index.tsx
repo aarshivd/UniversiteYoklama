@@ -2,32 +2,35 @@
 
 import { useState, useRef, useEffect, useCallback, forwardRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, Check } from 'lucide-react';
+import { ChevronDown, Check, Search } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 import { GlassCard } from '../GlassCard';
+import { Button } from '../../atoms/Button';
+import { Input } from '../../atoms/Input';
+import { Label } from '../../atoms/Label';
 import { Icon } from '../../atoms/Icon';
 
 export interface DropdownOption {
-  value: string;
-  label: string;
-  disabled?: boolean;
-  icon?: React.ComponentType<{ className?: string }>;
-  group?: string;
+  readonly value: string;
+  readonly label: string;
+  readonly disabled?: boolean;
+  readonly icon?: React.ComponentType<{ className?: string }>;
+  readonly group?: string;
 }
 
 export interface DropdownProps {
-  options: DropdownOption[];
-  value?: string | string[];
-  onChange?: (value: string | string[]) => void;
-  placeholder?: string;
-  multiple?: boolean;
-  disabled?: boolean;
-  searchable?: boolean;
-  className?: string;
-  label?: string;
-  error?: string;
-  required?: boolean;
+  readonly options: readonly DropdownOption[];
+  readonly value?: string | string[];
+  readonly onChange?: (value: string | string[]) => void;
+  readonly placeholder?: string;
+  readonly multiple?: boolean;
+  readonly disabled?: boolean;
+  readonly searchable?: boolean;
+  readonly className?: string;
+  readonly label?: string;
+  readonly error?: string;
+  readonly required?: boolean;
 }
 
 export const Dropdown = forwardRef<HTMLButtonElement, DropdownProps>(
@@ -36,7 +39,7 @@ export const Dropdown = forwardRef<HTMLButtonElement, DropdownProps>(
       options,
       value,
       onChange,
-      placeholder = 'Select an option...',
+      placeholder = 'Bir seçenek seçin...',
       multiple = false,
       disabled = false,
       searchable = false,
@@ -44,7 +47,6 @@ export const Dropdown = forwardRef<HTMLButtonElement, DropdownProps>(
       label,
       error,
       required,
-      ...props
     },
     ref
   ) => {
@@ -125,52 +127,53 @@ export const Dropdown = forwardRef<HTMLButtonElement, DropdownProps>(
       selectedOptions.length === 0
         ? placeholder
         : multiple
-          ? `${selectedOptions.length} selected`
+          ? `${selectedOptions.length} seçildi`
           : selectedOptions[0]?.label || placeholder;
 
     return (
       <div
         ref={containerRef}
         className={cn('relative w-full', className)}
-        {...props}
       >
         {label && (
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <Label
+            required={required}
+            error={!!error}
+            className="mb-2"
+          >
             {label}
-            {required && <span className="text-gold-500 ml-1">*</span>}
-          </label>
+          </Label>
         )}
 
         <div className="relative">
-          <button
+          <Button
             ref={ref}
-            type="button"
+            variant="glass"
+            size="md"
             onClick={() => !disabled && setIsOpen(!isOpen)}
             disabled={disabled}
             onKeyDown={handleKeyDown}
             aria-haspopup="listbox"
             aria-expanded={isOpen}
             aria-invalid={error ? 'true' : undefined}
+            fullWidth
+            ripple={false}
             className={cn(
-              'w-full flex items-center justify-between gap-2 px-4 py-2.5',
-              'backdrop-blur-md bg-white/10 dark:bg-black/20',
-              'border border-white/20 dark:border-white/10 rounded-lg',
-              'text-left text-sm text-gray-900 dark:text-white',
-              'focus:outline-none focus:ring-2 focus:ring-turquoise-500',
-              'disabled:opacity-50 disabled:cursor-not-allowed',
-              error && 'border-red-500',
-              isOpen && 'ring-2 ring-turquoise-500'
+              'justify-between font-normal',
+              error && 'border-red-500 focus:ring-red-500',
+              isOpen && 'ring-2 ring-mtu-turquoise-500'
             )}
           >
-            <span className={cn('truncate', selectedOptions.length === 0 && 'text-gray-500')}>
+            <span className={cn('truncate', selectedOptions.length === 0 && 'text-white/60')}>
               {displayText}
             </span>
             <Icon
               icon={ChevronDown}
               size="sm"
               className={cn('transition-transform', isOpen && 'rotate-180')}
+              aria-hidden="true"
             />
-          </button>
+          </Button>
 
           <AnimatePresence>
             {isOpen && (
@@ -185,13 +188,15 @@ export const Dropdown = forwardRef<HTMLButtonElement, DropdownProps>(
                 <GlassCard variant="strong" padding="none" className="max-h-64 overflow-y-auto">
                   {searchable && (
                     <div className="p-2 border-b border-white/10">
-                      <input
+                      <Input
                         ref={inputRef}
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search..."
-                        className="w-full px-3 py-2 bg-white/10 dark:bg-black/20 border border-white/20 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-turquoise-500"
+                        placeholder="Ara..."
+                        variant="glass"
+                        inputSize="sm"
+                        leftIcon={Search}
                       />
                     </div>
                   )}
@@ -199,47 +204,58 @@ export const Dropdown = forwardRef<HTMLButtonElement, DropdownProps>(
                   {Object.entries(groupedOptions).map(([group, groupOptions]) => (
                     <div key={group}>
                       {group !== 'default' && (
-                        <div className="px-4 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">
+                        <div className="px-4 py-2 text-xs font-semibold text-mtu-gray-500 dark:text-mtu-gray-400 uppercase">
                           {group}
                         </div>
                       )}
                       {groupOptions.map((option) => {
                         const isSelected = selectedValues.includes(option.value);
                         return (
-                          <button
+                          <Button
                             key={option.value}
-                            type="button"
+                            variant="ghost"
+                            size="sm"
                             onClick={() => !option.disabled && handleSelect(option.value)}
                             disabled={option.disabled}
+                            fullWidth
+                            ripple={false}
                             role="option"
                             aria-selected={isSelected}
                             className={cn(
-                              'w-full flex items-center gap-3 px-4 py-2.5',
-                              'hover:bg-white/10 dark:hover:bg-black/20',
-                              'focus:outline-none focus:bg-white/10 dark:focus:bg-black/20',
-                              'transition-colors text-left',
-                              option.disabled && 'opacity-50 cursor-not-allowed',
-                              isSelected && 'bg-turquoise-500/10'
+                              'justify-start gap-3 px-4 py-2.5 rounded-none font-normal',
+                              'hover:bg-white/10 focus:bg-white/10',
+                              'text-white',
+                              isSelected && 'bg-mtu-turquoise-500/10'
                             )}
                           >
                             {option.icon && (
-                              <Icon icon={option.icon} size="sm" className="text-turquoise-500 flex-shrink-0" />
+                              <Icon
+                                icon={option.icon}
+                                size="sm"
+                                color="turquoise"
+                                aria-hidden="true"
+                              />
                             )}
-                            <span className="flex-1 text-sm text-gray-900 dark:text-white">
+                            <span className="flex-1 text-left">
                               {option.label}
                             </span>
                             {isSelected && (
-                              <Icon icon={Check} size="sm" className="text-turquoise-500 flex-shrink-0" />
+                              <Icon
+                                icon={Check}
+                                size="sm"
+                                color="turquoise"
+                                aria-hidden="true"
+                              />
                             )}
-                          </button>
+                          </Button>
                         );
                       })}
                     </div>
                   ))}
 
                   {filteredOptions.length === 0 && (
-                    <div className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-                      No options found
+                    <div className="px-4 py-8 text-center text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+                      Seçenek bulunamadı
                     </div>
                   )}
                 </GlassCard>

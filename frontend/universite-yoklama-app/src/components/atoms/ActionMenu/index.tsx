@@ -15,15 +15,16 @@ import React, {
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { Button } from '@/components/atoms/Button';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // CONTEXT
 // ═══════════════════════════════════════════════════════════════════════════════
 
 interface ActionMenuContextType {
-  isOpen: boolean;
-  setIsOpen: (open: boolean) => void;
-  triggerRef: RefObject<HTMLElement | null>;
+  readonly isOpen: boolean;
+  readonly setIsOpen: (open: boolean) => void;
+  readonly triggerRef: RefObject<HTMLElement | null>;
 }
 
 const ActionMenuContext = createContext<ActionMenuContextType | null>(null);
@@ -41,12 +42,12 @@ function useActionMenuContext() {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export interface ActionMenuProps {
-  children: ReactNode;
-  defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  readonly children: ReactNode;
+  readonly defaultOpen?: boolean;
+  readonly onOpenChange?: (open: boolean) => void;
 }
 
-export function ActionMenu({ children, defaultOpen = false, onOpenChange }: ActionMenuProps) {
+export function ActionMenu({ children, defaultOpen = false, onOpenChange }: Readonly<ActionMenuProps>) {
   const [isOpen, setIsOpenInternal] = useState(defaultOpen);
   const triggerRef = useRef<HTMLElement | null>(null);
 
@@ -67,11 +68,11 @@ export function ActionMenu({ children, defaultOpen = false, onOpenChange }: Acti
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export interface ActionMenuTriggerProps {
-  children: ReactElement;
-  asChild?: boolean;
+  readonly children: ReactElement;
+  readonly asChild?: boolean;
 }
 
-export function ActionMenuTrigger({ children, asChild = false }: ActionMenuTriggerProps) {
+export function ActionMenuTrigger({ children, asChild = false }: Readonly<ActionMenuTriggerProps>) {
   const { isOpen, setIsOpen, triggerRef } = useActionMenuContext();
 
   const handleClick = (e: MouseEvent) => {
@@ -93,15 +94,17 @@ export function ActionMenuTrigger({ children, asChild = false }: ActionMenuTrigg
   }
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="icon-sm"
       onClick={handleClick}
       ref={triggerRef as RefObject<HTMLButtonElement>}
       aria-haspopup="menu"
       aria-expanded={isOpen}
+      ripple={false}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -110,10 +113,10 @@ export function ActionMenuTrigger({ children, asChild = false }: ActionMenuTrigg
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export interface ActionMenuContentProps {
-  children: ReactNode;
-  align?: 'start' | 'end' | 'center';
-  sideOffset?: number;
-  className?: string;
+  readonly children: ReactNode;
+  readonly align?: 'start' | 'end' | 'center';
+  readonly sideOffset?: number;
+  readonly className?: string;
 }
 
 export function ActionMenuContent({
@@ -121,7 +124,7 @@ export function ActionMenuContent({
   align = 'end',
   sideOffset = 4,
   className,
-}: ActionMenuContentProps) {
+}: Readonly<ActionMenuContentProps>) {
   const { isOpen, setIsOpen, triggerRef } = useActionMenuContext();
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -161,7 +164,7 @@ export function ActionMenuContent({
     start: 'left-0',
     end: 'right-0',
     center: 'left-1/2 -translate-x-1/2',
-  };
+  } as const;
 
   return (
     <AnimatePresence>
@@ -195,11 +198,11 @@ export function ActionMenuContent({
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export interface ActionMenuItemProps {
-  children: ReactNode;
-  onClick?: () => void;
-  disabled?: boolean;
-  className?: string;
-  variant?: 'default' | 'danger';
+  readonly children: ReactNode;
+  readonly onClick?: () => void;
+  readonly disabled?: boolean;
+  readonly className?: string;
+  readonly variant?: 'default' | 'danger';
 }
 
 export const ActionMenuItem = forwardRef<HTMLButtonElement, ActionMenuItemProps>(
@@ -214,24 +217,25 @@ export const ActionMenuItem = forwardRef<HTMLButtonElement, ActionMenuItemProps>
     };
 
     return (
-      <button
+      <Button
         ref={ref}
-        type="button"
-        role="menuitem"
+        variant="ghost"
+        size="sm"
         onClick={handleClick}
         disabled={disabled}
+        ripple={false}
+        fullWidth
         className={cn(
-          'w-full flex items-center px-3 py-2 text-sm text-left',
-          'hover:bg-white/10 focus:bg-white/10 transition-colors rounded-lg',
-          'focus:outline-none focus-visible:ring-2 focus-visible:ring-mtu-turquoise-500',
-          'disabled:opacity-50 disabled:cursor-not-allowed',
-          variant === 'danger' && 'text-red-400 hover:text-red-300 focus:text-red-300',
+          'justify-start px-3 py-2 rounded-lg font-normal',
+          'hover:bg-white/10 focus:bg-white/10',
+          variant === 'danger' && 'text-red-400 hover:text-red-300 focus:text-red-300 hover:bg-red-500/10',
           variant === 'default' && 'text-white',
           className
         )}
+        role="menuitem"
       >
         {children}
-      </button>
+      </Button>
     );
   }
 );
@@ -243,13 +247,14 @@ ActionMenuItem.displayName = 'ActionMenuItem';
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export interface ActionMenuSeparatorProps {
-  className?: string;
+  readonly className?: string;
 }
 
-export function ActionMenuSeparator({ className }: ActionMenuSeparatorProps) {
+export function ActionMenuSeparator({ className }: Readonly<ActionMenuSeparatorProps>) {
   return (
     <div
       role="separator"
+      aria-hidden="true"
       className={cn('h-px my-1 bg-white/10', className)}
     />
   );
@@ -260,11 +265,11 @@ export function ActionMenuSeparator({ className }: ActionMenuSeparatorProps) {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export interface ActionMenuLabelProps {
-  children: ReactNode;
-  className?: string;
+  readonly children: ReactNode;
+  readonly className?: string;
 }
 
-export function ActionMenuLabel({ children, className }: ActionMenuLabelProps) {
+export function ActionMenuLabel({ children, className }: Readonly<ActionMenuLabelProps>) {
   return (
     <div
       className={cn(

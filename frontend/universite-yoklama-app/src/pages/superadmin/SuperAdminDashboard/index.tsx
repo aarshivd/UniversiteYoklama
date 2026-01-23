@@ -117,6 +117,12 @@ export default function SuperAdminDashboard() {
               {studentsAtRisk?.length} riskli öğrenci
             </Badge>
           )}
+          {departments && departments.length > 0 && (
+            <Badge variant="default" size="md">
+              <Building2 className="w-3 h-3 mr-1" />
+              {departments.length} bölüm
+            </Badge>
+          )}
           {hasAttentionNeeded && (
             <Badge variant="info" size="md">
               <Building2 className="w-3 h-3 mr-1" />

@@ -22,7 +22,6 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { coursesApi, usersApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import type { Course } from '../types';
-import type { Student } from '@/types/user.types';
 
 interface CourseStudentsModalProps {
   course: Course;
@@ -35,7 +34,13 @@ export default function CourseStudentsModal({
 }: CourseStudentsModalProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddPanel, setShowAddPanel] = useState(false);
+  const [selectedStudents, setSelectedStudents] = useState<Set<number>>(new Set());
   const queryClient = useQueryClient();
+
+  // Clear selection when switching panels
+  useEffect(() => {
+    setSelectedStudents(new Set());
+  }, [showAddPanel]);
 
   // Fetch enrolled students
   const { data: enrolledStudents = [], isLoading: loadingEnrolled } = useQuery({
@@ -98,8 +103,31 @@ export default function CourseStudentsModal({
               <Users className="w-4 h-4 mr-1" />
               {enrolledStudents.length} öğrenci
             </Badge>
+            {selectedStudents.size > 0 && (
+              <Badge variant="warning" size="sm">
+                {selectedStudents.size} seçili
+              </Badge>
+            )}
           </div>
           <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => toast.info('Dışa aktarma özelliği yakında eklenecek')}
+              className="border-white/20"
+              title="Listeyi Dışa Aktar"
+            >
+              <Download className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => toast.info('İçe aktarma özelliği yakında eklenecek')}
+              className="border-white/20"
+              title="Toplu Öğrenci Ekle"
+            >
+              <Upload className="w-4 h-4" />
+            </Button>
             <Button
               variant={showAddPanel ? 'primary' : 'outline'}
               size="sm"
@@ -139,7 +167,7 @@ export default function CourseStudentsModal({
                   </div>
                 ) : filteredAvailable.length === 0 ? (
                   <div className="text-center py-8 text-mtu-gray-400">
-                    <Users className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                    <XCircle className="w-12 h-12 mx-auto mb-2 opacity-50" />
                     <p>Eklenebilir öğrenci bulunamadı</p>
                   </div>
                 ) : (
@@ -214,9 +242,21 @@ export default function CourseStudentsModal({
                             </p>
                           </div>
                         </div>
-                        <Badge variant="success" size="xs">
-                          Kayıtlı
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="success" size="xs" className="flex items-center gap-1">
+                            <CheckCircle className="w-3 h-3" />
+                            Kayıtlı
+                          </Badge>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                            onClick={() => toast.info('Öğrenci çıkarma özelliği yakında eklenecek')}
+                            title="Dersten Çıkar"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </motion.div>
                     ))}
                   </div>

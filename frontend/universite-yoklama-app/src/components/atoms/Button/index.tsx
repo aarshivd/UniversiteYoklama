@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useState, useRef, useCallback, createElement } from 'react';
+import { forwardRef, useState, useRef, useCallback, createElement, isValidElement } from 'react';
 import type { ReactNode, MouseEvent } from 'react';
 import { motion, type HTMLMotionProps, AnimatePresence } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
@@ -297,17 +297,17 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       wide: 'gap-3',
     };
 
-    // Render icons
+    // Render icons - check if already a React element, otherwise create one
     const LeftIconComponent = leftIcon && (
-      typeof leftIcon === 'function'
-        ? createElement(leftIcon as LucideIcon, { className: 'h-4 w-4' })
-        : leftIcon
+      isValidElement(leftIcon)
+        ? leftIcon
+        : createElement(leftIcon as LucideIcon, { className: 'h-4 w-4' })
     );
 
     const RightIconComponent = rightIcon && (
-      typeof rightIcon === 'function'
-        ? createElement(rightIcon as LucideIcon, { className: 'h-4 w-4' })
-        : rightIcon
+      isValidElement(rightIcon)
+        ? rightIcon
+        : createElement(rightIcon as LucideIcon, { className: 'h-4 w-4' })
     );
 
     return (

@@ -14,7 +14,21 @@ import type { Department } from '@/types/faculty.types';
 
 const AUTO_REFRESH_INTERVAL = 60000; // 60 seconds
 
-export function useSuperAdminDashboard() {
+// Return type interface using imported types
+interface UseSuperAdminDashboardReturn {
+  overview: FacultyAttendanceOverview | undefined;
+  departments: Department[] | undefined;
+  studentsAtRisk: StudentAtRiskDetail[] | undefined;
+  coursesReport: ReturnType<typeof superAdminApi.getCoursesReport> extends Promise<infer T> ? T | undefined : never;
+  trendData: TrendDataPoint[];
+  topDepartments: DepartmentAttendanceSummary[];
+  departmentsNeedingAttention: DepartmentAttendanceSummary[];
+  isLoading: boolean;
+  error: string | undefined;
+  refetch: () => void;
+}
+
+export function useSuperAdminDashboard(): UseSuperAdminDashboardReturn {
   // Fakülte genel özeti
   const overviewQuery = useQuery({
     queryKey: ['superadmin', 'overview'],
@@ -55,7 +69,7 @@ export function useSuperAdminDashboard() {
       (a, b) => b.attendanceRate - a.attendanceRate
     );
 
-    return sortedDepts.slice(0, 7).map((dept, index) => ({
+    return sortedDepts.slice(0, 7).map((dept) => ({
       date: dept.departmentName.substring(0, 3).toUpperCase(),
       value: dept.attendanceRate,
       label: dept.departmentName,

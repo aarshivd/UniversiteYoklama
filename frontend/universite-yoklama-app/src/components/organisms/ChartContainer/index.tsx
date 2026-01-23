@@ -5,25 +5,27 @@ import { motion } from 'framer-motion';
 import { RefreshCw, AlertTriangle, BarChart3 } from 'lucide-react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/utils/cn';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { Button } from '@/components/atoms/Button';
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { Spinner } from '@/components/atoms/Spinner';
+import { Icon } from '@/components/atoms/Icon';
 
 // Types
 export interface ChartContainerProps extends VariantProps<typeof chartContainerVariants> {
-  title?: string;
-  description?: string;
-  children: ReactNode;
-  isLoading?: boolean;
-  isEmpty?: boolean;
-  error?: string | null;
-  onRetry?: () => void;
-  onRefresh?: () => void;
-  actions?: ReactNode;
-  footer?: ReactNode;
-  minHeight?: string;
-  className?: string;
-  contentClassName?: string;
+  readonly title?: string;
+  readonly description?: string;
+  readonly children: ReactNode;
+  readonly isLoading?: boolean;
+  readonly isEmpty?: boolean;
+  readonly error?: string | null;
+  readonly onRetry?: () => void;
+  readonly onRefresh?: () => void;
+  readonly actions?: ReactNode;
+  readonly footer?: ReactNode;
+  readonly minHeight?: string;
+  readonly className?: string;
+  readonly contentClassName?: string;
 }
 
 const chartContainerVariants = cva(
@@ -53,26 +55,29 @@ const chartContainerVariants = cva(
 
 // Chart Skeleton Component
 function ChartSkeleton({ minHeight }: Readonly<{ minHeight?: string }>) {
+  const barHeights = [40, 70, 55, 85, 60, 45, 75] as const;
+
   return (
     <div
       className="flex flex-col items-center justify-center gap-4 p-8"
       style={{ minHeight: minHeight ?? '300px' }}
+      aria-busy="true"
     >
       {/* Simulated bar chart skeleton */}
       <div className="flex items-end gap-3 h-32">
-        {[40, 70, 55, 85, 60, 45, 75].map((height, i) => (
+        {barHeights.map((height, index) => (
           <Skeleton
-            key={i}
+            key={`bar-skeleton-${index}`}
             className="w-8 rounded-t"
-            style={{ height: `${height}%` }}
+            height={`${height}%`}
             animation="wave"
           />
         ))}
       </div>
       {/* X-axis labels skeleton */}
       <div className="flex gap-3">
-        {Array.from({ length: 7 }).map((_, i) => (
-          <Skeleton key={i} className="w-8 h-3" />
+        {Array.from({ length: 7 }, (_, index) => (
+          <Skeleton key={`label-skeleton-${index}`} className="w-8 h-3" />
         ))}
       </div>
     </div>
@@ -84,20 +89,23 @@ function ChartEmpty({
   title = 'Veri bulunamadı',
   description = 'Görüntülenecek grafik verisi bulunmuyor.',
   minHeight,
+  reducedMotion = false,
 }: Readonly<{
   title?: string;
   description?: string;
   minHeight?: string;
+  reducedMotion?: boolean;
 }>) {
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
+      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
+      transition={reducedMotion ? { duration: 0 } : undefined}
       className="flex flex-col items-center justify-center text-center p-8"
       style={{ minHeight: minHeight ?? '300px' }}
     >
       <div className="w-16 h-16 rounded-full bg-mtu-gray-100 dark:bg-mtu-navy-800 flex items-center justify-center mb-4">
-        <BarChart3 className="w-8 h-8 text-mtu-gray-400 dark:text-mtu-gray-500" />
+        <Icon icon={BarChart3} size="xl" color="gray" aria-hidden="true" />
       </div>
       <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">
         {title}
@@ -114,20 +122,23 @@ function ChartError({
   error,
   onRetry,
   minHeight,
+  reducedMotion = false,
 }: Readonly<{
   error: string;
   onRetry?: () => void;
   minHeight?: string;
+  reducedMotion?: boolean;
 }>) {
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
+      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
+      transition={reducedMotion ? { duration: 0 } : undefined}
       className="flex flex-col items-center justify-center text-center p-8"
       style={{ minHeight: minHeight ?? '300px' }}
     >
       <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center mb-4">
-        <AlertTriangle className="w-8 h-8 text-red-500" />
+        <Icon icon={AlertTriangle} size="xl" color="error" aria-hidden="true" />
       </div>
       <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">
         Bir hata oluştu
@@ -140,7 +151,7 @@ function ChartError({
           variant="outline"
           size="sm"
           onClick={onRetry}
-          leftIcon={<RefreshCw className="w-4 h-4" />}
+          leftIcon={RefreshCw}
         >
           Tekrar Dene
         </Button>
@@ -181,12 +192,20 @@ export function ChartContainer({
   className,
   contentClassName,
 }: Readonly<ChartContainerProps>) {
+  const reducedMotion = usePrefersReducedMotion();
   const hasHeader = title || description || actions || onRefresh;
 
   // Determine content to render
   const renderContent = () => {
     if (error) {
-      return <ChartError error={error} onRetry={onRetry} minHeight={minHeight} />;
+      return (
+        <ChartError
+          error={error}
+          onRetry={onRetry}
+          minHeight={minHeight}
+          reducedMotion={reducedMotion}
+        />
+      );
     }
 
     if (isLoading && isEmpty) {
@@ -194,7 +213,7 @@ export function ChartContainer({
     }
 
     if (isEmpty) {
-      return <ChartEmpty minHeight={minHeight} />;
+      return <ChartEmpty minHeight={minHeight} reducedMotion={reducedMotion} />;
     }
 
     return (
@@ -207,9 +226,9 @@ export function ChartContainer({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
+      transition={reducedMotion ? { duration: 0 } : { duration: 0.3 }}
       className={cn(chartContainerVariants({ variant, aspectRatio }), className)}
     >
       {/* Header */}
@@ -240,6 +259,7 @@ export function ChartContainer({
               >
                 <RefreshCw
                   className={cn('w-4 h-4', isLoading && 'animate-spin')}
+                  aria-hidden="true"
                 />
               </Button>
             )}
@@ -264,12 +284,12 @@ export function ChartContainer({
 
 // Preset: Stat Chart Container (with summary stats in footer)
 interface StatChartContainerProps extends ChartContainerProps {
-  stats?: Array<{
-    label: string;
-    value: string | number;
-    change?: {
-      value: number;
-      type: 'increase' | 'decrease';
+  readonly stats?: ReadonlyArray<{
+    readonly label: string;
+    readonly value: string | number;
+    readonly change?: {
+      readonly value: number;
+      readonly type: 'increase' | 'decrease';
     };
   }>;
 }
@@ -281,7 +301,7 @@ export function StatChartContainer({
   const footer = stats && stats.length > 0 && (
     <div className="flex flex-wrap gap-6">
       {stats.map((stat, index) => (
-        <div key={index} className="flex flex-col">
+        <div key={`stat-${stat.label}-${index}`} className="flex flex-col">
           <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
             {stat.label}
           </span>

@@ -18,6 +18,7 @@ import AttendanceSettings from './components/AttendanceSettings';
 import NotificationSettings from './components/NotificationSettings';
 import SystemMaintenancePanel from './components/SystemMaintenancePanel';
 
+import { useSystemSettings } from './hooks/useSystemSettings';
 import type { SettingsSection } from './types';
 
 const SECTIONS = [
@@ -29,11 +30,21 @@ const SECTIONS = [
 
 export default function SystemSettings() {
   const [activeSection, setActiveSection] = useState<SettingsSection>('general');
+  const { isLoading } = useSystemSettings();
 
   // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
   const containerVariants = safeStaggerVariants(reducedMotion);
   const itemVariants = safeStaggerItemVariants(reducedMotion);
+
+  // Show loading spinner while settings are being fetched
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Spinner size="lg" />
+      </div>
+    );
+  }
 
   const renderSection = () => {
     switch (activeSection) {

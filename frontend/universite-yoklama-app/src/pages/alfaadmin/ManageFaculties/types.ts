@@ -49,7 +49,7 @@ export type UpdateFacultyFormData = z.infer<typeof updateFacultySchema>;
 
 export const assignDeanSchema = z.object({
   superAdminId: z.number({
-    required_error: 'Dekan seçimi zorunludur',
+    message: 'Dekan seçimi zorunludur',
   }).min(1, 'Dekan seçimi zorunludur'),
 });
 

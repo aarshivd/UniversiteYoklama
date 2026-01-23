@@ -59,7 +59,8 @@ export default function DepartmentComparisonChart({
       {/* Horizontal Bar Chart */}
       <div className="space-y-4">
         {data.map((item, index) => {
-          const percentage = item.attendanceRate;
+          // Normalize width relative to max value for better visualization
+          const normalizedWidth = maxValue > 0 ? (item.attendanceRate / maxValue) * 100 : 0;
           const color = DEPARTMENT_COLORS[index % DEPARTMENT_COLORS.length];
 
           return (
@@ -86,7 +87,7 @@ export default function DepartmentComparisonChart({
                   className="absolute inset-y-0 left-0 rounded-lg"
                   style={{ backgroundColor: color }}
                   initial={{ width: 0 }}
-                  animate={{ width: `${percentage}%` }}
+                  animate={{ width: `${normalizedWidth}%` }}
                   transition={{ duration: 0.5, delay: index * 0.05 }}
                 />
                 {/* Risk indicator */}

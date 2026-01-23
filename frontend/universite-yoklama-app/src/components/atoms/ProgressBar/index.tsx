@@ -354,7 +354,7 @@ export function StepsProgress({
   return (
     <div className={cn('w-full', className)}>
       <div className="flex items-center justify-between">
-        {steps.map((step, index) => {
+        {steps.map((_step, index) => {
           const isActive = index === currentStep;
           const isCompleted = index < currentStep;
 

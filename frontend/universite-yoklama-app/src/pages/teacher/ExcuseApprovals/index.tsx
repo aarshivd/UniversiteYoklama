@@ -108,12 +108,10 @@ export default function ExcuseApprovals() {
         </div>
         <div className="flex items-center gap-3">
           {stats.pending > 0 && (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/30">
-              <AlertCircle className="w-4 h-4 text-amber-400" />
-              <span className="text-sm font-medium text-amber-400">
-                {stats.pending} bekleyen talep
-              </span>
-            </div>
+            <Badge variant="warning" size="md" className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4" />
+              {stats.pending} bekleyen talep
+            </Badge>
           )}
           <Button
             variant="outline"

@@ -98,7 +98,10 @@ export default function CourseTable({
               Durum
             </th>
             <th className="text-right py-4 px-4 text-sm font-medium text-mtu-gray-400">
-              İşlemler
+              <div className="flex items-center justify-end gap-1">
+                <MoreVertical className="w-4 h-4" />
+                İşlemler
+              </div>
             </th>
           </tr>
         </thead>

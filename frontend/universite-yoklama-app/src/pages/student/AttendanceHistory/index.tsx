@@ -85,8 +85,9 @@ export default function AttendanceHistory() {
       {/* Header */}
       <motion.div variants={itemVariants} className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">
-            Yoklama Ge\u00e7mi\u015fi
+          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
+            <History className="w-7 h-7 text-mtu-turquoise-400" />
+            Yoklama Geçmişi
           </h1>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
             T\u00fcm yoklama kay\u0131tlar\u0131n\u0131z

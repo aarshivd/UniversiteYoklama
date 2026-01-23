@@ -26,12 +26,38 @@ const itemVariants = {
 };
 
 export default function ExcuseList({ excuses, onSelect, isLoading }: Readonly<ExcuseListProps>) {
+  // Skeleton loading state
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {[1, 2, 3, 4].map((i) => (
+          <div
+            key={i}
+            className="p-4 rounded-xl bg-white/5 border border-white/10 animate-pulse"
+          >
+            <div className="flex items-start gap-3 mb-3">
+              <div className="w-10 h-10 rounded-lg bg-white/10" />
+              <div className="flex-1 space-y-2">
+                <div className="h-4 w-3/4 bg-white/10 rounded" />
+                <div className="h-3 w-1/2 bg-white/10 rounded" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <div className="h-3 w-full bg-white/10 rounded" />
+              <div className="h-3 w-2/3 bg-white/10 rounded" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   if (excuses.length === 0) {
     return (
       <EmptyState
         icon={FileText}
-        title="Mazeret Bulunamad\u0131"
-        description="Se\u00e7ilen kriterlere uygun mazeret kayd\u0131 bulunmuyor."
+        title="Mazeret Bulunamadı"
+        description="Seçilen kriterlere uygun mazeret kaydı bulunmuyor."
       />
     );
   }

@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef, useState, forwardRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useRef, useState, forwardRef } from 'react';
+import { motion } from 'framer-motion';
 import { Camera, X, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
@@ -61,7 +61,8 @@ export const QRScanner = forwardRef<HTMLDivElement, QRScannerProps>(
                 if (!videoRef.current || scanned) return;
 
                 try {
-                  const result = await codeReader.decodeFromVideoDevice(
+                  // Result is handled in the callback, outer value is not used
+                  await codeReader.decodeFromVideoDevice(
                     undefined,
                     videoRef.current,
                     (result, error) => {

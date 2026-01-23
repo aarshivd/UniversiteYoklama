@@ -55,7 +55,12 @@ export default function ClassroomDetailModal({
       title="Derslik Detayları"
       size="lg"
     >
-      <div className="space-y-6">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="space-y-6"
+      >
         {/* Header */}
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-xl bg-mtu-turquoise-500/20 flex items-center justify-center">
@@ -165,7 +170,7 @@ export default function ClassroomDetailModal({
             Düzenle
           </Button>
         </div>
-      </div>
+      </motion.div>
     </Modal>
   );
 }

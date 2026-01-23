@@ -154,7 +154,7 @@ export default function ExcuseTable({
               <td className="py-4 px-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 font-medium">
-                    {excuse.studentName?.charAt(0) || 'Ö'}
+                    <User className="w-5 h-5" />
                   </div>
                   <div>
                     <p className="text-white font-medium">
@@ -169,11 +169,14 @@ export default function ExcuseTable({
 
               {/* Course Info */}
               <td className="py-4 px-4">
-                <div>
-                  <p className="text-white font-medium">{excuse.courseName}</p>
-                  <p className="text-sm text-mtu-gray-400">
-                    {excuse.courseCode} • {excuse.sessionType}
-                  </p>
+                <div className="flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-mtu-turquoise-400 shrink-0" />
+                  <div>
+                    <p className="text-white font-medium">{excuse.courseName}</p>
+                    <p className="text-sm text-mtu-gray-400">
+                      {excuse.courseCode} • {excuse.sessionType}
+                    </p>
+                  </div>
                 </div>
               </td>
 

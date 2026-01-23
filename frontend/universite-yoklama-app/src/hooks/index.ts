@@ -106,3 +106,15 @@ export type {
   AggregatedDataPoint,
   TimeSeriesOptions,
 } from './useChartData';
+
+// Device status hook
+export { useDeviceStatus } from './useDeviceStatus';
+export type { UseDeviceStatusReturn } from './useDeviceStatus';
+
+// Faculty detail hooks
+export { useFacultyDetail, useFacultiesDetail } from './useFacultyDetail';
+export type { UseFacultyDetailReturn, UseFacultiesDetailReturn } from './useFacultyDetail';
+
+// Course sessions hook
+export { useCourseSessions } from './useCourseSessions';
+export type { UseCourseSessionsReturn } from './useCourseSessions';

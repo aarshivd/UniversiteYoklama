@@ -4,16 +4,18 @@ import React, { useState, useId } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { Button } from '@/components/atoms/Button';
+import { Icon } from '@/components/atoms/Icon';
 
 export interface FormSectionProps {
-  title: string;
-  description?: string;
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-  collapsible?: boolean;
-  defaultExpanded?: boolean;
-  className?: string;
-  id?: string;
+  readonly title: string;
+  readonly description?: string;
+  readonly icon?: React.ReactNode;
+  readonly children: React.ReactNode;
+  readonly collapsible?: boolean;
+  readonly defaultExpanded?: boolean;
+  readonly className?: string;
+  readonly id?: string;
 }
 
 export function FormSection({
@@ -25,7 +27,7 @@ export function FormSection({
   defaultExpanded = true,
   className,
   id,
-}: FormSectionProps) {
+}: Readonly<FormSectionProps>) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const generatedId = useId();
   const sectionId = id || generatedId;
@@ -33,23 +35,35 @@ export function FormSection({
   const headerId = `${sectionId}-header`;
 
   const headerContent = (
-    <div className="flex items-center gap-3 flex-1">
-      {icon && (
-        <div className="shrink-0 text-mtu-turquoise-600">
-          {icon}
-        </div>
-      )}
-      <div>
-        <h3 className="text-base font-semibold text-mtu-navy-900 dark:text-white">
-          {title}
-        </h3>
-        {description && (
-          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mt-0.5">
-            {description}
-          </p>
+    <>
+      <div className="flex items-center gap-3 flex-1 text-left">
+        {icon && (
+          <div className="shrink-0 text-mtu-turquoise-500" aria-hidden="true">
+            {icon}
+          </div>
         )}
+        <div>
+          <h3 className="text-base font-semibold text-mtu-navy-900 dark:text-white">
+            {title}
+          </h3>
+          {description && (
+            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mt-0.5 font-normal">
+              {description}
+            </p>
+          )}
+        </div>
       </div>
-    </div>
+      {collapsible && (
+        <motion.div
+          animate={{ rotate: isExpanded ? 0 : -90 }}
+          transition={{ duration: 0.2 }}
+          className="shrink-0 ml-2"
+          aria-hidden="true"
+        >
+          <Icon icon={ChevronDown} size="md" color="gray" />
+        </motion.div>
+      )}
+    </>
   );
 
   return (
@@ -61,31 +75,24 @@ export function FormSection({
     )}>
       {/* Header */}
       {collapsible ? (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="lg"
+          fullWidth
+          ripple={false}
           id={headerId}
-          className={cn(
-            'w-full px-6 py-4',
-            'flex items-center justify-between',
-            'text-left',
-            'hover:bg-mtu-gray-50 dark:hover:bg-mtu-navy-800/50 transition-colors',
-            'focus:outline-none focus:ring-2 focus:ring-inset focus:ring-mtu-turquoise-500',
-            isExpanded && 'border-b border-mtu-gray-200 dark:border-mtu-navy-800'
-          )}
           onClick={() => setIsExpanded(!isExpanded)}
           aria-expanded={isExpanded}
           aria-controls={contentId}
+          className={cn(
+            'justify-between px-6 py-4 h-auto rounded-none',
+            'hover:bg-mtu-gray-50 dark:hover:bg-mtu-navy-800/50',
+            'focus:ring-inset',
+            isExpanded && 'border-b border-mtu-gray-200 dark:border-mtu-navy-800'
+          )}
         >
           {headerContent}
-          <motion.div
-            animate={{ rotate: isExpanded ? 0 : -90 }}
-            transition={{ duration: 0.2 }}
-            className="text-mtu-gray-400 shrink-0 ml-2"
-            aria-hidden="true"
-          >
-            <ChevronDown className="h-5 w-5" />
-          </motion.div>
-        </button>
+        </Button>
       ) : (
         <div
           id={headerId}
@@ -120,3 +127,5 @@ export function FormSection({
     </div>
   );
 }
+
+export default FormSection;

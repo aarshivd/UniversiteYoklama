@@ -17,7 +17,7 @@ export interface ModalProps {
   description?: string;
   children: ReactNode;
   footer?: ReactNode;
-  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | 'full';
   closeOnBackdrop?: boolean;
   closeOnEscape?: boolean;
   showCloseButton?: boolean;
@@ -35,6 +35,8 @@ const sizeClasses = {
   md: 'max-w-md',
   lg: 'max-w-lg',
   xl: 'max-w-xl',
+  '2xl': 'max-w-2xl',
+  '3xl': 'max-w-3xl',
   full: 'max-w-4xl',
 };
 
@@ -120,7 +122,7 @@ export function Modal({
               'relative w-full bg-white dark:bg-mtu-navy-900',
               'rounded-2xl shadow-2xl',
               'border border-mtu-gray-200 dark:border-mtu-navy-700',
-              'max-h-[90vh] overflow-hidden',
+              'max-h-[95vh] overflow-hidden',
               'flex flex-col',
               sizeClasses[size],
               className

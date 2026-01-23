@@ -102,12 +102,14 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
           glassmorphism && 'backdrop-blur-md bg-white/10 dark:bg-white/5 border border-white/20 dark:border-white/10',
           className
         )}
-        variants={animate ? avatarVariants : undefined}
-        initial={animate ? 'initial' : undefined}
-        animate={animate ? 'animate' : undefined}
-        whileHover={animate ? 'hover' : undefined}
-        whileTap={animate ? 'tap' : undefined}
-        transition={{ duration: 0.2 }}
+        {...(animate && {
+          variants: avatarVariants,
+          initial: 'initial',
+          animate: 'animate',
+          whileHover: 'hover',
+          whileTap: 'tap',
+          transition: { duration: 0.2 },
+        })}
         aria-label={name ? `${name} avatar` : 'User avatar'}
         role="img"
       >

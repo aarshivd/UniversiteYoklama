@@ -163,6 +163,22 @@ export default function ManageCourses() {
           </Badge>
           <Button
             variant="outline"
+            onClick={() => toast.info('Dışa aktarma özelliği yakında eklenecek')}
+            className="border-white/20 text-white hover:bg-white/10"
+            title="Ders Listesini Dışa Aktar"
+          >
+            <Download className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => toast.info('İçe aktarma özelliği yakında eklenecek')}
+            className="border-white/20 text-white hover:bg-white/10"
+            title="Ders Listesi İçe Aktar"
+          >
+            <Upload className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="outline"
             onClick={() => refetch()}
             disabled={isLoading}
             className="border-white/20 text-white hover:bg-white/10"

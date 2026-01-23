@@ -23,7 +23,7 @@ export function SidebarNav({ sections, isCollapsed }: SidebarNavProps) {
             <motion.h3
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-mtu-gray-400"
+              className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400"
             >
               {section.title}
             </motion.h3>
@@ -68,10 +68,10 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
           className={cn(
             'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl',
             'transition-all duration-200',
-            'hover:bg-white/10',
+            'hover:bg-mtu-gray-100 dark:hover:bg-white/10',
             isActive
-              ? 'bg-mtu-turquoise-500/20 text-mtu-turquoise-400'
-              : 'text-mtu-gray-400 hover:text-white'
+              ? 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
+              : 'text-mtu-gray-600 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white'
           )}
         >
           <Icon className="h-5 w-5 flex-shrink-0" />
@@ -105,7 +105,7 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="mt-1 ml-4 pl-4 border-l border-white/10 space-y-1"
+              className="mt-1 ml-4 pl-4 border-l border-mtu-gray-200 dark:border-white/10 space-y-1"
             >
               {item.children?.map((child) => (
                 <SidebarNavItem
@@ -129,11 +129,11 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
         cn(
           'flex items-center gap-3 px-3 py-2.5 rounded-xl',
           'transition-all duration-200',
-          'hover:bg-white/10',
+          'hover:bg-mtu-gray-100 dark:hover:bg-white/10',
           'group relative',
           active
-            ? 'bg-mtu-turquoise-500/20 text-mtu-turquoise-400 border border-mtu-turquoise-500/30'
-            : 'text-mtu-gray-400 hover:text-white'
+            ? 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-300 dark:border-mtu-turquoise-500/30'
+            : 'text-mtu-gray-600 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white'
         )
       }
     >

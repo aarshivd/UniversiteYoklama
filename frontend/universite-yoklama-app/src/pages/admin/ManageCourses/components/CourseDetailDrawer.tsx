@@ -86,9 +86,17 @@ export default function CourseDetailDrawer({
                   size="sm"
                   className="mb-2"
                 >
-                  {course.isActive ? 'Aktif' : 'Pasif'}
+                  {course.isActive ? (
+                    <>
+                      <CheckCircle className="w-3 h-3 mr-1" />
+                      Aktif
+                    </>
+                  ) : 'Pasif'}
                 </Badge>
-                <h2 className="text-xl font-bold text-white">{course.courseName}</h2>
+                <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                  <BookOpen className="w-5 h-5 text-mtu-turquoise-400" />
+                  {course.courseName}
+                </h2>
                 <p className="text-mtu-gray-400 mt-1">{course.courseCode}</p>
               </div>
               <Button variant="ghost" size="icon-sm" onClick={onClose}>

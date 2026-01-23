@@ -110,7 +110,10 @@ export default function StudentFilters({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Faculty Filter */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Fakülte</label>
+          <label className="text-xs text-mtu-gray-400 mb-1 flex items-center gap-1">
+            <Filter className="w-3 h-3" />
+            Fakülte
+          </label>
           <Select
             value={filters.facultyId?.toString() || ''}
             onChange={handleFacultyChange}

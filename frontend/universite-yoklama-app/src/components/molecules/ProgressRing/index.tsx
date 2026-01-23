@@ -1,9 +1,10 @@
 'use client';
 
-import React, { forwardRef } from 'react';
+import { forwardRef } from 'react';
 import { motion } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/utils/cn';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
 const progressRingVariants = cva('', {
   variants: {
@@ -14,10 +15,10 @@ const progressRingVariants = cva('', {
       xl: 'w-40 h-40',
     },
     variant: {
-      default: 'text-turquoise-500',
-      primary: 'text-navy-500',
-      success: 'text-green-500',
-      warning: 'text-yellow-500',
+      default: 'text-mtu-turquoise-500',
+      primary: 'text-mtu-navy-500',
+      success: 'text-emerald-500',
+      warning: 'text-amber-500',
       danger: 'text-red-500',
     },
   },
@@ -28,17 +29,17 @@ const progressRingVariants = cva('', {
 });
 
 export interface ProgressRingProps extends Omit<VariantProps<typeof progressRingVariants>, 'size'> {
-  value: number; // 0-100
-  max?: number;
-  label?: string;
-  showValue?: boolean;
-  strokeWidth?: number;
-  className?: string;
-  animated?: boolean;
+  readonly value: number; // 0-100
+  readonly max?: number;
+  readonly label?: string;
+  readonly showValue?: boolean;
+  readonly strokeWidth?: number;
+  readonly className?: string;
+  readonly animated?: boolean;
   /** Size variant or custom pixel size */
-  size?: 'sm' | 'md' | 'lg' | 'xl' | number;
+  readonly size?: 'sm' | 'md' | 'lg' | 'xl' | number;
   /** Custom color (overrides variant) */
-  color?: string;
+  readonly color?: string;
 }
 
 const sizeMap = {
@@ -46,7 +47,7 @@ const sizeMap = {
   md: { size: 96, stroke: 6 },
   lg: { size: 128, stroke: 8 },
   xl: { size: 160, stroke: 10 },
-};
+} as const;
 
 export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
   (
@@ -61,10 +62,11 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
       className,
       animated = true,
       color,
-      ...props
     },
     ref
   ) => {
+    const reducedMotion = usePrefersReducedMotion();
+    const shouldAnimate = animated && !reducedMotion;
     const normalizedValue = Math.min(Math.max((value / max) * 100, 0), 100);
 
     // Handle both string variants and numeric sizes
@@ -82,7 +84,6 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
       <div
         ref={ref}
         className={cn('relative inline-flex flex-col items-center gap-2', className)}
-        {...props}
       >
         <div
           className={cn('relative', !isCustomSize && progressRingVariants({ size: sizeKey }))}
@@ -92,7 +93,7 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
             className="transform -rotate-90"
             width={dimensions.size}
             height={dimensions.size}
-            aria-label={label || `Progress: ${normalizedValue.toFixed(0)}%`}
+            aria-label={label || `İlerleme: %${normalizedValue.toFixed(0)}`}
             role="progressbar"
             aria-valuenow={normalizedValue}
             aria-valuemin={0}
@@ -106,12 +107,12 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
               stroke={color || 'currentColor'}
               strokeWidth={strokeWidth || dimensions.stroke}
               fill="none"
-              className={cn(!color && 'text-gray-200 dark:text-gray-700')}
+              className={cn(!color && 'text-mtu-gray-200 dark:text-mtu-gray-700')}
               opacity={0.3}
             />
 
             {/* Progress circle */}
-            {animated ? (
+            {shouldAnimate ? (
               <motion.circle
                 cx={dimensions.size / 2}
                 cy={dimensions.size / 2}
@@ -144,35 +145,57 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
 
           {showValue && (
             <div className="absolute inset-0 flex items-center justify-center">
-              <motion.span
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.2 }}
-                className={cn(
-                  'text-sm font-bold',
-                  !color && progressRingVariants({ variant }),
-                  isCustomSize && 'text-xs',
-                  !isCustomSize && sizeKey === 'sm' && 'text-xs',
-                  !isCustomSize && sizeKey === 'lg' && 'text-lg',
-                  !isCustomSize && sizeKey === 'xl' && 'text-xl'
-                )}
-                style={color ? { color } : undefined}
-              >
-                {normalizedValue.toFixed(0)}%
-              </motion.span>
+              {shouldAnimate ? (
+                <motion.span
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.2 }}
+                  className={cn(
+                    'text-sm font-bold',
+                    !color && progressRingVariants({ variant }),
+                    isCustomSize && 'text-xs',
+                    !isCustomSize && sizeKey === 'sm' && 'text-xs',
+                    !isCustomSize && sizeKey === 'lg' && 'text-lg',
+                    !isCustomSize && sizeKey === 'xl' && 'text-xl'
+                  )}
+                  style={color ? { color } : undefined}
+                >
+                  %{normalizedValue.toFixed(0)}
+                </motion.span>
+              ) : (
+                <span
+                  className={cn(
+                    'text-sm font-bold',
+                    !color && progressRingVariants({ variant }),
+                    isCustomSize && 'text-xs',
+                    !isCustomSize && sizeKey === 'sm' && 'text-xs',
+                    !isCustomSize && sizeKey === 'lg' && 'text-lg',
+                    !isCustomSize && sizeKey === 'xl' && 'text-xl'
+                  )}
+                  style={color ? { color } : undefined}
+                >
+                  %{normalizedValue.toFixed(0)}
+                </span>
+              )}
             </div>
           )}
         </div>
 
         {label && (
-          <motion.p
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="text-sm font-medium text-gray-700 dark:text-gray-300 text-center"
-          >
-            {label}
-          </motion.p>
+          shouldAnimate ? (
+            <motion.p
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="text-sm font-medium text-mtu-gray-700 dark:text-mtu-gray-300 text-center"
+            >
+              {label}
+            </motion.p>
+          ) : (
+            <p className="text-sm font-medium text-mtu-gray-700 dark:text-mtu-gray-300 text-center">
+              {label}
+            </p>
+          )
         )}
       </div>
     );

@@ -35,7 +35,7 @@ export interface PromotionStats {
 
 export const promoteTeacherSchema = z.object({
   departmentId: z.number({
-    required_error: 'Bölüm seçimi zorunludur',
+    message: 'Bölüm seçimi zorunludur',
   }).min(1, 'Bölüm seçimi zorunludur'),
   note: z.string().max(500, 'Not en fazla 500 karakter olabilir').optional(),
 });

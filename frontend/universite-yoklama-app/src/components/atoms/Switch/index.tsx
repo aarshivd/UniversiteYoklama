@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useId, useState } from 'react';
+import { forwardRef, useId, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Sun, Moon, Check, X, type LucideIcon } from 'lucide-react';
@@ -12,12 +12,16 @@ const switchVariants = cva(
     variants: {
       variant: {
         default: [
-          'bg-mtu-gray-300 peer-checked:bg-mtu-turquoise-500',
-          'dark:bg-mtu-navy-700 dark:peer-checked:bg-mtu-turquoise-500',
+          'bg-mtu-gray-300',
+          'bg-gradient-to-r from-mtu-turquoise-300 to-mtu-gold-400',
+          'peer-checked:bg-mtu-turquoise-500',
+          'peer-checked:from-mtu-turquoise-500 peer-checked:to-mtu-turquoise-500',
+          'dark:bg-mtu-navy-600 dark:from-mtu-navy-600 dark:to-mtu-navy-600',
+          'dark:peer-checked:bg-mtu-turquoise-500 dark:peer-checked:from-mtu-turquoise-500 dark:peer-checked:to-mtu-turquoise-500',
         ].join(' '),
         glass: [
           'backdrop-blur-md',
-          'bg-white/20 peer-checked:bg-mtu-turquoise-500/30',
+          'bg-mtu-turquoise-500 peer-checked:bg-mtu-turquoise-500/30',
           'border border-white/20 peer-checked:border-mtu-turquoise-400/50',
         ].join(' '),
         gradient: [
@@ -96,6 +100,13 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
     const switchId = id || generatedId;
     const [isChecked, setIsChecked] = useState(checked || false);
     const [isHovered, setIsHovered] = useState(false);
+
+    // Controlled component: sync internal state with checked prop
+    useEffect(() => {
+      if (checked !== undefined) {
+        setIsChecked(checked);
+      }
+    }, [checked]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       setIsChecked(e.target.checked);

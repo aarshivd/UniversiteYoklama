@@ -157,7 +157,7 @@ export default function CreateCourseModal({
       isOpen={isOpen}
       onClose={handleClose}
       title="Yeni Ders Oluştur"
-      size="xl"
+      size="2xl"
     >
       <div className="space-y-6">
         {/* Stepper */}

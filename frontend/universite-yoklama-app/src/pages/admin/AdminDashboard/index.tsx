@@ -64,7 +64,7 @@ export default function AdminDashboard() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-400">Dashboard yükleniyor...</p>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Dashboard yükleniyor...</p>
         </div>
       </div>
     );
@@ -78,8 +78,8 @@ export default function AdminDashboard() {
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
             <RefreshCw className="w-8 h-8 text-red-500" />
           </div>
-          <h2 className="text-xl font-bold text-white mb-2">Bir Hata Oluştu</h2>
-          <p className="text-mtu-gray-400 mb-4">{error}</p>
+          <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">Bir Hata Oluştu</h2>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="primary" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4 mr-2" />
             Tekrar Dene
@@ -107,11 +107,11 @@ export default function AdminDashboard() {
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
       >
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <LayoutDashboard className="w-7 h-7 text-mtu-turquoise-400" />
+          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
+            <LayoutDashboard className="w-7 h-7 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
             Yönetim Paneli
           </h1>
-          <p className="text-mtu-gray-400 mt-1">
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
             Hoş geldiniz, {user?.firstName} {user?.lastName}
           </p>
         </div>
@@ -126,7 +126,7 @@ export default function AdminDashboard() {
             variant="outline"
             onClick={() => refetch()}
             disabled={isLoading}
-            className="border-white/20 text-white hover:bg-white/10"
+            className="border-mtu-gray-300 dark:border-white/20 text-mtu-navy-900 dark:text-white hover:bg-mtu-gray-100 dark:hover:bg-white/10"
           >
             <RefreshCw
               className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`}

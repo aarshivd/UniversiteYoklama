@@ -10,10 +10,10 @@ const glassCardVariants = cva(
   {
     variants: {
       variant: {
-        default: 'backdrop-blur-md bg-white/10 dark:bg-black/20 border-white/20 dark:border-white/10',
-        light: 'backdrop-blur-lg bg-white/20 dark:bg-black/30 border-white/30 dark:border-white/20',
-        strong: 'backdrop-blur-xl bg-white/30 dark:bg-black/40 border-white/40 dark:border-white/30',
-        colored: 'backdrop-blur-lg bg-turquoise-500/10 border-turquoise-500/20',
+        default: 'bg-white dark:bg-mtu-navy-800/60 dark:backdrop-blur-md border-mtu-gray-200 dark:border-white/10',
+        light: 'bg-white/90 dark:bg-mtu-navy-800/40 backdrop-blur-lg border-mtu-gray-200/80 dark:border-white/20',
+        strong: 'bg-white dark:bg-mtu-navy-800/80 dark:backdrop-blur-xl border-mtu-gray-300 dark:border-white/30',
+        colored: 'bg-mtu-turquoise-50 dark:bg-turquoise-500/10 backdrop-blur-lg border-mtu-turquoise-200 dark:border-turquoise-500/20',
         gradient: 'backdrop-blur-xl bg-gradient-to-br from-mtu-navy-800/90 via-mtu-turquoise-900/50 to-mtu-navy-900/90 border-mtu-turquoise-500/30',
       },
       padding: {
@@ -78,7 +78,7 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
         {...props}
       >
         {header && (
-          <div className="border-b border-white/10 dark:border-white/5 pb-4 mb-4">
+          <div className="border-b border-mtu-gray-200 dark:border-white/10 pb-4 mb-4">
             {header}
           </div>
         )}
@@ -86,7 +86,7 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
         <div className="flex-1">{children}</div>
 
         {footer && (
-          <div className="border-t border-white/10 dark:border-white/5 pt-4 mt-4">
+          <div className="border-t border-mtu-gray-200 dark:border-white/10 pt-4 mt-4">
             {footer}
           </div>
         )}

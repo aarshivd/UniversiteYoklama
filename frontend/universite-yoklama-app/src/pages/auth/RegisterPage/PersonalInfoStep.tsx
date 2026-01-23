@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { User, Mail, Hash, ArrowRight, Building2 } from 'lucide-react';
+import { User, Mail, Hash, ArrowRight } from 'lucide-react';
 
 // Components
 import { Button } from '@/components/atoms/Button';

@@ -19,14 +19,14 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
-import type { Department } from '@/types/faculty.types';
+import type { DepartmentDetail } from '@/types/faculty.types';
 
 interface DepartmentTableProps {
-  departments: Department[];
+  departments: DepartmentDetail[];
   isLoading: boolean;
-  onView: (department: Department) => void;
-  onEdit: (department: Department) => void;
-  onDelete: (department: Department) => void;
+  onView: (department: DepartmentDetail) => void;
+  onEdit: (department: DepartmentDetail) => void;
+  onDelete: (department: DepartmentDetail) => void;
 }
 
 export default function DepartmentTable({
@@ -87,6 +87,24 @@ export default function DepartmentTable({
                 Kod
               </th>
               <th className="text-center py-3 px-4 text-sm font-medium text-mtu-gray-400">
+                <div className="flex items-center justify-center gap-1">
+                  <Users className="w-3 h-3" />
+                  Öğrenci
+                </div>
+              </th>
+              <th className="text-center py-3 px-4 text-sm font-medium text-mtu-gray-400">
+                <div className="flex items-center justify-center gap-1">
+                  <BookOpen className="w-3 h-3" />
+                  Ders
+                </div>
+              </th>
+              <th className="text-center py-3 px-4 text-sm font-medium text-mtu-gray-400">
+                <div className="flex items-center justify-center gap-1">
+                  <UserCheck className="w-3 h-3" />
+                  Öğretmen
+                </div>
+              </th>
+              <th className="text-center py-3 px-4 text-sm font-medium text-mtu-gray-400">
                 Durum
               </th>
               <th className="text-right py-3 px-4 text-sm font-medium text-mtu-gray-400">
@@ -129,6 +147,36 @@ export default function DepartmentTable({
                   )}
                 </td>
 
+                {/* Student Count */}
+                <td className="py-4 px-4 text-center">
+                  <div className="flex items-center justify-center gap-1.5">
+                    <Users className="w-4 h-4 text-mtu-turquoise-400" />
+                    <span className="text-white font-medium">
+                      {dept.studentCount ?? '-'}
+                    </span>
+                  </div>
+                </td>
+
+                {/* Course Count */}
+                <td className="py-4 px-4 text-center">
+                  <div className="flex items-center justify-center gap-1.5">
+                    <BookOpen className="w-4 h-4 text-blue-400" />
+                    <span className="text-white font-medium">
+                      {dept.courseCount ?? '-'}
+                    </span>
+                  </div>
+                </td>
+
+                {/* Teacher Count */}
+                <td className="py-4 px-4 text-center">
+                  <div className="flex items-center justify-center gap-1.5">
+                    <UserCheck className="w-4 h-4 text-green-400" />
+                    <span className="text-white font-medium">
+                      {dept.teacherCount ?? '-'}
+                    </span>
+                  </div>
+                </td>
+
                 {/* Status */}
                 <td className="py-4 px-4 text-center">
                   <Badge
@@ -141,7 +189,7 @@ export default function DepartmentTable({
 
                 {/* Actions */}
                 <td className="py-4 px-4">
-                  <div className="flex items-center justify-end gap-2">
+                  <div className="flex items-center justify-end gap-1">
                     <Button
                       variant="ghost"
                       size="icon-sm"
@@ -166,6 +214,13 @@ export default function DepartmentTable({
                       title="Sil"
                     >
                       <Trash2 className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      title="Daha Fazla"
+                    >
+                      <MoreVertical className="w-4 h-4" />
                     </Button>
                   </div>
                 </td>

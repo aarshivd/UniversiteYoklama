@@ -88,7 +88,8 @@ export default function MyReports() {
       {/* Header */}
       <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">
+          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
+            <BarChart3 className="w-7 h-7 text-mtu-turquoise-400" />
             Devam Raporlarım
           </h1>
           <p className="text-mtu-gray-400">
@@ -154,14 +155,16 @@ export default function MyReports() {
 
       {/* Course Reports Section */}
       <motion.div variants={itemVariants}>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-white">
-            Ders Detayları
-          </h2>
-          <span className="text-sm text-mtu-gray-400">
-            {courseReports.length} ders
-          </span>
-        </div>
+        <GlassCard variant="light" padding="md" className="mb-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-white">
+              Ders Detayları
+            </h2>
+            <span className="text-sm text-mtu-gray-400">
+              {courseReports.length} ders
+            </span>
+          </div>
+        </GlassCard>
 
         {courseReports.length === 0 ? (
           <EmptyState

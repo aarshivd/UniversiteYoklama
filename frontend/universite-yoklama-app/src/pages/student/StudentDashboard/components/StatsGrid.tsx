@@ -14,6 +14,11 @@ interface StatsGridProps {
 export default function StatsGrid({ statistics, riskCoursesCount = 0 }: Readonly<StatsGridProps>) {
   const reducedMotion = usePrefersReducedMotion();
 
+  // Guard against undefined statistics or missing properties
+  if (statistics?.totalCourses === undefined) {
+    return null;
+  }
+
   const stats = [
     {
       title: 'Toplam Ders',

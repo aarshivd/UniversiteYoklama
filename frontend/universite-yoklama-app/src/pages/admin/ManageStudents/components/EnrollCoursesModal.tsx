@@ -26,13 +26,6 @@ interface EnrollCoursesModalProps {
   onClose: () => void;
 }
 
-interface Course {
-  id: number;
-  courseCode: string;
-  courseName: string;
-  teacherName?: string;
-}
-
 export default function EnrollCoursesModal({
   student,
   onClose,
@@ -111,6 +104,12 @@ export default function EnrollCoursesModal({
               <BookOpen className="w-4 h-4 mr-1" />
               {enrolledCourses.length} ders kayıtlı
             </Badge>
+            {enrolledCourses.length > 0 && (
+              <Badge variant="success" size="sm" className="flex items-center gap-1">
+                <CheckCircle className="w-3 h-3" />
+                Aktif
+              </Badge>
+            )}
           </div>
           <div className="flex gap-2">
             <Button
@@ -152,7 +151,7 @@ export default function EnrollCoursesModal({
                   </div>
                 ) : filteredAvailable.length === 0 ? (
                   <div className="text-center py-8 text-mtu-gray-400">
-                    <BookOpen className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                    <AlertCircle className="w-12 h-12 mx-auto mb-2 opacity-50" />
                     <p>Eklenebilir ders bulunamadı</p>
                   </div>
                 ) : (

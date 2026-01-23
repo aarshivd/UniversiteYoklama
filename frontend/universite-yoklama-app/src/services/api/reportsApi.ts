@@ -20,6 +20,28 @@ import type {
 // REPORTS API - /api/reports endpoints
 // ═══════════════════════════════════════════════════════════════════════════════
 
+/**
+ * ReportFilter'dan query string oluşturur
+ */
+function buildFilterQueryString(filter?: ReportFilter): string {
+  if (!filter) return '';
+
+  const params = new URLSearchParams();
+
+  if (filter.startDate) params.append('startDate', filter.startDate);
+  if (filter.endDate) params.append('endDate', filter.endDate);
+  if (filter.courseId) params.append('courseId', filter.courseId.toString());
+  if (filter.teacherId) params.append('teacherId', filter.teacherId.toString());
+  if (filter.studentId) params.append('studentId', filter.studentId.toString());
+  if (filter.departmentId) params.append('departmentId', filter.departmentId.toString());
+  if (filter.facultyId) params.append('facultyId', filter.facultyId.toString());
+  if (filter.sessionType) params.append('sessionType', filter.sessionType);
+  if (filter.riskLevel) params.append('riskLevel', filter.riskLevel);
+
+  const queryString = params.toString();
+  return queryString ? `?${queryString}` : '';
+}
+
 export const reportsApi = {
   // ─────────────────────────────────────────────────────────────────────────────
   // STUDENT REPORTS
@@ -28,10 +50,16 @@ export const reportsApi = {
   /**
    * Öğrenci ders raporu (Student/Admin)
    * GET /api/reports/student/{studentId}/course/{courseId}
+   * @param filter - Opsiyonel rapor filtresi
    */
-  async getStudentCourseReport(studentId: number, courseId: number): Promise<StudentCourseReport> {
+  async getStudentCourseReport(
+    studentId: number,
+    courseId: number,
+    filter?: ReportFilter
+  ): Promise<StudentCourseReport> {
+    const queryString = buildFilterQueryString(filter);
     const { data } = await apiClient.get<ApiResponse<StudentCourseReport>>(
-      `/reports/student/${studentId}/course/${courseId}`
+      `/reports/student/${studentId}/course/${courseId}${queryString}`
     );
     return data.data!;
   },
@@ -39,10 +67,15 @@ export const reportsApi = {
   /**
    * Öğrenci tüm dersler raporu (Student/Admin)
    * GET /api/reports/student/{studentId}/all-courses
+   * @param filter - Opsiyonel rapor filtresi
    */
-  async getStudentAllCoursesReport(studentId: number): Promise<StudentAttendanceReport> {
+  async getStudentAllCoursesReport(
+    studentId: number,
+    filter?: ReportFilter
+  ): Promise<StudentAttendanceReport> {
+    const queryString = buildFilterQueryString(filter);
     const { data } = await apiClient.get<ApiResponse<StudentAttendanceReport>>(
-      `/reports/student/${studentId}/all-courses`
+      `/reports/student/${studentId}/all-courses${queryString}`
     );
     return data.data!;
   },
@@ -50,10 +83,15 @@ export const reportsApi = {
   /**
    * Öğrenci detaylı ders raporları (Student/Admin)
    * GET /api/reports/student/{studentId}/courses-detailed
+   * @param filter - Opsiyonel rapor filtresi
    */
-  async getStudentDetailedCourses(studentId: number): Promise<StudentCourseReport[]> {
+  async getStudentDetailedCourses(
+    studentId: number,
+    filter?: ReportFilter
+  ): Promise<StudentCourseReport[]> {
+    const queryString = buildFilterQueryString(filter);
     const { data } = await apiClient.get<ApiResponse<StudentCourseReport[]>>(
-      `/reports/student/${studentId}/courses-detailed`
+      `/reports/student/${studentId}/courses-detailed${queryString}`
     );
     return data.data || [];
   },
@@ -76,10 +114,12 @@ export const reportsApi = {
   /**
    * Ders raporu
    * GET /api/reports/course/{courseId}
+   * @param filter - Opsiyonel rapor filtresi
    */
-  async getCourseReport(courseId: number): Promise<CourseAttendanceReport> {
+  async getCourseReport(courseId: number, filter?: ReportFilter): Promise<CourseAttendanceReport> {
+    const queryString = buildFilterQueryString(filter);
     const { data } = await apiClient.get<ApiResponse<CourseAttendanceReport>>(
-      `/reports/course/${courseId}`
+      `/reports/course/${courseId}${queryString}`
     );
     return data.data!;
   },
@@ -102,10 +142,15 @@ export const reportsApi = {
   /**
    * Öğretmen tüm dersler raporu (Teacher/Admin)
    * GET /api/reports/teacher/{teacherId}/all-courses
+   * @param filter - Opsiyonel rapor filtresi
    */
-  async getTeacherAllCoursesReport(teacherId: number): Promise<TeacherCourseOverview> {
+  async getTeacherAllCoursesReport(
+    teacherId: number,
+    filter?: ReportFilter
+  ): Promise<TeacherCourseOverview> {
+    const queryString = buildFilterQueryString(filter);
     const { data } = await apiClient.get<ApiResponse<TeacherCourseOverview>>(
-      `/reports/teacher/${teacherId}/all-courses`
+      `/reports/teacher/${teacherId}/all-courses${queryString}`
     );
     return data.data!;
   },
@@ -113,10 +158,15 @@ export const reportsApi = {
   /**
    * Öğretmen detaylı dersler (Teacher/Admin)
    * GET /api/reports/teacher/{teacherId}/detailed-courses
+   * @param filter - Opsiyonel rapor filtresi
    */
-  async getTeacherDetailedCourses(teacherId: number): Promise<CourseAttendanceReport[]> {
+  async getTeacherDetailedCourses(
+    teacherId: number,
+    filter?: ReportFilter
+  ): Promise<CourseAttendanceReport[]> {
+    const queryString = buildFilterQueryString(filter);
     const { data } = await apiClient.get<ApiResponse<CourseAttendanceReport[]>>(
-      `/reports/teacher/${teacherId}/detailed-courses`
+      `/reports/teacher/${teacherId}/detailed-courses${queryString}`
     );
     return data.data || [];
   },
@@ -124,10 +174,15 @@ export const reportsApi = {
   /**
    * Öğretmen risk özeti (Teacher/Admin)
    * GET /api/reports/teacher/{teacherId}/risk-summary
+   * @param filter - Opsiyonel rapor filtresi
    */
-  async getTeacherRiskSummary(teacherId: number): Promise<TeacherRiskSummary> {
+  async getTeacherRiskSummary(
+    teacherId: number,
+    filter?: ReportFilter
+  ): Promise<TeacherRiskSummary> {
+    const queryString = buildFilterQueryString(filter);
     const { data } = await apiClient.get<ApiResponse<TeacherRiskSummary>>(
-      `/reports/teacher/${teacherId}/risk-summary`
+      `/reports/teacher/${teacherId}/risk-summary${queryString}`
     );
     return data.data!;
   },
@@ -187,29 +242,25 @@ export const reportsApi = {
   /**
    * Admin genel rapor (Admin)
    * GET /api/reports/Admin/general-report
-   * @param startDate - Optional start date filter (ISO string)
-   * @param endDate - Optional end date filter (ISO string)
+   * @param filter - Opsiyonel rapor filtresi
    */
-  async getAdminGeneralReport(startDate?: string, endDate?: string): Promise<AdminReport> {
-    const params = new URLSearchParams();
-    if (startDate) params.append('startDate', startDate);
-    if (endDate) params.append('endDate', endDate);
-
-    const queryString = params.toString();
-    const url = queryString
-      ? '/reports/Admin/general-report?' + queryString
-      : '/reports/Admin/general-report';
-    const { data } = await apiClient.get<ApiResponse<AdminReport>>(url);
+  async getAdminGeneralReport(filter?: ReportFilter): Promise<AdminReport> {
+    const queryString = buildFilterQueryString(filter);
+    const { data } = await apiClient.get<ApiResponse<AdminReport>>(
+      `/reports/Admin/general-report${queryString}`
+    );
     return data.data!;
   },
 
   /**
    * Admin dashboard raporu (Admin)
    * GET /api/reports/Admin/dashboard
+   * @param filter - Opsiyonel rapor filtresi
    */
-  async getAdminDashboardReport(): Promise<AdminReport> {
+  async getAdminDashboardReport(filter?: ReportFilter): Promise<AdminReport> {
+    const queryString = buildFilterQueryString(filter);
     const { data } = await apiClient.get<ApiResponse<AdminReport>>(
-      '/reports/Admin/dashboard'
+      `/reports/Admin/dashboard${queryString}`
     );
     return data.data!;
   },
@@ -217,10 +268,12 @@ export const reportsApi = {
   /**
    * Admin detaylı dersler (Admin)
    * GET /api/reports/Admin/detailed-courses
+   * @param filter - Opsiyonel rapor filtresi
    */
-  async getAdminDetailedCourses(): Promise<AdminCourseOverview[]> {
+  async getAdminDetailedCourses(filter?: ReportFilter): Promise<AdminCourseOverview[]> {
+    const queryString = buildFilterQueryString(filter);
     const { data } = await apiClient.get<ApiResponse<AdminCourseOverview[]>>(
-      '/reports/Admin/detailed-courses'
+      `/reports/Admin/detailed-courses${queryString}`
     );
     return data.data || [];
   },
@@ -239,10 +292,12 @@ export const reportsApi = {
   /**
    * Admin risk özeti (Admin)
    * GET /api/reports/Admin/risk-summary
+   * @param filter - Opsiyonel rapor filtresi
    */
-  async getAdminRiskSummary(): Promise<TeacherRiskSummary> {
+  async getAdminRiskSummary(filter?: ReportFilter): Promise<TeacherRiskSummary> {
+    const queryString = buildFilterQueryString(filter);
     const { data } = await apiClient.get<ApiResponse<TeacherRiskSummary>>(
-      '/reports/Admin/risk-summary'
+      `/reports/Admin/risk-summary${queryString}`
     );
     return data.data!;
   },

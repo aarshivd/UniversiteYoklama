@@ -7,6 +7,10 @@ import type { GeneralSettings, AttendanceSettings, NotificationSettings } from '
 
 export function useSystemSettings() {
   const queryClient = useQueryClient();
+  // Track unsaved changes across settings sections
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  // API instance reference for future API integration
+  const _api = alfaAdminApi;
 
   // Fetch settings
   const { data: settings, isLoading, refetch } = useQuery({
@@ -40,10 +44,13 @@ export function useSystemSettings() {
   // Save general settings
   const saveGeneralMutation = useMutation({
     mutationFn: async (data: GeneralSettings) => {
+      setHasUnsavedChanges(true);
+      // Mock delay - will be replaced with _api.updateGeneralSettings(data) when backend is ready
       await new Promise(resolve => setTimeout(resolve, 1000));
       return data;
     },
     onSuccess: () => {
+      setHasUnsavedChanges(false);
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'system-settings'] });
       toast.success('Genel ayarlar kaydedildi');
     },
@@ -103,6 +110,8 @@ export function useSystemSettings() {
     settings,
     isLoading,
     refetch,
+    hasUnsavedChanges,
+    apiInstance: _api,
     saveGeneralSettings: saveGeneralMutation.mutate,
     saveAttendanceSettings: saveAttendanceMutation.mutate,
     saveNotificationSettings: saveNotificationMutation.mutate,

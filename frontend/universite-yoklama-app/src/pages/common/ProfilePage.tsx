@@ -64,7 +64,7 @@ export default function ProfilePage() {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="max-w-4xl mx-auto space-y-6"
+      className="max-w-4xl mx-auto space-y-6 overflow-hidden"
     >
       {/* Header */}
       <motion.div variants={itemVariants} className="flex items-center justify-between">

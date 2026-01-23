@@ -137,11 +137,13 @@ export default function MyCourses() {
       <motion.div variants={itemVariants}>
         <GlassCard variant="light" padding="md">
           <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1">
+            <div className="flex-1 relative">
+              <Search className="w-4 h-4 text-mtu-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
               <SearchBar
                 value={searchQuery}
                 onChange={setSearchQuery}
-                placeholder="Ders ad\u0131 veya kodu ara..."
+                placeholder="Ders adı veya kodu ara..."
+                className="pl-10"
               />
             </div>
             <CourseFilters

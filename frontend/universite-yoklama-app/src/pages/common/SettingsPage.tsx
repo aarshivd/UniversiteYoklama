@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Settings, Bell, Moon, Sun, Globe, Lock, Smartphone, LogOut, RefreshCw } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,6 +8,8 @@ import { Button } from '@/components/atoms/Button';
 import { Switch } from '@/components/atoms/Switch';
 import { Badge } from '@/components/atoms/Badge';
 import { ConfirmModal } from '@/components/organisms/Modal';
+import { ChangePasswordModal } from '@/components/organisms/ChangePasswordModal';
+import { DeviceChangeModal } from '@/components/organisms/DeviceChangeModal';
 import { devicesApi } from '@/services/api/devicesApi';
 
 const containerVariants = {
@@ -32,7 +33,7 @@ interface SettingSectionProps {
 
 function SettingSection({ title, description, children }: SettingSectionProps) {
   return (
-    <div className="bg-white dark:bg-mtu-navy-800 rounded-xl border border-mtu-gray-200 dark:border-mtu-navy-700 p-6">
+    <div className="bg-white dark:bg-mtu-navy-800 rounded-xl border border-mtu-gray-200 dark:border-mtu-navy-700 p-6 overflow-hidden">
       <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">{title}</h3>
       {description && (
         <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{description}</p>
@@ -51,19 +52,21 @@ interface SettingRowProps {
 
 function SettingRow({ icon, label, description, action }: SettingRowProps) {
   return (
-    <div className="flex items-center justify-between py-3 border-b border-mtu-gray-100 dark:border-mtu-navy-700 last:border-0">
-      <div className="flex items-center gap-4">
-        <div className="w-10 h-10 rounded-lg bg-mtu-turquoise-50 dark:bg-mtu-turquoise-900/30 flex items-center justify-center">
+    <div className="flex items-center justify-between gap-4 py-3 border-b border-mtu-gray-100 dark:border-mtu-navy-700 last:border-0">
+      <div className="flex items-center gap-4 min-w-0 flex-1">
+        <div className="w-10 h-10 rounded-lg bg-mtu-turquoise-50 dark:bg-mtu-turquoise-900/30 flex items-center justify-center shrink-0">
           {icon}
         </div>
-        <div>
-          <p className="font-medium text-mtu-navy-900 dark:text-white">{label}</p>
+        <div className="min-w-0">
+          <p className="font-medium text-mtu-navy-900 dark:text-white truncate">{label}</p>
           {description && (
-            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{description}</p>
+            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 truncate">{description}</p>
           )}
         </div>
       </div>
-      {action}
+      <div className="shrink-0 pr-6">
+        {action}
+      </div>
     </div>
   );
 }
@@ -71,10 +74,11 @@ function SettingRow({ icon, label, description, action }: SettingRowProps) {
 export default function SettingsPage() {
   const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
 
-  // Logout onay modalı state
+  // Modal states
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showDeviceModal, setShowDeviceModal] = useState(false);
 
   // Student için cihaz bilgisi
   const isStudent = user?.userType === 'Student';
@@ -184,9 +188,9 @@ export default function SettingsPage() {
                 label="Cihaz Değiştir"
                 description="Yeni cihazdan giriş yapmak için talep oluşturun"
                 action={
-                  <Link to="/device-change-request">
-                    <Button variant="outline" size="sm">Talep Oluştur</Button>
-                  </Link>
+                  <Button variant="outline" size="sm" onClick={() => setShowDeviceModal(true)}>
+                    Talep Oluştur
+                  </Button>
                 }
               />
             ) : null}
@@ -202,7 +206,7 @@ export default function SettingsPage() {
             label="Şifre Değiştir"
             description="Hesap şifrenizi güncelleyin"
             action={
-              <Button variant="outline" size="sm" onClick={() => navigate('/forgot-password')}>
+              <Button variant="outline" size="sm" onClick={() => setShowPasswordModal(true)}>
                 Değiştir
               </Button>
             }
@@ -235,6 +239,18 @@ export default function SettingsPage() {
         confirmText="Çıkış Yap"
         cancelText="İptal"
         variant="danger"
+      />
+
+      {/* Password Change Modal */}
+      <ChangePasswordModal
+        isOpen={showPasswordModal}
+        onClose={() => setShowPasswordModal(false)}
+      />
+
+      {/* Device Change Modal */}
+      <DeviceChangeModal
+        isOpen={showDeviceModal}
+        onClose={() => setShowDeviceModal(false)}
       />
     </motion.div>
   );

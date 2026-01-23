@@ -7,6 +7,9 @@ import { AuthNavigationBridge } from '@/components/auth/AuthNavigationBridge';
 import { getDashboardPath } from '@/utils/formatters';
 import { APP_CONFIG } from '@/utils/constants';
 
+// MTU Logo import
+import mtuLogo from '@/assets/images/mtu-logo.png';
+
 interface LocationState {
   from?: {
     pathname: string;
@@ -84,32 +87,27 @@ export function AuthLayout() {
         >
           {/* Logo Section */}
           <div className="text-center mb-8">
-            <motion.img
+            <motion.div
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.2 }}
-              src="/mtu-logo-white.png"
-              alt={APP_CONFIG.UNIVERSITY_NAME}
-              className="h-20 mx-auto mb-4"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-              }}
-            />
-            <motion.h1
-              initial={{ y: 10, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.3 }}
-              className="text-2xl md:text-3xl font-bold text-white"
+              transition={{ delay: 0.2, duration: 0.5 }}
+              className="relative mx-auto w-32 h-32 md:w-40 md:h-40"
             >
-              {APP_CONFIG.APP_NAME}
-            </motion.h1>
+              {/* Glow effect behind logo */}
+              <div className="absolute inset-0 bg-white/20 rounded-full blur-xl" />
+              <img
+                src={mtuLogo}
+                alt={APP_CONFIG.UNIVERSITY_NAME}
+                className="relative w-full h-full object-contain drop-shadow-2xl"
+              />
+            </motion.div>
             <motion.p
               initial={{ y: 10, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ delay: 0.4 }}
-              className="text-white/60 mt-2"
+              className="text-white/70 mt-4 text-sm font-medium tracking-wide"
             >
-              {APP_CONFIG.UNIVERSITY_NAME}
+              {APP_CONFIG.APP_DESCRIPTION}
             </motion.p>
           </div>
 

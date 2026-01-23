@@ -409,7 +409,7 @@ void SeedData(ApplicationDbContext context)
         var admin = new User
         {
             Email = "admin@ozal.edu.tr",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin"),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123"),
             FirstName = "Admin",
             LastName = "Danisman",
             UserType = "Admin",
@@ -431,7 +431,7 @@ void SeedData(ApplicationDbContext context)
         var alfaAdmin = new User
         {
             Email = "rektor@ozal.edu.tr",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Rektor2024!"),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Rektor123"),
             FirstName = "Sistem",
             LastName = "RektÃ¶r",
             UserType = "AlfaAdmin",

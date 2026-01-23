@@ -93,7 +93,7 @@ export default function TeacherDetailDrawer({
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-full bg-mtu-primary-500/20 flex items-center justify-center text-mtu-primary-400 text-xl font-bold">
-                  {teacher.firstName?.[0] || ''}{teacher.lastName?.[0] || ''}
+                  <User className="w-7 h-7" />
                 </div>
                 <div>
                   <h2 className="text-xl font-bold text-white">

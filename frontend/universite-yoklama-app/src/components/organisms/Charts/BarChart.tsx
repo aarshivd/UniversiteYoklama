@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
 import {
   BarChart as RechartsBarChart,
   Bar,
@@ -13,6 +13,7 @@ import {
   Cell,
   LabelList,
 } from 'recharts';
+import { usePrefersReducedMotion } from '@/hooks';
 import { ChartWrapper } from './ChartWrapper';
 import { ChartTooltip } from './ChartTooltip';
 import { ChartLegend } from './ChartLegend';
@@ -68,7 +69,9 @@ export function BarChart({
   onExport,
   onBarClick,
   className,
-}: BarChartProps) {
+}: Readonly<BarChartProps>) {
+  const prefersReducedMotion = usePrefersReducedMotion();
+
   // Process bar configs with default colors
   const processedBars = useMemo(() => {
     return bars.map((bar, index) => ({
@@ -83,6 +86,35 @@ export function BarChart({
 
   // Check if data is empty
   const isEmpty = !data || data.length === 0;
+
+  // Determine if animations should be enabled
+  const shouldAnimate = animated && !prefersReducedMotion;
+
+  // Wrapper for bar click handler to match Recharts BarRectangleItem signature
+  const handleBarClick = useCallback(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (data: any, index: number) => {
+      if (onBarClick && data?.payload) {
+        onBarClick(data.payload as Record<string, unknown>, index);
+      }
+    },
+    [onBarClick]
+  );
+
+  // Wrapper for label formatter to match Recharts LabelList signature
+  const labelFormatter = useCallback(
+    (value: unknown): string => {
+      if (value === undefined || value === null || value === false) return '';
+      if (typeof value === 'number') {
+        return yAxisFormatter ? yAxisFormatter(value) : String(value);
+      }
+      if (typeof value === 'string') {
+        return value;
+      }
+      return '';
+    },
+    [yAxisFormatter]
+  );
 
   return (
     <ChartWrapper
@@ -130,7 +162,7 @@ export function BarChart({
             <CartesianGrid
               strokeDasharray="3 3"
               stroke="currentColor"
-              className="text-gray-200 dark:text-gray-700"
+              className="text-mtu-gray-200 dark:text-mtu-gray-700"
               opacity={0.5}
               horizontal={!isVertical}
               vertical={isVertical}
@@ -147,9 +179,9 @@ export function BarChart({
                   tickLine={false}
                   axisLine={{
                     stroke: 'currentColor',
-                    className: 'text-gray-300 dark:text-gray-600',
+                    className: 'text-mtu-gray-300 dark:text-mtu-gray-600',
                   }}
-                  className="text-gray-600 dark:text-gray-400"
+                  className="text-mtu-gray-600 dark:text-mtu-gray-400"
                 />
                 <YAxis
                   type="category"
@@ -159,9 +191,9 @@ export function BarChart({
                   tickLine={false}
                   axisLine={{
                     stroke: 'currentColor',
-                    className: 'text-gray-300 dark:text-gray-600',
+                    className: 'text-mtu-gray-300 dark:text-mtu-gray-600',
                   }}
-                  className="text-gray-600 dark:text-gray-400"
+                  className="text-mtu-gray-600 dark:text-mtu-gray-400"
                   width={90}
                 />
               </>
@@ -174,9 +206,9 @@ export function BarChart({
                   tickLine={false}
                   axisLine={{
                     stroke: 'currentColor',
-                    className: 'text-gray-300 dark:text-gray-600',
+                    className: 'text-mtu-gray-300 dark:text-mtu-gray-600',
                   }}
-                  className="text-gray-600 dark:text-gray-400"
+                  className="text-mtu-gray-600 dark:text-mtu-gray-400"
                 />
                 <YAxis
                   domain={yAxisDomain}
@@ -185,9 +217,9 @@ export function BarChart({
                   tickLine={false}
                   axisLine={{
                     stroke: 'currentColor',
-                    className: 'text-gray-300 dark:text-gray-600',
+                    className: 'text-mtu-gray-300 dark:text-mtu-gray-600',
                   }}
-                  className="text-gray-600 dark:text-gray-400"
+                  className="text-mtu-gray-600 dark:text-mtu-gray-400"
                 />
               </>
             )}
@@ -202,7 +234,7 @@ export function BarChart({
               }
               cursor={{
                 fill: 'currentColor',
-                className: 'text-gray-100 dark:text-gray-800',
+                className: 'text-mtu-gray-100 dark:text-mtu-gray-800',
                 opacity: 0.5,
               }}
             />
@@ -221,16 +253,16 @@ export function BarChart({
                 fill={colorByValue ? undefined : `url(#bar-gradient-${bar.dataKey})`}
                 stackId={bar.stackId}
                 radius={bar.radius}
-                animationDuration={animated ? CHART_ANIMATION.duration : 0}
+                animationDuration={shouldAnimate ? CHART_ANIMATION.duration : 0}
                 animationEasing={CHART_ANIMATION.easing as 'ease-out'}
-                onClick={onBarClick}
+                onClick={onBarClick ? handleBarClick : undefined}
                 cursor={onBarClick ? 'pointer' : undefined}
               >
                 {/* Data-driven colors */}
                 {colorByValue &&
                   data.map((entry, index) => (
                     <Cell
-                      key={`cell-${index}`}
+                      key={`bar-cell-${bar.dataKey}-${index}`}
                       fill={colorByValue(entry[bar.dataKey] as number)}
                     />
                   ))}
@@ -240,7 +272,7 @@ export function BarChart({
                   <LabelList
                     dataKey={bar.dataKey}
                     position={isVertical ? 'right' : 'top'}
-                    formatter={yAxisFormatter}
+                    formatter={labelFormatter}
                     style={{ fontSize: 11, fill: '#666' }}
                   />
                 )}

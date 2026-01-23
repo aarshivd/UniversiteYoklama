@@ -85,7 +85,12 @@ export default function SessionDetailModal({
               <div>
                 <p className="text-sm text-mtu-gray-400">Derslik</p>
                 <p className="text-white font-medium">{session.classroomName}</p>
-                <p className="text-sm text-mtu-gray-500">{session.buildingName}</p>
+                {session.buildingName && (
+                  <p className="text-sm text-mtu-gray-500 flex items-center gap-1">
+                    <Building2 className="w-3 h-3" />
+                    {session.buildingName}
+                  </p>
+                )}
               </div>
             </div>
 

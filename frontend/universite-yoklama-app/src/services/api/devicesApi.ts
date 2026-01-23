@@ -14,7 +14,6 @@ import type {
   DeviceAuditLog,
   DeviceAuditLogFilter,
   DeviceChangeQuota,
-  DeviceStatus,
   DeviceChangeRequestStatus,
 } from '@/types/device.types';
 

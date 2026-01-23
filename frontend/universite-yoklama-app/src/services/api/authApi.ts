@@ -149,6 +149,23 @@ export const authApi = {
   },
 
   // ─────────────────────────────────────────────────────────────────────────────
+  // CHANGE PASSWORD - POST /api/auth/password/change
+  // ─────────────────────────────────────────────────────────────────────────────
+  /**
+   * Change password for authenticated user
+   * Requires current password verification
+   */
+  async changePassword(data: {
+    currentPassword: string;
+    newPassword: string;
+  }): Promise<{ success: boolean; message?: string }> {
+    const { data: response } = await apiClient.post<{
+      data: { success: boolean; message?: string };
+    }>('/auth/password/change', data);
+    return response.data;
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────────
   // LOGOUT - POST /api/auth/logout (Optional - can be client-side only)
   // ─────────────────────────────────────────────────────────────────────────────
   /**

@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useState, useId, useRef, useEffect } from 'react';
+import { forwardRef, useState, useId, useRef, useEffect, isValidElement, createElement } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff, AlertCircle, CheckCircle2, type LucideIcon } from 'lucide-react';
@@ -173,17 +173,17 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       setHasValue(!!(value || inputRef.current?.value));
     }, [value]);
 
-    // Render icons
+    // Render icons - check if already a React element, otherwise create one
     const LeftIconComponent = leftIcon && (
-      typeof leftIcon === 'function' 
-        ? React.createElement(leftIcon as LucideIcon, { className: 'h-4 w-4 text-mtu-gray-400' })
-        : leftIcon
+      isValidElement(leftIcon)
+        ? leftIcon
+        : createElement(leftIcon as LucideIcon, { className: 'h-4 w-4 text-mtu-gray-400' })
     );
 
     const RightIconComponent = rightIcon && (
-      typeof rightIcon === 'function'
-        ? React.createElement(rightIcon as LucideIcon, { className: 'h-4 w-4 text-mtu-gray-400' })
-        : rightIcon
+      isValidElement(rightIcon)
+        ? rightIcon
+        : createElement(rightIcon as LucideIcon, { className: 'h-4 w-4 text-mtu-gray-400' })
     );
 
     const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
@@ -411,5 +411,5 @@ export function InputAddon({ children, position = 'left', className }: InputAddo
 
 export { inputVariants, labelVariants };
 
-// Add React import
-import React from 'react';
+// Add React import for types
+import type React from 'react';

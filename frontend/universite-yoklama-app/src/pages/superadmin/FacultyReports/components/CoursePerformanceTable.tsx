@@ -6,7 +6,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { CircularProgress } from '@/components/atoms/ProgressBar';
-import { getRiskColor } from '@/utils/chartHelpers';
+import { RISK_THRESHOLDS } from '@/utils/chartHelpers';
 import type { FacultyCourseAttendance } from '@/types/admin.types';
 
 interface CoursePerformanceTableProps {
@@ -18,18 +18,21 @@ export default function CoursePerformanceTable({
   courses,
   isLoading,
 }: CoursePerformanceTableProps) {
+  // Get badge variant based on attendance rate thresholds
   const getAttendanceBadgeVariant = (rate: number): 'success' | 'warning' | 'error' => {
     if (rate >= 85) return 'success';
     if (rate >= 70) return 'warning';
     return 'error';
   };
 
-  const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
-    if (rate >= 70) return 'success';
-    if (rate >= 50) return 'warning';
+  // Map rate to progress color based on risk thresholds
+  const getProgressColorFromRisk = (rate: number): 'success' | 'warning' | 'error' => {
+    if (rate >= RISK_THRESHOLDS.SAFE) return 'success';
+    if (rate >= RISK_THRESHOLDS.WARNING) return 'warning';
     return 'error';
   };
 
+  // Format date for display
   const formatDate = (dateString?: string) => {
     if (!dateString) return '-';
     const date = new Date(dateString);
@@ -100,6 +103,9 @@ export default function CoursePerformanceTable({
               </th>
               <th className="text-center py-3 px-4 text-sm font-medium text-mtu-gray-400">
                 Riskli
+              </th>
+              <th className="text-center py-3 px-4 text-sm font-medium text-mtu-gray-400">
+                Son Oturum
               </th>
               <th className="text-center py-3 px-4 text-sm font-medium text-mtu-gray-400">
                 Katılım
@@ -176,16 +182,32 @@ export default function CoursePerformanceTable({
                   )}
                 </td>
 
+                {/* Last Session Date */}
+                <td className="py-4 px-4 text-center">
+                  <div className="flex items-center justify-center gap-1">
+                    <Calendar className="w-3 h-3 text-mtu-gray-500" />
+                    <span className="text-mtu-gray-300 text-sm">
+                      {formatDate(course.lastSessionDate)}
+                    </span>
+                  </div>
+                </td>
+
                 {/* Attendance Rate */}
                 <td className="py-4 px-4">
-                  <div className="flex items-center justify-center">
+                  <div className="flex flex-col items-center gap-1">
                     <CircularProgress
                       value={course.attendanceRate}
                       size={40}
                       strokeWidth={4}
-                      color={getProgressColor(course.attendanceRate)}
+                      color={getProgressColorFromRisk(course.attendanceRate)}
                       showPercentage
                     />
+                    <Badge
+                      variant={getAttendanceBadgeVariant(course.attendanceRate)}
+                      size="xs"
+                    >
+                      {course.attendanceRate >= 85 ? 'İyi' : course.attendanceRate >= 70 ? 'Orta' : 'Düşük'}
+                    </Badge>
                   </div>
                 </td>
               </motion.tr>

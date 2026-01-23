@@ -104,21 +104,26 @@ export default function CourseFilters({
         />
       </div>
 
-      {/* Clear Filters */}
-      {activeFilterCount > 0 && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={clearFilters}
-          className="text-mtu-gray-400 hover:text-white"
-        >
-          <X className="w-4 h-4 mr-1" />
-          Temizle
-          <Badge variant="default" size="xs" className="ml-1">
-            {activeFilterCount}
-          </Badge>
-        </Button>
-      )}
+      {/* Filter indicator and Clear Filters */}
+      <div className="flex items-center gap-2">
+        {activeFilterCount > 0 && (
+          <>
+            <Badge variant="info" size="sm" className="flex items-center gap-1">
+              <Filter className="w-3 h-3" />
+              {activeFilterCount} Filtre
+            </Badge>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clearFilters}
+              className="text-mtu-gray-400 hover:text-white"
+            >
+              <X className="w-4 h-4 mr-1" />
+              Temizle
+            </Button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -184,6 +184,23 @@ export default function ExcuseManagement() {
     );
   }
 
+  // Error state
+  if (error && excuses.length === 0) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <FileText className="w-12 h-12 text-red-400 mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-white mb-2">Bir Hata Oluştu</h3>
+          <p className="text-mtu-gray-400 mb-4">Mazeretler yüklenirken bir sorun oluştu.</p>
+          <Button variant="turquoise" onClick={() => refetch()}>
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Tekrar Dene
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <motion.div
       variants={containerVariants}

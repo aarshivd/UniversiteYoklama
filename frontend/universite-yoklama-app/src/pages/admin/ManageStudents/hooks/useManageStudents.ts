@@ -73,6 +73,7 @@ export function useManageStudents(options: UseManageStudentsOptions = { search: 
     faculties,
     departments,
     isLoading: loadingStudents || loadingFaculties,
+    loadingDepartments,
     error: studentsError ? 'Öğrenciler yüklenirken bir hata oluştu' : null,
     refetch,
   };

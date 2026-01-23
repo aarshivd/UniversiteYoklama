@@ -1,6 +1,6 @@
 'use client';
 
-import React, { forwardRef, useState } from 'react';
+import { forwardRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { User, MoreVertical } from 'lucide-react';
@@ -110,7 +110,11 @@ export const UserAvatar = forwardRef<HTMLDivElement, UserAvatarProps>(
                 sizeKey === 'xl' && 'w-16 h-16 text-lg'
               )}
             >
-              {initials}
+              {initials === '?' ? (
+                <User className="w-1/2 h-1/2" aria-hidden="true" />
+              ) : (
+                initials
+              )}
             </div>
           )}
 

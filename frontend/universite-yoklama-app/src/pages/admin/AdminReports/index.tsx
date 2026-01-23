@@ -131,7 +131,9 @@ export default function AdminReports() {
 
       {/* Summary Stats */}
       <motion.div variants={itemVariants}>
-        <ReportSummary summary={summary} />
+        <GlassCard variant="light" padding="md">
+          <ReportSummary summary={summary} />
+        </GlassCard>
       </motion.div>
 
       {/* Charts Row */}

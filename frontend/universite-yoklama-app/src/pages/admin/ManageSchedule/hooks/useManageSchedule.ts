@@ -7,7 +7,7 @@ export function useManageSchedule(filters: ScheduleFilters = {}) {
   const { courseId, teacherId, classroomId, sessionType } = filters;
 
   // Fetch courses for filter and form
-  const { data: courses = [], isLoading: loadingCourses, error: coursesError } = useQuery({
+  const { data: courses = [], isLoading: loadingCourses, error: coursesError, refetch: refetchCourses } = useQuery({
     queryKey: ['all-courses-schedule'],
     queryFn: () => coursesApi.getAll(),
     staleTime: 60000,
@@ -60,6 +60,11 @@ export function useManageSchedule(filters: ScheduleFilters = {}) {
   // Combine errors
   const error = coursesError?.message || classroomsError?.message || teachersError?.message || null;
 
+  // Combined refetch function
+  const refetch = async () => {
+    await refetchCourses();
+  };
+
   return {
     sessions: filteredSessions,
     courses,
@@ -67,5 +72,6 @@ export function useManageSchedule(filters: ScheduleFilters = {}) {
     teachers,
     isLoading: loadingCourses || loadingClassrooms || loadingTeachers,
     error,
+    refetch,
   };
 }

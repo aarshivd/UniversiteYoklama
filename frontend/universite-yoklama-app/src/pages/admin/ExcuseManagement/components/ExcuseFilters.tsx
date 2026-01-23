@@ -60,6 +60,7 @@ export default function ExcuseFilters({
             onClick={clearFilters}
             className="text-mtu-gray-400 hover:text-white"
           >
+            <Filter className="w-4 h-4 mr-1" />
             <X className="w-4 h-4 mr-1" />
             Temizle
           </Button>
@@ -94,7 +95,10 @@ export default function ExcuseFilters({
 
         {/* Start Date */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Başlangıç</label>
+          <label className="text-xs text-mtu-gray-400 mb-1 flex items-center gap-1">
+            <Calendar className="w-3 h-3" />
+            Başlangıç
+          </label>
           <Input
             type="date"
             value={filters.startDate || ''}
@@ -104,7 +108,10 @@ export default function ExcuseFilters({
 
         {/* End Date */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Bitiş</label>
+          <label className="text-xs text-mtu-gray-400 mb-1 flex items-center gap-1">
+            <Calendar className="w-3 h-3" />
+            Bitiş
+          </label>
           <Input
             type="date"
             value={filters.endDate || ''}

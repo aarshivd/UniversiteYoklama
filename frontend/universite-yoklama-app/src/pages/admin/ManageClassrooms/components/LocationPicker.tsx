@@ -31,6 +31,17 @@ export default function LocationPicker({
 }: LocationPickerProps) {
   const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [zoomLevel, setZoomLevel] = useState(15);
+
+  // Reset to default center on mount if no valid location
+  useEffect(() => {
+    if (value.latitude === 0 && value.longitude === 0) {
+      onChange(DEFAULT_CENTER);
+    }
+  }, []);
+
+  const handleZoomIn = () => setZoomLevel((prev) => Math.min(prev + 1, 20));
+  const handleZoomOut = () => setZoomLevel((prev) => Math.max(prev - 1, 10));
 
   // Get current location
   const getCurrentLocation = useCallback(() => {
@@ -50,7 +61,7 @@ export default function LocationPicker({
         });
         setIsGettingLocation(false);
       },
-      (err) => {
+      (_err) => {
         setError('Konum alınamadı. Lütfen konum izinlerini kontrol edin.');
         setIsGettingLocation(false);
       },
@@ -104,6 +115,29 @@ export default function LocationPicker({
             transition={{ duration: 2, repeat: Infinity }}
             className="w-24 h-24 rounded-full border-2 border-dashed border-mtu-turquoise-400/50"
           />
+        </div>
+
+        {/* Zoom controls */}
+        <div className="absolute top-2 left-2 flex flex-col gap-1">
+          <Button
+            variant="outline"
+            size="icon-sm"
+            onClick={handleZoomIn}
+            className="bg-mtu-navy-600/90 border-white/20"
+            aria-label="Yakınlaştır"
+          >
+            <Plus className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            onClick={handleZoomOut}
+            className="bg-mtu-navy-600/90 border-white/20"
+            aria-label="Uzaklaştır"
+          >
+            <Minus className="w-4 h-4" />
+          </Button>
+          <span className="text-xs text-center text-white/60 mt-1">{zoomLevel}x</span>
         </div>
 
         {/* Actions overlay */}

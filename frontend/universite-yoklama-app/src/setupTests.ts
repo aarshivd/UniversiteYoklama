@@ -141,18 +141,38 @@ Object.defineProperty(navigator, 'clipboard', {
 Object.defineProperty(navigator, 'geolocation', {
   value: {
     getCurrentPosition: (success: PositionCallback): void => {
-      success({
-        coords: {
-          latitude: 38.3552,
-          longitude: 38.3095,
-          accuracy: 100,
-          altitude: null,
-          altitudeAccuracy: null,
-          heading: null,
-          speed: null,
+      const coords = {
+        latitude: 38.3552,
+        longitude: 38.3095,
+        accuracy: 100,
+        altitude: null,
+        altitudeAccuracy: null,
+        heading: null,
+        speed: null,
+        toJSON() {
+          return {
+            latitude: this.latitude,
+            longitude: this.longitude,
+            accuracy: this.accuracy,
+            altitude: this.altitude,
+            altitudeAccuracy: this.altitudeAccuracy,
+            heading: this.heading,
+            speed: this.speed,
+          };
         },
-        timestamp: Date.now(),
-      });
+      };
+      const timestamp = Date.now();
+      const position: GeolocationPosition = {
+        coords,
+        timestamp,
+        toJSON() {
+          return {
+            coords: coords.toJSON(),
+            timestamp,
+          };
+        },
+      };
+      success(position);
     },
     watchPosition: (): number => 0,
     clearWatch: (): void => {},
@@ -220,6 +240,7 @@ if (typeof URL.revokeObjectURL === 'undefined') {
  * Canvas getContext mock - Chart ve QR render testleri için
  */
 HTMLCanvasElement.prototype.getContext = function (
+  this: HTMLCanvasElement,
   contextId: string
 ): RenderingContext | null {
   if (contextId === '2d') {

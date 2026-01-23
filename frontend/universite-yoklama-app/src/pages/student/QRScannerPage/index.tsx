@@ -98,7 +98,12 @@ export default function QRScannerPage() {
   return (
     <div className="fixed inset-0 bg-black">
       {/* Header */}
-      <div className="absolute top-0 left-0 right-0 z-20 p-4 safe-area-inset-top">
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="absolute top-0 left-0 right-0 z-20 p-4 safe-area-inset-top"
+      >
         <div className="flex items-center justify-between">
           <Button
             variant="ghost"
@@ -132,7 +137,7 @@ export default function QRScannerPage() {
             )}
           </Button>
         </div>
-      </div>
+      </motion.div>
 
       {/* Camera View */}
       {scanState === 'scanning' && (
@@ -226,7 +231,7 @@ export default function QRScannerPage() {
           <AttendanceResult
             result={result}
             onClose={resetScanner}
-            onGoToDashboard={() => navigate('/student/dashboard')}
+            onGoToDashboard={() => navigate((location.state as { returnTo?: string })?.returnTo || '/student/dashboard')}
           />
         )}
       </AnimatePresence>

@@ -3,7 +3,8 @@
 // Types for faculty reports (SuperAdmin)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-import type { DepartmentAttendanceSummary, FacultyCourseAttendance } from '@/types/admin.types';
+// Re-export types for use by components in this feature
+export type { DepartmentAttendanceSummary, FacultyCourseAttendance } from '@/types/admin.types';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // FILTERS

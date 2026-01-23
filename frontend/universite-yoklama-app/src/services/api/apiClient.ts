@@ -5,7 +5,7 @@ import { STORAGE_KEYS } from '@/utils/constants';
 // API CLIENT - Axios Instance with Interceptors
 // ═══════════════════════════════════════════════════════════════════════════════
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5053/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5048/api';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,

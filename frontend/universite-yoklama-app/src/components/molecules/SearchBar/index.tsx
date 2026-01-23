@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useCallback, useMemo, forwardRef } from 'react';
+import { useState, useCallback, useMemo, forwardRef } from 'react';
+import type { ComponentType, KeyboardEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, X, Loader2 } from 'lucide-react';
+import { X, Loader2 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 import { SearchInput } from '../../atoms/SearchInput';
@@ -14,7 +15,7 @@ export interface SearchSuggestion {
   label: string;
   description?: string;
   category?: string;
-  icon?: React.ComponentType<{ className?: string }>;
+  icon?: ComponentType<{ className?: string }>;
 }
 
 export interface SearchBarProps {
@@ -100,7 +101,7 @@ export const SearchBar = forwardRef<HTMLDivElement, SearchBarProps>(
     );
 
     const handleKeyDown = useCallback(
-      (e: React.KeyboardEvent) => {
+      (e: KeyboardEvent) => {
         if (e.key === 'Enter' && localValue) {
           onSearch?.(localValue);
           setIsFocused(false);

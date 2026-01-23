@@ -41,46 +41,80 @@ export default function ReportSummary({
     return 'error';
   };
 
+  // Skeleton loading component
+  const StatSkeleton = () => (
+    <div className="bg-white/5 rounded-xl p-4 animate-pulse">
+      <div className="h-4 bg-white/10 rounded w-20 mb-2" />
+      <div className="h-8 bg-white/10 rounded w-16" />
+    </div>
+  );
+
+  const PerformerSkeleton = () => (
+    <div className="flex items-center justify-between p-3 rounded-lg bg-white/5 animate-pulse">
+      <div className="flex items-center gap-3">
+        <div className="w-8 h-8 rounded-full bg-white/10" />
+        <div>
+          <div className="h-4 bg-white/10 rounded w-32 mb-1" />
+          <div className="h-3 bg-white/10 rounded w-24" />
+        </div>
+      </div>
+      <div className="w-12 h-12 rounded-full bg-white/10" />
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       {/* Stats Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <StatCard
-          title="Bölümler"
-          value={stats.totalDepartments}
-          icon={Building2}
-          variant="turquoise"
-        />
-        <StatCard
-          title="Dersler"
-          value={stats.totalCourses}
-          icon={BookOpen}
-          variant="navy"
-        />
-        <StatCard
-          title="Öğrenciler"
-          value={stats.totalStudents}
-          icon={GraduationCap}
-          variant="default"
-        />
-        <StatCard
-          title="Öğretmenler"
-          value={stats.totalTeachers}
-          icon={Users}
-          variant="default"
-        />
-        <StatCard
-          title="Katılım"
-          value={`%${stats.overallAttendanceRate.toFixed(1)}`}
-          icon={TrendingUp}
-          variant="gold"
-        />
-        <StatCard
-          title="Riskli Öğrenci"
-          value={stats.totalStudentsAtRisk}
-          icon={AlertTriangle}
-          variant="orange"
-        />
+        {isLoading ? (
+          <>
+            <StatSkeleton />
+            <StatSkeleton />
+            <StatSkeleton />
+            <StatSkeleton />
+            <StatSkeleton />
+            <StatSkeleton />
+          </>
+        ) : (
+          <>
+            <StatCard
+              title="Bölümler"
+              value={stats.totalDepartments}
+              icon={Building2}
+              variant="turquoise"
+            />
+            <StatCard
+              title="Dersler"
+              value={stats.totalCourses}
+              icon={BookOpen}
+              variant="navy"
+            />
+            <StatCard
+              title="Öğrenciler"
+              value={stats.totalStudents}
+              icon={GraduationCap}
+              variant="default"
+            />
+            <StatCard
+              title="Öğretmenler"
+              value={stats.totalTeachers}
+              icon={Users}
+              variant="default"
+            />
+            <StatCard
+              title="Katılım"
+              value={`%${stats.overallAttendanceRate.toFixed(1)}`}
+              icon={TrendingUp}
+              variant="gold"
+            />
+            <StatCard
+              title="Riskli Öğrenci"
+              value={stats.totalStudentsAtRisk}
+              icon={AlertTriangle}
+              variant="orange"
+            />
+          </>
+        )}
       </div>
 
       {/* Top & Bottom Performers */}
@@ -94,36 +128,43 @@ export default function ReportSummary({
             <h3 className="text-white font-semibold">En İyi Performans</h3>
           </div>
           <div className="space-y-3">
-            {topPerformers.map((dept, index) => (
-              <motion.div
-                key={dept.departmentId}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.1 }}
-                className="flex items-center justify-between p-3 rounded-lg bg-white/5"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
-                    <span className="text-green-400 font-bold text-sm">{index + 1}</span>
-                  </div>
-                  <div>
-                    <p className="text-white font-medium">{dept.departmentName}</p>
-                    <p className="text-xs text-mtu-gray-400">
-                      {dept.studentCount} öğrenci • {dept.courseCount} ders
-                    </p>
-                  </div>
-                </div>
-                <CircularProgress
-                  value={dept.attendanceRate}
-                  size={48}
-                  strokeWidth={4}
-                  color={getProgressColor(dept.attendanceRate)}
-                  showPercentage
-                />
-              </motion.div>
-            ))}
-            {topPerformers.length === 0 && (
+            {isLoading ? (
+              <>
+                <PerformerSkeleton />
+                <PerformerSkeleton />
+                <PerformerSkeleton />
+              </>
+            ) : topPerformers.length === 0 ? (
               <p className="text-center text-mtu-gray-400 py-4">Veri bulunamadı</p>
+            ) : (
+              topPerformers.map((dept, index) => (
+                <motion.div
+                  key={dept.departmentId}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                  className="flex items-center justify-between p-3 rounded-lg bg-white/5"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
+                      <span className="text-green-400 font-bold text-sm">{index + 1}</span>
+                    </div>
+                    <div>
+                      <p className="text-white font-medium">{dept.departmentName}</p>
+                      <p className="text-xs text-mtu-gray-400">
+                        {dept.studentCount} öğrenci • {dept.courseCount} ders
+                      </p>
+                    </div>
+                  </div>
+                  <CircularProgress
+                    value={dept.attendanceRate}
+                    size={48}
+                    strokeWidth={4}
+                    color={getProgressColor(dept.attendanceRate)}
+                    showPercentage
+                  />
+                </motion.div>
+              ))
             )}
           </div>
         </GlassCard>
@@ -137,36 +178,43 @@ export default function ReportSummary({
             <h3 className="text-white font-semibold">Geliştirilmeli</h3>
           </div>
           <div className="space-y-3">
-            {bottomPerformers.map((dept, index) => (
-              <motion.div
-                key={dept.departmentId}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.1 }}
-                className="flex items-center justify-between p-3 rounded-lg bg-white/5"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-red-500/20 flex items-center justify-center">
-                    <AlertTriangle className="w-4 h-4 text-red-400" />
-                  </div>
-                  <div>
-                    <p className="text-white font-medium">{dept.departmentName}</p>
-                    <p className="text-xs text-mtu-gray-400">
-                      {dept.studentsAtRisk} riskli öğrenci
-                    </p>
-                  </div>
-                </div>
-                <CircularProgress
-                  value={dept.attendanceRate}
-                  size={48}
-                  strokeWidth={4}
-                  color={getProgressColor(dept.attendanceRate)}
-                  showPercentage
-                />
-              </motion.div>
-            ))}
-            {bottomPerformers.length === 0 && (
+            {isLoading ? (
+              <>
+                <PerformerSkeleton />
+                <PerformerSkeleton />
+                <PerformerSkeleton />
+              </>
+            ) : bottomPerformers.length === 0 ? (
               <p className="text-center text-mtu-gray-400 py-4">Veri bulunamadı</p>
+            ) : (
+              bottomPerformers.map((dept, index) => (
+                <motion.div
+                  key={dept.departmentId}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                  className="flex items-center justify-between p-3 rounded-lg bg-white/5"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-red-500/20 flex items-center justify-center">
+                      <AlertTriangle className="w-4 h-4 text-red-400" />
+                    </div>
+                    <div>
+                      <p className="text-white font-medium">{dept.departmentName}</p>
+                      <p className="text-xs text-mtu-gray-400">
+                        {dept.studentsAtRisk} riskli öğrenci
+                      </p>
+                    </div>
+                  </div>
+                  <CircularProgress
+                    value={dept.attendanceRate}
+                    size={48}
+                    strokeWidth={4}
+                    color={getProgressColor(dept.attendanceRate)}
+                    showPercentage
+                  />
+                </motion.div>
+              ))
             )}
           </div>
         </GlassCard>

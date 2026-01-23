@@ -10,6 +10,8 @@ import {
   ResponsiveContainer,
   Sector,
 } from 'recharts';
+import type { PieSectorDataItem } from 'recharts/types/polar/Pie';
+import { usePrefersReducedMotion } from '@/hooks';
 import { ChartWrapper } from './ChartWrapper';
 import { ChartTooltip } from './ChartTooltip';
 import { ChartEmptyState } from './ChartEmptyState';
@@ -19,24 +21,16 @@ import type { PieChartProps, PieDataItem } from './types';
 /**
  * Active shape renderer for hover effect
  */
-const renderActiveShape = (props: Record<string, unknown>) => {
+const renderActiveShape = (props: PieSectorDataItem) => {
   const {
-    cx,
-    cy,
-    innerRadius,
-    outerRadius,
-    startAngle,
-    endAngle,
-    fill,
-  } = props as {
-    cx: number;
-    cy: number;
-    innerRadius: number;
-    outerRadius: number;
-    startAngle: number;
-    endAngle: number;
-    fill: string;
-  };
+    cx = 0,
+    cy = 0,
+    innerRadius = 0,
+    outerRadius = 0,
+    startAngle = 0,
+    endAngle = 0,
+    fill = '#000',
+  } = props;
 
   return (
     <g>
@@ -44,7 +38,7 @@ const renderActiveShape = (props: Record<string, unknown>) => {
         cx={cx}
         cy={cy}
         innerRadius={innerRadius}
-        outerRadius={(outerRadius as number) + 10}
+        outerRadius={outerRadius + 10}
         startAngle={startAngle}
         endAngle={endAngle}
         fill={fill}
@@ -55,8 +49,8 @@ const renderActiveShape = (props: Record<string, unknown>) => {
         cy={cy}
         startAngle={startAngle}
         endAngle={endAngle}
-        innerRadius={(outerRadius as number) + 15}
-        outerRadius={(outerRadius as number) + 20}
+        innerRadius={outerRadius + 15}
+        outerRadius={outerRadius + 20}
         fill={fill}
         opacity={0.3}
       />
@@ -108,9 +102,13 @@ export function PieChart({
   onRefresh,
   onExport,
   className,
-}: PieChartProps) {
+}: Readonly<PieChartProps>) {
+  const prefersReducedMotion = usePrefersReducedMotion();
   const [internalActiveIndex, setInternalActiveIndex] = useState<number | undefined>(undefined);
   const activeIndex = controlledActiveIndex ?? internalActiveIndex;
+
+  // Determine if animations should be enabled
+  const shouldAnimate = animated && !prefersReducedMotion;
 
   // Process data with colors
   const processedData = useMemo(() => {
@@ -146,8 +144,14 @@ export function PieChart({
 
   const handleClick = useCallback(
     (_: unknown, index: number) => {
-      if (onSliceClick) {
-        onSliceClick(processedData[index], index);
+      const item = processedData[index];
+      if (onSliceClick && item) {
+        const pieDataItem: PieDataItem = {
+          name: item.name,
+          value: item.value,
+          color: item.color,
+        };
+        onSliceClick(pieDataItem, index);
       }
     },
     [onSliceClick, processedData]
@@ -190,18 +194,17 @@ export function PieChart({
               paddingAngle={PIE_DEFAULTS.paddingAngle}
               dataKey="value"
               nameKey="name"
-              activeIndex={activeIndex}
-              activeShape={renderActiveShape}
+              activeShape={typeof activeIndex === 'number' ? renderActiveShape : undefined}
               onMouseEnter={handleMouseEnter}
               onMouseLeave={handleMouseLeave}
               onClick={handleClick}
-              animationDuration={animated ? CHART_ANIMATION.duration : 0}
+              animationDuration={shouldAnimate ? CHART_ANIMATION.duration : 0}
               animationEasing={CHART_ANIMATION.easing as 'ease-out'}
               cursor={onSliceClick ? 'pointer' : undefined}
             >
               {processedData.map((entry, index) => (
                 <Cell
-                  key={`cell-${index}`}
+                  key={`pie-cell-${entry.name}-${index}`}
                   fill={entry.color}
                   stroke="white"
                   strokeWidth={2}
@@ -217,7 +220,7 @@ export function PieChart({
                   y="45%"
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  className="fill-gray-900 dark:fill-white font-bold text-2xl"
+                  className="fill-mtu-gray-900 dark:fill-white font-bold text-2xl"
                 >
                   {centerLabel.value}
                 </text>
@@ -226,7 +229,7 @@ export function PieChart({
                   y="57%"
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  className="fill-gray-500 dark:fill-gray-400 text-sm"
+                  className="fill-mtu-gray-500 dark:fill-mtu-gray-400 text-sm"
                 >
                   {centerLabel.label}
                 </text>
@@ -248,7 +251,7 @@ export function PieChart({
                 verticalAlign={legendPosition === 'right' ? 'middle' : 'bottom'}
                 iconType="circle"
                 formatter={(value: string) => (
-                  <span className="text-gray-700 dark:text-gray-300">{value}</span>
+                  <span className="text-mtu-gray-700 dark:text-mtu-gray-300">{value}</span>
                 )}
               />
             )}

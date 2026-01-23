@@ -4,7 +4,6 @@ import type {
   WeeklySchedule,
   ExpandedSession,
   ExpandedScheduleFilter,
-  CourseSessionsResponse,
 } from '@/types/schedule.types';
 import type { ConflictCheckResult, CreateSessionTemplateDto, CreateSingleSessionDto } from '@/types/course.types';
 

@@ -6,8 +6,6 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { AlertCircle, Info } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
-import { Input } from '../../atoms/Input';
-import { Textarea } from '../../atoms/Textarea';
 import { Label } from '../../atoms/Label';
 import { Tooltip } from '../../atoms/Tooltip';
 import { Icon } from '../../atoms/Icon';

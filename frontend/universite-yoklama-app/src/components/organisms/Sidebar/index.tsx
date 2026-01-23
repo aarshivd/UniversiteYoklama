@@ -44,14 +44,14 @@ export function Sidebar() {
           transition={{ type: 'spring', damping: 25, stiffness: 200 }}
           className={cn(
             'fixed left-0 top-0 bottom-0 w-[280px] z-50',
-            'bg-mtu-navy-900 border-r border-white/10',
+            'bg-white dark:bg-mtu-navy-900 border-r border-mtu-gray-200 dark:border-white/10',
             'flex flex-col lg:hidden'
           )}
         >
           {/* Close Button */}
           <button
             onClick={() => setMobileOpen(false)}
-            className="absolute top-4 right-4 p-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
+            className="absolute top-4 right-4 p-2 rounded-lg bg-mtu-gray-100 dark:bg-white/10 text-mtu-navy-900 dark:text-white hover:bg-mtu-gray-200 dark:hover:bg-white/20 transition-colors"
             aria-label="Menüyü kapat"
           >
             <X className="h-5 w-5" />
@@ -75,7 +75,7 @@ export function Sidebar() {
       onMouseLeave={() => setHovered(false)}
       className={cn(
         'fixed left-0 top-0 h-screen z-40',
-        'bg-mtu-navy-900 border-r border-white/10',
+        'bg-white dark:bg-mtu-navy-900 border-r border-mtu-gray-200 dark:border-white/10',
         'flex flex-col',
         'hidden lg:flex'
       )}
@@ -90,9 +90,9 @@ export function Sidebar() {
         className={cn(
           'absolute -right-3 top-20',
           'w-6 h-6 rounded-full',
-          'bg-mtu-navy-800 border border-white/20',
+          'bg-white dark:bg-mtu-navy-800 border border-mtu-gray-300 dark:border-white/20',
           'flex items-center justify-center',
-          'text-mtu-gray-400 hover:text-white hover:bg-mtu-navy-700',
+          'text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-700',
           'transition-colors shadow-lg'
         )}
         aria-label={isCollapsed ? 'Menüyü genişlet' : 'Menüyü daralt'}

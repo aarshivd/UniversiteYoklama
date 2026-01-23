@@ -89,7 +89,11 @@ export default function ExcuseCard({
                 size="xs"
                 className={`${sConfig.bgColor} ${sConfig.borderColor}`}
               >
-                <span className={sConfig.color}>{sConfig.label}</span>
+                <span className={`flex items-center gap-1 ${sConfig.color}`}>
+                  {excuse.status === 'Approved' && <Check className="w-3 h-3" />}
+                  {excuse.status === 'Rejected' && <X className="w-3 h-3" />}
+                  {sConfig.label}
+                </span>
               </Badge>
             </div>
             <p className="text-sm text-mtu-gray-400 mb-2">
@@ -144,6 +148,10 @@ export default function ExcuseCard({
             <p className="text-sm text-mtu-gray-400">
               {formatDate(excuse.createdAt)}
             </p>
+            <div className="flex items-center justify-end gap-1 text-xs text-mtu-gray-500 mt-0.5">
+              <Clock className="w-3 h-3" />
+              <span>{formatTime(excuse.createdAt)}</span>
+            </div>
           </div>
 
           {isPending ? (

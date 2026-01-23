@@ -42,6 +42,9 @@ export default function CalendarCell({ sessions, onSessionClick }: CalendarCellP
                   {session.courseCode}
                 </p>
                 <p className="text-xs text-white/80 truncate">{session.courseName}</p>
+                <span className="text-[9px] text-mtu-gray-500">
+                  {SESSION_TYPE_LABELS[session.sessionType]}
+                </span>
               </div>
             </div>
 

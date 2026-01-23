@@ -82,14 +82,18 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
         </div>
 
         <FormField label="Dekan Olarak Atanacak Admin" error={errors.superAdminId?.message} required>
-          <Select
-            value={selectedAdminId?.toString() || ''}
-            onChange={(val) => {
-              const numericVal = typeof val === 'number' ? val : Number.parseInt(val, 10);
-              setValue('superAdminId', Number.isNaN(numericVal) ? 0 : numericVal);
-            }}
-            options={adminOptions}
-          />
+          <div className="relative">
+            <User className="w-4 h-4 text-mtu-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+            <Select
+              value={selectedAdminId?.toString() || ''}
+              onChange={(val) => {
+                const numericVal = typeof val === 'number' ? val : Number.parseInt(val, 10);
+                setValue('superAdminId', Number.isNaN(numericVal) ? 0 : numericVal);
+              }}
+              options={adminOptions}
+              className="pl-10"
+            />
+          </div>
         </FormField>
 
         {promotableAdmins.length === 0 && (

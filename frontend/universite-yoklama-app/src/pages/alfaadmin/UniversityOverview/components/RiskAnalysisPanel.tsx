@@ -35,8 +35,10 @@ export default function RiskAnalysisPanel({
   // Faculties with low attendance
   const lowAttendanceFaculties = faculties.filter((f) => f.attendanceRate < 70);
 
-  // Group students at risk by faculty (if available in data)
-  const totalRiskStudents = faculties.reduce((sum, f) => sum + f.studentsAtRisk, 0);
+  // Use studentsAtRisk data if available, otherwise calculate from faculties
+  const totalRiskStudents = studentsAtRisk.length > 0
+    ? studentsAtRisk.length
+    : faculties.reduce((sum, f) => sum + f.studentsAtRisk, 0);
 
   // Risk levels
   const criticalFaculties = faculties.filter((f) => f.attendanceRate < 50);

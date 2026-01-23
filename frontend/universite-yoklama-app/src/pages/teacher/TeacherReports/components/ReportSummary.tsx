@@ -1,5 +1,6 @@
 'use client';
 
+import { motion } from 'framer-motion';
 import { BookOpen, Users, Calendar, TrendingUp, AlertTriangle, UserX } from 'lucide-react';
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { cn } from '@/utils/cn';
@@ -73,12 +74,31 @@ export default function ReportSummary({
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+    <motion.div
+      className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"
+      initial="hidden"
+      animate="visible"
+      variants={{
+        hidden: { opacity: 0 },
+        visible: {
+          opacity: 1,
+          transition: reducedMotion ? { duration: 0 } : { staggerChildren: 0.08 },
+        },
+      }}
+    >
       {stats.map((stat) => {
         const Icon = stat.icon;
         return (
-          <div
+          <motion.div
             key={stat.label}
+            variants={{
+              hidden: reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 },
+              visible: {
+                opacity: 1,
+                y: 0,
+                transition: reducedMotion ? { duration: 0 } : { duration: 0.3 },
+              },
+            }}
             className={cn('p-4 rounded-xl border border-white/10', stat.bgColor)}
           >
             <div className="flex items-center gap-2 mb-2">
@@ -86,9 +106,9 @@ export default function ReportSummary({
               <span className="text-xs text-mtu-gray-400">{stat.label}</span>
             </div>
             <p className={cn('text-2xl font-bold', stat.color)}>{stat.value}</p>
-          </div>
+          </motion.div>
         );
       })}
-    </div>
+    </motion.div>
   );
 }

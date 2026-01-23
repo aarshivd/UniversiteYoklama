@@ -40,7 +40,7 @@ export default function VerificationStep({
   const reducedMotion = usePrefersReducedMotion();
 
   // State
-  const [code, setCode] = useState('');
+  const [_code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -92,7 +92,7 @@ export default function VerificationStep({
         setSuccess(result.message || 'Kod tekrar gönderildi.');
         setCountdown(RESEND_COOLDOWN);
         setCanResend(false);
-        setCode('');
+        setCode(''); // Reset _code state
       } else {
         setError(result.message || 'Kod gönderilemedi.');
       }

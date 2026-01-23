@@ -77,6 +77,15 @@ export default function ClassroomForm({
   const currentLocation = watch(['latitude', 'longitude']);
   const currentTolerance = watch('tolerance');
 
+  // Reset to default center if location is invalid
+  const resetToDefaultLocation = () => {
+    setValue('latitude', DEFAULT_CENTER.latitude);
+    setValue('longitude', DEFAULT_CENTER.longitude);
+  };
+
+  // Display current location coordinates for debugging
+  const locationDisplay = `${currentLocation[0]?.toFixed(4) || '-'}, ${currentLocation[1]?.toFixed(4) || '-'}`;
+
   // Create mutation
   const createMutation = useMutation({
     mutationFn: (data: ClassroomFormData) => classroomsApi.create(data),
@@ -162,9 +171,23 @@ export default function ClassroomForm({
 
         {/* Location */}
         <GlassCard variant="light" padding="lg">
-          <div className="flex items-center gap-3 mb-6">
-            <MapPin className="w-5 h-5 text-mtu-turquoise-400" />
-            <h3 className="text-lg font-semibold text-white">Konum</h3>
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <MapPin className="w-5 h-5 text-mtu-turquoise-400" />
+              <h3 className="text-lg font-semibold text-white">Konum</h3>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-mtu-gray-400">{locationDisplay}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={resetToDefaultLocation}
+                className="text-mtu-gray-400 hover:text-white"
+              >
+                Varsayılana Dön
+              </Button>
+            </div>
           </div>
 
           <Controller

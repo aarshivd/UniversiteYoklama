@@ -1,5 +1,6 @@
 'use client';
 
+import { motion } from 'framer-motion';
 import { AlertTriangle, UserX, BookOpen, CheckCircle } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { Skeleton } from '@/components/atoms/Skeleton';
@@ -57,44 +58,111 @@ export default function RiskAnalysis({
   return (
     <div className="space-y-4">
       {/* Summary */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-center">
+      <motion.div
+        className="grid grid-cols-3 gap-3"
+        initial="hidden"
+        animate="visible"
+        variants={{
+          hidden: { opacity: 0 },
+          visible: {
+            opacity: 1,
+            transition: reducedMotion ? { duration: 0 } : { staggerChildren: 0.1 },
+          },
+        }}
+      >
+        <motion.div
+          className="p-3 rounded-xl bg-white/5 border border-white/10 text-center"
+          variants={{
+            hidden: reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 },
+            visible: {
+              opacity: 1,
+              scale: 1,
+              transition: reducedMotion ? { duration: 0 } : { duration: 0.2 },
+            },
+          }}
+        >
           <div className="flex items-center justify-center gap-1 mb-1">
             <UserX className="w-4 h-4 text-mtu-gray-400" aria-hidden="true" />
           </div>
           <p className="text-xl font-bold text-white">{totalAtRisk}</p>
           <p className="text-xs text-mtu-gray-500">Toplam Riskli</p>
-        </div>
-        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-center">
+        </motion.div>
+        <motion.div
+          className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-center"
+          variants={{
+            hidden: reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 },
+            visible: {
+              opacity: 1,
+              scale: 1,
+              transition: reducedMotion ? { duration: 0 } : { duration: 0.2 },
+            },
+          }}
+        >
           <div className="flex items-center justify-center gap-1 mb-1">
             <AlertTriangle className="w-4 h-4 text-amber-400" aria-hidden="true" />
           </div>
           <p className="text-xl font-bold text-amber-400">{totalWarning}</p>
           <p className="text-xs text-amber-400/70">Uyarı</p>
-        </div>
-        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-center">
+        </motion.div>
+        <motion.div
+          className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-center"
+          variants={{
+            hidden: reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 },
+            visible: {
+              opacity: 1,
+              scale: 1,
+              transition: reducedMotion ? { duration: 0 } : { duration: 0.2 },
+            },
+          }}
+        >
           <div className="flex items-center justify-center gap-1 mb-1">
             <AlertTriangle className="w-4 h-4 text-red-400" aria-hidden="true" />
           </div>
           <p className="text-xl font-bold text-red-400">{totalCritical}</p>
           <p className="text-xs text-red-400/70">Kritik</p>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* Course breakdown */}
-      <div className="space-y-2">
+      <motion.div
+        className="space-y-2"
+        initial="hidden"
+        animate="visible"
+        variants={{
+          hidden: { opacity: 0 },
+          visible: {
+            opacity: 1,
+            transition: reducedMotion
+              ? { duration: 0 }
+              : { staggerChildren: 0.05, delayChildren: 0.2 },
+          },
+        }}
+      >
         {data.slice(0, 5).map((course) => (
-          <div
+          <motion.div
             key={course.courseCode}
+            variants={{
+              hidden: reducedMotion ? { opacity: 0 } : { opacity: 0, x: -10 },
+              visible: {
+                opacity: 1,
+                x: 0,
+                transition: reducedMotion ? { duration: 0 } : { duration: 0.2 },
+              },
+            }}
             className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className={cn(
-                'w-8 h-8 rounded-lg flex items-center justify-center',
-                course.criticalCount > 0 ? 'bg-red-500/20' : 'bg-amber-500/20'
-              )}>
+              <div
+                className={cn(
+                  'w-8 h-8 rounded-lg flex items-center justify-center',
+                  course.criticalCount > 0 ? 'bg-red-500/20' : 'bg-amber-500/20'
+                )}
+              >
                 <BookOpen
-                  className={cn('w-4 h-4', course.criticalCount > 0 ? 'text-red-400' : 'text-amber-400')}
+                  className={cn(
+                    'w-4 h-4',
+                    course.criticalCount > 0 ? 'text-red-400' : 'text-amber-400'
+                  )}
                   aria-hidden="true"
                 />
               </div>
@@ -115,14 +183,12 @@ export default function RiskAnalysis({
                 </Badge>
               )}
             </div>
-          </div>
+          </motion.div>
         ))}
-      </div>
+      </motion.div>
 
       {data.length > 5 && (
-        <p className="text-xs text-mtu-gray-500 text-center">
-          ve {data.length - 5} ders daha...
-        </p>
+        <p className="text-xs text-mtu-gray-500 text-center">ve {data.length - 5} ders daha...</p>
       )}
     </div>
   );

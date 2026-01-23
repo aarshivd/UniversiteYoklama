@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
 /* ════════════════════════════════════════════════════════════════════════════
+   DARK MODE CONFIGURATION - Class-based
+   Tailwind CSS v4 varsayılan olarak prefers-color-scheme kullanır.
+   Bu direktif ile .dark class'ına göre dark mode aktif olur.
+   ════════════════════════════════════════════════════════════════════════════ */
+@variant dark (&:where(.dark, .dark *));
+
+/* ════════════════════════════════════════════════════════════════════════════
    MTÜ KURUMSAL RENK SİSTEMİ - @theme Direktifi (Tailwind CSS 4)
    ════════════════════════════════════════════════════════════════════════════ */
 
@@ -182,7 +189,7 @@
   transition: all 0.2s ease;
 }
 
-.dark @utility glass-input {
+.dark .glass-input {
   background: rgba(14, 17, 35, 0.4);
   border: 1px solid rgba(255, 255, 255, 0.05);
 }

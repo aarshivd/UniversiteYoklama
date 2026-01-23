@@ -22,13 +22,13 @@ export function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
   const fullName = `${user.firstName} ${user.lastName}`;
 
   return (
-    <div className="border-t border-white/10 p-3 flex-shrink-0">
+    <div className="border-t border-mtu-gray-200 dark:border-white/10 p-3 shrink-0">
       <div className="relative">
         <button
           onClick={() => setIsOpen(!isOpen)}
           className={cn(
             'w-full flex items-center gap-3 p-2 rounded-xl',
-            'hover:bg-white/10 transition-colors',
+            'hover:bg-mtu-gray-100 dark:hover:bg-white/10 transition-colors',
             'group'
           )}
         >
@@ -42,10 +42,10 @@ export function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
                 exit={{ opacity: 0, width: 0 }}
                 className="flex-1 min-w-0 text-left"
               >
-                <p className="text-sm font-medium text-white truncate">
+                <p className="text-sm font-medium text-mtu-navy-900 dark:text-white truncate">
                   {fullName}
                 </p>
-                <p className="text-xs text-mtu-gray-400 truncate">
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 truncate">
                   {getRoleLabel(user.userType)}
                 </p>
               </motion.div>
@@ -63,9 +63,9 @@ export function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
 
           {/* Tooltip for collapsed state */}
           {isCollapsed && (
-            <div className="absolute left-full ml-2 bottom-0 px-3 py-2 bg-mtu-navy-800 text-white text-sm rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-50 shadow-xl">
+            <div className="absolute left-full ml-2 bottom-0 px-3 py-2 bg-white dark:bg-mtu-navy-800 text-mtu-navy-900 dark:text-white text-sm rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-50 shadow-xl border border-mtu-gray-200 dark:border-transparent">
               <p className="font-medium">{fullName}</p>
-              <p className="text-xs text-mtu-gray-400">{user.email}</p>
+              <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{user.email}</p>
             </div>
           )}
         </button>
@@ -78,12 +78,12 @@ export function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.95 }}
               transition={{ duration: 0.15 }}
-              className="absolute bottom-full left-0 right-0 mb-2 bg-mtu-navy-800 rounded-xl border border-white/10 overflow-hidden shadow-xl"
+              className="absolute bottom-full left-0 right-0 mb-2 bg-white dark:bg-mtu-navy-800 rounded-xl border border-mtu-gray-200 dark:border-white/10 overflow-hidden shadow-xl"
             >
-              <div className="p-3 border-b border-white/10">
-                <p className="text-xs text-mtu-gray-400 truncate">{user.email}</p>
+              <div className="p-3 border-b border-mtu-gray-200 dark:border-white/10">
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 truncate">{user.email}</p>
                 {user.departmentName && (
-                  <p className="text-xs text-mtu-gray-500 truncate mt-1">
+                  <p className="text-xs text-mtu-gray-400 dark:text-mtu-gray-500 truncate mt-1">
                     {user.departmentName}
                   </p>
                 )}
@@ -93,7 +93,7 @@ export function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
                 <Link
                   to="/settings"
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2 rounded-lg text-mtu-gray-300 hover:bg-white/10 hover:text-white transition-colors"
+                  className="flex items-center gap-3 px-3 py-2 rounded-lg text-mtu-gray-600 dark:text-mtu-gray-300 hover:bg-mtu-gray-100 dark:hover:bg-white/10 hover:text-mtu-navy-900 dark:hover:text-white transition-colors"
                 >
                   <Settings className="h-4 w-4" />
                   <span className="text-sm">Ayarlar</span>

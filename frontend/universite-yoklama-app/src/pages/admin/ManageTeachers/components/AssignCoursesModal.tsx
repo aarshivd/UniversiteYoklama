@@ -19,7 +19,6 @@ import { coursesApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { Teacher } from '../types';
-import type { Course } from '@/types/course.types';
 
 interface AssignCoursesModalProps {
   teacher: Teacher;
