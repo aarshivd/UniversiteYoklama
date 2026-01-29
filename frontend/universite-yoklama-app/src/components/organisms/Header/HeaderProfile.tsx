@@ -61,7 +61,7 @@ export function HeaderProfile() {
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ duration: 0.15 }}
             className={cn(
-              'absolute right-0 top-full mt-2 w-64 z-50',
+              'absolute right-0 top-full mt-2 w-64 z-60',
               'bg-white dark:bg-mtu-navy-800',
               'border border-mtu-gray-200 dark:border-white/10',
               'rounded-2xl shadow-xl overflow-hidden'

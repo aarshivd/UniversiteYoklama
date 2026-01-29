@@ -48,10 +48,10 @@ export function useStudentReports(studentId: number | undefined): UseStudentRepo
     const riskCourses = courseReports.filter(c => c.isAtRisk).length;
 
     return {
-      totalCourses: report.totalCourses,
-      overallAttendanceRate: report.overallAttendanceRate,
+      totalCourses: report.totalCourses ?? 0,
+      overallAttendanceRate: report.overallAttendanceRate ?? 0,
       riskCourses: riskCourses,
-      healthyCourses: report.totalCourses - riskCourses,
+      healthyCourses: (report.totalCourses ?? 0) - riskCourses,
     };
   }, [report, courseReports]);
 

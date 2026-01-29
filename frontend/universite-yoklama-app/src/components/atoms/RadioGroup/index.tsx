@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useId } from 'react';
+import React, { forwardRef, useId } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { AlertCircle, CheckCircle2, type LucideIcon } from 'lucide-react';
@@ -96,9 +96,16 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
 
     const renderIcon = (icon: React.ReactNode | LucideIcon) => {
       if (!icon) return null;
-      return typeof icon === 'function'
-        ? React.createElement(icon as LucideIcon, { className: 'w-5 h-5' })
-        : icon;
+
+      // Eğer zaten geçerli bir React elementi ise (JSX), direkt döndür
+      if (React.isValidElement(icon)) {
+        return icon;
+      }
+
+      // Aksi halde, bir bileşen (function veya forwardRef) - render et
+      return React.createElement(icon as React.ComponentType<{ className?: string }>, {
+        className: 'w-5 h-5'
+      });
     };
 
     const renderRadio = (_option: RadioOption, isSelected: boolean) => (
@@ -356,6 +363,3 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
 
 RadioGroup.displayName = 'RadioGroup';
 export { radioVariants };
-
-// Add React import
-import React from 'react';

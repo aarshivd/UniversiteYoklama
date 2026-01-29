@@ -1,11 +1,11 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSidebar } from '@/contexts/SidebarContext';
-import { useIsMobile } from '@/hooks/useMediaQuery';
+import { useIsDesktop } from '@/hooks/useMediaQuery';
 import { getNavigationByRole } from '@/utils/navigation';
 import { SidebarHeader } from './SidebarHeader';
 import { SidebarNav } from './SidebarNav';
@@ -16,26 +16,33 @@ export function Sidebar() {
   const { user } = useAuth();
   const { isCollapsed, isMobileOpen, toggleCollapsed, setMobileOpen, setHovered } =
     useSidebar();
-  const isMobile = useIsMobile();
+  const isDesktop = useIsDesktop();
+
+  // Show mobile drawer on all non-desktop screens (< 1024px)
+  // This aligns with Header's hamburger menu visibility
+  const showMobileDrawer = !isDesktop;
 
   if (!user) return null;
 
   const navigation = getNavigationByRole(user.userType as UserRole);
 
-  // Mobile Sidebar (Drawer)
-  if (isMobile) {
+  // Mobile/Tablet Sidebar (Drawer) - Shows on all screens < 1024px
+  if (showMobileDrawer) {
     return (
       <>
         {/* Backdrop */}
-        {isMobileOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
-          />
-        )}
+        <AnimatePresence>
+          {isMobileOpen && (
+            <motion.div
+              key="sidebar-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileOpen(false)}
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-55 lg:hidden"
+            />
+          )}
+        </AnimatePresence>
 
         {/* Drawer */}
         <motion.aside
@@ -43,7 +50,7 @@ export function Sidebar() {
           animate={{ x: isMobileOpen ? 0 : '-100%' }}
           transition={{ type: 'spring', damping: 25, stiffness: 200 }}
           className={cn(
-            'fixed left-0 top-0 bottom-0 w-[280px] z-50',
+            'fixed left-0 top-0 bottom-0 w-[280px] z-56',
             'bg-white dark:bg-mtu-navy-900 border-r border-mtu-gray-200 dark:border-white/10',
             'flex flex-col lg:hidden'
           )}

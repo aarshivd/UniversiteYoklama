@@ -55,18 +55,18 @@ export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDa
     return null;
   }, [queryError]);
 
-  // Transform rawData to statistics
+  // Transform rawData to statistics with safe defaults
   const statistics = useMemo<TeacherStatistics | null>(() => {
     if (!rawData) return null;
 
     return {
-      totalCourses: rawData.totalCourses,
-      totalStudents: rawData.totalStudents,
-      activeSessions: rawData.activeSessions,
-      weeklyAttendanceRate: rawData.weeklyAttendanceRate,
-      monthlyAttendanceRate: rawData.monthlyAttendanceRate,
+      totalCourses: rawData.totalCourses ?? 0,
+      totalStudents: rawData.totalStudents ?? 0,
+      activeSessions: rawData.activeSessions ?? 0,
+      weeklyAttendanceRate: rawData.weeklyAttendanceRate ?? 0,
+      monthlyAttendanceRate: rawData.monthlyAttendanceRate ?? 0,
       pendingExcuses: 0, // Will be populated from separate call if needed
-      todaySessionsCount: rawData.todaySchedule.length,
+      todaySessionsCount: rawData.todaySchedule?.length ?? 0,
     };
   }, [rawData]);
 

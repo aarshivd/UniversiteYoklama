@@ -63,7 +63,7 @@ export function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
 
           {/* Tooltip for collapsed state */}
           {isCollapsed && (
-            <div className="absolute left-full ml-2 bottom-0 px-3 py-2 bg-white dark:bg-mtu-navy-800 text-mtu-navy-900 dark:text-white text-sm rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-50 shadow-xl border border-mtu-gray-200 dark:border-transparent">
+            <div className="absolute left-full ml-2 bottom-0 px-3 py-2 bg-white dark:bg-mtu-navy-800 text-mtu-navy-900 dark:text-white text-sm rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-60 shadow-xl border border-mtu-gray-200 dark:border-transparent">
               <p className="font-medium">{fullName}</p>
               <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{user.email}</p>
             </div>
@@ -78,7 +78,7 @@ export function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.95 }}
               transition={{ duration: 0.15 }}
-              className="absolute bottom-full left-0 right-0 mb-2 bg-white dark:bg-mtu-navy-800 rounded-xl border border-mtu-gray-200 dark:border-white/10 overflow-hidden shadow-xl"
+              className="absolute bottom-full left-0 right-0 mb-2 z-60 bg-white dark:bg-mtu-navy-800 rounded-xl border border-mtu-gray-200 dark:border-white/10 overflow-hidden shadow-xl"
             >
               <div className="p-3 border-b border-mtu-gray-200 dark:border-white/10">
                 <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 truncate">{user.email}</p>

@@ -42,17 +42,17 @@ export default function EnrollCoursesModal({
   });
 
   // Fetch enrolled courses for this student
-  const { data: enrolledCourseIds = [], isLoading: loadingEnrolled } = useQuery({
+  const { data: enrolledCoursesData = [], isLoading: loadingEnrolled } = useQuery({
     queryKey: ['student-enrolled-courses', student.id],
-    queryFn: async () => {
-      // This would fetch the student's enrolled course IDs
-      // For now, return empty array
-      return [] as number[];
-    },
+    queryFn: () => coursesApi.getByStudent(student.id),
+    staleTime: 30000,
   });
 
-  // Filter courses
-  const enrolledCourses = allCourses.filter((c) => enrolledCourseIds.includes(c.id));
+  // Extract enrolled course IDs
+  const enrolledCourseIds = enrolledCoursesData.map((c) => c.id);
+
+  // Filter courses - use API data for enrolled, filter allCourses for available
+  const enrolledCourses = enrolledCoursesData;
   const availableCourses = allCourses.filter((c) => !enrolledCourseIds.includes(c.id));
 
   const filteredEnrolled = enrolledCourses.filter((c) =>

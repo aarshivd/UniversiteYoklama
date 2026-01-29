@@ -108,7 +108,7 @@ export default function MyExcuses() {
 
         <Button
           variant="turquoise"
-          onClick={() => navigate('/student/excuse')}
+          onClick={() => navigate('/student/submit-excuse')}
         >
           <Plus className="w-4 h-4 mr-2" />
           Yeni Mazeret
@@ -119,7 +119,7 @@ export default function MyExcuses() {
       <motion.div variants={itemVariants}>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <GlassCard variant="light" padding="sm" className="text-center">
-            <div className="text-2xl font-bold text-white">{stats.total}</div>
+            <div className="text-2xl font-bold text-mtu-turquoise-400">{stats.total}</div>
             <div className="text-xs text-mtu-gray-400">Toplam</div>
           </GlassCard>
           <GlassCard variant="light" padding="sm" className="text-center bg-amber-500/10">

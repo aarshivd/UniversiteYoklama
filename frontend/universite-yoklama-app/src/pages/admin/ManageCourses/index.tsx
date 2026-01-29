@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -55,6 +55,7 @@ export default function ManageCourses() {
   const [studentsModalCourse, setStudentsModalCourse] = useState<Course | null>(null);
   const [detailDrawerCourse, setDetailDrawerCourse] = useState<Course | null>(null);
   const [deletingCourse, setDeletingCourse] = useState<Course | null>(null);
+  const [isLoadingCourseDetails, setIsLoadingCourseDetails] = useState(false);
 
   // Fetch data
   const {
@@ -87,10 +88,19 @@ export default function ManageCourses() {
     setFilters(newFilters);
   };
 
-  const handleEdit = (course: Course) => {
-    setEditingCourse(course);
+  const handleEdit = useCallback(async (course: Course) => {
     setDetailDrawerCourse(null);
-  };
+    setIsLoadingCourseDetails(true);
+    try {
+      // Tam ders detayını çek (sessionTemplates dahil)
+      const fullCourse = await coursesApi.getById(course.id);
+      setEditingCourse(fullCourse);
+    } catch (error) {
+      toast.error('Ders detayları yüklenemedi');
+    } finally {
+      setIsLoadingCourseDetails(false);
+    }
+  }, []);
 
   const handleDelete = (course: Course) => {
     setDeletingCourse(course);

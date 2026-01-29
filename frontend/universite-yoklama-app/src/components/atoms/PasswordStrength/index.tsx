@@ -79,7 +79,6 @@ const defaultRequirements: PasswordRequirement[] = [
   { id: 'lowercase', label: 'Bir küçük harf (a-z)', test: (p) => /[a-z]/.test(p), priority: 'high' },
   { id: 'number', label: 'Bir rakam (0-9)', test: (p) => /\d/.test(p), priority: 'high' },
   { id: 'special', label: 'Özel karakter (!@#$%^&*)', test: (p) => /[!@#$%^&*(),.?":{}|<>]/.test(p), priority: 'medium' },
-  { id: 'long', label: '12+ karakter', test: (p) => p.length >= 12, priority: 'low' },
 ];
 
 const strengthContainerVariants = cva(
@@ -140,10 +139,6 @@ export function PasswordStrength({
 
     // Bonus for medium priority requirements
     score += mediumPriorityMet * 0.25;
-
-    // Length bonus
-    if (password.length >= 12) score += 1;
-    else if (password.length >= 10) score += 0.5;
 
     // Normalize to 0-4 range
     const normalizedScore = Math.min(Math.max(Math.floor(score), 0), 4);

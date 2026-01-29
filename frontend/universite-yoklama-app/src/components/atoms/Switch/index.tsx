@@ -12,25 +12,48 @@ const switchVariants = cva(
     variants: {
       variant: {
         default: [
-          'bg-mtu-gray-300',
-          'bg-gradient-to-r from-mtu-turquoise-300 to-mtu-gold-400',
+          // Light mode - unchecked: darker gray track for contrast on white backgrounds
+          'bg-mtu-gray-400',
+          // Light mode - checked: turquoise track
           'peer-checked:bg-mtu-turquoise-500',
-          'peer-checked:from-mtu-turquoise-500 peer-checked:to-mtu-turquoise-500',
-          'dark:bg-mtu-navy-600 dark:from-mtu-navy-600 dark:to-mtu-navy-600',
-          'dark:peer-checked:bg-mtu-turquoise-500 dark:peer-checked:from-mtu-turquoise-500 dark:peer-checked:to-mtu-turquoise-500',
+          // Dark mode - unchecked: navy track
+          'dark:bg-mtu-navy-600',
+          // Dark mode - checked: turquoise track
+          'dark:peer-checked:bg-mtu-turquoise-500',
+          // Inner shadow for depth
+          'shadow-inner',
         ].join(' '),
         glass: [
           'backdrop-blur-md',
-          'bg-mtu-turquoise-500 peer-checked:bg-mtu-turquoise-500/30',
-          'border border-white/20 peer-checked:border-mtu-turquoise-400/50',
+          // Light mode - gray semi-transparent for visibility
+          'bg-mtu-gray-400/60',
+          'peer-checked:bg-mtu-turquoise-500/80',
+          // Dark mode - darker semi-transparent background
+          'dark:bg-white/10',
+          'dark:peer-checked:bg-mtu-turquoise-500/80',
+          // Border for visibility
+          'border border-mtu-gray-400 dark:border-white/20',
+          'peer-checked:border-mtu-turquoise-400/50',
         ].join(' '),
         gradient: [
-          'bg-gradient-to-r from-mtu-gray-300 to-mtu-gray-400',
-          'peer-checked:from-mtu-turquoise-400 peer-checked:to-mtu-turquoise-600',
+          // Light mode unchecked: darker gray for visibility
+          'bg-mtu-gray-400',
+          // Dark mode unchecked: navy
+          'dark:bg-mtu-navy-600',
+          // Checked state: gradient
+          'peer-checked:bg-gradient-to-r peer-checked:from-mtu-turquoise-400 peer-checked:to-mtu-turquoise-600',
+          // Inner shadow for depth
+          'shadow-inner',
         ].join(' '),
         premium: [
-          'bg-gradient-to-r from-mtu-gray-300 to-mtu-gray-400',
-          'peer-checked:from-mtu-gold-400 peer-checked:to-mtu-gold-600',
+          // Light mode unchecked: darker gray for visibility
+          'bg-mtu-gray-400',
+          // Dark mode unchecked: navy
+          'dark:bg-mtu-navy-600',
+          // Checked state: gold gradient
+          'peer-checked:bg-gradient-to-r peer-checked:from-mtu-gold-400 peer-checked:to-mtu-gold-600',
+          // Inner shadow for depth
+          'shadow-inner',
         ].join(' '),
       },
       size: {
@@ -48,7 +71,8 @@ const switchVariants = cva(
 );
 
 const thumbVariants = cva(
-  'absolute rounded-full bg-white shadow-lg flex items-center justify-center transition-colors',
+  // White thumb with strong shadow for visibility on all backgrounds
+  'absolute rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.2),0_1px_2px_rgba(0,0,0,0.1)] flex items-center justify-center transition-all ring-1 ring-black/5',
   {
     variants: {
       size: {

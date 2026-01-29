@@ -12,6 +12,7 @@ import {
   Download,
   CheckCircle,
   XCircle,
+  CheckSquare,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -19,9 +20,11 @@ import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
+import { Checkbox } from '@/components/atoms/Checkbox';
 import { coursesApi, usersApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import type { Course } from '../types';
+import type { BulkAssignResult } from '@/types/course.types';
 
 interface CourseStudentsModalProps {
   course: Course;
@@ -35,6 +38,7 @@ export default function CourseStudentsModal({
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddPanel, setShowAddPanel] = useState(false);
   const [selectedStudents, setSelectedStudents] = useState<Set<number>>(new Set());
+  const [bulkResult, setBulkResult] = useState<BulkAssignResult | null>(null);
   const queryClient = useQueryClient();
 
   // Clear selection when switching panels
@@ -77,7 +81,7 @@ export default function CourseStudentsModal({
       : true
   );
 
-  // Assign student mutation
+  // Assign student mutation (single)
   const assignMutation = useMutation({
     mutationFn: (studentId: number) =>
       coursesApi.assignStudent(course.id, studentId),
@@ -87,6 +91,47 @@ export default function CourseStudentsModal({
     },
     onError: () => toast.error('Öğrenci eklenemedi'),
   });
+
+  // Bulk assign students mutation
+  const bulkAssignMutation = useMutation({
+    mutationFn: (studentIds: number[]) =>
+      coursesApi.bulkAssignStudents({ courseId: course.id, studentIds }),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ['course-students', course.id] });
+      setBulkResult(result);
+      setSelectedStudents(new Set());
+      const message = `${result.assigned} öğrenci eklendi${result.reactivated > 0 ? `, ${result.reactivated} yeniden aktifleştirildi` : ''}`;
+      toast.success(message);
+    },
+    onError: () => toast.error('Toplu kayıt başarısız'),
+  });
+
+  // Select all handler
+  const handleSelectAll = () => {
+    if (selectedStudents.size === filteredAvailable.length) {
+      setSelectedStudents(new Set());
+    } else {
+      setSelectedStudents(new Set(filteredAvailable.map((s) => s.id)));
+    }
+  };
+
+  // Toggle single student selection
+  const handleToggleStudent = (studentId: number) => {
+    const newSelected = new Set(selectedStudents);
+    if (newSelected.has(studentId)) {
+      newSelected.delete(studentId);
+    } else {
+      newSelected.add(studentId);
+    }
+    setSelectedStudents(newSelected);
+  };
+
+  // Handle bulk assign
+  const handleBulkAssign = () => {
+    if (selectedStudents.size > 0) {
+      bulkAssignMutation.mutate([...selectedStudents]);
+    }
+  };
 
   return (
     <Modal
@@ -160,7 +205,56 @@ export default function CourseStudentsModal({
               exit={{ opacity: 0, y: -10 }}
             >
               <GlassCard variant="light" padding="md">
-                <h4 className="text-white font-medium mb-3">Eklenebilir Öğrenciler</h4>
+                {/* Header with Select All and Bulk Action */}
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    {filteredAvailable.length > 0 && (
+                      <Checkbox
+                        variant="glass"
+                        size="sm"
+                        checked={selectedStudents.size === filteredAvailable.length && filteredAvailable.length > 0}
+                        indeterminate={selectedStudents.size > 0 && selectedStudents.size < filteredAvailable.length}
+                        onChange={handleSelectAll}
+                      />
+                    )}
+                    <h4 className="text-white font-medium">Eklenebilir Öğrenciler</h4>
+                    {filteredAvailable.length > 0 && (
+                      <span className="text-sm text-mtu-gray-400">({filteredAvailable.length})</span>
+                    )}
+                  </div>
+                  {selectedStudents.size > 0 && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={handleBulkAssign}
+                      disabled={bulkAssignMutation.isPending}
+                    >
+                      <CheckSquare className="w-4 h-4 mr-2" />
+                      {selectedStudents.size} Öğrenci Ekle
+                    </Button>
+                  )}
+                </div>
+
+                {/* Bulk Result Display */}
+                {bulkResult && (
+                  <div className="mb-3 p-3 rounded-lg bg-mtu-turquoise-500/10 border border-mtu-turquoise-500/30">
+                    <p className="text-white font-medium mb-2 flex items-center gap-2">
+                      <CheckCircle className="w-4 h-4 text-mtu-turquoise-400" />
+                      İşlem Sonucu
+                    </p>
+                    <div className="text-sm text-mtu-gray-300 grid grid-cols-2 gap-1">
+                      <span>Toplam: {bulkResult.totalRows}</span>
+                      <span>Eklenen: {bulkResult.assigned}</span>
+                      {bulkResult.reactivated > 0 && (
+                        <span>Yeniden aktif: {bulkResult.reactivated}</span>
+                      )}
+                      {bulkResult.alreadyAssigned > 0 && (
+                        <span>Zaten kayıtlı: {bulkResult.alreadyAssigned}</span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {loadingAll ? (
                   <div className="flex justify-center py-8">
                     <Spinner />
@@ -175,21 +269,42 @@ export default function CourseStudentsModal({
                     {filteredAvailable.slice(0, 50).map((student) => (
                       <div
                         key={student.id}
-                        className="flex items-center justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                        role="button"
+                        tabIndex={0}
+                        className="flex items-center justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
+                        onClick={() => handleToggleStudent(student.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleToggleStudent(student.id);
+                          }
+                        }}
                       >
-                        <div>
-                          <p className="text-white font-medium">
-                            {student.firstName} {student.lastName}
-                          </p>
-                          <p className="text-sm text-mtu-gray-400">
-                            {student.studentNumber}
-                          </p>
+                        <div className="flex items-center gap-3">
+                          <Checkbox
+                            variant="glass"
+                            size="sm"
+                            checked={selectedStudents.has(student.id)}
+                            onChange={() => handleToggleStudent(student.id)}
+                          />
+                          <div>
+                            <p className="text-white font-medium">
+                              {student.firstName} {student.lastName}
+                            </p>
+                            <p className="text-sm text-mtu-gray-400">
+                              {student.studentNumber}
+                            </p>
+                          </div>
                         </div>
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => assignMutation.mutate(student.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            assignMutation.mutate(student.id);
+                          }}
                           disabled={assignMutation.isPending}
+                          title="Tek öğrenci ekle"
                         >
                           <UserPlus className="w-4 h-4" />
                         </Button>

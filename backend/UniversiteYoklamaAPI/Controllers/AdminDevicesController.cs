@@ -15,7 +15,7 @@ namespace UniversiteYoklamaAPI.Controllers
     /// </summary>
     [ApiController]
     [Route("api/admin/devices")]
-    [Authorize(Policy = "AdminOrHigher")]
+    [Authorize(Policy = "AdminOrAbove")]
     public class AdminDevicesController : ControllerBase
     {
         private readonly IDeviceService _deviceService;
@@ -378,7 +378,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Bölüm bazında istatistikleri getirir (AlfaAdmin ve SuperAdmin için)
         /// </summary>
         [HttpGet("stats/departments")]
-        [Authorize(Policy = "SuperAdminOrHigher")]
+        [Authorize(Policy = "SuperAdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<List<DepartmentDeviceStatsDto>>>> GetDepartmentStats()
         {
             try

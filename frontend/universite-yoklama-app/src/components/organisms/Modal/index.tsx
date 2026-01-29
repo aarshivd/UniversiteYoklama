@@ -69,6 +69,65 @@ export function Modal({
     onEscape: closeOnEscape ? onClose : undefined,
   });
 
+  // Additional ref to track the modal container for focus guard
+  const modalContainerRef = useRef<HTMLDivElement>(null);
+  // Track the last focused element inside the modal
+  const lastFocusedInsideRef = useRef<HTMLElement | null>(null);
+
+  // Focus guard: Prevents focus from escaping the modal during animations
+  // This catches focus escape that the focus trap might miss due to Framer-motion timing
+  useEffect(() => {
+    if (!isOpen) {
+      lastFocusedInsideRef.current = null;
+      return;
+    }
+
+    const handleFocusIn = (event: FocusEvent) => {
+      const modalElement = modalContainerRef.current;
+      if (!modalElement) return;
+
+      const focusedElement = event.target as HTMLElement;
+
+      // If focus is inside the modal, track it
+      if (modalElement.contains(focusedElement)) {
+        lastFocusedInsideRef.current = focusedElement;
+        return;
+      }
+
+      // If focus moved outside the modal, bring it back to the last focused element
+      // Use requestAnimationFrame to avoid focus fighting
+      requestAnimationFrame(() => {
+        // If we have a last focused element and it's still in the DOM, focus it
+        if (lastFocusedInsideRef.current && modalElement.contains(lastFocusedInsideRef.current)) {
+          lastFocusedInsideRef.current.focus();
+        } else {
+          // Fallback: find inputs first (better UX for forms), then other focusables
+          const inputs = modalElement.querySelectorAll<HTMLElement>(
+            'input:not([disabled]), textarea:not([disabled]), select:not([disabled])'
+          );
+          if (inputs.length > 0) {
+            inputs[0]?.focus();
+          } else {
+            const focusableElements = modalElement.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), [tabindex]:not([tabindex="-1"]), a[href]'
+            );
+            if (focusableElements.length > 0) {
+              focusableElements[0]?.focus();
+            } else {
+              modalElement.focus();
+            }
+          }
+        }
+      });
+    };
+
+    document.addEventListener('focusin', handleFocusIn);
+
+    return () => {
+      document.removeEventListener('focusin', handleFocusIn);
+    };
+  }, [isOpen]);
+
   // Lock body scroll when open
   useEffect(() => {
     if (isOpen) {
@@ -109,7 +168,14 @@ export function Modal({
 
           {/* Modal */}
           <motion.div
-            ref={focusTrapRef}
+            ref={(node) => {
+              // Attach both refs to the same element
+              if (focusTrapRef && typeof focusTrapRef === 'object') {
+                (focusTrapRef as { current: HTMLDivElement | null }).current = node;
+              }
+              modalContainerRef.current = node;
+            }}
+            tabIndex={-1}
             role={role}
             aria-modal="true"
             aria-labelledby={title ? titleId : undefined}

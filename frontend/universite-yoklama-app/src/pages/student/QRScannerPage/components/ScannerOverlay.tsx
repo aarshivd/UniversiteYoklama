@@ -72,7 +72,7 @@ export default function ScannerOverlay({ isScanning }: Readonly<ScannerOverlayPr
       {/* Instruction text */}
       <div className="absolute top-[calc(50%+10rem)] left-1/2 -translate-x-1/2 text-center">
         <p className="text-white/80 text-sm font-medium">
-          QR kodu kutunun i\u00e7ine hizalay\u0131n
+          QR kodu kutunun içine hizalayın
         </p>
       </div>
     </div>

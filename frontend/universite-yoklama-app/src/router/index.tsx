@@ -60,7 +60,6 @@ const TeacherDashboard = Loadable(lazy(() => import('@/pages/teacher/TeacherDash
 const TeacherCourses = Loadable(lazy(() => import('@/pages/teacher/MyCourses')));
 const TeacherStartSession = Loadable(lazy(() => import('@/pages/teacher/StartSession')));
 const TeacherSessions = Loadable(lazy(() => import('@/pages/teacher/SessionHistory')));
-const TeacherExcuses = Loadable(lazy(() => import('@/pages/teacher/ExcuseApprovals')));
 const TeacherReports = Loadable(lazy(() => import('@/pages/teacher/TeacherReports')));
 const TeacherActiveSession = Loadable(lazy(() => import('@/pages/teacher/ActiveSession')));
 const TeacherCourseStudents = Loadable(lazy(() => import('@/pages/teacher/CourseStudents')));
@@ -157,7 +156,6 @@ export const router = createBrowserRouter([
       { path: 'courses', element: <TeacherCourses /> },
       { path: 'start-session', element: <TeacherStartSession /> },
       { path: 'sessions', element: <TeacherSessions /> },
-      { path: 'excuses', element: <TeacherExcuses /> },
       { path: 'reports', element: <TeacherReports /> },
       { path: 'active-session', element: <TeacherActiveSession /> },
       { path: 'course/:courseId/students', element: <TeacherCourseStudents /> },

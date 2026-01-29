@@ -39,7 +39,7 @@ export default function ReportSummary({ summary, isLoading }: Readonly<ReportSum
       <motion.div variants={itemVariants}>
         <ChartStatCard
           title="Toplam Ders"
-          value={summary.totalCourses}
+          value={summary.totalCourses ?? 0}
           icon={BookOpen}
           variant="primary"
         />
@@ -48,16 +48,16 @@ export default function ReportSummary({ summary, isLoading }: Readonly<ReportSum
       <motion.div variants={itemVariants}>
         <ChartStatCard
           title="Genel Devam"
-          value={`%${summary.overallAttendanceRate.toFixed(1)}`}
+          value={`%${(summary.overallAttendanceRate ?? 0).toFixed(1)}`}
           icon={TrendingUp}
-          variant={getAttendanceColor(summary.overallAttendanceRate)}
+          variant={getAttendanceColor(summary.overallAttendanceRate ?? 0)}
         />
       </motion.div>
 
       <motion.div variants={itemVariants}>
         <ChartStatCard
           title="Sağlıklı Ders"
-          value={summary.healthyCourses}
+          value={summary.healthyCourses ?? 0}
           icon={CheckCircle}
           variant="success"
         />
@@ -66,9 +66,9 @@ export default function ReportSummary({ summary, isLoading }: Readonly<ReportSum
       <motion.div variants={itemVariants}>
         <ChartStatCard
           title="Riskli Ders"
-          value={summary.riskCourses}
+          value={summary.riskCourses ?? 0}
           icon={AlertTriangle}
-          variant={summary.riskCourses > 0 ? 'error' : 'success'}
+          variant={(summary.riskCourses ?? 0) > 0 ? 'error' : 'success'}
         />
       </motion.div>
     </div>

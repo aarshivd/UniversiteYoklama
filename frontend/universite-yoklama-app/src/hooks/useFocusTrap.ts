@@ -36,6 +36,7 @@ export function useFocusTrap<T extends HTMLElement>(options: UseFocusTrapOptions
 
   const containerRef = useRef<T>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
+  const hasSetInitialFocus = useRef(false);
 
   // Get all focusable elements within the container
   const getFocusableElements = useCallback((): HTMLElement[] => {
@@ -101,9 +102,16 @@ export function useFocusTrap<T extends HTMLElement>(options: UseFocusTrapOptions
     [enabled, onEscape, getFocusableElements]
   );
 
-  // Setup focus trap
+  // Effect 1: Initial focus - only runs once when modal opens
+  // Separated to prevent focus reset on every keystroke
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      hasSetInitialFocus.current = false;
+      return;
+    }
+
+    // Only set initial focus once per modal open
+    if (hasSetInitialFocus.current) return;
 
     // Store the previously focused element
     previousActiveElement.current = document.activeElement as HTMLElement;
@@ -118,22 +126,28 @@ export function useFocusTrap<T extends HTMLElement>(options: UseFocusTrapOptions
             ? focusableElements[focusableElements.length - 1]
             : focusableElements[0];
         targetElement?.focus();
+        hasSetInitialFocus.current = true;
       });
+    } else {
+      hasSetInitialFocus.current = true;
     }
+  }, [enabled, initialFocus, getFocusableElements]);
 
-    // Add event listener
+  // Effect 2: Keydown listener - can safely re-run without affecting focus
+  useEffect(() => {
+    if (!enabled) return;
+
     document.addEventListener('keydown', handleKeyDown);
 
-    // Cleanup
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
 
-      // Return focus to the previously focused element
+      // Return focus to the previously focused element when modal closes
       if (returnFocus && previousActiveElement.current) {
         previousActiveElement.current.focus();
       }
     };
-  }, [enabled, initialFocus, returnFocus, getFocusableElements, handleKeyDown]);
+  }, [enabled, handleKeyDown, returnFocus]);
 
   return containerRef;
 }

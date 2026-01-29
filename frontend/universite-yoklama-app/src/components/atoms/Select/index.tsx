@@ -232,9 +232,20 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
 
     const renderIcon = (icon: React.ReactNode | LucideIcon) => {
       if (!icon) return null;
-      return typeof icon === 'function'
-        ? React.createElement(icon as LucideIcon, { className: 'w-4 h-4' })
-        : icon;
+
+      // React element ise doğrudan döndür
+      if (React.isValidElement(icon)) {
+        return icon;
+      }
+
+      // forwardRef component'i veya fonksiyon component'i için
+      if (typeof icon === 'function' || (typeof icon === 'object' && icon !== null && '$$typeof' in icon)) {
+        return React.createElement(icon as React.ComponentType<{ className?: string }>, {
+          className: 'w-4 h-4'
+        });
+      }
+
+      return null;
     };
 
     return (
@@ -315,18 +326,27 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
 
             <div className="flex items-center gap-1 shrink-0">
               {clearable && selectedOption && (
-                <motion.button
-                  type="button"
+                <motion.span
+                  role="button"
+                  tabIndex={0}
                   onClick={(e) => {
                     e.stopPropagation();
                     handleClear();
                   }}
-                  className="p-1 text-mtu-gray-400 hover:text-mtu-red-500 transition-colors"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleClear();
+                    }
+                  }}
+                  className="p-1 text-mtu-gray-400 hover:text-mtu-red-500 transition-colors cursor-pointer"
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
+                  aria-label="Seçimi temizle"
                 >
                   <X className="h-3 w-3" />
-                </motion.button>
+                </motion.span>
               )}
               <motion.div
                 animate={{ rotate: isOpen ? 180 : 0 }}

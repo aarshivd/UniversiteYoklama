@@ -1,8 +1,11 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+'use client';
+
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { attendanceApi } from '@/services/api';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { useDeviceFingerprint } from '@/hooks/useDeviceFingerprint';
 import { handleApiError } from '@/utils/errorHandler';
+import { toast } from '@/components/molecules/Toast';
 import type { ScanState, AttendanceResponse, QRScannerState } from '../types';
 
 interface UseQRScannerResult extends QRScannerState {
@@ -11,9 +14,15 @@ interface UseQRScannerResult extends QRScannerState {
   resetScanner: () => void;
   toggleTorch: () => void;
   handleScan: (qrCode: string) => Promise<void>;
-  position: { latitude: number; longitude: number } | null;
+  position: { latitude: number; longitude: number; accuracy?: number; timestamp?: number } | null;
   locationLoading: boolean;
   locationError: string | null;
+  locationIsValid: boolean;
+  locationHasPosition: boolean;
+  locationRefreshing: boolean;
+  locationLastUpdated: Date | null;
+  canStartScanning: boolean;
+  getCurrentPosition: () => void;
 }
 
 export function useQRScanner(): UseQRScannerResult {
@@ -22,21 +31,45 @@ export function useQRScanner(): UseQRScannerResult {
   const [result, setResult] = useState<AttendanceResponse | null>(null);
   const [scannedCode, setScannedCode] = useState<string | null>(null);
 
+  // Use enhanced geolocation with auto-refresh
   const {
     position,
     loading: locationLoading,
+    isRefreshing: locationRefreshing,
     error: locationError,
-    getCurrentPosition
-  } = useGeolocation();
+    isValid: locationIsValid,
+    hasPosition: locationHasPosition,
+    lastUpdated: locationLastUpdated,
+    getCurrentPosition,
+  } = useGeolocation({
+    autoRefresh: true,
+    refreshInterval: 4000, // 4 seconds
+    minAccuracy: 100, // 100 meters (for display purposes)
+    showToasts: false, // We handle toasts ourselves
+  });
 
   const { fingerprint } = useDeviceFingerprint();
 
+  // Determine if scanning can start - only requires position to be available
+  const canStartScanning = useMemo(() => {
+    return locationHasPosition && !locationLoading;
+  }, [locationHasPosition, locationLoading]);
+
   const startScanning = useCallback(() => {
+    if (!locationHasPosition) {
+      toast.error('Konum alınamadı. Lütfen konum izinlerinizi kontrol edin.');
+      return;
+    }
+
+    if (locationLoading) {
+      toast.warning('Konum alınıyor, lütfen bekleyin...');
+      return;
+    }
+
     setScanState('scanning');
     setScannedCode(null);
     setResult(null);
-    getCurrentPosition();
-  }, [getCurrentPosition]);
+  }, [locationHasPosition, locationLoading]);
 
   const stopScanning = useCallback(() => {
     setScanState('idle');
@@ -85,7 +118,7 @@ export function useQRScanner(): UseQRScannerResult {
         sessionCode = qrCode;
       }
 
-      // Submit attendance with code
+      // Submit attendance with code and location
       const response = await attendanceApi.submitWithCode({
         sessionId: sessionId || 0, // Use 0 if sessionId not available
         sessionCode: sessionCode,
@@ -101,9 +134,15 @@ export function useQRScanner(): UseQRScannerResult {
         distanceFromClassroom: response.distanceFromClassroom,
       });
       setScanState(response.success ? 'success' : 'error');
+
+      if (response.success) {
+        toast.success('Yoklama başarıyla kaydedildi!');
+      } else {
+        toast.error(response.message || 'Yoklama kaydedilemedi.');
+      }
     } catch (error) {
       const errorMessage = handleApiError(error, {
-        showToast: false,
+        showToast: true,
         defaultMessage: 'Yoklama kaydedilemedi. Lütfen tekrar deneyin.'
       });
 
@@ -131,5 +170,11 @@ export function useQRScanner(): UseQRScannerResult {
     position,
     locationLoading,
     locationError,
+    locationIsValid,
+    locationHasPosition,
+    locationRefreshing,
+    locationLastUpdated,
+    canStartScanning,
+    getCurrentPosition,
   };
 }

@@ -150,13 +150,6 @@ const teacherNavigation: NavSection[] = [
         icon: Calendar,
         roles: [USER_ROLES.TEACHER],
       },
-      {
-        id: 'teacher-excuses',
-        label: 'Mazeret Onayları',
-        href: '/teacher/excuses',
-        icon: FileText,
-        roles: [USER_ROLES.TEACHER],
-      },
     ],
   },
   {
@@ -424,7 +417,7 @@ export const getMobileBottomNav = (role: UserRole): NavItem[] => {
       { id: 'home', label: 'Ana Sayfa', href: '/teacher/dashboard', icon: LayoutDashboard, roles: [USER_ROLES.TEACHER] },
       { id: 'courses', label: 'Dersler', href: '/teacher/courses', icon: BookOpen, roles: [USER_ROLES.TEACHER] },
       { id: 'qr', label: 'Yoklama', href: '/teacher/start-session', icon: QrCode, roles: [USER_ROLES.TEACHER] },
-      { id: 'excuses', label: 'Mazeretler', href: '/teacher/excuses', icon: FileText, roles: [USER_ROLES.TEACHER] },
+      { id: 'reports', label: 'Raporlar', href: '/teacher/reports', icon: BarChart3, roles: [USER_ROLES.TEACHER] },
     ],
     [USER_ROLES.ADMIN]: [
       { id: 'home', label: 'Ana Sayfa', href: '/admin/dashboard', icon: LayoutDashboard, roles: [USER_ROLES.ADMIN] },

@@ -69,7 +69,7 @@ namespace UniversiteYoklamaAPI.Services
                             st.Course.IsActive &&
                             (!excludeCourseId.HasValue || st.CourseId != excludeCourseId.Value) &&
                             (!excludeSessionTemplateId.HasValue || st.Id != excludeSessionTemplateId.Value) &&
-                            ScheduleHelper.TimesOverlap(st.StartTime, st.EndTime, startTime, endTime))
+                            st.StartTime < endTime && st.EndTime > startTime)
                 .FirstOrDefaultAsync();
 
             if (conflictingTemplate != null)
@@ -103,7 +103,7 @@ namespace UniversiteYoklamaAPI.Services
                             st.Course.IsActive &&
                             (!excludeCourseId.HasValue || st.CourseId != excludeCourseId.Value) &&
                             (!excludeSessionTemplateId.HasValue || st.Id != excludeSessionTemplateId.Value) &&
-                            ScheduleHelper.TimesOverlap(st.StartTime, st.EndTime, startTime, endTime))
+                            st.StartTime < endTime && st.EndTime > startTime)
                 .FirstOrDefaultAsync();
 
             if (conflictingTemplate != null)
@@ -152,7 +152,7 @@ namespace UniversiteYoklamaAPI.Services
                             (!excludeCourseId.HasValue || ss.CourseId != excludeCourseId.Value) &&
                             (!excludeSingleSessionId.HasValue || ss.Id != excludeSingleSessionId.Value) &&
                             ss.StartDateTime.Date == startDateTime.Date &&
-                            ScheduleHelper.DateTimesOverlap(ss.StartDateTime, ss.EndDateTime, startDateTime, endDateTime))
+                            ss.StartDateTime < endDateTime && ss.EndDateTime > startDateTime)
                 .FirstOrDefaultAsync();
 
             if (conflictingSingleSession != null)
@@ -171,7 +171,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Where(ats => ats.TeacherId == teacherId &&
                              ats.IsActive &&
                              ats.StartTime.Date == startDateTime.Date &&
-                             ScheduleHelper.DateTimesOverlap(ats.StartTime, ats.EndTime, startDateTime, endDateTime))
+                             ats.StartTime < endDateTime && ats.EndTime > startDateTime)
                 .FirstOrDefaultAsync();
 
             if (conflictingAttendance != null)
@@ -217,7 +217,7 @@ namespace UniversiteYoklamaAPI.Services
                             (!excludeCourseId.HasValue || ss.CourseId != excludeCourseId.Value) &&
                             (!excludeSingleSessionId.HasValue || ss.Id != excludeSingleSessionId.Value) &&
                             ss.StartDateTime.Date == startDateTime.Date &&
-                            ScheduleHelper.DateTimesOverlap(ss.StartDateTime, ss.EndDateTime, startDateTime, endDateTime))
+                            ss.StartDateTime < endDateTime && ss.EndDateTime > startDateTime)
                 .FirstOrDefaultAsync();
 
             if (conflictingSingleSession != null)
@@ -240,7 +240,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Where(ats => ats.ClassroomId == classroomId &&
                              ats.IsActive &&
                              ats.StartTime.Date == startDateTime.Date &&
-                             ScheduleHelper.DateTimesOverlap(ats.StartTime, ats.EndTime, startDateTime, endDateTime))
+                             ats.StartTime < endDateTime && ats.EndTime > startDateTime)
                 .FirstOrDefaultAsync();
 
             if (conflictingAttendance != null)

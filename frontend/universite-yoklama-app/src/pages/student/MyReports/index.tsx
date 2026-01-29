@@ -115,7 +115,7 @@ export default function MyReports() {
       </motion.div>
 
       {/* Risk Alert */}
-      {summary.riskCourses > 0 && (
+      {(summary?.riskCourses ?? 0) > 0 && (
         <motion.div variants={itemVariants}>
           <div
             role="alert"
@@ -126,7 +126,7 @@ export default function MyReports() {
               <AlertTriangle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-red-400 mb-1">
-                  Dikkat: {summary.riskCourses} Riskli Ders
+                  Dikkat: {summary?.riskCourses ?? 0} Riskli Ders
                 </p>
                 <p className="text-xs text-mtu-gray-400">
                   Devamsızlık sınırına yaklaştığınız dersler bulunuyor. Bu derslere düzenli katılım sağlamanız önerilir.
@@ -141,7 +141,7 @@ export default function MyReports() {
       <motion.div variants={itemVariants}>
         <MonthlyTrend
           courseReports={courseReports}
-          overallRate={summary.overallAttendanceRate}
+          overallRate={summary?.overallAttendanceRate ?? 0}
           isLoading={isLoading}
         />
       </motion.div>

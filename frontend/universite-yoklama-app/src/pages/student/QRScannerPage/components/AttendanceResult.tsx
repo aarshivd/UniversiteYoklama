@@ -71,7 +71,7 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
           transition={{ delay: 0.4 }}
           className={`text-2xl font-bold mb-2 ${isSuccess ? 'text-emerald-400' : 'text-red-400'}`}
         >
-          {isSuccess ? 'Yoklama Kaydedildi!' : 'Yoklama Ba\u015Far\u0131s\u0131z'}
+          {isSuccess ? 'Yoklama Kaydedildi!' : 'Yoklama Başarısız'}
         </motion.h2>
 
         {/* Message */}
@@ -94,13 +94,13 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
           >
             <MapPin className="w-4 h-4 text-mtu-gray-400" />
             <span className="text-sm text-mtu-gray-400">
-              S\u0131n\u0131ftan uzakl\u0131k: <strong>{result.distanceFromClassroom.toFixed(0)}m</strong>
+              Sınıftan uzaklık: <strong>{result.distanceFromClassroom.toFixed(0)}m</strong>
             </span>
             <Badge
               variant={result.isLocationValid ? 'success' : 'error'}
               size="sm"
             >
-              {result.isLocationValid ? 'Ge\u00e7erli' : 'Ge\u00e7ersiz'}
+              {result.isLocationValid ? 'Geçerli' : 'Geçersiz'}
             </Badge>
           </motion.div>
         )}
@@ -119,7 +119,7 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
               onClick={onGoToDashboard}
               className="w-full bg-emerald-600 hover:bg-emerald-700"
             >
-              Dashboard'a D\u00f6n
+              Dashboard'a Dön
               <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           ) : (
@@ -138,7 +138,7 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
                 onClick={onGoToDashboard}
                 className="w-full text-mtu-gray-400"
               >
-                Dashboard'a D\u00f6n
+                Dashboard'a Dön
               </Button>
             </>
           )}

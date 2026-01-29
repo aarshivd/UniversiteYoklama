@@ -815,7 +815,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// <summary>
         /// Yoklama durumunu belirle
         /// </summary>
-        private string DetermineAttendanceStatus(AttendanceRecord ar)
+        private static string DetermineAttendanceStatus(AttendanceRecord ar)
         {
             if (ar.IsExcused)
                 return "Mazeretli";

@@ -4,7 +4,7 @@ import { Menu, Sun, Moon } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSidebar } from '@/contexts/SidebarContext';
-import { useIsMobile } from '@/hooks/useMediaQuery';
+import { useIsMobile, useIsDesktop } from '@/hooks/useMediaQuery';
 import { HeaderSearch } from './HeaderSearch';
 import { HeaderNotifications } from './HeaderNotifications';
 import { HeaderProfile } from './HeaderProfile';
@@ -13,23 +13,28 @@ export function Header() {
   const { resolvedTheme, toggleTheme } = useTheme();
   const { isCollapsed, setMobileOpen } = useSidebar();
   const isMobile = useIsMobile();
+  const isDesktop = useIsDesktop();
+
+  // Show mobile menu on all non-desktop screens (< 1024px)
+  // This aligns with sidebar's lg:hidden breakpoint
+  const showMobileMenu = !isDesktop;
 
   return (
     <header
       className={cn(
-        'fixed top-0 right-0 h-16 z-30',
+        'fixed top-0 right-0 h-16 z-50',
         'bg-white/80 dark:bg-mtu-navy-900/80',
         'backdrop-blur-md border-b border-mtu-gray-200 dark:border-white/10',
         'transition-all duration-300',
-        // Dynamic left margin based on sidebar state
-        isMobile ? 'left-0' : isCollapsed ? 'left-20' : 'left-[280px]'
+        // Dynamic left margin based on sidebar state (use showMobileMenu for lg breakpoint alignment)
+        showMobileMenu ? 'left-0' : isCollapsed ? 'left-20' : 'left-[280px]'
       )}
     >
       <div className="h-full px-4 md:px-6 flex items-center justify-between gap-4">
         {/* Left Section */}
         <div className="flex items-center gap-4 flex-1 min-w-0">
-          {/* Mobile Menu Button */}
-          {isMobile && (
+          {/* Mobile Menu Button - Show on all non-desktop screens (< 1024px) */}
+          {showMobileMenu && (
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
