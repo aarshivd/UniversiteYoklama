@@ -18,21 +18,24 @@ interface DeviceMismatchModalProps {
   onClose: () => void;
   /** Cihaz değişiklik talebi gönderebilir mi */
   deviceChangeAllowed: boolean;
+  /** Kullanıcının email'i (step 1 pre-fill için) */
+  email?: string;
 }
 
 export function DeviceMismatchModal({
   isOpen,
   onClose,
   deviceChangeAllowed,
+  email,
 }: DeviceMismatchModalProps) {
   const navigate = useNavigate();
 
   /**
-   * Cihaz değişiklik talebi sayfasına yönlendir
+   * Cihaz değişiklik talebi sayfasına yönlendir (email ile)
    */
   const handleRequestChange = () => {
     onClose();
-    navigate('/device-change-request');
+    navigate('/device-change-request', { state: { email } });
   };
 
   return (

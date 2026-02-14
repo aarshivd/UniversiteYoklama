@@ -1,6 +1,6 @@
 'use client';
 
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { User, Mail, Lock, Check } from 'lucide-react';
@@ -9,9 +9,8 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { FormField } from '@/components/molecules/FormField';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
-import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
-import { authApi } from '@/services/api';
+import { usersApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import type { ApiError } from '@/types/api.types';
 
@@ -22,24 +21,18 @@ interface CreateTeacherModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  faculties: { id: number; name: string }[];
-  departments: { id: number; name: string; facultyId: number }[];
 }
 
 export default function CreateTeacherModal({
   isOpen,
   onClose,
   onSuccess,
-  faculties,
-  departments,
 }: CreateTeacherModalProps) {
   const queryClient = useQueryClient();
 
   const {
-    control,
     register,
     handleSubmit,
-    watch,
     reset,
     formState: { errors },
   } = useForm<CreateTeacherFormData>({
@@ -50,31 +43,17 @@ export default function CreateTeacherModal({
       lastName: '',
       password: '',
       confirmPassword: '',
-      facultyId: undefined,
-      departmentId: undefined,
     },
   });
 
-  const selectedFacultyId = watch('facultyId');
-  const filteredDepartments = departments.filter(
-    (d) => d.facultyId === selectedFacultyId
-  );
-
   const createMutation = useMutation({
     mutationFn: (data: CreateTeacherFormData) => {
-      // Zod validation ensures these are set, but TypeScript needs assertion
-      if (!data.facultyId || !data.departmentId) {
-        throw new Error('Fakülte ve bölüm seçimi zorunludur');
-      }
-
-      return authApi.register({
+      return usersApi.create({
         email: data.email,
         password: data.password,
         firstName: data.firstName,
         lastName: data.lastName,
         userType: 'Teacher',
-        facultyId: data.facultyId,
-        departmentId: data.departmentId,
       });
     },
     onSuccess: () => {
@@ -84,7 +63,7 @@ export default function CreateTeacherModal({
       onSuccess();
     },
     onError: (error: ApiError) => {
-      toast.error(error.response?.data?.message || 'Öğretmen oluşturulamadı');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Öğretmen oluşturulamadı');
     },
   });
 
@@ -96,16 +75,6 @@ export default function CreateTeacherModal({
   const onSubmit = handleSubmit((data) => {
     createMutation.mutate(data);
   });
-
-  const facultyOptions = [
-    { value: '', label: 'Fakülte seçin...' },
-    ...faculties.map((f) => ({ value: f.id.toString(), label: f.name })),
-  ];
-
-  const departmentOptions = [
-    { value: '', label: 'Bölüm seçin...' },
-    ...filteredDepartments.map((d) => ({ value: d.id.toString(), label: d.name })),
-  ];
 
   return (
     <Modal
@@ -185,49 +154,6 @@ export default function CreateTeacherModal({
                 {...register('confirmPassword')}
                 type="password"
                 placeholder="••••••••"
-              />
-            </FormField>
-          </div>
-        </GlassCard>
-
-        <GlassCard variant="light" padding="lg">
-          <h3 className="text-lg font-semibold text-white mb-4">
-            Akademik Bilgiler
-          </h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField label="Fakülte" error={errors.facultyId?.message} required>
-              <Controller
-                name="facultyId"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    value={field.value?.toString() || ''}
-                    onChange={(val) => {
-                      const numVal = typeof val === 'number' ? val : (val ? parseInt(val, 10) : undefined);
-                      field.onChange(numVal);
-                    }}
-                    options={facultyOptions}
-                  />
-                )}
-              />
-            </FormField>
-
-            <FormField label="Bölüm" error={errors.departmentId?.message} required>
-              <Controller
-                name="departmentId"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    value={field.value?.toString() || ''}
-                    onChange={(val) => {
-                      const numVal = typeof val === 'number' ? val : (val ? parseInt(val, 10) : undefined);
-                      field.onChange(numVal);
-                    }}
-                    options={departmentOptions}
-                    disabled={!selectedFacultyId}
-                  />
-                )}
               />
             </FormField>
           </div>

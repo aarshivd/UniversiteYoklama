@@ -1,3 +1,4 @@
+using BCrypt.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -5,6 +6,7 @@ using System.Security.Claims;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
+using UniversiteYoklamaAPI.Services;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -14,10 +16,12 @@ namespace UniversiteYoklamaAPI.Controllers
     public class UsersController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
+        private readonly IAuditLogService _auditLogService;
 
-        public UsersController(ApplicationDbContext context)
+        public UsersController(ApplicationDbContext context, IAuditLogService auditLogService)
         {
             _context = context;
+            _auditLogService = auditLogService;
         }
 
         private int GetCurrentUserId()
@@ -43,6 +47,121 @@ namespace UniversiteYoklamaAPI.Controllers
         private string GetCurrentUserRole()
         {
             return User.FindFirstValue(ClaimTypes.Role) ?? "";
+        }
+
+        private int? GetCurrentUserFacultyId()
+        {
+            var facultyClaim = User.FindFirstValue("FacultyId");
+            if (string.IsNullOrEmpty(facultyClaim) || !int.TryParse(facultyClaim, out int facultyId))
+            {
+                return null;
+            }
+            return facultyId;
+        }
+
+        /// <summary>
+        /// Admin tarafından kullanıcı oluşturur (Student veya Teacher).
+        /// Fakülte ve bölüm bilgileri admin'in JWT claim'lerinden alınır.
+        /// </summary>
+        [HttpPost("create")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        public async Task<ActionResult<ApiResponseDto<UserDto>>> CreateUser([FromBody] AdminCreateUserDto dto)
+        {
+            try
+            {
+                // Geçerli kullanıcı tipi kontrolü
+                if (dto.UserType != "Student" && dto.UserType != "Teacher")
+                {
+                    return BadRequest(ApiResponseDto<UserDto>.ErrorResult(
+                        "Kullanıcı tipi 'Student' veya 'Teacher' olmalıdır."));
+                }
+
+                // Student için öğrenci numarası zorunlu
+                if (dto.UserType == "Student" && string.IsNullOrWhiteSpace(dto.StudentNumber))
+                {
+                    return BadRequest(ApiResponseDto<UserDto>.ErrorResult(
+                        "Öğrenci tipi için öğrenci numarası zorunludur."));
+                }
+
+                // Admin'in fakülte ve bölüm bilgilerini JWT'den al
+                var facultyId = GetCurrentUserFacultyId();
+                var departmentId = GetCurrentUserDepartmentId();
+
+                if (!facultyId.HasValue || !departmentId.HasValue)
+                {
+                    return BadRequest(ApiResponseDto<UserDto>.ErrorResult(
+                        "Fakülte veya bölüm bilgisi bulunamadı. Lütfen yöneticinize başvurun."));
+                }
+
+                // Email benzersizlik kontrolü
+                var existingEmail = await _context.Users
+                    .AnyAsync(u => u.Email == dto.Email);
+                if (existingEmail)
+                {
+                    return BadRequest(ApiResponseDto<UserDto>.ErrorResult(
+                        "Bu e-posta adresi zaten kullanımda."));
+                }
+
+                // Öğrenci numarası benzersizlik kontrolü
+                if (!string.IsNullOrWhiteSpace(dto.StudentNumber))
+                {
+                    var existingStudentNumber = await _context.Users
+                        .AnyAsync(u => u.StudentNumber == dto.StudentNumber);
+                    if (existingStudentNumber)
+                    {
+                        return BadRequest(ApiResponseDto<UserDto>.ErrorResult(
+                            "Bu öğrenci numarası zaten kullanımda."));
+                    }
+                }
+
+                var user = new User
+                {
+                    Email = dto.Email,
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
+                    FirstName = dto.FirstName,
+                    LastName = dto.LastName,
+                    UserType = dto.UserType,
+                    StudentNumber = dto.UserType == "Student" ? dto.StudentNumber : null,
+                    FacultyId = facultyId.Value,
+                    DepartmentId = departmentId.Value,
+                    IsEmailVerified = true, // Admin oluşturduğu için email doğrulama gerekmez
+                    IsActive = true,
+                    CreatedDate = DateTime.UtcNow,
+                    UpdatedDate = DateTime.UtcNow
+                };
+
+                _context.Users.Add(user);
+                await _context.SaveChangesAsync();
+
+                // Fakülte ve bölüm bilgilerini yükle
+                await _context.Entry(user).Reference(u => u.Faculty).LoadAsync();
+                await _context.Entry(user).Reference(u => u.Department).LoadAsync();
+
+                var result = new UserDto
+                {
+                    Id = user.Id,
+                    Email = user.Email,
+                    FirstName = user.FirstName,
+                    LastName = user.LastName,
+                    UserType = user.UserType,
+                    StudentNumber = user.StudentNumber,
+                    FacultyId = user.FacultyId,
+                    FacultyName = user.Faculty?.Name,
+                    DepartmentId = user.DepartmentId,
+                    DepartmentName = user.Department?.Name
+                };
+
+                await _auditLogService.LogAsync(AuditActions.UserCreated, GetCurrentUserId(),
+                    $"Kullanıcı oluşturuldu: {user.FirstName} {user.LastName} ({user.UserType})",
+                    HttpContext, entityType: "User", entityId: user.Id);
+
+                return Ok(ApiResponseDto<UserDto>.SuccessResult(result,
+                    $"{(dto.UserType == "Student" ? "Öğrenci" : "Öğretmen")} başarıyla oluşturuldu."));
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, ApiResponseDto<UserDto>.ErrorResult("Sunucu hatası", ex.Message));
+            }
         }
 
         // Tüm kullanıcıları getir - Admin için kendi bölümü, diğerleri için sadece kendisi
@@ -138,7 +257,8 @@ namespace UniversiteYoklamaAPI.Controllers
                         FacultyName = u.Faculty != null ? u.Faculty.Name : null,
                         DepartmentId = u.DepartmentId,
                         DepartmentName = u.Department != null ? u.Department.Name : null,
-                        CourseCount = u.TeacherCourses.Count(c => c.IsActive)
+                        CourseCount = u.TeacherCourses.Count(c => c.IsActive),
+                        IsActive = u.IsActive
                     })
                     .OrderBy(u => u.FullName)
                     .ToListAsync();
@@ -190,7 +310,8 @@ namespace UniversiteYoklamaAPI.Controllers
                         FacultyName = u.Faculty != null ? u.Faculty.Name : null,
                         DepartmentId = u.DepartmentId,
                         DepartmentName = u.Department != null ? u.Department.Name : null,
-                        EnrolledCourseCount = u.StudentCourses.Count(sc => sc.IsActive)
+                        EnrolledCourseCount = u.StudentCourses.Count(sc => sc.IsActive),
+                        IsActive = u.IsActive
                     })
                     .OrderBy(u => u.StudentNumber)
                     .ToListAsync();
@@ -385,6 +506,10 @@ namespace UniversiteYoklamaAPI.Controllers
                     DepartmentName = user.Department?.Name
                 };
 
+                await _auditLogService.LogAsync(AuditActions.UserUpdated, GetCurrentUserId(),
+                    $"Kullanıcı güncellendi: {user.FirstName} {user.LastName} ({user.UserType})",
+                    HttpContext, entityType: "User", entityId: user.Id);
+
                 return Ok(ApiResponseDto<UserDto>.SuccessResult(result, "Kullanıcı başarıyla güncellendi."));
             }
             catch (Exception ex)
@@ -427,6 +552,10 @@ namespace UniversiteYoklamaAPI.Controllers
                 user.IsActive = false;
                 user.UpdatedDate = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
+
+                await _auditLogService.LogAsync(AuditActions.UserDeleted, currentUserId,
+                    $"Kullanıcı silindi: {user.FirstName} {user.LastName} ({user.UserType})",
+                    HttpContext, entityType: "User", entityId: user.Id);
 
                 return Ok(ApiResponseDto<object>.SuccessResult(null, "Kullanıcı başarıyla silindi."));
             }

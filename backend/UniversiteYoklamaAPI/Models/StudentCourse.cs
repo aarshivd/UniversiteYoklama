@@ -16,8 +16,14 @@ namespace UniversiteYoklamaAPI.Models
 
         public bool IsActive { get; set; } = true;
 
+        /// <summary>
+        /// Bu kaydın ait olduğu dönem (opsiyonel, geriye dönük uyumluluk için)
+        /// </summary>
+        public int? SemesterId { get; set; }
+
         // Navigation Properties
         public virtual required User Student { get; set; }
         public virtual required Course Course { get; set; }
+        public virtual Semester? Semester { get; set; }
     }
 }

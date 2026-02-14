@@ -1,19 +1,19 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Building2, MapPin, Navigation, Check } from 'lucide-react';
+import { Building2, MapPin, Navigation, Check, AlertTriangle } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { FormField } from '@/components/molecules/FormField';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
-import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
 import { classroomsApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import { cn } from '@/utils/cn';
 
 import LocationPicker from './LocationPicker';
 import type { Classroom, ClassroomFormData } from '../types';
@@ -83,8 +83,8 @@ export default function ClassroomForm({
     setValue('longitude', DEFAULT_CENTER.longitude);
   };
 
-  // Display current location coordinates for debugging
-  const locationDisplay = `${currentLocation[0]?.toFixed(4) || '-'}, ${currentLocation[1]?.toFixed(4) || '-'}`;
+  // Display current location coordinates (6 decimal places for consistency)
+  const locationDisplay = `${currentLocation[0]?.toFixed(6) || '-'}, ${currentLocation[1]?.toFixed(6) || '-'}`;
 
   // Create mutation
   const createMutation = useMutation({
@@ -96,7 +96,7 @@ export default function ClassroomForm({
       onSuccess();
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Derslik oluşturulamadı');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Derslik oluşturulamadı');
     },
   });
 
@@ -111,7 +111,7 @@ export default function ClassroomForm({
       onSuccess();
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Derslik güncellenemedi');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Derslik güncellenemedi');
     },
   });
 
@@ -130,10 +130,16 @@ export default function ClassroomForm({
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
-  const toleranceOptions = TOLERANCE_PRESETS.map((t) => ({
-    value: t.value.toString(),
-    label: t.label,
-  }));
+  // Tolerance warning message (shown but doesn't block)
+  const toleranceWarning = useMemo(() => {
+    if (currentTolerance < 10) {
+      return 'Minimum tolerans değeri 10 metredir';
+    }
+    if (currentTolerance > 1000) {
+      return 'Maksimum tolerans değeri 1000 metredir';
+    }
+    return null;
+  }, [currentTolerance]);
 
   return (
     <Modal
@@ -228,29 +234,77 @@ export default function ClassroomForm({
             <h3 className="text-lg font-semibold text-white">Konum Toleransı</h3>
           </div>
 
-          <FormField
-            label="Tolerans Mesafesi"
-            error={errors.tolerance?.message}
-            helperText="Öğrencilerin yoklama verebilmesi için dersliğe maksimum uzaklığı"
-            required
-          >
-            <Controller
-              name="tolerance"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  value={field.value.toString()}
-                  onChange={(val) => {
-                    const parsed = typeof val === 'number' ? val : parseInt(val, 10);
-                    if (!Number.isNaN(parsed)) {
-                      field.onChange(parsed);
-                    }
-                  }}
-                  options={toleranceOptions}
-                />
-              )}
-            />
-          </FormField>
+          <Controller
+            name="tolerance"
+            control={control}
+            render={({ field }) => (
+              <div className="space-y-4">
+                {/* Main Input */}
+                <div className="flex items-center gap-3">
+                  <div className="relative flex-1">
+                    <Input
+                      type="number"
+                      value={field.value}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value, 10);
+                        if (!Number.isNaN(val)) {
+                          field.onChange(val);
+                        }
+                      }}
+                      placeholder="Tolerans değeri"
+                      className={cn(
+                        'text-lg font-medium pr-16',
+                        toleranceWarning && 'border-yellow-500/50 focus:border-yellow-500'
+                      )}
+                    />
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-mtu-gray-400 font-medium">
+                      metre
+                    </span>
+                  </div>
+                </div>
+
+                {/* Warning Message */}
+                {toleranceWarning && (
+                  <div className="flex items-center gap-2 text-yellow-400 text-sm">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>{toleranceWarning}</span>
+                  </div>
+                )}
+
+                {/* Zod validation error */}
+                {errors.tolerance?.message && (
+                  <p className="text-sm text-red-400">{errors.tolerance.message}</p>
+                )}
+
+                {/* Preset Buttons */}
+                <div className="space-y-2">
+                  <p className="text-xs text-mtu-gray-400">Hızlı Seçim</p>
+                  <div className="flex flex-wrap gap-2">
+                    {TOLERANCE_PRESETS.map((preset) => (
+                      <button
+                        key={preset.value}
+                        type="button"
+                        onClick={() => field.onChange(preset.value)}
+                        className={cn(
+                          'px-3 py-1.5 text-sm rounded-lg border transition-all',
+                          field.value === preset.value
+                            ? 'bg-mtu-turquoise-500/20 border-mtu-turquoise-500 text-mtu-turquoise-400'
+                            : 'bg-white/5 border-white/10 text-mtu-gray-300 hover:border-white/20 hover:bg-white/10'
+                        )}
+                      >
+                        {preset.value}m
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Helper Text */}
+                <p className="text-xs text-mtu-gray-500">
+                  Öğrencilerin yoklama verebilmesi için dersliğe maksimum uzaklığı (10-1000 metre)
+                </p>
+              </div>
+            )}
+          />
         </GlassCard>
 
         {/* Actions */}

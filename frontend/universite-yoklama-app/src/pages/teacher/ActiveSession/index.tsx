@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, RefreshCw, BookOpen, Building, Beaker, WifiOff } from 'lucide-react';
@@ -15,7 +16,6 @@ import LiveAttendanceList from './components/LiveAttendanceList';
 import AttendanceProgress from './components/AttendanceProgress';
 import SessionControls from './components/SessionControls';
 import FullScreenQR from './components/FullScreenQR';
-import EndSessionModal from './components/EndSessionModal';
 
 // Hook
 import { useActiveSession } from './hooks/useActiveSession';
@@ -99,16 +99,44 @@ export default function ActiveSession() {
     error,
     isPollingPaused,
     refreshQR,
-    endSession,
+    finalizeAttendance,
     refetch,
     retryConnection,
-    isEndModalOpen,
-    setIsEndModalOpen,
     isFullScreenQROpen,
     setIsFullScreenQROpen,
     newAttendees,
     clearNewAttendees,
   } = useActiveSession(numericSessionId);
+
+  // Verified students state (inline checkboxes)
+  const [verifiedIds, setVerifiedIds] = useState<Set<number>>(new Set());
+
+  // Sync verifiedIds when attendedStudents changes (new QR scans auto-checked)
+  useEffect(() => {
+    const ids = (session?.attendedStudents || []).map(s => s.studentId);
+    setVerifiedIds(new Set(ids));
+  }, [session?.attendedStudents]);
+
+  const toggleStudent = (studentId: number) => {
+    setVerifiedIds(prev => {
+      const next = new Set(prev);
+      next.has(studentId) ? next.delete(studentId) : next.add(studentId);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    const allChecked = verifiedIds.size === (session?.attendedStudents?.length ?? 0);
+    if (allChecked) {
+      setVerifiedIds(new Set());
+    } else {
+      setVerifiedIds(new Set((session?.attendedStudents || []).map(s => s.studentId)));
+    }
+  };
+
+  const handleFinalize = () => {
+    finalizeAttendance(Array.from(verifiedIds));
+  };
 
   // Loading state - use skeleton
   if (isLoading && !session) {
@@ -279,10 +307,12 @@ export default function ActiveSession() {
           <GlassCard variant="light" padding="md">
             <SessionControls
               sessionCode={session.sessionCode}
+              qrCodeData={session.qrCodeData}
+              courseName={session.courseName}
+              courseCode={session.courseCode}
+              expiryTime={session.qrCodeExpiry}
               isRefreshing={isRefreshingQR}
-              isEnding={isEnding}
               onRefreshQR={refreshQR}
-              onEndSession={() => setIsEndModalOpen(true)}
             />
           </GlassCard>
         </motion.aside>
@@ -301,6 +331,11 @@ export default function ActiveSession() {
               notAttendedStudents={session.notAttendedStudents || []}
               newAttendeeIds={newAttendees}
               onClearNewAttendees={clearNewAttendees}
+              verifiedIds={verifiedIds}
+              onToggleStudent={toggleStudent}
+              onToggleAll={toggleAll}
+              onFinalize={handleFinalize}
+              isEnding={isEnding}
             />
           </GlassCard>
         </motion.section>
@@ -321,15 +356,6 @@ export default function ActiveSession() {
         isRefreshing={isRefreshingQR}
       />
 
-      {/* End Session Modal */}
-      <EndSessionModal
-        isOpen={isEndModalOpen}
-        onClose={() => setIsEndModalOpen(false)}
-        onConfirm={endSession}
-        presentCount={stats.presentCount}
-        absentCount={stats.absentCount}
-        isEnding={isEnding}
-      />
     </motion.div>
   );
 }

@@ -1,7 +1,8 @@
 import { useState, useCallback, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueries } from '@tanstack/react-query';
 import { reportsApi, coursesApi } from '@/services/api';
 import { handleApiError } from '@/utils/errorHandler';
+import { useSelectedSemester } from '@/hooks/useSemesters';
 import type { Course } from '@/types/course.types';
 import type {
   ReportSummary,
@@ -26,6 +27,10 @@ interface UseTeacherReportsResult {
   readonly filters: ReportFilters;
   readonly setFilters: (filters: ReportFilters) => void;
 
+  // Semester
+  readonly selectedSemesterId: number | null;
+  readonly setSelectedSemesterId: (id: number | null) => void;
+
   // Loading states
   readonly isLoading: boolean;
   readonly error: string | null;
@@ -38,15 +43,23 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
   // Local state for filters
   const [filters, setFilters] = useState<ReportFilters>(defaultFilters);
 
-  // Fetch detailed courses data with React Query
+  // Dönem seçimi
+  const { selectedSemesterId, setSelectedSemesterId } = useSelectedSemester();
+
+  // Build filter with semester
+  const reportFilter = useMemo(() => ({
+    semesterId: selectedSemesterId ?? undefined,
+  }), [selectedSemesterId]);
+
+  // Fetch courses report data with React Query
   const {
     data: detailedCoursesData,
     isLoading: isReportsLoading,
     error: reportsError,
     refetch: refetchReports,
   } = useQuery({
-    queryKey: ['teacher-detailed-courses', teacherId],
-    queryFn: () => reportsApi.getTeacherDetailedCourses(teacherId!),
+    queryKey: ['teacher-all-courses-report', teacherId, selectedSemesterId],
+    queryFn: () => reportsApi.getTeacherAllCoursesReport(teacherId!, reportFilter),
     enabled: !!teacherId,
     staleTime: 60000, // 1 minute
   });
@@ -55,8 +68,8 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
   const {
     data: riskSummaryData,
   } = useQuery({
-    queryKey: ['teacher-risk-summary', teacherId],
-    queryFn: () => reportsApi.getTeacherRiskSummary(teacherId!),
+    queryKey: ['teacher-risk-summary', teacherId, selectedSemesterId],
+    queryFn: () => reportsApi.getTeacherRiskSummary(teacherId!, reportFilter),
     enabled: !!teacherId,
     staleTime: 60000, // 1 minute
   });
@@ -82,13 +95,13 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
       courseName: report.courseName,
       studentCount: report.totalStudents || 0,
       totalSessions: report.totalSessions || 0,
-      theoreticalSessions: report.theoreticalSessions || 0,
-      practicalSessions: report.practicalSessions || 0,
-      averageAttendanceRate: report.overallAttendanceRate || 0,
+      theoreticalSessions: report.totalTheoreticalSessions || 0,
+      practicalSessions: report.totalPracticalSessions || 0,
+      averageAttendanceRate: report.averageAttendanceRate || 0,
       theoreticalAttendanceRate: report.theoreticalAttendanceRate || 0,
       practicalAttendanceRate: report.practicalAttendanceRate || 0,
       studentsAtRisk: report.studentsAtRisk || 0,
-      trend: 'Stable' as const, // Default - backend doesn't provide trend for this endpoint
+      trend: 'Stable' as const,
     }));
   }, [detailedCoursesData]);
 
@@ -122,16 +135,49 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     }));
   }, [courseReports]);
 
-  // TODO: Replace with actual API call when trend endpoint is available
-  // Mock trend data - backend'de trend endpoint'i olmadığı için mock kullanılıyor
+  // Fetch per-course sessions for trend calculation
+  const sessionQueries = useQueries({
+    queries: (detailedCoursesData || []).map((course) => ({
+      queryKey: ['teacher-course-sessions-trend', teacherId, course.courseId, selectedSemesterId],
+      queryFn: () => reportsApi.getTeacherCourseSessions(teacherId!, course.courseId),
+      enabled: !!teacherId && !!detailedCoursesData?.length,
+      staleTime: 120000,
+    })),
+  });
+
+  // Build trend data from real sessions grouped by month
   const trendData = useMemo<TrendData[]>(() => {
-    const months = ['Eylül', 'Ekim', 'Kasım', 'Aralık', 'Ocak'];
-    return months.map((month, index) => ({
-      month,
-      attendanceRate: 70 + Math.random() * 20,
-      sessions: 10 + index * 2,
-    }));
-  }, []);
+    const allSessions = sessionQueries.flatMap(q => q.data || []);
+    if (allSessions.length === 0) return [];
+
+    // Group by year-month
+    const monthMap = new Map<string, { total: number; attended: number; sessions: number; sortKey: string }>();
+
+    allSessions.forEach(s => {
+      if (!s.sessionDate) return;
+      const date = new Date(s.sessionDate);
+      const sortKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      const monthLabel = date.toLocaleString('tr-TR', { month: 'long', year: 'numeric' });
+
+      const existing = monthMap.get(sortKey) || { total: 0, attended: 0, sessions: 0, sortKey };
+      existing.total += s.enrolledStudentsCount;
+      existing.attended += s.attendedStudentsCount;
+      existing.sessions += 1;
+      monthMap.set(sortKey, { ...existing, sortKey });
+    });
+
+    return Array.from(monthMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([sortKey, data]) => {
+        const [year, month] = sortKey.split('-');
+        const date = new Date(Number(year), Number(month) - 1);
+        return {
+          month: date.toLocaleString('tr-TR', { month: 'long' }),
+          attendanceRate: data.total > 0 ? (data.attended / data.total) * 100 : 0,
+          sessions: data.sessions,
+        };
+      });
+  }, [sessionQueries]);
 
   // Prepare risk data - use actual API data when available, fallback to course reports
   const riskData = useMemo<RiskData[]>(() => {
@@ -198,6 +244,8 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     courses: coursesData ?? [],
     filters,
     setFilters,
+    selectedSemesterId,
+    setSelectedSemesterId,
     isLoading,
     error,
     refetch: handleRefetch,

@@ -39,7 +39,8 @@ namespace UniversiteYoklamaAPI.Services
         /// Yoklama oturumu başlatırken öğretmen ve sınıf çakışma kontrolü
         /// </summary>
         Task<(bool HasConflict, string Message)> CheckAttendanceSessionConflictAsync(
-            int teacherId, int classroomId, DateTime startDateTime, DateTime endDateTime);
+            int teacherId, int classroomId, DateTime startDateTime, DateTime endDateTime,
+            int? excludeCourseId = null);
     }
 
     public class ScheduleConflictService : IScheduleConflictService
@@ -123,30 +124,113 @@ namespace UniversiteYoklamaAPI.Services
         }
 
         /// <summary>
-        /// Öğretmenin tek seferlik oturumlarında çakışma kontrolü
+        /// Öğretmenin tek seferlik oturumlarında çakışma kontrolü (Override-Aware)
+        /// Belirli bir tarihte override varsa: iptal edilmişse atla, farklı saat/öğretmen varsa override değerlerini kullan
         /// </summary>
         public async Task<(bool HasConflict, string Message)> CheckSingleSessionTeacherConflictAsync(
-            int teacherId, DateTime startDateTime, DateTime endDateTime, 
+            int teacherId, DateTime startDateTime, DateTime endDateTime,
             int? excludeCourseId = null, int? excludeSingleSessionId = null)
         {
             var dayOfWeek = (int)startDateTime.DayOfWeek;
             var timeStart = startDateTime.TimeOfDay;
             var timeEnd = endDateTime.TimeOfDay;
+            var checkDate = startDateTime.Date;
 
-            // Haftalık şablonlarda çakışma var mı?
-            var templateConflict = await CheckTeacherConflictAsync(
-                teacherId, dayOfWeek, timeStart, timeEnd, excludeCourseId, null);
-            
-            if (templateConflict.HasConflict)
+            // ── Haftalık şablonlarda çakışma (Override-Aware) ──────────────────────
+            var potentialTemplates = await _context.SessionTemplates
+                .Include(st => st.Course)
+                .Include(st => st.Classroom)
+                .Where(st => st.Course.TeacherId == teacherId &&
+                            st.DayOfWeek == dayOfWeek &&
+                            st.IsActive &&
+                            st.Course.IsActive &&
+                            (!excludeCourseId.HasValue || st.CourseId != excludeCourseId.Value))
+                .ToListAsync();
+
+            foreach (var template in potentialTemplates)
             {
-                return templateConflict;
+                // Bu şablon için bu tarihte aktif override var mı?
+                var overrideForDate = await _context.SessionTemplateOverrides
+                    .FirstOrDefaultAsync(o => o.SessionTemplateId == template.Id
+                                             && o.OverrideDate.Date == checkDate
+                                             && o.IsActive);
+
+                if (overrideForDate != null)
+                {
+                    // İptal edilmişse çakışma yok, atla
+                    if (overrideForDate.IsCancelled)
+                        continue;
+
+                    // Override'da farklı öğretmen varsa, bu öğretmeni etkilemiyor → atla
+                    if (overrideForDate.OverrideTeacherId.HasValue && overrideForDate.OverrideTeacherId != teacherId)
+                        continue;
+
+                    // Override saatlerini kullan (varsa)
+                    var effectiveStart = overrideForDate.OverrideStartTime ?? template.StartTime;
+                    var effectiveEnd = overrideForDate.OverrideEndTime ?? template.EndTime;
+
+                    if (effectiveStart < timeEnd && effectiveEnd > timeStart)
+                    {
+                        var dayName = ScheduleHelper.GetDayOfWeekName(dayOfWeek);
+                        var message = $"Öğretmen '{template.Course.CourseName}' dersi için " +
+                                     $"{dayName} günü {effectiveStart:hh\\:mm}-{effectiveEnd:hh\\:mm} " +
+                                     $"saatlerinde başka bir oturuma sahip (düzenlenmiş). " +
+                                     $"Sınıf: {template.Classroom?.Name ?? "Belirtilmemiş"}";
+                        return (true, message);
+                    }
+                }
+                else
+                {
+                    // Override yok, template değerlerini kullan
+                    if (template.StartTime < timeEnd && template.EndTime > timeStart)
+                    {
+                        var dayName = ScheduleHelper.GetDayOfWeekName(dayOfWeek);
+                        var message = $"Öğretmen '{template.Course.CourseName}' dersi için " +
+                                     $"{dayName} günü {template.StartTime:hh\\:mm}-{template.EndTime:hh\\:mm} " +
+                                     $"saatlerinde başka bir oturuma sahip. " +
+                                     $"Sınıf: {template.Classroom?.Name ?? "Belirtilmemiş"}";
+                        return (true, message);
+                    }
+                }
             }
 
-            // Tek seferlik oturumlarda çakışma var mı?
+            // ── Override ile öğretmen değişmiş şablonlar (farklı öğretmenden bu öğretmene) ──
+            var overridesAssignedToTeacher = await _context.SessionTemplateOverrides
+                .Include(o => o.SessionTemplate)
+                    .ThenInclude(st => st.Course)
+                .Include(o => o.SessionTemplate)
+                    .ThenInclude(st => st.Classroom)
+                .Where(o => o.OverrideTeacherId == teacherId &&
+                           o.OverrideDate.Date == checkDate &&
+                           o.IsActive &&
+                           !o.IsCancelled &&
+                           o.SessionTemplate.IsActive &&
+                           o.SessionTemplate.Course.IsActive &&
+                           o.SessionTemplate.Course.TeacherId != teacherId && // farklı öğretmenin şablonu
+                           (!excludeCourseId.HasValue || o.SessionTemplate.CourseId != excludeCourseId.Value))
+                .ToListAsync();
+
+            foreach (var ov in overridesAssignedToTeacher)
+            {
+                var effectiveStart = ov.OverrideStartTime ?? ov.SessionTemplate.StartTime;
+                var effectiveEnd = ov.OverrideEndTime ?? ov.SessionTemplate.EndTime;
+
+                if (effectiveStart < timeEnd && effectiveEnd > timeStart)
+                {
+                    var dayName = ScheduleHelper.GetDayOfWeekName(dayOfWeek);
+                    var message = $"Öğretmen '{ov.SessionTemplate.Course.CourseName}' dersi için " +
+                                 $"{dayName} günü {effectiveStart:hh\\:mm}-{effectiveEnd:hh\\:mm} " +
+                                 $"saatlerinde başka bir oturuma sahip (override ile atanmış). " +
+                                 $"Sınıf: {ov.SessionTemplate.Classroom?.Name ?? "Belirtilmemiş"}";
+                    return (true, message);
+                }
+            }
+
+            // ── Tek seferlik oturumlarda çakışma ──────────────────────────────────
             var conflictingSingleSession = await _context.SingleSessions
                 .Include(ss => ss.Course)
                 .Include(ss => ss.Classroom)
-                .Where(ss => ss.Course.TeacherId == teacherId &&
+                .Where(ss => (ss.TeacherId == teacherId || (ss.TeacherId == null && ss.Course.TeacherId == teacherId)) &&
                             ss.IsActive &&
                             ss.Course.IsActive &&
                             (!excludeCourseId.HasValue || ss.CourseId != excludeCourseId.Value) &&
@@ -164,7 +248,7 @@ namespace UniversiteYoklamaAPI.Services
                 return (true, message);
             }
 
-            // Aktif yoklama oturumlarında çakışma var mı?
+            // ── Aktif yoklama oturumlarında çakışma ───────────────────────────────
             var conflictingAttendance = await _context.AttendanceSessions
                 .Include(ats => ats.Course)
                 .Include(ats => ats.Classroom)
@@ -187,26 +271,118 @@ namespace UniversiteYoklamaAPI.Services
         }
 
         /// <summary>
-        /// Sınıfın tek seferlik oturumlarında çakışma kontrolü
+        /// Sınıfın tek seferlik oturumlarında çakışma kontrolü (Override-Aware)
+        /// Belirli bir tarihte override varsa: iptal edilmişse atla, farklı saat/sınıf varsa override değerlerini kullan
         /// </summary>
         public async Task<(bool HasConflict, string Message)> CheckSingleSessionClassroomConflictAsync(
-            int classroomId, DateTime startDateTime, DateTime endDateTime, 
+            int classroomId, DateTime startDateTime, DateTime endDateTime,
             int? excludeCourseId = null, int? excludeSingleSessionId = null)
         {
             var dayOfWeek = (int)startDateTime.DayOfWeek;
             var timeStart = startDateTime.TimeOfDay;
             var timeEnd = endDateTime.TimeOfDay;
+            var checkDate = startDateTime.Date;
 
-            // Haftalık şablonlarda çakışma var mı?
-            var templateConflict = await CheckClassroomConflictAsync(
-                classroomId, dayOfWeek, timeStart, timeEnd, excludeCourseId, null);
-            
-            if (templateConflict.HasConflict)
+            // ── Haftalık şablonlarda çakışma (Override-Aware) ──────────────────────
+            var potentialTemplates = await _context.SessionTemplates
+                .Include(st => st.Course)
+                    .ThenInclude(c => c.Teacher)
+                .Include(st => st.Classroom)
+                .Where(st => st.ClassroomId == classroomId &&
+                            st.DayOfWeek == dayOfWeek &&
+                            st.IsActive &&
+                            st.Course.IsActive &&
+                            (!excludeCourseId.HasValue || st.CourseId != excludeCourseId.Value))
+                .ToListAsync();
+
+            foreach (var template in potentialTemplates)
             {
-                return templateConflict;
+                var overrideForDate = await _context.SessionTemplateOverrides
+                    .FirstOrDefaultAsync(o => o.SessionTemplateId == template.Id
+                                             && o.OverrideDate.Date == checkDate
+                                             && o.IsActive);
+
+                if (overrideForDate != null)
+                {
+                    // İptal edilmişse çakışma yok, atla
+                    if (overrideForDate.IsCancelled)
+                        continue;
+
+                    // Override'da farklı sınıf varsa, bu sınıfı etkilemiyor → atla
+                    if (overrideForDate.OverrideClassroomId.HasValue && overrideForDate.OverrideClassroomId != classroomId)
+                        continue;
+
+                    var effectiveStart = overrideForDate.OverrideStartTime ?? template.StartTime;
+                    var effectiveEnd = overrideForDate.OverrideEndTime ?? template.EndTime;
+
+                    if (effectiveStart < timeEnd && effectiveEnd > timeStart)
+                    {
+                        var dayName = ScheduleHelper.GetDayOfWeekName(dayOfWeek);
+                        var teacherName = template.Course.Teacher != null
+                            ? $"{template.Course.Teacher.FirstName} {template.Course.Teacher.LastName}"
+                            : "Bilinmiyor";
+                        var message = $"'{template.Classroom?.Name ?? "Sınıf"}' sınıfı " +
+                                     $"'{template.Course.CourseName}' dersi tarafından " +
+                                     $"{dayName} günü {effectiveStart:hh\\:mm}-{effectiveEnd:hh\\:mm} " +
+                                     $"saatlerinde kullanılıyor (düzenlenmiş). Öğretmen: {teacherName}";
+                        return (true, message);
+                    }
+                }
+                else
+                {
+                    if (template.StartTime < timeEnd && template.EndTime > timeStart)
+                    {
+                        var dayName = ScheduleHelper.GetDayOfWeekName(dayOfWeek);
+                        var teacherName = template.Course.Teacher != null
+                            ? $"{template.Course.Teacher.FirstName} {template.Course.Teacher.LastName}"
+                            : "Bilinmiyor";
+                        var message = $"'{template.Classroom?.Name ?? "Sınıf"}' sınıfı " +
+                                     $"'{template.Course.CourseName}' dersi tarafından " +
+                                     $"{dayName} günü {template.StartTime:hh\\:mm}-{template.EndTime:hh\\:mm} " +
+                                     $"saatlerinde kullanılıyor. Öğretmen: {teacherName}";
+                        return (true, message);
+                    }
+                }
             }
 
-            // Tek seferlik oturumlarda çakışma var mı?
+            // ── Override ile sınıf değişmiş şablonlar (farklı sınıftan bu sınıfa) ──
+            var overridesAssignedToClassroom = await _context.SessionTemplateOverrides
+                .Include(o => o.SessionTemplate)
+                    .ThenInclude(st => st.Course)
+                        .ThenInclude(c => c.Teacher)
+                .Include(o => o.SessionTemplate)
+                    .ThenInclude(st => st.Classroom)
+                .Where(o => o.OverrideClassroomId == classroomId &&
+                           o.OverrideDate.Date == checkDate &&
+                           o.IsActive &&
+                           !o.IsCancelled &&
+                           o.SessionTemplate.IsActive &&
+                           o.SessionTemplate.Course.IsActive &&
+                           o.SessionTemplate.ClassroomId != classroomId && // farklı sınıfın şablonu
+                           (!excludeCourseId.HasValue || o.SessionTemplate.CourseId != excludeCourseId.Value))
+                .ToListAsync();
+
+            foreach (var ov in overridesAssignedToClassroom)
+            {
+                var effectiveStart = ov.OverrideStartTime ?? ov.SessionTemplate.StartTime;
+                var effectiveEnd = ov.OverrideEndTime ?? ov.SessionTemplate.EndTime;
+
+                if (effectiveStart < timeEnd && effectiveEnd > timeStart)
+                {
+                    var dayName = ScheduleHelper.GetDayOfWeekName(dayOfWeek);
+                    var classroomName = _context.Classrooms.Find(classroomId)?.Name ?? "Sınıf";
+                    var teacherName = ov.SessionTemplate.Course.Teacher != null
+                        ? $"{ov.SessionTemplate.Course.Teacher.FirstName} {ov.SessionTemplate.Course.Teacher.LastName}"
+                        : "Bilinmiyor";
+                    var message = $"'{classroomName}' sınıfı " +
+                                 $"'{ov.SessionTemplate.Course.CourseName}' dersi tarafından " +
+                                 $"{dayName} günü {effectiveStart:hh\\:mm}-{effectiveEnd:hh\\:mm} " +
+                                 $"saatlerinde kullanılıyor (override ile atanmış). Öğretmen: {teacherName}";
+                    return (true, message);
+                }
+            }
+
+            // ── Tek seferlik oturumlarda çakışma ──────────────────────────────────
             var conflictingSingleSession = await _context.SingleSessions
                 .Include(ss => ss.Course)
                     .ThenInclude(c => c.Teacher)
@@ -222,7 +398,7 @@ namespace UniversiteYoklamaAPI.Services
 
             if (conflictingSingleSession != null)
             {
-                var teacherName = conflictingSingleSession.Course.Teacher != null 
+                var teacherName = conflictingSingleSession.Course.Teacher != null
                     ? $"{conflictingSingleSession.Course.Teacher.FirstName} {conflictingSingleSession.Course.Teacher.LastName}"
                     : "Bilinmiyor";
                 var message = $"'{conflictingSingleSession.Classroom?.Name ?? "Sınıf"}' sınıfı " +
@@ -232,7 +408,7 @@ namespace UniversiteYoklamaAPI.Services
                 return (true, message);
             }
 
-            // Aktif yoklama oturumlarında çakışma var mı?
+            // ── Aktif yoklama oturumlarında çakışma ───────────────────────────────
             var conflictingAttendance = await _context.AttendanceSessions
                 .Include(ats => ats.Course)
                     .ThenInclude(c => c.Teacher)
@@ -245,7 +421,7 @@ namespace UniversiteYoklamaAPI.Services
 
             if (conflictingAttendance != null)
             {
-                var teacherName = conflictingAttendance.Course.Teacher != null 
+                var teacherName = conflictingAttendance.Course.Teacher != null
                     ? $"{conflictingAttendance.Course.Teacher.FirstName} {conflictingAttendance.Course.Teacher.LastName}"
                     : "Bilinmiyor";
                 var message = $"'{conflictingAttendance.Classroom?.Name ?? "Sınıf"}' sınıfı " +
@@ -262,19 +438,20 @@ namespace UniversiteYoklamaAPI.Services
         /// Yoklama oturumu başlatırken öğretmen ve sınıf çakışma kontrolü
         /// </summary>
         public async Task<(bool HasConflict, string Message)> CheckAttendanceSessionConflictAsync(
-            int teacherId, int classroomId, DateTime startDateTime, DateTime endDateTime)
+            int teacherId, int classroomId, DateTime startDateTime, DateTime endDateTime,
+            int? excludeCourseId = null)
         {
-            // Öğretmen kontrolü
+            // Öğretmen kontrolü - kendi dersini hariç tut
             var teacherConflict = await CheckSingleSessionTeacherConflictAsync(
-                teacherId, startDateTime, endDateTime);
+                teacherId, startDateTime, endDateTime, excludeCourseId);
             if (teacherConflict.HasConflict)
             {
                 return teacherConflict;
             }
 
-            // Sınıf kontrolü
+            // Sınıf kontrolü - kendi dersini hariç tut
             var classroomConflict = await CheckSingleSessionClassroomConflictAsync(
-                classroomId, startDateTime, endDateTime);
+                classroomId, startDateTime, endDateTime, excludeCourseId);
             if (classroomConflict.HasConflict)
             {
                 return classroomConflict;

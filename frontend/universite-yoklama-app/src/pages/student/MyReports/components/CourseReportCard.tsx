@@ -1,11 +1,11 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { TrendingUp, TrendingDown, Minus, AlertTriangle, BookOpen, Beaker } from 'lucide-react';
+import { AlertTriangle, BookOpen, Beaker } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import type { StudentCourseReport } from '../types';
-import { riskLevelConfig, trendConfig } from '../types';
+import { getStatusConfig } from '../types';
 
 interface CourseReportCardProps {
   course: StudentCourseReport;
@@ -35,11 +35,8 @@ const getRateColor = (rate: number): string => {
 };
 
 export default function CourseReportCard({ course }: Readonly<CourseReportCardProps>) {
-  const riskConfig = riskLevelConfig[course.riskLevel];
-  const trend = trendConfig[course.trend];
-
-  const TrendIcon = trend.icon === 'up' ? TrendingUp :
-                    trend.icon === 'down' ? TrendingDown : Minus;
+  const statusCfg = getStatusConfig(course.status);
+  const isAtRisk = course.status === 'Risk' || course.status === 'Devamsız';
 
   return (
     <motion.div
@@ -55,7 +52,7 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
                 <Badge variant="outline" size="xs">
                   {course.courseCode}
                 </Badge>
-                {course.isAtRisk && (
+                {isAtRisk && (
                   <Badge variant="error" size="xs" className="flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3" />
                     Riskli
@@ -72,12 +69,11 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
 
             {/* Overall Rate */}
             <div className="text-right shrink-0">
-              <div className={`text-2xl font-bold ${getRateColor(course.overallAttendanceRate)}`}>
-                %{course.overallAttendanceRate.toFixed(0)}
+              <div className={`text-2xl font-bold ${getRateColor(course.attendancePercentage)}`}>
+                %{course.attendancePercentage.toFixed(0)}
               </div>
-              <div className="flex items-center gap-1 text-xs justify-end mt-1">
-                <TrendIcon className={`w-3 h-3 ${trend.color}`} />
-                <span className={trend.color}>{trend.label}</span>
+              <div className="text-xs text-mtu-gray-500 mt-1">
+                {course.attendedSessions}/{course.totalSessions} oturum
               </div>
             </div>
           </div>
@@ -91,13 +87,13 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
                   <BookOpen className="w-3.5 h-3.5" />
                   <span>Teorik</span>
                 </div>
-                <span className={`text-xs font-medium ${getRateColor(course.theoreticalAttendanceRate)}`}>
-                  {course.attendedTheoreticalSessions}/{course.totalTheoreticalSessions} (%{course.theoreticalAttendanceRate.toFixed(0)})
+                <span className={`text-xs font-medium ${getRateColor(course.theoreticalAttendancePercentage)}`}>
+                  {course.attendedTheoreticalSessions}/{course.totalTheoreticalSessions} (%{course.theoreticalAttendancePercentage.toFixed(0)})
                 </span>
               </div>
               <ProgressBar
-                value={course.theoreticalAttendanceRate}
-                color={getProgressColor(course.theoreticalAttendanceRate)}
+                value={course.theoreticalAttendancePercentage}
+                color={getProgressColor(course.theoreticalAttendancePercentage)}
               />
               {course.theoreticalAbsenceLimit && (
                 <div className="flex justify-between mt-1 text-xs">
@@ -117,13 +113,13 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
                     <Beaker className="w-3.5 h-3.5" />
                     <span>Uygulama</span>
                   </div>
-                  <span className={`text-xs font-medium ${getRateColor(course.practicalAttendanceRate)}`}>
-                    {course.attendedPracticalSessions}/{course.totalPracticalSessions} (%{course.practicalAttendanceRate.toFixed(0)})
+                  <span className={`text-xs font-medium ${getRateColor(course.practicalAttendancePercentage)}`}>
+                    {course.attendedPracticalSessions}/{course.totalPracticalSessions} (%{course.practicalAttendancePercentage.toFixed(0)})
                   </span>
                 </div>
                 <ProgressBar
-                  value={course.practicalAttendanceRate}
-                  color={getProgressColor(course.practicalAttendanceRate)}
+                  value={course.practicalAttendancePercentage}
+                  color={getProgressColor(course.practicalAttendancePercentage)}
                 />
                 {course.practicalAbsenceLimit && (
                   <div className="flex justify-between mt-1 text-xs">
@@ -137,12 +133,12 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
             )}
           </div>
 
-          {/* Risk Level Badge */}
-          <div className={`mt-4 pt-4 border-t border-white/10`}>
-            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg ${riskConfig.bgColor} ${riskConfig.borderColor} border`}>
-              <div className={`w-2 h-2 rounded-full ${riskConfig.color.replace('text-', 'bg-')}`} />
-              <span className={`text-xs font-medium ${riskConfig.color}`}>
-                {riskConfig.label}
+          {/* Status Badge */}
+          <div className="mt-4 pt-4 border-t border-white/10">
+            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg ${statusCfg.bgColor} ${statusCfg.borderColor} border`}>
+              <div className={`w-2 h-2 rounded-full ${statusCfg.color.replace('text-', 'bg-')}`} />
+              <span className={`text-xs font-medium ${statusCfg.color}`}>
+                {statusCfg.label}
               </span>
             </div>
           </div>

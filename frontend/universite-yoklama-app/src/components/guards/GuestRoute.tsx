@@ -33,9 +33,16 @@ export function GuestRoute({ children }: GuestRouteProps) {
 
   // Authenticated - redirect to dashboard
   if (isAuthenticated && user) {
+    const dashboardPath = getDashboardPath(user.userType);
     const state = location.state as LocationState | null;
     const from = state?.from?.pathname;
-    const redirectTo = from || getDashboardPath(user.userType);
+
+    // from yolu yeni kullanıcının rolüne uygunsa kullan, değilse dashboard'a yönlendir
+    const rolePrefix = dashboardPath.split('/')[1]; // 'student', 'teacher', 'admin', etc.
+    const redirectTo = (from && rolePrefix && from.startsWith(`/${rolePrefix}/`))
+      ? from
+      : dashboardPath;
+
     return <Navigate to={redirectTo} replace />;
   }
 

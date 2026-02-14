@@ -65,15 +65,23 @@ namespace UniversiteYoklamaAPI.Models
         /// </summary>
         public int CreatedBy { get; set; }
 
+        /// <summary>
+        /// Oturum öğretmeni (null ise dersin öğretmeni kullanılır)
+        /// </summary>
+        public int? TeacherId { get; set; }
+
         // Navigation Properties
         [ForeignKey("CourseId")]
         public virtual Course? Course { get; set; }
-        
+
         [ForeignKey("ClassroomId")]
         public virtual Classroom? Classroom { get; set; }
-        
+
         [ForeignKey("CreatedBy")]
         public virtual User? Creator { get; set; }
+
+        [ForeignKey("TeacherId")]
+        public virtual User? Teacher { get; set; }
 
         #region Computed Properties
 

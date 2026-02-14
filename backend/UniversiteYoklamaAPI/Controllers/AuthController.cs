@@ -209,6 +209,109 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        #region Device Change (Unauthenticated 3-Step Flow)
+
+        /// <summary>
+        /// Step 1: Cihaz değişiklik için email doğrulama kodu gönder
+        /// </summary>
+        [HttpPost("device-change/send-code")]
+        public async Task<ActionResult<ApiResponseDto<SendCodeResponseDto>>> SendDeviceChangeCode([FromBody] DeviceChangeSendCodeDto dto)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
+                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+            }
+
+            try
+            {
+                var ipAddress = GetClientIpAddress();
+                var userAgent = Request.Headers["User-Agent"].ToString();
+
+                var result = await _authService.SendDeviceChangeCodeAsync(dto, ipAddress, userAgent);
+
+                if (result.Success)
+                {
+                    return Ok(ApiResponseDto<SendCodeResponseDto>.SuccessResult(result, result.Message ?? "Doğrulama kodu gönderildi."));
+                }
+
+                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(result.Message ?? "Kod gönderilemedi."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "SendDeviceChangeCode error");
+                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// Step 2: Cihaz değişiklik doğrulama kodunu onayla
+        /// </summary>
+        [HttpPost("device-change/verify-code")]
+        public async Task<ActionResult<ApiResponseDto<DeviceChangeVerifyResponseDto>>> VerifyDeviceChangeCode([FromBody] DeviceChangeVerifyCodeDto dto)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
+                return BadRequest(ApiResponseDto<DeviceChangeVerifyResponseDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+            }
+
+            try
+            {
+                var ipAddress = GetClientIpAddress();
+                var userAgent = Request.Headers["User-Agent"].ToString();
+
+                var result = await _authService.VerifyDeviceChangeCodeAsync(dto, ipAddress, userAgent);
+
+                if (result.Success)
+                {
+                    return Ok(ApiResponseDto<DeviceChangeVerifyResponseDto>.SuccessResult(result, result.Message ?? "Kod doğrulandı."));
+                }
+
+                return BadRequest(ApiResponseDto<DeviceChangeVerifyResponseDto>.ErrorResult(result.Message ?? "Kod doğrulanamadı."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "VerifyDeviceChangeCode error");
+                return StatusCode(500, ApiResponseDto<DeviceChangeVerifyResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// Step 3: Cihaz değişiklik talebini oluştur
+        /// </summary>
+        [HttpPost("device-change/submit")]
+        public async Task<ActionResult<ApiResponseDto<DeviceChangeSubmitResponseDto>>> SubmitDeviceChange([FromBody] DeviceChangeSubmitDto dto)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
+                return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+            }
+
+            try
+            {
+                var ipAddress = GetClientIpAddress();
+                var userAgent = Request.Headers["User-Agent"].ToString();
+
+                var result = await _authService.SubmitDeviceChangeRequestAsync(dto, ipAddress, userAgent);
+
+                if (result.Success)
+                {
+                    return Ok(ApiResponseDto<DeviceChangeSubmitResponseDto>.SuccessResult(result, result.Message ?? "Talep oluşturuldu."));
+                }
+
+                return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult(result.Message ?? "Talep oluşturulamadı."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "SubmitDeviceChange error");
+                return StatusCode(500, ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
+            }
+        }
+
+        #endregion
+
         #region Deprecated Endpoints
 
         [HttpPost("register")]

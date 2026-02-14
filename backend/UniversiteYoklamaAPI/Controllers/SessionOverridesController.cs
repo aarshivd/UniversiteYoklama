@@ -1,0 +1,596 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using UniversiteYoklamaAPI.Data;
+using UniversiteYoklamaAPI.DTOs;
+using UniversiteYoklamaAPI.Models;
+using UniversiteYoklamaAPI.Services;
+using System.Security.Claims;
+
+namespace UniversiteYoklamaAPI.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[Authorize]
+public class SessionOverridesController : ControllerBase
+{
+    private readonly ApplicationDbContext _context;
+    private readonly ILogger<SessionOverridesController> _logger;
+    private readonly IScheduleConflictService _conflictService;
+    private readonly IAuditLogService _auditLogService;
+
+    public SessionOverridesController(
+        ApplicationDbContext context,
+        ILogger<SessionOverridesController> logger,
+        IScheduleConflictService conflictService,
+        IAuditLogService auditLogService)
+    {
+        _context = context;
+        _logger = logger;
+        _conflictService = conflictService;
+        _auditLogService = auditLogService;
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════════
+    // GET: api/SessionOverrides
+    // ═════════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Tüm haftalık oturum istisnalarını getir
+    /// </summary>
+    [HttpGet]
+    [Authorize(Roles = "Admin,Dean,Teacher")]
+    public async Task<ActionResult<ApiResponseDto<List<SessionOverrideListItemDto>>>> GetAll(
+        [FromQuery] int? sessionTemplateId = null,
+        [FromQuery] int? courseId = null,
+        [FromQuery] string? startDate = null,
+        [FromQuery] string? endDate = null,
+        [FromQuery] bool? isActive = null)
+    {
+        try
+        {
+            var query = _context.SessionTemplateOverrides
+                .Include(so => so.SessionTemplate)
+                    .ThenInclude(st => st.Course)
+                .Include(so => so.OverrideClassroom)
+                .AsQueryable();
+
+            // Filtreler
+            if (sessionTemplateId.HasValue)
+                query = query.Where(so => so.SessionTemplateId == sessionTemplateId.Value);
+
+            if (courseId.HasValue)
+                query = query.Where(so => so.SessionTemplate.CourseId == courseId.Value);
+
+            if (!string.IsNullOrEmpty(startDate) && DateTime.TryParse(startDate, out var start))
+                query = query.Where(so => so.OverrideDate >= start.Date);
+
+            if (!string.IsNullOrEmpty(endDate) && DateTime.TryParse(endDate, out var end))
+                query = query.Where(so => so.OverrideDate <= end.Date);
+
+            if (isActive.HasValue)
+                query = query.Where(so => so.IsActive == isActive.Value);
+
+            var overrides = await query
+                .OrderBy(so => so.OverrideDate)
+                .Select(so => new SessionOverrideListItemDto
+                {
+                    Id = so.Id,
+                    SessionTemplateId = so.SessionTemplateId,
+                    OverrideDate = so.OverrideDate.ToString("yyyy-MM-dd"),
+                    CourseCode = so.SessionTemplate.Course.CourseCode,
+                    CourseName = so.SessionTemplate.Course.CourseName,
+                    OverrideClassroomId = so.OverrideClassroomId,
+                    OverrideClassroomName = so.OverrideClassroom != null ? so.OverrideClassroom.Name : null,
+                    OverrideStartTime = so.OverrideStartTime != null ? so.OverrideStartTime.Value.ToString("hh\\:mm") : null,
+                    OverrideEndTime = so.OverrideEndTime != null ? so.OverrideEndTime.Value.ToString("hh\\:mm") : null,
+                    OverrideTimeRange = so.OverrideStartTime != null && so.OverrideEndTime != null
+                        ? $"{so.OverrideStartTime:hh\\:mm} - {so.OverrideEndTime:hh\\:mm}"
+                        : null,
+                    OverrideTeacherId = so.OverrideTeacherId,
+                    IsCancelled = so.IsCancelled,
+                    Notes = so.Notes,
+                    IsActive = so.IsActive
+                })
+                .ToListAsync();
+
+            return Ok(new ApiResponseDto<List<SessionOverrideListItemDto>>
+            {
+                Success = true,
+                Data = overrides,
+                Message = $"{overrides.Count} haftalık istisna bulundu"
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Haftalık istisnalar getirilirken hata oluştu");
+            return StatusCode(500, new ApiResponseDto<List<SessionOverrideListItemDto>>
+            {
+                Success = false,
+                Message = "Haftalık istisnalar getirilirken bir hata oluştu"
+            });
+        }
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════════
+    // GET: api/SessionOverrides/{id}
+    // ═════════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Belirli bir haftalık istisna detayını getir
+    /// </summary>
+    [HttpGet("{id}")]
+    [Authorize(Roles = "Admin,Dean,Teacher")]
+    public async Task<ActionResult<ApiResponseDto<SessionOverrideDto>>> GetById(int id)
+    {
+        try
+        {
+            var overrideEntity = await _context.SessionTemplateOverrides
+                .Include(so => so.SessionTemplate)
+                    .ThenInclude(st => st.Course)
+                .Include(so => so.OverrideClassroom)
+                .Include(so => so.Creator)
+                .FirstOrDefaultAsync(so => so.Id == id);
+
+            if (overrideEntity == null)
+            {
+                return NotFound(new ApiResponseDto<SessionOverrideDto>
+                {
+                    Success = false,
+                    Message = "Haftalık istisna bulunamadı"
+                });
+            }
+
+            var dto = new SessionOverrideDto
+            {
+                Id = overrideEntity.Id,
+                SessionTemplateId = overrideEntity.SessionTemplateId,
+                OverrideDate = overrideEntity.OverrideDate.ToString("yyyy-MM-dd"),
+                OverrideStartTime = overrideEntity.OverrideStartTime?.ToString("hh\\:mm"),
+                OverrideEndTime = overrideEntity.OverrideEndTime?.ToString("hh\\:mm"),
+                OverrideClassroomId = overrideEntity.OverrideClassroomId,
+                OverrideClassroomName = overrideEntity.OverrideClassroom?.Name,
+                OverrideBuildingName = overrideEntity.OverrideClassroom?.BuildingName,
+                OverrideTeacherId = overrideEntity.OverrideTeacherId,
+                IsCancelled = overrideEntity.IsCancelled,
+                Notes = overrideEntity.Notes,
+                IsActive = overrideEntity.IsActive,
+                CreatedDate = overrideEntity.CreatedDate,
+                CreatedBy = overrideEntity.CreatedBy,
+                CreatedByName = $"{overrideEntity.Creator.FirstName} {overrideEntity.Creator.LastName}",
+                CourseCode = overrideEntity.SessionTemplate.Course.CourseCode,
+                CourseName = overrideEntity.SessionTemplate.Course.CourseName,
+                TemplateDayOfWeek = overrideEntity.SessionTemplate.DayOfWeek,
+                TemplateStartTime = overrideEntity.SessionTemplate.StartTime.ToString("hh\\:mm"),
+                TemplateEndTime = overrideEntity.SessionTemplate.EndTime.ToString("hh\\:mm")
+            };
+
+            return Ok(new ApiResponseDto<SessionOverrideDto>
+            {
+                Success = true,
+                Data = dto
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Haftalık istisna detayı getirilirken hata oluştu. ID: {Id}", id);
+            return StatusCode(500, new ApiResponseDto<SessionOverrideDto>
+            {
+                Success = false,
+                Message = "Haftalık istisna detayı getirilirken bir hata oluştu"
+            });
+        }
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════════
+    // POST: api/SessionOverrides
+    // ═════════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Yeni haftalık istisna oluştur
+    /// </summary>
+    [HttpPost]
+    [Authorize(Roles = "Admin,Dean,Teacher")]
+    public async Task<ActionResult<ApiResponseDto<SessionOverrideDto>>> Create([FromBody] CreateSessionOverrideDto createDto)
+    {
+        try
+        {
+            // Template kontrolü
+            var template = await _context.SessionTemplates
+                .Include(st => st.Course)
+                .FirstOrDefaultAsync(st => st.Id == createDto.SessionTemplateId);
+
+            if (template == null)
+            {
+                return NotFound(new ApiResponseDto<SessionOverrideDto>
+                {
+                    Success = false,
+                    Message = "Oturum şablonu bulunamadı"
+                });
+            }
+
+            // Tarih parse
+            if (!DateTime.TryParse(createDto.OverrideDate, out var overrideDate))
+            {
+                return BadRequest(new ApiResponseDto<SessionOverrideDto>
+                {
+                    Success = false,
+                    Message = "Geçersiz tarih formatı. YYYY-MM-DD formatında olmalıdır"
+                });
+            }
+
+            // Aynı tarihte aynı şablon için istisna var mı kontrol et
+            var existingOverride = await _context.SessionTemplateOverrides
+                .AnyAsync(so => so.SessionTemplateId == createDto.SessionTemplateId
+                               && so.OverrideDate.Date == overrideDate.Date
+                               && so.IsActive);
+
+            if (existingOverride)
+            {
+                return BadRequest(new ApiResponseDto<SessionOverrideDto>
+                {
+                    Success = false,
+                    Message = "Bu tarih için bu oturumun zaten bir istisnası mevcut"
+                });
+            }
+
+            // TimeSpan parse
+            TimeSpan? overrideStartTime = null;
+            TimeSpan? overrideEndTime = null;
+
+            if (!string.IsNullOrEmpty(createDto.OverrideStartTime))
+            {
+                if (!TimeSpan.TryParse(createDto.OverrideStartTime, out var start))
+                {
+                    return BadRequest(new ApiResponseDto<SessionOverrideDto>
+                    {
+                        Success = false,
+                        Message = "Geçersiz başlangıç saati formatı. HH:mm formatında olmalıdır"
+                    });
+                }
+                overrideStartTime = start;
+            }
+
+            if (!string.IsNullOrEmpty(createDto.OverrideEndTime))
+            {
+                if (!TimeSpan.TryParse(createDto.OverrideEndTime, out var end))
+                {
+                    return BadRequest(new ApiResponseDto<SessionOverrideDto>
+                    {
+                        Success = false,
+                        Message = "Geçersiz bitiş saati formatı. HH:mm formatında olmalıdır"
+                    });
+                }
+                overrideEndTime = end;
+            }
+
+            // Saat validasyonu
+            if (overrideStartTime.HasValue && overrideEndTime.HasValue && overrideEndTime <= overrideStartTime)
+            {
+                return BadRequest(new ApiResponseDto<SessionOverrideDto>
+                {
+                    Success = false,
+                    Message = "Bitiş saati başlangıç saatinden sonra olmalıdır"
+                });
+            }
+
+            // Current user ID
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new ApiResponseDto<SessionOverrideDto>
+                {
+                    Success = false,
+                    Message = "Kullanıcı kimliği bulunamadı"
+                });
+            }
+
+            // ÇAKIŞMA KONTROLÜ - İptal edilen oturumlar için çakışma kontrolü gerekmez
+            if (!createDto.IsCancelled)
+            {
+                // Effective değerleri hesapla (override varsa override, yoksa template)
+                var effectiveStartTime = overrideStartTime ?? template.StartTime;
+                var effectiveEndTime = overrideEndTime ?? template.EndTime;
+                var effectiveClassroomId = createDto.OverrideClassroomId ?? template.ClassroomId;
+                var teacherId = createDto.OverrideTeacherId ?? template.Course.TeacherId;
+
+                var overrideStartDateTime = overrideDate.Date.Add(effectiveStartTime);
+                var overrideEndDateTime = overrideDate.Date.Add(effectiveEndTime);
+
+                // Öğretmen çakışma kontrolü
+                var teacherConflict = await _conflictService.CheckSingleSessionTeacherConflictAsync(
+                    teacherId, overrideStartDateTime, overrideEndDateTime,
+                    excludeCourseId: template.CourseId);
+
+                if (teacherConflict.HasConflict)
+                {
+                    return BadRequest(new ApiResponseDto<SessionOverrideDto>
+                    {
+                        Success = false,
+                        Message = $"ÖĞRETMEN ÇAKIŞMASI: {teacherConflict.Message}"
+                    });
+                }
+
+                // Sınıf çakışma kontrolü
+                var classroomConflict = await _conflictService.CheckSingleSessionClassroomConflictAsync(
+                    effectiveClassroomId, overrideStartDateTime, overrideEndDateTime,
+                    excludeCourseId: template.CourseId);
+
+                if (classroomConflict.HasConflict)
+                {
+                    return BadRequest(new ApiResponseDto<SessionOverrideDto>
+                    {
+                        Success = false,
+                        Message = $"SINIF ÇAKIŞMASI: {classroomConflict.Message}"
+                    });
+                }
+            }
+
+            // Yeni istisna oluştur
+            var newOverride = new SessionTemplateOverride
+            {
+                SessionTemplateId = createDto.SessionTemplateId,
+                OverrideDate = overrideDate.Date,
+                OverrideStartTime = overrideStartTime,
+                OverrideEndTime = overrideEndTime,
+                OverrideClassroomId = createDto.OverrideClassroomId,
+                OverrideTeacherId = createDto.OverrideTeacherId,
+                Notes = createDto.Notes,
+                IsCancelled = createDto.IsCancelled,
+                IsActive = true,
+                CreatedDate = DateTime.UtcNow,
+                CreatedBy = userId
+            };
+
+            _context.SessionTemplateOverrides.Add(newOverride);
+            await _context.SaveChangesAsync();
+
+            await _auditLogService.LogAsync(AuditActions.SessionOverrideCreated, userId,
+                $"{template.Course.CourseCode} dersi için {overrideDate:yyyy-MM-dd} tarihinde oturum istisnası oluşturuldu",
+                HttpContext, entityType: "SessionTemplateOverride", entityId: newOverride.Id);
+
+            // DTO oluştur
+            var createdOverride = await _context.SessionTemplateOverrides
+                .Include(so => so.SessionTemplate)
+                    .ThenInclude(st => st.Course)
+                .Include(so => so.OverrideClassroom)
+                .Include(so => so.Creator)
+                .FirstAsync(so => so.Id == newOverride.Id);
+
+            var dto = new SessionOverrideDto
+            {
+                Id = createdOverride.Id,
+                SessionTemplateId = createdOverride.SessionTemplateId,
+                OverrideDate = createdOverride.OverrideDate.ToString("yyyy-MM-dd"),
+                OverrideStartTime = createdOverride.OverrideStartTime?.ToString("hh\\:mm"),
+                OverrideEndTime = createdOverride.OverrideEndTime?.ToString("hh\\:mm"),
+                OverrideClassroomId = createdOverride.OverrideClassroomId,
+                OverrideClassroomName = createdOverride.OverrideClassroom?.Name,
+                OverrideBuildingName = createdOverride.OverrideClassroom?.BuildingName,
+                OverrideTeacherId = createdOverride.OverrideTeacherId,
+                IsCancelled = createdOverride.IsCancelled,
+                Notes = createdOverride.Notes,
+                IsActive = createdOverride.IsActive,
+                CreatedDate = createdOverride.CreatedDate,
+                CreatedBy = createdOverride.CreatedBy,
+                CreatedByName = $"{createdOverride.Creator.FirstName} {createdOverride.Creator.LastName}",
+                CourseCode = createdOverride.SessionTemplate.Course.CourseCode,
+                CourseName = createdOverride.SessionTemplate.Course.CourseName,
+                TemplateDayOfWeek = createdOverride.SessionTemplate.DayOfWeek,
+                TemplateStartTime = createdOverride.SessionTemplate.StartTime.ToString("hh\\:mm"),
+                TemplateEndTime = createdOverride.SessionTemplate.EndTime.ToString("hh\\:mm")
+            };
+
+            _logger.LogInformation("Haftalık istisna oluşturuldu. ID: {Id}, Template: {TemplateId}, Date: {Date}",
+                dto.Id, dto.SessionTemplateId, dto.OverrideDate);
+
+            return CreatedAtAction(nameof(GetById), new { id = dto.Id }, new ApiResponseDto<SessionOverrideDto>
+            {
+                Success = true,
+                Data = dto,
+                Message = "Haftalık istisna başarıyla oluşturuldu"
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Haftalık istisna oluşturulurken hata oluştu");
+            return StatusCode(500, new ApiResponseDto<SessionOverrideDto>
+            {
+                Success = false,
+                Message = "Haftalık istisna oluşturulurken bir hata oluştu"
+            });
+        }
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════════
+    // PUT: api/SessionOverrides/{id}
+    // ═════════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Haftalık istisnayı güncelle
+    /// </summary>
+    [HttpPut("{id}")]
+    [Authorize(Roles = "Admin,Dean,Teacher")]
+    public async Task<ActionResult<ApiResponseDto<SessionOverrideDto>>> Update(int id, [FromBody] UpdateSessionOverrideDto updateDto)
+    {
+        try
+        {
+            var overrideEntity = await _context.SessionTemplateOverrides
+                .Include(so => so.SessionTemplate)
+                    .ThenInclude(st => st.Course)
+                .Include(so => so.OverrideClassroom)
+                .Include(so => so.Creator)
+                .FirstOrDefaultAsync(so => so.Id == id);
+
+            if (overrideEntity == null)
+            {
+                return NotFound(new ApiResponseDto<SessionOverrideDto>
+                {
+                    Success = false,
+                    Message = "Haftalık istisna bulunamadı"
+                });
+            }
+
+            // TimeSpan parse ve güncelle
+            if (updateDto.OverrideStartTime != null)
+            {
+                if (!TimeSpan.TryParse(updateDto.OverrideStartTime, out var start))
+                {
+                    return BadRequest(new ApiResponseDto<SessionOverrideDto>
+                    {
+                        Success = false,
+                        Message = "Geçersiz başlangıç saati formatı"
+                    });
+                }
+                overrideEntity.OverrideStartTime = start;
+            }
+
+            if (updateDto.OverrideEndTime != null)
+            {
+                if (!TimeSpan.TryParse(updateDto.OverrideEndTime, out var end))
+                {
+                    return BadRequest(new ApiResponseDto<SessionOverrideDto>
+                    {
+                        Success = false,
+                        Message = "Geçersiz bitiş saati formatı"
+                    });
+                }
+                overrideEntity.OverrideEndTime = end;
+            }
+
+            // Saat validasyonu
+            if (overrideEntity.OverrideStartTime.HasValue && overrideEntity.OverrideEndTime.HasValue &&
+                overrideEntity.OverrideEndTime <= overrideEntity.OverrideStartTime)
+            {
+                return BadRequest(new ApiResponseDto<SessionOverrideDto>
+                {
+                    Success = false,
+                    Message = "Bitiş saati başlangıç saatinden sonra olmalıdır"
+                });
+            }
+
+            if (updateDto.OverrideClassroomId.HasValue)
+                overrideEntity.OverrideClassroomId = updateDto.OverrideClassroomId.Value;
+
+            if (updateDto.OverrideTeacherId.HasValue)
+                overrideEntity.OverrideTeacherId = updateDto.OverrideTeacherId.Value;
+
+            if (updateDto.IsCancelled.HasValue)
+                overrideEntity.IsCancelled = updateDto.IsCancelled.Value;
+
+            if (updateDto.Notes != null)
+                overrideEntity.Notes = updateDto.Notes;
+
+            if (updateDto.IsActive.HasValue)
+                overrideEntity.IsActive = updateDto.IsActive.Value;
+
+            await _context.SaveChangesAsync();
+
+            var userIdClaim2 = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!string.IsNullOrEmpty(userIdClaim2) && int.TryParse(userIdClaim2, out var userId2))
+            {
+                await _auditLogService.LogAsync(AuditActions.SessionOverrideUpdated, userId2,
+                    $"{overrideEntity.SessionTemplate.Course.CourseCode} dersi için {overrideEntity.OverrideDate:yyyy-MM-dd} tarihindeki oturum istisnası güncellendi",
+                    HttpContext, entityType: "SessionTemplateOverride", entityId: overrideEntity.Id);
+            }
+
+            var dto = new SessionOverrideDto
+            {
+                Id = overrideEntity.Id,
+                SessionTemplateId = overrideEntity.SessionTemplateId,
+                OverrideDate = overrideEntity.OverrideDate.ToString("yyyy-MM-dd"),
+                OverrideStartTime = overrideEntity.OverrideStartTime?.ToString("hh\\:mm"),
+                OverrideEndTime = overrideEntity.OverrideEndTime?.ToString("hh\\:mm"),
+                OverrideClassroomId = overrideEntity.OverrideClassroomId,
+                OverrideClassroomName = overrideEntity.OverrideClassroom?.Name,
+                OverrideBuildingName = overrideEntity.OverrideClassroom?.BuildingName,
+                OverrideTeacherId = overrideEntity.OverrideTeacherId,
+                IsCancelled = overrideEntity.IsCancelled,
+                Notes = overrideEntity.Notes,
+                IsActive = overrideEntity.IsActive,
+                CreatedDate = overrideEntity.CreatedDate,
+                CreatedBy = overrideEntity.CreatedBy,
+                CreatedByName = $"{overrideEntity.Creator.FirstName} {overrideEntity.Creator.LastName}",
+                CourseCode = overrideEntity.SessionTemplate.Course.CourseCode,
+                CourseName = overrideEntity.SessionTemplate.Course.CourseName,
+                TemplateDayOfWeek = overrideEntity.SessionTemplate.DayOfWeek,
+                TemplateStartTime = overrideEntity.SessionTemplate.StartTime.ToString("hh\\:mm"),
+                TemplateEndTime = overrideEntity.SessionTemplate.EndTime.ToString("hh\\:mm")
+            };
+
+            _logger.LogInformation("Haftalık istisna güncellendi. ID: {Id}", id);
+
+            return Ok(new ApiResponseDto<SessionOverrideDto>
+            {
+                Success = true,
+                Data = dto,
+                Message = "Haftalık istisna başarıyla güncellendi"
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Haftalık istisna güncellenirken hata oluştu. ID: {Id}", id);
+            return StatusCode(500, new ApiResponseDto<SessionOverrideDto>
+            {
+                Success = false,
+                Message = "Haftalık istisna güncellenirken bir hata oluştu"
+            });
+        }
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════════
+    // DELETE: api/SessionOverrides/{id}
+    // ═════════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Haftalık istisnayı sil (soft delete)
+    /// </summary>
+    [HttpDelete("{id}")]
+    [Authorize(Roles = "Admin,Dean,Teacher")]
+    public async Task<ActionResult<ApiResponseDto<object>>> Delete(int id)
+    {
+        try
+        {
+            var overrideEntity = await _context.SessionTemplateOverrides
+                .FirstOrDefaultAsync(so => so.Id == id);
+
+            if (overrideEntity == null)
+            {
+                return NotFound(new ApiResponseDto<object>
+                {
+                    Success = false,
+                    Message = "Haftalık istisna bulunamadı"
+                });
+            }
+
+            // Soft delete
+            overrideEntity.IsActive = false;
+            await _context.SaveChangesAsync();
+
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!string.IsNullOrEmpty(userIdClaim) && int.TryParse(userIdClaim, out var userId))
+            {
+                await _auditLogService.LogAsync(AuditActions.SessionOverrideDeleted, userId,
+                    $"Oturum ID {overrideEntity.SessionTemplateId} için {overrideEntity.OverrideDate:yyyy-MM-dd} tarihindeki istisna silindi",
+                    HttpContext, entityType: "SessionTemplateOverride", entityId: overrideEntity.Id);
+            }
+
+            _logger.LogInformation("Haftalık istisna silindi. ID: {Id}", id);
+
+            return Ok(new ApiResponseDto<object>
+            {
+                Success = true,
+                Message = "Haftalık istisna başarıyla silindi. Oturum şablon değerlerine geri döner."
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Haftalık istisna silinirken hata oluştu. ID: {Id}", id);
+            return StatusCode(500, new ApiResponseDto<object>
+            {
+                Success = false,
+                Message = "Haftalık istisna silinirken bir hata oluştu"
+            });
+        }
+    }
+}

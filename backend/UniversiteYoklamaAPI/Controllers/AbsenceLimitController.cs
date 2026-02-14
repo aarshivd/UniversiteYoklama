@@ -12,14 +12,14 @@ namespace UniversiteYoklamaAPI.Controllers
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
-    public class AbsenceLimitController : ControllerBase
+    public class AbsenceLimitsController : ControllerBase
     {
         private readonly IAbsenceLimitService _absenceLimitService;
-        private readonly ILogger<AbsenceLimitController> _logger;
+        private readonly ILogger<AbsenceLimitsController> _logger;
 
-        public AbsenceLimitController(
+        public AbsenceLimitsController(
             IAbsenceLimitService absenceLimitService,
-            ILogger<AbsenceLimitController> logger)
+            ILogger<AbsenceLimitsController> logger)
         {
             _absenceLimitService = absenceLimitService;
             _logger = logger;

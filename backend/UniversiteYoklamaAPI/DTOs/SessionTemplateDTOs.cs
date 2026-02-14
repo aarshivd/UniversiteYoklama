@@ -61,13 +61,13 @@ namespace UniversiteYoklamaAPI.DTOs
         {
             return DayOfWeek switch
             {
-                0 => "Pazartesi",
-                1 => "Salı",
-                2 => "Çarşamba",
-                3 => "Perşembe",
-                4 => "Cuma",
-                5 => "Cumartesi",
-                6 => "Pazar",
+                0 => "Pazar",
+                1 => "Pazartesi",
+                2 => "Salı",
+                3 => "Çarşamba",
+                4 => "Perşembe",
+                5 => "Cuma",
+                6 => "Cumartesi",
                 _ => "Bilinmeyen"
             };
         }
@@ -195,7 +195,11 @@ namespace UniversiteYoklamaAPI.DTOs
         public int? TemplateId { get; set; }
         public int? SingleSessionId { get; set; }
         public string? Notes { get; set; }
-        
+
+        // Override bilgisi (haftalık istisna)
+        public bool HasOverride { get; set; }
+        public int? OverrideId { get; set; }
+
         // Durum bilgileri
         public bool IsPast => EndDateTime < DateTime.UtcNow;
         public bool IsCurrentlyActive => StartDateTime <= DateTime.UtcNow && EndDateTime >= DateTime.UtcNow;

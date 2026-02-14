@@ -25,7 +25,7 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
   });
 
   return (
-    <GlassCard variant="default" padding="lg" className="h-full">
+    <GlassCard variant="light" padding="lg" className="h-full">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Calendar className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
@@ -50,7 +50,7 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
           <p>Bugün planlanmış oturum yok</p>
         </div>
       ) : (
-        <div className="space-y-3 max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
+        <div className="space-y-3 max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
           {sortedSessions.slice(0, 6).map((session, index) => (
             <motion.div
               key={`${session.courseName}-${session.startTime}-${index}`}

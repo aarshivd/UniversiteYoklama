@@ -1,14 +1,23 @@
 // Student Dashboard Types
 // Based on backend API response DTOs
 
+import type {
+  StudentRecentAttendance,
+  StudentPerformance,
+  StudentRiskCourse,
+} from '@/types/dashboard.types';
+
 /**
  * Student statistics data
  */
 export interface StudentStatistics {
   readonly totalCourses: number;
   readonly attendanceRate: number;
-  readonly totalAttendance: number;
-  readonly upcomingClasses: number;
+  readonly attendedSessions: number;
+  readonly missedSessions: number;
+  readonly totalSessions: number;
+  readonly coursesAtRisk: number;
+  readonly todayScheduleCount: number;
 }
 
 /**
@@ -30,16 +39,6 @@ export interface TodayScheduleItem {
 }
 
 /**
- * Recent attendance record
- */
-export interface RecentAttendanceItem {
-  readonly courseId: number;
-  readonly courseName: string;
-  readonly sessionDate: string;
-  readonly status: 'Present' | 'Absent' | 'Late' | 'Excused';
-}
-
-/**
  * Active attendance session
  */
 export interface ActiveSession {
@@ -56,24 +55,12 @@ export interface ActiveSession {
 }
 
 /**
- * Risk course alert data
- */
-export interface RiskCourse {
-  readonly courseId: number;
-  readonly courseCode: string;
-  readonly courseName: string;
-  readonly riskLevel: 'Warning' | 'Critical';
-  readonly riskType: 'Theoretical' | 'Practical';
-  readonly currentAbsences: number;
-  readonly absenceLimit: number;
-  readonly remainingAbsences: number;
-}
-
-/**
  * Complete student dashboard data
  */
 export interface StudentDashboardData {
   readonly statistics: StudentStatistics;
   readonly todaySchedule: readonly TodayScheduleItem[];
-  readonly recentAttendance: readonly RecentAttendanceItem[];
+  readonly recentAttendances: readonly StudentRecentAttendance[];
+  readonly performance: StudentPerformance | null;
+  readonly riskCourses: readonly StudentRiskCourse[];
 }

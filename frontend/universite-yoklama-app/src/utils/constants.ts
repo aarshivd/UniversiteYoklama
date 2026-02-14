@@ -438,8 +438,10 @@ export const STORAGE_KEYS = {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export const TOKEN_CONFIG = {
-  EXPIRY_MINUTES: 15,                        // Backend JWT expiry
-  EXPIRY_SECONDS: 15 * 60,                   // 900 saniye
+  EXPIRY_MINUTES: 480,                        // Backend JWT expiry (8 saat)
+  EXPIRY_SECONDS: 480 * 60,                   // 28800 saniye
+  INACTIVITY_TIMEOUT_MINUTES: 15,             // 15 dakika inaktivitede uyar
+  INACTIVITY_TIMEOUT_MS: 15 * 60 * 1000,     // 900000 ms
   WARNING_BEFORE_EXPIRY_MS: 2 * 60 * 1000,   // 2 dakika önce uyar
   CHECK_INTERVAL_MS: 30 * 1000,              // 30 saniyede bir kontrol
 } as const;

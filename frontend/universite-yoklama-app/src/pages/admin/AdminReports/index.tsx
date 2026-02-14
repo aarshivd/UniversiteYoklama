@@ -8,6 +8,7 @@ import {
   Download,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 
@@ -17,6 +18,8 @@ import ReportFilters from './components/ReportFilters';
 import AttendanceTrendChart from './components/AttendanceTrendChart';
 import RiskAnalysisPanel from './components/RiskAnalysisPanel';
 import CoursePerformanceTable from './components/CoursePerformanceTable';
+import CourseDetailModal from './components/CourseDetailModal';
+import SessionDetailModal from './components/SessionDetailModal';
 import ExportCenter from './components/ExportCenter';
 
 // Hook
@@ -47,10 +50,16 @@ export default function AdminReports() {
     endDate: undefined,
     courseId: undefined,
     riskLevel: undefined,
+    searchText: undefined,
+    courseType: undefined,
   });
 
   // Export modal state
   const [showExport, setShowExport] = useState(false);
+
+  // Detail modal states
+  const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
+  const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
 
   // Fetch data
   const {
@@ -62,6 +71,8 @@ export default function AdminReports() {
     courses,
     isLoading,
     refetch,
+    selectedSemesterId,
+    setSelectedSemesterId,
   } = useAdminReports({ filters });
 
   // Loading state
@@ -98,6 +109,11 @@ export default function AdminReports() {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          <SemesterSelector
+            value={selectedSemesterId}
+            onChange={setSelectedSemesterId}
+            showCurrentBadge
+          />
           <Button
             variant="outline"
             onClick={() => setShowExport(true)}
@@ -139,7 +155,7 @@ export default function AdminReports() {
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <motion.div variants={itemVariants}>
-          <AttendanceTrendChart data={trendData} isLoading={isLoading} />
+          <AttendanceTrendChart data={trendData} isLoading={isLoading} dateRange={filters.dateRange} />
         </motion.div>
 
         <motion.div variants={itemVariants}>
@@ -156,6 +172,7 @@ export default function AdminReports() {
         <CoursePerformanceTable
           courses={coursesOverview}
           isLoading={isLoading}
+          onCourseSelect={setSelectedCourseId}
         />
       </motion.div>
 
@@ -167,6 +184,25 @@ export default function AdminReports() {
         coursesOverview={coursesOverview}
         studentsAtRisk={studentsAtRisk}
       />
+
+      {/* Course Detail Modal */}
+      {selectedCourseId !== null && (
+        <CourseDetailModal
+          courseId={selectedCourseId}
+          courseName={coursesOverview.find(c => c.courseId === selectedCourseId)?.courseName ?? ''}
+          courseCode={coursesOverview.find(c => c.courseId === selectedCourseId)?.courseCode ?? ''}
+          onClose={() => setSelectedCourseId(null)}
+          onSessionSelect={(sessionId) => setSelectedSessionId(sessionId)}
+        />
+      )}
+
+      {/* Session Detail Modal */}
+      {selectedSessionId !== null && (
+        <SessionDetailModal
+          sessionId={selectedSessionId}
+          onClose={() => setSelectedSessionId(null)}
+        />
+      )}
     </motion.div>
   );
 }

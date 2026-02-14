@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { coursesApi, attendanceApi } from '@/services/api';
+import { coursesApi, attendanceApi, reportsApi } from '@/services/api';
 import { handleApiError } from '@/utils/errorHandler';
 import type { Course } from '@/types/course.types';
 import type {
@@ -59,10 +59,21 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     staleTime: 30000,
   });
 
-  // Transform and merge course data with status data
+  // React Query - Course Reports (attendance rates & risk counts)
+  const {
+    data: courseReports = [],
+  } = useQuery({
+    queryKey: ['teacher-all-courses-report', teacherId],
+    queryFn: () => reportsApi.getTeacherAllCoursesReport(teacherId!),
+    enabled: !!teacherId,
+    staleTime: 60000,
+  });
+
+  // Transform and merge course data with status + reports data
   const courses = useMemo<TeacherCourse[]>(() => {
     return rawCourses.map((course: Course) => {
       const status = courseStatuses.find((s: TeacherCourseStatus) => s.courseId === course.id);
+      const report = courseReports.find((r) => r.courseId === course.id);
 
       return {
         ...course,
@@ -70,14 +81,14 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
         activeSessionId: status?.activeSessionId,
         todaySessionCount: status?.todaySessionCount ?? 0,
         completedSessionCount: status?.completedSessionCount ?? 0,
-        // Statistics - will be populated when backend supports these fields
-        averageAttendance: 0,
-        riskStudentsCount: 0,
+        averageAttendance: report?.averageAttendanceRate ?? 0,
+        riskStudentsCount: report?.studentsAtRisk ?? 0,
+        totalSessionCount: course.totalSessionCount || report?.totalSessions || 0,
         lastSessionDate: undefined,
         nextSessionDate: undefined,
       };
     });
-  }, [rawCourses, courseStatuses]);
+  }, [rawCourses, courseStatuses, courseReports]);
 
   // Apply filters and sorting
   const filteredCourses = useMemo<TeacherCourse[]>(() => {

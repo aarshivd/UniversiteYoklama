@@ -2,9 +2,12 @@
 
 import { useState, useEffect, useMemo, useId } from 'react';
 import { motion, AnimatePresence, useReducedMotion, type Variants } from 'framer-motion';
-import { User, Clock, Check, X, Search } from 'lucide-react';
+import { User, Clock, Check, X, Search, CheckCircle, CheckSquare, MapPin } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
+import { Button } from '@/components/atoms/Button';
+import { Checkbox } from '@/components/atoms/Checkbox';
 import { Input } from '@/components/atoms/Input';
+import { Spinner } from '@/components/atoms/Spinner';
 import { useDebounce } from '@/hooks/useDebounce';
 import type { LiveAttendanceListProps, AttendanceTab, AttendedStudent, NotAttendedStudent } from '../types';
 import { attendanceStatusConfig } from '../types';
@@ -41,10 +44,12 @@ const getTabButtonClasses = (isActive: boolean, variant: 'success' | 'error') =>
   `;
 };
 
-// Attended Student Item Component
+// Attended Student Item Component (with checkbox)
 interface AttendedStudentItemProps {
   student: AttendedStudent;
   isNew: boolean;
+  isVerified: boolean;
+  onToggle: () => void;
   itemVariants: Variants;
   prefersReducedMotion: boolean | null;
   index: number;
@@ -54,6 +59,8 @@ interface AttendedStudentItemProps {
 function AttendedStudentItem({
   student,
   isNew,
+  isVerified,
+  onToggle,
   itemVariants,
   prefersReducedMotion,
   index,
@@ -73,25 +80,23 @@ function AttendedStudentItem({
         delay: isNew && !prefersReducedMotion ? index * 0.1 : 0,
       }}
       className={`
-        flex items-center gap-3 p-3 rounded-xl border transition-all
+        flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer
         ${
           isNew
             ? `bg-emerald-500/20 border-emerald-500/50 ${prefersReducedMotion ? '' : 'animate-pulse'}`
-            : 'bg-white/5 border-white/10'
+            : isVerified
+              ? 'bg-emerald-500/5 border-emerald-500/20 hover:bg-emerald-500/10'
+              : 'bg-red-500/5 border-red-500/20 hover:bg-red-500/10'
         }
       `}
+      onClick={onToggle}
     >
-      <div
-        className={`
-          w-10 h-10 rounded-full flex items-center justify-center shrink-0
-          ${isNew ? 'bg-emerald-500/30' : 'bg-white/10'}
-        `}
-      >
-        <User
-          className={`w-5 h-5 ${isNew ? 'text-emerald-400' : 'text-mtu-gray-400'}`}
-          aria-hidden="true"
-        />
-      </div>
+      <Checkbox
+        checked={isVerified}
+        onChange={onToggle}
+        variant="glass"
+        size="sm"
+      />
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
@@ -105,7 +110,15 @@ function AttendedStudentItem({
         <Badge variant={getStatusVariant(student.status)} size="xs">
           {statusConfig.label}
         </Badge>
-        <div className="flex items-center gap-1 mt-1 text-xs text-mtu-gray-500">
+        {student.distanceFromClassroom != null && (
+          <div className="flex items-center justify-end gap-1 mt-1 text-xs">
+            <MapPin className="w-3 h-3" aria-hidden="true" />
+            <span className={student.isLocationValid ? 'text-emerald-400' : 'text-red-400'}>
+              {Math.round(student.distanceFromClassroom)}m
+            </span>
+          </div>
+        )}
+        <div className="flex items-center justify-end gap-1 mt-1 text-xs text-mtu-gray-500">
           <Clock className="w-3 h-3" aria-hidden="true" />
           <time dateTime={student.attendanceTime}>{formatTime(student.attendanceTime)}</time>
         </div>
@@ -152,6 +165,11 @@ export default function LiveAttendanceList({
   notAttendedStudents,
   newAttendeeIds,
   onClearNewAttendees,
+  verifiedIds,
+  onToggleStudent,
+  onToggleAll,
+  onFinalize,
+  isEnding,
 }: LiveAttendanceListProps) {
   const [activeTab, setActiveTab] = useState<AttendanceTab>('present');
   const [searchQuery, setSearchQuery] = useState('');
@@ -161,6 +179,8 @@ export default function LiveAttendanceList({
   const tabListId = useId();
   const presentPanelId = `panel-present-${tabListId}`;
   const absentPanelId = `panel-absent-${tabListId}`;
+
+  const allChecked = verifiedIds.size === attendedStudents.length && attendedStudents.length > 0;
 
   // Clear new attendee animations after delay
   useEffect(() => {
@@ -257,6 +277,19 @@ export default function LiveAttendanceList({
         </button>
       </div>
 
+      {/* Select all / deselect all (only on present tab) */}
+      {activeTab === 'present' && attendedStudents.length > 0 && (
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs text-mtu-gray-400">
+            {verifiedIds.size} / {attendedStudents.length} seçili
+          </span>
+          <Button variant="ghost" size="sm" onClick={onToggleAll} className="text-xs">
+            <CheckSquare className="w-3.5 h-3.5 mr-1" />
+            {allChecked ? 'Tümünü Kaldır' : 'Tümünü Seç'}
+          </Button>
+        </div>
+      )}
+
       {/* Search */}
       <div className="relative mb-4">
         <Search
@@ -297,6 +330,8 @@ export default function LiveAttendanceList({
                     key={student.studentId}
                     student={student}
                     isNew={newAttendeeIds.includes(student.studentId)}
+                    isVerified={verifiedIds.has(student.studentId)}
+                    onToggle={() => onToggleStudent(student.studentId)}
                     itemVariants={itemVariants}
                     prefersReducedMotion={prefersReducedMotion}
                     index={index}
@@ -321,6 +356,32 @@ export default function LiveAttendanceList({
             </ul>
           )}
         </AnimatePresence>
+      </div>
+
+      {/* Finalize button at the bottom */}
+      <div className="pt-4 mt-4 border-t border-white/10">
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={onFinalize}
+          disabled={isEnding}
+          className="w-full bg-red-500 hover:bg-red-600 border-red-500"
+        >
+          {isEnding ? (
+            <>
+              <Spinner size="sm" className="mr-2" />
+              Sonlandırılıyor...
+            </>
+          ) : (
+            <>
+              <CheckCircle className="w-5 h-5 mr-2" />
+              Yoklamayı Sonlandır ({verifiedIds.size} onaylı)
+            </>
+          )}
+        </Button>
+        <p className="text-xs text-mtu-gray-500 text-center mt-2">
+          Seçtiğiniz öğrencilerin yoklaması onaylanır, seçilmeyenler devamsız olarak işaretlenir
+        </p>
       </div>
     </div>
   );

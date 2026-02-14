@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -8,10 +9,10 @@ import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { FormField } from '@/components/molecules/FormField';
 import { Button } from '@/components/atoms/Button';
-import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
-import { coursesApi } from '@/services/api';
+import { TimePicker } from '@/components/atoms/TimePicker';
+import { coursesApi, scheduleApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 
 import type { SessionTemplateFormData } from '../types';
@@ -21,7 +22,7 @@ interface CreateTemplateModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  courses: { id: number; courseCode: string; courseName: string }[];
+  courses: { id: number; courseCode: string; courseName: string; teacherId: number }[];
   classrooms: { id: number; name: string; buildingName: string }[];
   defaultDayOfWeek?: number;
   defaultHour?: number;
@@ -37,10 +38,10 @@ export default function CreateTemplateModal({
   defaultHour = 9,
 }: CreateTemplateModalProps) {
   const queryClient = useQueryClient();
+  const [isCheckingConflict, setIsCheckingConflict] = useState(false);
 
   const {
     control,
-    register,
     handleSubmit,
     reset,
     formState: { errors },
@@ -101,7 +102,7 @@ export default function CreateTemplateModal({
       onSuccess();
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Oturum şablonu oluşturulamadı');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Oturum şablonu oluşturulamadı');
     },
   });
 
@@ -110,7 +111,31 @@ export default function CreateTemplateModal({
     onClose();
   };
 
-  const onSubmit = handleSubmit((data) => {
+  const onSubmit = handleSubmit(async (data) => {
+    // Çakışma kontrolü
+    const course = courses.find(c => c.id === data.courseId);
+    if (course) {
+      setIsCheckingConflict(true);
+      try {
+        const result = await scheduleApi.checkTemplateConflict({
+          dayOfWeek: data.dayOfWeek,
+          startTime: data.startTime,
+          endTime: data.endTime,
+          classroomId: data.classroomId,
+          sessionType: data.sessionType,
+          teacherId: course.teacherId,
+        });
+        if (result.hasConflict) {
+          toast.error(result.conflictMessages?.[0] || 'Oturum çakışması tespit edildi');
+          setIsCheckingConflict(false);
+          return;
+        }
+      } catch {
+        // API hatası durumunda backend kontrolüne bırak
+      }
+      setIsCheckingConflict(false);
+    }
+
     createMutation.mutate(data);
   });
 
@@ -139,6 +164,8 @@ export default function CreateTemplateModal({
     { value: 'Theoretical', label: 'Teorik' },
     { value: 'Practical', label: 'Uygulama' },
   ];
+
+  const isSubmitting = createMutation.isPending || isCheckingConflict;
 
   return (
     <Modal
@@ -231,7 +258,21 @@ export default function CreateTemplateModal({
               error={errors.startTime?.message}
               required
             >
-              <Input type="time" {...register('startTime')} />
+              <Controller
+                name="startTime"
+                control={control}
+                render={({ field }) => (
+                  <TimePicker
+                    value={field.value}
+                    onChange={(time) => field.onChange(time)}
+                    variant="glass"
+                    size="sm"
+                    format="24h"
+                    step={15}
+                    placeholder="09:00"
+                  />
+                )}
+              />
             </FormField>
 
             <FormField
@@ -239,7 +280,21 @@ export default function CreateTemplateModal({
               error={errors.endTime?.message}
               required
             >
-              <Input type="time" {...register('endTime')} />
+              <Controller
+                name="endTime"
+                control={control}
+                render={({ field }) => (
+                  <TimePicker
+                    value={field.value}
+                    onChange={(time) => field.onChange(time)}
+                    variant="glass"
+                    size="sm"
+                    format="24h"
+                    step={15}
+                    placeholder="10:00"
+                  />
+                )}
+              />
             </FormField>
           </div>
 
@@ -278,12 +333,12 @@ export default function CreateTemplateModal({
           <Button
             type="submit"
             variant="primary"
-            disabled={createMutation.isPending}
+            disabled={isSubmitting}
           >
-            {createMutation.isPending ? (
+            {isSubmitting ? (
               <>
                 <Spinner size="sm" className="mr-2" />
-                Oluşturuluyor...
+                {isCheckingConflict ? 'Kontrol ediliyor...' : 'Oluşturuluyor...'}
               </>
             ) : (
               <>

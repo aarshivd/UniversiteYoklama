@@ -2,12 +2,13 @@
 
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { RefreshCw, Play } from 'lucide-react';
+import { RefreshCw, Play, Calendar } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { cn } from '@/utils/cn';
 
 // Components
@@ -15,9 +16,11 @@ import WelcomeBanner from './components/WelcomeBanner';
 import StatsGrid from './components/StatsGrid';
 import TodaySchedule from './components/TodaySchedule';
 import ActiveSessions from './components/ActiveSessions';
-import PendingExcuses from './components/PendingExcuses';
 import RiskStudents from './components/RiskStudents';
 import CoursePerformance from './components/CoursePerformance';
+import PerformanceTrend from './components/PerformanceTrend';
+import RecentSessions from './components/RecentSessions';
+import UpcomingCourses from './components/UpcomingCourses';
 
 // Hooks
 import { useTeacherDashboard } from './hooks/useTeacherDashboard';
@@ -27,7 +30,7 @@ export default function TeacherDashboard() {
   const navigate = useNavigate();
   const reducedMotion = usePrefersReducedMotion();
 
-  // Animation variants - conditional based on reduced motion preference
+  // Animation variants
   const containerVariants = reducedMotion
     ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
     : {
@@ -41,22 +44,25 @@ export default function TeacherDashboard() {
 
   const {
     data,
-    rawData,
     statistics,
     todaySchedule,
     activeSessions,
     riskStudents,
     coursePerformance,
-    pendingExcuses,
-    pendingExcusesCount,
+    recentSessions,
+    performance,
+    upcomingCourses,
     hasActiveSessions,
     isLoading,
     error,
     refetch,
+    selectedSemesterId,
+    setSelectedSemesterId,
+    hasSemesters,
   } = useTeacherDashboard(user?.id);
 
   const userName = user?.firstName || 'Öğretmen';
-  const departmentName = rawData?.departmentName;
+  const departmentName = user?.department;
 
   // Loading state
   if (isLoading && !data) {
@@ -100,16 +106,46 @@ export default function TeacherDashboard() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Welcome Banner */}
+      {/* Welcome Banner with Semester Selector */}
       <motion.div variants={itemVariants}>
-        <WelcomeBanner
-          userName={userName}
-          departmentName={departmentName}
-          reducedMotion={reducedMotion}
-        />
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <WelcomeBanner
+            userName={userName}
+            departmentName={departmentName}
+            reducedMotion={reducedMotion}
+          />
+          <SemesterSelector
+            value={selectedSemesterId}
+            onChange={setSelectedSemesterId}
+            showCurrentBadge
+            compact
+          />
+        </div>
       </motion.div>
 
-      {/* Active Session Alert - Prominent display if exists */}
+      {/* No Semester Warning */}
+      {!isLoading && !hasSemesters && (
+        <motion.div
+          variants={itemVariants}
+          className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50 rounded-xl p-4"
+        >
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-lg bg-amber-100 dark:bg-amber-800/30 flex items-center justify-center shrink-0">
+              <Calendar className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-amber-800 dark:text-amber-200">
+                Dönem Tanımlanmamış
+              </h3>
+              <p className="text-sm text-amber-700 dark:text-amber-300 mt-1">
+                Sistemde henüz aktif dönem bulunmuyor. Lütfen yöneticinize başvurun.
+              </p>
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* Active Session Alert */}
       {(() => {
         const firstActiveSession = activeSessions[0];
         if (!hasActiveSessions || !firstActiveSession) return null;
@@ -130,13 +166,14 @@ export default function TeacherDashboard() {
                       Aktif Yoklama Oturumu
                     </h3>
                     <p className="text-mtu-gray-300">
-                      {firstActiveSession.courseName} - {firstActiveSession.attendedCount}/{firstActiveSession.totalStudents} katıldı
+                      {firstActiveSession.courseName} - {firstActiveSession.totalStudents} öğrenci
                     </p>
                   </div>
                 </div>
                 <Button
                   variant="turquoise"
                   onClick={() => navigate(`/teacher/active-session/${firstActiveSession.sessionId}`)}
+                  disabled={!firstActiveSession.sessionId}
                 >
                   Oturuma Git
                 </Button>
@@ -150,14 +187,14 @@ export default function TeacherDashboard() {
       <motion.div variants={itemVariants}>
         <StatsGrid
           statistics={statistics}
+          performance={performance}
           isLoading={isLoading}
           reducedMotion={reducedMotion}
         />
       </motion.div>
 
-      {/* Main Content Grid */}
+      {/* Main Content: Today's Schedule & Active Sessions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Today's Schedule */}
         <motion.div variants={itemVariants}>
           <TodaySchedule
             schedule={todaySchedule}
@@ -166,8 +203,6 @@ export default function TeacherDashboard() {
             reducedMotion={reducedMotion}
           />
         </motion.div>
-
-        {/* Active Sessions or Quick Start */}
         <motion.div variants={itemVariants}>
           <ActiveSessions
             sessions={activeSessions}
@@ -177,28 +212,33 @@ export default function TeacherDashboard() {
         </motion.div>
       </div>
 
-      {/* Secondary Content Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {/* Pending Excuses */}
+      {/* Upcoming Courses & Performance Trend */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <motion.div variants={itemVariants}>
-          <PendingExcuses
-            excuses={pendingExcuses}
-            totalCount={pendingExcusesCount}
+          <UpcomingCourses
+            courses={upcomingCourses}
             isLoading={isLoading}
             reducedMotion={reducedMotion}
           />
         </motion.div>
-
-        {/* Risk Students */}
         <motion.div variants={itemVariants}>
-          <RiskStudents
-            students={riskStudents}
+          <PerformanceTrend
+            performance={performance}
             isLoading={isLoading}
             reducedMotion={reducedMotion}
           />
         </motion.div>
+      </div>
 
-        {/* Course Performance */}
+      {/* Recent Sessions & Course Performance */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <motion.div variants={itemVariants}>
+          <RecentSessions
+            sessions={recentSessions}
+            isLoading={isLoading}
+            reducedMotion={reducedMotion}
+          />
+        </motion.div>
         <motion.div variants={itemVariants}>
           <CoursePerformance
             courses={coursePerformance}
@@ -207,6 +247,17 @@ export default function TeacherDashboard() {
           />
         </motion.div>
       </div>
+
+      {/* Risk Students - only show if there are risk students */}
+      {riskStudents.length > 0 && (
+        <motion.div variants={itemVariants}>
+          <RiskStudents
+            students={riskStudents}
+            isLoading={isLoading}
+            reducedMotion={reducedMotion}
+          />
+        </motion.div>
+      )}
 
       {/* Refresh indicator */}
       {isLoading && data && (

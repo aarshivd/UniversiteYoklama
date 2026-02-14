@@ -19,5 +19,31 @@ namespace UniversiteYoklamaAPI.Services
         /// ✅ Task 4: QR kodunu yeniler (session aktif ise)
         /// </summary>
         Task<AttendanceSessionDto> RefreshQRCodeAsync(int sessionId, int teacherId);
+
+        /// <summary>
+        /// Yaklaşan oturumları getirir (öğretmen için)
+        /// Sadece 30 dakika içinde başlayacak veya şu an devam eden oturumları döndürür
+        /// </summary>
+        Task<List<UpcomingSessionDto>> GetUpcomingSessionsAsync(int teacherId);
+
+        /// <summary>
+        /// SessionTemplate ID ile yoklama başlatır (sadeleştirilmiş)
+        /// </summary>
+        Task<AttendanceSessionDto> StartAttendanceFromTemplateAsync(int sessionTemplateId, int teacherId, int durationMinutes);
+
+        /// <summary>
+        /// QR kodunu yeniler ve sadece yeni QR verilerini döndürür (basitleştirilmiş)
+        /// </summary>
+        Task<RefreshQrResultDto> RefreshQrCodeSimpleAsync(int sessionId, int teacherId);
+
+        /// <summary>
+        /// Aktif oturumun canlı verilerini getirir (polling için)
+        /// </summary>
+        Task<LiveSessionDto> GetSessionLiveAsync(int sessionId, int teacherId);
+
+        /// <summary>
+        /// Öğretmen yoklamayı doğrular: onaylanan öğrencileri korur, diğerlerini siler
+        /// </summary>
+        Task<FinalizeAttendanceResultDto> FinalizeAttendanceAsync(int sessionId, int teacherId, FinalizeAttendanceDto dto);
     }
 }

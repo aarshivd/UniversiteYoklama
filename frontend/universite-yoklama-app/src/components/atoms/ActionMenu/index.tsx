@@ -12,6 +12,7 @@ import React, {
   type RefObject,
   type MouseEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -127,6 +128,34 @@ export function ActionMenuContent({
 }: Readonly<ActionMenuContentProps>) {
   const { isOpen, setIsOpen, triggerRef } = useActionMenuContext();
   const contentRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const [mounted, setMounted] = useState(false);
+
+  // Handle client-side mounting for Portal
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Calculate position based on trigger element
+  useEffect(() => {
+    if (isOpen && triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      const scrollY = window.scrollY;
+      const scrollX = window.scrollX;
+
+      let left = rect.left + scrollX;
+      if (align === 'end') {
+        left = rect.right + scrollX - 160; // min-width of dropdown
+      } else if (align === 'center') {
+        left = rect.left + scrollX + rect.width / 2 - 80;
+      }
+
+      setPosition({
+        top: rect.bottom + scrollY + sideOffset,
+        left: Math.max(8, left), // Prevent going off-screen left
+      });
+    }
+  }, [isOpen, triggerRef, align, sideOffset]);
 
   // Close on click outside
   useEffect(() => {
@@ -150,23 +179,27 @@ export function ActionMenuContent({
       }
     };
 
+    // Close on scroll
+    const handleScroll = () => {
+      setIsOpen(false);
+    };
+
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('keydown', handleEscape);
+      window.addEventListener('scroll', handleScroll, true);
       return () => {
         document.removeEventListener('mousedown', handleClickOutside);
         document.removeEventListener('keydown', handleEscape);
+        window.removeEventListener('scroll', handleScroll, true);
       };
     }
   }, [isOpen, setIsOpen, triggerRef]);
 
-  const alignClasses = {
-    start: 'left-0',
-    end: 'right-0',
-    center: 'left-1/2 -translate-x-1/2',
-  } as const;
+  // Don't render on server or before mount
+  if (!mounted) return null;
 
-  return (
+  const dropdownContent = (
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -177,12 +210,13 @@ export function ActionMenuContent({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -8, scale: 0.95 }}
           transition={{ duration: 0.15, ease: 'easeOut' }}
-          style={{ marginTop: sideOffset }}
-          className={cn(
-            'absolute top-full z-50 min-w-[160px]',
-            alignClasses[align],
-            className
-          )}
+          style={{
+            position: 'fixed',
+            top: position.top,
+            left: position.left,
+            zIndex: 9999,
+          }}
+          className={cn('min-w-40', className)}
         >
           <GlassCard variant="strong" padding="sm" className="py-1">
             {children}
@@ -191,6 +225,9 @@ export function ActionMenuContent({
       )}
     </AnimatePresence>
   );
+
+  // Use Portal to render dropdown at body level
+  return createPortal(dropdownContent, document.body);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

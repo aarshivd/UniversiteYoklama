@@ -11,6 +11,10 @@ using UniversiteYoklamaAPI.Logging;
 using UniversiteYoklamaAPI.Middleware;
 using UniversiteYoklamaAPI.Models; // SeedData iÃ§in eklendi
 using UniversiteYoklamaAPI.Services;
+using OfficeOpenXml;
+using Fido2NetLib;
+
+ExcelPackage.License.SetNonCommercialOrganization("Malatya Turgut Ozal Universitesi");
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -76,6 +80,50 @@ builder.Services.Configure<IpRateLimitOptions>(options =>
             Endpoint = "POST:/api/auth/verify-email",
             Period = "1h",
             Limit = 10
+        },
+        // Device change endpoints
+        new RateLimitRule
+        {
+            Endpoint = "POST:/api/auth/device-change/send-code",
+            Period = "1h",
+            Limit = 3
+        },
+        new RateLimitRule
+        {
+            Endpoint = "POST:/api/auth/device-change/verify-code",
+            Period = "1h",
+            Limit = 10
+        },
+        new RateLimitRule
+        {
+            Endpoint = "POST:/api/auth/device-change/submit",
+            Period = "1h",
+            Limit = 5
+        },
+        // WebAuthn endpoints
+        new RateLimitRule
+        {
+            Endpoint = "POST:/api/webauthn/register/options",
+            Period = "1h",
+            Limit = 10
+        },
+        new RateLimitRule
+        {
+            Endpoint = "POST:/api/webauthn/register/complete",
+            Period = "1h",
+            Limit = 10
+        },
+        new RateLimitRule
+        {
+            Endpoint = "POST:/api/webauthn/login/options",
+            Period = "1h",
+            Limit = 20
+        },
+        new RateLimitRule
+        {
+            Endpoint = "POST:/api/webauthn/login/complete",
+            Period = "1h",
+            Limit = 20
         }
     };
 });
@@ -264,7 +312,19 @@ builder.Services.AddScoped<IRoleManagementService, RoleManagementService>();
 builder.Services.AddScoped<ISuperAdminService, SuperAdminService>();
 builder.Services.AddScoped<IAlfaAdminService, AlfaAdminService>();
 builder.Services.AddScoped<IDeviceService, DeviceService>();
-builder.Services.AddScoped<IAbsenceLimitService, AbsenceLimitService>(); // âœ… Task 3: Absence Limit Service
+builder.Services.AddScoped<IAbsenceLimitService, AbsenceLimitService>();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+
+// WebAuthn/FIDO2 Configuration
+builder.Services.AddFido2(options =>
+{
+    var fido2Config = builder.Configuration.GetSection("Fido2");
+    options.ServerDomain = fido2Config["ServerDomain"] ?? "localhost";
+    options.ServerName = fido2Config["ServerName"] ?? "MTÜ Yoklama Sistemi";
+    options.Origins = fido2Config.GetSection("Origins").Get<HashSet<string>>()
+        ?? new HashSet<string> { "https://localhost:5173", "http://localhost:5173" };
+});
+builder.Services.AddScoped<IWebAuthnService, WebAuthnService>();
 
 
 // Swagger/OpenAPI (ï¿½lk versiyondaki geliï¿½miï¿½ yapï¿½ korundu)

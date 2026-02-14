@@ -27,7 +27,7 @@ namespace UniversiteYoklamaAPI.Services
         Task<ConflictCheckResult> CheckSingleSessionConflictAsync(
             int courseId, int teacherId, int classroomId,
             DateTime startDateTime, DateTime endDateTime,
-            int? excludeSingleSessionId = null);
+            int? excludeSingleSessionId = null, int? excludeTemplateId = null);
 
         // Kullanıcı dersleri
         Task<List<Course>> GetTeacherCoursesAsync(int teacherId, DateTime startDate, DateTime endDate);
@@ -52,7 +52,7 @@ namespace UniversiteYoklamaAPI.Services
 
         #region Genişletilmiş Oturum Listesi
 
-        public Task<List<ExpandedSessionDto>> GetExpandedScheduleAsync(
+        public async Task<List<ExpandedSessionDto>> GetExpandedScheduleAsync(
             DateTime startDate, DateTime endDate, List<Course> courses)
         {
             var expandedSessions = new List<ExpandedSessionDto>();
@@ -64,7 +64,7 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     foreach (var template in course.SessionTemplates.Where(st => st.IsActive))
                     {
-                        var sessionsFromTemplate = GenerateSessionsFromTemplate(
+                        var sessionsFromTemplate = await GenerateSessionsFromTemplateAsync(
                             template, course, startDate, endDate);
                         expandedSessions.AddRange(sessionsFromTemplate);
                     }
@@ -107,7 +107,7 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            return Task.FromResult(expandedSessions.OrderBy(s => s.StartDateTime).ToList());
+            return expandedSessions.OrderBy(s => s.StartDateTime).ToList();
         }
 
         public async Task<List<ExpandedSessionDto>> GetExpandedScheduleAsync(
@@ -163,7 +163,7 @@ namespace UniversiteYoklamaAPI.Services
             return await GetExpandedScheduleAsync(startDate, endDate, courses);
         }
 
-        private List<ExpandedSessionDto> GenerateSessionsFromTemplate(
+        private async Task<List<ExpandedSessionDto>> GenerateSessionsFromTemplateAsync(
             SessionTemplate template, Course course, DateTime startDate, DateTime endDate)
         {
             var sessions = new List<ExpandedSessionDto>();
@@ -175,9 +175,36 @@ namespace UniversiteYoklamaAPI.Services
                 current = current.AddDays(1);
             }
 
+            // Bu template için tüm override'ları önceden yükle (performans için)
+            var overrides = await _context.SessionTemplateOverrides
+                .Include(so => so.OverrideClassroom)
+                .Where(so => so.SessionTemplateId == template.Id &&
+                            so.IsActive &&
+                            so.OverrideDate >= startDate.Date &&
+                            so.OverrideDate <= endDate.Date)
+                .ToDictionaryAsync(so => so.OverrideDate.Date);
+
             // Her hafta için oturum oluştur
             while (current <= endDate)
             {
+                // Bu tarih için override var mı kontrol et
+                var hasOverride = overrides.TryGetValue(current.Date, out var overrideData);
+
+                // Override değerleri veya template değerlerini kullan
+                var startTime = hasOverride && overrideData!.OverrideStartTime.HasValue
+                    ? overrideData.OverrideStartTime.Value
+                    : template.StartTime;
+                var endTime = hasOverride && overrideData!.OverrideEndTime.HasValue
+                    ? overrideData.OverrideEndTime.Value
+                    : template.EndTime;
+                var classroomId = hasOverride && overrideData!.OverrideClassroomId.HasValue
+                    ? overrideData.OverrideClassroomId.Value
+                    : template.ClassroomId;
+                var classroom = hasOverride && overrideData!.OverrideClassroom != null
+                    ? overrideData.OverrideClassroom
+                    : template.Classroom;
+                var notes = hasOverride ? overrideData!.Notes : null;
+
                 sessions.Add(new ExpandedSessionDto
                 {
                     Id = $"template_{template.Id}_{current:yyyyMMdd}",
@@ -185,21 +212,23 @@ namespace UniversiteYoklamaAPI.Services
                     CourseName = course.CourseName,
                     CourseCode = course.CourseCode,
                     TeacherId = course.TeacherId,
-                    TeacherName = course.Teacher != null 
-                        ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" 
+                    TeacherName = course.Teacher != null
+                        ? $"{course.Teacher.FirstName} {course.Teacher.LastName}"
                         : "Bilinmiyor",
-                    ClassroomId = template.ClassroomId,
-                    ClassroomName = template.Classroom?.Name ?? "Belirtilmemiş",
-                    BuildingName = template.Classroom?.BuildingName ?? "",
+                    ClassroomId = classroomId,
+                    ClassroomName = classroom?.Name ?? "Belirtilmemiş",
+                    BuildingName = classroom?.BuildingName ?? "",
                     SessionType = template.SessionType,
                     Date = current.Date,
-                    StartTime = template.StartTime,
-                    EndTime = template.EndTime,
-                    StartDateTime = current.Date.Add(template.StartTime),
-                    EndDateTime = current.Date.Add(template.EndTime),
+                    StartTime = startTime,
+                    EndTime = endTime,
+                    StartDateTime = current.Date.Add(startTime),
+                    EndDateTime = current.Date.Add(endTime),
                     IsOneTime = false,
                     TemplateId = template.Id,
-                    Notes = null
+                    HasOverride = hasOverride,
+                    OverrideId = hasOverride ? overrideData!.Id : null,
+                    Notes = notes
                 });
 
                 current = current.AddDays(7);
@@ -226,9 +255,10 @@ namespace UniversiteYoklamaAPI.Services
             var teacherConflict = await _context.SingleSessions
                 .Include(ss => ss.Course)
                 .AnyAsync(ss => ss.IsActive &&
+                               ss.Course.IsActive &&
                                ss.Course.TeacherId == course.TeacherId &&
                                ss.CourseId != courseId &&
-                               ss.StartDateTime < endDateTime && 
+                               ss.StartDateTime < endDateTime &&
                                ss.EndDateTime > startDateTime);
 
             if (teacherConflict)
@@ -239,10 +269,11 @@ namespace UniversiteYoklamaAPI.Services
             var templateTeacherConflict = await _context.SessionTemplates
                 .Include(st => st.Course)
                 .AnyAsync(st => st.IsActive &&
+                               st.Course.IsActive &&
                                st.Course.TeacherId == course.TeacherId &&
                                st.CourseId != courseId &&
                                st.DayOfWeek == dayOfWeek &&
-                               st.StartTime < endTime && 
+                               st.StartTime < endTime &&
                                st.EndTime > startTime);
 
             return templateTeacherConflict;
@@ -260,6 +291,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(st => st.Course)
                 .Include(st => st.Classroom)
                 .Where(st => st.IsActive &&
+                            st.Course.IsActive &&
                             st.Course.TeacherId == teacherId &&
                             st.CourseId != courseId &&
                             st.DayOfWeek == dayOfWeek &&
@@ -288,6 +320,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(st => st.Course)
                 .Include(st => st.Classroom)
                 .Where(st => st.IsActive &&
+                            st.Course.IsActive &&
                             st.ClassroomId == classroomId &&
                             st.CourseId != courseId &&
                             st.DayOfWeek == dayOfWeek &&
@@ -318,7 +351,7 @@ namespace UniversiteYoklamaAPI.Services
         public async Task<ConflictCheckResult> CheckSingleSessionConflictAsync(
             int courseId, int teacherId, int classroomId,
             DateTime startDateTime, DateTime endDateTime,
-            int? excludeSingleSessionId = null)
+            int? excludeSingleSessionId = null, int? excludeTemplateId = null)
         {
             var result = new ConflictCheckResult();
             var dayOfWeek = (int)startDateTime.DayOfWeek;
@@ -327,7 +360,8 @@ namespace UniversiteYoklamaAPI.Services
 
             // SessionTemplate'lerde çakışma kontrolü
             var templateResult = await CheckSessionTemplateConflictAsync(
-                courseId, teacherId, classroomId, dayOfWeek, startTime, endTime);
+                courseId, teacherId, classroomId, dayOfWeek, startTime, endTime,
+                excludeTemplateId);
 
             if (templateResult.HasConflict)
             {
@@ -341,6 +375,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(ss => ss.Course)
                 .Include(ss => ss.Classroom)
                 .Where(ss => ss.IsActive &&
+                            ss.Course.IsActive &&
                             ss.Course.TeacherId == teacherId &&
                             ss.CourseId != courseId &&
                             (!excludeSingleSessionId.HasValue || ss.Id != excludeSingleSessionId.Value) &&
@@ -360,6 +395,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(ss => ss.Course)
                 .Include(ss => ss.Classroom)
                 .Where(ss => ss.IsActive &&
+                            ss.Course.IsActive &&
                             ss.ClassroomId == classroomId &&
                             ss.CourseId != courseId &&
                             (!excludeSingleSessionId.HasValue || ss.Id != excludeSingleSessionId.Value) &&
@@ -513,7 +549,7 @@ namespace UniversiteYoklamaAPI.Services
             };
 
             // Günleri oluştur (Pazartesi'den Pazar'a)
-            var dayNames = new[] {"Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi","Pazar" };
+            var dayNames = new[] {"Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi" };
 
             // Hafta günlerini sırala: 1-6, 0 (Pazartesi'den Pazar'a)
             var orderedDays = new[] { 1, 2, 3, 4, 5, 6, 0 };
@@ -534,8 +570,8 @@ namespace UniversiteYoklamaAPI.Services
                         CourseId = st.CourseId,
                         CourseName = st.Course?.CourseName ?? "Bilinmiyor",
                         CourseCode = st.Course?.CourseCode ?? "",
-                        StartTime = st.StartTime.ToString(@"HH\:mm"),
-                        EndTime = st.EndTime.ToString(@"HH\:mm"),
+                        StartTime = st.StartTime.ToString(@"hh\:mm"),
+                        EndTime = st.EndTime.ToString(@"hh\:mm"),
                         ClassroomId = st.ClassroomId,
                         ClassroomName = st.Classroom?.Name ?? "Belirtilmemiş",
                         BuildingName = st.Classroom?.BuildingName ?? "",

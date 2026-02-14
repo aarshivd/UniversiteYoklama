@@ -1,7 +1,6 @@
 import apiClient from './apiClient';
 import type { ApiResponse } from '@/types/api.types';
 import type {
-  StudentAttendanceReport,
   StudentCourseReport,
   StudentSessionDetail,
   StudentAtRiskDetail,
@@ -12,6 +11,8 @@ import type {
   TeacherRiskSummary,
   AdminReport,
   AdminCourseOverview,
+  CourseSessionSummary,
+  SessionAttendanceReport,
   DetailedSessionReport,
   ReportFilter,
 } from '@/types/report.types';
@@ -37,6 +38,7 @@ function buildFilterQueryString(filter?: ReportFilter): string {
   if (filter.facultyId) params.append('facultyId', filter.facultyId.toString());
   if (filter.sessionType) params.append('sessionType', filter.sessionType);
   if (filter.riskLevel) params.append('riskLevel', filter.riskLevel);
+  if (filter.semesterId) params.append('semesterId', filter.semesterId.toString());
 
   const queryString = params.toString();
   return queryString ? `?${queryString}` : '';
@@ -72,12 +74,12 @@ export const reportsApi = {
   async getStudentAllCoursesReport(
     studentId: number,
     filter?: ReportFilter
-  ): Promise<StudentAttendanceReport> {
+  ): Promise<StudentCourseReport[]> {
     const queryString = buildFilterQueryString(filter);
-    const { data } = await apiClient.get<ApiResponse<StudentAttendanceReport>>(
+    const { data } = await apiClient.get<ApiResponse<StudentCourseReport[]>>(
       `/reports/student/${studentId}/all-courses${queryString}`
     );
-    return data.data!;
+    return data.data || [];
   },
 
   /**
@@ -147,12 +149,12 @@ export const reportsApi = {
   async getTeacherAllCoursesReport(
     teacherId: number,
     filter?: ReportFilter
-  ): Promise<TeacherCourseOverview> {
+  ): Promise<CourseAttendanceReport[]> {
     const queryString = buildFilterQueryString(filter);
-    const { data } = await apiClient.get<ApiResponse<TeacherCourseOverview>>(
+    const { data } = await apiClient.get<ApiResponse<CourseAttendanceReport[]>>(
       `/reports/teacher/${teacherId}/all-courses${queryString}`
     );
-    return data.data!;
+    return data.data || [];
   },
 
   /**
@@ -281,10 +283,12 @@ export const reportsApi = {
   /**
    * Riskli öğrenciler (Admin)
    * GET /api/reports/Admin/students-at-risk
+   * @param filter - Opsiyonel rapor filtresi
    */
-  async getStudentsAtRisk(): Promise<StudentAtRiskDetail[]> {
+  async getStudentsAtRisk(filter?: ReportFilter): Promise<StudentAtRiskDetail[]> {
+    const queryString = buildFilterQueryString(filter);
     const { data } = await apiClient.get<ApiResponse<StudentAtRiskDetail[]>>(
-      '/reports/Admin/students-at-risk'
+      `/reports/Admin/students-at-risk${queryString}`
     );
     return data.data || [];
   },
@@ -305,10 +309,12 @@ export const reportsApi = {
   /**
    * Admin ders özeti (Admin)
    * GET /api/reports/Admin/courses-overview
+   * @param filter - Opsiyonel rapor filtresi
    */
-  async getAdminCoursesOverview(): Promise<AdminCourseOverview[]> {
+  async getAdminCoursesOverview(filter?: ReportFilter): Promise<AdminCourseOverview[]> {
+    const queryString = buildFilterQueryString(filter);
     const { data } = await apiClient.get<ApiResponse<AdminCourseOverview[]>>(
-      '/reports/Admin/courses-overview'
+      `/reports/Admin/courses-overview${queryString}`
     );
     return data.data || [];
   },
@@ -317,8 +323,8 @@ export const reportsApi = {
    * Admin ders oturumları (Admin)
    * GET /api/reports/Admin/course/{courseId}/sessions
    */
-  async getAdminCourseSessions(courseId: number): Promise<TeacherSessionSummary[]> {
-    const { data } = await apiClient.get<ApiResponse<TeacherSessionSummary[]>>(
+  async getAdminCourseSessions(courseId: number): Promise<CourseSessionSummary[]> {
+    const { data } = await apiClient.get<ApiResponse<CourseSessionSummary[]>>(
       `/reports/Admin/course/${courseId}/sessions`
     );
     return data.data || [];
@@ -328,8 +334,8 @@ export const reportsApi = {
    * Admin oturum yoklama detayları (Admin/Teacher)
    * GET /api/reports/Admin/session/{sessionId}/attendance-details
    */
-  async getAdminSessionAttendanceDetails(sessionId: number): Promise<DetailedSessionReport> {
-    const { data } = await apiClient.get<ApiResponse<DetailedSessionReport>>(
+  async getAdminSessionAttendanceDetails(sessionId: number): Promise<SessionAttendanceReport> {
+    const { data } = await apiClient.get<ApiResponse<SessionAttendanceReport>>(
       `/reports/Admin/session/${sessionId}/attendance-details`
     );
     return data.data!;

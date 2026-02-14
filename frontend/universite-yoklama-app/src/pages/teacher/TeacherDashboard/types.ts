@@ -1,16 +1,21 @@
 // Teacher Dashboard Types
 // Based on backend API response DTOs
 
-import type { TodayTeacherSchedule } from '@/types/dashboard.types';
+import type {
+  TodayTeacherSchedule,
+  RecentSession,
+  TeacherPerformance,
+  TeacherUpcomingCourse,
+} from '@/types/dashboard.types';
 
 export interface TeacherStatistics {
   readonly totalCourses: number;
   readonly totalStudents: number;
-  readonly activeSessions: number;
-  readonly weeklyAttendanceRate: number;
-  readonly monthlyAttendanceRate: number;
-  readonly pendingExcuses: number;
-  readonly todaySessionsCount: number;
+  readonly activeSessionsCount: number;
+  readonly averageAttendanceRate: number;
+  readonly todaySessions: number;
+  readonly totalSessionsThisMonth: number;
+  readonly lowAttendanceCourses: number;
 }
 
 export interface TodayScheduleItem extends TodayTeacherSchedule {
@@ -54,6 +59,8 @@ export interface CoursePerformanceItem {
   readonly totalSessions: number;
   readonly averageAttendance: number;
   readonly riskStudentsCount: number;
+  readonly classroomName?: string;
+  readonly buildingName?: string;
 }
 
 export interface PendingExcuseItem {
@@ -77,6 +84,9 @@ export interface TeacherDashboardData {
   readonly riskStudents: readonly RiskStudent[];
   readonly coursePerformance: readonly CoursePerformanceItem[];
   readonly pendingExcuses: readonly PendingExcuseItem[];
+  readonly recentSessions: readonly RecentSession[];
+  readonly performance: TeacherPerformance | null;
+  readonly upcomingCourses: readonly TeacherUpcomingCourse[];
 }
 
 // Status configurations

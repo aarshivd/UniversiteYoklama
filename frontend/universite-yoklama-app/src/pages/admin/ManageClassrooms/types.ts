@@ -74,7 +74,7 @@ export const classroomSchema = z.object({
   tolerance: z
     .number()
     .min(10, 'Tolerans en az 10 metre olmalıdır')
-    .max(500, 'Tolerans en fazla 500 metre olabilir'),
+    .max(1000, 'Tolerans en fazla 1000 metre olabilir'),
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -99,6 +99,8 @@ export const TOLERANCE_PRESETS = [
   { value: 50, label: '50m - Normal' },
   { value: 100, label: '100m - Geniş' },
   { value: 200, label: '200m - Çok Geniş' },
+  { value: 500, label: '500m - Kampüs Geneli' },
+  { value: 1000, label: '1000m - Maksimum' },
 ];
 
 /**

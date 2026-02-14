@@ -9,6 +9,7 @@ namespace UniversiteYoklamaAPI.Services
     {
         /// <summary>
         /// Dersin yoklama raporunu getirir (Teorik/Pratik ayrımı ile)
+        /// Dönem bazlı filtreleme destekler
         /// </summary>
         public async Task<CourseAttendanceReportDto> GetCourseAttendanceReportAsync(
             int courseId, ReportFilterDto? filter = null, int? departmentId = null)
@@ -27,20 +28,20 @@ namespace UniversiteYoklamaAPI.Services
             if (departmentId.HasValue && course.DepartmentId != departmentId.Value)
                 throw new UnauthorizedAccessException("Bu derse erişim yetkiniz yok.");
 
+            // Dönem tarihlerini çöz
+            var (startDate, endDate, semesterId) = await ResolveSemesterDatesAsync(filter);
+
             var sessionsQuery = _context.AttendanceSessions
                 .Include(s => s.AttendanceRecords)
                 .Include(s => s.Classroom)
                 .Where(s => s.CourseId == courseId);
 
-            if (filter != null)
-            {
-                if (filter.StartDate.HasValue)
-                    sessionsQuery = sessionsQuery.Where(s => s.StartTime >= filter.StartDate.Value);
-                if (filter.EndDate.HasValue)
-                    sessionsQuery = sessionsQuery.Where(s => s.StartTime <= filter.EndDate.Value);
-                if (!string.IsNullOrEmpty(filter.SessionType))
-                    sessionsQuery = sessionsQuery.Where(s => s.SessionType == filter.SessionType);
-            }
+            // Dönem/tarih filtresi uygula
+            sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
+
+            // SessionType filtresi
+            if (!string.IsNullOrEmpty(filter?.SessionType))
+                sessionsQuery = sessionsQuery.Where(s => s.SessionType == filter.SessionType);
 
             var sessions = await sessionsQuery.ToListAsync();
             var enrolledStudents = course.StudentCourses.Where(sc => sc.IsActive).ToList();
@@ -205,6 +206,7 @@ namespace UniversiteYoklamaAPI.Services
 
         /// <summary>
         /// Öğretmenin dersleri için detaylı rapor (oturum detayları ile)
+        /// Dönem bazlı filtreleme destekler
         /// </summary>
         public async Task<List<DetailedCourseReportDto>> GetDetailedTeacherCoursesReportAsync(
             int teacherId, ReportFilterDto? filter = null, int? departmentId = null)
@@ -227,6 +229,9 @@ namespace UniversiteYoklamaAPI.Services
             var courses = await coursesQuery.ToListAsync();
             var detailedReports = new List<DetailedCourseReportDto>();
 
+            // Dönem tarihlerini çöz
+            var (startDate, endDate, semesterId) = await ResolveSemesterDatesAsync(filter);
+
             foreach (var course in courses)
             {
                 var sessionsQuery = _context.AttendanceSessions
@@ -234,13 +239,8 @@ namespace UniversiteYoklamaAPI.Services
                     .Include(s => s.Classroom)
                     .Where(s => s.CourseId == course.Id);
 
-                if (filter != null)
-                {
-                    if (filter.StartDate.HasValue)
-                        sessionsQuery = sessionsQuery.Where(s => s.StartTime >= filter.StartDate.Value);
-                    if (filter.EndDate.HasValue)
-                        sessionsQuery = sessionsQuery.Where(s => s.StartTime <= filter.EndDate.Value);
-                }
+                // Dönem/tarih filtresi uygula
+                sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
 
                 var sessions = await sessionsQuery.OrderByDescending(s => s.StartTime).ToListAsync();
                 var enrolledStudents = course.StudentCourses.Where(sc => sc.IsActive).ToList();
@@ -404,12 +404,20 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
+            // Risk seviyelerine göre say
+            var allRiskStudentsList = courseRisks.SelectMany(r => r.RiskStudents).ToList();
+
             return new TeacherRiskSummaryDto
             {
                 TeacherId = teacherId,
                 TotalCourses = courses.Count,
                 TotalStudents = courses.Sum(c => c.StudentCourses.Count(sc => sc.IsActive)),
                 TotalRiskStudents = allRiskStudents.Count,
+                CriticalRiskCount = allRiskStudentsList.Count(r =>
+                    r.OverallRiskLevel == AbsenceRiskLevel.Critical ||
+                    r.OverallRiskLevel == AbsenceRiskLevel.Exceeded),
+                HighRiskCount = allRiskStudentsList.Count(r =>
+                    r.OverallRiskLevel == AbsenceRiskLevel.Warning),
                 CourseRisks = courseRisks.OrderByDescending(r => r.StudentsAtRisk).ToList()
             };
         }

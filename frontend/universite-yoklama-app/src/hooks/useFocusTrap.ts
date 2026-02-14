@@ -73,6 +73,15 @@ export function useFocusTrap<T extends HTMLElement>(options: UseFocusTrapOptions
       // Handle Tab key for focus trapping
       if (event.key !== 'Tab') return;
 
+      // Don't trap Tab if focus is in a portal-rendered nested dialog
+      const activeEl = document.activeElement as HTMLElement;
+      if (activeEl) {
+        const closestDialog = activeEl.closest('[role="dialog"][aria-modal="true"]');
+        if (closestDialog && !containerRef.current?.contains(closestDialog)) {
+          return;
+        }
+      }
+
       const focusableElements = getFocusableElements();
       if (focusableElements.length === 0) return;
 

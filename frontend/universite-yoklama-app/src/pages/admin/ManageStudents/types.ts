@@ -29,8 +29,6 @@ export interface Student {
  */
 export interface StudentFilters {
   search: string;
-  departmentId?: number;
-  facultyId?: number;
   isActive?: boolean;
 }
 
@@ -44,8 +42,6 @@ export interface CreateStudentFormData {
   studentNumber: string;
   password: string;
   confirmPassword: string;
-  facultyId?: number;
-  departmentId?: number;
 }
 
 /**
@@ -56,8 +52,6 @@ export interface UpdateStudentFormData {
   firstName: string;
   lastName: string;
   studentNumber: string;
-  facultyId?: number;
-  departmentId?: number;
 }
 
 /**
@@ -69,9 +63,6 @@ export interface ImportRow {
   firstName: string;
   lastName: string;
   studentNumber: string;
-  departmentName?: string;
-  departmentId?: number;
-  facultyId?: number;
   isValid: boolean;
   errors: string[];
 }
@@ -126,8 +117,6 @@ export const createStudentSchema = z.object({
     .min(6, 'Şifre en az 6 karakter olmalıdır')
     .max(50, 'Şifre en fazla 50 karakter olabilir'),
   confirmPassword: z.string(),
-  facultyId: z.number().optional(),
-  departmentId: z.number().optional(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: 'Şifreler eşleşmiyor',
   path: ['confirmPassword'],
@@ -153,8 +142,6 @@ export const updateStudentSchema = z.object({
     .string()
     .min(5, 'Öğrenci numarası en az 5 karakter olmalıdır')
     .max(20, 'Öğrenci numarası en fazla 20 karakter olabilir'),
-  facultyId: z.number().optional(),
-  departmentId: z.number().optional(),
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -178,5 +165,4 @@ export const EXCEL_TEMPLATE_COLUMNS = [
   'Ad',
   'Soyad',
   'Öğrenci No',
-  'Bölüm Adı',
 ];

@@ -54,7 +54,7 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
   const reducedMotion = usePrefersReducedMotion();
 
   return (
-    <GlassCard variant="default" padding="lg" className="h-full">
+    <GlassCard variant="default" padding="lg" shadow="lg" className="h-full">
       <div className="flex items-center gap-3 mb-6">
         <Activity className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
         <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Son Aktiviteler</h3>
@@ -66,7 +66,7 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
           <p>Henüz aktivite yok</p>
         </div>
       ) : (
-        <div className="space-y-4 max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
+        <div className="space-y-4 max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
           {activities.slice(0, 8).map((activity, index) => {
             const IconComponent = activityIcons[activity.activityType] || Activity;
             const colorClass =

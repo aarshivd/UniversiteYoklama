@@ -6,6 +6,14 @@ import FingerprintJS from '@fingerprintjs/fingerprintjs';
 // ============================================================================
 
 /**
+ * Options for useDeviceFingerprint hook
+ */
+export interface UseDeviceFingerprintOptions {
+  /** If true, fingerprint generation is deferred until manually triggered */
+  defer?: boolean;
+}
+
+/**
  * Return type for useDeviceFingerprint hook
  */
 export interface UseDeviceFingerprintReturn {
@@ -17,6 +25,8 @@ export interface UseDeviceFingerprintReturn {
   error: Error | null;
   /** Function to regenerate fingerprint (useful for retry after error) */
   regenerate: () => Promise<void>;
+  /** Function to manually generate fingerprint (when defer=true) */
+  generate: () => Promise<void>;
 }
 
 // ============================================================================
@@ -54,9 +64,12 @@ export interface UseDeviceFingerprintReturn {
  * }
  * ```
  */
-export function useDeviceFingerprint(): UseDeviceFingerprintReturn {
+export function useDeviceFingerprint(
+  options: UseDeviceFingerprintOptions = {}
+): UseDeviceFingerprintReturn {
+  const { defer = false } = options;
   const [fingerprint, setFingerprint] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(!defer);
   const [error, setError] = useState<Error | null>(null);
 
   /**
@@ -100,16 +113,19 @@ export function useDeviceFingerprint(): UseDeviceFingerprintReturn {
     await generateFingerprint();
   }, [generateFingerprint]);
 
-  // Generate fingerprint on mount
+  // Generate fingerprint on mount (unless deferred)
   useEffect(() => {
-    generateFingerprint();
-  }, [generateFingerprint]);
+    if (!defer) {
+      generateFingerprint();
+    }
+  }, [defer, generateFingerprint]);
 
   return {
     fingerprint,
     isLoading,
     error,
     regenerate,
+    generate: generateFingerprint,
   };
 }
 

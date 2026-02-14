@@ -5,7 +5,7 @@ import type {
   ExpandedSession,
   ExpandedScheduleFilter,
 } from '@/types/schedule.types';
-import type { ConflictCheckResult, CreateSessionTemplateDto, CreateSingleSessionDto } from '@/types/course.types';
+import type { ConflictCheckResult, CreateSessionTemplateDto } from '@/types/course.types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // SCHEDULE API - /api/schedule endpoints
@@ -131,19 +131,28 @@ export const scheduleApi = {
    * Tek seferlik oturum çakışma kontrolü (Admin)
    * GET /api/schedule/check-single-session-conflict
    */
-  async checkSingleSessionConflict(
-    sessionData: CreateSingleSessionDto & { teacherId: number; courseId?: number }
-  ): Promise<ConflictCheckResult> {
-    const params = new URLSearchParams();
-    params.append('date', sessionData.date);
-    params.append('startTime', sessionData.startTime);
-    params.append('endTime', sessionData.endTime);
-    params.append('classroomId', sessionData.classroomId.toString());
-    params.append('teacherId', sessionData.teacherId.toString());
-    if (sessionData.courseId) params.append('courseId', sessionData.courseId.toString());
+  async checkSingleSessionConflict(params: {
+    date: string;
+    startTime: string;
+    endTime: string;
+    classroomId: number;
+    teacherId: number;
+    courseId?: number;
+    excludeTemplateId?: number;
+    excludeSingleSessionId?: number;
+  }): Promise<ConflictCheckResult> {
+    const qp = new URLSearchParams();
+    // Backend DateTime formatında bekliyor
+    qp.append('startDateTime', `${params.date}T${params.startTime}:00`);
+    qp.append('endDateTime', `${params.date}T${params.endTime}:00`);
+    qp.append('classroomId', params.classroomId.toString());
+    qp.append('teacherId', params.teacherId.toString());
+    if (params.courseId) qp.append('courseId', params.courseId.toString());
+    if (params.excludeTemplateId) qp.append('excludeTemplateId', params.excludeTemplateId.toString());
+    if (params.excludeSingleSessionId) qp.append('excludeSingleSessionId', params.excludeSingleSessionId.toString());
 
     const { data } = await apiClient.get<ApiResponse<ConflictCheckResult>>(
-      `/schedule/check-single-session-conflict?${params.toString()}`
+      `/schedule/check-single-session-conflict?${qp.toString()}`
     );
     return data.data!;
   },

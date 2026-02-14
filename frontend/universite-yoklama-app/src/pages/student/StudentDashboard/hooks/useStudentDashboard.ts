@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { dashboardApi } from '@/services/api';
 import { handleApiError } from '@/utils/errorHandler';
+import { useSelectedSemester } from '@/hooks/useSemesters';
 import type { StudentDashboard } from '@/types/dashboard.types';
 import type { StudentDashboardData, ActiveSession } from '../types';
 
@@ -11,6 +12,9 @@ interface UseStudentDashboardResult {
   isLoading: boolean;
   error: string | null;
   refetch: () => void;
+  selectedSemesterId: number | null;
+  setSelectedSemesterId: (id: number | null) => void;
+  hasSemesters: boolean;
 }
 
 // Calculate remaining time until end of session
@@ -28,21 +32,21 @@ const calculateRemainingTime = (endTime: string): number => {
 const QR_CODE_EXPIRY_SECONDS = 30;
 
 export function useStudentDashboard(studentId: number | undefined): UseStudentDashboardResult {
-  // React Query for data fetching with auto-refetch
+  const { selectedSemesterId, setSelectedSemesterId, hasSemesters } = useSelectedSemester();
+
   const {
     data: rawData = null,
     isLoading,
     error: queryError,
     refetch,
   } = useQuery<StudentDashboard | null>({
-    queryKey: ['student-dashboard', studentId],
-    queryFn: () => dashboardApi.getStudentDashboard(studentId!),
+    queryKey: ['student-dashboard', studentId, selectedSemesterId],
+    queryFn: () => dashboardApi.getStudentDashboard(studentId!, selectedSemesterId),
     enabled: !!studentId,
     staleTime: 30000,
-    refetchInterval: 30000, // Auto-refetch every 30 seconds
+    refetchInterval: 30000,
   });
 
-  // Handle error with utility
   const error = queryError
     ? handleApiError(queryError, {
         showToast: false,
@@ -50,18 +54,21 @@ export function useStudentDashboard(studentId: number | undefined): UseStudentDa
       })
     : null;
 
-  // Transform rawData to StudentDashboardData format
+  // Transform rawData to StudentDashboardData format (nested backend → local types)
   const data = useMemo<StudentDashboardData | null>(() => {
     if (!rawData) return null;
 
     return {
       statistics: {
-        totalCourses: rawData.enrolledCourses,
-        attendanceRate: rawData.overallAttendanceRate,
-        totalAttendance: 0, // Not provided by API, could be calculated
-        upcomingClasses: rawData.todaySchedule.filter(s => !s.alreadyAttended).length,
+        totalCourses: rawData.statistics?.totalCourses ?? 0,
+        attendanceRate: rawData.statistics?.overallAttendanceRate ?? 0,
+        attendedSessions: rawData.statistics?.attendedSessions ?? 0,
+        missedSessions: rawData.statistics?.missedSessions ?? 0,
+        totalSessions: rawData.statistics?.totalSessions ?? 0,
+        coursesAtRisk: rawData.statistics?.coursesAtRisk ?? 0,
+        todayScheduleCount: rawData.statistics?.todayScheduleCount ?? rawData.todaySchedule?.length ?? 0,
       },
-      todaySchedule: rawData.todaySchedule.map(item => ({
+      todaySchedule: (rawData.todaySchedule ?? []).map(item => ({
         courseId: item.courseId,
         courseName: item.courseName,
         courseCode: item.courseCode,
@@ -75,11 +82,13 @@ export function useStudentDashboard(studentId: number | undefined): UseStudentDa
         activeSessionId: item.activeSessionId,
         alreadyAttended: item.alreadyAttended,
       })),
-      recentAttendance: [], // Would need separate API call if needed
+      recentAttendances: rawData.recentAttendances ?? [],
+      performance: rawData.performance ?? null,
+      riskCourses: rawData.riskCourses ?? [],
     };
   }, [rawData]);
 
-  // Extract active sessions from todaySchedule with dynamic remaining time
+  // Extract active sessions from todaySchedule
   const activeSessions = useMemo<ActiveSession[]>(() => {
     if (!rawData?.todaySchedule) return [];
 
@@ -105,5 +114,8 @@ export function useStudentDashboard(studentId: number | undefined): UseStudentDa
     isLoading,
     error,
     refetch: () => void refetch(),
+    selectedSemesterId,
+    setSelectedSemesterId,
+    hasSemesters,
   };
 }

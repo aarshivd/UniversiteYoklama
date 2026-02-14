@@ -25,20 +25,10 @@ export const createTeacherSchema = z.object({
     .min(6, 'Şifre en az 6 karakter olmalıdır')
     .max(50, 'Şifre en fazla 50 karakter olabilir'),
   confirmPassword: z.string(),
-  facultyId: z.number().optional(),
-  departmentId: z.number().optional(),
 })
 .refine((data) => data.password === data.confirmPassword, {
   message: 'Şifreler eşleşmiyor',
   path: ['confirmPassword'],
-})
-.refine((data) => data.facultyId && data.facultyId > 0, {
-  message: 'Fakülte seçimi gereklidir',
-  path: ['facultyId'],
-})
-.refine((data) => data.departmentId && data.departmentId > 0, {
-  message: 'Bölüm seçimi gereklidir',
-  path: ['departmentId'],
 });
 
 /**
@@ -57,8 +47,6 @@ export const updateTeacherSchema = z.object({
     .string()
     .min(2, 'Soyad en az 2 karakter olmalıdır')
     .max(50, 'Soyad en fazla 50 karakter olabilir'),
-  facultyId: z.number().optional(),
-  departmentId: z.number().optional(),
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -85,8 +73,6 @@ export interface CreateTeacherFormInput {
   lastName: string;
   password: string;
   confirmPassword: string;
-  facultyId?: number;
-  departmentId?: number;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -117,8 +103,6 @@ export interface Teacher {
  */
 export interface TeacherFilters {
   search: string;
-  departmentId?: number;
-  facultyId?: number;
   isActive?: boolean;
 }
 

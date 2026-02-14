@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X, Clock, Users, RefreshCw, Minimize2 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
@@ -100,7 +101,9 @@ export default function FullScreenQR({
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
     : { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } };
 
-  return (
+  // Portal to document.body to escape Framer Motion transform containing blocks
+  return typeof document !== 'undefined'
+    ? createPortal(
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -249,6 +252,8 @@ export default function FullScreenQR({
           </p>
         </motion.div>
       )}
-    </AnimatePresence>
-  );
+    </AnimatePresence>,
+    document.body
+  )
+  : null;
 }

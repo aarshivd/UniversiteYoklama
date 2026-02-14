@@ -1,12 +1,12 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Trash2, Clock, AlertCircle } from 'lucide-react';
-import { useFieldArray } from 'react-hook-form';
-import type { Control, FieldErrors } from 'react-hook-form';
+import { Plus, Trash2, AlertCircle } from 'lucide-react';
+import { useFieldArray, useWatch } from 'react-hook-form';
+import type { Control, FieldErrors, UseFormSetValue } from 'react-hook-form';
 import { Button } from '@/components/atoms/Button';
 import { Select } from '@/components/atoms/Select';
-import { Input } from '@/components/atoms/Input';
+import { TimePicker } from '@/components/atoms/TimePicker';
 import { Badge } from '@/components/atoms/Badge';
 import type { CreateCourseFormData, Classroom } from '../types';
 import { DAYS_OF_WEEK, SESSION_TYPES } from '../types';
@@ -15,17 +15,21 @@ interface SessionTemplatesEditorProps {
   control: Control<CreateCourseFormData>;
   errors: FieldErrors<CreateCourseFormData>;
   classrooms: Classroom[];
+  setValue: UseFormSetValue<CreateCourseFormData>;
 }
 
 export default function SessionTemplatesEditor({
   control,
   errors,
   classrooms,
+  setValue,
 }: SessionTemplatesEditorProps) {
-  const { fields, append, remove, update } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control,
     name: 'sessionTemplates',
   });
+
+  const watchedTemplates = useWatch({ control, name: 'sessionTemplates' });
 
   const addTemplate = () => {
     append({
@@ -76,7 +80,7 @@ export default function SessionTemplatesEditor({
       )}
 
       {/* Templates list */}
-      <div className="space-y-3">
+      <div className="space-y-3 max-h-[400px] overflow-y-auto pr-1">
         <AnimatePresence>
           {fields.map((field, index) => (
             <motion.div
@@ -92,6 +96,7 @@ export default function SessionTemplatesEditor({
                 </Badge>
                 {fields.length > 1 && (
                   <Button
+                    type="button"
                     variant="ghost"
                     size="icon-sm"
                     onClick={() => remove(index)}
@@ -102,15 +107,15 @@ export default function SessionTemplatesEditor({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
                 {/* Session Type */}
                 <div>
                   <label className="text-xs text-mtu-gray-400 mb-1 block">Tip</label>
                   <Select
-                    value={field.sessionType}
+                    value={watchedTemplates?.[index]?.sessionType ?? field.sessionType}
                     onChange={(val) => {
                       const stringValue = String(val);
-                      update(index, { ...field, sessionType: stringValue as any });
+                      setValue(`sessionTemplates.${index}.sessionType` as any, stringValue as any);
                     }}
                     options={sessionTypeOptions}
                   />
@@ -120,11 +125,11 @@ export default function SessionTemplatesEditor({
                 <div>
                   <label className="text-xs text-mtu-gray-400 mb-1 block">Gün</label>
                   <Select
-                    value={field.dayOfWeek.toString()}
+                    value={(watchedTemplates?.[index]?.dayOfWeek ?? field.dayOfWeek).toString()}
                     onChange={(val) => {
                       const stringValue = String(val);
                       const dayOfWeek = Number.parseInt(stringValue, 10);
-                      update(index, { ...field, dayOfWeek });
+                      setValue(`sessionTemplates.${index}.dayOfWeek` as any, dayOfWeek);
                     }}
                     options={dayOptions}
                   />
@@ -134,11 +139,11 @@ export default function SessionTemplatesEditor({
                 <div>
                   <label className="text-xs text-mtu-gray-400 mb-1 block">Derslik</label>
                   <Select
-                    value={field.classroomId.toString()}
+                    value={(watchedTemplates?.[index]?.classroomId ?? field.classroomId).toString()}
                     onChange={(val) => {
                       const stringValue = String(val);
                       const classroomId = Number.parseInt(stringValue, 10);
-                      update(index, { ...field, classroomId });
+                      setValue(`sessionTemplates.${index}.classroomId` as any, classroomId);
                     }}
                     options={classroomOptions}
                   />
@@ -147,33 +152,33 @@ export default function SessionTemplatesEditor({
                 {/* Start Time */}
                 <div>
                   <label className="text-xs text-mtu-gray-400 mb-1 block">Başlangıç</label>
-                  <div className="relative">
-                    <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-500" />
-                    <Input
-                      type="time"
-                      value={field.startTime}
-                      onChange={(e) => {
-                        update(index, { ...field, startTime: e.target.value });
-                      }}
-                      className="pl-10"
-                    />
-                  </div>
+                  <TimePicker
+                    value={watchedTemplates?.[index]?.startTime ?? field.startTime}
+                    onChange={(time) => {
+                      setValue(`sessionTemplates.${index}.startTime` as any, time);
+                    }}
+                    variant="glass"
+                    size="sm"
+                    format="24h"
+                    step={15}
+                    placeholder="09:00"
+                  />
                 </div>
 
                 {/* End Time */}
                 <div>
                   <label className="text-xs text-mtu-gray-400 mb-1 block">Bitiş</label>
-                  <div className="relative">
-                    <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-500" />
-                    <Input
-                      type="time"
-                      value={field.endTime}
-                      onChange={(e) => {
-                        update(index, { ...field, endTime: e.target.value });
-                      }}
-                      className="pl-10"
-                    />
-                  </div>
+                  <TimePicker
+                    value={watchedTemplates?.[index]?.endTime ?? field.endTime}
+                    onChange={(time) => {
+                      setValue(`sessionTemplates.${index}.endTime` as any, time);
+                    }}
+                    variant="glass"
+                    size="sm"
+                    format="24h"
+                    step={15}
+                    placeholder="10:00"
+                  />
                 </div>
               </div>
 

@@ -71,6 +71,8 @@ namespace UniversiteYoklamaAPI.DTOs
         public string CourseType { get; set; } = string.Empty;
         public int? TheoreticalAbsenceLimit { get; set; }
         public int? PracticalAbsenceLimit { get; set; }
+        public int? TheoreticalAbsenceLimitPercentage { get; set; }
+        public int? PracticalAbsenceLimitPercentage { get; set; }
         
         // İstatistikler
         public int StudentCount { get; set; }
@@ -108,15 +110,23 @@ namespace UniversiteYoklamaAPI.DTOs
     }
 
     /// <summary>
-    /// Devamsızlık limitleri
+    /// Devamsızlık limitleri (sayısal veya yüzdelik)
     /// </summary>
     public class AbsenceLimitsDto
     {
+        // Sayısal limitler
         [Range(0, 100, ErrorMessage = "Teorik devamsızlık limiti 0-100 arasında olmalıdır.")]
         public int? TheoreticalAbsenceLimit { get; set; }
-        
+
         [Range(0, 100, ErrorMessage = "Uygulama devamsızlık limiti 0-100 arasında olmalıdır.")]
         public int? PracticalAbsenceLimit { get; set; }
+
+        // Yüzdelik limitler
+        [Range(0, 100, ErrorMessage = "Teorik devamsızlık yüzdesi 0-100 arasında olmalıdır.")]
+        public int? TheoreticalAbsenceLimitPercentage { get; set; }
+
+        [Range(0, 100, ErrorMessage = "Uygulama devamsızlık yüzdesi 0-100 arasında olmalıdır.")]
+        public int? PracticalAbsenceLimitPercentage { get; set; }
     }
 
     /// <summary>

@@ -48,7 +48,7 @@ export function isApiError(error: unknown): error is ApiError {
  */
 export function getErrorMessage(error: unknown, defaultMessage = 'Bir hata oluştu'): string {
   if (isApiError(error)) {
-    return error.response?.data?.message || error.message || defaultMessage;
+    return error.response?.data?.error || error.response?.data?.message || error.message || defaultMessage;
   }
   if (error instanceof Error) {
     return error.message;

@@ -134,5 +134,42 @@ namespace UniversiteYoklamaAPI.Services
 
             return await SendEmailAsync(toEmail, subject, body);
         }
+
+        public async Task<bool> SendDeviceChangeVerificationCodeAsync(string toEmail, string code)
+        {
+            var subject = "MTÜ Yoklama Sistemi - Cihaz Değişiklik Doğrulama Kodu";
+            var body = $@"
+                <html>
+                <body style='font-family: Arial, sans-serif; padding: 20px;'>
+                    <div style='max-width: 600px; margin: 0 auto; background-color: #f8f9fa; padding: 30px; border-radius: 10px;'>
+                        <h2 style='color: #1e40af; text-align: center;'>Malatya Turgut Özal Üniversitesi</h2>
+                        <h3 style='color: #374151; text-align: center;'>Cihaz Değişiklik Doğrulaması</h3>
+                        <hr style='border: 1px solid #e5e7eb; margin: 20px 0;'>
+                        <p style='color: #374151; font-size: 16px;'>Merhaba,</p>
+                        <p style='color: #374151; font-size: 16px;'>
+                            Cihaz değişiklik talebi oluşturmak için aşağıdaki doğrulama kodunu kullanabilirsiniz.
+                        </p>
+                        <div style='background-color: #d97706; color: white; padding: 20px; border-radius: 5px; text-align: center; margin: 30px 0;'>
+                            <p style='margin: 0; font-size: 14px;'>Doğrulama Kodunuz:</p>
+                            <h1 style='margin: 10px 0; font-size: 36px; letter-spacing: 5px;'>{code}</h1>
+                        </div>
+                        <p style='color: #6b7280; font-size: 14px; text-align: center;'>
+                            Bu kod <strong>3 dakika</strong> boyunca geçerlidir.
+                        </p>
+                        <div style='background-color: #fffbeb; border-left: 4px solid #d97706; padding: 15px; margin: 20px 0;'>
+                            <p style='color: #92400e; font-size: 14px; margin: 0;'>
+                                <strong>⚠️ Güvenlik Uyarısı:</strong> Bu kodu kimseyle paylaşmayınız. Bu işlemi siz yapmadıysanız, dikkate almayınız.
+                            </p>
+                        </div>
+                        <hr style='border: 1px solid #e5e7eb; margin: 20px 0;'>
+                        <p style='color: #9ca3af; font-size: 12px; text-align: center;'>
+                            © 2026 Malatya Turgut Özal Üniversitesi - Bilgi İşlem Daire Başkanlığı
+                        </p>
+                    </div>
+                </body>
+                </html>";
+
+            return await SendEmailAsync(toEmail, subject, body);
+        }
     }
 }

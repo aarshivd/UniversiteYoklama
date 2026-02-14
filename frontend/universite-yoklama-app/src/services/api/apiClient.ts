@@ -94,7 +94,7 @@ apiClient.interceptors.response.use(
         ...error,
         isDeviceMismatch: true,
         deviceChangeAllowed: error.response?.data?.deviceChangeAllowed || false,
-        message: error.response?.data?.message || 'Cihaz eşleşmiyor',
+        message: error.response?.data?.error || error.response?.data?.message || 'Cihaz eşleşmiyor',
       });
     }
 

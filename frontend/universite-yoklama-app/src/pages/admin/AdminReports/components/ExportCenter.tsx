@@ -9,11 +9,11 @@ import {
   FileCode,
   Check,
   Loader2,
-  Calendar,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
-import { Input } from '@/components/atoms/Input';
+import { DateRangePicker } from '@/components/atoms/DatePicker';
+import { Checkbox } from '@/components/atoms/Checkbox';
 import { toast } from '@/components/molecules/Toast';
 import { exportDashboardSummaryPDF } from '@/utils/pdfExport';
 import { downloadFile } from '@/utils/formatters';
@@ -90,7 +90,7 @@ export default function ExportCenter({
         courseName: c.courseName,
         courseCode: c.courseCode,
         attendanceRate: c.attendanceRate,
-        totalStudents: c.studentCount,
+        totalStudents: c.enrolledStudentsCount,
       })),
     });
   };
@@ -109,8 +109,8 @@ export default function ExportCenter({
         c.courseCode,
         c.courseName,
         c.teacherName,
-        c.studentCount.toString(),
-        c.sessionCount.toString(),
+        c.enrolledStudentsCount.toString(),
+        c.totalSessionsCount.toString(),
         `${c.attendanceRate.toFixed(1)}%`,
         c.studentsAtRisk.toString(),
       ]);
@@ -291,52 +291,38 @@ export default function ExportCenter({
 
             {/* Date Range */}
             <div className="mb-6">
-              <label className="block text-sm text-mtu-gray-400 mb-3">
-                <Calendar className="w-4 h-4 inline-block mr-2" />
-                Tarih Aralığı (Opsiyonel)
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs text-mtu-gray-500 mb-1 block">Başlangıç</label>
-                  <Input
-                    type="date"
-                    value={config.dateRange.startDate || ''}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        dateRange: { ...config.dateRange, startDate: e.target.value || undefined },
-                      })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-mtu-gray-500 mb-1 block">Bitiş</label>
-                  <Input
-                    type="date"
-                    value={config.dateRange.endDate || ''}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        dateRange: { ...config.dateRange, endDate: e.target.value || undefined },
-                      })
-                    }
-                  />
-                </div>
-              </div>
+              <DateRangePicker
+                startDate={config.dateRange.startDate ? new Date(config.dateRange.startDate + 'T00:00:00') : undefined}
+                endDate={config.dateRange.endDate ? new Date(config.dateRange.endDate + 'T00:00:00') : undefined}
+                onChange={(range) =>
+                  setConfig({
+                    ...config,
+                    dateRange: {
+                      startDate: range.start
+                        ? `${range.start.getFullYear()}-${String(range.start.getMonth() + 1).padStart(2, '0')}-${String(range.start.getDate()).padStart(2, '0')}`
+                        : undefined,
+                      endDate: range.end
+                        ? `${range.end.getFullYear()}-${String(range.end.getMonth() + 1).padStart(2, '0')}-${String(range.end.getDate()).padStart(2, '0')}`
+                        : undefined,
+                    },
+                  })
+                }
+                label="Tarih Aralığı (Opsiyonel)"
+                variant="glass"
+                placeholder={{ start: 'Başlangıç tarihi', end: 'Bitiş tarihi' }}
+              />
             </div>
 
             {/* Include Charts Option */}
             {config.format === 'pdf' && (
               <div className="mb-6">
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={config.includeCharts}
-                    onChange={(e) => setConfig({ ...config, includeCharts: e.target.checked })}
-                    className="rounded border-white/20 bg-white/5 text-mtu-turquoise-500 focus:ring-mtu-turquoise-500"
-                  />
-                  <span className="text-sm text-mtu-gray-300">Grafikleri dahil et</span>
-                </label>
+                <Checkbox
+                  checked={config.includeCharts}
+                  onChange={(e) => setConfig({ ...config, includeCharts: e.target.checked })}
+                  label="Grafikleri dahil et"
+                  variant="glass"
+                  size="md"
+                />
               </div>
             )}
 

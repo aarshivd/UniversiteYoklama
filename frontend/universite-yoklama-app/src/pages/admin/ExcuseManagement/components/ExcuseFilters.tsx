@@ -1,9 +1,11 @@
 'use client';
 
-import { Search, X, Filter, Calendar } from 'lucide-react';
+import { Search, X, Filter } from 'lucide-react';
+import { format, parse } from 'date-fns';
 import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
 import { Button } from '@/components/atoms/Button';
+import { DatePicker } from '@/components/atoms/DatePicker';
 import type { ExcuseFilters as FilterType } from '../types';
 import { STATUS_OPTIONS } from '../types';
 
@@ -95,27 +97,29 @@ export default function ExcuseFilters({
 
         {/* Start Date */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 flex items-center gap-1">
-            <Calendar className="w-3 h-3" />
-            Başlangıç
-          </label>
-          <Input
-            type="date"
-            value={filters.startDate || ''}
-            onChange={(e) => onChange({ ...filters, startDate: e.target.value || undefined })}
+          <label className="text-xs text-mtu-gray-400 mb-1 block">Başlangıç</label>
+          <DatePicker
+            value={filters.startDate ? parse(filters.startDate, 'yyyy-MM-dd', new Date()) : undefined}
+            onChange={(date) => onChange({ ...filters, startDate: date ? format(date, 'yyyy-MM-dd') : undefined })}
+            placeholder="gg.aa.yyyy"
+            variant="glass"
+            size="md"
+            clearable
+            floatingLabel={false}
           />
         </div>
 
         {/* End Date */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 flex items-center gap-1">
-            <Calendar className="w-3 h-3" />
-            Bitiş
-          </label>
-          <Input
-            type="date"
-            value={filters.endDate || ''}
-            onChange={(e) => onChange({ ...filters, endDate: e.target.value || undefined })}
+          <label className="text-xs text-mtu-gray-400 mb-1 block">Bitiş</label>
+          <DatePicker
+            value={filters.endDate ? parse(filters.endDate, 'yyyy-MM-dd', new Date()) : undefined}
+            onChange={(date) => onChange({ ...filters, endDate: date ? format(date, 'yyyy-MM-dd') : undefined })}
+            placeholder="gg.aa.yyyy"
+            variant="glass"
+            size="md"
+            clearable
+            floatingLabel={false}
           />
         </div>
       </div>

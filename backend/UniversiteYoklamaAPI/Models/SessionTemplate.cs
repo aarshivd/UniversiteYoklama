@@ -85,18 +85,19 @@ namespace UniversiteYoklamaAPI.Models
 
         /// <summary>
         /// DayOfWeek değerini Türkçe gün adına çevirir
+        /// .NET DayOfWeek: 0=Pazar, 1=Pazartesi, 2=Salı, 3=Çarşamba, 4=Perşembe, 5=Cuma, 6=Cumartesi
         /// </summary>
         public string GetDayName()
         {
             return DayOfWeek switch
             {
-                0 => "Pazartesi",
-                1 => "Salı",
-                2 => "Çarşamba",
-                3 => "Perşembe",
-                4 => "Cuma",
-                5 => "Cumartesi",
-                6 => "Pazar",
+                0 => "Pazar",
+                1 => "Pazartesi",
+                2 => "Salı",
+                3 => "Çarşamba",
+                4 => "Perşembe",
+                5 => "Cuma",
+                6 => "Cumartesi",
                 _ => "Bilinmeyen"
             };
         }

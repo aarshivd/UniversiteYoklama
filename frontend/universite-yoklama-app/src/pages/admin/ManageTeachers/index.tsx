@@ -44,8 +44,6 @@ export default function ManageTeachers() {
   // Filters state
   const [filters, setFilters] = useState<FilterType>({
     search: '',
-    departmentId: undefined,
-    facultyId: undefined,
     isActive: undefined,
   });
   const [page, setPage] = useState(1);
@@ -61,8 +59,6 @@ export default function ManageTeachers() {
   // Fetch data
   const {
     teachers,
-    faculties,
-    departments,
     isLoading,
     error,
     refetch,
@@ -78,7 +74,7 @@ export default function ManageTeachers() {
       setDetailDrawerTeacher(null);
     },
     onError: (error: ApiError) => {
-      toast.error(error.response?.data?.message || 'Öğretmen silinemedi');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Öğretmen silinemedi');
     },
   });
 
@@ -105,14 +101,6 @@ export default function ManageTeachers() {
   const handleViewDetails = (teacher: Teacher) => {
     setDetailDrawerTeacher(teacher);
   };
-
-  // Map faculties and departments for forms
-  const facultyList = faculties.map((f) => ({ id: f.id, name: f.name }));
-  const departmentList = departments.map((d) => ({
-    id: d.id,
-    name: d.name,
-    facultyId: d.facultyId,
-  }));
 
   // Loading state
   if (isLoading && !teachers.length) {
@@ -196,8 +184,6 @@ export default function ManageTeachers() {
         <GlassCard variant="light" padding="md">
           <TeacherFilters
             filters={filters}
-            faculties={facultyList}
-            departments={departmentList}
             onChange={handleFilterChange}
           />
         </GlassCard>
@@ -226,8 +212,6 @@ export default function ManageTeachers() {
             setShowCreateModal(false);
             refetch();
           }}
-          faculties={facultyList}
-          departments={departmentList}
         />
       )}
 
@@ -240,8 +224,6 @@ export default function ManageTeachers() {
             setEditingTeacher(null);
             refetch();
           }}
-          faculties={facultyList}
-          departments={departmentList}
         />
       )}
 

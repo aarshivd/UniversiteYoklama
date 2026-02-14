@@ -30,7 +30,7 @@ export default function RemoveDeanModal({ superAdmin, onClose, onSuccess }: Remo
       onSuccess?.();
     },
     onError: (error: ApiError) => {
-      toast.error(error.response?.data?.message || 'Dekanlık kaldırılamadı');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Dekanlık kaldırılamadı');
     },
   });
 

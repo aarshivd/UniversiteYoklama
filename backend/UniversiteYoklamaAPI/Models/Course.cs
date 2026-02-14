@@ -44,11 +44,21 @@ namespace UniversiteYoklamaAPI.Models
         /// Teorik oturumlar için maksimum devamsızlık sayısı
         /// </summary>
         public int? TheoreticalAbsenceLimit { get; set; }
-        
+
         /// <summary>
         /// Uygulama oturumları için maksimum devamsızlık sayısı
         /// </summary>
         public int? PracticalAbsenceLimit { get; set; }
+
+        /// <summary>
+        /// Teorik oturumlar için maksimum devamsızlık yüzdesi (0-100)
+        /// </summary>
+        public int? TheoreticalAbsenceLimitPercentage { get; set; }
+
+        /// <summary>
+        /// Uygulama oturumları için maksimum devamsızlık yüzdesi (0-100)
+        /// </summary>
+        public int? PracticalAbsenceLimitPercentage { get; set; }
         
         public bool IsActive { get; set; } = true;
 
@@ -89,6 +99,11 @@ namespace UniversiteYoklamaAPI.Models
         /// Aktif yoklama oturumları
         /// </summary>
         public virtual ICollection<AttendanceSession> AttendanceSessions { get; set; } = new List<AttendanceSession>();
+
+        /// <summary>
+        /// Bu dersin atandığı dönemler (many-to-many)
+        /// </summary>
+        public virtual ICollection<CourseSemester> CourseSemesters { get; set; } = new List<CourseSemester>();
 
         #region Computed Properties (Hesaplanan Özellikler)
 

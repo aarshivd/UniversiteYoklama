@@ -24,6 +24,7 @@ namespace UniversiteYoklamaAPI.Models
         [Column(TypeName = "decimal(12,9)")]
         public decimal Longitude { get; set; }
         
+        [Range(10, 1000, ErrorMessage = "Tolerans 10-1000 metre arasında olmalıdır.")]
         public int Tolerance { get; set; } = 50; // metre
         
         public bool IsActive { get; set; } = true;

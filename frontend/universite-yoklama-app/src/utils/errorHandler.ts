@@ -101,7 +101,9 @@ export function handleApiError(
       const data = error.response.data;
 
       // Try to get message from response
-      if (data?.message) {
+      if (data?.error) {
+        message = data.error;
+      } else if (data?.message) {
         message = data.message;
       } else if (data?.title) {
         message = data.title;

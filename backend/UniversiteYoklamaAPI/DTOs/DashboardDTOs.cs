@@ -135,6 +135,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public int StudentCount { get; set; }
         public string SessionType { get; set; } = ""; // YENİ - "Theoretical" veya "Practical"
         public bool HasActiveSession { get; set; }
+        public int? ActiveSessionId { get; set; }
         public string Status { get; set; } = ""; // "Active", "InProgress", "Upcoming", "Completed"
     }
 

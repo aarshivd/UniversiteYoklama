@@ -23,7 +23,12 @@ interface MonthlyTrendProps {
 const COLORS = {
   present: '#10b981',  // emerald-500
   absent: '#ef4444',   // red-500
-  excused: '#f59e0b',  // amber-500
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  'Güvenli': '#10b981',
+  'Risk': '#f59e0b',
+  'Devamsız': '#ef4444',
 };
 
 const CustomTooltip = ({ active, payload }: Readonly<ChartTooltipProps>) => {
@@ -95,25 +100,20 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
     ].filter(item => item.value > 0);
   }, [courseReports]);
 
-  // Calculate risk distribution
-  const riskDistribution = useMemo(() => {
-    const distribution = {
-      Low: 0,
-      Medium: 0,
-      High: 0,
-      Critical: 0,
-    };
+  // Calculate status distribution (backend status: Güvenli, Risk, Devamsız)
+  const statusDistribution = useMemo(() => {
+    const distribution: Record<string, number> = {};
 
     courseReports.forEach(course => {
-      distribution[course.riskLevel]++;
+      const status = course.status || 'Güvenli';
+      distribution[status] = (distribution[status] || 0) + 1;
     });
 
-    return [
-      { name: 'Düşük Risk', value: distribution.Low, color: '#10b981' },
-      { name: 'Orta Risk', value: distribution.Medium, color: '#f59e0b' },
-      { name: 'Yüksek Risk', value: distribution.High, color: '#f97316' },
-      { name: 'Kritik Risk', value: distribution.Critical, color: '#ef4444' },
-    ].filter(item => item.value > 0);
+    return Object.entries(distribution).map(([name, value]) => ({
+      name,
+      value,
+      color: STATUS_COLORS[name] || '#9ca3af',
+    })).filter(item => item.value > 0);
   }, [courseReports]);
 
   if (isLoading) {
@@ -139,6 +139,9 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
       </GlassCard>
     );
   }
+
+  const healthyCount = statusDistribution.find(r => r.name === 'Güvenli')?.value || 0;
+  const riskyCount = courseReports.length - healthyCount;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -186,20 +189,20 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
         </div>
       </GlassCard>
 
-      {/* Risk Distribution */}
+      {/* Status Distribution */}
       <GlassCard variant="light" padding="md">
         <h3 className="text-lg font-semibold text-white mb-2">
-          Risk Dağılımı
+          Durum Dağılımı
         </h3>
         <p className="text-sm text-mtu-gray-400 mb-4">
-          Derslerin risk seviyelerine göre dağılımı
+          Derslerin durum seviyelerine göre dağılımı
         </p>
 
         <div className="h-52">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
-                data={riskDistribution}
+                data={statusDistribution}
                 cx="50%"
                 cy="50%"
                 innerRadius={50}
@@ -209,7 +212,7 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
                 labelLine={false}
                 label={renderCustomizedLabel}
               >
-                {riskDistribution.map((entry, index) => (
+                {statusDistribution.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
               </Pie>
@@ -221,19 +224,18 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
           </ResponsiveContainer>
         </div>
 
-        {/* Risk Summary */}
+        {/* Status Summary */}
         <div className="mt-4 pt-4 border-t border-white/10">
           <div className="grid grid-cols-2 gap-3 text-center">
             <div>
               <div className="text-2xl font-bold text-emerald-400">
-                {riskDistribution.find(r => r.name === 'Düşük Risk')?.value || 0}
+                {healthyCount}
               </div>
               <div className="text-xs text-mtu-gray-400">Sağlıklı</div>
             </div>
             <div>
               <div className="text-2xl font-bold text-red-400">
-                {(riskDistribution.find(r => r.name === 'Yüksek Risk')?.value || 0) +
-                 (riskDistribution.find(r => r.name === 'Kritik Risk')?.value || 0)}
+                {riskyCount}
               </div>
               <div className="text-xs text-mtu-gray-400">Riskli</div>
             </div>

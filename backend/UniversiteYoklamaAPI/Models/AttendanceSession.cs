@@ -32,13 +32,24 @@ namespace UniversiteYoklamaAPI.Models
         
         public bool IsActive { get; set; } = true;
 
+        /// <summary>
+        /// Öğretmen yoklamayı doğruladı mı?
+        /// </summary>
+        public bool IsFinalized { get; set; } = false;
+
         // ✅ FIX: Use DateTime.UtcNow for timezone safety
         public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+
+        /// <summary>
+        /// Bu yoklama oturumunun ait olduğu dönem (opsiyonel, geriye dönük uyumluluk için)
+        /// </summary>
+        public int? SemesterId { get; set; }
 
         // Navigation Properties
         public virtual Course? Course { get; set; }
         public virtual Classroom? Classroom { get; set; } // YENİ
         public virtual User? Teacher { get; set; }
+        public virtual Semester? Semester { get; set; }
         public virtual ICollection<AttendanceRecord> AttendanceRecords { get; set; } = new List<AttendanceRecord>();
     }
 }

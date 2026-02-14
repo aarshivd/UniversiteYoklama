@@ -18,7 +18,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
-import { authApi } from '@/services/api';
+import { usersApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 
 import type { ImportRow, ImportResult } from '../types';
@@ -28,16 +28,12 @@ interface BulkImportModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  faculties: { id: number; name: string }[];
-  departments: { id: number; name: string; facultyId: number }[];
 }
 
 export default function BulkImportModal({
   isOpen,
   onClose,
   onSuccess,
-  faculties,
-  departments,
 }: BulkImportModalProps) {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -59,7 +55,6 @@ export default function BulkImportModal({
     const firstName = toStringValue(row['Ad']) || toStringValue(row['firstName']);
     const lastName = toStringValue(row['Soyad']) || toStringValue(row['lastName']);
     const studentNumber = toStringValue(row['Öğrenci No']) || toStringValue(row['studentNumber']);
-    const departmentName = toStringValue(row['Bölüm Adı']) || toStringValue(row['departmentName']);
 
     if (!email) errors.push('E-posta gerekli');
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Geçersiz e-posta');
@@ -68,33 +63,16 @@ export default function BulkImportModal({
     if (!lastName) errors.push('Soyad gerekli');
     if (!studentNumber) errors.push('Öğrenci numarası gerekli');
 
-    // Find department by name
-    let departmentId: number | undefined;
-    let facultyId: number | undefined;
-
-    if (departmentName) {
-      const department = departments.find(
-        (d) => d.name.toLowerCase() === departmentName.toLowerCase()
-      );
-      if (department) {
-        departmentId = department.id;
-        facultyId = department.facultyId;
-      }
-    }
-
     return {
       rowNumber,
       email,
       firstName,
       lastName,
       studentNumber,
-      departmentName,
-      departmentId,
-      facultyId,
       isValid: errors.length === 0,
       errors,
     };
-  }, [toStringValue, departments]);
+  }, [toStringValue]);
 
   // Handle file upload
   const handleFileUpload = useCallback((file: File) => {
@@ -187,25 +165,13 @@ export default function BulkImportModal({
 
       for (const row of validRows) {
         try {
-          // facultyId ve departmentId yoksa hata ver
-          if (!row.facultyId || !row.departmentId) {
-            results.push({
-              success: false,
-              row: row.rowNumber,
-              message: 'Bölüm bilgisi bulunamadı',
-            });
-            continue;
-          }
-
-          await authApi.register({
+          await usersApi.create({
             email: row.email,
             password: 'Student123!', // Default password
             firstName: row.firstName,
             lastName: row.lastName,
             studentNumber: row.studentNumber,
             userType: 'Student',
-            facultyId: row.facultyId,
-            departmentId: row.departmentId,
           });
           results.push({ success: true, row: row.rowNumber });
         } catch (error: unknown) {
@@ -313,15 +279,6 @@ export default function BulkImportModal({
             </p>
             <p className="text-sm text-mtu-gray-400">veya tıklayarak seçin</p>
             <p className="text-xs text-mtu-gray-500 mt-2">.xlsx veya .xls formatında</p>
-          </div>
-        )}
-
-        {/* Faculty Info Badge */}
-        {faculties.length > 0 && (
-          <div className="flex items-center gap-2 text-sm text-mtu-gray-400">
-            <Badge variant="outline" size="sm">
-              {faculties.length} Fakülte Mevcut
-            </Badge>
           </div>
         )}
 

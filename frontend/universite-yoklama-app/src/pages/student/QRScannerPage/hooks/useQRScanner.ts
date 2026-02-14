@@ -31,7 +31,10 @@ export function useQRScanner(): UseQRScannerResult {
   const [result, setResult] = useState<AttendanceResponse | null>(null);
   const [scannedCode, setScannedCode] = useState<string | null>(null);
 
-  // Use enhanced geolocation with auto-refresh
+  // Only enable auto-refresh when actively scanning
+  const [isAutoRefreshEnabled, setIsAutoRefreshEnabled] = useState(false);
+
+  // Use enhanced geolocation with controlled auto-refresh
   const {
     position,
     loading: locationLoading,
@@ -42,13 +45,14 @@ export function useQRScanner(): UseQRScannerResult {
     lastUpdated: locationLastUpdated,
     getCurrentPosition,
   } = useGeolocation({
-    autoRefresh: true,
+    autoRefresh: isAutoRefreshEnabled, // Only refresh when scanning
     refreshInterval: 4000, // 4 seconds
     minAccuracy: 100, // 100 meters (for display purposes)
     showToasts: false, // We handle toasts ourselves
   });
 
-  const { fingerprint } = useDeviceFingerprint();
+  // Defer fingerprint generation - not needed for QR scanning
+  useDeviceFingerprint({ defer: true });
 
   // Determine if scanning can start - only requires position to be available
   const canStartScanning = useMemo(() => {
@@ -66,12 +70,14 @@ export function useQRScanner(): UseQRScannerResult {
       return;
     }
 
+    setIsAutoRefreshEnabled(true); // Enable geo refresh during scanning
     setScanState('scanning');
     setScannedCode(null);
     setResult(null);
   }, [locationHasPosition, locationLoading]);
 
   const stopScanning = useCallback(() => {
+    setIsAutoRefreshEnabled(false); // Disable geo refresh when stopped
     setScanState('idle');
   }, []);
 
@@ -109,9 +115,12 @@ export function useQRScanner(): UseQRScannerResult {
       try {
         // Try to parse as JSON first
         const qrData = JSON.parse(qrCode);
-        if (qrData.sessionId && qrData.sessionCode) {
-          sessionId = qrData.sessionId;
-          sessionCode = qrData.sessionCode;
+        // Backend PascalCase veya camelCase döndürebilir
+        const parsedSessionId = qrData.sessionId ?? qrData.SessionId;
+        const parsedSessionCode = qrData.sessionCode ?? qrData.SessionCode;
+        if (parsedSessionId && parsedSessionCode) {
+          sessionId = parsedSessionId;
+          sessionCode = parsedSessionCode;
         }
       } catch {
         // If not JSON, use as-is (backward compatibility)
@@ -133,6 +142,7 @@ export function useQRScanner(): UseQRScannerResult {
         isLocationValid: response.isLocationValid,
         distanceFromClassroom: response.distanceFromClassroom,
       });
+      setIsAutoRefreshEnabled(false); // Stop geo refresh after scan
       setScanState(response.success ? 'success' : 'error');
 
       if (response.success) {
@@ -152,9 +162,10 @@ export function useQRScanner(): UseQRScannerResult {
         isLocationValid: false,
         distanceFromClassroom: null,
       });
+      setIsAutoRefreshEnabled(false); // Stop geo refresh on error
       setScanState('error');
     }
-  }, [position, fingerprint]);
+  }, [position]);
 
   return {
     scanState,

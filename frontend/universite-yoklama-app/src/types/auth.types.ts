@@ -91,6 +91,10 @@ export interface LoginResponse {
   deviceChangeAllowed?: boolean;
   hasPendingDeviceChangeRequest?: boolean;
   pendingDeviceChangeRequestId?: number;
+  /** WebAuthn doğrulama gerekiyor mu (kayıtlı biyometrik cihaz var) */
+  webAuthnRequired?: boolean;
+  /** Kullanıcının WebAuthn kaydı var mı */
+  webAuthnRegistered?: boolean;
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -178,6 +182,55 @@ export interface Department {
   code?: string;
   facultyId: number;
   isActive: boolean;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// DEVICE CHANGE (Unauthenticated 3-Step Flow)
+// ════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Step 1: Email gönder
+ */
+export interface DeviceChangeSendCodeData {
+  email: string;
+}
+
+/**
+ * Step 2: OTP doğrula
+ */
+export interface DeviceChangeVerifyCodeData {
+  email: string;
+  verificationCode: string;
+}
+
+/**
+ * Step 2 Response: Verified token
+ */
+export interface DeviceChangeVerifyResponse {
+  success: boolean;
+  message?: string;
+  verifiedToken?: string;
+  email?: string;
+}
+
+/**
+ * Step 3: Talep oluştur
+ */
+export interface DeviceChangeSubmitData {
+  email: string;
+  verifiedToken: string;
+  newDeviceFingerprint: string;
+  newDeviceName?: string;
+  reason: string;
+}
+
+/**
+ * Step 3 Response
+ */
+export interface DeviceChangeSubmitResponse {
+  success: boolean;
+  message?: string;
+  requestId?: number;
 }
 
 // ════════════════════════════════════════════════════════════════════════════

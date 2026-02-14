@@ -188,6 +188,13 @@ const adminNavigation: NavSection[] = [
     title: 'Akademik Yönetim',
     items: [
       {
+        id: 'admin-semesters',
+        label: 'Dönem Yönetimi',
+        href: '/admin/semesters',
+        icon: Calendar,
+        roles: [USER_ROLES.ADMIN],
+      },
+      {
         id: 'admin-courses',
         label: 'Ders Yönetimi',
         href: '/admin/courses',

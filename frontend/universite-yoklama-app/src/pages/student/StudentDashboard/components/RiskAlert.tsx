@@ -8,11 +8,20 @@ import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { cn } from '@/utils/cn';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
-import type { RiskCourse } from '../types';
+import type { StudentRiskCourse } from '@/types/dashboard.types';
 
 interface RiskAlertProps {
-  readonly riskCourses: readonly RiskCourse[];
+  readonly riskCourses: readonly StudentRiskCourse[];
 }
+
+const isCriticalOrExceeded = (level: string) =>
+  level === 'Critical' || level === 'Exceeded';
+
+const getRiskLabel = (level: string) => {
+  if (level === 'Exceeded') return 'Aşıldı';
+  if (level === 'Critical') return 'Kritik';
+  return 'Uyarı';
+};
 
 export default function RiskAlert({ riskCourses }: Readonly<RiskAlertProps>) {
   const [isExpanded, setIsExpanded] = useState(true);
@@ -22,7 +31,7 @@ export default function RiskAlert({ riskCourses }: Readonly<RiskAlertProps>) {
     return null;
   }
 
-  const criticalCount = riskCourses.filter((c) => c.riskLevel === 'Critical').length;
+  const criticalCount = riskCourses.filter((c) => isCriticalOrExceeded(c.riskLevel)).length;
   const warningCount = riskCourses.filter((c) => c.riskLevel === 'Warning').length;
 
   return (
@@ -92,17 +101,17 @@ export default function RiskAlert({ riskCourses }: Readonly<RiskAlertProps>) {
                         role="listitem"
                         className={cn(
                           'flex items-center justify-between p-3 rounded-lg',
-                          course.riskLevel === 'Critical'
+                          isCriticalOrExceeded(course.riskLevel)
                             ? 'bg-red-500/10 border border-red-500/20'
                             : 'bg-amber-500/10 border border-amber-500/20'
                         )}
-                        aria-label={`${course.courseName}, ${course.riskLevel === 'Critical' ? 'Kritik' : 'Uyarı'}, ${course.remainingAbsences} hak kaldı`}
+                        aria-label={`${course.courseName}, ${getRiskLabel(course.riskLevel)}, ${course.remainingAbsences > 0 ? `${course.remainingAbsences} hak kaldı` : 'Limit aşıldı'}`}
                       >
                         <div className="flex items-center gap-3">
                           <BookOpen
                             className={cn(
                               'w-4 h-4',
-                              course.riskLevel === 'Critical'
+                              isCriticalOrExceeded(course.riskLevel)
                                 ? 'text-red-500'
                                 : 'text-amber-500'
                             )}
@@ -124,7 +133,7 @@ export default function RiskAlert({ riskCourses }: Readonly<RiskAlertProps>) {
                               <TrendingDown
                                 className={cn(
                                   'w-3 h-3',
-                                  course.riskLevel === 'Critical'
+                                  isCriticalOrExceeded(course.riskLevel)
                                     ? 'text-red-500'
                                     : 'text-amber-500'
                                 )}
@@ -133,7 +142,7 @@ export default function RiskAlert({ riskCourses }: Readonly<RiskAlertProps>) {
                               <span
                                 className={cn(
                                   'text-sm font-bold',
-                                  course.riskLevel === 'Critical'
+                                  isCriticalOrExceeded(course.riskLevel)
                                     ? 'text-red-500'
                                     : 'text-amber-500'
                                 )}
@@ -142,15 +151,17 @@ export default function RiskAlert({ riskCourses }: Readonly<RiskAlertProps>) {
                               </span>
                             </div>
                             <p className="text-xs text-mtu-gray-500">
-                              {course.remainingAbsences} hak kaldı
+                              {course.remainingAbsences > 0
+                                ? `${course.remainingAbsences} hak kaldı`
+                                : 'Limit aşıldı'}
                             </p>
                           </div>
 
                           <Badge
-                            variant={course.riskLevel === 'Critical' ? 'error' : 'warning'}
+                            variant={isCriticalOrExceeded(course.riskLevel) ? 'error' : 'warning'}
                             size="xs"
                           >
-                            {course.riskLevel === 'Critical' ? 'Kritik' : 'Uyarı'}
+                            {getRiskLabel(course.riskLevel)}
                           </Badge>
                         </div>
                       </li>

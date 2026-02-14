@@ -28,6 +28,8 @@ export interface Course {
   courseType: CourseType;
   theoreticalAbsenceLimit?: number;
   practicalAbsenceLimit?: number;
+  theoreticalAbsenceLimitPercentage?: number;
+  practicalAbsenceLimitPercentage?: number;
   studentCount: number;
   totalSessionCount: number;
   theoreticalSessionCount: number;
@@ -81,12 +83,16 @@ export interface UpdateCourseDto {
 }
 
 /**
- * Devamsızlık limitleri
+ * Devamsızlık limitleri (sayısal veya yüzdelik)
  * Backend: AbsenceLimitsDto
  */
 export interface AbsenceLimitsDto {
+  // Sayısal limitler
   theoreticalAbsenceLimit?: number;
   practicalAbsenceLimit?: number;
+  // Yüzdelik limitler
+  theoreticalAbsenceLimitPercentage?: number;
+  practicalAbsenceLimitPercentage?: number;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -155,6 +161,8 @@ export interface SingleSession {
   endTime?: string;    // HH:mm
   dayOfWeek?: number;
   dayOfWeekName?: string;
+  teacherId?: number;
+  teacherName?: string;
   notes?: string;
   isOneTime: boolean;
   isActive: boolean;
@@ -174,6 +182,7 @@ export interface CreateSingleSessionDto {
   startTime: string;   // "HH:mm"
   endTime: string;     // "HH:mm"
   notes?: string;
+  teacherId?: number;
 }
 
 /**
@@ -291,6 +300,7 @@ export interface UpdateSingleSessionDto {
   startTime: string;   // "HH:mm"
   endTime: string;     // "HH:mm"
   notes?: string;
+  teacherId?: number;
 }
 
 /**

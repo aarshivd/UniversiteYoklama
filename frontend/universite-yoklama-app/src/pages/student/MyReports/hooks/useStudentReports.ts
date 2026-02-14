@@ -2,66 +2,72 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { reportsApi } from '@/services/api';
 import { handleApiError } from '@/utils/errorHandler';
-import type { StudentAttendanceReport, StudentCourseReport } from '@/types/report.types';
+import { useSelectedSemester } from '@/hooks/useSemesters';
+import type { StudentCourseReport } from '@/types/report.types';
 import type { ReportSummary, CourseComparisonData } from '../types';
 
 interface UseStudentReportsResult {
-  report: StudentAttendanceReport | null;
   courseReports: StudentCourseReport[];
   summary: ReportSummary;
   comparisonData: CourseComparisonData[];
+  selectedSemesterId: number | null;
+  setSelectedSemesterId: (id: number | null) => void;
   isLoading: boolean;
   error: string | null;
   refetch: () => void;
 }
 
 export function useStudentReports(studentId: number | undefined): UseStudentReportsResult {
-  // React Query ile veri çekme
+  // Dönem seçimi
+  const { selectedSemesterId, setSelectedSemesterId } = useSelectedSemester();
+
+  // Build filter with semester
+  const reportFilter = useMemo(() => ({
+    semesterId: selectedSemesterId ?? undefined,
+  }), [selectedSemesterId]);
+
+  // React Query — API artık StudentCourseReport[] dönüyor (wrapper değil)
   const {
-    data: report = null,
+    data: courseReports = [],
     isLoading,
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: ['student-reports', studentId],
-    queryFn: () => reportsApi.getStudentAllCoursesReport(studentId!),
+    queryKey: ['student-reports', studentId, selectedSemesterId],
+    queryFn: () => reportsApi.getStudentAllCoursesReport(studentId!, reportFilter),
     enabled: !!studentId,
     staleTime: 30000,
   });
 
-  // Extract course reports
-  const courseReports = useMemo<StudentCourseReport[]>(() => {
-    return report?.courseReports || [];
-  }, [report]);
-
-  // Calculate summary
+  // Özet istatistikleri diziden hesapla
   const summary = useMemo<ReportSummary>(() => {
-    if (!report) {
-      return {
-        totalCourses: 0,
-        overallAttendanceRate: 0,
-        riskCourses: 0,
-        healthyCourses: 0,
-      };
+    const totalCourses = courseReports.length;
+    if (totalCourses === 0) {
+      return { totalCourses: 0, overallAttendanceRate: 0, riskCourses: 0, healthyCourses: 0 };
     }
 
-    const riskCourses = courseReports.filter(c => c.isAtRisk).length;
+    const overallAttendanceRate =
+      courseReports.reduce((sum, c) => sum + c.attendancePercentage, 0) / totalCourses;
+
+    const riskCourses = courseReports.filter(
+      c => c.status === 'Risk' || c.status === 'Devamsız'
+    ).length;
 
     return {
-      totalCourses: report.totalCourses ?? 0,
-      overallAttendanceRate: report.overallAttendanceRate ?? 0,
-      riskCourses: riskCourses,
-      healthyCourses: (report.totalCourses ?? 0) - riskCourses,
+      totalCourses,
+      overallAttendanceRate,
+      riskCourses,
+      healthyCourses: totalCourses - riskCourses,
     };
-  }, [report, courseReports]);
+  }, [courseReports]);
 
-  // Prepare comparison data for charts
+  // Grafik karşılaştırma verisi
   const comparisonData = useMemo<CourseComparisonData[]>(() => {
     return courseReports.map(course => ({
       courseCode: course.courseCode,
       courseName: course.courseName,
-      theoretical: course.theoreticalAttendanceRate,
-      practical: course.practicalAttendanceRate,
+      theoretical: course.theoreticalAttendancePercentage,
+      practical: course.practicalAttendancePercentage,
     }));
   }, [courseReports]);
 
@@ -71,10 +77,11 @@ export function useStudentReports(studentId: number | undefined): UseStudentRepo
     : null;
 
   return {
-    report,
     courseReports,
     summary,
     comparisonData,
+    selectedSemesterId,
+    setSelectedSemesterId,
     isLoading,
     error,
     refetch: () => void refetch(),

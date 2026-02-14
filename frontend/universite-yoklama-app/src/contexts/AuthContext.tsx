@@ -14,6 +14,7 @@ import { STORAGE_KEYS, TOKEN_CONFIG } from '@/utils/constants';
 import { getDashboardPath } from '@/utils/formatters';
 import { authApi } from '@/services/api/authApi';
 import { isApiError, getErrorMessage } from '@/types/api.types';
+import { queryClient } from '@/lib/queryClient';
 import type {
   User,
   AuthTokens,
@@ -174,8 +175,9 @@ function saveToStorage(user: User, tokens: AuthTokens): void {
     localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
     localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, tokens.accessToken);
 
-    // expiresAt hesapla ve kaydet
-    const expiresAt = tokens.expiresAt || Date.now() + tokens.expiresIn * 1000;
+    // İnaktivite tabanlı expiry: login'de 15 dk sonra expire olacak şekilde ayarla
+    // Activity tracking (DashboardLayout) her etkileşimde bu değeri yeniler
+    const expiresAt = Date.now() + TOKEN_CONFIG.INACTIVITY_TIMEOUT_MS;
     localStorage.setItem(STORAGE_KEYS.TOKEN_EXPIRES_AT, String(expiresAt));
 
     // Cross-tab sync için event dispatch
@@ -313,10 +315,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
         if (eventType === 'LOGOUT') {
           // Başka sekme logout oldu
+          queryClient.clear();
           dispatch({ type: 'LOGOUT' });
           navigateTo('/login');
         } else if (eventType === 'AUTH_SUCCESS') {
-          // Başka sekme login oldu - state'i güncelle
+          // Başka sekme login oldu - eski cache'i temizle ve state'i güncelle
+          queryClient.clear();
           const { user, tokens } = loadFromStorage();
           if (user && tokens) {
             dispatch({ type: 'SYNC_AUTH_STATE', payload: { user, tokens } });
@@ -341,6 +345,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     const handleApiLogout = (event: Event) => {
       const customEvent = event as CustomEvent<{ reason: string }>;
+      queryClient.clear();
       dispatch({ type: 'LOGOUT' });
 
       // Login sayfasında değilsek yönlendir
@@ -357,10 +362,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Session expiry check
   // ──────────────────────────────────────────────────────────────────────────
   const checkSessionExpiry = useCallback(() => {
-    if (!state.tokens?.expiresAt) return;
+    if (!state.isAuthenticated) return;
 
+    // localStorage'dan güncel expiry oku (activity tracking ile güncelleniyor)
+    const expiresAtStr = localStorage.getItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
+    if (!expiresAtStr) return;
+
+    const expiresAt = Number(expiresAtStr);
     const now = Date.now();
-    const expiresAt = state.tokens.expiresAt;
     const timeUntilExpiry = expiresAt - now;
 
     // Token süresi dolmuş
@@ -373,13 +382,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     // Uyarı zamanı geldiyse ve henüz gösterilmediyse
     if (timeUntilExpiry <= TOKEN_CONFIG.WARNING_BEFORE_EXPIRY_MS && !state.sessionExpiryWarning) {
+      // Modal countdown için state'teki tokens'ı güncelle
+      if (state.tokens) {
+        dispatch({ type: 'UPDATE_TOKENS', payload: { ...state.tokens, expiresAt } });
+      }
       dispatch({ type: 'SHOW_SESSION_WARNING' });
     }
-  }, [state.tokens?.expiresAt, state.sessionExpiryWarning, navigateTo]);
+  }, [state.isAuthenticated, state.sessionExpiryWarning, state.tokens, navigateTo]);
 
   // Session expiry timer
   useEffect(() => {
-    if (!state.isAuthenticated || !state.tokens?.expiresAt) return;
+    if (!state.isAuthenticated) return;
 
     // İlk kontrol
     checkSessionExpiry();
@@ -390,16 +403,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }, TOKEN_CONFIG.CHECK_INTERVAL_MS);
 
     return () => clearInterval(intervalId);
-  }, [state.isAuthenticated, state.tokens?.expiresAt, checkSessionExpiry]);
+  }, [state.isAuthenticated, checkSessionExpiry]);
 
   // ──────────────────────────────────────────────────────────────────────────
   // Session warning actions
   // ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * Session uyarısını kapat (kullanıcı çalışmaya devam edebilir)
+   * Session uyarısını kapat ve süreyi yenile (kullanıcı çalışmaya devam edebilir)
    */
   const dismissSessionWarning = useCallback(() => {
+    // Kullanıcı aktif - inactivity timeout'u sıfırla
+    const newExpiresAt = Date.now() + TOKEN_CONFIG.INACTIVITY_TIMEOUT_MS;
+    localStorage.setItem(STORAGE_KEYS.TOKEN_EXPIRES_AT, String(newExpiresAt));
     dispatch({ type: 'HIDE_SESSION_WARNING' });
   }, []);
 
@@ -412,6 +428,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     localStorage.setItem(STORAGE_KEYS.LAST_ROUTE, currentPath);
 
     // Auth'u temizle ve login'e yönlendir
+    queryClient.clear();
     clearStorage();
     dispatch({ type: 'LOGOUT' });
     navigateTo('/login?session_expired=true');
@@ -422,6 +439,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // ──────────────────────────────────────────────────────────────────────────
   const login = useCallback(
     async (credentials: LoginCredentials): Promise<LoginResponse> => {
+      clearStorage();
+      queryClient.clear();
       dispatch({ type: 'AUTH_START' });
 
       try {
@@ -482,6 +501,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // LOGOUT
   // ──────────────────────────────────────────────────────────────────────────
   const logout = useCallback(() => {
+    queryClient.clear();
     clearStorage();
     dispatch({ type: 'LOGOUT' });
     navigateTo('/login');

@@ -15,12 +15,13 @@ import {
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { FormField } from '@/components/molecules/FormField';
+import { AbsenceLimitInput } from '@/components/molecules/AbsenceLimitInput';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
-import { coursesApi } from '@/services/api';
+import { coursesApi, scheduleApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 
 import SessionTemplatesEditor from './SessionTemplatesEditor';
@@ -33,6 +34,7 @@ import type {
 import {
   createCourseSchema,
   CREATE_COURSE_STEPS,
+  DAYS_OF_WEEK,
 } from '../types';
 
 interface CreateCourseModalProps {
@@ -60,6 +62,7 @@ export default function CreateCourseModal({
     watch,
     trigger,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<CreateCourseFormData>({
     resolver: zodResolver(createCourseSchema),
@@ -76,8 +79,10 @@ export default function CreateCourseModal({
           endTime: '10:00',
         },
       ],
-      theoreticalAbsenceLimit: 4,
-      practicalAbsenceLimit: 3,
+      theoreticalAbsenceLimit: null,
+      practicalAbsenceLimit: null,
+      theoreticalAbsenceLimitPercentage: null,
+      practicalAbsenceLimitPercentage: null,
     },
     mode: 'onChange',
   });
@@ -94,6 +99,8 @@ export default function CreateCourseModal({
         absenceLimits: {
           theoreticalAbsenceLimit: data.theoreticalAbsenceLimit ?? undefined,
           practicalAbsenceLimit: data.practicalAbsenceLimit ?? undefined,
+          theoreticalAbsenceLimitPercentage: data.theoreticalAbsenceLimitPercentage ?? undefined,
+          practicalAbsenceLimitPercentage: data.practicalAbsenceLimitPercentage ?? undefined,
         },
       };
       return coursesApi.create(dto);
@@ -105,7 +112,7 @@ export default function CreateCourseModal({
       onSuccess();
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Ders oluşturulamadı');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Ders oluşturulamadı');
     },
   });
 
@@ -113,8 +120,51 @@ export default function CreateCourseModal({
     switch (step) {
       case 0:
         return await trigger(['courseCode', 'courseName', 'teacherId']);
-      case 1:
-        return await trigger('sessionTemplates');
+      case 1: {
+        const isFormValid = await trigger('sessionTemplates');
+        if (!isFormValid) return false;
+
+        // Çakışma kontrolü
+        const templates = formValues.sessionTemplates;
+        const teacherId = formValues.teacherId;
+        if (!templates?.length || !teacherId) return true;
+
+        // Ders-içi çakışma kontrolü (aynı dersin oturumları arası)
+        for (let i = 0; i < templates.length; i++) {
+          for (let j = i + 1; j < templates.length; j++) {
+            const a = templates[i];
+            const b = templates[j];
+            if (a.dayOfWeek === b.dayOfWeek && a.startTime < b.endTime && a.endTime > b.startTime) {
+              const dayLabel = DAYS_OF_WEEK.find(d => d.value === a.dayOfWeek)?.label || '';
+              toast.error(
+                `Oturum ${i + 1} ve Oturum ${j + 1} çakışıyor: ${dayLabel} ${a.startTime}-${a.endTime} ile ${b.startTime}-${b.endTime}`
+              );
+              return false;
+            }
+          }
+        }
+
+        // Farklı derslerle çakışma kontrolü (API)
+        try {
+          for (const template of templates) {
+            const result = await scheduleApi.checkTemplateConflict({
+              dayOfWeek: template.dayOfWeek,
+              startTime: template.startTime,
+              endTime: template.endTime,
+              classroomId: template.classroomId,
+              sessionType: template.sessionType,
+              teacherId,
+            });
+            if (result.hasConflict) {
+              toast.error(result.conflictMessages?.[0] || 'Oturum çakışması tespit edildi');
+              return false;
+            }
+          }
+        } catch {
+          // API hatası durumunda backend kontrolüne bırak
+        }
+        return true;
+      }
       case 2:
         return true;
       default:
@@ -287,6 +337,7 @@ export default function CreateCourseModal({
                     control={control}
                     errors={errors}
                     classrooms={classrooms}
+                    setValue={setValue}
                   />
                 </GlassCard>
               </motion.div>
@@ -309,49 +360,55 @@ export default function CreateCourseModal({
                     </h3>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField label="Teorik Devamsızlık Limiti">
-                      <Controller
-                        name="theoreticalAbsenceLimit"
-                        control={control}
-                        render={({ field }) => (
-                          <Input
-                            type="number"
-                            min={0}
-                            max={20}
-                            value={field.value || ''}
-                            onChange={(e) =>
-                              field.onChange(
-                                e.target.value ? parseInt(e.target.value, 10) : null
-                              )
-                            }
-                            placeholder="4"
-                          />
-                        )}
-                      />
-                    </FormField>
+                  {/* Oturum tiplerini kontrol et */}
+                  {(() => {
+                    const hasTheoretical = formValues.sessionTemplates?.some(
+                      st => st.sessionType === 'Theoretical'
+                    );
+                    const hasPractical = formValues.sessionTemplates?.some(
+                      st => st.sessionType === 'Practical'
+                    );
 
-                    <FormField label="Uygulama Devamsızlık Limiti">
-                      <Controller
-                        name="practicalAbsenceLimit"
-                        control={control}
-                        render={({ field }) => (
-                          <Input
-                            type="number"
-                            min={0}
-                            max={20}
-                            value={field.value || ''}
-                            onChange={(e) =>
-                              field.onChange(
-                                e.target.value ? parseInt(e.target.value, 10) : null
-                              )
-                            }
-                            placeholder="3"
+                    const theoreticalCount = formValues.sessionTemplates?.filter(
+                      st => st.sessionType === 'Theoretical'
+                    ).length || 0;
+                    const practicalCount = formValues.sessionTemplates?.filter(
+                      st => st.sessionType === 'Practical'
+                    ).length || 0;
+
+                    return (
+                      <div className="space-y-6">
+                        {/* Teorik Limit - Sadece teorik oturum varsa göster */}
+                        {hasTheoretical && (
+                          <AbsenceLimitInput
+                            label="Teorik Devamsızlık Limiti"
+                            countFieldName="theoreticalAbsenceLimit"
+                            percentageFieldName="theoreticalAbsenceLimitPercentage"
+                            control={control}
+                            sessionCount={theoreticalCount}
                           />
                         )}
-                      />
-                    </FormField>
-                  </div>
+
+                        {/* Uygulama Limit - Sadece uygulama oturumu varsa göster */}
+                        {hasPractical && (
+                          <AbsenceLimitInput
+                            label="Uygulama Devamsızlık Limiti"
+                            countFieldName="practicalAbsenceLimit"
+                            percentageFieldName="practicalAbsenceLimitPercentage"
+                            control={control}
+                            sessionCount={practicalCount}
+                          />
+                        )}
+
+                        {/* Hiç oturum yoksa uyarı */}
+                        {!hasTheoretical && !hasPractical && (
+                          <div className="text-mtu-gray-400 text-center py-4">
+                            Devamsızlık limiti ayarlamak için önce oturum şablonu ekleyin.
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </GlassCard>
 
                 {/* Summary */}

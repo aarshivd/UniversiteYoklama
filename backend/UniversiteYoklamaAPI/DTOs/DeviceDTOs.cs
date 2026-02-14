@@ -86,6 +86,12 @@ namespace UniversiteYoklamaAPI.DTOs
         
         /// <summary>Bekleyen talep ID'si (varsa)</summary>
         public int? PendingDeviceChangeRequestId { get; set; }
+
+        /// <summary>WebAuthn biyometrik doğrulama gerekiyor mu?</summary>
+        public bool WebAuthnRequired { get; set; } = false;
+
+        /// <summary>Kullanıcının WebAuthn credential'ı kayıtlı mı?</summary>
+        public bool WebAuthnRegistered { get; set; } = false;
     }
 
     // ==================== Device Change Request DTOs ====================
@@ -296,6 +302,79 @@ namespace UniversiteYoklamaAPI.DTOs
         public int MismatchesLast24Hours { get; set; }
     }
 
+    // ==================== Unauthenticated Device Change DTOs ====================
+
+    /// <summary>
+    /// Step 1: Email gönder - öğrenci email'ini doğrula ve OTP gönder
+    /// Endpoint: POST /api/auth/device-change/send-code
+    /// </summary>
+    public class DeviceChangeSendCodeDto
+    {
+        [Required(ErrorMessage = "Email gereklidir.")]
+        [EmailAddress(ErrorMessage = "Geçerli bir email adresi giriniz.")]
+        public required string Email { get; set; }
+    }
+
+    /// <summary>
+    /// Step 2: OTP doğrula - kod kontrolü yap, verified token dön
+    /// Endpoint: POST /api/auth/device-change/verify-code
+    /// </summary>
+    public class DeviceChangeVerifyCodeDto
+    {
+        [Required(ErrorMessage = "Email gereklidir.")]
+        [EmailAddress(ErrorMessage = "Geçerli bir email adresi giriniz.")]
+        public required string Email { get; set; }
+
+        [Required(ErrorMessage = "Doğrulama kodu gereklidir.")]
+        [StringLength(6, MinimumLength = 6, ErrorMessage = "Doğrulama kodu 6 haneli olmalıdır.")]
+        public required string VerificationCode { get; set; }
+    }
+
+    /// <summary>
+    /// Step 2 Response: Verified token döner
+    /// </summary>
+    public class DeviceChangeVerifyResponseDto
+    {
+        public bool Success { get; set; }
+        public string? Message { get; set; }
+        public string? VerifiedToken { get; set; }
+        public string? Email { get; set; }
+    }
+
+    /// <summary>
+    /// Step 3: Talep oluştur - token + fingerprint + sebep ile
+    /// Endpoint: POST /api/auth/device-change/submit
+    /// </summary>
+    public class DeviceChangeSubmitDto
+    {
+        [Required(ErrorMessage = "Email gereklidir.")]
+        [EmailAddress(ErrorMessage = "Geçerli bir email adresi giriniz.")]
+        public required string Email { get; set; }
+
+        [Required(ErrorMessage = "Doğrulama tokeni gereklidir.")]
+        public required string VerifiedToken { get; set; }
+
+        [Required(ErrorMessage = "Yeni cihaz bilgisi gereklidir.")]
+        public required string NewDeviceFingerprint { get; set; }
+
+        [StringLength(200)]
+        public string? NewDeviceName { get; set; }
+
+        [Required(ErrorMessage = "Değişiklik sebebi gereklidir.")]
+        [StringLength(1000, MinimumLength = 10, ErrorMessage = "Sebep en az 10, en fazla 1000 karakter olmalıdır.")]
+        public required string Reason { get; set; }
+    }
+
+    /// <summary>
+    /// Step 3 Response
+    /// </summary>
+    public class DeviceChangeSubmitResponseDto
+    {
+        public bool Success { get; set; }
+        public string? Message { get; set; }
+        public int? RequestId { get; set; }
+    }
+
     // ==================== Pagination DTOs ====================
 
     /// <summary>
@@ -346,5 +425,23 @@ namespace UniversiteYoklamaAPI.DTOs
         public DateTime? EndDate { get; set; }
         public bool? IsSuccess { get; set; }
         public string? SearchTerm { get; set; }
+        public string? Category { get; set; }
+    }
+
+    // ==================== Audit Log Summary DTO ====================
+
+    /// <summary>
+    /// Audit log özet istatistikleri
+    /// </summary>
+    public class AuditLogSummaryDto
+    {
+        public int TotalLogs { get; set; }
+        public int TodayLogs { get; set; }
+        public int SuccessCount { get; set; }
+        public int FailureCount { get; set; }
+        public int DeviceActions { get; set; }
+        public int CourseActions { get; set; }
+        public int AttendanceActions { get; set; }
+        public int UserActions { get; set; }
     }
 }

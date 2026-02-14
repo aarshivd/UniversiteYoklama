@@ -4,17 +4,53 @@ using System.ComponentModel.DataAnnotations;
 
 namespace UniversiteYoklamaAPI.DTOs
 {
+    /// <summary>
+    /// Yoklama başlatma isteği - Sadeleştirilmiş
+    /// Ders ve sınıf bilgisi SessionTemplate'den otomatik alınır
+    /// </summary>
     public class StartAttendanceDto
     {
-        [Required(ErrorMessage = "Ders ID gereklidir.")]
+        [Required(ErrorMessage = "Oturum şablonu ID gereklidir.")]
+        public int SessionTemplateId { get; set; }
+
+        [Required(ErrorMessage = "Yoklama süresi gereklidir.")]
+        [Range(5, 120, ErrorMessage = "Yoklama süresi 5 ile 120 dakika arasında olmalıdır.")]
+        public int DurationMinutes { get; set; } = 15;
+    }
+
+    /// <summary>
+    /// Yaklaşan oturum bilgisi (öğretmen için)
+    /// </summary>
+    public class UpcomingSessionDto
+    {
+        public int SessionTemplateId { get; set; }
         public int CourseId { get; set; }
+        public string CourseName { get; set; } = string.Empty;
+        public string CourseCode { get; set; } = string.Empty;
+        public string? ClassroomName { get; set; }
+        public string? BuildingName { get; set; }
+        public string SessionType { get; set; } = string.Empty;
+        public string StartTime { get; set; } = string.Empty;
+        public string EndTime { get; set; } = string.Empty;
+        public int DurationMinutes { get; set; }
+        public int Tolerance { get; set; }
+        public bool CanStart { get; set; }
+        public double MinutesUntilStart { get; set; }
+        public bool HasActiveSession { get; set; }
+        public int? ActiveSessionId { get; set; }
+        public bool IsFinalized { get; set; }
+    }
 
-        [Required(ErrorMessage = "Sınıf ID gereklidir.")]
-        public int ClassroomId { get; set; }
-
-        [Required(ErrorMessage = "Geçerlilik süresi gereklidir.")]
-        [Range(5, 120, ErrorMessage = "Geçerlilik süresi 5 ile 120 dakika arasında olmalıdır.")]
-        public int ValidityDurationMinutes { get; set; }
+    /// <summary>
+    /// QR yenileme sonucu
+    /// </summary>
+    public class RefreshQrResultDto
+    {
+        public bool Success { get; set; }
+        public string? ErrorMessage { get; set; }
+        public string? NewQrCodeData { get; set; }
+        public string? NewSessionCode { get; set; }
+        public DateTime? ExpiresAt { get; set; }
     }
 
     public class SubmitAttendanceDto
@@ -231,5 +267,69 @@ namespace UniversiteYoklamaAPI.DTOs
         public int AttendedSessions { get; set; }
         public double AttendancePercentage { get; set; }
         public List<StudentAttendanceDto> Records { get; set; } = new List<StudentAttendanceDto>();
+    }
+
+    /// <summary>
+    /// Canlı oturum bilgisi (öğretmen için polling)
+    /// </summary>
+    public class LiveSessionDto
+    {
+        public int Id { get; set; }
+        public int CourseId { get; set; }
+        public string CourseName { get; set; } = "";
+        public string CourseCode { get; set; } = "";
+        public int ClassroomId { get; set; }
+        public string ClassroomName { get; set; } = "";
+        public string SessionType { get; set; } = "";
+        public DateTime StartTime { get; set; }
+        public DateTime? EndTime { get; set; }
+        public bool IsActive { get; set; }
+        public string QrCodeData { get; set; } = "";
+        public string SessionCode { get; set; } = "";
+        public DateTime QrCodeExpiry { get; set; }
+        public int ValidityDurationMinutes { get; set; }
+        public int TotalStudents { get; set; }
+        public int PresentCount { get; set; }
+        public int AbsentCount { get; set; }
+        public List<AttendedStudentDto> AttendedStudents { get; set; } = new();
+        public List<NotAttendedStudentDto> NotAttendedStudents { get; set; } = new();
+    }
+
+    public class AttendedStudentDto
+    {
+        public int StudentId { get; set; }
+        public string StudentNumber { get; set; } = "";
+        public string FullName { get; set; } = "";
+        public DateTime AttendanceTime { get; set; }
+        public string Status { get; set; } = "Present";
+        public string? DeviceInfo { get; set; }
+        public decimal? DistanceFromClassroom { get; set; }
+        public bool IsLocationValid { get; set; }
+    }
+
+    public class NotAttendedStudentDto
+    {
+        public int StudentId { get; set; }
+        public string StudentNumber { get; set; } = "";
+        public string FullName { get; set; } = "";
+    }
+
+    /// <summary>
+    /// Öğretmen yoklama doğrulama isteği
+    /// </summary>
+    public class FinalizeAttendanceDto
+    {
+        /// <summary>Öğretmenin onayladığı öğrenci ID'leri</summary>
+        public List<int> VerifiedStudentIds { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Yoklama doğrulama sonucu
+    /// </summary>
+    public class FinalizeAttendanceResultDto
+    {
+        public int VerifiedCount { get; set; }
+        public int RejectedCount { get; set; }
+        public int AbsentCount { get; set; }
     }
 }

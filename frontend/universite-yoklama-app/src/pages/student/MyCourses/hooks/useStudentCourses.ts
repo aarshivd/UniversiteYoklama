@@ -1,35 +1,31 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { coursesApi, absenceLimitsApi } from '@/services/api';
+import { coursesApi } from '@/services/api';
 import { handleApiError } from '@/utils/errorHandler';
-import type { StudentCourse, CourseStatus } from '../types';
+import type { StudentCourse, StudentCalendarSession } from '../types';
 
 interface UseStudentCoursesResult {
   courses: StudentCourse[];
+  calendarSessions: StudentCalendarSession[];
   isLoading: boolean;
   error: string | null;
   refetch: () => void;
 }
 
-function calculateStatus(attendanceRate: number, remainingAbsences?: number): CourseStatus {
-  if (remainingAbsences !== undefined && remainingAbsences <= 0) return 'Critical';
-  if (remainingAbsences !== undefined && remainingAbsences <= 1) return 'Warning';
-  if (attendanceRate >= 90) return 'Excellent';
-  if (attendanceRate >= 70) return 'Good';
-  if (attendanceRate >= 50) return 'Warning';
-  return 'Critical';
+function getDayName(dayOfWeek: number): string {
+  const days = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  return days[dayOfWeek] || '';
 }
 
-function getDayName(dayOfWeek: number): string {
-  const days = ['', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+function getDayShortName(dayOfWeek: number): string {
+  const days = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
   return days[dayOfWeek] || '';
 }
 
 export function useStudentCourses(studentId: number | undefined): UseStudentCoursesResult {
-  // React Query - Courses
   const {
     data: rawCourses = [],
-    isLoading: coursesLoading,
+    isLoading,
     error: coursesError,
     refetch,
   } = useQuery({
@@ -39,35 +35,18 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
     staleTime: 30000,
   });
 
-  // React Query - Absence Limits
-  const { data: absenceLimits = [], isLoading: limitsLoading } = useQuery({
-    queryKey: ['student-absences', studentId],
-    queryFn: () => absenceLimitsApi.getMyAbsences(),
-    enabled: !!studentId,
-    staleTime: 30000,
-  });
-
-  // Transform courses with correct field names
   const courses = useMemo<StudentCourse[]>(() => {
     return rawCourses.map(course => {
-      const courseLimit = absenceLimits.find(l => l.courseId === course.id);
+      const templates = course.sessionTemplates || [];
 
-      // Calculate totals from theoretical + practical sessions
-      const totalSessions = (courseLimit?.theoreticalTotalSessions ?? 0) +
-                            (courseLimit?.practicalTotalSessions ?? 0);
-      const attendedSessions = (courseLimit?.theoreticalAttendedSessions ?? 0) +
-                                (courseLimit?.practicalAttendedSessions ?? 0);
-      const missedSessions = totalSessions - attendedSessions;
-      const attendanceRate = totalSessions > 0 ? (attendedSessions / totalSessions) * 100 : 100;
-
-      const theoreticalAbsences = courseLimit?.theoreticalAbsences ?? 0;
-      const practicalAbsences = courseLimit?.practicalAbsences ?? 0;
-
-      // Use correct field names from StudentAbsenceLimit
-      const remainingAbsences = Math.min(
-        (courseLimit?.theoreticalAbsenceLimit ?? 999) - theoreticalAbsences,
-        (courseLimit?.practicalAbsenceLimit ?? 999) - practicalAbsences
-      );
+      // Build schedule summary (unique days, sorted Mon-Sat-Sun)
+      const daySet = new Set(templates.map(t => t.dayOfWeek));
+      const sortedDays = [...daySet].sort((a, b) => {
+        const aOrder = a === 0 ? 7 : a;
+        const bOrder = b === 0 ? 7 : b;
+        return aOrder - bOrder;
+      });
+      const scheduleSummary = sortedDays.map(d => getDayShortName(d)).join(', ');
 
       return {
         courseId: course.id,
@@ -77,35 +56,74 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
         teacherId: course.teacherId,
         teacherName: course.teacherName || '',
         departmentName: course.departmentName,
-        totalSessions,
-        attendedSessions,
-        missedSessions,
-        attendanceRate,
-        status: calculateStatus(attendanceRate, remainingAbsences < 999 ? remainingAbsences : undefined),
-        theoreticalAbsenceLimit: courseLimit?.theoreticalAbsenceLimit ?? null,
-        practicalAbsenceLimit: courseLimit?.practicalAbsenceLimit ?? null,
-        theoreticalAbsences,
-        practicalAbsences,
-        schedule: course.sessionTemplates?.map(template => ({
+        totalSessionCount: templates.length,
+        scheduleSummary,
+        schedule: templates.map(template => ({
           dayOfWeek: template.dayOfWeek,
           dayName: getDayName(template.dayOfWeek),
           startTime: template.startTime,
           endTime: template.endTime,
           classroomName: template.classroomName || '',
+          buildingName: template.buildingName || '',
           sessionType: template.sessionType,
         })),
+        singleSessions: course.singleSessions || [],
       };
     });
-  }, [rawCourses, absenceLimits]);
+  }, [rawCourses]);
 
-  // Proper error handling
+  // Build calendar sessions from courses
+  const calendarSessions = useMemo<StudentCalendarSession[]>(() => {
+    const sessions: StudentCalendarSession[] = [];
+    courses.forEach(course => {
+      // Weekly template sessions
+      course.schedule?.forEach((item, index) => {
+        sessions.push({
+          id: `weekly-${course.courseId}-${index}`,
+          courseId: course.courseId,
+          courseCode: course.courseCode,
+          courseName: course.courseName,
+          teacherName: course.teacherName,
+          classroomName: item.classroomName,
+          buildingName: item.buildingName,
+          dayOfWeek: item.dayOfWeek,
+          startTime: item.startTime,
+          endTime: item.endTime,
+          sessionType: item.sessionType,
+        });
+      });
+      // Single sessions (non-past only)
+      course.singleSessions?.filter(ss => ss.isActive && !ss.isPast).forEach(ss => {
+        const dayOfWeek = ss.dayOfWeek ?? new Date(ss.startDateTime).getDay();
+        sessions.push({
+          id: `single-${ss.id}`,
+          courseId: course.courseId,
+          courseCode: course.courseCode,
+          courseName: course.courseName,
+          teacherName: course.teacherName,
+          classroomName: ss.classroomName || '',
+          buildingName: ss.buildingName || '',
+          dayOfWeek,
+          startTime: ss.startTime || ss.startDateTime?.split('T')[1]?.slice(0, 5) || '',
+          endTime: ss.endTime || ss.endDateTime?.split('T')[1]?.slice(0, 5) || '',
+          sessionType: ss.sessionType,
+          isOneTime: true,
+          date: ss.date || ss.startDateTime?.split('T')[0],
+          notes: ss.notes,
+        });
+      });
+    });
+    return sessions;
+  }, [courses]);
+
   const error = coursesError
     ? (handleApiError(coursesError, { showToast: false }) || 'Dersler yüklenemedi')
     : null;
 
   return {
     courses,
-    isLoading: coursesLoading || limitsLoading,
+    calendarSessions,
+    isLoading,
     error,
     refetch: () => { refetch(); },
   };

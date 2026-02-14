@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { dashboardApi } from '@/services/api';
 import { handleApiError } from '@/utils/errorHandler';
+import { useSelectedSemester } from '@/hooks/useSemesters';
 import type { AdminDepartmentDashboard } from '../types';
 
 const AUTO_REFRESH_INTERVAL = 60000; // 60 seconds
@@ -10,11 +11,14 @@ export function useAdminDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Dönem seçimi
+  const { selectedSemesterId, setSelectedSemesterId, hasSemesters, hasCurrentSemester } = useSelectedSemester();
+
   const fetchData = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
-      const result = await dashboardApi.getAdminDashboard();
+      const result = await dashboardApi.getAdminDashboard(selectedSemesterId);
       setData(result);
     } catch (err: unknown) {
       console.error('Admin dashboard fetch error:', err);
@@ -26,7 +30,7 @@ export function useAdminDashboard() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [selectedSemesterId]);
 
   // Initial fetch and auto-refresh
   useEffect(() => {
@@ -66,5 +70,10 @@ export function useAdminDashboard() {
     isLoading,
     error,
     refetch: fetchData,
+    // Dönem seçimi
+    selectedSemesterId,
+    setSelectedSemesterId,
+    hasSemesters,
+    hasCurrentSemester,
   };
 }

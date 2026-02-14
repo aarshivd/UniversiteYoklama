@@ -1,6 +1,7 @@
 'use client';
 
-import React, { forwardRef, useState, useRef, useId, useEffect } from 'react';
+import React, { forwardRef, useState, useRef, useId, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   format,
   startOfMonth,
@@ -130,10 +131,6 @@ const labelVariants = cva(
 );
 
 const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-const MONTHS = [
-  'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
-];
 
 export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
   (
@@ -159,11 +156,74 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
     const [isOpen, setIsOpen] = useState(false);
     const [viewDate, setViewDate] = useState(value || new Date());
     const [isFocused, setIsFocused] = useState(false);
+    const [dropdownPosition, setDropdownPosition] = useState<{ top: number; left: number; width: number } | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
+    const buttonRef = useRef<HTMLButtonElement>(null);
     const generatedId = useId();
     const pickerId = id || generatedId;
     const hasError = !!error;
     const hasValue = !!value;
+
+    // Calculate dropdown position relative to viewport
+    const updateDropdownPosition = useCallback(() => {
+      if (buttonRef.current) {
+        const rect = buttonRef.current.getBoundingClientRect();
+        const viewportHeight = window.innerHeight;
+        const viewportWidth = window.innerWidth;
+        const margin = 8;
+        const dropdownHeight = 480;
+        const panelWidth = Math.max(rect.width, 320);
+
+        // Önce aşağıya yerleştir
+        let top = rect.bottom + 4;
+
+        // Aşağıya sığmıyorsa yukarı dene
+        if (top + dropdownHeight > viewportHeight - margin) {
+          top = rect.top - dropdownHeight - 4;
+        }
+
+        // Hâlâ sığmıyorsa viewport içine clamp et
+        top = Math.max(margin, Math.min(top, viewportHeight - dropdownHeight - margin));
+
+        // Yatay clamp: viewport içinde tut
+        let left = rect.left;
+        left = Math.max(margin, Math.min(left, viewportWidth - panelWidth - margin));
+
+        setDropdownPosition({ top, left, width: panelWidth });
+      }
+    }, []);
+
+    // Update position when dropdown opens or window resizes/scrolls
+    useEffect(() => {
+      if (isOpen) {
+        updateDropdownPosition();
+        window.addEventListener('resize', updateDropdownPosition);
+        window.addEventListener('scroll', updateDropdownPosition, true);
+        return () => {
+          window.removeEventListener('resize', updateDropdownPosition);
+          window.removeEventListener('scroll', updateDropdownPosition, true);
+        };
+      }
+    }, [isOpen, updateDropdownPosition]);
+
+    // ESC key listener
+    useEffect(() => {
+      if (!isOpen) return;
+
+      const handleEscKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          setIsOpen(false);
+          buttonRef.current?.focus();
+        }
+      };
+
+      document.addEventListener('keydown', handleEscKey, true);
+      return () => {
+        document.removeEventListener('keydown', handleEscKey, true);
+      };
+    }, [isOpen]);
 
     // Update view date when value changes
     useEffect(() => {
@@ -204,12 +264,6 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
       return false;
     };
 
-    const handleKeyDown = (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsOpen(false);
-      }
-    };
-
     return (
       <div className={cn('w-full space-y-1.5', className)} ref={containerRef}>
         {label && !floatingLabel && (
@@ -243,14 +297,17 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
 
         <div className="relative">
           <motion.button
-            ref={ref}
+            ref={(node) => {
+              (buttonRef as React.MutableRefObject<HTMLButtonElement | null>).current = node;
+              if (typeof ref === 'function') ref(node);
+              else if (ref) (ref as React.MutableRefObject<HTMLButtonElement | null>).current = node;
+            }}
             id={pickerId}
             type="button"
             disabled={disabled}
             onClick={() => setIsOpen(!isOpen)}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            onKeyDown={handleKeyDown}
             className={cn(
               datePickerVariants({
                 variant: hasError ? 'default' : variant,
@@ -308,230 +365,239 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
             />
           )}
 
-          <AnimatePresence>
-            {isOpen && (
-              <>
-                {/* Backdrop */}
-                <motion.div
-                  className="fixed inset-0 z-40"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  onClick={() => setIsOpen(false)}
-                />
+          {/* Portal for dropdown - renders outside DOM hierarchy to avoid overflow clipping */}
+          {typeof document !== 'undefined' && createPortal(
+            <AnimatePresence>
+              {isOpen && dropdownPosition && (
+                <>
+                  {/* Backdrop */}
+                  <motion.div
+                    className="fixed inset-0 z-9990"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={() => setIsOpen(false)}
+                  />
 
-                {/* Calendar Popup */}
-                <motion.div
-                  initial={{ opacity: 0, y: -12, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -12, scale: 0.95 }}
-                  transition={{ duration: 0.2, ease: 'easeOut' }}
-                  className={cn(
-                    'absolute z-50 mt-2 w-full min-w-[320px]',
-                    'backdrop-blur-lg',
-                    'bg-white/95 dark:bg-mtu-navy-900/95',
-                    'border border-mtu-gray-200/50 dark:border-white/20',
-                    'rounded-2xl shadow-2xl shadow-mtu-navy-500/10',
-                    'p-4'
-                  )}
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label="Tarih seçici"
-                >
-                  {/* Header */}
-                  <div className="flex items-center justify-between mb-4">
-                    <motion.button
-                      type="button"
-                      onClick={handlePrevMonth}
-                      aria-label="Önceki ay"
-                      className={cn(
-                        'p-2 rounded-xl transition-all duration-200',
-                        'hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-800',
-                        'focus:ring-2 focus:ring-mtu-turquoise-500/20 focus:outline-none'
-                      )}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                    >
-                      <ChevronLeft className="h-4 w-4 text-mtu-navy-600 dark:text-mtu-gray-300" />
-                    </motion.button>
+                  {/* Calendar Popup */}
+                  <motion.div
+                    initial={{ opacity: 0, y: -12, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -12, scale: 0.95 }}
+                    transition={{ duration: 0.2, ease: 'easeOut' }}
+                    onClick={(e) => e.stopPropagation()}
+                    className={cn(
+                      'fixed z-9999',
+                      'backdrop-blur-lg',
+                      'bg-white/95 dark:bg-mtu-navy-900/95',
+                      'border border-mtu-gray-200/50 dark:border-white/20',
+                      'rounded-2xl shadow-2xl shadow-mtu-navy-500/10',
+                      'p-4',
+                      'max-h-[80vh] overflow-y-auto'
+                    )}
+                    style={{
+                      top: dropdownPosition.top,
+                      left: dropdownPosition.left,
+                      width: dropdownPosition.width,
+                      minWidth: 320,
+                    }}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Tarih seçici"
+                  >
+                    {/* Header */}
+                    <div className="flex items-center justify-between mb-4">
+                      <motion.button
+                        type="button"
+                        onClick={handlePrevMonth}
+                        aria-label="Önceki ay"
+                        className={cn(
+                          'p-2 rounded-xl transition-all duration-200',
+                          'hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-800',
+                          'focus:ring-2 focus:ring-mtu-turquoise-500/20 focus:outline-none'
+                        )}
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                      >
+                        <ChevronLeft className="h-4 w-4 text-mtu-navy-600 dark:text-mtu-gray-300" />
+                      </motion.button>
 
-                    <motion.div
-                      key={viewDate.getTime()}
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 10 }}
-                      className="text-center"
-                    >
-                      <div className="text-sm font-semibold text-mtu-navy-900 dark:text-white">
-                        {format(viewDate, 'MMMM yyyy', { locale: tr })}
-                      </div>
-                      <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
-                        {MONTHS[viewDate.getFullYear() - new Date().getFullYear() + 1]} {viewDate.getFullYear()}
-                      </div>
-                    </motion.div>
-
-                    <motion.button
-                      type="button"
-                      onClick={handleNextMonth}
-                      aria-label="Sonraki ay"
-                      className={cn(
-                        'p-2 rounded-xl transition-all duration-200',
-                        'hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-800',
-                        'focus:ring-2 focus:ring-mtu-turquoise-500/20 focus:outline-none'
-                      )}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                    >
-                      <ChevronRight className="h-4 w-4 text-mtu-navy-600 dark:text-mtu-gray-300" />
-                    </motion.button>
-                  </div>
-
-                  {/* Month/Year Quick Select */}
-                  <div className="grid grid-cols-3 gap-2 mb-4">
-                    <motion.button
-                      type="button"
-                      onClick={() => setViewDate(new Date())}
-                      className={cn(
-                        'py-2 px-3 text-xs rounded-lg transition-all duration-200',
-                        'bg-mtu-turquoise-50 text-mtu-turquoise-700',
-                        'hover:bg-mtu-turquoise-100 dark:bg-mtu-turquoise-900/30 dark:text-mtu-turquoise-300',
-                        'dark:hover:bg-mtu-turquoise-900/50'
-                      )}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      Bugün
-                    </motion.button>
-                    <motion.button
-                      type="button"
-                      onClick={() => setViewDate(addMonths(new Date(), -1))}
-                      className={cn(
-                        'py-2 px-3 text-xs rounded-lg transition-all duration-200',
-                        'bg-mtu-gray-50 text-mtu-gray-700 dark:bg-mtu-navy-800 dark:text-mtu-gray-300',
-                        'hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-700'
-                      )}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      Geçen Ay
-                    </motion.button>
-                    <motion.button
-                      type="button"
-                      onClick={() => setViewDate(addMonths(new Date(), 1))}
-                      className={cn(
-                        'py-2 px-3 text-xs rounded-lg transition-all duration-200',
-                        'bg-mtu-gray-50 text-mtu-gray-700 dark:bg-mtu-navy-800 dark:text-mtu-gray-300',
-                        'hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-700'
-                      )}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      Gelecek Ay
-                    </motion.button>
-                  </div>
-
-                  {/* Weekdays */}
-                  <div className="grid grid-cols-7 gap-1 mb-2">
-                    {WEEKDAYS.map((day, index) => (
                       <motion.div
-                        key={day}
+                        key={viewDate.getTime()}
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: index * 0.05 }}
-                        className="text-center text-xs font-semibold text-mtu-gray-500 dark:text-mtu-gray-400 py-2"
+                        exit={{ opacity: 0, y: 10 }}
+                        className="text-center"
                       >
-                        {day}
+                        <div className="text-sm font-semibold text-mtu-navy-900 dark:text-white">
+                          {format(viewDate, 'MMMM yyyy', { locale: tr })}
+                        </div>
                       </motion.div>
-                    ))}
-                  </div>
 
-                  {/* Days Grid */}
-                  <motion.div
-                    className="grid grid-cols-7 gap-1"
-                    layout
-                  >
-                    <AnimatePresence mode="popLayout">
-                      {days.map((day, index) => {
-                        const isSelected = value && isSameDay(day, value);
-                        const isCurrentMonth = isSameMonth(day, viewDate);
-                        const isDisabled = isDateDisabled(day);
-                        const isTodayDate = isToday(day);
+                      <motion.button
+                        type="button"
+                        onClick={handleNextMonth}
+                        aria-label="Sonraki ay"
+                        className={cn(
+                          'p-2 rounded-xl transition-all duration-200',
+                          'hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-800',
+                          'focus:ring-2 focus:ring-mtu-turquoise-500/20 focus:outline-none'
+                        )}
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                      >
+                        <ChevronRight className="h-4 w-4 text-mtu-navy-600 dark:text-mtu-gray-300" />
+                      </motion.button>
+                    </div>
 
-                        return (
-                          <motion.button
-                            key={format(day, 'yyyy-MM-dd')}
-                            layout
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.8 }}
-                            transition={{ duration: 0.15, delay: index * 0.01 }}
-                            type="button"
-                            disabled={isDisabled || !isCurrentMonth}
-                            onClick={() => handleSelect(day)}
-                            className={cn(
-                              'w-10 h-10 rounded-xl text-sm font-medium',
-                              'transition-all duration-200',
-                              'focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/20',
-                              'disabled:opacity-30 disabled:cursor-not-allowed',
-                              isSelected
-                                ? 'bg-gradient-to-br from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-lg shadow-mtu-turquoise-500/30'
-                                : isTodayDate
-                                ? 'bg-mtu-turquoise-100 text-mtu-turquoise-700 dark:bg-mtu-turquoise-900/50 dark:text-mtu-turquoise-300'
-                                : isCurrentMonth
-                                ? 'text-mtu-navy-900 dark:text-white hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-800'
-                                : 'text-mtu-gray-300 dark:text-mtu-gray-700'
-                            )}
-                            whileHover={!isDisabled && isCurrentMonth ? { scale: 1.1 } : undefined}
-                            whileTap={!isDisabled && isCurrentMonth ? { scale: 0.9 } : undefined}
-                          >
-                            {format(day, 'd')}
-                          </motion.button>
-                        );
-                      })}
-                    </AnimatePresence>
-                  </motion.div>
+                    {/* Month/Year Quick Select */}
+                    <div className="grid grid-cols-3 gap-2 mb-4">
+                      <motion.button
+                        type="button"
+                        onClick={() => setViewDate(new Date())}
+                        className={cn(
+                          'py-2 px-3 text-xs rounded-lg transition-all duration-200',
+                          'bg-mtu-turquoise-50 text-mtu-turquoise-700',
+                          'hover:bg-mtu-turquoise-100 dark:bg-mtu-turquoise-900/30 dark:text-mtu-turquoise-300',
+                          'dark:hover:bg-mtu-turquoise-900/50'
+                        )}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                      >
+                        Bugün
+                      </motion.button>
+                      <motion.button
+                        type="button"
+                        onClick={() => setViewDate(addMonths(new Date(), -1))}
+                        className={cn(
+                          'py-2 px-3 text-xs rounded-lg transition-all duration-200',
+                          'bg-mtu-gray-50 text-mtu-gray-700 dark:bg-mtu-navy-800 dark:text-mtu-gray-300',
+                          'hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-700'
+                        )}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                      >
+                        Geçen Ay
+                      </motion.button>
+                      <motion.button
+                        type="button"
+                        onClick={() => setViewDate(addMonths(new Date(), 1))}
+                        className={cn(
+                          'py-2 px-3 text-xs rounded-lg transition-all duration-200',
+                          'bg-mtu-gray-50 text-mtu-gray-700 dark:bg-mtu-navy-800 dark:text-mtu-gray-300',
+                          'hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-700'
+                        )}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                      >
+                        Gelecek Ay
+                      </motion.button>
+                    </div>
 
-                  {/* Footer Actions */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.3 }}
-                    className="flex justify-between items-center mt-4 pt-4 border-t border-mtu-gray-100 dark:border-mtu-navy-700"
-                  >
-                    <motion.button
-                      type="button"
-                      onClick={handleClear}
-                      className={cn(
-                        'px-3 py-2 text-sm rounded-lg transition-all duration-200',
-                        'text-mtu-gray-600 hover:text-mtu-red-600',
-                        'hover:bg-mtu-red-50 dark:hover:bg-mtu-red-900/20',
-                        'focus:ring-2 focus:ring-mtu-red-500/20 focus:outline-none'
-                      )}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
+                    {/* Weekdays */}
+                    <div className="grid grid-cols-7 gap-1 mb-2">
+                      {WEEKDAYS.map((day, index) => (
+                        <motion.div
+                          key={day}
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: index * 0.05 }}
+                          className="text-center text-xs font-semibold text-mtu-gray-500 dark:text-mtu-gray-400 py-2"
+                        >
+                          {day}
+                        </motion.div>
+                      ))}
+                    </div>
+
+                    {/* Days Grid */}
+                    <motion.div
+                      className="grid grid-cols-7 gap-1"
+                      layout
                     >
-                      Temizle
-                    </motion.button>
+                      <AnimatePresence mode="popLayout">
+                        {days.map((day, index) => {
+                          const isSelected = value && isSameDay(day, value);
+                          const isCurrentMonth = isSameMonth(day, viewDate);
+                          const isDisabled = isDateDisabled(day);
+                          const isTodayDate = isToday(day);
 
-                    <motion.button
-                      type="button"
-                      onClick={() => setIsOpen(false)}
-                      className={cn(
-                        'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200',
-                        'bg-mtu-turquoise-500 text-white',
-                        'hover:bg-mtu-turquoise-600',
-                        'focus:ring-2 focus:ring-mtu-turquoise-500/20 focus:outline-none'
-                      )}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
+                          return (
+                            <motion.button
+                              key={format(day, 'yyyy-MM-dd')}
+                              layout
+                              initial={{ opacity: 0, scale: 0.8 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              exit={{ opacity: 0, scale: 0.8 }}
+                              transition={{ duration: 0.15, delay: index * 0.01 }}
+                              type="button"
+                              disabled={isDisabled || !isCurrentMonth}
+                              onClick={() => handleSelect(day)}
+                              className={cn(
+                                'w-10 h-10 rounded-xl text-sm font-medium',
+                                'transition-all duration-200',
+                                'focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/20',
+                                'disabled:opacity-30 disabled:cursor-not-allowed',
+                                isSelected
+                                  ? 'bg-gradient-to-br from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-lg shadow-mtu-turquoise-500/30'
+                                  : isTodayDate
+                                  ? 'bg-mtu-turquoise-100 text-mtu-turquoise-700 dark:bg-mtu-turquoise-900/50 dark:text-mtu-turquoise-300'
+                                  : isCurrentMonth
+                                  ? 'text-mtu-navy-900 dark:text-white hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-800'
+                                  : 'text-mtu-gray-300 dark:text-mtu-gray-700'
+                              )}
+                              whileHover={!isDisabled && isCurrentMonth ? { scale: 1.1 } : undefined}
+                              whileTap={!isDisabled && isCurrentMonth ? { scale: 0.9 } : undefined}
+                            >
+                              {format(day, 'd')}
+                            </motion.button>
+                          );
+                        })}
+                      </AnimatePresence>
+                    </motion.div>
+
+                    {/* Footer Actions */}
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.3 }}
+                      className="flex justify-between items-center mt-4 pt-4 border-t border-mtu-gray-100 dark:border-mtu-navy-700"
                     >
-                      Tamam
-                    </motion.button>
+                      <motion.button
+                        type="button"
+                        onClick={handleClear}
+                        className={cn(
+                          'px-3 py-2 text-sm rounded-lg transition-all duration-200',
+                          'text-mtu-gray-600 hover:text-mtu-red-600',
+                          'hover:bg-mtu-red-50 dark:hover:bg-mtu-red-900/20',
+                          'focus:ring-2 focus:ring-mtu-red-500/20 focus:outline-none'
+                        )}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                      >
+                        Temizle
+                      </motion.button>
+
+                      <motion.button
+                        type="button"
+                        onClick={() => setIsOpen(false)}
+                        className={cn(
+                          'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200',
+                          'bg-mtu-turquoise-500 text-white',
+                          'hover:bg-mtu-turquoise-600',
+                          'focus:ring-2 focus:ring-mtu-turquoise-500/20 focus:outline-none'
+                        )}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                      >
+                        Tamam
+                      </motion.button>
+                    </motion.div>
                   </motion.div>
-                </motion.div>
-              </>
-            )}
-          </AnimatePresence>
+                </>
+              )}
+            </AnimatePresence>,
+            document.body
+          )}
         </div>
 
         {/* Error message */}

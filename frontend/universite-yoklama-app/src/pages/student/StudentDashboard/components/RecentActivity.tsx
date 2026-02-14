@@ -1,53 +1,50 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { CheckCircle, XCircle, Clock, FileCheck, History } from 'lucide-react';
+import { CheckCircle, XCircle, MapPinOff, History } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { cn } from '@/utils/cn';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
-import type { RecentAttendanceItem } from '../types';
+import type { StudentRecentAttendance } from '@/types/dashboard.types';
 
 interface RecentActivityProps {
-  readonly activities: readonly RecentAttendanceItem[];
+  readonly activities: readonly StudentRecentAttendance[];
   readonly isLoading?: boolean;
 }
 
-const statusConfig = {
-  Present: {
-    icon: CheckCircle,
-    label: 'Katıldı',
-    color: 'text-emerald-500',
-    bgColor: 'bg-emerald-500/10',
-    borderColor: 'border-emerald-500/20',
-    variant: 'success' as const,
-  },
-  Absent: {
-    icon: XCircle,
-    label: 'Katılmadı',
-    color: 'text-red-500',
-    bgColor: 'bg-red-500/10',
-    borderColor: 'border-red-500/20',
-    variant: 'error' as const,
-  },
-  Late: {
-    icon: Clock,
-    label: 'Geç Kaldı',
-    color: 'text-amber-500',
-    bgColor: 'bg-amber-500/10',
-    borderColor: 'border-amber-500/20',
-    variant: 'warning' as const,
-  },
-  Excused: {
-    icon: FileCheck,
-    label: 'Mazeretli',
-    color: 'text-blue-500',
-    bgColor: 'bg-blue-500/10',
-    borderColor: 'border-blue-500/20',
-    variant: 'info' as const,
-  },
+const getStatusConfig = (item: StudentRecentAttendance) => {
+  switch (item.status) {
+    case 'Katıldı':
+      return {
+        icon: CheckCircle,
+        label: 'Katıldı',
+        color: 'text-emerald-500',
+        bgColor: 'bg-emerald-500/10',
+        borderColor: 'border-emerald-500/20',
+        variant: 'success' as const,
+      };
+    case 'Sınıf Dışında':
+      return {
+        icon: MapPinOff,
+        label: 'Sınıf Dışı',
+        color: 'text-amber-500',
+        bgColor: 'bg-amber-500/10',
+        borderColor: 'border-amber-500/20',
+        variant: 'warning' as const,
+      };
+    default: // 'Katılmadı'
+      return {
+        icon: XCircle,
+        label: 'Katılmadı',
+        color: 'text-red-500',
+        bgColor: 'bg-red-500/10',
+        borderColor: 'border-red-500/20',
+        variant: 'error' as const,
+      };
+  }
 };
 
 function ActivitySkeleton() {
@@ -89,7 +86,6 @@ function EmptyActivity() {
 export default function RecentActivity({ activities, isLoading }: Readonly<RecentActivityProps>) {
   const reducedMotion = usePrefersReducedMotion();
 
-  // Render content based on state
   const renderContent = () => {
     if (isLoading) {
       return <ActivitySkeleton />;
@@ -101,8 +97,8 @@ export default function RecentActivity({ activities, isLoading }: Readonly<Recen
 
     return (
       <div className="space-y-2" aria-labelledby="recent-activity-heading">
-        {activities.slice(0, 5).map((activity, index) => {
-          const config = statusConfig[activity.status];
+        {activities.slice(0, 8).map((activity, index) => {
+          const config = getStatusConfig(activity);
           const StatusIcon = config.icon;
           let formattedDate = '';
           let isoDate = '';
@@ -117,7 +113,7 @@ export default function RecentActivity({ activities, isLoading }: Readonly<Recen
 
           return (
             <motion.article
-              key={`${activity.courseId}-${activity.sessionDate}`}
+              key={`${activity.sessionId}-${activity.courseCode}`}
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
               transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
@@ -141,12 +137,15 @@ export default function RecentActivity({ activities, isLoading }: Readonly<Recen
               </div>
 
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-mtu-navy-900 dark:text-white truncate">
-                  {activity.courseName}
-                </p>
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" size="xs">{activity.courseCode}</Badge>
+                  <p className="font-medium text-mtu-navy-900 dark:text-white truncate text-sm">
+                    {activity.courseName}
+                  </p>
+                </div>
                 <time
                   dateTime={isoDate}
-                  className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 block"
+                  className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 block mt-0.5"
                 >
                   {formattedDate}
                 </time>
@@ -171,9 +170,11 @@ export default function RecentActivity({ activities, isLoading }: Readonly<Recen
         >
           Son Yoklamalar
         </h2>
-        <Badge variant="default" size="sm" aria-label={`${activities.length} kayıt`}>
-          {activities.length} kayıt
-        </Badge>
+        {activities.length > 0 && (
+          <Badge variant="default" size="sm">
+            {activities.length} kayıt
+          </Badge>
+        )}
       </div>
 
       {renderContent()}

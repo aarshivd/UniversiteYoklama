@@ -5,6 +5,7 @@ using System.Security.Claims;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
+using UniversiteYoklamaAPI.Services;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -15,14 +16,16 @@ namespace UniversiteYoklamaAPI.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<ExcusesController> _logger;
-        
+        private readonly IAuditLogService _auditLogService;
+
         // Mazeret bildirme süresi (gün)
         private const int EXCUSE_DEADLINE_DAYS = 7;
 
-        public ExcusesController(ApplicationDbContext context, ILogger<ExcusesController> logger)
+        public ExcusesController(ApplicationDbContext context, ILogger<ExcusesController> logger, IAuditLogService auditLogService)
         {
             _context = context;
             _logger = logger;
+            _auditLogService = auditLogService;
         }
 
         #region Helper Methods
@@ -374,6 +377,10 @@ namespace UniversiteYoklamaAPI.Controllers
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
+                await _auditLogService.LogAsync(AuditActions.ExcuseSubmitted, studentId,
+                    $"{attendanceRecord.Session?.Course?.CourseCode} dersi için mazeret bildirildi",
+                    HttpContext, entityType: "Excuse", entityId: excuse.Id);
+
                 // Detaylı bilgi ile dön
                 var result = await GetExcuseDtoById(excuse.Id);
                 return Ok(ApiResponseDto<ExcuseDto>.SuccessResult(result, "Mazeret başarıyla bildirildi."));
@@ -669,8 +676,10 @@ namespace UniversiteYoklamaAPI.Controllers
                 {
                     // Devamsızlık durumunu mazeretli olarak işaretle
                     excuse.AttendanceRecord.IsExcused = true;
-                    excuse.AttendanceRecord.IsPresent = true; // Raporlarda "katılmış" sayılacak
-                    
+                    excuse.AttendanceRecord.IsPresent = true;
+                    excuse.AttendanceRecord.IsLocationValid = true;
+                    excuse.AttendanceRecord.Status = AttendanceStatus.Excused;
+
                     _context.AttendanceRecords.Update(excuse.AttendanceRecord);
                     
                     _logger.LogInformation(
@@ -688,11 +697,24 @@ namespace UniversiteYoklamaAPI.Controllers
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
+                if (dto.IsApproved)
+                {
+                    await _auditLogService.LogAsync(AuditActions.ExcuseApproved, adminId,
+                        $"{excuse.Student?.FirstName} {excuse.Student?.LastName} öğrencisinin {excuse.AttendanceRecord?.Session?.Course?.CourseCode} dersi için mazereti onaylandı",
+                        HttpContext, entityType: "Excuse", entityId: excuse.Id);
+                }
+                else
+                {
+                    await _auditLogService.LogAsync(AuditActions.ExcuseRejected, adminId,
+                        $"{excuse.Student?.FirstName} {excuse.Student?.LastName} öğrencisinin {excuse.AttendanceRecord?.Session?.Course?.CourseCode} dersi için mazereti reddedildi",
+                        HttpContext, entityType: "Excuse", entityId: excuse.Id);
+                }
+
                 var result = await GetExcuseDtoById(excuse.Id);
-                
-                return Ok(ApiResponseDto<ExcuseDto>.SuccessResult(result, 
-                    dto.IsApproved 
-                        ? "Mazeret onaylandı ve devamsızlık durumu güncellendi." 
+
+                return Ok(ApiResponseDto<ExcuseDto>.SuccessResult(result,
+                    dto.IsApproved
+                        ? "Mazeret onaylandı ve devamsızlık durumu güncellendi."
                         : "Mazeret reddedildi."));
             }
             catch (Exception ex)
@@ -701,6 +723,168 @@ namespace UniversiteYoklamaAPI.Controllers
                 _logger.LogError(ex, $"Error reviewing excuse {excuseId}");
                 return StatusCode(500, ApiResponseDto<ExcuseDto>.ErrorResult(
                     "Mazeret durumu güncellenirken hata oluştu.", ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// Admin: Toplu mazeret onaylama
+        /// </summary>
+        [HttpPost("bulk-approve")]
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponseDto<object>>> BulkApproveExcuses(
+            [FromBody] BulkExcuseActionDto dto)
+        {
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var departmentId = GetCurrentUserDepartmentId();
+                if (!departmentId.HasValue)
+                {
+                    return Forbid("Bölüm bilgisi olmayan admin mazeret onaylayamaz.");
+                }
+
+                var adminId = GetCurrentUserId();
+
+                var excuses = await _context.Excuses
+                    .Include(e => e.AttendanceRecord)
+                        .ThenInclude(ar => ar!.Session)
+                            .ThenInclude(s => s!.Course)
+                    .Include(e => e.Student)
+                    .Where(e => dto.ExcuseIds.Contains(e.Id))
+                    .ToListAsync();
+
+                int approvedCount = 0;
+                var errors = new List<string>();
+
+                foreach (var excuse in excuses)
+                {
+                    // Bölüm yetki kontrolü
+                    if (excuse.AttendanceRecord?.Session?.Course?.DepartmentId != departmentId.Value)
+                    {
+                        errors.Add($"Mazeret #{excuse.Id}: Farklı bölüme ait, yetkiniz yok.");
+                        continue;
+                    }
+
+                    // Zaten değerlendirilmiş mi
+                    if (excuse.Status != ExcuseStatus.Pending)
+                    {
+                        errors.Add($"Mazeret #{excuse.Id}: Zaten değerlendirilmiş ({excuse.Status}).");
+                        continue;
+                    }
+
+                    // Onay işlemi
+                    excuse.Status = ExcuseStatus.Approved;
+                    excuse.ReviewedBy = adminId;
+                    excuse.ReviewedAt = DateTime.UtcNow;
+
+                    if (excuse.AttendanceRecord != null)
+                    {
+                        excuse.AttendanceRecord.IsExcused = true;
+                        excuse.AttendanceRecord.IsPresent = true;
+                        excuse.AttendanceRecord.IsLocationValid = true;
+                        excuse.AttendanceRecord.Status = AttendanceStatus.Excused;
+                        _context.AttendanceRecords.Update(excuse.AttendanceRecord);
+                    }
+
+                    _context.Excuses.Update(excuse);
+                    approvedCount++;
+
+                    await _auditLogService.LogAsync(AuditActions.ExcuseApproved, adminId,
+                        $"Toplu onay: {excuse.Student?.FirstName} {excuse.Student?.LastName} öğrencisinin mazereti onaylandı",
+                        HttpContext, entityType: "Excuse", entityId: excuse.Id);
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Ok(ApiResponseDto<object>.SuccessResult(
+                    new { approvedCount, errorCount = errors.Count, errors },
+                    $"{approvedCount} mazeret onaylandı."));
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                _logger.LogError(ex, "Error bulk approving excuses");
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult(
+                    "Toplu onaylama sırasında hata oluştu.", ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// Admin: Toplu mazeret reddetme
+        /// </summary>
+        [HttpPost("bulk-reject")]
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponseDto<object>>> BulkRejectExcuses(
+            [FromBody] BulkExcuseActionDto dto)
+        {
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var departmentId = GetCurrentUserDepartmentId();
+                if (!departmentId.HasValue)
+                {
+                    return Forbid("Bölüm bilgisi olmayan admin mazeret reddedemez.");
+                }
+
+                var adminId = GetCurrentUserId();
+
+                var excuses = await _context.Excuses
+                    .Include(e => e.AttendanceRecord)
+                        .ThenInclude(ar => ar!.Session)
+                            .ThenInclude(s => s!.Course)
+                    .Include(e => e.Student)
+                    .Where(e => dto.ExcuseIds.Contains(e.Id))
+                    .ToListAsync();
+
+                int rejectedCount = 0;
+                var errors = new List<string>();
+
+                foreach (var excuse in excuses)
+                {
+                    // Bölüm yetki kontrolü
+                    if (excuse.AttendanceRecord?.Session?.Course?.DepartmentId != departmentId.Value)
+                    {
+                        errors.Add($"Mazeret #{excuse.Id}: Farklı bölüme ait, yetkiniz yok.");
+                        continue;
+                    }
+
+                    // Zaten değerlendirilmiş mi
+                    if (excuse.Status != ExcuseStatus.Pending)
+                    {
+                        errors.Add($"Mazeret #{excuse.Id}: Zaten değerlendirilmiş ({excuse.Status}).");
+                        continue;
+                    }
+
+                    // Red işlemi
+                    excuse.Status = ExcuseStatus.Rejected;
+                    excuse.AdminResponse = dto.RejectionReason;
+                    excuse.ReviewedBy = adminId;
+                    excuse.ReviewedAt = DateTime.UtcNow;
+
+                    _context.Excuses.Update(excuse);
+                    rejectedCount++;
+
+                    await _auditLogService.LogAsync(AuditActions.ExcuseRejected, adminId,
+                        $"Toplu red: {excuse.Student?.FirstName} {excuse.Student?.LastName} öğrencisinin mazereti reddedildi",
+                        HttpContext, entityType: "Excuse", entityId: excuse.Id);
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Ok(ApiResponseDto<object>.SuccessResult(
+                    new { rejectedCount, errorCount = errors.Count, errors },
+                    $"{rejectedCount} mazeret reddedildi."));
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                _logger.LogError(ex, "Error bulk rejecting excuses");
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult(
+                    "Toplu red sırasında hata oluştu.", ex.Message));
             }
         }
 

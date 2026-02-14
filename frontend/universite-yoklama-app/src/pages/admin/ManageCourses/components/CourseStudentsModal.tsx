@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -13,6 +13,8 @@ import {
   CheckCircle,
   XCircle,
   CheckSquare,
+  AlertTriangle,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -39,6 +41,8 @@ export default function CourseStudentsModal({
   const [showAddPanel, setShowAddPanel] = useState(false);
   const [selectedStudents, setSelectedStudents] = useState<Set<number>>(new Set());
   const [bulkResult, setBulkResult] = useState<BulkAssignResult | null>(null);
+  const [importResult, setImportResult] = useState<BulkAssignResult | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
 
   // Clear selection when switching panels
@@ -106,6 +110,72 @@ export default function CourseStudentsModal({
     onError: () => toast.error('Toplu kayıt başarısız'),
   });
 
+  // Excel import mutation
+  const importMutation = useMutation({
+    mutationFn: (file: File) =>
+      coursesApi.importStudentsFromExcel(course.id, file),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ['course-students', course.id] });
+      setImportResult(result);
+      const message = `${result.successCount} öğrenci başarıyla eklendi${result.failCount > 0 ? `, ${result.failCount} başarısız` : ''}`;
+      if (result.failCount > 0) {
+        toast.warning(message);
+      } else {
+        toast.success(message);
+      }
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.error || error.response?.data?.message || 'Excel içe aktarma başarısız';
+      toast.error(msg);
+    },
+  });
+
+  // Handle Excel file selection
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const validTypes = [
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.ms-excel',
+    ];
+    if (!validTypes.includes(file.type) && !file.name.match(/\.(xlsx|xls)$/i)) {
+      toast.error('Lütfen geçerli bir Excel dosyası seçin (.xlsx veya .xls)');
+      return;
+    }
+
+    importMutation.mutate(file);
+    // Reset file input so same file can be selected again
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  // CSV Export handler
+  const handleExportCSV = () => {
+    if (enrolledStudents.length === 0) {
+      toast.warning('Dışa aktarılacak öğrenci yok');
+      return;
+    }
+
+    const BOM = '\uFEFF';
+    const header = 'OgrenciNo,Ad,Soyad,Email';
+    const rows = enrolledStudents.map((s) =>
+      `${s.studentNumber || ''},${s.firstName},${s.lastName},${s.email || ''}`
+    );
+    const csv = BOM + [header, ...rows].join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${course.courseCode}_ogrenciler.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success('Öğrenci listesi indirildi');
+  };
+
   // Select all handler
   const handleSelectAll = () => {
     if (selectedStudents.size === filteredAvailable.length) {
@@ -138,7 +208,7 @@ export default function CourseStudentsModal({
       isOpen={true}
       onClose={onClose}
       title={`${course.courseName} - Öğrenci Yönetimi`}
-      size="xl"
+      size="3xl"
     >
       <div className="space-y-4">
         {/* Header Stats */}
@@ -155,23 +225,36 @@ export default function CourseStudentsModal({
             )}
           </div>
           <div className="flex gap-2">
+            {/* Hidden file input for Excel import */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".xlsx,.xls"
+              className="hidden"
+              onChange={handleFileSelect}
+            />
             <Button
               variant="outline"
               size="sm"
-              onClick={() => toast.info('Dışa aktarma özelliği yakında eklenecek')}
+              onClick={handleExportCSV}
               className="border-white/20"
-              title="Listeyi Dışa Aktar"
+              title="Öğrenci Listesini CSV Olarak İndir"
             >
               <Download className="w-4 h-4" />
             </Button>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => toast.info('İçe aktarma özelliği yakında eklenecek')}
+              onClick={() => fileInputRef.current?.click()}
+              disabled={importMutation.isPending}
               className="border-white/20"
-              title="Toplu Öğrenci Ekle"
+              title="Excel'den Toplu Öğrenci Ekle (.xlsx)"
             >
-              <Upload className="w-4 h-4" />
+              {importMutation.isPending ? (
+                <Spinner size="xs" />
+              ) : (
+                <Upload className="w-4 h-4" />
+              )}
             </Button>
             <Button
               variant={showAddPanel ? 'primary' : 'outline'}
@@ -194,6 +277,66 @@ export default function CourseStudentsModal({
             className="pl-10"
           />
         </div>
+
+        {/* Import Result Panel */}
+        {importResult && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="p-4 rounded-xl bg-white/5 border border-white/10"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-white font-medium flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-mtu-turquoise-400" />
+                Excel İçe Aktarma Sonucu
+              </p>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setImportResult(null)}
+              >
+                <XCircle className="w-4 h-4 text-mtu-gray-400" />
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+              <div className="text-center p-2 rounded-lg bg-white/5">
+                <p className="text-lg font-bold text-white">{importResult.totalRows}</p>
+                <p className="text-xs text-mtu-gray-400">Toplam</p>
+              </div>
+              <div className="text-center p-2 rounded-lg bg-emerald-500/10">
+                <p className="text-lg font-bold text-emerald-400">{importResult.assigned}</p>
+                <p className="text-xs text-mtu-gray-400">Eklenen</p>
+              </div>
+              <div className="text-center p-2 rounded-lg bg-blue-500/10">
+                <p className="text-lg font-bold text-blue-400">{importResult.reactivated}</p>
+                <p className="text-xs text-mtu-gray-400">Yeniden Aktif</p>
+              </div>
+              <div className="text-center p-2 rounded-lg bg-red-500/10">
+                <p className="text-lg font-bold text-red-400">{importResult.failCount}</p>
+                <p className="text-xs text-mtu-gray-400">Başarısız</p>
+              </div>
+            </div>
+            {/* Failed rows details */}
+            {importResult.failedRows.length > 0 && (
+              <div className="mt-2">
+                <p className="text-sm text-red-400 font-medium mb-2 flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  Başarısız Satırlar
+                </p>
+                <div className="max-h-32 overflow-y-auto space-y-1">
+                  {importResult.failedRows.map((row, i) => (
+                    <div key={i} className="text-xs text-mtu-gray-300 flex gap-2 p-1.5 rounded bg-red-500/5">
+                      <span className="text-red-400 font-medium">Satır {row.row}:</span>
+                      <span>{row.studentNumber || row.email || '-'}</span>
+                      <span className="text-mtu-gray-500">-</span>
+                      <span className="text-red-300">{row.reason}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </motion.div>
+        )}
 
         <AnimatePresence mode="wait">
           {showAddPanel ? (

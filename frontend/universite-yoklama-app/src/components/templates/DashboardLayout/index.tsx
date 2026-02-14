@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef, useCallback } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/utils/cn';
@@ -10,18 +11,59 @@ import { AuthNavigationBridge } from '@/components/auth/AuthNavigationBridge';
 import { SidebarRouteSync } from '@/components/layout/SidebarRouteSync';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { useIsMobile } from '@/hooks/useMediaQuery';
+import { useAuth } from '@/contexts/AuthContext';
+import { STORAGE_KEYS, TOKEN_CONFIG } from '@/utils/constants';
 
 const pageTransition = {
-  initial: { opacity: 0, y: 10 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -10 },
-  transition: { duration: 0.2 },
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: { duration: 0.15 },
 };
 
 export function DashboardLayout() {
   const { isCollapsed } = useSidebar();
   const isMobile = useIsMobile();
   const location = useLocation();
+  const { isAuthenticated } = useAuth();
+
+  // Sayfa geçişinde scroll'u en üste sıfırla
+  // behavior: 'instant' → CSS scroll-behavior: smooth'u override eder
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [location.pathname]);
+
+  // ── Activity-based session tracking ────────────────────────────────────
+  // Kullanıcı aktif olduğu sürece TOKEN_EXPIRES_AT'ı ileriye taşı
+  // Böylece AuthContext.checkSessionExpiry sadece gerçek inaktivitede tetiklenir
+  const throttleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleActivity = useCallback(() => {
+    if (!isAuthenticated) return;
+    if (throttleRef.current) return; // Throttle: 30 saniyede bir güncelle
+
+    throttleRef.current = setTimeout(() => {
+      throttleRef.current = null;
+    }, 30_000);
+
+    const newExpiresAt = Date.now() + TOKEN_CONFIG.INACTIVITY_TIMEOUT_MS;
+    localStorage.setItem(STORAGE_KEYS.TOKEN_EXPIRES_AT, String(newExpiresAt));
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const events = ['mousedown', 'mousemove', 'keypress', 'keydown', 'scroll', 'touchstart', 'click'];
+    events.forEach((event) => window.addEventListener(event, handleActivity, { passive: true }));
+
+    return () => {
+      events.forEach((event) => window.removeEventListener(event, handleActivity));
+      if (throttleRef.current) {
+        clearTimeout(throttleRef.current);
+        throttleRef.current = null;
+      }
+    };
+  }, [isAuthenticated, handleActivity]);
 
   return (
     <div className="min-h-screen bg-mtu-gray-50 dark:bg-mtu-navy-950">
@@ -47,7 +89,7 @@ export function DashboardLayout() {
           isMobile && 'pb-20'
         )}
       >
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}
             initial="initial"

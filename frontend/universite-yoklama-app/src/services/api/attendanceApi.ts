@@ -2,6 +2,7 @@ import apiClient from './apiClient';
 import type { ApiResponse } from '@/types/api.types';
 import type {
   StartAttendanceDto,
+  StartAttendanceRequest,
   SubmitAttendanceDto,
   AttendanceSubmitWithCodeDto,
   AttendanceSession,
@@ -10,6 +11,8 @@ import type {
   AttendanceAttempt,
   StudentAttendance,
   TeacherCourseStatus,
+  UpcomingSession,
+  RefreshQrResult,
 } from '@/types/attendance.types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -60,12 +63,47 @@ export const attendanceApi = {
   },
 
   /**
-   * QR kodu yenile (Teacher)
+   * QR kodu yenile (Teacher) - Eski endpoint
    * POST /api/attendance/session/{sessionId}/refresh-qr
    */
   async refreshQrCode(sessionId: number): Promise<{ qrCodeData: string; qrCodeExpiry: string }> {
     const { data } = await apiClient.post<ApiResponse<{ qrCodeData: string; qrCodeExpiry: string }>>(
       `/attendance/session/${sessionId}/refresh-qr`
+    );
+    return data.data!;
+  },
+
+  /**
+   * Yaklaşan oturumları getir (Teacher)
+   * Sadece 30 dakika içinde başlayacak veya şu an devam eden oturumları döndürür
+   * GET /api/attendance/upcoming-sessions
+   */
+  async getUpcomingSessions(): Promise<UpcomingSession[]> {
+    const { data } = await apiClient.get<ApiResponse<UpcomingSession[]>>(
+      '/attendance/upcoming-sessions'
+    );
+    return data.data || [];
+  },
+
+  /**
+   * SessionTemplate ile yoklama başlat (Teacher) - Sadeleştirilmiş
+   * POST /api/attendance/start-from-template
+   */
+  async startFromTemplate(dto: StartAttendanceRequest): Promise<AttendanceSession> {
+    const { data } = await apiClient.post<ApiResponse<AttendanceSession>>(
+      '/attendance/start-from-template',
+      dto
+    );
+    return data.data!;
+  },
+
+  /**
+   * QR kodu yenile - Basitleştirilmiş (Teacher)
+   * POST /api/attendance/{sessionId}/refresh-qr
+   */
+  async refreshQrSimple(sessionId: number): Promise<RefreshQrResult> {
+    const { data } = await apiClient.post<ApiResponse<RefreshQrResult>>(
+      `/attendance/${sessionId}/refresh-qr`
     );
     return data.data!;
   },
@@ -94,14 +132,17 @@ export const attendanceApi = {
   },
 
   /**
-   * Oturumu sonlandır ve eksik kayıtları işaretle (Teacher/Admin)
+   * Yoklamayı doğrula ve oturumu sonlandır (Teacher/Admin)
    * POST /api/attendance/session/{sessionId}/finalize
    */
-  async finalizeSession(sessionId: number): Promise<{ message: string; missingStudentsCount: number }> {
-    const { data } = await apiClient.post<ApiResponse<{ message: string; missingStudentsCount: number }>>(
-      `/attendance/session/${sessionId}/finalize`
-    );
-    return data.data!;
+  async finalizeSession(
+    sessionId: number,
+    dto: { verifiedStudentIds: number[] }
+  ): Promise<{ verifiedCount: number; rejectedCount: number; absentCount: number }> {
+    const { data } = await apiClient.post<
+      ApiResponse<{ verifiedCount: number; rejectedCount: number; absentCount: number }>
+    >(`/attendance/session/${sessionId}/finalize`, dto);
+    return data.data ?? (data as any);
   },
 
   // ─────────────────────────────────────────────────────────────────────────────

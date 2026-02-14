@@ -5,6 +5,7 @@ export type { TeacherCourseStatus } from '@/types/attendance.types';
 
 export type FilterStatus = 'all' | 'active' | 'risk';
 export type SortBy = 'name' | 'code' | 'students' | 'attendance';
+export type ViewMode = 'table' | 'list';
 
 export interface TeacherCourse extends Course {
   // Extended properties from TeacherCourseStatus API
@@ -50,6 +51,16 @@ export const dayNames: Record<number, string> = {
   4: 'Perşembe',
   5: 'Cuma',
   6: 'Cumartesi',
+};
+
+export const dayShortNames: Record<number, string> = {
+  0: 'Paz',
+  1: 'Pzt',
+  2: 'Sal',
+  3: 'Çar',
+  4: 'Per',
+  5: 'Cum',
+  6: 'Cmt',
 };
 
 // Course type configurations

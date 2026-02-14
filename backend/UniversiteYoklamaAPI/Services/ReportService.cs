@@ -15,6 +15,65 @@ namespace UniversiteYoklamaAPI.Services
         }
 
         /// <summary>
+        /// Dönem ID'sinden tarih aralığını çözer
+        /// SemesterId varsa o dönemin tarihlerini, yoksa aktif dönemin tarihlerini döner
+        /// </summary>
+        private async Task<(DateTime? StartDate, DateTime? EndDate, int? SemesterId)> ResolveSemesterDatesAsync(
+            ReportFilterDto? filter)
+        {
+            // Eğer StartDate ve EndDate zaten varsa, onları kullan
+            if (filter?.StartDate.HasValue == true && filter?.EndDate.HasValue == true)
+            {
+                return (filter.StartDate, filter.EndDate, filter.SemesterId);
+            }
+
+            // SemesterId varsa o dönemi kullan
+            if (filter?.SemesterId.HasValue == true)
+            {
+                var semester = await _context.Semesters.FindAsync(filter.SemesterId.Value);
+                if (semester != null)
+                {
+                    return (semester.StartDate, semester.EndDate, semester.Id);
+                }
+            }
+
+            // Varsayılan olarak aktif dönemi kullan (isteğe bağlı - null da dönebilir)
+            // Şimdilik null dönüyoruz - tüm veriler gelsin
+            return (filter?.StartDate, filter?.EndDate, filter?.SemesterId);
+        }
+
+        /// <summary>
+        /// Oturumları dönem bazlı filtreler
+        /// </summary>
+        private IQueryable<AttendanceSession> ApplySemesterFilter(
+            IQueryable<AttendanceSession> query,
+            DateTime? startDate,
+            DateTime? endDate,
+            int? semesterId)
+        {
+            // SemesterId varsa oturumları SemesterId ile filtrele
+            if (semesterId.HasValue)
+            {
+                query = query.Where(s => s.SemesterId == semesterId.Value);
+            }
+            // Tarih aralığı varsa tarihe göre filtrele
+            else if (startDate.HasValue && endDate.HasValue)
+            {
+                query = query.Where(s => s.StartTime >= startDate.Value && s.StartTime <= endDate.Value);
+            }
+            else if (startDate.HasValue)
+            {
+                query = query.Where(s => s.StartTime >= startDate.Value);
+            }
+            else if (endDate.HasValue)
+            {
+                query = query.Where(s => s.StartTime <= endDate.Value);
+            }
+
+            return query;
+        }
+
+        /// <summary>
         /// Oturumun Template'ten mi Single'dan mı geldiğini belirler
         /// </summary>
         private string DetermineSessionSource(AttendanceSession session, Course course)
@@ -387,6 +446,8 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(c => c.Department)
                 .Include(c => c.StudentCourses)
                 .Include(c => c.AttendanceSessions)
+                .Include(c => c.SessionTemplates)
+                .Include(c => c.SingleSessions)
                 .Where(c => c.IsActive);
 
             if (departmentId.HasValue)
@@ -396,19 +457,116 @@ namespace UniversiteYoklamaAPI.Services
 
             var courses = await coursesQuery.ToListAsync();
 
-            return courses.Select(course => new AdminCourseOverviewDto
+            // Aktif dönemi al (planlanan oturum hesabı için)
+            var currentSemester = await _context.Semesters
+                .FirstOrDefaultAsync(s => s.IsCurrent && s.IsActive);
+            var semesterWeeks = currentSemester?.TotalWeeks ?? 14;
+
+            // İptal edilen override'ları batch sorgula
+            var allTemplateIds = courses
+                .SelectMany(c => c.SessionTemplates.Where(st => st.IsActive).Select(st => st.Id))
+                .ToList();
+            var cancelledOverrides = allTemplateIds.Count > 0
+                ? await _context.SessionTemplateOverrides
+                    .Where(o => allTemplateIds.Contains(o.SessionTemplateId) && o.IsCancelled && o.IsActive)
+                    .GroupBy(o => o.SessionTemplateId)
+                    .Select(g => new { TemplateId = g.Key, Count = g.Count() })
+                    .ToDictionaryAsync(x => x.TemplateId, x => x.Count)
+                : new Dictionary<int, int>();
+
+            // Tüm session ID'lerini topla
+            var allSessionIds = courses
+                .SelectMany(c => c.AttendanceSessions)
+                .Select(s => s.Id)
+                .ToList();
+
+            // Tek sorguda tüm session'lar için katılım istatistiklerini getir
+            var sessionStats = await _context.AttendanceRecords
+                .Where(ar => allSessionIds.Contains(ar.SessionId))
+                .GroupBy(ar => ar.SessionId)
+                .Select(g => new
+                {
+                    SessionId = g.Key,
+                    PresentCount = g.Count(ar => ar.IsPresent),
+                })
+                .ToListAsync();
+
+            var statsDict = sessionStats.ToDictionary(x => x.SessionId);
+
+            // Öğrenci bazlı katılım bilgisi (risk hesabı için)
+            var studentAttendance = await _context.AttendanceRecords
+                .Where(ar => allSessionIds.Contains(ar.SessionId) && ar.IsPresent)
+                .GroupBy(ar => new { ar.SessionId, ar.StudentId })
+                .Select(g => new { g.Key.SessionId, g.Key.StudentId })
+                .ToListAsync();
+
+            // SessionId -> katılan öğrenci ID'leri lookup
+            var sessionStudentLookup = studentAttendance
+                .ToLookup(x => x.SessionId, x => x.StudentId);
+
+            return courses.Select(course =>
             {
-                CourseId = course.Id,
-                CourseCode = course.CourseCode,
-                CourseName = course.CourseName,
-                TeacherName = course.Teacher != null
-                    ? $"{course.Teacher.FirstName} {course.Teacher.LastName}"
-                    : "Atanmamış",
-                DepartmentName = course.Department?.Name ?? "Belirtilmemiş",
-                CourseType = course.CourseType,
-                EnrolledStudentsCount = course.StudentCourses.Count(sc => sc.IsActive),
-                TotalSessionsCount = course.AttendanceSessions.Count,
-                CompletedSessionsCount = course.AttendanceSessions.Count(s => !s.IsActive)
+                var enrolledCount = course.StudentCourses.Count(sc => sc.IsActive);
+                var allSessions = course.AttendanceSessions.ToList();
+                var courseSessionIds = allSessions.Select(s => s.Id).ToHashSet();
+
+                // Katılım oranı: TÜM oturumlar üzerinden hesapla
+                var totalPossible = allSessions.Count * enrolledCount;
+                var totalPresent = allSessions.Sum(s =>
+                    statsDict.TryGetValue(s.Id, out var stat) ? stat.PresentCount : 0);
+                var attendanceRate = totalPossible > 0
+                    ? Math.Round((double)totalPresent / totalPossible * 100, 1)
+                    : 0;
+
+                // Risk altındaki öğrenci sayısı
+                var studentsAtRisk = 0;
+                if (allSessions.Count > 0 && enrolledCount > 0)
+                {
+                    var activeStudentIds = course.StudentCourses
+                        .Where(sc => sc.IsActive)
+                        .Select(sc => sc.StudentId)
+                        .ToHashSet();
+
+                    studentsAtRisk = activeStudentIds.Count(studentId =>
+                    {
+                        var attended = courseSessionIds.Count(sid =>
+                            sessionStudentLookup[sid].Contains(studentId));
+                        var rate = (double)attended / allSessions.Count * 100;
+                        return rate < 70;
+                    });
+                }
+
+                // Son oturum tarihi
+                var lastSession = allSessions
+                    .OrderByDescending(s => s.StartTime)
+                    .FirstOrDefault();
+
+                // Planlanan toplam oturum = (haftalık şablonlar * dönem haftası) + tek seferlikler - iptaller
+                var templateCount = course.SessionTemplates.Count(st => st.IsActive);
+                var singleCount = course.SingleSessions.Count(ss => ss.IsActive);
+                var cancelledCount = course.SessionTemplates
+                    .Where(st => st.IsActive)
+                    .Sum(st => cancelledOverrides.GetValueOrDefault(st.Id, 0));
+                var plannedTotal = (templateCount * semesterWeeks) + singleCount - cancelledCount;
+
+                return new AdminCourseOverviewDto
+                {
+                    CourseId = course.Id,
+                    CourseCode = course.CourseCode,
+                    CourseName = course.CourseName,
+                    TeacherName = course.Teacher != null
+                        ? $"{course.Teacher.FirstName} {course.Teacher.LastName}"
+                        : "Atanmamış",
+                    DepartmentName = course.Department?.Name ?? "Belirtilmemiş",
+                    CourseType = course.CourseType,
+                    EnrolledStudentsCount = enrolledCount,
+                    TotalSessionsCount = allSessions.Count,
+                    CompletedSessionsCount = allSessions.Count(s => s.EndTime < DateTime.UtcNow),
+                    PlannedTotalSessionsCount = Math.Max(plannedTotal, allSessions.Count),
+                    AttendanceRate = attendanceRate,
+                    StudentsAtRisk = studentsAtRisk,
+                    LastSessionDate = lastSession?.StartTime
+                };
             }).OrderBy(c => c.CourseCode).ToList();
         }
 
@@ -451,7 +609,7 @@ namespace UniversiteYoklamaAPI.Services
                 SessionType = session.SessionType ?? "Theoretical",
                 ClassroomName = session.Classroom?.Name ?? "Belirtilmemiş",
                 BuildingName = session.Classroom?.BuildingName ?? "",
-                IsCompleted = !session.IsActive
+                IsCompleted = session.EndTime < DateTime.UtcNow
             }).ToList();
         }
 

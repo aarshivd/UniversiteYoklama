@@ -9,6 +9,8 @@ import {
   Edit2,
   Trash2,
   Building2,
+  Ban,
+  RotateCcw,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -22,6 +24,8 @@ interface SessionDetailModalProps {
   onClose: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onCancel?: () => void;
+  onUndoCancel?: () => void;
 }
 
 export default function SessionDetailModal({
@@ -29,6 +33,8 @@ export default function SessionDetailModal({
   onClose,
   onEdit,
   onDelete,
+  onCancel,
+  onUndoCancel,
 }: SessionDetailModalProps) {
   const dayName = DAYS_OF_WEEK.find((d) => d.value === session.dayOfWeek)?.label || '';
   const colors = SESSION_TYPE_COLORS[session.sessionType];
@@ -49,13 +55,29 @@ export default function SessionDetailModal({
           <div>
             <h2 className="text-xl font-bold text-white">{session.courseName}</h2>
             <p className="text-mtu-gray-400">{session.courseCode}</p>
-            <Badge
-              variant={session.sessionType === 'Theoretical' ? 'info' : 'warning'}
-              size="sm"
-              className="mt-1"
-            >
-              {SESSION_TYPE_LABELS[session.sessionType]}
-            </Badge>
+            <div className="flex items-center gap-2 mt-1">
+              <Badge
+                variant={session.sessionType === 'Theoretical' ? 'info' : 'warning'}
+                size="sm"
+              >
+                {SESSION_TYPE_LABELS[session.sessionType]}
+              </Badge>
+              {session.isOneTime && (
+                <Badge variant="warning" size="sm">
+                  Tek Seferlik
+                </Badge>
+              )}
+              {session.isCancelled && (
+                <Badge variant="danger" size="sm">
+                  Bu Hafta İptal
+                </Badge>
+              )}
+              {session.hasOverride && !session.isCancelled && (
+                <Badge variant="info" size="sm">
+                  Düzenlenmiş
+                </Badge>
+              )}
+            </div>
           </div>
         </div>
 
@@ -103,11 +125,31 @@ export default function SessionDetailModal({
                 </div>
               </div>
             )}
+
+            {session.isOneTime && session.date && (
+              <div className="flex items-center gap-3">
+                <Calendar className="w-5 h-5 text-mtu-gray-500" />
+                <div>
+                  <p className="text-sm text-mtu-gray-400">Tarih</p>
+                  <p className="text-white font-medium">{session.date}</p>
+                </div>
+              </div>
+            )}
+
+            {session.notes && (
+              <div className="flex items-center gap-3">
+                <Edit2 className="w-5 h-5 text-mtu-gray-500" />
+                <div>
+                  <p className="text-sm text-mtu-gray-400">Not</p>
+                  <p className="text-white font-medium">{session.notes}</p>
+                </div>
+              </div>
+            )}
           </div>
         </GlassCard>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+        <div className="flex justify-end gap-3 pt-4 border-t border-white/10 flex-wrap">
           <Button
             variant="outline"
             onClick={onDelete}
@@ -116,13 +158,38 @@ export default function SessionDetailModal({
             <Trash2 className="w-4 h-4 mr-2" />
             Sil
           </Button>
+
+          {/* Cancel/Undo Cancel - only for template (weekly) sessions */}
+          {!session.isOneTime && !session.isCancelled && onCancel && (
+            <Button
+              variant="outline"
+              onClick={onCancel}
+              className="border-amber-500/50 text-amber-400 hover:bg-amber-500/10"
+            >
+              <Ban className="w-4 h-4 mr-2" />
+              Bu Hafta İptal Et
+            </Button>
+          )}
+          {!session.isOneTime && session.isCancelled && onUndoCancel && (
+            <Button
+              variant="outline"
+              onClick={onUndoCancel}
+              className="border-emerald-500/50 text-emerald-400 hover:bg-emerald-500/10"
+            >
+              <RotateCcw className="w-4 h-4 mr-2" />
+              İptali Geri Al
+            </Button>
+          )}
+
           <Button variant="outline" onClick={onClose} className="border-white/20">
             Kapat
           </Button>
-          <Button variant="primary" onClick={onEdit}>
-            <Edit2 className="w-4 h-4 mr-2" />
-            Düzenle
-          </Button>
+          {!session.isCancelled && (
+            <Button variant="primary" onClick={onEdit}>
+              <Edit2 className="w-4 h-4 mr-2" />
+              {session.isOneTime ? 'Düzenle' : 'Bu Hafta Düzenle'}
+            </Button>
+          )}
         </div>
       </div>
     </Modal>

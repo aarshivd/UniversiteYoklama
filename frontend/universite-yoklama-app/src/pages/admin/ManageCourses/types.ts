@@ -64,6 +64,31 @@ export const sessionTemplateSchema = z.object({
   classroomId: z.number().min(1, 'Derslik seçin'),
   startTime: z.string().regex(/^\d{2}:\d{2}$/, 'Geçerli saat girin (SS:DD)'),
   endTime: z.string().regex(/^\d{2}:\d{2}$/, 'Geçerli saat girin (SS:DD)'),
+}).refine((data) => {
+  const [startHour, startMin] = data.startTime.split(':').map(Number);
+  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  const startMinutes = startHour * 60 + startMin;
+  const endMinutes = endHour * 60 + endMin;
+  return endMinutes > startMinutes;
+}, {
+  message: 'Bitiş zamanı başlangıç zamanından sonra olmalıdır',
+  path: ['endTime'],
+}).refine((data) => {
+  const [startHour, startMin] = data.startTime.split(':').map(Number);
+  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  const durationMinutes = (endHour * 60 + endMin) - (startHour * 60 + startMin);
+  return durationMinutes >= 30;
+}, {
+  message: 'Oturum süresi en az 30 dakika olmalıdır',
+  path: ['endTime'],
+}).refine((data) => {
+  const [startHour, startMin] = data.startTime.split(':').map(Number);
+  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  const durationMinutes = (endHour * 60 + endMin) - (startHour * 60 + startMin);
+  return durationMinutes <= 240;
+}, {
+  message: 'Oturum süresi en fazla 4 saat (240 dakika) olabilir',
+  path: ['endTime'],
 });
 
 // Create course schema
@@ -72,8 +97,12 @@ export const createCourseSchema = z.object({
   courseName: z.string().min(3, 'En az 3 karakter').max(100, 'En fazla 100 karakter'),
   teacherId: z.number().min(1, 'Öğretmen seçin'),
   sessionTemplates: z.array(sessionTemplateSchema).min(1, 'En az bir oturum şablonu ekleyin'),
-  theoreticalAbsenceLimit: z.number().min(0).max(20).optional().nullable(),
-  practicalAbsenceLimit: z.number().min(0).max(20).optional().nullable(),
+  // Sayısal limitler
+  theoreticalAbsenceLimit: z.number().min(0).max(100).optional().nullable(),
+  practicalAbsenceLimit: z.number().min(0).max(100).optional().nullable(),
+  // Yüzdelik limitler
+  theoreticalAbsenceLimitPercentage: z.number().min(0).max(100).optional().nullable(),
+  practicalAbsenceLimitPercentage: z.number().min(0).max(100).optional().nullable(),
 });
 
 export type CreateCourseFormData = z.infer<typeof createCourseSchema>;

@@ -7,9 +7,10 @@ using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
 using System.Linq;
 using System.Threading.Tasks;
+using UniversiteYoklamaAPI.Services;
 
 // ILogger kullanmak için bu using ifadesini ekleyelim (Claude'un önerdiği kod parçası hata kaydı içeriyordu)
-using Microsoft.Extensions.Logging; 
+using Microsoft.Extensions.Logging;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -19,12 +20,14 @@ namespace UniversiteYoklamaAPI.Controllers
     public class DepartmentsController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
+        private readonly IAuditLogService _auditLogService;
         // Eğer GetDepartments metodu içinde loglama yapılacaksa ILogger eklenmeli
-        // private readonly ILogger<DepartmentsController> _logger; 
+        // private readonly ILogger<DepartmentsController> _logger;
 
-        public DepartmentsController(ApplicationDbContext context /*, ILogger<DepartmentsController> logger */)
+        public DepartmentsController(ApplicationDbContext context, IAuditLogService auditLogService /*, ILogger<DepartmentsController> logger */)
         {
             _context = context;
+            _auditLogService = auditLogService;
             // _logger = logger;
         }
 
@@ -148,6 +151,11 @@ namespace UniversiteYoklamaAPI.Controllers
                 _context.Departments.Add(department);
                 await _context.SaveChangesAsync();
 
+                var userId = GetCurrentUserId();
+                await _auditLogService.LogAsync(AuditActions.DepartmentCreated, userId,
+                    $"{department.Name} ({department.Code}) bölümü oluşturuldu",
+                    HttpContext, entityType: "Department", entityId: department.Id);
+
                 var result = new DepartmentDto
                 {
                     Id = department.Id,
@@ -185,6 +193,11 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 await _context.SaveChangesAsync();
 
+                var userId = GetCurrentUserId();
+                await _auditLogService.LogAsync(AuditActions.DepartmentUpdated, userId,
+                    $"{department.Name} ({department.Code}) bölümü güncellendi",
+                    HttpContext, entityType: "Department", entityId: department.Id);
+
                 var result = new DepartmentDto
                 {
                     Id = department.Id,
@@ -221,6 +234,11 @@ namespace UniversiteYoklamaAPI.Controllers
                 // Soft delete
                 department.IsActive = false;
                 await _context.SaveChangesAsync();
+
+                var userId = GetCurrentUserId();
+                await _auditLogService.LogAsync(AuditActions.DepartmentDeleted, userId,
+                    $"{department.Name} ({department.Code}) bölümü silindi",
+                    HttpContext, entityType: "Department", entityId: department.Id);
 
                 return Ok(ApiResponseDto<bool>.SuccessResult(true, "Bölüm başarıyla kaldırıldı."));
             }

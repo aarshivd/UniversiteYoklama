@@ -107,6 +107,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public int? DepartmentId { get; set; }
         public string? DepartmentName { get; set; }
         public int? CourseCount { get; set; }
+        public bool IsActive { get; set; }
     }
 
     public class StudentDto
@@ -122,6 +123,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public int? DepartmentId { get; set; }
         public string? DepartmentName { get; set; }
         public int? EnrolledCourseCount { get; set; }
+        public bool IsActive { get; set; }
     }
 
     public class AdminDto
@@ -157,5 +159,35 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? StudentNumber { get; set; }
         public int? FacultyId { get; set; }
         public int? DepartmentId { get; set; }
+    }
+
+    /// <summary>
+    /// Admin tarafından kullanıcı oluşturma DTO'su.
+    /// Fakülte ve bölüm bilgileri admin'in JWT claim'lerinden otomatik alınır.
+    /// </summary>
+    public class AdminCreateUserDto
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        public required string Email { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required]
+        public required string Password { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required]
+        public required string FirstName { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required]
+        public required string LastName { get; set; }
+
+        /// <summary>
+        /// "Student" veya "Teacher"
+        /// </summary>
+        [System.ComponentModel.DataAnnotations.Required]
+        public required string UserType { get; set; }
+
+        /// <summary>
+        /// Sadece Student için zorunlu
+        /// </summary>
+        public string? StudentNumber { get; set; }
     }
 }

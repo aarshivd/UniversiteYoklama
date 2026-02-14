@@ -48,7 +48,7 @@ export default function AdminStatsGrid({ statistics }: AdminStatsGridProps) {
       title: 'Toplam Derslik',
       value: statistics.totalClassrooms.toLocaleString('tr-TR'),
       icon: Building2,
-      variant: 'default' as const,
+      variant: 'gold' as const,
     },
     {
       title: 'Aktif Oturum',
@@ -61,7 +61,7 @@ export default function AdminStatsGrid({ statistics }: AdminStatsGridProps) {
       title: 'Haftalık Katılım',
       value: `%${statistics.weeklyAttendanceRate.toFixed(1)}`,
       icon: TrendingUp,
-      variant: statistics.weeklyAttendanceRate >= 70 ? ('default' as const) : ('orange' as const),
+      variant: statistics.weeklyAttendanceRate >= 70 ? ('gradient' as const) : ('orange' as const),
       trend: {
         value: statistics.weeklyAttendanceRate >= statistics.monthlyAttendanceRate ? 2 : -2,
         label: 'aylık ort.',

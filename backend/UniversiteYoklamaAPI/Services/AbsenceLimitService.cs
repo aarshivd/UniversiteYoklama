@@ -21,8 +21,10 @@ namespace UniversiteYoklamaAPI.Services
 
         /// <summary>
         /// Belirli bir öğrencinin bir dersteki devamsızlık durumunu hesaplar
+        /// Dönem bazlı filtreleme destekler
         /// </summary>
-        public async Task<StudentAbsenceLimitDto> GetStudentAbsenceLimitAsync(int studentId, int courseId)
+        public async Task<StudentAbsenceLimitDto> GetStudentAbsenceLimitAsync(
+            int studentId, int courseId, int? semesterId = null)
         {
             // Öğrenci bilgisi
             var student = await _context.Users.FindAsync(studentId);
@@ -38,12 +40,30 @@ namespace UniversiteYoklamaAPI.Services
             if (course == null)
                 throw new Exception("Ders bulunamadı");
 
-            // Teorik ve uygulama oturumlarını ayır
-            var theoreticalSessions = course.AttendanceSessions
+            // Dönem filtresi uygula (memory'de filtrele)
+            var allSessions = course.AttendanceSessions.ToList();
+
+            // SemesterId filtresi
+            if (semesterId.HasValue)
+            {
+                allSessions = allSessions.Where(s => s.SemesterId == semesterId.Value).ToList();
+            }
+            else
+            {
+                // Aktif dönem varsa filtrele
+                var currentSemester = await _context.Semesters
+                    .FirstOrDefaultAsync(s => s.IsCurrent && s.IsActive);
+                if (currentSemester != null)
+                {
+                    allSessions = allSessions.Where(s => s.SemesterId == currentSemester.Id).ToList();
+                }
+            }
+
+            var theoreticalSessions = allSessions
                 .Where(s => s.SessionType == "Theoretical")
                 .ToList();
 
-            var practicalSessions = course.AttendanceSessions
+            var practicalSessions = allSessions
                 .Where(s => s.SessionType == "Practical")
                 .ToList();
 
@@ -51,27 +71,41 @@ namespace UniversiteYoklamaAPI.Services
             var theoreticalAttended = theoreticalSessions
                 .SelectMany(s => s.AttendanceRecords)
                 .Where(ar => ar.StudentId == studentId)
-                .Count(ar => ar.Status.IsValidAttendance()); // ✅ AttendanceStatus kullanarak
+                .Count(ar => ar.IsLocationValid && ar.Status.IsValidAttendance()); // ✅ Konum geçerli + geçerli durum
 
             var theoreticalAbsences = theoreticalSessions.Count - theoreticalAttended;
-            var theoreticalRemaining = course.TheoreticalAbsenceLimit.HasValue
-                ? course.TheoreticalAbsenceLimit.Value - theoreticalAbsences
+
+            // Efektif limit hesapla (sayısal veya yüzdelik)
+            var theoreticalEffectiveLimit = GetEffectiveLimit(
+                course.TheoreticalAbsenceLimit,
+                course.TheoreticalAbsenceLimitPercentage,
+                theoreticalSessions.Count);
+
+            var theoreticalRemaining = theoreticalEffectiveLimit.HasValue
+                ? theoreticalEffectiveLimit.Value - theoreticalAbsences
                 : (int?)null;
 
             // Uygulama devamsızlık hesaplama
             var practicalAttended = practicalSessions
                 .SelectMany(s => s.AttendanceRecords)
                 .Where(ar => ar.StudentId == studentId)
-                .Count(ar => ar.Status.IsValidAttendance()); // ✅ AttendanceStatus kullanarak
+                .Count(ar => ar.IsLocationValid && ar.Status.IsValidAttendance()); // ✅ Konum geçerli + geçerli durum
 
             var practicalAbsences = practicalSessions.Count - practicalAttended;
-            var practicalRemaining = course.PracticalAbsenceLimit.HasValue
-                ? course.PracticalAbsenceLimit.Value - practicalAbsences
+
+            // Efektif limit hesapla (sayısal veya yüzdelik)
+            var practicalEffectiveLimit = GetEffectiveLimit(
+                course.PracticalAbsenceLimit,
+                course.PracticalAbsenceLimitPercentage,
+                practicalSessions.Count);
+
+            var practicalRemaining = practicalEffectiveLimit.HasValue
+                ? practicalEffectiveLimit.Value - practicalAbsences
                 : (int?)null;
 
-            // Risk seviyelerini hesapla
-            var theoreticalRisk = CalculateRiskLevel(theoreticalAbsences, course.TheoreticalAbsenceLimit);
-            var practicalRisk = CalculateRiskLevel(practicalAbsences, course.PracticalAbsenceLimit);
+            // Risk seviyelerini hesapla (efektif limit kullan)
+            var theoreticalRisk = CalculateRiskLevel(theoreticalAbsences, theoreticalEffectiveLimit);
+            var practicalRisk = CalculateRiskLevel(practicalAbsences, practicalEffectiveLimit);
 
             // Genel risk seviyesi (en yüksek risk)
             var overallRisk = GetHighestRisk(theoreticalRisk, practicalRisk);
@@ -111,8 +145,10 @@ namespace UniversiteYoklamaAPI.Services
 
         /// <summary>
         /// Bir öğrencinin tüm derslerindeki devamsızlık durumlarını hesaplar
+        /// Dönem bazlı filtreleme destekler
         /// </summary>
-        public async Task<List<StudentAbsenceLimitDto>> GetStudentAllAbsenceLimitsAsync(int studentId)
+        public async Task<List<StudentAbsenceLimitDto>> GetStudentAllAbsenceLimitsAsync(
+            int studentId, int? semesterId = null)
         {
             // Öğrencinin kayıtlı olduğu dersler
             var enrollments = await _context.StudentCourses
@@ -124,7 +160,7 @@ namespace UniversiteYoklamaAPI.Services
 
             foreach (var courseId in enrollments)
             {
-                var limit = await GetStudentAbsenceLimitAsync(studentId, courseId);
+                var limit = await GetStudentAbsenceLimitAsync(studentId, courseId, semesterId);
                 results.Add(limit);
             }
 
@@ -137,8 +173,10 @@ namespace UniversiteYoklamaAPI.Services
 
         /// <summary>
         /// Bir dersteki tüm öğrencilerin devamsızlık durumlarını hesaplar
+        /// Dönem bazlı filtreleme destekler
         /// </summary>
-        public async Task<List<StudentAbsenceLimitDto>> GetCourseAbsenceLimitsAsync(int courseId)
+        public async Task<List<StudentAbsenceLimitDto>> GetCourseAbsenceLimitsAsync(
+            int courseId, int? semesterId = null)
         {
             // Derse kayıtlı öğrenciler
             var studentIds = await _context.StudentCourses
@@ -150,7 +188,7 @@ namespace UniversiteYoklamaAPI.Services
 
             foreach (var studentId in studentIds)
             {
-                var limit = await GetStudentAbsenceLimitAsync(studentId, courseId);
+                var limit = await GetStudentAbsenceLimitAsync(studentId, courseId, semesterId);
                 results.Add(limit);
             }
 
@@ -163,8 +201,10 @@ namespace UniversiteYoklamaAPI.Services
 
         /// <summary>
         /// Risk altındaki öğrencileri bulur (Warning, Critical, Exceeded)
+        /// Dönem bazlı filtreleme destekler
         /// </summary>
-        public async Task<List<StudentAbsenceLimitDto>> GetAtRiskStudentsAsync(int? departmentId = null)
+        public async Task<List<StudentAbsenceLimitDto>> GetAtRiskStudentsAsync(
+            int? departmentId = null, int? semesterId = null)
         {
             // Bölüme göre filtrele
             var query = _context.StudentCourses
@@ -184,7 +224,8 @@ namespace UniversiteYoklamaAPI.Services
             // Her kayıt için devamsızlık hesapla
             foreach (var enrollment in enrollments)
             {
-                var limit = await GetStudentAbsenceLimitAsync(enrollment.StudentId, enrollment.CourseId);
+                var limit = await GetStudentAbsenceLimitAsync(
+                    enrollment.StudentId, enrollment.CourseId, semesterId);
                 allLimits.Add(limit);
             }
 
@@ -198,6 +239,23 @@ namespace UniversiteYoklamaAPI.Services
         }
 
         #region Private Helper Methods
+
+        /// <summary>
+        /// Sayısal veya yüzdelik limitten efektif devamsızlık limitini hesaplar
+        /// Sayısal limit önceliklidir, yoksa yüzdelik limitten hesaplanır
+        /// </summary>
+        private static int? GetEffectiveLimit(int? countLimit, int? percentageLimit, int totalSessions)
+        {
+            // Sayısal limit öncelikli
+            if (countLimit.HasValue)
+                return countLimit.Value;
+
+            // Yüzdelik limit varsa hesapla
+            if (percentageLimit.HasValue && totalSessions > 0)
+                return (int)Math.Ceiling(totalSessions * percentageLimit.Value / 100.0);
+
+            return null;
+        }
 
         /// <summary>
         /// Devamsızlık sayısına göre risk seviyesi hesaplar

@@ -127,8 +127,8 @@ export default function RiskAnalysisPanel({
                 <span className="text-sm text-mtu-gray-400">{label}</span>
               </div>
               <div className="flex items-end justify-between">
-                <span className="text-2xl font-bold text-white">{count}</span>
-                <span className="text-xs text-mtu-gray-500">%{percentage}</span>
+                <span className="text-2xl font-bold text-white">{count || 0}</span>
+                <span className="text-xs text-mtu-gray-500">%{isNaN(percentage) ? 0 : percentage}</span>
               </div>
               {/* Mini progress bar */}
               <div className="mt-2 h-1 rounded-full bg-white/10 overflow-hidden">
@@ -206,10 +206,10 @@ export default function RiskAnalysisPanel({
                 {/* Attendance */}
                 <div className="text-right">
                   <ProgressRing
-                    value={student.attendanceRate}
+                    value={student.attendanceRate ?? 0}
                     size={40}
                     strokeWidth={3}
-                    color={getAttendanceRateColor(student.attendanceRate)}
+                    color={getAttendanceRateColor(student.attendanceRate ?? 0)}
                   />
                 </div>
 

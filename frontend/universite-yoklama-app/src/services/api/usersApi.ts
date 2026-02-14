@@ -13,7 +13,26 @@ import type {
 // USERS API - /api/users endpoints
 // ═══════════════════════════════════════════════════════════════════════════════
 
+export interface AdminCreateUserDto {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  userType: 'Student' | 'Teacher';
+  studentNumber?: string;
+}
+
 export const usersApi = {
+  /**
+   * Admin tarafından kullanıcı oluştur (Student veya Teacher)
+   * Fakülte/bölüm bilgileri backend'de JWT'den otomatik alınır
+   * POST /api/users/create
+   */
+  async create(dto: AdminCreateUserDto): Promise<UserListItem> {
+    const { data } = await apiClient.post<ApiResponse<UserListItem>>('/users/create', dto);
+    return data.data!;
+  },
+
   /**
    * Kullanıcıları getir (rol bazlı filtreleme backend'de)
    * GET /api/users

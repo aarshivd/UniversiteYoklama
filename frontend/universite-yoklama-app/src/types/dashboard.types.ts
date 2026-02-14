@@ -125,15 +125,76 @@ export interface AttendanceStats {
  * Backend: TeacherDashboardDto
  */
 export interface TeacherDashboard {
-  teacherId: number;
-  teacherName: string;
-  departmentName: string;
+  statistics: TeacherDashboardStatistics;
+  courses: TeacherDashboardCourse[];
+  todaySchedule: TodayTeacherSchedule[];
+  recentSessions: RecentSession[];
+  performance: TeacherPerformance;
+  upcomingCourses: TeacherUpcomingCourse[];
+}
+
+/**
+ * Teacher istatistikleri
+ * Backend: TeacherStatisticsDto
+ */
+export interface TeacherDashboardStatistics {
   totalCourses: number;
   totalStudents: number;
-  activeSessions: number;
-  todaySchedule: TodayTeacherSchedule[];
-  weeklyAttendanceRate: number;
-  monthlyAttendanceRate: number;
+  totalSessionsThisMonth: number;
+  todaySessions: number;
+  averageAttendanceRate: number;
+  activeSessionsCount: number;
+  lowAttendanceCourses: number;
+}
+
+/**
+ * Teacher ders bilgisi
+ * Backend: TeacherCourseDto
+ */
+export interface TeacherDashboardCourse {
+  courseId: number;
+  courseCode: string;
+  courseName: string;
+  courseType: string;
+  studentCount: number;
+  totalSessions: number;
+  attendanceRate: number;
+  classroomName: string;
+  buildingName: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+}
+
+/**
+ * Teacher performans bilgisi
+ * Backend: TeacherPerformanceDto
+ */
+export interface TeacherPerformance {
+  thisMonthAttendanceRate: number;
+  lastMonthAttendanceRate: number;
+  trendPercentage: number;
+  trendDirection: 'up' | 'down' | 'stable';
+  mostAttendedCourseId: number;
+  mostAttendedCourseName: string;
+  leastAttendedCourseId: number;
+  leastAttendedCourseName: string;
+}
+
+/**
+ * Yaklaşan ders
+ * Backend: UpcomingCourseDto
+ */
+export interface TeacherUpcomingCourse {
+  courseId: number;
+  courseCode: string;
+  courseName: string;
+  dayOfWeek: number;
+  dayName: string;
+  startTime: string;
+  endTime: string;
+  classroomName: string;
+  studentCount: number;
 }
 
 /**
@@ -152,6 +213,7 @@ export interface TodayTeacherSchedule {
   studentCount: number;
   sessionType: string;
   hasActiveSession: boolean;
+  activeSessionId?: number;
   status: 'Active' | 'InProgress' | 'Upcoming' | 'Completed';
 }
 
@@ -164,14 +226,95 @@ export interface TodayTeacherSchedule {
  * Backend: StudentDashboardDto
  */
 export interface StudentDashboard {
-  studentId: number;
-  studentName: string;
-  studentNumber: string;
-  departmentName: string;
-  enrolledCourses: number;
+  statistics: StudentDashboardStatistics;
+  courses: StudentDashboardCourse[];
   todaySchedule: TodayStudentSchedule[];
+  recentAttendances: StudentRecentAttendance[];
+  performance: StudentPerformance;
+  riskCourses: StudentRiskCourse[];
+}
+
+/**
+ * Öğrenci istatistikleri
+ * Backend: StudentStatisticsDto
+ */
+export interface StudentDashboardStatistics {
+  totalCourses: number;
+  totalSessions: number;
+  attendedSessions: number;
+  missedSessions: number;
   overallAttendanceRate: number;
-  riskCourses: number;
+  coursesAtRisk: number;
+  todayScheduleCount: number;
+}
+
+/**
+ * Öğrenci ders durumu
+ * Backend: StudentCourseStatusDto
+ */
+export interface StudentDashboardCourse {
+  courseId: number;
+  courseCode: string;
+  courseName: string;
+  courseType: string;
+  teacherName: string;
+  totalSessions: number;
+  attendedSessions: number;
+  missedSessions: number;
+  attendanceRate: number;
+  status: string;
+  theoreticalAbsenceLimit: number | null;
+  practicalAbsenceLimit: number | null;
+  theoreticalAbsences: number;
+  practicalAbsences: number;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+}
+
+/**
+ * Son katılım kaydı
+ * Backend: RecentAttendanceDto
+ */
+export interface StudentRecentAttendance {
+  sessionId: number;
+  courseCode: string;
+  courseName: string;
+  sessionDate: string;
+  checkinTime: string | null;
+  isPresent: boolean;
+  isValidLocation: boolean | null;
+  distanceFromClassroom: number | null;
+  status: string;
+}
+
+/**
+ * Öğrenci performans bilgisi
+ * Backend: StudentPerformanceDto
+ */
+export interface StudentPerformance {
+  bestCourseRate: number;
+  bestCourseName: string;
+  worstCourseRate: number;
+  worstCourseName: string;
+  consecutiveAttendance: number;
+  thisWeekAttendance: number;
+  thisWeekTotal: number;
+}
+
+/**
+ * Öğrenci risk altındaki ders
+ * Backend: StudentRiskDto
+ */
+export interface StudentRiskCourse {
+  courseId: number;
+  courseCode: string;
+  courseName: string;
+  riskLevel: string;
+  riskType: string;
+  currentAbsences: number;
+  absenceLimit: number;
+  remainingAbsences: number;
 }
 
 /**

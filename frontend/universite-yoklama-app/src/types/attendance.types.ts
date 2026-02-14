@@ -58,13 +58,57 @@ export interface SessionInfo {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Yoklama oturumu başlatma
+ * Yoklama oturumu başlatma (eski - legacy)
  * Backend: StartAttendanceDto
  */
 export interface StartAttendanceDto {
   courseId: number;
   classroomId: number;
   validityDurationMinutes: number; // 5-120 dakika
+}
+
+/**
+ * Yoklama oturumu başlatma - Sadeleştirilmiş (YENİ)
+ * Backend: StartAttendanceDto (sessionTemplateId ile)
+ */
+export interface StartAttendanceRequest {
+  sessionTemplateId: number;
+  durationMinutes: number; // 5-120 dakika
+}
+
+/**
+ * Yaklaşan oturum bilgisi (öğretmen için)
+ * Backend: UpcomingSessionDto
+ */
+export interface UpcomingSession {
+  sessionTemplateId: number;
+  courseId: number;
+  courseName: string;
+  courseCode: string;
+  classroomName?: string;
+  buildingName?: string;
+  sessionType: 'Theoretical' | 'Practical';
+  startTime: string;
+  endTime: string;
+  durationMinutes: number;
+  tolerance: number;
+  canStart: boolean;
+  minutesUntilStart: number;
+  hasActiveSession: boolean;
+  activeSessionId?: number;
+  isFinalized?: boolean;
+}
+
+/**
+ * QR yenileme sonucu
+ * Backend: RefreshQrResultDto
+ */
+export interface RefreshQrResult {
+  success: boolean;
+  errorMessage?: string;
+  newQrCodeData?: string;
+  newSessionCode?: string;
+  expiresAt?: string;
 }
 
 /**
@@ -225,6 +269,20 @@ export interface AttendanceAttempt {
   isLocationValid: boolean;
   isSuccessful: boolean;
   failureReason?: string;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FINALIZE ATTENDANCE
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface FinalizeAttendanceRequest {
+  verifiedStudentIds: number[];
+}
+
+export interface FinalizeAttendanceResult {
+  verifiedCount: number;
+  rejectedCount: number;
+  absentCount: number;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

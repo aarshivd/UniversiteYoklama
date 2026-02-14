@@ -1,26 +1,30 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Calendar,
-  Plus,
   RefreshCw,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
+import { startOfWeek, addWeeks, subWeeks, addDays, format, isSameWeek } from 'date-fns';
+import { tr } from 'date-fns/locale';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { ConfirmModal } from '@/components/organisms/Modal';
-import { coursesApi } from '@/services/api';
+import { coursesApi, sessionOverridesApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 
 // Components
 import ScheduleFilters from './components/ScheduleFilters';
 import WeeklyCalendar from './components/WeeklyCalendar';
 import SessionDetailModal from './components/SessionDetailModal';
-import CreateTemplateModal from './components/CreateTemplateModal';
+import CreateSingleSessionModal from './components/CreateSingleSessionModal';
+import EditSessionModal from './components/EditSessionModal';
 
 // Hook
 import { useManageSchedule } from './hooks/useManageSchedule';
@@ -53,14 +57,29 @@ export default function ManageSchedule() {
     sessionType: undefined,
   });
 
+  // Week navigation state (Monday start)
+  const [currentWeekStart, setCurrentWeekStart] = useState<Date>(
+    startOfWeek(new Date(), { weekStartsOn: 1 })
+  );
+
+  const isCurrentWeek = useMemo(
+    () => isSameWeek(currentWeekStart, new Date(), { weekStartsOn: 1 }),
+    [currentWeekStart]
+  );
+
+  const weekLabel = useMemo(() => {
+    const weekEnd = addDays(currentWeekStart, 6);
+    const startStr = format(currentWeekStart, 'd MMM', { locale: tr });
+    const endStr = format(weekEnd, 'd MMM yyyy', { locale: tr });
+    return `${startStr} - ${endStr}`;
+  }, [currentWeekStart]);
+
   // Modal states
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showSingleSessionModal, setShowSingleSessionModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingSession, setEditingSession] = useState<CalendarSession | null>(null);
   const [selectedSession, setSelectedSession] = useState<CalendarSession | null>(null);
   const [deletingSession, setDeletingSession] = useState<CalendarSession | null>(null);
-  const [createModalDefaults, setCreateModalDefaults] = useState<{
-    dayOfWeek: number;
-    hour: number;
-  } | null>(null);
 
   // Fetch data
   const {
@@ -71,22 +90,24 @@ export default function ManageSchedule() {
     isLoading,
     error,
     refetch,
-  } = useManageSchedule(filters);
+  } = useManageSchedule(filters, currentWeekStart);
 
   // Handlers
   const handleSessionClick = (session: CalendarSession) => {
     setSelectedSession(session);
   };
 
-  const handleCellClick = (dayOfWeek: number, hour: number) => {
-    setCreateModalDefaults({ dayOfWeek, hour });
-    setShowCreateModal(true);
+  const handleEdit = () => {
+    if (selectedSession) {
+      setEditingSession(selectedSession);
+      setShowEditModal(true);
+      setSelectedSession(null);
+    }
   };
 
-  const handleEdit = () => {
-    // Edit functionality would be implemented here
-    toast.info('Düzenleme özelliği yakında eklenecek');
-    setSelectedSession(null);
+  const handleEditClose = () => {
+    setShowEditModal(false);
+    setEditingSession(null);
   };
 
   const handleDelete = () => {
@@ -94,28 +115,103 @@ export default function ManageSchedule() {
     setSelectedSession(null);
   };
 
-  // Delete mutation
+  // Week navigation handlers
+  const goToPrevWeek = () => setCurrentWeekStart((prev) => subWeeks(prev, 1));
+  const goToNextWeek = () => setCurrentWeekStart((prev) => addWeeks(prev, 1));
+  const goToCurrentWeek = () => setCurrentWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }));
+
+  // Delete mutation - her iki oturum tipi için
   const deleteMutation = useMutation({
-    mutationFn: (templateId: number) => coursesApi.deleteSessionTemplate(templateId),
+    mutationFn: (session: CalendarSession) => {
+      if (session.isOneTime && session.singleSessionId) {
+        return coursesApi.deleteSingleSession(session.singleSessionId);
+      }
+      if (session.templateId) {
+        return coursesApi.deleteSessionTemplate(session.templateId);
+      }
+      throw new Error('Silinecek oturum bilgisi bulunamadı');
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['all-courses-schedule'] });
-      toast.success('Oturum şablonu silindi');
+      queryClient.invalidateQueries({ queryKey: ['session-overrides'] });
+      toast.success('Oturum başarıyla silindi');
       setDeletingSession(null);
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Oturum şablonu silinemedi');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Oturum silinemedi');
     },
   });
 
   const handleConfirmDelete = () => {
-    if (deletingSession?.templateId) {
-      deleteMutation.mutate(deletingSession.templateId);
+    if (deletingSession) {
+      deleteMutation.mutate(deletingSession);
     }
   };
 
-  const handleCloseCreateModal = () => {
-    setShowCreateModal(false);
-    setCreateModalDefaults(null);
+  // Cancel mutation - template oturumunu bu hafta iptal et
+  const cancelMutation = useMutation({
+    mutationFn: async (session: CalendarSession) => {
+      if (!session.templateId) throw new Error('Şablon bilgisi bulunamadı');
+
+      // Zaten override varsa → güncelle (isCancelled: true)
+      if (session.hasOverride && session.overrideId) {
+        return sessionOverridesApi.update(session.overrideId, {
+          isCancelled: true,
+          notes: 'Bu hafta iptal edildi',
+        });
+      }
+
+      // Override yoksa → yeni oluştur
+      const dayOffset = session.dayOfWeek === 0 ? 6 : session.dayOfWeek - 1;
+      const overrideDate = format(addDays(currentWeekStart, dayOffset), 'yyyy-MM-dd');
+
+      return sessionOverridesApi.create({
+        sessionTemplateId: session.templateId,
+        overrideDate,
+        isCancelled: true,
+        notes: 'Bu hafta iptal edildi',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-courses-schedule'] });
+      queryClient.invalidateQueries({ queryKey: ['session-overrides'] });
+      toast.success('Oturum bu hafta için iptal edildi');
+      setSelectedSession(null);
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || error.message || 'Oturum iptal edilemedi';
+      toast.error(msg);
+    },
+  });
+
+  // Undo cancel - override'ı sil (soft delete)
+  const undoCancelMutation = useMutation({
+    mutationFn: async (session: CalendarSession) => {
+      if (!session.overrideId) throw new Error('Override bilgisi bulunamadı');
+      return sessionOverridesApi.delete(session.overrideId);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-courses-schedule'] });
+      queryClient.invalidateQueries({ queryKey: ['session-overrides'] });
+      toast.success('İptal geri alındı, oturum tekrar aktif');
+      setSelectedSession(null);
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || error.message || 'İptal geri alınamadı';
+      toast.error(msg);
+    },
+  });
+
+  const handleCancel = () => {
+    if (selectedSession) {
+      cancelMutation.mutate(selectedSession);
+    }
+  };
+
+  const handleUndoCancel = () => {
+    if (selectedSession) {
+      undoCancelMutation.mutate(selectedSession);
+    }
   };
 
   // Loading state
@@ -176,10 +272,10 @@ export default function ManageSchedule() {
           </Badge>
           <Button
             variant="primary"
-            onClick={() => setShowCreateModal(true)}
+            onClick={() => setShowSingleSessionModal(true)}
           >
-            <Plus className="w-4 h-4 mr-2" />
-            Yeni Oturum
+            <Calendar className="w-4 h-4 mr-2" />
+            Tek Seferlik Oturum
           </Button>
         </div>
       </motion.div>
@@ -197,12 +293,32 @@ export default function ManageSchedule() {
         </GlassCard>
       </motion.div>
 
+      {/* Week Navigation */}
+      <motion.div variants={itemVariants}>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={goToPrevWeek}>
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            <Button variant="outline" size="sm" onClick={goToNextWeek}>
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+            {!isCurrentWeek && (
+              <Button variant="ghost" size="sm" onClick={goToCurrentWeek}>
+                Bu Hafta
+              </Button>
+            )}
+          </div>
+          <span className="text-sm font-medium text-white">{weekLabel}</span>
+        </div>
+      </motion.div>
+
       {/* Calendar */}
       <motion.div variants={itemVariants}>
         <WeeklyCalendar
           sessions={sessions}
           onSessionClick={handleSessionClick}
-          onCellClick={handleCellClick}
+          weekStartDate={currentWeekStart}
         />
       </motion.div>
 
@@ -213,19 +329,34 @@ export default function ManageSchedule() {
           onClose={() => setSelectedSession(null)}
           onEdit={handleEdit}
           onDelete={handleDelete}
+          onCancel={handleCancel}
+          onUndoCancel={handleUndoCancel}
         />
       )}
 
-      {/* Create Template Modal */}
-      <CreateTemplateModal
-        isOpen={showCreateModal}
-        onClose={handleCloseCreateModal}
-        onSuccess={handleCloseCreateModal}
+      {/* Single Session Modal */}
+      <CreateSingleSessionModal
+        isOpen={showSingleSessionModal}
+        onClose={() => setShowSingleSessionModal(false)}
+        onSuccess={() => setShowSingleSessionModal(false)}
         courses={courses}
         classrooms={classrooms}
-        defaultDayOfWeek={createModalDefaults?.dayOfWeek}
-        defaultHour={createModalDefaults?.hour}
+        teachers={teachers}
       />
+
+      {/* Edit Session Modal (Override) */}
+      {editingSession && (
+        <EditSessionModal
+          isOpen={showEditModal}
+          session={editingSession}
+          onClose={handleEditClose}
+          onSuccess={handleEditClose}
+          classrooms={classrooms}
+          courses={courses}
+          teachers={teachers}
+          weekStartDate={currentWeekStart}
+        />
+      )}
 
       {/* Delete Confirmation */}
       <ConfirmModal
@@ -233,7 +364,11 @@ export default function ManageSchedule() {
         onClose={() => setDeletingSession(null)}
         onConfirm={handleConfirmDelete}
         title="Oturumu Sil"
-        description={`"${deletingSession?.courseName}" dersinin bu oturum şablonunu silmek istediğinize emin misiniz?`}
+        description={
+          deletingSession?.isOneTime
+            ? `"${deletingSession?.courseName}" dersinin tek seferlik oturumunu silmek istediğinize emin misiniz?`
+            : `"${deletingSession?.courseName}" dersinin bu oturum şablonunu silmek istediğinize emin misiniz? Bu işlem tüm haftalardaki tekrarlayan oturumu kaldırır.`
+        }
         confirmText="Sil"
         cancelText="İptal"
         variant="danger"

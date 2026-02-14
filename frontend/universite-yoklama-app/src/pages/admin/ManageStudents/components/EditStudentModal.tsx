@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { User, Mail, Hash, Check } from 'lucide-react';
@@ -10,7 +10,6 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { FormField } from '@/components/molecules/FormField';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
-import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
 import { usersApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
@@ -22,24 +21,18 @@ interface EditStudentModalProps {
   student: Student;
   onClose: () => void;
   onSuccess: () => void;
-  faculties: { id: number; name: string }[];
-  departments: { id: number; name: string; facultyId: number }[];
 }
 
 export default function EditStudentModal({
   student,
   onClose,
   onSuccess,
-  faculties,
-  departments,
 }: EditStudentModalProps) {
   const queryClient = useQueryClient();
 
   const {
-    control,
     register,
     handleSubmit,
-    watch,
     reset,
     formState: { errors },
   } = useForm<UpdateStudentFormData>({
@@ -49,8 +42,6 @@ export default function EditStudentModal({
       firstName: student.firstName,
       lastName: student.lastName,
       studentNumber: student.studentNumber,
-      facultyId: student.facultyId,
-      departmentId: student.departmentId,
     },
   });
 
@@ -60,15 +51,8 @@ export default function EditStudentModal({
       firstName: student.firstName,
       lastName: student.lastName,
       studentNumber: student.studentNumber,
-      facultyId: student.facultyId,
-      departmentId: student.departmentId,
     });
   }, [student, reset]);
-
-  const selectedFacultyId = watch('facultyId');
-  const filteredDepartments = departments.filter(
-    (d) => d.facultyId === selectedFacultyId
-  );
 
   const updateMutation = useMutation({
     mutationFn: (data: UpdateStudentFormData) => {
@@ -77,8 +61,6 @@ export default function EditStudentModal({
         firstName: data.firstName,
         lastName: data.lastName,
         studentNumber: data.studentNumber,
-        facultyId: data.facultyId,
-        departmentId: data.departmentId,
       });
     },
     onSuccess: () => {
@@ -88,23 +70,13 @@ export default function EditStudentModal({
       onSuccess();
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Öğrenci güncellenemedi');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Öğrenci güncellenemedi');
     },
   });
 
   const onSubmit = handleSubmit((data) => {
     updateMutation.mutate(data);
   });
-
-  const facultyOptions = [
-    { value: '', label: 'Fakülte seçin...' },
-    ...faculties.map((f) => ({ value: f.id.toString(), label: f.name })),
-  ];
-
-  const departmentOptions = [
-    { value: '', label: 'Bölüm seçin...' },
-    ...filteredDepartments.map((d) => ({ value: d.id.toString(), label: d.name })),
-  ];
 
   return (
     <Modal
@@ -168,49 +140,6 @@ export default function EditStudentModal({
                   className="pl-10"
                 />
               </div>
-            </FormField>
-          </div>
-        </GlassCard>
-
-        <GlassCard variant="light" padding="lg">
-          <h3 className="text-lg font-semibold text-white mb-4">
-            Akademik Bilgiler
-          </h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField label="Fakülte">
-              <Controller
-                name="facultyId"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    value={field.value?.toString() || ''}
-                    onChange={(val) => {
-                      const strVal = typeof val === 'number' ? val.toString() : val;
-                      field.onChange(strVal ? Number.parseInt(strVal, 10) : undefined);
-                    }}
-                    options={facultyOptions}
-                  />
-                )}
-              />
-            </FormField>
-
-            <FormField label="Bölüm">
-              <Controller
-                name="departmentId"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    value={field.value?.toString() || ''}
-                    onChange={(val) => {
-                      const strVal = typeof val === 'number' ? val.toString() : val;
-                      field.onChange(strVal ? Number.parseInt(strVal, 10) : undefined);
-                    }}
-                    options={departmentOptions}
-                    disabled={!selectedFacultyId}
-                  />
-                )}
-              />
             </FormField>
           </div>
         </GlassCard>

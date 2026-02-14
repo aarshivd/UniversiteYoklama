@@ -271,6 +271,10 @@ export default function AuditLogTable({
             options={PAGE_SIZE_OPTIONS}
             value={String(pagination.pageSize)}
             onChange={(val) => onPageSizeChange(Number(val))}
+            variant="glass"
+            size="sm"
+            maxHeight="160px"
+            className="w-28"
           />
         </div>
 

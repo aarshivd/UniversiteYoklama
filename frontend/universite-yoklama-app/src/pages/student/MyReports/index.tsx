@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { BarChart3, RefreshCw, FileText, AlertTriangle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { EmptyState } from '@/components/molecules/EmptyState';
@@ -34,17 +35,18 @@ export default function MyReports() {
   const { user } = useAuth();
 
   const {
-    report,
     courseReports,
     summary,
     comparisonData,
+    selectedSemesterId,
+    setSelectedSemesterId,
     isLoading,
     error,
     refetch,
   } = useStudentReports(user?.id);
 
   // Loading state
-  if (isLoading && !report) {
+  if (isLoading && courseReports.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
@@ -58,7 +60,7 @@ export default function MyReports() {
   }
 
   // Error state
-  if (error && !report) {
+  if (error && courseReports.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
@@ -93,20 +95,27 @@ export default function MyReports() {
             Devam Raporlarım
           </h1>
           <p className="text-mtu-gray-400">
-            {report?.studentName} - {report?.studentNumber}
+            {user?.firstName} {user?.lastName} - {user?.studentNumber}
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => refetch()}
-          disabled={isLoading}
-          className="border-white/20 text-white hover:bg-white/10"
-        >
-          <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-          Yenile
-        </Button>
+        <div className="flex items-center gap-3">
+          <SemesterSelector
+            value={selectedSemesterId}
+            onChange={setSelectedSemesterId}
+            showCurrentBadge
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isLoading}
+            className="border-white/20 text-white hover:bg-white/10"
+          >
+            <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+            Yenile
+          </Button>
+        </div>
       </motion.div>
 
       {/* Summary Stats */}
@@ -184,7 +193,7 @@ export default function MyReports() {
       </motion.div>
 
       {/* Loading overlay */}
-      {isLoading && report && (
+      {isLoading && courseReports.length > 0 && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

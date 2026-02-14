@@ -9,6 +9,7 @@ namespace UniversiteYoklamaAPI.Services
     {
         /// <summary>
         /// Öğrencinin belirli bir dersteki yoklama raporunu getirir
+        /// Dönem bazlı filtreleme destekler
         /// </summary>
         public async Task<StudentAttendanceReportDto> GetStudentAttendanceReportAsync(
             int studentId, int courseId, ReportFilterDto? filter = null)
@@ -30,21 +31,21 @@ namespace UniversiteYoklamaAPI.Services
             if (course == null)
                 throw new ArgumentException("Ders bulunamadı.");
 
+            // Dönem tarihlerini çöz
+            var (startDate, endDate, semesterId) = await ResolveSemesterDatesAsync(filter);
+
             // Yoklama oturumlarını getir
             var sessionsQuery = _context.AttendanceSessions
                 .Include(s => s.AttendanceRecords)
                 .Include(s => s.Classroom)
                 .Where(s => s.CourseId == courseId);
 
-            if (filter != null)
-            {
-                if (filter.StartDate.HasValue)
-                    sessionsQuery = sessionsQuery.Where(s => s.StartTime >= filter.StartDate.Value);
-                if (filter.EndDate.HasValue)
-                    sessionsQuery = sessionsQuery.Where(s => s.StartTime <= filter.EndDate.Value);
-                if (!string.IsNullOrEmpty(filter.SessionType))
-                    sessionsQuery = sessionsQuery.Where(s => s.SessionType == filter.SessionType);
-            }
+            // Dönem/tarih filtresi uygula
+            sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
+
+            // SessionType filtresi
+            if (!string.IsNullOrEmpty(filter?.SessionType))
+                sessionsQuery = sessionsQuery.Where(s => s.SessionType == filter.SessionType);
 
             var sessions = await sessionsQuery.OrderBy(s => s.StartTime).ToListAsync();
 
@@ -342,6 +343,7 @@ namespace UniversiteYoklamaAPI.Services
 
         /// <summary>
         /// Öğrencinin bir dersteki yoklama detaylarını getirir
+        /// Dönem bazlı filtreleme destekler
         /// </summary>
         public async Task<List<AttendanceDetailDto>> GetStudentAttendanceDetailsAsync(
             int studentId, int courseId, ReportFilterDto? filter = null)
@@ -356,20 +358,20 @@ namespace UniversiteYoklamaAPI.Services
             if (course == null)
                 throw new ArgumentException("Ders bulunamadı.");
 
+            // Dönem tarihlerini çöz
+            var (startDate, endDate, semesterId) = await ResolveSemesterDatesAsync(filter);
+
             var sessionsQuery = _context.AttendanceSessions
                 .Include(s => s.AttendanceRecords)
                 .Include(s => s.Classroom)
                 .Where(s => s.CourseId == courseId);
 
-            if (filter != null)
-            {
-                if (filter.StartDate.HasValue)
-                    sessionsQuery = sessionsQuery.Where(s => s.StartTime >= filter.StartDate.Value);
-                if (filter.EndDate.HasValue)
-                    sessionsQuery = sessionsQuery.Where(s => s.StartTime <= filter.EndDate.Value);
-                if (!string.IsNullOrEmpty(filter.SessionType))
-                    sessionsQuery = sessionsQuery.Where(s => s.SessionType == filter.SessionType);
-            }
+            // Dönem/tarih filtresi uygula
+            sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
+
+            // SessionType filtresi
+            if (!string.IsNullOrEmpty(filter?.SessionType))
+                sessionsQuery = sessionsQuery.Where(s => s.SessionType == filter.SessionType);
 
             var sessions = await sessionsQuery.OrderBy(s => s.StartTime).ToListAsync();
             

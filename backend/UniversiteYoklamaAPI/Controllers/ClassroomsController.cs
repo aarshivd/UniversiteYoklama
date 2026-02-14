@@ -5,6 +5,7 @@ using System.Security.Claims;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
+using UniversiteYoklamaAPI.Services;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -14,10 +15,12 @@ namespace UniversiteYoklamaAPI.Controllers
     public class ClassroomsController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
+        private readonly IAuditLogService _auditLogService;
 
-        public ClassroomsController(ApplicationDbContext context)
+        public ClassroomsController(ApplicationDbContext context, IAuditLogService auditLogService)
         {
             _context = context;
+            _auditLogService = auditLogService;
         }
 
         private int GetCurrentUserId()
@@ -94,6 +97,10 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 _context.Classrooms.Add(classroom);
                 await _context.SaveChangesAsync();
+
+                await _auditLogService.LogAsync(AuditActions.ClassroomCreated, userId,
+                    $"{classroom.Name} ({classroom.BuildingName}) sınıfı oluşturuldu",
+                    HttpContext, entityType: "Classroom", entityId: classroom.Id);
 
                 var result = new ClassroomDto
                 {
@@ -246,6 +253,11 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 await _context.SaveChangesAsync();
 
+                var userId = GetCurrentUserId();
+                await _auditLogService.LogAsync(AuditActions.ClassroomUpdated, userId,
+                    $"{classroom.Name} ({classroom.BuildingName}) sınıfı güncellendi",
+                    HttpContext, entityType: "Classroom", entityId: classroom.Id);
+
                 var result = new ClassroomDto
                 {
                     Id = classroom.Id,
@@ -331,6 +343,11 @@ namespace UniversiteYoklamaAPI.Controllers
 
                     await _context.SaveChangesAsync();
                     await transaction.CommitAsync();
+
+                    var userId = GetCurrentUserId();
+                    await _auditLogService.LogAsync(AuditActions.ClassroomDeleted, userId,
+                        $"{classroom.Name} ({classroom.BuildingName}) sınıfı silindi",
+                        HttpContext, entityType: "Classroom", entityId: classroom.Id);
 
                     return Ok(ApiResponseDto<bool>.SuccessResult(true, "Sınıf başarıyla silindi."));
                 }

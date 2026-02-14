@@ -5,5 +5,6 @@ namespace UniversiteYoklamaAPI.Services
         Task<bool> SendEmailAsync(string toEmail, string subject, string body);
         Task<bool> SendVerificationCodeAsync(string toEmail, string code);
         Task<bool> SendPasswordResetCodeAsync(string toEmail, string code);
+        Task<bool> SendDeviceChangeVerificationCodeAsync(string toEmail, string code);
     }
 }

@@ -43,6 +43,11 @@ export default function LocationPicker({
   const handleZoomIn = () => setZoomLevel((prev) => Math.min(prev + 1, 20));
   const handleZoomOut = () => setZoomLevel((prev) => Math.max(prev - 1, 10));
 
+  // Round coordinate to 6 decimal places (0.111m precision)
+  const roundCoordinate = (coord: number): number => {
+    return Math.round(coord * 1000000) / 1000000;
+  };
+
   // Get current location
   const getCurrentLocation = useCallback(() => {
     if (!navigator.geolocation) {
@@ -56,8 +61,8 @@ export default function LocationPicker({
     navigator.geolocation.getCurrentPosition(
       (position) => {
         onChange({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
+          latitude: roundCoordinate(position.coords.latitude),
+          longitude: roundCoordinate(position.coords.longitude),
         });
         setIsGettingLocation(false);
       },
@@ -77,14 +82,14 @@ export default function LocationPicker({
   const handleLatitudeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const lat = parseFloat(e.target.value);
     if (!isNaN(lat) && lat >= -90 && lat <= 90) {
-      onChange({ ...value, latitude: lat });
+      onChange({ ...value, latitude: roundCoordinate(lat) });
     }
   };
 
   const handleLongitudeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const lng = parseFloat(e.target.value);
     if (!isNaN(lng) && lng >= -180 && lng <= 180) {
-      onChange({ ...value, longitude: lng });
+      onChange({ ...value, longitude: roundCoordinate(lng) });
     }
   };
 

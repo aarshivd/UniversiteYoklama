@@ -35,6 +35,8 @@ export interface AttendedStudent {
   attendanceTime: string;
   status: AttendanceStatus;
   deviceInfo?: string;
+  distanceFromClassroom?: number;
+  isLocationValid?: boolean;
 }
 
 // Student who hasn't attended yet
@@ -58,19 +60,6 @@ export interface SessionStats {
 export interface QrRefreshResponse {
   qrCodeData: string;
   qrCodeExpiry: string;
-}
-
-// End session response
-export interface EndSessionResponse {
-  sessionId: number;
-  totalPresent: number;
-  totalAbsent: number;
-  markedAbsentCount: number;
-}
-
-// End session request
-export interface EndSessionDto {
-  markAbsentForNotAttended: boolean;
 }
 
 // Tab type for attendance list
@@ -151,6 +140,11 @@ export interface LiveAttendanceListProps {
   notAttendedStudents: NotAttendedStudent[];
   newAttendeeIds: number[];
   onClearNewAttendees: () => void;
+  verifiedIds: Set<number>;
+  onToggleStudent: (studentId: number) => void;
+  onToggleAll: () => void;
+  onFinalize: () => void;
+  isEnding: boolean;
 }
 
 /** AttendanceProgress component props */
@@ -161,10 +155,12 @@ export interface AttendanceProgressProps {
 /** SessionControls component props */
 export interface SessionControlsProps {
   sessionCode: string;
+  qrCodeData: string;
+  courseName: string;
+  courseCode: string;
+  expiryTime: string;
   isRefreshing: boolean;
-  isEnding: boolean;
   onRefreshQR: () => void;
-  onEndSession: () => void;
 }
 
 /** FullScreenQR component props */
@@ -182,12 +178,3 @@ export interface FullScreenQRProps {
   isRefreshing: boolean;
 }
 
-/** EndSessionModal component props */
-export interface EndSessionModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onConfirm: (markAbsent: boolean) => void;
-  presentCount: number;
-  absentCount: number;
-  isEnding: boolean;
-}

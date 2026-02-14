@@ -149,7 +149,8 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
     const [isOpen, setIsOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [isFocused, setIsFocused] = useState(false);
-    const [dropdownPosition, setDropdownPosition] = useState<{ top: number; left: number; width: number } | null>(null);
+    const [dropdownPosition, setDropdownPosition] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
+    const [openDirection, setOpenDirection] = useState<'up' | 'down'>('down');
     const containerRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
     const generatedId = useId();
@@ -159,13 +160,33 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
     const updateDropdownPosition = useCallback(() => {
       if (buttonRef.current) {
         const rect = buttonRef.current.getBoundingClientRect();
-        setDropdownPosition({
-          top: rect.bottom + window.scrollY + 4,
-          left: rect.left + window.scrollX,
-          width: rect.width,
-        });
+        const viewportHeight = window.innerHeight;
+        const viewportWidth = window.innerWidth;
+        const margin = 8;
+        const maxHeightNum = parseInt(maxHeight, 10) || 240;
+        const effectiveMaxHeight = Math.min(maxHeightNum, viewportHeight - 2 * margin);
+
+        // Önce aşağıya yerleştir
+        let top = rect.bottom + 4;
+        let direction: 'up' | 'down' = 'down';
+
+        // Aşağıya sığmıyorsa yukarı dene
+        if (top + effectiveMaxHeight > viewportHeight - margin) {
+          top = rect.top - effectiveMaxHeight - 4;
+          direction = 'up';
+        }
+        setOpenDirection(direction);
+
+        // Viewport içine clamp et
+        top = Math.max(margin, Math.min(top, viewportHeight - effectiveMaxHeight - margin));
+
+        // Yatay clamp
+        let left = rect.left;
+        left = Math.max(margin, Math.min(left, viewportWidth - rect.width - margin));
+
+        setDropdownPosition({ top, left, width: rect.width, maxHeight: effectiveMaxHeight });
       }
-    }, []);
+    }, [maxHeight]);
 
     // Update position when dropdown opens or window resizes/scrolls
     useEffect(() => {
@@ -388,9 +409,9 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
 
                   {/* Dropdown */}
                   <motion.div
-                    initial={{ opacity: 0, y: -8, scale: 0.96 }}
+                    initial={{ opacity: 0, y: openDirection === 'up' ? 8 : -8, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                    exit={{ opacity: 0, y: openDirection === 'up' ? 8 : -8, scale: 0.96 }}
                     transition={{ duration: 0.15, ease: 'easeOut' }}
                     className={cn(
                       'fixed z-9999',
@@ -399,13 +420,12 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                       'border border-mtu-gray-200/50 dark:border-white/20',
                       'rounded-xl shadow-2xl shadow-mtu-navy-500/10',
                       'overflow-hidden',
-                      'max-h-60 overflow-y-auto'
                     )}
                     style={{
                       top: dropdownPosition.top,
                       left: dropdownPosition.left,
                       width: dropdownPosition.width,
-                      maxHeight,
+                      maxHeight: dropdownPosition.maxHeight,
                     }}
                     role="listbox"
                   >
@@ -434,7 +454,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                   )}
 
                   {/* Options */}
-                  <div className="py-1">
+                  <div className="py-1 overflow-y-auto" style={{ maxHeight: dropdownPosition.maxHeight - (searchable ? 56 : 0) }}>
                     {Object.keys(groupedOptions).length === 0 ? (
                       <div className="px-4 py-8 text-center text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                         Sonuç bulunamadı

@@ -2,8 +2,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { devicesApi } from '@/services/api';
-import type { DeviceAuditLog, DeviceAuditLogFilter } from '@/types/device.types';
+import { auditLogsApi } from '@/services/api/auditLogsApi';
+import type { AuditLogApiFilter } from '@/services/api/auditLogsApi';
+import type { DeviceAuditLog } from '@/types/device.types';
 import type { AuditLogFilters, AuditLogSummary, PaginationState } from '../types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -26,16 +27,32 @@ interface UseAuditLogsReturn {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// EMPTY SUMMARY
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const EMPTY_SUMMARY: AuditLogSummary = {
+  totalLogs: 0,
+  todayLogs: 0,
+  successCount: 0,
+  failureCount: 0,
+  deviceActions: 0,
+  courseActions: 0,
+  attendanceActions: 0,
+  userActions: 0,
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // MAIN HOOK
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export function useAuditLogs({ filters, page, pageSize }: UseAuditLogsOptions): UseAuditLogsReturn {
   // Build API filter object
-  const apiFilter = useMemo<DeviceAuditLogFilter>(() => ({
+  const apiFilter = useMemo<AuditLogApiFilter>(() => ({
     userId: filters.userId,
     departmentId: filters.departmentId,
     facultyId: filters.facultyId,
     action: filters.action,
+    category: filters.category,
     startDate: filters.startDate,
     endDate: filters.endDate,
     isSuccess: filters.isSuccess,
@@ -44,55 +61,49 @@ export function useAuditLogs({ filters, page, pageSize }: UseAuditLogsOptions): 
     pageSize,
   }), [filters, page, pageSize]);
 
-  // Fetch audit logs from correct API endpoint
+  // Fetch audit logs from new API endpoint
   const {
-    data: logs = [],
-    isLoading,
-    error,
-    refetch,
+    data: logsData,
+    isLoading: logsLoading,
+    error: logsError,
+    refetch: refetchLogs,
   } = useQuery({
     queryKey: ['audit-logs', apiFilter],
-    queryFn: () => devicesApi.admin.getAuditLogs(apiFilter),
-    staleTime: 30 * 1000, // 30 seconds
+    queryFn: () => auditLogsApi.getLogs(apiFilter),
+    staleTime: 30 * 1000,
   });
 
-  // Calculate summary from fetched logs
-  const summary = useMemo<AuditLogSummary>(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+  // Fetch summary from backend
+  const {
+    data: summaryData,
+    isLoading: summaryLoading,
+  } = useQuery({
+    queryKey: ['audit-logs-summary', filters.startDate, filters.endDate],
+    queryFn: () => auditLogsApi.getSummary(filters.startDate, filters.endDate),
+    staleTime: 60 * 1000,
+  });
 
-    const todayLogs = logs.filter((log) => new Date(log.createdAt) >= today);
+  const logs = logsData?.logs ?? [];
+  const totalCount = logsData?.totalCount ?? 0;
 
-    return {
-      totalLogs: logs.length,
-      todayLogs: todayLogs.length,
-      successCount: logs.filter((log) => log.isSuccess).length,
-      failureCount: logs.filter((log) => !log.isSuccess).length,
-      deviceRegistrations: logs.filter((log) => log.action === 'DEVICE_REGISTERED').length,
-      loginAttempts: logs.filter((log) =>
-        log.action === 'LOGIN_SUCCESS' || log.action === 'LOGIN_FAILED'
-      ).length,
-    };
-  }, [logs]);
-
-  // Pagination state
+  // Pagination state from backend
   const pagination = useMemo<PaginationState>(() => ({
     page,
     pageSize,
-    totalCount: logs.length, // Backend ideally should return actual total
-  }), [page, pageSize, logs.length]);
+    totalCount,
+  }), [page, pageSize, totalCount]);
 
   // Wrap refetch to return void
   const handleRefetch = () => {
-    void refetch();
+    void refetchLogs();
   };
 
   return {
     logs,
-    summary,
+    summary: summaryData ?? EMPTY_SUMMARY,
     pagination,
-    isLoading,
-    error: error ? 'Denetim kayıtları yüklenirken bir hata oluştu' : null,
+    isLoading: logsLoading || summaryLoading,
+    error: logsError ? 'Denetim kayıtları yüklenirken bir hata oluştu' : null,
     refetch: handleRefetch,
   };
 }

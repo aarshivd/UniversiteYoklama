@@ -22,11 +22,17 @@ export const dashboardApi = {
   /**
    * Admin (Bölüm Danışmanı) Dashboard
    * GET /api/dashboard/admin
+   * @param semesterId - Dönem ID (opsiyonel, null ise aktif dönem kullanılır)
    */
-  async getAdminDashboard(): Promise<AdminDepartmentDashboard> {
-    const { data } = await apiClient.get<ApiResponse<AdminDepartmentDashboard>>(
-      '/dashboard/admin'
-    );
+  async getAdminDashboard(semesterId?: number | null): Promise<AdminDepartmentDashboard> {
+    const params = new URLSearchParams();
+    if (semesterId) params.append('semesterId', semesterId.toString());
+
+    const url = params.toString()
+      ? `/dashboard/admin?${params.toString()}`
+      : '/dashboard/admin';
+
+    const { data } = await apiClient.get<ApiResponse<AdminDepartmentDashboard>>(url);
     return data.data!;
   },
 
@@ -48,11 +54,18 @@ export const dashboardApi = {
   /**
    * Teacher Dashboard
    * GET /api/dashboard/teacher/{teacherId}
+   * @param teacherId - Öğretmen ID
+   * @param semesterId - Dönem ID (opsiyonel, null ise aktif dönem kullanılır)
    */
-  async getTeacherDashboard(teacherId: number): Promise<TeacherDashboard> {
-    const { data } = await apiClient.get<ApiResponse<TeacherDashboard>>(
-      `/dashboard/teacher/${teacherId}`
-    );
+  async getTeacherDashboard(teacherId: number, semesterId?: number | null): Promise<TeacherDashboard> {
+    const params = new URLSearchParams();
+    if (semesterId) params.append('semesterId', semesterId.toString());
+
+    const url = params.toString()
+      ? `/dashboard/teacher/${teacherId}?${params.toString()}`
+      : `/dashboard/teacher/${teacherId}`;
+
+    const { data } = await apiClient.get<ApiResponse<TeacherDashboard>>(url);
     return data.data!;
   },
 
@@ -63,11 +76,18 @@ export const dashboardApi = {
   /**
    * Student Dashboard
    * GET /api/dashboard/student/{studentId}
+   * @param studentId - Öğrenci ID
+   * @param semesterId - Dönem ID (opsiyonel, null ise aktif dönem kullanılır)
    */
-  async getStudentDashboard(studentId: number): Promise<StudentDashboard> {
-    const { data } = await apiClient.get<ApiResponse<StudentDashboard>>(
-      `/dashboard/student/${studentId}`
-    );
+  async getStudentDashboard(studentId: number, semesterId?: number | null): Promise<StudentDashboard> {
+    const params = new URLSearchParams();
+    if (semesterId) params.append('semesterId', semesterId.toString());
+
+    const url = params.toString()
+      ? `/dashboard/student/${studentId}?${params.toString()}`
+      : `/dashboard/student/${studentId}`;
+
+    const { data } = await apiClient.get<ApiResponse<StudentDashboard>>(url);
     return data.data!;
   },
 

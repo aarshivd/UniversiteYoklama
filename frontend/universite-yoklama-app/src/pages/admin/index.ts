@@ -11,6 +11,7 @@ export { default as ManageStudents } from './ManageStudents';
 export { default as ManageTeachers } from './ManageTeachers';
 export { default as ManageClassrooms } from './ManageClassrooms';
 export { default as ManageSchedule } from './ManageSchedule';
+export { default as ManageSemesters } from './ManageSemesters';
 
 // Workflow Pages
 export { default as DeviceRequests } from './DeviceRequests';

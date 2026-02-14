@@ -1,19 +1,17 @@
 'use client';
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { scheduleApi, attendanceApi, coursesApi } from '@/services/api';
+import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
+import { reportsApi, coursesApi } from '@/services/api';
 import { handleApiError } from '@/utils/errorHandler';
 import type { Course } from '@/types/course.types';
-import type { ExpandedSession } from '@/types/schedule.types';
-import type { AttendanceRecord } from '@/types/attendance.types';
+import type { TeacherSessionSummary, SessionAttendanceReport } from '@/types/report.types';
 import type {
   SessionSummary,
   SessionFilters,
   SessionStatsSummary,
   SessionDetail,
   SessionRecord,
-  SessionStatus,
 } from '../types';
 import { defaultFilters } from '../types';
 
@@ -52,6 +50,8 @@ interface UseSessionHistoryResult {
 const PAGE_SIZE = 10;
 
 export function useSessionHistory(teacherId: number | undefined): UseSessionHistoryResult {
+  const queryClient = useQueryClient();
+
   // Local state for filters and pagination
   const [filters, setFilters] = useState<SessionFilters>(defaultFilters);
   const [currentPage, setCurrentPage] = useState(1);
@@ -60,24 +60,7 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
-  // React Query - Sessions
-  const {
-    data: rawSessions = [],
-    isLoading: sessionsLoading,
-    error: sessionsError,
-    refetch: refetchSessions,
-  } = useQuery({
-    queryKey: ['teacher-sessions', teacherId, filters.startDate, filters.endDate],
-    queryFn: () => scheduleApi.getTeacherSessions(
-      teacherId!,
-      filters.startDate ?? undefined,
-      filters.endDate ?? undefined
-    ),
-    enabled: !!teacherId,
-    staleTime: 30000,
-  });
-
-  // React Query - Courses (for filter dropdown)
+  // React Query - Courses (for filter dropdown AND per-course session fetching)
   const {
     data: courses = [],
     isLoading: coursesLoading,
@@ -88,51 +71,79 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
     staleTime: 60000,
   });
 
-  // React Query - Session Detail Records (only when a session is selected)
+  // Fetch sessions for each course via reports API (real attendance data)
+  const sessionQueries = useQueries({
+    queries: courses.map((course) => ({
+      queryKey: ['teacher-course-sessions', teacherId, course.id],
+      queryFn: () => reportsApi.getTeacherCourseSessions(teacherId!, course.id),
+      enabled: !!teacherId && courses.length > 0,
+      staleTime: 30000,
+    })),
+  });
+
+  const sessionsLoading = sessionQueries.some(q => q.isLoading);
+  const sessionsError = sessionQueries.find(q => q.error)?.error ?? null;
+
+  // React Query - Session Detail (only when a session is selected)
   const {
-    data: sessionRecords,
+    data: sessionDetailData,
     isLoading: isLoadingDetail,
-  } = useQuery({
-    queryKey: ['session-records', selectedSessionId],
+  } = useQuery<SessionAttendanceReport | null>({
+    queryKey: ['session-attendance-detail', selectedSessionId],
     queryFn: async () => {
-      if (!selectedSessionId) return [];
-      // Extract numeric ID from the session ID format (e.g., "template_123_2026-01-22" -> 123)
-      const numericId = extractNumericId(selectedSessionId);
-      if (!numericId) return [];
-      return attendanceApi.getSessionRecords(numericId);
+      if (!selectedSessionId) return null;
+      const numericId = Number.parseInt(selectedSessionId, 10);
+      if (Number.isNaN(numericId)) return null;
+      return reportsApi.getAdminSessionAttendanceDetails(numericId);
     },
     enabled: !!selectedSessionId && isDetailModalOpen,
     staleTime: 30000,
   });
 
-  // Transform ExpandedSession to SessionSummary
+  // Transform TeacherSessionSummary to SessionSummary with real attendance data
   const sessions = useMemo<SessionSummary[]>(() => {
-    return rawSessions.map((session: ExpandedSession) => {
-      // Determine session status based on time flags
-      const status: SessionStatus = session.isCurrentlyActive || session.isUpcoming
-        ? 'Active'
-        : 'Completed';
+    const allSessions: SessionSummary[] = [];
 
-      return {
-        id: session.id,
-        courseId: session.courseId,
-        courseName: session.courseName ?? '',
-        courseCode: session.courseCode ?? '',
-        classroomName: session.classroomName ?? 'Bilinmiyor',
-        sessionType: session.sessionType === 'Practical' ? 'Practical' : 'Theoretical',
-        startTime: session.startDateTime ?? session.date,
-        endTime: session.endDateTime ?? '',
-        // These fields are populated from backend when available
-        totalStudents: 0, // Will be populated when attendance data is available
-        presentCount: 0,
-        absentCount: 0,
-        attendanceRate: 0,
-        status,
-      };
+    sessionQueries.forEach((query, index) => {
+      if (!query.data) return;
+      const course = courses[index];
+      if (!course) return;
+
+      query.data.forEach((s: TeacherSessionSummary) => {
+        const absentCount = s.enrolledStudentsCount - s.attendedStudentsCount;
+        const attendanceRate = s.enrolledStudentsCount > 0
+          ? (s.attendedStudentsCount / s.enrolledStudentsCount) * 100
+          : 0;
+
+        // Build full datetime strings for date parsing
+        const dateStr = s.sessionDate?.split('T')[0] || '';
+        const startDateTime = s.attendanceStartTime
+          || (dateStr && s.startTime ? `${dateStr}T${s.startTime}:00` : s.sessionDate);
+        const endDateTime = s.attendanceEndTime
+          || (dateStr && s.endTime ? `${dateStr}T${s.endTime}:00` : '');
+
+        allSessions.push({
+          id: String(s.sessionId),
+          courseId: course.id,
+          courseName: s.courseName || course.courseName,
+          courseCode: s.courseCode || course.courseCode,
+          classroomName: s.classroomName || 'Bilinmiyor',
+          sessionType: s.sessionType === 'Practical' ? 'Practical' : 'Theoretical',
+          startTime: startDateTime,
+          endTime: endDateTime,
+          totalStudents: s.enrolledStudentsCount,
+          presentCount: s.attendedStudentsCount,
+          absentCount,
+          attendanceRate,
+          status: s.isCompleted ? 'Completed' : 'Active',
+        });
+      });
     });
-  }, [rawSessions]);
 
-  // Client-side filtering (for sessionType and status filters)
+    return allSessions;
+  }, [sessionQueries, courses]);
+
+  // Client-side filtering
   const filteredSessions = useMemo(() => {
     let result = [...sessions];
 
@@ -151,13 +162,25 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
       result = result.filter(s => s.status === filters.status);
     }
 
+    // Filter by date range
+    if (filters.startDate) {
+      const startMs = new Date(filters.startDate).getTime();
+      result = result.filter(s => new Date(s.startTime).getTime() >= startMs);
+    }
+    if (filters.endDate) {
+      const end = new Date(filters.endDate);
+      end.setHours(23, 59, 59, 999);
+      const endMs = end.getTime();
+      result = result.filter(s => new Date(s.startTime).getTime() <= endMs);
+    }
+
     // Sort by date (newest first)
     result.sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
 
     return result;
   }, [sessions, filters]);
 
-  // Calculate stats
+  // Calculate stats from real data
   const stats = useMemo<SessionStatsSummary>(() => {
     const completedSessions = filteredSessions.filter(s => s.status === 'Completed');
     const totalAttendanceRate = completedSessions.reduce((sum, s) => sum + s.attendanceRate, 0);
@@ -192,13 +215,12 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
 
   // Build selected session detail from records
   const selectedSession = useMemo<SessionDetail | null>(() => {
-    if (!selectedSessionId || !sessionRecords) return null;
+    if (!selectedSessionId || !sessionDetailData) return null;
 
     const sessionSummary = filteredSessions.find(s => s.id === selectedSessionId);
     if (!sessionSummary) return null;
 
-    const records: SessionRecord[] = (sessionRecords || []).map((r: AttendanceRecord) => {
-      // Determine attendance status
+    const records: SessionRecord[] = (sessionDetailData.studentAttendances || []).map((r) => {
       let attendanceStatus: 'Present' | 'Absent' | 'Late' | 'Excused' = 'Absent';
       if (r.isPresent) {
         attendanceStatus = 'Present';
@@ -211,7 +233,7 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
         studentNumber: r.studentNumber ?? '',
         fullName: r.studentName ?? '',
         status: attendanceStatus,
-        attendanceTime: r.timestamp,
+        attendanceTime: r.attendanceTime,
         deviceInfo: undefined,
       };
     });
@@ -220,7 +242,7 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
       ...sessionSummary,
       records,
     };
-  }, [selectedSessionId, sessionRecords, filteredSessions]);
+  }, [selectedSessionId, sessionDetailData, filteredSessions]);
 
   // Open detail modal
   const openDetailModal = useCallback((sessionId: string) => {
@@ -234,7 +256,12 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
     setSelectedSessionId(null);
   }, []);
 
-  // Error handling with handleApiError
+  // Refetch all session data
+  const handleRefetch = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['teacher-course-sessions', teacherId] });
+  }, [queryClient, teacherId]);
+
+  // Error handling
   const error = sessionsError
     ? handleApiError(sessionsError, {
         showToast: false,
@@ -258,26 +285,10 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
     isLoading,
     isLoadingDetail,
     error,
-    refetch: () => { refetchSessions(); },
+    refetch: handleRefetch,
     selectedSession,
     isDetailModalOpen,
     openDetailModal,
     closeDetailModal,
   };
-}
-
-// Helper function to extract numeric ID from session ID format
-function extractNumericId(sessionId: string): number | null {
-  // Format: "template_{id}_{date}" or "single_{id}"
-  const parts = sessionId.split('_');
-  const secondPart = parts[1];
-  if (secondPart !== undefined) {
-    const numericPart = Number.parseInt(secondPart, 10);
-    if (!Number.isNaN(numericPart)) {
-      return numericPart;
-    }
-  }
-  // Try parsing the whole string as a number
-  const parsed = Number.parseInt(sessionId, 10);
-  return Number.isNaN(parsed) ? null : parsed;
 }

@@ -1,7 +1,9 @@
 'use client';
 
-import { Filter, X, Calendar, BookOpen, ChevronDown } from 'lucide-react';
+import { Filter, X } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
+import { Select } from '@/components/atoms/Select';
+import { DatePicker } from '@/components/atoms/DatePicker';
 import type { Course } from '@/types/course.types';
 import type { SessionFilters as SessionFiltersType } from '../types';
 
@@ -32,6 +34,13 @@ export default function SessionFilters({
     onFiltersChange({ ...filters, [key]: value });
   };
 
+  // String ↔ Date helpers
+  const parseDate = (str: string | null): Date | undefined =>
+    str ? new Date(str + 'T00:00:00') : undefined;
+
+  const formatDate = (date: Date | undefined): string | null =>
+    date ? date.toISOString().split('T')[0] : null;
+
   return (
     <div className="space-y-4">
       {/* Filter Header */}
@@ -57,80 +66,71 @@ export default function SessionFilters({
       {/* Filter Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         {/* Course Filter */}
-        <div className="relative">
-          <select
-            value={filters.courseId || ''}
-            onChange={(e) => updateFilter('courseId', e.target.value ? Number.parseInt(e.target.value, 10) : null)}
-            className="w-full h-10 px-3 pr-8 rounded-lg bg-white/5 border border-white/10 text-white text-sm appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
-            aria-label="Ders filtresi"
-          >
-            <option value="" className="bg-mtu-navy-800">Tüm Dersler</option>
-            {courses.map(course => (
-              <option key={course.id} value={course.id} className="bg-mtu-navy-800">
-                {course.courseCode} - {course.courseName}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400 pointer-events-none" aria-hidden="true" />
-        </div>
+        <Select
+          options={[
+            { value: '', label: 'Tüm Dersler' },
+            ...courses.map(c => ({
+              value: c.id.toString(),
+              label: `${c.courseCode} - ${c.courseName}`,
+            })),
+          ]}
+          value={filters.courseId?.toString() ?? ''}
+          onChange={(val) => updateFilter('courseId', val ? Number.parseInt(String(val), 10) : null)}
+          variant="glass"
+          size="md"
+          placeholder="Tüm Dersler"
+          clearable
+          searchable
+        />
 
         {/* Start Date */}
-        <div className="relative">
-          <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400 pointer-events-none" aria-hidden="true" />
-          <input
-            type="date"
-            value={filters.startDate || ''}
-            onChange={(e) => updateFilter('startDate', e.target.value || null)}
-            className="w-full h-10 px-3 pl-10 rounded-lg bg-white/5 border border-white/10 text-white text-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
-            placeholder="Başlangıç"
-            aria-label="Başlangıç tarihi"
-          />
-        </div>
+        <DatePicker
+          value={parseDate(filters.startDate)}
+          onChange={(date) => updateFilter('startDate', formatDate(date))}
+          placeholder="Başlangıç tarihi"
+          variant="glass"
+          size="md"
+          clearable
+        />
 
         {/* End Date */}
-        <div className="relative">
-          <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400 pointer-events-none" aria-hidden="true" />
-          <input
-            type="date"
-            value={filters.endDate || ''}
-            onChange={(e) => updateFilter('endDate', e.target.value || null)}
-            className="w-full h-10 px-3 pl-10 rounded-lg bg-white/5 border border-white/10 text-white text-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
-            placeholder="Bitiş"
-            aria-label="Bitiş tarihi"
-          />
-        </div>
+        <DatePicker
+          value={parseDate(filters.endDate)}
+          onChange={(date) => updateFilter('endDate', formatDate(date))}
+          placeholder="Bitiş tarihi"
+          variant="glass"
+          size="md"
+          clearable
+        />
 
         {/* Session Type */}
-        <div className="relative">
-          <BookOpen className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400 pointer-events-none" aria-hidden="true" />
-          <select
-            value={filters.sessionType}
-            onChange={(e) => updateFilter('sessionType', e.target.value as SessionFiltersType['sessionType'])}
-            className="w-full h-10 px-3 pl-10 pr-8 rounded-lg bg-white/5 border border-white/10 text-white text-sm appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
-            aria-label="Oturum tipi filtresi"
-          >
-            <option value="all" className="bg-mtu-navy-800">Tüm Tipler</option>
-            <option value="Theoretical" className="bg-mtu-navy-800">Teorik</option>
-            <option value="Practical" className="bg-mtu-navy-800">Uygulama</option>
-          </select>
-          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400 pointer-events-none" aria-hidden="true" />
-        </div>
+        <Select
+          options={[
+            { value: 'all', label: 'Tüm Tipler' },
+            { value: 'Theoretical', label: 'Teorik' },
+            { value: 'Practical', label: 'Uygulama' },
+          ]}
+          value={filters.sessionType}
+          onChange={(val) => updateFilter('sessionType', String(val) as SessionFiltersType['sessionType'])}
+          variant="glass"
+          size="md"
+          placeholder="Tüm Tipler"
+        />
 
         {/* Status */}
-        <div className="relative">
-          <select
-            value={filters.status}
-            onChange={(e) => updateFilter('status', e.target.value as SessionFiltersType['status'])}
-            className="w-full h-10 px-3 pr-8 rounded-lg bg-white/5 border border-white/10 text-white text-sm appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
-            aria-label="Durum filtresi"
-          >
-            <option value="all" className="bg-mtu-navy-800">Tüm Durumlar</option>
-            <option value="Completed" className="bg-mtu-navy-800">Tamamlandı</option>
-            <option value="Active" className="bg-mtu-navy-800">Aktif</option>
-            <option value="Cancelled" className="bg-mtu-navy-800">İptal</option>
-          </select>
-          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400 pointer-events-none" aria-hidden="true" />
-        </div>
+        <Select
+          options={[
+            { value: 'all', label: 'Tüm Durumlar' },
+            { value: 'Completed', label: 'Tamamlandı' },
+            { value: 'Active', label: 'Aktif' },
+            { value: 'Cancelled', label: 'İptal' },
+          ]}
+          value={filters.status}
+          onChange={(val) => updateFilter('status', String(val) as SessionFiltersType['status'])}
+          variant="glass"
+          size="md"
+          placeholder="Tüm Durumlar"
+        />
       </div>
     </div>
   );

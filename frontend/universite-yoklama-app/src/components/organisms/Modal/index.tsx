@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
@@ -17,7 +18,7 @@ export interface ModalProps {
   description?: string;
   children: ReactNode;
   footer?: ReactNode;
-  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | 'full';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl' | 'full';
   closeOnBackdrop?: boolean;
   closeOnEscape?: boolean;
   showCloseButton?: boolean;
@@ -37,7 +38,10 @@ const sizeClasses = {
   xl: 'max-w-xl',
   '2xl': 'max-w-2xl',
   '3xl': 'max-w-3xl',
-  full: 'max-w-4xl',
+  '4xl': 'max-w-4xl',
+  '5xl': 'max-w-5xl',
+  '6xl': 'max-w-6xl',
+  full: 'max-w-7xl',
 };
 
 export function Modal({
@@ -91,6 +95,12 @@ export function Modal({
       // If focus is inside the modal, track it
       if (modalElement.contains(focusedElement)) {
         lastFocusedInsideRef.current = focusedElement;
+        return;
+      }
+
+      // Allow focus in portal-rendered nested dialogs (e.g., TimePicker)
+      const closestDialog = focusedElement.closest('[role="dialog"][aria-modal="true"]');
+      if (closestDialog && closestDialog !== modalElement) {
         return;
       }
 
@@ -151,108 +161,113 @@ export function Modal({
   const backdropVariants = safeFadeVariants(reducedMotion);
   const modalVariants = safeScaleVariants(reducedMotion);
 
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <motion.div
-            initial={backdropVariants.initial}
-            animate={backdropVariants.animate}
-            exit={backdropVariants.exit}
-            transition={backdropVariants.transition}
-            onClick={handleBackdropClick}
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            aria-hidden="true"
-          />
+  // Portal to document.body to escape Framer Motion transform containing blocks
+  // (transform on ancestor elements breaks position:fixed positioning)
+  return typeof document !== 'undefined'
+    ? createPortal(
+        <AnimatePresence>
+          {isOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+              {/* Backdrop */}
+              <motion.div
+                initial={backdropVariants.initial}
+                animate={backdropVariants.animate}
+                exit={backdropVariants.exit}
+                transition={backdropVariants.transition}
+                onClick={handleBackdropClick}
+                className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+                aria-hidden="true"
+              />
 
-          {/* Modal */}
-          <motion.div
-            ref={(node) => {
-              // Attach both refs to the same element
-              if (focusTrapRef && typeof focusTrapRef === 'object') {
-                (focusTrapRef as { current: HTMLDivElement | null }).current = node;
-              }
-              modalContainerRef.current = node;
-            }}
-            tabIndex={-1}
-            role={role}
-            aria-modal="true"
-            aria-labelledby={title ? titleId : undefined}
-            aria-describedby={description ? descriptionId : undefined}
-            initial={modalVariants.initial}
-            animate={modalVariants.animate}
-            exit={modalVariants.exit}
-            transition={modalVariants.transition}
-            className={cn(
-              'relative w-full bg-white dark:bg-mtu-navy-900',
-              'rounded-2xl shadow-2xl',
-              'border border-mtu-gray-200 dark:border-mtu-navy-700',
-              'max-h-[95vh] overflow-hidden',
-              'flex flex-col',
-              sizeClasses[size],
-              className
-            )}
-          >
-            {/* Header */}
-            {(title || showCloseButton) && (
-              <div className="shrink-0 px-6 py-4 border-b border-mtu-gray-200 dark:border-mtu-navy-700">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1 min-w-0">
-                    {title && (
-                      <h2
-                        id={titleId}
-                        className="text-xl font-bold text-mtu-navy-900 dark:text-white"
-                      >
-                        {title}
-                      </h2>
-                    )}
-                    {description && (
-                      <p
-                        id={descriptionId}
-                        className="mt-1 text-sm text-mtu-gray-600 dark:text-mtu-gray-400"
-                      >
-                        {description}
-                      </p>
-                    )}
-                  </div>
+              {/* Modal */}
+              <motion.div
+                ref={(node) => {
+                  // Attach both refs to the same element
+                  if (focusTrapRef && typeof focusTrapRef === 'object') {
+                    (focusTrapRef as { current: HTMLDivElement | null }).current = node;
+                  }
+                  modalContainerRef.current = node;
+                }}
+                tabIndex={-1}
+                role={role}
+                aria-modal="true"
+                aria-labelledby={title ? titleId : undefined}
+                aria-describedby={description ? descriptionId : undefined}
+                initial={modalVariants.initial}
+                animate={modalVariants.animate}
+                exit={modalVariants.exit}
+                transition={modalVariants.transition}
+                className={cn(
+                  'relative w-full bg-white dark:bg-mtu-navy-900',
+                  'rounded-2xl shadow-2xl',
+                  'border border-mtu-gray-200 dark:border-mtu-navy-700',
+                  'max-h-[95vh] overflow-hidden',
+                  'flex flex-col',
+                  sizeClasses[size],
+                  className
+                )}
+              >
+                {/* Header */}
+                {(title || showCloseButton) && (
+                  <div className="shrink-0 px-6 py-4 border-b border-mtu-gray-200 dark:border-mtu-navy-700">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1 min-w-0">
+                        {title && (
+                          <h2
+                            id={titleId}
+                            className="text-xl font-bold text-mtu-navy-900 dark:text-white"
+                          >
+                            {title}
+                          </h2>
+                        )}
+                        {description && (
+                          <p
+                            id={descriptionId}
+                            className="mt-1 text-sm text-mtu-gray-600 dark:text-mtu-gray-400"
+                          >
+                            {description}
+                          </p>
+                        )}
+                      </div>
 
-                  {showCloseButton && (
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      aria-label="Kapat"
-                      title="Kapat"
-                      className={cn(
-                        'shrink-0 p-2 rounded-lg transition-colors',
-                        'text-mtu-gray-400 hover:text-mtu-gray-600',
-                        'hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-800',
-                        'focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500'
+                      {showCloseButton && (
+                        <button
+                          type="button"
+                          onClick={onClose}
+                          aria-label="Kapat"
+                          title="Kapat"
+                          className={cn(
+                            'shrink-0 p-2 rounded-lg transition-colors',
+                            'text-mtu-gray-400 hover:text-mtu-gray-600',
+                            'hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-800',
+                            'focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500'
+                          )}
+                        >
+                          <X className="w-5 h-5" />
+                        </button>
                       )}
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
-                  )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Content */}
+                <div className="flex-1 overflow-y-auto px-6 py-4">
+                  {children}
                 </div>
-              </div>
-            )}
 
-            {/* Content */}
-            <div className="flex-1 overflow-y-auto px-6 py-4">
-              {children}
+                {/* Footer */}
+                {footer && (
+                  <div className="shrink-0 px-6 py-4 border-t border-mtu-gray-200 dark:border-mtu-navy-700 bg-mtu-gray-50 dark:bg-mtu-navy-800/50">
+                    {footer}
+                  </div>
+                )}
+              </motion.div>
             </div>
-
-            {/* Footer */}
-            {footer && (
-              <div className="shrink-0 px-6 py-4 border-t border-mtu-gray-200 dark:border-mtu-navy-700 bg-mtu-gray-50 dark:bg-mtu-navy-800/50">
-                {footer}
-              </div>
-            )}
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
-  );
+          )}
+        </AnimatePresence>,
+        document.body
+      )
+    : null;
 }
 
 // Confirmation Modal Preset

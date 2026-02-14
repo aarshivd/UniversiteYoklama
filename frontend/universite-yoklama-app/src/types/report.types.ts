@@ -20,44 +20,40 @@ export type Trend = 'Improving' | 'Stable' | 'Deteriorating';
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Öğrenci yoklama raporu
+ * Öğrenci ders yoklama raporu (per-course)
  * Backend: StudentAttendanceReportDto
+ * GET /reports/student/{id}/all-courses → List<StudentAttendanceReportDto>
  */
-export interface StudentAttendanceReport {
+export interface StudentCourseReport {
   studentId: number;
   studentName: string;
   studentNumber: string;
-  departmentName: string;
-  totalCourses: number;
-  overallAttendanceRate: number;
-  riskCourses: number;
-  courseReports: StudentCourseReport[];
-}
-
-/**
- * Öğrenci ders raporu
- * Backend: StudentCourseDetailReportDto
- */
-export interface StudentCourseReport {
   courseId: number;
   courseName: string;
   courseCode: string;
-  teacherName: string;
   courseType: string;
+  teacherName: string;
+  totalSessions: number;
   totalTheoreticalSessions: number;
-  attendedTheoreticalSessions: number;
-  theoreticalAttendanceRate: number;
-  theoreticalAbsenceLimit?: number;
-  remainingTheoreticalAbsences: number;
   totalPracticalSessions: number;
+  attendedSessions: number;
+  attendedTheoreticalSessions: number;
   attendedPracticalSessions: number;
-  practicalAttendanceRate: number;
+  missedSessions: number;
+  missedTheoreticalSessions: number;
+  missedPracticalSessions: number;
+  validLocationAttendance: number;
+  invalidLocationAttendance: number;
+  attendancePercentage: number;
+  theoreticalAttendancePercentage: number;
+  practicalAttendancePercentage: number;
+  theoreticalAbsenceLimit?: number;
   practicalAbsenceLimit?: number;
+  remainingTheoreticalAbsences: number;
   remainingPracticalAbsences: number;
-  overallAttendanceRate: number;
-  isAtRisk: boolean;
-  riskLevel: RiskLevel;
-  trend: Trend;
+  status: string;
+  theoreticalStatus: string;
+  practicalStatus: string;
 }
 
 /**
@@ -114,16 +110,16 @@ export interface CourseAttendanceReport {
   courseType: string;
   teacherId: number;
   teacherName: string;
-  departmentName: string;
+  departmentName?: string;
   totalStudents: number;
   totalSessions: number;
-  theoreticalSessions: number;
-  practicalSessions: number;
-  overallAttendanceRate: number;
+  totalTheoreticalSessions: number;
+  totalPracticalSessions: number;
+  averageAttendanceRate: number;
   theoreticalAttendanceRate: number;
   practicalAttendanceRate: number;
   studentsAtRisk: number;
-  sessionReports: SessionReport[];
+  sessionReports?: SessionReport[];
 }
 
 /**
@@ -219,10 +215,16 @@ export interface TeacherSessionSummary {
   courseName: string;
   courseCode: string;
   sessionDate: string;
+  startTime: string;
+  endTime: string;
+  attendanceStartTime?: string;
+  attendanceEndTime?: string;
+  attendedStudentsCount: number;
+  enrolledStudentsCount: number;
   sessionType: SessionType;
-  attendanceRate: number;
-  presentCount: number;
-  totalCount: number;
+  classroomName: string;
+  buildingName: string;
+  isCompleted: boolean;
 }
 
 /**
@@ -270,6 +272,12 @@ export interface AdminReport {
   studentsAtRisk: number;
   pendingExcuses: number;
   courseOverviews: AdminCourseOverview[];
+  dailyAttendance?: Array<{
+    date: string;
+    totalSessions: number;
+    totalAttendance: number;
+    attendanceRate: number;
+  }>;
 }
 
 /**
@@ -280,12 +288,83 @@ export interface AdminCourseOverview {
   courseId: number;
   courseName: string;
   courseCode: string;
+  courseType: string;
   teacherName: string;
-  studentCount: number;
-  sessionCount: number;
+  departmentName: string;
+  enrolledStudentsCount: number;
+  totalSessionsCount: number;
+  completedSessionsCount: number;
+  plannedTotalSessionsCount: number;
   attendanceRate: number;
   studentsAtRisk: number;
   lastSessionDate?: string;
+}
+
+/**
+ * Ders oturum özeti
+ * Backend: CourseSessionSummaryDto
+ */
+export interface CourseSessionSummary {
+  sessionId: number;
+  courseName: string;
+  sessionDate: string;
+  startTime: string;
+  endTime: string;
+  attendanceStartTime?: string;
+  attendanceEndTime?: string;
+  attendedStudentsCount: number;
+  enrolledStudentsCount: number;
+  sessionType: string;
+  classroomName: string;
+  buildingName: string;
+  isCompleted: boolean;
+}
+
+/**
+ * Oturum yoklama raporu
+ * Backend: SessionAttendanceReportDto
+ */
+export interface SessionAttendanceReport {
+  sessionId: number;
+  courseName: string;
+  courseCode: string;
+  sessionDate: string;
+  startTime: string;
+  endTime: string;
+  attendanceStartTime: string;
+  attendanceEndTime: string;
+  sessionType: string;
+  classroomName: string;
+  buildingName: string;
+  teacherName: string;
+  enrolledStudentsCount: number;
+  attendedStudentsCount: number;
+  absentStudentsCount: number;
+  outOfClassStudentsCount: number;
+  excusedStudentsCount: number;
+  attendanceRate: number;
+  studentAttendances: SessionStudentAttendanceItem[];
+}
+
+/**
+ * Oturum öğrenci yoklama bilgisi
+ * Backend: SessionStudentAttendanceDetailDto
+ */
+export interface SessionStudentAttendanceItem {
+  studentId: number;
+  studentNumber: string;
+  studentName: string;
+  isPresent: boolean;
+  attendanceTime?: string;
+  isLocationValid: boolean;
+  distanceFromClassroom?: number;
+  attendanceStatus: string;
+  isExcused: boolean;
+  excuseReason?: string;
+  excuseStatus?: string;
+  attemptCount: number;
+  lastAttemptTime?: string;
+  lastFailureReason?: string;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -351,4 +430,5 @@ export interface ReportFilter {
   facultyId?: number;
   sessionType?: SessionType;
   riskLevel?: RiskLevel;
+  semesterId?: number;
 }

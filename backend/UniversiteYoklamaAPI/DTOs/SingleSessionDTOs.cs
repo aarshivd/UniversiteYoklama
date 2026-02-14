@@ -28,6 +28,11 @@ namespace UniversiteYoklamaAPI.DTOs
         
         [StringLength(500, ErrorMessage = "Notlar en fazla 500 karakter olabilir.")]
         public string? Notes { get; set; }
+
+        /// <summary>
+        /// Oturum öğretmeni (opsiyonel, belirtilmezse dersin öğretmeni kullanılır)
+        /// </summary>
+        public int? TeacherId { get; set; }
     }
 
     /// <summary>
@@ -56,6 +61,11 @@ namespace UniversiteYoklamaAPI.DTOs
         
         [StringLength(500, ErrorMessage = "Notlar en fazla 500 karakter olabilir.")]
         public string? Notes { get; set; }
+
+        /// <summary>
+        /// Oturum öğretmeni (opsiyonel, belirtilmezse dersin öğretmeni kullanılır)
+        /// </summary>
+        public int? TeacherId { get; set; }
     }
 
     /// <summary>
@@ -90,6 +100,10 @@ namespace UniversiteYoklamaAPI.DTOs
         public int DayOfWeek => (int)StartDateTime.DayOfWeek;
         public string DayOfWeekName => GetDayOfWeekName();
         
+        // Öğretmen bilgileri
+        public int? TeacherId { get; set; }
+        public string? TeacherName { get; set; }
+
         // Ek bilgiler
         public string? Notes { get; set; }
         public bool IsOneTime { get; set; }

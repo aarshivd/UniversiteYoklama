@@ -79,7 +79,7 @@ export default function ManageCourses() {
       setDetailDrawerCourse(null);
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Ders silinemedi');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Ders silinemedi');
     },
   });
 
@@ -113,6 +113,35 @@ export default function ManageCourses() {
 
   const handleViewDetails = (course: Course) => {
     setDetailDrawerCourse(course);
+  };
+
+  // Course list CSV export
+  const handleExportCoursesCSV = () => {
+    if (courses.length === 0) {
+      toast.warning('Dışa aktarılacak ders yok');
+      return;
+    }
+
+    const BOM = '\uFEFF';
+    const header = 'DersKodu,DersAdı,Öğretmen,Tip,ÖğrenciSayısı,Durum';
+    const typeLabels: Record<string, string> = {
+      Theoretical: 'Teorik',
+      Practical: 'Uygulama',
+      Both: 'Karma',
+    };
+    const rows = courses.map((c) =>
+      `${c.courseCode},"${c.courseName}","${c.teacherName}",${typeLabels[c.courseType] || c.courseType},${c.studentCount},${c.isActive ? 'Aktif' : 'Pasif'}`
+    );
+    const csv = BOM + [header, ...rows].join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'ders_listesi.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success('Ders listesi indirildi');
   };
 
   // Loading state
@@ -173,15 +202,15 @@ export default function ManageCourses() {
           </Badge>
           <Button
             variant="outline"
-            onClick={() => toast.info('Dışa aktarma özelliği yakında eklenecek')}
+            onClick={handleExportCoursesCSV}
             className="border-white/20 text-white hover:bg-white/10"
-            title="Ders Listesini Dışa Aktar"
+            title="Ders Listesini CSV Olarak İndir"
           >
             <Download className="w-4 h-4" />
           </Button>
           <Button
             variant="outline"
-            onClick={() => toast.info('İçe aktarma özelliği yakında eklenecek')}
+            onClick={() => toast.info('Toplu ders içe aktarma özelliği henüz desteklenmiyor. Öğrencileri toplu eklemek için ilgili dersin öğrenci yönetimi panelini kullanın.')}
             className="border-white/20 text-white hover:bg-white/10"
             title="Ders Listesi İçe Aktar"
           >

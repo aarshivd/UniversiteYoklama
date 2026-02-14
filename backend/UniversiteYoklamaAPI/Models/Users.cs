@@ -54,7 +54,13 @@ namespace UniversiteYoklamaAPI.Models
         // Şifre sıfırlama alanları
         public string? PasswordResetToken { get; set; }
         public DateTime? PasswordResetTokenExpiry { get; set; }
-        
+
+        // Cihaz değişiklik doğrulama alanları (unauthenticated flow)
+        public string? DeviceChangeVerificationCode { get; set; }
+        public DateTime? DeviceChangeVerificationCodeExpiry { get; set; }
+        public string? DeviceChangeVerifiedToken { get; set; }
+        public DateTime? DeviceChangeVerifiedTokenExpiry { get; set; }
+
         public bool IsActive { get; set; } = true;
 
         // ✅ FIX: Use DateTime.UtcNow for timezone safety

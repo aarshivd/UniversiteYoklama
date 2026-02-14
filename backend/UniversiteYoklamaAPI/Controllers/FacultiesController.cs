@@ -5,6 +5,7 @@ using System.Security.Claims;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
+using UniversiteYoklamaAPI.Services;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -13,10 +14,22 @@ namespace UniversiteYoklamaAPI.Controllers
     public class FacultiesController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
+        private readonly IAuditLogService _auditLogService;
 
-        public FacultiesController(ApplicationDbContext context)
+        public FacultiesController(ApplicationDbContext context, IAuditLogService auditLogService)
         {
             _context = context;
+            _auditLogService = auditLogService;
+        }
+
+        private int GetCurrentUserId()
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+            {
+                throw new UnauthorizedAccessException("Geçerli kullanıcı kimliği bulunamadı.");
+            }
+            return userId;
         }
 
         // Tüm fakülteleri getir
@@ -144,6 +157,11 @@ namespace UniversiteYoklamaAPI.Controllers
                 _context.Faculties.Add(faculty);
                 await _context.SaveChangesAsync();
 
+                var userId = GetCurrentUserId();
+                await _auditLogService.LogAsync(AuditActions.FacultyCreated, userId,
+                    $"{faculty.Name} ({faculty.Code}) fakültesi oluşturuldu",
+                    HttpContext, entityType: "Faculty", entityId: faculty.Id);
+
                 var result = new FacultyDto
                 {
                     Id = faculty.Id,
@@ -182,6 +200,11 @@ namespace UniversiteYoklamaAPI.Controllers
                 faculty.Code = updateDto.Code;
 
                 await _context.SaveChangesAsync();
+
+                var userId = GetCurrentUserId();
+                await _auditLogService.LogAsync(AuditActions.FacultyUpdated, userId,
+                    $"{faculty.Name} ({faculty.Code}) fakültesi güncellendi",
+                    HttpContext, entityType: "Faculty", entityId: faculty.Id);
 
                 var result = new FacultyDto
                 {
@@ -225,6 +248,11 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 faculty.IsActive = false;
                 await _context.SaveChangesAsync();
+
+                var userId = GetCurrentUserId();
+                await _auditLogService.LogAsync(AuditActions.FacultyDeleted, userId,
+                    $"{faculty.Name} ({faculty.Code}) fakültesi silindi",
+                    HttpContext, entityType: "Faculty", entityId: faculty.Id);
 
                 return Ok(ApiResponseDto<object>.SuccessResult(null, "Fakülte başarıyla silindi."));
             }

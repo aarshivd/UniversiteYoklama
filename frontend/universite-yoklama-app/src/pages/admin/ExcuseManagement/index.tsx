@@ -79,12 +79,20 @@ export default function ExcuseManagement() {
     refetch,
   } = useExcuseManagement(filters);
 
+  // Shared invalidation: mazeret sonrası tüm ilgili cache'leri temizle
+  const invalidateExcuseRelatedQueries = () => {
+    queryClient.invalidateQueries({ queryKey: ['admin-excuses'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-reports'] });
+    queryClient.invalidateQueries({ queryKey: ['absence-limits'] });
+  };
+
   // Approve mutation
   const approveMutation = useMutation({
     mutationFn: (excuseId: number) =>
       excusesApi.review(excuseId, { isApproved: true }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-excuses'] });
+      invalidateExcuseRelatedQueries();
       toast.success('Mazeret onaylandı');
       setSelectedExcuse(null);
       setConfirmAction(null);
@@ -97,7 +105,7 @@ export default function ExcuseManagement() {
     mutationFn: ({ excuseId, reason }: { excuseId: number; reason: string }) =>
       excusesApi.review(excuseId, { isApproved: false, adminResponse: reason }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-excuses'] });
+      invalidateExcuseRelatedQueries();
       toast.success('Mazeret reddedildi');
       setSelectedExcuse(null);
       setRejectReasonModal(null);
@@ -109,7 +117,7 @@ export default function ExcuseManagement() {
   const bulkApproveMutation = useMutation({
     mutationFn: (ids: number[]) => excusesApi.bulkApprove(ids),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-excuses'] });
+      invalidateExcuseRelatedQueries();
       toast.success(`${selectedIds.length} mazeret onaylandı`);
       setSelectedIds([]);
       setConfirmAction(null);
@@ -122,7 +130,7 @@ export default function ExcuseManagement() {
     mutationFn: ({ ids, reason }: { ids: number[]; reason?: string }) =>
       excusesApi.bulkReject(ids, reason),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-excuses'] });
+      invalidateExcuseRelatedQueries();
       toast.success(`${selectedIds.length} mazeret reddedildi`);
       setSelectedIds([]);
       setRejectReasonModal(null);

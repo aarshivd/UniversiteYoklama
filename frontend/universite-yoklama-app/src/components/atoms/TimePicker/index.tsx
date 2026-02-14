@@ -1,6 +1,7 @@
 'use client';
 
-import React, { forwardRef, useState, useRef, useId, useMemo, useEffect } from 'react';
+import React, { forwardRef, useState, useRef, useId, useMemo, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Clock, AlertCircle, Check, X } from 'lucide-react';
@@ -147,11 +148,85 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
     const [selectedMinute, setSelectedMinute] = useState<number | null>(null);
     const [isAM, setIsAM] = useState(true);
     const [isFocused, setIsFocused] = useState(false);
+    const [dropdownPosition, setDropdownPosition] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
+    const [hourInputText, setHourInputText] = useState('');
+    const [minuteInputText, setMinuteInputText] = useState('');
+    const [isHourFocused, setIsHourFocused] = useState(false);
+    const [isMinuteFocused, setIsMinuteFocused] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+    const minuteInputRef = useRef<HTMLInputElement>(null);
+    const hourInputRef = useRef<HTMLInputElement>(null);
     const generatedId = useId();
     const pickerId = id || generatedId;
     const hasError = !!error;
     const hasValue = !!value;
+
+    // Calculate dropdown position relative to viewport
+    const updateDropdownPosition = useCallback(() => {
+      if (buttonRef.current) {
+        const rect = buttonRef.current.getBoundingClientRect();
+        const viewportHeight = window.innerHeight;
+        const viewportWidth = window.innerWidth;
+        const margin = 8;
+        const preferredHeight = 640;
+        const panelWidth = Math.max(rect.width, 320);
+
+        // maxHeight: tam panel viewport'a sığıyorsa kısıtlama
+        const maxHeight = Math.min(preferredHeight, viewportHeight - 2 * margin);
+
+        // Önce aşağıya yerleştir
+        let top = rect.bottom + 4;
+
+        // Aşağıya sığmıyorsa yukarı dene
+        if (top + maxHeight > viewportHeight - margin) {
+          top = rect.top - maxHeight - 4;
+        }
+
+        // Hâlâ sığmıyorsa viewport içine clamp et (butonun üstüne binebilir)
+        top = Math.max(margin, Math.min(top, viewportHeight - maxHeight - margin));
+
+        // Yatay clamp: viewport içinde tut
+        let left = rect.left;
+        left = Math.max(margin, Math.min(left, viewportWidth - panelWidth - margin));
+
+        setDropdownPosition({ top, left, width: panelWidth, maxHeight });
+      }
+    }, []);
+
+    // Update position when dropdown opens or window resizes/scrolls
+    useEffect(() => {
+      if (isOpen) {
+        updateDropdownPosition();
+        window.addEventListener('resize', updateDropdownPosition);
+        window.addEventListener('scroll', updateDropdownPosition, true);
+        return () => {
+          window.removeEventListener('resize', updateDropdownPosition);
+          window.removeEventListener('scroll', updateDropdownPosition, true);
+        };
+      }
+    }, [isOpen, updateDropdownPosition]);
+
+    // ESC key listener - handle ESC when dropdown is open
+    useEffect(() => {
+      if (!isOpen) return;
+
+      const handleEscKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          setIsOpen(false);
+          // Return focus to trigger button
+          buttonRef.current?.focus();
+        }
+      };
+
+      document.addEventListener('keydown', handleEscKey, true);
+      return () => {
+        document.removeEventListener('keydown', handleEscKey, true);
+      };
+    }, [isOpen]);
 
     // Parse current value
     useEffect(() => {
@@ -175,6 +250,31 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
         setIsAM(true);
       }
     }, [value, format]);
+
+    // Sync local input text from selectedHour/selectedMinute when not focused
+    useEffect(() => {
+      if (!isHourFocused) {
+        setHourInputText(selectedHour !== null ? selectedHour.toString().padStart(2, '0') : '');
+      }
+    }, [selectedHour, isHourFocused]);
+
+    useEffect(() => {
+      if (!isMinuteFocused) {
+        setMinuteInputText(selectedMinute !== null ? selectedMinute.toString().padStart(2, '0') : '');
+      }
+    }, [selectedMinute, isMinuteFocused]);
+
+    // Dropdown açıldığında hour input'a otomatik focus
+    useEffect(() => {
+      if (isOpen) {
+        // Animasyon (200ms) + buffer (100ms) sonrası focus
+        const timer = setTimeout(() => {
+          hourInputRef.current?.focus();
+          hourInputRef.current?.select();
+        }, 300);
+        return () => clearTimeout(timer);
+      }
+    }, [isOpen]);
 
     // Generate available hours
     const availableHours = useMemo(() => {
@@ -210,18 +310,14 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
     const handleHourSelect = (hour: number) => {
       setSelectedHour(hour);
       if (selectedMinute !== null) {
-        const time = formatTime(hour, selectedMinute);
-        onChange?.(time);
-        setIsOpen(false);
+        onChange?.(formatTime(hour, selectedMinute));
       }
     };
 
     const handleMinuteSelect = (minute: number) => {
       setSelectedMinute(minute);
       if (selectedHour !== null) {
-        const time = formatTime(selectedHour, minute);
-        onChange?.(time);
-        setIsOpen(false);
+        onChange?.(formatTime(selectedHour, minute));
       }
     };
 
@@ -238,18 +334,11 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
       setSelectedMinute(null);
       setIsAM(true);
       onChange?.('');
-      setIsOpen(false);
-    };
-
-    const handleKeyDown = (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsOpen(false);
-      }
     };
 
     // Calculate clock hand positions
-    const hourAngle = selectedHour ? (selectedHour % 12) * 30 : 0;
-    const minuteAngle = selectedMinute ? selectedMinute * 6 : 0;
+    const hourAngle = selectedHour !== null ? (selectedHour % 12) * 30 : 0;
+    const minuteAngle = selectedMinute !== null ? selectedMinute * 6 : 0;
 
     return (
       <div className={cn('w-full space-y-1.5', className)} ref={containerRef}>
@@ -284,14 +373,18 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
 
         <div className="relative">
           <motion.button
-            ref={ref}
+            ref={(node) => {
+              // Assign to both refs
+              (buttonRef as React.MutableRefObject<HTMLButtonElement | null>).current = node;
+              if (typeof ref === 'function') ref(node);
+              else if (ref) (ref as React.MutableRefObject<HTMLButtonElement | null>).current = node;
+            }}
             id={pickerId}
             type="button"
             disabled={disabled}
             onClick={() => setIsOpen(!isOpen)}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            onKeyDown={handleKeyDown}
             className={cn(
               timePickerVariants({
                 variant: hasError ? 'default' : variant,
@@ -348,46 +441,185 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
             />
           )}
 
-          <AnimatePresence>
-            {isOpen && (
-              <>
-                {/* Backdrop */}
-                <motion.div
-                  className="fixed inset-0 z-40"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  onClick={() => setIsOpen(false)}
-                />
+          {/* Portal for dropdown - renders outside DOM hierarchy */}
+          {typeof document !== 'undefined' && createPortal(
+            <AnimatePresence>
+              {isOpen && dropdownPosition && (
+                <>
+                  {/* Backdrop - does NOT close, only Tamam button closes */}
+                  <motion.div
+                    className="fixed inset-0 z-9990"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                  />
 
-                {/* Time Picker Modal */}
-                <motion.div
-                  initial={{ opacity: 0, y: -12, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -12, scale: 0.95 }}
-                  transition={{ duration: 0.2, ease: 'easeOut' }}
-                  className={cn(
-                    'absolute z-50 mt-2 w-full min-w-[320px]',
-                    'backdrop-blur-lg',
-                    'bg-white/95 dark:bg-mtu-navy-900/95',
-                    'border border-mtu-gray-200/50 dark:border-white/20',
-                    'rounded-2xl shadow-2xl shadow-mtu-navy-500/10',
-                    'p-6'
-                  )}
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label="Saat seçici"
-                >
-                  {/* Digital Time Display */}
+                  {/* Time Picker Panel */}
+                  <motion.div
+                    ref={dropdownRef}
+                    initial={{ opacity: 0, y: -12, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -12, scale: 0.95 }}
+                    transition={{ duration: 0.2, ease: 'easeOut' }}
+                    onClick={(e) => e.stopPropagation()}
+                    className={cn(
+                      'fixed z-9999',
+                      'backdrop-blur-lg',
+                      'bg-white/95 dark:bg-mtu-navy-900/95',
+                      'border border-mtu-gray-200/50 dark:border-white/20',
+                      'rounded-2xl shadow-2xl shadow-mtu-navy-500/10',
+                      'p-6',
+                      'overflow-y-auto overflow-x-hidden'
+                    )}
+                    style={{
+                      top: dropdownPosition.top,
+                      left: dropdownPosition.left,
+                      width: dropdownPosition.width,
+                      minWidth: 320,
+                      maxHeight: dropdownPosition.maxHeight,
+                    }}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Saat seçici"
+                  >
+                  {/* Manual Time Input */}
                   <div className="text-center mb-6">
-                    <div className="text-3xl font-mono font-bold text-mtu-navy-900 dark:text-white mb-2">
-                      {selectedHour !== null && selectedMinute !== null
-                        ? `${selectedHour.toString().padStart(format === '12h' ? 1 : 2, '0')}:${selectedMinute.toString().padStart(2, '0')}${format === '12h' ? (isAM ? ' AM' : ' PM') : ''}`
-                        : '--:--'
-                      }
+                    <div className="flex items-center justify-center gap-1 pointer-events-auto">
+                      <input
+                        ref={hourInputRef}
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={2}
+                        tabIndex={0}
+                        autoComplete="off"
+                        value={hourInputText}
+                        onFocus={(e) => {
+                          setIsHourFocused(true);
+                          e.target.select();
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/\D/g, '');
+                          setHourInputText(raw);
+                          if (raw.length > 0) {
+                            const val = parseInt(raw, 10);
+                            const maxHour = format === '24h' ? 23 : 12;
+                            if (!isNaN(val) && val >= 0 && val <= maxHour) {
+                              handleHourSelect(val);
+                            }
+                          }
+                          if (raw.length === 2) {
+                            setTimeout(() => {
+                              minuteInputRef.current?.focus();
+                              minuteInputRef.current?.select();
+                            }, 0);
+                          }
+                        }}
+                        onBlur={() => {
+                          setIsHourFocused(false);
+                          if (hourInputText === '') {
+                            setSelectedHour(null);
+                            return;
+                          }
+                          const val = parseInt(hourInputText, 10);
+                          const maxHour = format === '24h' ? 23 : 12;
+                          if (!isNaN(val) && val >= 0 && val <= maxHour) {
+                            handleHourSelect(val);
+                            setHourInputText(val.toString().padStart(2, '0'));
+                          } else {
+                            setHourInputText(selectedHour !== null ? selectedHour.toString().padStart(2, '0') : '');
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const val = parseInt(hourInputText, 10);
+                            const maxHour = format === '24h' ? 23 : 12;
+                            if (!isNaN(val) && val >= 0 && val <= maxHour) {
+                              handleHourSelect(val);
+                              setHourInputText(val.toString().padStart(2, '0'));
+                            }
+                            minuteInputRef.current?.focus();
+                            minuteInputRef.current?.select();
+                          }
+                        }}
+                        className={cn(
+                          'w-14 h-12 text-center text-2xl font-mono font-bold rounded-lg',
+                          'bg-white/10 dark:bg-white/5 border border-white/20',
+                          'text-mtu-navy-900 dark:text-white',
+                          'focus:border-mtu-turquoise-400 focus:ring-1 focus:ring-mtu-turquoise-400/20 focus:outline-none',
+                          'transition-all duration-200',
+                          'cursor-text'
+                        )}
+                        placeholder="SS"
+                      />
+                      <span className="text-2xl font-bold text-mtu-gray-400 dark:text-white/60">:</span>
+                      <input
+                        ref={minuteInputRef}
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={2}
+                        tabIndex={0}
+                        autoComplete="off"
+                        value={minuteInputText}
+                        onFocus={(e) => {
+                          setIsMinuteFocused(true);
+                          e.target.select();
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/\D/g, '');
+                          setMinuteInputText(raw);
+                          if (raw.length > 0) {
+                            const val = parseInt(raw, 10);
+                            if (!isNaN(val) && val >= 0 && val <= 59) {
+                              handleMinuteSelect(val);
+                            }
+                          }
+                        }}
+                        onBlur={() => {
+                          setIsMinuteFocused(false);
+                          if (minuteInputText === '') {
+                            setSelectedMinute(null);
+                            return;
+                          }
+                          const val = parseInt(minuteInputText, 10);
+                          if (!isNaN(val) && val >= 0 && val <= 59) {
+                            handleMinuteSelect(val);
+                            setMinuteInputText(val.toString().padStart(2, '0'));
+                          } else {
+                            setMinuteInputText(selectedMinute !== null ? selectedMinute.toString().padStart(2, '0') : '');
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const val = parseInt(minuteInputText, 10);
+                            if (!isNaN(val) && val >= 0 && val <= 59) {
+                              handleMinuteSelect(val);
+                              setMinuteInputText(val.toString().padStart(2, '0'));
+                            }
+                            setIsOpen(false);
+                          }
+                        }}
+                        className={cn(
+                          'w-14 h-12 text-center text-2xl font-mono font-bold rounded-lg',
+                          'bg-white/10 dark:bg-white/5 border border-white/20',
+                          'text-mtu-navy-900 dark:text-white',
+                          'focus:border-mtu-orange-400 focus:ring-1 focus:ring-mtu-orange-400/20 focus:outline-none',
+                          'transition-all duration-200',
+                          'cursor-text'
+                        )}
+                        placeholder="DD"
+                      />
+                      {format === '12h' && (
+                        <span className="ml-2 text-lg font-semibold text-mtu-gray-400 dark:text-white/60">
+                          {isAM ? 'AM' : 'PM'}
+                        </span>
+                      )}
                     </div>
-                    <div className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                      {format === '12h' ? '12 Saat Formatı' : '24 Saat Formatı'}
+                    <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mt-2">
+                      {format === '12h' ? '12 Saat Formatı' : '24 Saat Formatı'} — Manuel giriş yapabilirsiniz
                     </div>
                   </div>
 
@@ -408,11 +640,16 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                           </div>
                         ))}
 
-                        {/* Hour Numbers */}
+                        {/* Hour Numbers - Dual ring for 24h mode */}
                         {availableHours.map((hour) => {
-                          const angle = ((hour - (format === '12h' ? 0 : 12)) % 12) * 30 - 90;
+                          // For 24h: outer ring = 1-12, inner ring = 0 and 13-23
+                          const isInnerRing = format === '24h' && (hour === 0 || hour > 12);
+                          const normalizedHour = hour % 12 || 12; // 0→12, 13→1, 14→2...
+                          const angle = (normalizedHour % 12) * 30 - 90;
+                          const radius = isInnerRing ? 65 : 100;
                           const isSelected = selectedHour === hour;
-                          const radius = 100;
+                          const btnSize = isInnerRing ? 26 : 32; // px
+                          const halfBtn = btnSize / 2;
 
                           return (
                             <motion.button
@@ -420,16 +657,19 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                               type="button"
                               onClick={() => handleHourSelect(hour)}
                               className={cn(
-                                'absolute w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-200',
+                                'absolute rounded-full flex items-center justify-center font-semibold transition-all duration-200',
                                 'hover:bg-mtu-turquoise-100 dark:hover:bg-mtu-turquoise-900/50',
                                 'focus:ring-2 focus:ring-mtu-turquoise-500/20 focus:outline-none',
+                                isInnerRing ? 'w-[26px] h-[26px] text-xs' : 'w-8 h-8 text-sm',
                                 isSelected
                                   ? 'bg-mtu-turquoise-500 text-white shadow-lg'
-                                  : 'text-mtu-navy-900 dark:text-white'
+                                  : isInnerRing
+                                    ? 'text-mtu-gray-500 dark:text-mtu-gray-400'
+                                    : 'text-mtu-navy-900 dark:text-white'
                               )}
                               style={{
-                                left: `calc(50% + ${Math.cos(angle * Math.PI / 180) * radius}px - 16px)`,
-                                top: `calc(50% + ${Math.sin(angle * Math.PI / 180) * radius}px - 16px)`,
+                                left: `calc(50% + ${Math.cos(angle * Math.PI / 180) * radius}px - ${halfBtn}px)`,
+                                top: `calc(50% + ${Math.sin(angle * Math.PI / 180) * radius}px - ${halfBtn}px)`,
                               }}
                               whileHover={{ scale: 1.1 }}
                               whileTap={{ scale: 0.9 }}
@@ -443,9 +683,10 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                         <AnimatePresence>
                           {selectedHour !== null && (
                             <motion.div
-                              className="absolute top-1/2 left-1/2 origin-bottom w-0.5 bg-mtu-turquoise-500"
+                              className="absolute left-1/2 -translate-x-1/2 w-0.5 bg-mtu-turquoise-500 rounded-full"
                               style={{
-                                height: '35%',
+                                bottom: '50%',
+                                height: '30%',
                                 transformOrigin: 'bottom center',
                               }}
                               initial={{ rotate: 0 }}
@@ -459,9 +700,10 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                         <AnimatePresence>
                           {selectedMinute !== null && (
                             <motion.div
-                              className="absolute top-1/2 left-1/2 origin-bottom w-0.5 bg-mtu-orange-500"
+                              className="absolute left-1/2 -translate-x-1/2 w-0.5 bg-mtu-orange-500 rounded-full"
                               style={{
-                                height: '45%',
+                                bottom: '50%',
+                                height: '40%',
                                 transformOrigin: 'bottom center',
                               }}
                               initial={{ rotate: 0 }}
@@ -495,7 +737,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                     <div className="text-center text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-200 mb-3">
                       Dakika Seçin
                     </div>
-                    <div className="grid grid-cols-4 gap-2 max-h-32 overflow-y-auto">
+                    <div className="grid grid-cols-4 gap-2">
                       {availableMinutes.map((minute) => (
                         <motion.button
                           key={minute}
@@ -586,7 +828,9 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                 </motion.div>
               </>
             )}
-          </AnimatePresence>
+          </AnimatePresence>,
+          document.body
+          )}
         </div>
 
         {/* Error message */}

@@ -1,14 +1,9 @@
 // MyReports Page Types
 
-import type {
-  StudentAttendanceReport,
-  StudentCourseReport,
-  RiskLevel,
-  Trend,
-} from '@/types/report.types';
+import type { StudentCourseReport } from '@/types/report.types';
 
 // Re-export for convenience
-export type { StudentAttendanceReport, StudentCourseReport, RiskLevel, Trend };
+export type { StudentCourseReport };
 
 // Summary statistics for display
 export interface ReportSummary {
@@ -39,62 +34,43 @@ export interface MonthlyTrendData {
   absent: number;
 }
 
-// Risk level configuration
-export interface RiskConfig {
+// Status configuration for course report cards
+export interface StatusConfig {
   label: string;
   color: string;
   bgColor: string;
   borderColor: string;
 }
 
-export const riskLevelConfig: Record<RiskLevel, RiskConfig> = {
-  Low: {
-    label: 'Düşük Risk',
-    color: 'text-emerald-400',
-    bgColor: 'bg-emerald-500/20',
-    borderColor: 'border-emerald-500/30',
-  },
-  Medium: {
-    label: 'Orta Risk',
-    color: 'text-amber-400',
-    bgColor: 'bg-amber-500/20',
-    borderColor: 'border-amber-500/30',
-  },
-  High: {
-    label: 'Yüksek Risk',
-    color: 'text-orange-400',
-    bgColor: 'bg-orange-500/20',
-    borderColor: 'border-orange-500/30',
-  },
-  Critical: {
-    label: 'Kritik Risk',
-    color: 'text-red-400',
-    bgColor: 'bg-red-500/20',
-    borderColor: 'border-red-500/30',
-  },
-};
-
-// Trend configuration
-export interface TrendConfig {
-  label: string;
-  color: string;
-  icon: 'up' | 'down' | 'stable';
+export function getStatusConfig(status: string): StatusConfig {
+  switch (status) {
+    case 'Güvenli':
+      return {
+        label: 'Güvenli',
+        color: 'text-emerald-400',
+        bgColor: 'bg-emerald-500/20',
+        borderColor: 'border-emerald-500/30',
+      };
+    case 'Risk':
+      return {
+        label: 'Riskli',
+        color: 'text-amber-400',
+        bgColor: 'bg-amber-500/20',
+        borderColor: 'border-amber-500/30',
+      };
+    case 'Devamsız':
+      return {
+        label: 'Devamsız',
+        color: 'text-red-400',
+        bgColor: 'bg-red-500/20',
+        borderColor: 'border-red-500/30',
+      };
+    default:
+      return {
+        label: status || 'Bilinmiyor',
+        color: 'text-mtu-gray-400',
+        bgColor: 'bg-mtu-gray-500/20',
+        borderColor: 'border-mtu-gray-500/30',
+      };
+  }
 }
-
-export const trendConfig: Record<Trend, TrendConfig> = {
-  Improving: {
-    label: 'Yükseliyor',
-    color: 'text-emerald-400',
-    icon: 'up',
-  },
-  Stable: {
-    label: 'Sabit',
-    color: 'text-mtu-gray-400',
-    icon: 'stable',
-  },
-  Deteriorating: {
-    label: 'Düşüyor',
-    color: 'text-red-400',
-    icon: 'down',
-  },
-};

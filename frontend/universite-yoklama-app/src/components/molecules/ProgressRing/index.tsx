@@ -67,7 +67,8 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
   ) => {
     const reducedMotion = usePrefersReducedMotion();
     const shouldAnimate = animated && !reducedMotion;
-    const normalizedValue = Math.min(Math.max((value / max) * 100, 0), 100);
+    const rawValue = (value / max) * 100;
+    const normalizedValue = Number.isFinite(rawValue) ? Math.min(Math.max(rawValue, 0), 100) : 0;
 
     // Handle both string variants and numeric sizes
     const isCustomSize = typeof size === 'number';

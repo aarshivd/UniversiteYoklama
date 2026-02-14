@@ -6,8 +6,8 @@ import {
   Calendar,
   CheckCircle,
   XCircle,
-  Smartphone,
-  LogIn,
+  BookOpen,
+  ClipboardList,
 } from 'lucide-react';
 import { StatCard } from '@/components/molecules/StatCard';
 import type { AuditLogSummary } from '../types';
@@ -74,18 +74,18 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
 
       <motion.div variants={itemVariants}>
         <StatCard
-          title="Cihaz Kaydı"
-          value={summary.deviceRegistrations}
-          icon={Smartphone}
+          title="Ders İşlemleri"
+          value={summary.courseActions}
+          icon={BookOpen}
           variant="navy"
         />
       </motion.div>
 
       <motion.div variants={itemVariants}>
         <StatCard
-          title="Giriş Denemesi"
-          value={summary.loginAttempts}
-          icon={LogIn}
+          title="Yoklama İşlemleri"
+          value={summary.attendanceActions}
+          icon={ClipboardList}
           variant="navy"
         />
       </motion.div>

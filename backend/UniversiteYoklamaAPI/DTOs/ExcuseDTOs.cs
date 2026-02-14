@@ -120,6 +120,19 @@ namespace UniversiteYoklamaAPI.DTOs
     }
 
     /// <summary>
+    /// Toplu mazeret onay/ret isteği (Admin için)
+    /// </summary>
+    public class BulkExcuseActionDto
+    {
+        [Required(ErrorMessage = "En az bir mazeret ID'si belirtilmelidir.")]
+        [MinLength(1, ErrorMessage = "En az bir mazeret ID'si belirtilmelidir.")]
+        public List<int> ExcuseIds { get; set; } = new();
+
+        [StringLength(2000, ErrorMessage = "Red gerekçesi en fazla 2000 karakter olabilir.")]
+        public string? RejectionReason { get; set; }
+    }
+
+    /// <summary>
     /// Mazeret listesi için özet DTO
     /// </summary>
     public class ExcuseSummaryDto

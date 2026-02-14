@@ -5,7 +5,6 @@ import { toast } from '@/components/molecules/Toast';
 import type {
   LiveSessionDto,
   SessionStats,
-  EndSessionDto,
   AttendedStudent,
 } from '../types';
 
@@ -27,13 +26,11 @@ interface UseActiveSessionResult {
 
   // Actions
   refreshQR: () => Promise<void>;
-  endSession: (markAbsent?: boolean) => Promise<void>;
+  finalizeAttendance: (verifiedStudentIds: number[]) => Promise<void>;
   refetch: () => Promise<void>;
   retryConnection: () => Promise<void>;
 
   // Modal states
-  isEndModalOpen: boolean;
-  setIsEndModalOpen: (open: boolean) => void;
   isFullScreenQROpen: boolean;
   setIsFullScreenQROpen: (open: boolean) => void;
 
@@ -60,7 +57,6 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
   const [isPollingPaused, setIsPollingPaused] = useState(false);
 
   // Modal states
-  const [isEndModalOpen, setIsEndModalOpen] = useState(false);
   const [isFullScreenQROpen, setIsFullScreenQROpen] = useState(false);
 
   // Track new attendees for animation
@@ -229,18 +225,14 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
     }
   }, [sessionId]);
 
-  // End session
-  const endSession = useCallback(async (markAbsent: boolean = true) => {
+  // Finalize attendance (teacher verification)
+  const finalizeAttendance = useCallback(async (verifiedStudentIds: number[]) => {
     if (!sessionId) return;
 
     try {
       setIsEnding(true);
 
-      const dto: EndSessionDto = {
-        markAbsentForNotAttended: markAbsent,
-      };
-
-      const result = await attendanceApi.endSession(sessionId, dto);
+      const result = await attendanceApi.finalizeSession(sessionId, { verifiedStudentIds });
 
       // Stop polling
       if (pollingRef.current) {
@@ -248,20 +240,20 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
       }
 
       toast.success(
-        `Oturum sonlandırıldı. ${result.totalPresent ?? session?.presentCount ?? 0} katılım kaydedildi.`
+        `Yoklama sonuçlandırıldı. ${result?.verifiedCount ?? 0} katılım onaylandı.`
       );
 
-      setIsEndModalOpen(false);
-
       // Navigate to session history
-      navigate('/teacher/session-history');
+      navigate('/teacher/sessions');
     } catch (err: unknown) {
-      console.error('Error ending session:', err);
-      toast.error('Oturum sonlandırılamadı');
+      console.error('Error finalizing attendance:', err);
+      const axiosErr = err as any;
+      const msg = axiosErr?.response?.data?.error || axiosErr?.response?.data?.message || 'Yoklama sonuçlandırılamadı';
+      toast.error(msg);
     } finally {
       setIsEnding(false);
     }
-  }, [sessionId, session?.presentCount, navigate]);
+  }, [sessionId, navigate]);
 
   // Clear new attendees (after animation)
   const clearNewAttendees = useCallback(() => {
@@ -277,11 +269,9 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
     error,
     isPollingPaused,
     refreshQR,
-    endSession,
+    finalizeAttendance,
     refetch: fetchSession,
     retryConnection,
-    isEndModalOpen,
-    setIsEndModalOpen,
     isFullScreenQROpen,
     setIsFullScreenQROpen,
     newAttendees,

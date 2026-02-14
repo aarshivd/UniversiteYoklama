@@ -1,12 +1,14 @@
 'use client';
 
-import { Search, Filter, X, Calendar } from 'lucide-react';
+import { Search, Filter, X } from 'lucide-react';
+import { format, parse } from 'date-fns';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
 import { Button } from '@/components/atoms/Button';
-import type { AuditLogFilters as FilterType, DeviceAuditAction } from '../types';
-import { AUDIT_ACTION_OPTIONS, SUCCESS_STATUS_OPTIONS } from '../types';
+import { DatePicker } from '@/components/atoms/DatePicker';
+import type { AuditLogFilters as FilterType } from '../types';
+import { CATEGORY_OPTIONS, SUCCESS_STATUS_OPTIONS, getActionsByCategory } from '../types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // PROPS INTERFACE
@@ -26,6 +28,7 @@ export default function AuditLogFilters({
   onChange,
 }: Readonly<AuditLogFiltersProps>) {
   const hasFilters =
+    filters.category ||
     filters.action ||
     filters.startDate ||
     filters.endDate ||
@@ -34,6 +37,7 @@ export default function AuditLogFilters({
   const clearFilters = () => {
     onChange({
       searchTerm: filters.searchTerm,
+      category: undefined,
       action: undefined,
       startDate: undefined,
       endDate: undefined,
@@ -43,6 +47,15 @@ export default function AuditLogFilters({
       isSuccess: undefined,
     });
   };
+
+  // Get action options based on selected category
+  const actionOptions = [
+    { value: '', label: 'Tüm İşlemler' },
+    ...getActionsByCategory(filters.category || '').map((a) => ({
+      value: a.value,
+      label: a.label,
+    })),
+  ];
 
   return (
     <GlassCard variant="light" padding="md">
@@ -62,7 +75,7 @@ export default function AuditLogFilters({
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
         {/* Search */}
         <div className="lg:col-span-2">
           <label className="text-xs text-mtu-gray-400 mb-1 block">Ara</label>
@@ -77,15 +90,27 @@ export default function AuditLogFilters({
           </div>
         </div>
 
+        {/* Category */}
+        <div>
+          <label className="text-xs text-mtu-gray-400 mb-1 block">Kategori</label>
+          <Select
+            value={filters.category || ''}
+            onChange={(val) =>
+              onChange({ ...filters, category: val || undefined, action: undefined })
+            }
+            options={CATEGORY_OPTIONS}
+          />
+        </div>
+
         {/* Action Type */}
         <div>
           <label className="text-xs text-mtu-gray-400 mb-1 block">İşlem Tipi</label>
           <Select
             value={filters.action || ''}
             onChange={(val) =>
-              onChange({ ...filters, action: (val as DeviceAuditAction) || undefined })
+              onChange({ ...filters, action: val || undefined })
             }
-            options={AUDIT_ACTION_OPTIONS}
+            options={actionOptions}
           />
         </div>
 
@@ -107,26 +132,27 @@ export default function AuditLogFilters({
         {/* Date Range */}
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="flex items-center gap-1 text-xs text-mtu-gray-400 mb-1">
-              <Calendar className="w-3 h-3" />
-              Başlangıç
-            </label>
-            <Input
-              type="date"
-              value={filters.startDate || ''}
-              onChange={(e) =>
-                onChange({ ...filters, startDate: e.target.value || undefined })
-              }
+            <label className="text-xs text-mtu-gray-400 mb-1 block">Başlangıç</label>
+            <DatePicker
+              value={filters.startDate ? parse(filters.startDate, 'yyyy-MM-dd', new Date()) : undefined}
+              onChange={(date) => onChange({ ...filters, startDate: date ? format(date, 'yyyy-MM-dd') : undefined })}
+              placeholder="gg.aa.yyyy"
+              variant="glass"
+              size="md"
+              clearable
+              floatingLabel={false}
             />
           </div>
           <div>
             <label className="text-xs text-mtu-gray-400 mb-1 block">Bitiş</label>
-            <Input
-              type="date"
-              value={filters.endDate || ''}
-              onChange={(e) =>
-                onChange({ ...filters, endDate: e.target.value || undefined })
-              }
+            <DatePicker
+              value={filters.endDate ? parse(filters.endDate, 'yyyy-MM-dd', new Date()) : undefined}
+              onChange={(date) => onChange({ ...filters, endDate: date ? format(date, 'yyyy-MM-dd') : undefined })}
+              placeholder="gg.aa.yyyy"
+              variant="glass"
+              size="md"
+              clearable
+              floatingLabel={false}
             />
           </div>
         </div>

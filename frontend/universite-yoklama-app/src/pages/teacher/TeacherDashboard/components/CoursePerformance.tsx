@@ -138,6 +138,12 @@ export default function CoursePerformance({
               </span>
               <span aria-hidden="true">•</span>
               <span>{course.totalSessions} oturum</span>
+              {course.classroomName && (
+                <>
+                  <span aria-hidden="true">•</span>
+                  <span>{course.classroomName}</span>
+                </>
+              )}
               {course.riskStudentsCount > 0 && (
                 <>
                   <span aria-hidden="true">•</span>

@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Mail, LogIn, AlertCircle } from 'lucide-react';
+import { Mail, LogIn, AlertCircle, Smartphone, Fingerprint, Loader2 } from 'lucide-react';
 
 // Mevcut Atom Components
 import { Button } from '@/components/atoms/Button';
@@ -18,16 +18,20 @@ import { DeviceMismatchModal } from '@/components/auth/DeviceMismatchModal';
 // Context & Hooks
 import { useAuth } from '@/contexts/AuthContext';
 import { useDeviceFingerprint } from '@/hooks/useDeviceFingerprint';
+import { useWebAuthn } from '@/hooks/useWebAuthn';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
 // Utils
 import { loginSchema, type LoginFormData } from '@/utils/validators';
 import { handleApiError } from '@/utils/errorHandler';
+import { STORAGE_KEYS, TOKEN_CONFIG } from '@/utils/constants';
+import { getDashboardPath } from '@/utils/formatters';
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const { login, isLoading: authLoading } = useAuth();
   const { fingerprint } = useDeviceFingerprint();
+  const { isSupported: webAuthnSupported, authenticateWithWebAuthn, isLoading: webAuthnLoading, error: webAuthnError, clearError: clearWebAuthnError } = useWebAuthn();
 
   // Accessibility: Reduced motion preference
   const reducedMotion = usePrefersReducedMotion();
@@ -54,13 +58,47 @@ export default function LoginPage() {
   const [showDeviceMismatch, setShowDeviceMismatch] = useState(false);
   const [deviceChangeAllowed, setDeviceChangeAllowed] = useState(false);
   const [rootError, setRootError] = useState<string | null>(null);
+  const [webAuthnStep, setWebAuthnStep] = useState(false);
+  const [webAuthnEmail, setWebAuthnEmail] = useState('');
 
   // Watch rememberMe for controlled checkbox
   const rememberMe = watch('rememberMe');
 
+  /**
+   * WebAuthn ile giriş yap
+   * Backend login sonrası webAuthnRequired=true döndüğünde çağrılır
+   */
+  const handleWebAuthnLogin = async (email: string) => {
+    setRootError(null);
+    clearWebAuthnError();
+
+    const result = await authenticateWithWebAuthn(email);
+
+    if (result?.success && result.token && result.user) {
+      // WebAuthn login başarılı - token ve user'ı kaydet
+      const expiresAt = Date.now() + TOKEN_CONFIG.EXPIRY_SECONDS * 1000;
+      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(result.user));
+      localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, result.token);
+      localStorage.setItem(STORAGE_KEYS.TOKEN_EXPIRES_AT, String(expiresAt));
+
+      // Auth event dispatch (cross-tab sync)
+      localStorage.setItem(STORAGE_KEYS.AUTH_EVENT, `AUTH_SUCCESS:${Date.now()}`);
+
+      // Redirect
+      const dashboardPath = getDashboardPath(result.user.userType);
+      navigate(dashboardPath, { replace: true });
+      // Page will reload and AuthContext will pick up from storage
+      window.location.href = dashboardPath;
+    } else if (!result?.success) {
+      setRootError(result?.message || webAuthnError || 'Biyometrik doğrulama başarısız.');
+    }
+  };
+
   // Form submit handler
   const onSubmit = async (data: LoginFormData) => {
     setRootError(null);
+    clearWebAuthnError();
+    setWebAuthnStep(false);
 
     try {
       const response = await login({
@@ -71,6 +109,15 @@ export default function LoginPage() {
       });
 
       if (!response.success) {
+        // WebAuthn doğrulama gerekiyor
+        if (response.webAuthnRequired) {
+          setWebAuthnEmail(data.email);
+          setWebAuthnStep(true);
+          // Otomatik olarak WebAuthn doğrulamayı başlat
+          handleWebAuthnLogin(data.email);
+          return;
+        }
+
         // Handle device-related errors
         if (response.errorCode === 'DEVICE_REQUIRED' || response.errorCode === 'NO_ACTIVE_DEVICE') {
           navigate('/device-binding', {
@@ -98,6 +145,8 @@ export default function LoginPage() {
     }
   };
 
+  const displayError = rootError || (webAuthnStep ? webAuthnError : null);
+
   return (
     <>
       {/* Form */}
@@ -112,8 +161,65 @@ export default function LoginPage() {
           <p className="text-white/60 text-sm mt-1">Hesabınıza giriş yapın</p>
         </div>
 
+        {/* WebAuthn Step Indicator */}
+        {webAuthnStep && (
+          <motion.div
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.3 }}
+            className="p-4 rounded-xl bg-mtu-turquoise-500/10 border border-mtu-turquoise-500/20"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-mtu-turquoise-500/20">
+                {webAuthnLoading ? (
+                  <Loader2 className={`w-5 h-5 text-mtu-turquoise-400 ${reducedMotion ? '' : 'animate-spin'}`} aria-hidden="true" />
+                ) : (
+                  <Fingerprint className="w-5 h-5 text-mtu-turquoise-400" aria-hidden="true" />
+                )}
+              </div>
+              <div className="flex-1">
+                <h3 className="text-white font-medium text-sm">Biyometrik Doğrulama</h3>
+                <p className="text-white/50 text-xs mt-0.5">
+                  {webAuthnLoading
+                    ? 'Biyometrik doğrulama bekleniyor...'
+                    : 'Cihazınızın biyometrik doğrulamasını kullanarak giriş yapın.'}
+                </p>
+              </div>
+            </div>
+
+            {/* WebAuthn retry button */}
+            {!webAuthnLoading && (
+              <div className="flex gap-2 mt-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  fullWidth
+                  onClick={() => handleWebAuthnLogin(webAuthnEmail)}
+                  leftIcon={Fingerprint}
+                >
+                  Tekrar Dene
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  fullWidth
+                  onClick={() => {
+                    setWebAuthnStep(false);
+                    setRootError(null);
+                    clearWebAuthnError();
+                  }}
+                >
+                  İptal
+                </Button>
+              </div>
+            )}
+          </motion.div>
+        )}
+
         {/* Root Error */}
-        {rootError && (
+        {displayError && (
           <motion.div
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
             animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
@@ -124,7 +230,7 @@ export default function LoginPage() {
           >
             <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
               <AlertCircle className="w-4 h-4" aria-hidden="true" />
-              {rootError}
+              {displayError}
             </p>
           </motion.div>
         )}
@@ -137,6 +243,7 @@ export default function LoginPage() {
           leftIcon={Mail}
           placeholder="ornek@ozal.edu.tr"
           error={errors.email?.message}
+          disabled={webAuthnStep}
           {...register('email')}
         />
 
@@ -147,6 +254,7 @@ export default function LoginPage() {
           type="password"
           placeholder="Şifrenizi girin"
           error={errors.password?.message}
+          disabled={webAuthnStep}
           {...register('password')}
         />
 
@@ -176,6 +284,7 @@ export default function LoginPage() {
           isLoading={isSubmitting || authLoading}
           loadingText="Giriş yapılıyor..."
           leftIcon={LogIn}
+          disabled={webAuthnStep}
         >
           Giriş Yap
         </Button>
@@ -190,6 +299,17 @@ export default function LoginPage() {
             Kayıt Ol
           </Link>
         </p>
+
+        {/* Device Change Link */}
+        <div className="flex items-center justify-center gap-2 pt-1">
+          <Smartphone className="w-3.5 h-3.5 text-amber-400/60" aria-hidden="true" />
+          <Link
+            to="/device-change-request"
+            className="text-amber-400/80 hover:text-amber-300 text-xs hover:underline transition-colors"
+          >
+            Cihaz Değişiklik Talebi
+          </Link>
+        </div>
       </form>
 
       {/* Device Mismatch Modal */}
@@ -197,6 +317,7 @@ export default function LoginPage() {
         isOpen={showDeviceMismatch}
         onClose={() => setShowDeviceMismatch(false)}
         deviceChangeAllowed={deviceChangeAllowed}
+        email={watch('email')}
       />
     </>
   );

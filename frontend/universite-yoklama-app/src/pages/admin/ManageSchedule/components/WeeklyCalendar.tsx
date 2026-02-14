@@ -3,6 +3,8 @@
 import { useMemo } from 'react';
 import { Calendar } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { addDays, format } from 'date-fns';
+import { tr } from 'date-fns/locale';
 import CalendarCell from './CalendarCell';
 import type { CalendarSession } from '../types';
 import { DAYS_OF_WEEK, TIME_SLOTS } from '../types';
@@ -11,12 +13,14 @@ interface WeeklyCalendarProps {
   sessions: CalendarSession[];
   onSessionClick: (session: CalendarSession) => void;
   onCellClick?: (dayOfWeek: number, hour: number) => void;
+  weekStartDate?: Date;
 }
 
 export default function WeeklyCalendar({
   sessions,
   onSessionClick,
   onCellClick,
+  weekStartDate,
 }: WeeklyCalendarProps) {
   // Group sessions by day and hour
   const sessionGrid = useMemo(() => {
@@ -39,6 +43,18 @@ export default function WeeklyCalendar({
     return sessionGrid.get(`${dayOfWeek}-${hour}`) || [];
   };
 
+  // Calculate date for each day header
+  // weekStartDate is Monday (dayOfWeek=1)
+  // DAYS_OF_WEEK order: Pzt(1), Sal(2), ..., Cmt(6), Paz(0)
+  const getDayDate = (dayValue: number): string => {
+    if (!weekStartDate) return '';
+    // dayValue: 0=Pazar, 1=Pazartesi, ..., 6=Cumartesi
+    // weekStartDate is Monday, so offset: Pzt=0, Sal=1, Çar=2, Per=3, Cum=4, Cmt=5, Paz=6
+    const offset = dayValue === 0 ? 6 : dayValue - 1;
+    const date = addDays(weekStartDate, offset);
+    return format(date, 'dd.MM', { locale: tr });
+  };
+
   return (
     <GlassCard variant="strong" padding="none" className="overflow-hidden">
       {/* Header */}
@@ -55,15 +71,21 @@ export default function WeeklyCalendar({
             <div className="p-3 border-r border-white/10">
               <span className="text-xs text-mtu-gray-500">Saat</span>
             </div>
-            {DAYS_OF_WEEK.slice(0, 7).map((day) => (
-              <div
-                key={day.value}
-                className="p-3 text-center border-r border-white/10 last:border-r-0"
-              >
-                <span className="text-sm font-medium text-white">{day.shortLabel}</span>
-                <p className="text-xs text-mtu-gray-500 hidden sm:block">{day.label}</p>
-              </div>
-            ))}
+            {DAYS_OF_WEEK.slice(0, 7).map((day) => {
+              const dateStr = getDayDate(day.value);
+              return (
+                <div
+                  key={day.value}
+                  className="p-3 text-center border-r border-white/10 last:border-r-0"
+                >
+                  <span className="text-sm font-medium text-white">
+                    {day.shortLabel}
+                    {dateStr && <span className="ml-1 text-mtu-gray-400 font-normal">{dateStr}</span>}
+                  </span>
+                  <p className="text-xs text-mtu-gray-500 hidden sm:block">{day.label}</p>
+                </div>
+              );
+            })}
           </div>
 
           {/* Time Slots */}
@@ -93,7 +115,7 @@ export default function WeeklyCalendar({
       </div>
 
       {/* Legend */}
-      <div className="p-4 border-t border-white/10 flex items-center gap-6">
+      <div className="p-4 border-t border-white/10 flex items-center gap-6 flex-wrap">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-blue-500/50" />
           <span className="text-xs text-mtu-gray-400">Teorik</span>
@@ -101,6 +123,14 @@ export default function WeeklyCalendar({
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-orange-500/50" />
           <span className="text-xs text-mtu-gray-400">Uygulama</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-purple-500/50" />
+          <span className="text-xs text-mtu-gray-400">Düzenlenmiş</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-red-500/50" />
+          <span className="text-xs text-mtu-gray-400">İptal</span>
         </div>
         <div className="ml-auto text-xs text-mtu-gray-500">
           {sessions.length} oturum gösteriliyor

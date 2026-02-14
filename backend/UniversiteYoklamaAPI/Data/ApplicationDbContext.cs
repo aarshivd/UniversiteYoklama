@@ -23,9 +23,14 @@ namespace UniversiteYoklamaAPI.Data
         public DbSet<Excuse> Excuses { get; set; }
         public DbSet<SessionTemplate> SessionTemplates { get; set; } = null!;
         public DbSet<SingleSession> SingleSessions { get; set; } = null!;
+        public DbSet<SessionTemplateOverride> SessionTemplateOverrides { get; set; } = null!;
         public DbSet<StudentDevice> StudentDevices { get; set; } = null!;
         public DbSet<DeviceChangeRequest> DeviceChangeRequests { get; set; } = null!;
         public DbSet<AuditLog> AuditLogs { get; set; } = null!;
+        public DbSet<Semester> Semesters { get; set; } = null!;
+        public DbSet<CourseSemester> CourseSemesters { get; set; } = null!;
+        public DbSet<StudentWebAuthnCredential> WebAuthnCredentials { get; set; } = null!;
+        public DbSet<WebAuthnChallenge> WebAuthnChallenges { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -53,7 +58,7 @@ namespace UniversiteYoklamaAPI.Data
                 entity.HasOne(u => u.Promoter)
                     .WithMany()
                     .HasForeignKey(u => u.PromotedBy)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             // Faculty konfigürasyonu - YENİ EKLENDİ
@@ -497,7 +502,7 @@ namespace UniversiteYoklamaAPI.Data
                 entity.HasOne(sd => sd.Deactivator)
                     .WithMany()
                     .HasForeignKey(sd => sd.DeactivatedBy)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             // DeviceChangeRequest ilişkileri
@@ -514,6 +519,112 @@ namespace UniversiteYoklamaAPI.Data
                     .WithMany()  // User'da DeviceChangeRequests navigation property yok, WithMany() boş
                     .HasForeignKey(dcr => dcr.ProcessedBy)
                     .OnDelete(DeleteBehavior.Restrict);  // Admin silinse bile kayıt korunsun
+            });
+
+            // Semester konfigürasyonu
+            modelBuilder.Entity<Semester>(entity =>
+            {
+                entity.ToTable("Semesters");
+
+                entity.HasIndex(e => e.SemesterCode)
+                    .IsUnique()
+                    .HasDatabaseName("IX_Semesters_SemesterCode");
+
+                entity.HasIndex(e => e.IsCurrent)
+                    .HasDatabaseName("IX_Semesters_IsCurrent");
+
+                entity.Property(e => e.SemesterCode)
+                    .HasMaxLength(20)
+                    .IsRequired();
+
+                entity.Property(e => e.Name)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.Property(e => e.AcademicYear)
+                    .HasMaxLength(9);
+            });
+
+            // CourseSemester konfigürasyonu (Many-to-Many Junction)
+            modelBuilder.Entity<CourseSemester>(entity =>
+            {
+                entity.ToTable("CourseSemesters");
+
+                entity.HasIndex(e => new { e.CourseId, e.SemesterId })
+                    .IsUnique()
+                    .HasDatabaseName("IX_CourseSemesters_Course_Semester");
+
+                entity.HasOne(cs => cs.Course)
+                    .WithMany(c => c.CourseSemesters)
+                    .HasForeignKey(cs => cs.CourseId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(cs => cs.Semester)
+                    .WithMany(s => s.CourseSemesters)
+                    .HasForeignKey(cs => cs.SemesterId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // StudentCourse - Semester ilişkisi
+            modelBuilder.Entity<StudentCourse>(entity =>
+            {
+                entity.HasOne(sc => sc.Semester)
+                    .WithMany(s => s.StudentCourses)
+                    .HasForeignKey(sc => sc.SemesterId)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // AttendanceSession - Semester ilişkisi
+            modelBuilder.Entity<AttendanceSession>(entity =>
+            {
+                entity.HasOne(ats => ats.Semester)
+                    .WithMany(s => s.AttendanceSessions)
+                    .HasForeignKey(ats => ats.SemesterId)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // WebAuthn Credential konfigürasyonu
+            modelBuilder.Entity<StudentWebAuthnCredential>(entity =>
+            {
+                entity.ToTable("WebAuthnCredentials");
+
+                entity.HasIndex(e => e.CredentialId)
+                    .IsUnique()
+                    .HasDatabaseName("IX_WebAuthnCredentials_CredentialId");
+
+                entity.HasIndex(e => new { e.UserId, e.IsActive })
+                    .HasDatabaseName("IX_WebAuthnCredentials_User_Active");
+
+                entity.Property(e => e.CredentialId)
+                    .IsRequired();
+
+                entity.Property(e => e.PublicKey)
+                    .IsRequired();
+
+                entity.HasOne(wc => wc.User)
+                    .WithMany()
+                    .HasForeignKey(wc => wc.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // WebAuthn Challenge konfigürasyonu
+            modelBuilder.Entity<WebAuthnChallenge>(entity =>
+            {
+                entity.ToTable("WebAuthnChallenges");
+
+                entity.HasIndex(e => e.ExpiresAt)
+                    .HasDatabaseName("IX_WebAuthnChallenges_ExpiresAt");
+
+                entity.HasIndex(e => new { e.UserId, e.ChallengeType })
+                    .HasDatabaseName("IX_WebAuthnChallenges_User_Type");
+
+                entity.Property(e => e.ChallengeJson)
+                    .IsRequired();
+
+                entity.HasOne(wc => wc.User)
+                    .WithMany()
+                    .HasForeignKey(wc => wc.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
             // Partial methodu çağır (eğer varsa, genellikle OnModelCreatingPartial)

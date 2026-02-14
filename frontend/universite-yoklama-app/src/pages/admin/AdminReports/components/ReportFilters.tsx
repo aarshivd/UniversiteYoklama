@@ -1,6 +1,6 @@
 'use client';
 
-import { Filter, Calendar, BookOpen, AlertTriangle, X } from 'lucide-react';
+import { Filter, Calendar, BookOpen, AlertTriangle, X, Search, Layers } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Select } from '@/components/atoms/Select';
 import { Input } from '@/components/atoms/Input';
@@ -46,7 +46,7 @@ export default function ReportFilters({
   courses,
   onChange,
 }: ReportFiltersProps) {
-  const hasFilters = filters.courseId || filters.riskLevel || filters.startDate || filters.endDate;
+  const hasFilters = filters.courseId || filters.riskLevel || filters.startDate || filters.endDate || filters.searchText || filters.courseType;
 
   const clearFilters = () => {
     onChange({
@@ -55,6 +55,8 @@ export default function ReportFilters({
       endDate: undefined,
       courseId: undefined,
       riskLevel: undefined,
+      searchText: undefined,
+      courseType: undefined,
     });
   };
 
@@ -89,7 +91,22 @@ export default function ReportFilters({
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Search bar */}
+      <div className="mb-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
+          <Input
+            value={filters.searchText || ''}
+            onChange={(e) =>
+              onChange({ ...filters, searchText: e.target.value || undefined })
+            }
+            placeholder="Ders kodu, ders adı veya öğretmen ara..."
+            className="pl-10"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* Date Range Preset */}
         <div>
           <label className="flex items-center gap-1 text-xs text-mtu-gray-400 mb-1">
@@ -157,6 +174,26 @@ export default function ReportFilters({
               onChange({ ...filters, courseId: parseCourseId(String(val)) })
             }
             options={courseOptions}
+          />
+        </div>
+
+        {/* Course Type Filter */}
+        <div>
+          <label className="flex items-center gap-1 text-xs text-mtu-gray-400 mb-1">
+            <Layers className="w-3 h-3" />
+            Ders Tipi
+          </label>
+          <Select
+            value={filters.courseType || ''}
+            onChange={(val) => {
+              const strVal = String(val);
+              onChange({ ...filters, courseType: strVal || undefined });
+            }}
+            options={[
+              { value: '', label: 'Tüm Tipler' },
+              { value: 'Theoretical', label: 'Teorik' },
+              { value: 'Practical', label: 'Uygulama' },
+            ]}
           />
         </div>
 

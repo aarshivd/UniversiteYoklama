@@ -123,9 +123,9 @@ export default function RiskAnalysis({
         </motion.div>
       </motion.div>
 
-      {/* Course breakdown */}
+      {/* Course breakdown with progress bars */}
       <motion.div
-        className="space-y-2"
+        className="space-y-3"
         initial="hidden"
         animate="visible"
         variants={{
@@ -138,53 +138,104 @@ export default function RiskAnalysis({
           },
         }}
       >
-        {data.slice(0, 5).map((course) => (
-          <motion.div
-            key={course.courseCode}
-            variants={{
-              hidden: reducedMotion ? { opacity: 0 } : { opacity: 0, x: -10 },
-              visible: {
-                opacity: 1,
-                x: 0,
-                transition: reducedMotion ? { duration: 0 } : { duration: 0.2 },
-              },
-            }}
-            className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div
-                className={cn(
-                  'w-8 h-8 rounded-lg flex items-center justify-center',
-                  course.criticalCount > 0 ? 'bg-red-500/20' : 'bg-amber-500/20'
-                )}
-              >
-                <BookOpen
-                  className={cn(
-                    'w-4 h-4',
-                    course.criticalCount > 0 ? 'text-red-400' : 'text-amber-400'
+        {data.map((course) => {
+          const warningPercent = course.totalAtRisk > 0
+            ? (course.warningCount / course.totalAtRisk) * 100
+            : 0;
+          const criticalPercent = course.totalAtRisk > 0
+            ? (course.criticalCount / course.totalAtRisk) * 100
+            : 0;
+
+          return (
+            <motion.div
+              key={course.courseCode}
+              variants={{
+                hidden: reducedMotion ? { opacity: 0 } : { opacity: 0, x: -10 },
+                visible: {
+                  opacity: 1,
+                  x: 0,
+                  transition: reducedMotion ? { duration: 0 } : { duration: 0.2 },
+                },
+              }}
+              className="p-4 rounded-xl bg-white/5 border border-white/10"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={cn(
+                      'w-8 h-8 rounded-lg flex items-center justify-center shrink-0',
+                      course.criticalCount > 0 ? 'bg-red-500/20' : 'bg-amber-500/20'
+                    )}
+                  >
+                    <BookOpen
+                      className={cn(
+                        'w-4 h-4',
+                        course.criticalCount > 0 ? 'text-red-400' : 'text-amber-400'
+                      )}
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-medium text-white truncate">{course.courseCode}</p>
+                    <p className="text-xs text-mtu-gray-400 truncate">{course.courseName}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {course.warningCount > 0 && (
+                    <Badge variant="warning" size="xs">
+                      {course.warningCount} uyarı
+                    </Badge>
                   )}
-                  aria-hidden="true"
-                />
+                  {course.criticalCount > 0 && (
+                    <Badge variant="error" size="xs">
+                      {course.criticalCount} kritik
+                    </Badge>
+                  )}
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="font-medium text-white truncate">{course.courseCode}</p>
-                <p className="text-xs text-mtu-gray-400 truncate">{course.courseName}</p>
+
+              {/* Risk distribution progress bar */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-mtu-gray-400">Risk dağılımı</span>
+                  <span className="text-mtu-gray-300 font-medium">{course.totalAtRisk} öğrenci</span>
+                </div>
+                <div className="h-2 bg-white/5 rounded-full overflow-hidden flex">
+                  {course.criticalCount > 0 && (
+                    <div
+                      className="h-full bg-red-500 rounded-l-full transition-all duration-500"
+                      style={{ width: `${criticalPercent}%` }}
+                    />
+                  )}
+                  {course.warningCount > 0 && (
+                    <div
+                      className={cn(
+                        'h-full bg-amber-500 transition-all duration-500',
+                        course.criticalCount === 0 && 'rounded-l-full',
+                        'rounded-r-full'
+                      )}
+                      style={{ width: `${warningPercent}%` }}
+                    />
+                  )}
+                </div>
+                <div className="flex items-center gap-4 text-xs">
+                  {course.criticalCount > 0 && (
+                    <div className="flex items-center gap-1">
+                      <div className="w-2 h-2 rounded-full bg-red-500" />
+                      <span className="text-red-400">Kritik %{Math.round(criticalPercent)}</span>
+                    </div>
+                  )}
+                  {course.warningCount > 0 && (
+                    <div className="flex items-center gap-1">
+                      <div className="w-2 h-2 rounded-full bg-amber-500" />
+                      <span className="text-amber-400">Uyarı %{Math.round(warningPercent)}</span>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-            <div className="flex items-center gap-2">
-              {course.warningCount > 0 && (
-                <Badge variant="warning" size="xs">
-                  {course.warningCount} uyarı
-                </Badge>
-              )}
-              {course.criticalCount > 0 && (
-                <Badge variant="error" size="xs">
-                  {course.criticalCount} kritik
-                </Badge>
-              )}
-            </div>
-          </motion.div>
-        ))}
+            </motion.div>
+          );
+        })}
       </motion.div>
 
       {data.length > 5 && (

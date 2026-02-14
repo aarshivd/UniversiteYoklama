@@ -14,6 +14,8 @@ export interface ReportFilters {
   endDate?: string;
   courseId?: number;
   riskLevel?: RiskLevel;
+  searchText?: string;
+  courseType?: string;
 }
 
 export interface AttendanceTrendPoint {

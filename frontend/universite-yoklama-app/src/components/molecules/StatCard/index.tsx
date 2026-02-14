@@ -82,7 +82,7 @@ export function StatCard({
       whileHover={reducedMotion ? undefined : { y: -4, scale: 1.01 }}
       transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 300, damping: 20 }}
       className={cn(
-        'p-6 rounded-2xl shadow-lg',
+        'p-6 rounded-2xl shadow-lg h-full',
         styles.card,
         className
       )}

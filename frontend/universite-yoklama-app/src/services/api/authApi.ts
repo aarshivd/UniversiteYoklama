@@ -9,6 +9,11 @@ import type {
   ResetPasswordData,
   Faculty,
   Department,
+  DeviceChangeSendCodeData,
+  DeviceChangeVerifyCodeData,
+  DeviceChangeVerifyResponse,
+  DeviceChangeSubmitData,
+  DeviceChangeSubmitResponse,
 } from '@/types/auth.types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -181,20 +186,38 @@ export const authApi = {
   },
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // DEVICE CHANGE REQUEST - POST /api/device/change-request
+  // DEVICE CHANGE - Step 1: Send verification code
+  // POST /api/auth/device-change/send-code
   // ─────────────────────────────────────────────────────────────────────────────
-  /**
-   * Request device change for student
-   * Students must submit a request to change their registered device
-   */
-  async requestDeviceChange(data: {
-    newDeviceFingerprint: string;
-    newDeviceName?: string;
-    reason: string;
-  }): Promise<{ success: boolean; message?: string; requestId?: number }> {
-    const { data: response } = await apiClient.post<{
-      data: { success: boolean; message?: string; requestId?: number };
-    }>('/device/change-request', data);
+  async sendDeviceChangeCode(data: DeviceChangeSendCodeData): Promise<SendCodeResponse> {
+    const { data: response } = await apiClient.post<{ data: SendCodeResponse }>(
+      '/auth/device-change/send-code',
+      data
+    );
+    return response.data;
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // DEVICE CHANGE - Step 2: Verify code
+  // POST /api/auth/device-change/verify-code
+  // ─────────────────────────────────────────────────────────────────────────────
+  async verifyDeviceChangeCode(data: DeviceChangeVerifyCodeData): Promise<DeviceChangeVerifyResponse> {
+    const { data: response } = await apiClient.post<{ data: DeviceChangeVerifyResponse }>(
+      '/auth/device-change/verify-code',
+      data
+    );
+    return response.data;
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // DEVICE CHANGE - Step 3: Submit request
+  // POST /api/auth/device-change/submit
+  // ─────────────────────────────────────────────────────────────────────────────
+  async submitDeviceChangeRequest(data: DeviceChangeSubmitData): Promise<DeviceChangeSubmitResponse> {
+    const { data: response } = await apiClient.post<{ data: DeviceChangeSubmitResponse }>(
+      '/auth/device-change/submit',
+      data
+    );
     return response.data;
   },
 };

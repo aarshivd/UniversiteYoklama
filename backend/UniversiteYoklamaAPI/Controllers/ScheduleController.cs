@@ -70,9 +70,11 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
-                var start = startDate ?? DateTime.Today;
-                var end = endDate ?? DateTime.Today.AddDays(7);
-                
+                var turkeyTz = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
+                var turkeyNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, turkeyTz);
+                var start = startDate ?? turkeyNow.Date;
+                var end = endDate ?? turkeyNow.Date.AddDays(7);
+
                 var userId = GetCurrentUserId();
                 var userRole = GetCurrentUserRole();
                 var departmentId = GetCurrentUserDepartmentId();
@@ -190,8 +192,10 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
                 }
 
-                var start = startDate ?? DateTime.Today;
-                var end = endDate ?? DateTime.Today.AddDays(7);
+                var turkeyTz = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
+                var turkeyToday = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, turkeyTz).Date;
+                var start = startDate ?? turkeyToday;
+                var end = endDate ?? turkeyToday.AddDays(7);
 
                 var courses = await _scheduleService.GetTeacherCoursesAsync(teacherId, start, end);
                 var expandedSessions = await _scheduleService.GetExpandedScheduleAsync(start, end, courses);
@@ -252,8 +256,10 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
                 }
 
-                var start = startDate ?? DateTime.Today;
-                var end = endDate ?? DateTime.Today.AddDays(7);
+                var turkeyTz = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
+                var turkeyToday = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, turkeyTz).Date;
+                var start = startDate ?? turkeyToday;
+                var end = endDate ?? turkeyToday.AddDays(7);
 
                 var courses = await _scheduleService.GetStudentCoursesAsync(studentId, start, end);
                 var expandedSessions = await _scheduleService.GetExpandedScheduleAsync(start, end, courses);
@@ -319,12 +325,15 @@ namespace UniversiteYoklamaAPI.Controllers
             [FromQuery] int teacherId,
             [FromQuery] int classroomId,
             [FromQuery] DateTime startDateTime,
-            [FromQuery] DateTime endDateTime)
+            [FromQuery] DateTime endDateTime,
+            [FromQuery] int? excludeTemplateId = null,
+            [FromQuery] int? excludeSingleSessionId = null)
         {
             try
             {
                 var result = await _scheduleService.CheckSingleSessionConflictAsync(
-                    courseId, teacherId, classroomId, startDateTime, endDateTime);
+                    courseId, teacherId, classroomId, startDateTime, endDateTime,
+                    excludeSingleSessionId, excludeTemplateId);
 
                 return Ok(ApiResponseDto<ConflictCheckResult>.SuccessResult(
                     result, result.HasConflict ? "Çakışma bulundu." : "Çakışma yok."));
@@ -393,8 +402,10 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
                 }
 
-                var start = startDate ?? DateTime.Today;
-                var end = endDate ?? DateTime.Today.AddDays(30);
+                var turkeyTz = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
+                var turkeyToday = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, turkeyTz).Date;
+                var start = startDate ?? turkeyToday;
+                var end = endDate ?? turkeyToday.AddDays(30);
 
                 var sessions = await _scheduleService.GetExpandedScheduleAsync(
                     start, end, courseId, currentUserId, userRole, departmentId);

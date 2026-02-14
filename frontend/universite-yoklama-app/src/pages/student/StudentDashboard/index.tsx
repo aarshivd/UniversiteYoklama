@@ -1,10 +1,13 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Calendar, Award, AlertTriangle, Flame } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
+import { GlassCard } from '@/components/molecules/GlassCard';
+import { Badge } from '@/components/atoms/Badge';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
 // Components
@@ -35,7 +38,16 @@ const getItemVariants = (reducedMotion: boolean) => ({
 export default function StudentDashboard() {
   const { user } = useAuth();
   const reducedMotion = usePrefersReducedMotion();
-  const { data, activeSessions, isLoading, error, refetch } = useStudentDashboard(user?.id);
+  const {
+    data,
+    activeSessions,
+    isLoading,
+    error,
+    refetch,
+    selectedSemesterId,
+    setSelectedSemesterId,
+    hasSemesters,
+  } = useStudentDashboard(user?.id);
 
   const userName = user?.firstName || 'Öğrenci';
   const containerVariants = getContainerVariants(reducedMotion);
@@ -92,21 +104,8 @@ export default function StudentDashboard() {
     );
   }
 
-  // Mock risk courses for demo (would come from API in production)
-  const riskCourses = data?.statistics && data.statistics.attendanceRate < 70
-    ? [
-        {
-          courseId: 1,
-          courseCode: 'BIL101',
-          courseName: 'Bilgisayar Mühendisliğine Giriş',
-          riskLevel: 'Warning' as const,
-          riskType: 'Theoretical' as const,
-          currentAbsences: 3,
-          absenceLimit: 4,
-          remainingAbsences: 1,
-        },
-      ]
-    : [];
+  const performance = data?.performance;
+  const riskCourses = data?.riskCourses ?? [];
 
   return (
     <main role="main" aria-label="Öğrenci Dashboard">
@@ -116,10 +115,40 @@ export default function StudentDashboard() {
         animate="visible"
         className="space-y-6"
       >
-        {/* Welcome Banner */}
+        {/* Welcome Banner with Semester Selector */}
         <motion.header variants={itemVariants}>
-          <WelcomeBanner userName={userName} />
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <WelcomeBanner userName={userName} />
+            <SemesterSelector
+              value={selectedSemesterId}
+              onChange={setSelectedSemesterId}
+              showCurrentBadge
+              compact
+            />
+          </div>
         </motion.header>
+
+        {/* No Semester Warning */}
+        {!isLoading && !hasSemesters && (
+          <motion.div
+            variants={itemVariants}
+            className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50 rounded-xl p-4"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-lg bg-amber-100 dark:bg-amber-800/30 flex items-center justify-center shrink-0">
+                <Calendar className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-amber-800 dark:text-amber-200">
+                  Dönem Tanımlanmamış
+                </h3>
+                <p className="text-sm text-amber-700 dark:text-amber-300 mt-1">
+                  Sistemde henüz aktif dönem bulunmuyor. Lütfen yöneticinize başvurun.
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        )}
 
         {/* Risk Alert - Only show if there are risky courses */}
         {riskCourses.length > 0 && (
@@ -135,10 +164,67 @@ export default function StudentDashboard() {
         {/* Stats Grid */}
         {data?.statistics && (
           <motion.section variants={itemVariants} aria-label="İstatistikler">
-            <StatsGrid
-              statistics={data.statistics}
-              riskCoursesCount={riskCourses.length}
-            />
+            <StatsGrid statistics={data.statistics} />
+          </motion.section>
+        )}
+
+        {/* Performance Summary */}
+        {performance && (
+          <motion.section variants={itemVariants} aria-label="Performans Özeti">
+            <GlassCard variant="default" padding="md">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="flex items-center gap-4 flex-1">
+                  {performance.consecutiveAttendance > 0 && (
+                    <div className="flex items-center gap-2">
+                      <div className="w-10 h-10 rounded-lg bg-orange-500/10 flex items-center justify-center">
+                        <Flame className="w-5 h-5 text-orange-400" aria-hidden="true" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-white">
+                          {performance.consecutiveAttendance} ardışık
+                        </p>
+                        <p className="text-xs text-mtu-gray-400">Seri katılım</p>
+                      </div>
+                    </div>
+                  )}
+                  {performance.bestCourseName !== 'Yok' && (
+                    <div className="flex items-center gap-2">
+                      <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                        <Award className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-white truncate max-w-[150px]">
+                          {performance.bestCourseName}
+                        </p>
+                        <p className="text-xs text-mtu-gray-400">
+                          En iyi: %{performance.bestCourseRate.toFixed(0)}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  {performance.worstCourseName !== 'Yok' && performance.worstCourseName !== performance.bestCourseName && (
+                    <div className="flex items-center gap-2">
+                      <div className="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center">
+                        <AlertTriangle className="w-5 h-5 text-amber-400" aria-hidden="true" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-white truncate max-w-[150px]">
+                          {performance.worstCourseName}
+                        </p>
+                        <p className="text-xs text-mtu-gray-400">
+                          En düşük: %{performance.worstCourseRate.toFixed(0)}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {performance.thisWeekTotal > 0 && (
+                  <Badge variant="glass" size="sm">
+                    Bu hafta: {performance.thisWeekAttendance}/{performance.thisWeekTotal}
+                  </Badge>
+                )}
+              </div>
+            </GlassCard>
           </motion.section>
         )}
 
@@ -169,7 +255,7 @@ export default function StudentDashboard() {
         {/* Recent Activity */}
         <motion.section variants={itemVariants} aria-label="Son Yoklamalar">
           <RecentActivity
-            activities={data?.recentAttendance || []}
+            activities={data?.recentAttendances || []}
             isLoading={isLoading}
           />
         </motion.section>

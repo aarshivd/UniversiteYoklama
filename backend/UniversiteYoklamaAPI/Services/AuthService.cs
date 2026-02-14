@@ -181,7 +181,36 @@ namespace UniversiteYoklamaAPI.Services
             // DURUM 2: Aynı cihazdan login
             if (_deviceService.VerifyDeviceHash(loginDto.DeviceFingerprint, activeDevice.DeviceHash))
             {
-                // Son kullanım tarihini güncelle
+                // WebAuthn credential var mı kontrol et
+                var hasWebAuthn = await _context.WebAuthnCredentials
+                    .AnyAsync(c => c.UserId == user.Id && c.IsActive);
+
+                // WebAuthn credential varsa, biyometrik doğrulama gerekli
+                if (hasWebAuthn)
+                {
+                    await _deviceService.LogAuditAsync(
+                        AuditActions.DeviceLoginSuccess,
+                        user.Id,
+                        "WebAuthn doğrulama gerekli - fingerprint eşleşti",
+                        ipAddress,
+                        userAgent,
+                        "/api/auth/login",
+                        true,
+                        null,
+                        activeDevice.DeviceHash);
+
+                    return new AuthResponseWithDeviceDto
+                    {
+                        Success = true,
+                        Message = "Biyometrik doğrulama gerekiyor.",
+                        WebAuthnRequired = true,
+                        WebAuthnRegistered = true,
+                        User = MapToUserDto(user)
+                        // Token YOK - WebAuthn tamamlandıktan sonra verilecek
+                    };
+                }
+
+                // WebAuthn yoksa mevcut fingerprint-only akış
                 await _deviceService.UpdateLastUsedAsync(activeDevice.Id);
 
                 var token = GenerateJwtToken(user, activeDevice.DeviceHash);
@@ -201,7 +230,8 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     Success = true,
                     Token = token,
-                    User = MapToUserDto(user)
+                    User = MapToUserDto(user),
+                    WebAuthnRegistered = false
                 };
             }
 
@@ -793,6 +823,356 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     Success = false,
                     Message = "Şifre güncelleme işleminde hata oluştu."
+                };
+            }
+        }
+
+        #endregion
+
+        #region Device Change (Unauthenticated 3-Step Flow)
+
+        /// <summary>
+        /// Step 1: Email ile öğrenciyi doğrula ve OTP kodu gönder
+        /// </summary>
+        public async Task<SendCodeResponseDto> SendDeviceChangeCodeAsync(DeviceChangeSendCodeDto dto, string? ipAddress, string? userAgent)
+        {
+            try
+            {
+                var user = await _context.Users
+                    .FirstOrDefaultAsync(u => u.Email.ToLower() == dto.Email.ToLower() &&
+                                             u.IsActive && u.IsEmailVerified &&
+                                             u.UserType == UserRoles.Student);
+
+                if (user == null)
+                {
+                    // Güvenlik: Kullanıcı var mı yok mu belli etme
+                    return new SendCodeResponseDto
+                    {
+                        Success = false,
+                        Message = "Bu email adresiyle kayıtlı aktif öğrenci bulunamadı."
+                    };
+                }
+
+                // Aktif cihazı var mı kontrol et (yoksa ilk kayıt gerekli)
+                var activeDevice = await _deviceService.GetActiveDeviceAsync(user.Id);
+                if (activeDevice == null)
+                {
+                    return new SendCodeResponseDto
+                    {
+                        Success = false,
+                        Message = "Kayıtlı bir cihazınız bulunmuyor. Lütfen önce sisteme giriş yaparak cihazınızı kaydedin."
+                    };
+                }
+
+                // Rate limit kontrolü
+                var canCreate = await _deviceService.CanCreateChangeRequestAsync(user.Id);
+                if (!canCreate)
+                {
+                    await _deviceService.LogAuditAsync(
+                        AuditActions.DeviceChangeCodeSent,
+                        user.Id,
+                        "Rate limit aşıldı",
+                        ipAddress, userAgent,
+                        "/api/auth/device-change/send-code",
+                        false,
+                        "Aylık talep limiti aşıldı");
+
+                    return new SendCodeResponseDto
+                    {
+                        Success = false,
+                        Message = "Aylık cihaz değişiklik talep limitinizi aştınız. Lütfen daha sonra tekrar deneyin."
+                    };
+                }
+
+                // Bekleyen talep kontrolü
+                var pendingRequest = await _deviceService.GetPendingChangeRequestAsync(user.Id);
+                if (pendingRequest != null)
+                {
+                    return new SendCodeResponseDto
+                    {
+                        Success = false,
+                        Message = "Zaten bekleyen bir cihaz değişiklik talebiniz var. Lütfen mevcut talebin sonuçlanmasını bekleyin."
+                    };
+                }
+
+                // 6 haneli OTP kodu oluştur
+                var verificationCode = GenerateVerificationCode();
+                var expiryTime = DateTime.UtcNow.AddMinutes(3);
+
+                user.DeviceChangeVerificationCode = verificationCode;
+                user.DeviceChangeVerificationCodeExpiry = expiryTime;
+                user.UpdatedDate = DateTime.UtcNow;
+
+                await _context.SaveChangesAsync();
+
+                // Email gönder
+                var emailSent = await _emailService.SendDeviceChangeVerificationCodeAsync(dto.Email, verificationCode);
+
+                if (!emailSent)
+                {
+                    return new SendCodeResponseDto
+                    {
+                        Success = false,
+                        Message = "Email gönderilemedi. Lütfen tekrar deneyin."
+                    };
+                }
+
+                await _deviceService.LogAuditAsync(
+                    AuditActions.DeviceChangeCodeSent,
+                    user.Id,
+                    "Cihaz değişiklik doğrulama kodu gönderildi",
+                    ipAddress, userAgent,
+                    "/api/auth/device-change/send-code",
+                    true);
+
+                return new SendCodeResponseDto
+                {
+                    Success = true,
+                    Message = "Doğrulama kodu email adresinize gönderildi.",
+                    Email = dto.Email,
+                    ExpiryTime = expiryTime
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in SendDeviceChangeCodeAsync for {Email}", dto.Email);
+                return new SendCodeResponseDto
+                {
+                    Success = false,
+                    Message = "İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin."
+                };
+            }
+        }
+
+        /// <summary>
+        /// Step 2: OTP kodunu doğrula ve verified token döndür
+        /// </summary>
+        public async Task<DeviceChangeVerifyResponseDto> VerifyDeviceChangeCodeAsync(DeviceChangeVerifyCodeDto dto, string? ipAddress, string? userAgent)
+        {
+            try
+            {
+                var user = await _context.Users
+                    .FirstOrDefaultAsync(u => u.Email.ToLower() == dto.Email.ToLower() &&
+                                             u.IsActive && u.IsEmailVerified &&
+                                             u.UserType == UserRoles.Student);
+
+                if (user == null)
+                {
+                    return new DeviceChangeVerifyResponseDto
+                    {
+                        Success = false,
+                        Message = "Kullanıcı bulunamadı."
+                    };
+                }
+
+                // Kod kontrolü
+                if (string.IsNullOrEmpty(user.DeviceChangeVerificationCode) ||
+                    user.DeviceChangeVerificationCode != dto.VerificationCode)
+                {
+                    await _deviceService.LogAuditAsync(
+                        AuditActions.DeviceChangeCodeFailed,
+                        user.Id,
+                        "Hatalı doğrulama kodu girildi",
+                        ipAddress, userAgent,
+                        "/api/auth/device-change/verify-code",
+                        false,
+                        "Doğrulama kodu hatalı");
+
+                    return new DeviceChangeVerifyResponseDto
+                    {
+                        Success = false,
+                        Message = "Doğrulama kodu hatalı."
+                    };
+                }
+
+                // Süre kontrolü
+                if (user.DeviceChangeVerificationCodeExpiry < DateTime.UtcNow)
+                {
+                    // Süresi dolmuş kodu temizle
+                    user.DeviceChangeVerificationCode = null;
+                    user.DeviceChangeVerificationCodeExpiry = null;
+                    user.UpdatedDate = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+
+                    return new DeviceChangeVerifyResponseDto
+                    {
+                        Success = false,
+                        Message = "Doğrulama kodunun süresi dolmuş. Lütfen yeni kod talep edin."
+                    };
+                }
+
+                // Verified token oluştur (64-byte, 10dk geçerli)
+                var tokenBytes = new byte[64];
+                using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create())
+                {
+                    rng.GetBytes(tokenBytes);
+                }
+                var verifiedToken = Convert.ToBase64String(tokenBytes);
+
+                // OTP alanlarını temizle, token'ı kaydet
+                user.DeviceChangeVerificationCode = null;
+                user.DeviceChangeVerificationCodeExpiry = null;
+                user.DeviceChangeVerifiedToken = verifiedToken;
+                user.DeviceChangeVerifiedTokenExpiry = DateTime.UtcNow.AddMinutes(10);
+                user.UpdatedDate = DateTime.UtcNow;
+
+                await _context.SaveChangesAsync();
+
+                await _deviceService.LogAuditAsync(
+                    AuditActions.DeviceChangeCodeVerified,
+                    user.Id,
+                    "Cihaz değişiklik doğrulama kodu onaylandı",
+                    ipAddress, userAgent,
+                    "/api/auth/device-change/verify-code",
+                    true);
+
+                return new DeviceChangeVerifyResponseDto
+                {
+                    Success = true,
+                    Message = "Kod doğrulandı. Cihaz değişiklik talebinizi oluşturabilirsiniz.",
+                    VerifiedToken = verifiedToken,
+                    Email = dto.Email
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in VerifyDeviceChangeCodeAsync for {Email}", dto.Email);
+                return new DeviceChangeVerifyResponseDto
+                {
+                    Success = false,
+                    Message = "İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin."
+                };
+            }
+        }
+
+        /// <summary>
+        /// Step 3: Verified token ile cihaz değişiklik talebi oluştur
+        /// </summary>
+        public async Task<DeviceChangeSubmitResponseDto> SubmitDeviceChangeRequestAsync(DeviceChangeSubmitDto dto, string? ipAddress, string? userAgent)
+        {
+            try
+            {
+                var user = await _context.Users
+                    .FirstOrDefaultAsync(u => u.Email.ToLower() == dto.Email.ToLower() &&
+                                             u.IsActive && u.IsEmailVerified &&
+                                             u.UserType == UserRoles.Student);
+
+                if (user == null)
+                {
+                    return new DeviceChangeSubmitResponseDto
+                    {
+                        Success = false,
+                        Message = "Kullanıcı bulunamadı."
+                    };
+                }
+
+                // Verified token kontrolü (constant-time comparison)
+                if (string.IsNullOrEmpty(user.DeviceChangeVerifiedToken) ||
+                    string.IsNullOrEmpty(dto.VerifiedToken))
+                {
+                    return new DeviceChangeSubmitResponseDto
+                    {
+                        Success = false,
+                        Message = "Geçersiz veya süresi dolmuş doğrulama. Lütfen işlemi baştan başlatın."
+                    };
+                }
+
+                var storedTokenBytes = Encoding.UTF8.GetBytes(user.DeviceChangeVerifiedToken);
+                var providedTokenBytes = Encoding.UTF8.GetBytes(dto.VerifiedToken);
+
+                if (storedTokenBytes.Length != providedTokenBytes.Length ||
+                    !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(storedTokenBytes, providedTokenBytes))
+                {
+                    await _deviceService.LogAuditAsync(
+                        AuditActions.DeviceChangeSubmitted,
+                        user.Id,
+                        "Geçersiz verified token",
+                        ipAddress, userAgent,
+                        "/api/auth/device-change/submit",
+                        false,
+                        "Token doğrulama başarısız");
+
+                    return new DeviceChangeSubmitResponseDto
+                    {
+                        Success = false,
+                        Message = "Geçersiz doğrulama. Lütfen işlemi baştan başlatın."
+                    };
+                }
+
+                // Token süre kontrolü
+                if (user.DeviceChangeVerifiedTokenExpiry < DateTime.UtcNow)
+                {
+                    user.DeviceChangeVerifiedToken = null;
+                    user.DeviceChangeVerifiedTokenExpiry = null;
+                    user.UpdatedDate = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+
+                    return new DeviceChangeSubmitResponseDto
+                    {
+                        Success = false,
+                        Message = "Doğrulama süreniz dolmuş. Lütfen işlemi baştan başlatın."
+                    };
+                }
+
+                // Bekleyen talep kontrolü (race condition guard)
+                var pendingRequest = await _deviceService.GetPendingChangeRequestAsync(user.Id);
+                if (pendingRequest != null)
+                {
+                    return new DeviceChangeSubmitResponseDto
+                    {
+                        Success = false,
+                        Message = "Zaten bekleyen bir cihaz değişiklik talebiniz var."
+                    };
+                }
+
+                // Rate limit kontrolü
+                var canCreate = await _deviceService.CanCreateChangeRequestAsync(user.Id);
+                if (!canCreate)
+                {
+                    return new DeviceChangeSubmitResponseDto
+                    {
+                        Success = false,
+                        Message = "Aylık cihaz değişiklik talep limitinizi aştınız."
+                    };
+                }
+
+                // Cihaz değişiklik talebi oluştur (mevcut DeviceService altyapısı)
+                var request = await _deviceService.CreateChangeRequestAsync(
+                    user.Id,
+                    dto.NewDeviceFingerprint,
+                    dto.NewDeviceName,
+                    dto.Reason,
+                    ipAddress,
+                    userAgent);
+
+                // Token alanlarını temizle
+                user.DeviceChangeVerifiedToken = null;
+                user.DeviceChangeVerifiedTokenExpiry = null;
+                user.UpdatedDate = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+
+                await _deviceService.LogAuditAsync(
+                    AuditActions.DeviceChangeSubmitted,
+                    user.Id,
+                    $"Cihaz değişiklik talebi oluşturuldu (login sayfasından). Request ID: {request.Id}",
+                    ipAddress, userAgent,
+                    "/api/auth/device-change/submit",
+                    true);
+
+                return new DeviceChangeSubmitResponseDto
+                {
+                    Success = true,
+                    Message = "Cihaz değişiklik talebiniz başarıyla oluşturuldu. Talebiniz yönetici onayına gönderildi. Sonuç email adresinize bildirilecektir.",
+                    RequestId = request.Id
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in SubmitDeviceChangeRequestAsync for {Email}", dto.Email);
+                return new DeviceChangeSubmitResponseDto
+                {
+                    Success = false,
+                    Message = "İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin."
                 };
             }
         }

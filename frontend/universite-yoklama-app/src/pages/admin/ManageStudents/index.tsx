@@ -52,8 +52,6 @@ export default function ManageStudents() {
   // Filters state
   const [filters, setFilters] = useState<FilterType>({
     search: '',
-    departmentId: undefined,
-    facultyId: undefined,
     isActive: undefined,
   });
   const [page, setPage] = useState(1);
@@ -70,8 +68,6 @@ export default function ManageStudents() {
   // Fetch data
   const {
     students,
-    faculties,
-    departments,
     isLoading,
     error,
     refetch,
@@ -87,7 +83,7 @@ export default function ManageStudents() {
       setDetailDrawerStudent(null);
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Öğrenci silinemedi');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Öğrenci silinemedi');
     },
   });
 
@@ -114,14 +110,6 @@ export default function ManageStudents() {
   const handleViewDetails = (student: Student) => {
     setDetailDrawerStudent(student);
   };
-
-  // Map faculties and departments for forms
-  const facultyList = faculties.map((f) => ({ id: f.id, name: f.name }));
-  const departmentList = departments.map((d) => ({
-    id: d.id,
-    name: d.name,
-    facultyId: d.facultyId,
-  }));
 
   // Loading state
   if (isLoading && !students.length) {
@@ -213,8 +201,6 @@ export default function ManageStudents() {
         <GlassCard variant="light" padding="md">
           <StudentFilters
             filters={filters}
-            faculties={facultyList}
-            departments={departmentList}
             onChange={handleFilterChange}
           />
         </GlassCard>
@@ -243,8 +229,6 @@ export default function ManageStudents() {
             setShowCreateModal(false);
             refetch();
           }}
-          faculties={facultyList}
-          departments={departmentList}
         />
       )}
 
@@ -257,8 +241,6 @@ export default function ManageStudents() {
             setEditingStudent(null);
             refetch();
           }}
-          faculties={facultyList}
-          departments={departmentList}
         />
       )}
 
@@ -271,8 +253,6 @@ export default function ManageStudents() {
             setShowImportModal(false);
             refetch();
           }}
-          faculties={facultyList}
-          departments={departmentList}
         />
       )}
 

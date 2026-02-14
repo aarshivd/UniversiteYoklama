@@ -21,7 +21,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public decimal Longitude { get; set; }
 
         [Required(ErrorMessage = "Tolerans degeri gereklidir.")]
-        [Range(10, 500, ErrorMessage = "Tolerans degeri 10 ile 500 metre arasinda olmalidir.")]
+        [Range(10, 1000, ErrorMessage = "Tolerans degeri 10 ile 1000 metre arasinda olmalidir.")]
         public int Tolerance { get; set; }
     }
 
@@ -44,7 +44,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public decimal Longitude { get; set; }
 
         [Required(ErrorMessage = "Tolerans degeri gereklidir.")]
-        [Range(10, 500, ErrorMessage = "Tolerans degeri 10 ile 500 metre arasinda olmalidir.")]
+        [Range(10, 1000, ErrorMessage = "Tolerans degeri 10 ile 1000 metre arasinda olmalidir.")]
         public int Tolerance { get; set; }
     }
 

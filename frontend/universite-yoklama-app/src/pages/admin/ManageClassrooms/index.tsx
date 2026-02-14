@@ -81,7 +81,7 @@ export default function ManageClassrooms() {
       setDetailClassroom(null);
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Derslik silinemedi');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Derslik silinemedi');
     },
   });
 

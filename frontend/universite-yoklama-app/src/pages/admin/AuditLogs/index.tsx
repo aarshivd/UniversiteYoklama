@@ -44,6 +44,7 @@ export default function AuditLogs() {
   // Filters state
   const [filters, setFilters] = useState<FilterType>({
     searchTerm: '',
+    category: undefined,
     action: undefined,
     startDate: undefined,
     endDate: undefined,

@@ -20,6 +20,17 @@ namespace UniversiteYoklamaAPI.Services
             _absenceLimitService = absenceLimitService;
         }
 
+        /// <summary>
+        /// Türkiye yerel saatini döndürür (UTC+3).
+        /// SessionTemplate saatleri yerel saat olarak kaydedildiği için
+        /// schedule karşılaştırmalarında bu kullanılmalıdır.
+        /// </summary>
+        private static DateTime GetTurkeyNow()
+        {
+            var turkeyTz = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
+            return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, turkeyTz);
+        }
+
         public async Task<AdminDashboardDto> GetAdminDashboardAsync()
         {
             var today = DateTime.Today;
@@ -235,11 +246,10 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<AdminDepartmentDashboardDto> GetAdminDepartmentDashboardAsync(int userId, int departmentId)
         {
-            var today = DateTime.Today;
+            var now = GetTurkeyNow();
+            var today = now.Date;
             var weekAgo = today.AddDays(-7);
             var monthAgo = today.AddDays(-30);
-            // ✅ FIX: Use DateTime.UtcNow for timezone safety
-            var now = DateTime.UtcNow;
 
             // Bölüm bilgisi
             var department = await _context.Departments
@@ -343,13 +353,14 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<TeacherDashboardDto> GetTeacherDashboardAsync(int teacherId)
         {
-            var today = DateTime.Today;
+            // Template saatleri yerel saat (Türkiye) olarak kaydedildiği için yerel saat kullanıyoruz
+            var now = GetTurkeyNow();
+            var today = now.Date;
             var thisMonthStart = new DateTime(today.Year, today.Month, 1);
             var lastMonthStart = thisMonthStart.AddMonths(-1);
             var lastMonthEnd = thisMonthStart.AddDays(-1);
-            var todayDayOfWeek = (int)today.DayOfWeek == 0 ? 7 : (int)today.DayOfWeek;
-            // ✅ FIX: Use DateTime.UtcNow for timezone safety
-            var now = DateTime.UtcNow;
+            // DayOfWeek: 0=Pazar, SessionTemplate ile uyumlu
+            var todayDayOfWeek = (int)today.DayOfWeek;
 
             // Öğretmenin dersleri
             var courses = await _context.Courses
@@ -377,8 +388,9 @@ namespace UniversiteYoklamaAPI.Services
 
             var todaySessions = thisMonthSessions.Count(s => s.StartTime.Date == today);
 
-            // ✅ FIX: Use DateTime.UtcNow for timezone safety
-            var activeSessions = thisMonthSessions.Count(s => s.IsActive && s.EndTime > DateTime.UtcNow);
+            // AttendanceSession.EndTime UTC olarak kaydedildiği için UTC ile karşılaştır
+            var utcNow = DateTime.UtcNow;
+            var activeSessions = thisMonthSessions.Count(s => s.IsActive && s.EndTime > utcNow);
 
             // Ortalama katılım oranı
             var totalPossible = 0;
@@ -506,6 +518,7 @@ namespace UniversiteYoklamaAPI.Services
                         StudentCount = course.StudentCourses.Count(sc => sc.IsActive),
                         SessionType = template.SessionType,
                         HasActiveSession = activeSession != null,
+                        ActiveSessionId = activeSession?.Id,
                         Status = status
                     });
                 }
@@ -559,6 +572,7 @@ namespace UniversiteYoklamaAPI.Services
                         StudentCount = course.StudentCourses.Count(sc => sc.IsActive),
                         SessionType = single.SessionType,
                         HasActiveSession = activeSession != null,
+                        ActiveSessionId = activeSession?.Id,
                         Status = status
                     });
                 }
@@ -632,7 +646,8 @@ namespace UniversiteYoklamaAPI.Services
             for (int i = 0; i < 7; i++)
             {
                 var targetDate = today.AddDays(i);
-                var targetDayOfWeek = (int)targetDate.DayOfWeek == 0 ? 7 : (int)targetDate.DayOfWeek;
+                // DayOfWeek: 0=Pazar, SessionTemplate ile uyumlu
+                var targetDayOfWeek = (int)targetDate.DayOfWeek;
 
                 // Her ders için o günkü SessionTemplate'leri bul
                 foreach (var course in courses)
@@ -672,9 +687,11 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<StudentDashboardDto> GetStudentDashboardAsync(int studentId)
         {
-            var today = DateTime.Today;
+            var now = GetTurkeyNow();
+            var today = now.Date;
             var thisWeekStart = today.AddDays(-(int)today.DayOfWeek + 1);
-            var todayDayOfWeek = (int)today.DayOfWeek == 0 ? 7 : (int)today.DayOfWeek;
+            // DayOfWeek: 0=Pazar, SessionTemplate ile uyumlu
+            var todayDayOfWeek = (int)today.DayOfWeek;
 
             // Öğrencinin dersleri
             var enrollments = await _context.StudentCourses
@@ -794,11 +811,11 @@ namespace UniversiteYoklamaAPI.Services
                         CourseId = course.Id,
                         CourseCode = course.CourseCode,
                         CourseName = course.CourseName,
-                        TeacherName = $"{course.Teacher.FirstName} {course.Teacher.LastName}",
+                        TeacherName = course.Teacher != null ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" : "",
                         StartTime = template.StartTime,
                         EndTime = template.EndTime,
-                        ClassroomName = template.Classroom.Name,
-                        BuildingName = template.Classroom.BuildingName,
+                        ClassroomName = template.Classroom?.Name ?? "",
+                        BuildingName = template.Classroom?.BuildingName ?? "",
                         SessionType = template.SessionType,
                         HasActiveSession = activeSession != null,
                         ActiveSessionId = activeSession?.Id,
@@ -828,11 +845,11 @@ namespace UniversiteYoklamaAPI.Services
                         CourseId = course.Id,
                         CourseCode = course.CourseCode,
                         CourseName = course.CourseName,
-                        TeacherName = $"{course.Teacher.FirstName} {course.Teacher.LastName}",
+                        TeacherName = course.Teacher != null ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" : "",
                         StartTime = single.StartDateTime.TimeOfDay,
                         EndTime = single.EndDateTime.TimeOfDay,
-                        ClassroomName = single.Classroom.Name,
-                        BuildingName = single.Classroom.BuildingName,
+                        ClassroomName = single.Classroom?.Name ?? "",
+                        BuildingName = single.Classroom?.BuildingName ?? "",
                         SessionType = single.SessionType,
                         HasActiveSession = activeSession != null,
                         ActiveSessionId = activeSession?.Id,
@@ -860,13 +877,13 @@ namespace UniversiteYoklamaAPI.Services
                     return new RecentAttendanceDto
                     {
                         SessionId = s.Id,
-                        CourseCode = s.Course.CourseCode,
-                        CourseName = s.Course.CourseName,
+                        CourseCode = s.Course?.CourseCode ?? "",
+                        CourseName = s.Course?.CourseName ?? "",
                         SessionDate = s.StartTime,
                         CheckinTime = record?.Timestamp,
                         IsPresent = isPresent,
                         IsValidLocation = record?.IsLocationValid,
-                        DistanceFromClassroom = record != null ? (double)record.DistanceFromClassroom : null,
+                        DistanceFromClassroom = record?.DistanceFromClassroom != null ? (double)record.DistanceFromClassroom.Value : null,
                         Status = status
                     };
                 })
@@ -958,7 +975,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<List<TodaySessionDto>> GetTodayDepartmentSessionsAsync(int departmentId)
         {
-            var today = DateTime.Today;
+            var today = GetTurkeyNow().Date;
             var sessions = await _context.AttendanceSessions
                 .Include(s => s.Course)
                 .ThenInclude(c => c.Teacher)
@@ -1243,13 +1260,13 @@ namespace UniversiteYoklamaAPI.Services
         {
             return dayOfWeek switch
             {
+                0 => "Pazar",
                 1 => "Pazartesi",
                 2 => "Salı",
                 3 => "Çarşamba",
                 4 => "Perşembe",
                 5 => "Cuma",
                 6 => "Cumartesi",
-                7 => "Pazar",
                 _ => "Bilinmiyor"
             };
         }

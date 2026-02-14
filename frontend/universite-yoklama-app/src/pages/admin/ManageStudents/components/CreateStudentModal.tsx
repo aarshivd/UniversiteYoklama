@@ -1,6 +1,6 @@
 'use client';
 
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { User, Mail, Hash, Lock, Check } from 'lucide-react';
@@ -9,9 +9,8 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { FormField } from '@/components/molecules/FormField';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
-import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
-import { authApi } from '@/services/api';
+import { usersApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 
 import type { CreateStudentFormData } from '../types';
@@ -21,27 +20,21 @@ interface CreateStudentModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  faculties: { id: number; name: string }[];
-  departments: { id: number; name: string; facultyId: number }[];
 }
 
 export default function CreateStudentModal({
   isOpen,
   onClose,
   onSuccess,
-  faculties,
-  departments,
 }: CreateStudentModalProps) {
   const queryClient = useQueryClient();
 
   const {
-    control,
     register,
     handleSubmit,
-    watch,
     reset,
     formState: { errors },
-  } = useForm({
+  } = useForm<CreateStudentFormData>({
     resolver: zodResolver(createStudentSchema),
     defaultValues: {
       email: '',
@@ -50,27 +43,18 @@ export default function CreateStudentModal({
       studentNumber: '',
       password: '',
       confirmPassword: '',
-      facultyId: undefined,
-      departmentId: undefined,
-    } satisfies CreateStudentFormData,
+    },
   });
-
-  const selectedFacultyId = watch('facultyId');
-  const filteredDepartments = departments.filter(
-    (d) => d.facultyId === selectedFacultyId
-  );
 
   const createMutation = useMutation({
     mutationFn: (data: CreateStudentFormData) => {
-      return authApi.register({
+      return usersApi.create({
         email: data.email,
         password: data.password,
         firstName: data.firstName,
         lastName: data.lastName,
         studentNumber: data.studentNumber,
         userType: 'Student',
-        facultyId: data.facultyId!,
-        departmentId: data.departmentId!,
       });
     },
     onSuccess: () => {
@@ -80,7 +64,7 @@ export default function CreateStudentModal({
       onSuccess();
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Öğrenci oluşturulamadı');
+      toast.error(error.response?.data?.error || error.response?.data?.message || 'Öğrenci oluşturulamadı');
     },
   });
 
@@ -92,16 +76,6 @@ export default function CreateStudentModal({
   const onSubmit = handleSubmit((data) => {
     createMutation.mutate(data);
   });
-
-  const facultyOptions = [
-    { value: '', label: 'Fakülte seçin...' },
-    ...faculties.map((f) => ({ value: f.id.toString(), label: f.name })),
-  ];
-
-  const departmentOptions = [
-    { value: '', label: 'Bölüm seçin...' },
-    ...filteredDepartments.map((d) => ({ value: d.id.toString(), label: d.name })),
-  ];
 
   return (
     <Modal
@@ -197,49 +171,6 @@ export default function CreateStudentModal({
                 {...register('confirmPassword')}
                 type="password"
                 placeholder="••••••••"
-              />
-            </FormField>
-          </div>
-        </GlassCard>
-
-        <GlassCard variant="light" padding="lg">
-          <h3 className="text-lg font-semibold text-white mb-4">
-            Akademik Bilgiler
-          </h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField label="Fakülte">
-              <Controller
-                name="facultyId"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    value={field.value?.toString() || ''}
-                    onChange={(val) => {
-                      const strVal = typeof val === 'number' ? val.toString() : val;
-                      field.onChange(strVal ? Number.parseInt(strVal, 10) : undefined);
-                    }}
-                    options={facultyOptions}
-                  />
-                )}
-              />
-            </FormField>
-
-            <FormField label="Bölüm">
-              <Controller
-                name="departmentId"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    value={field.value?.toString() || ''}
-                    onChange={(val) => {
-                      const strVal = typeof val === 'number' ? val.toString() : val;
-                      field.onChange(strVal ? Number.parseInt(strVal, 10) : undefined);
-                    }}
-                    options={departmentOptions}
-                    disabled={!selectedFacultyId}
-                  />
-                )}
               />
             </FormField>
           </div>

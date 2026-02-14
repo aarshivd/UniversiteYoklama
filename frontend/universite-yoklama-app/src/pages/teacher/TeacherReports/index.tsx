@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { cn } from '@/utils/cn';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { Select } from '@/components/atoms/Select';
@@ -37,6 +38,8 @@ export default function TeacherReports() {
     courses,
     filters,
     setFilters,
+    selectedSemesterId,
+    setSelectedSemesterId,
     isLoading,
     error,
     refetch,
@@ -98,7 +101,7 @@ export default function TeacherReports() {
   // Course options for Select component
   const courseSelectOptions = [
     { value: '', label: 'Tüm Dersler' },
-    ...courses.map(c => ({ value: c.id.toString(), label: c.courseCode })),
+    ...courses.map(c => ({ value: c.id.toString(), label: `${c.courseCode} - ${c.courseName}` })),
   ];
 
   return (
@@ -120,6 +123,12 @@ export default function TeacherReports() {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          {/* Semester Selector */}
+          <SemesterSelector
+            value={selectedSemesterId}
+            onChange={setSelectedSemesterId}
+            showCurrentBadge
+          />
           {/* Period Filter */}
           <Select
             options={periodSelectOptions}

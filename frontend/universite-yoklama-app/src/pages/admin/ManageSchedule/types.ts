@@ -11,6 +11,7 @@ import type { SessionType } from '@/types/course.types';
 export interface CalendarSession {
   id: string;
   templateId?: number;
+  singleSessionId?: number;
   courseId: number;
   courseCode: string;
   courseName: string;
@@ -23,6 +24,12 @@ export interface CalendarSession {
   startTime: string;
   endTime: string;
   sessionType: SessionType;
+  isOneTime?: boolean;
+  date?: string; // For single sessions: YYYY-MM-DD
+  notes?: string;
+  hasOverride?: boolean;
+  overrideId?: number;
+  isCancelled?: boolean;
 }
 
 /**
@@ -66,6 +73,7 @@ export interface SingleSessionFormData {
   startTime: string;
   endTime: string;
   sessionType: SessionType;
+  teacherId?: number;
   notes?: string;
 }
 
@@ -97,6 +105,29 @@ export const sessionTemplateSchema = z.object({
   startTime: z.string().regex(/^\d{2}:\d{2}$/, 'Geçerli bir saat giriniz'),
   endTime: z.string().regex(/^\d{2}:\d{2}$/, 'Geçerli bir saat giriniz'),
   sessionType: z.enum(['Theoretical', 'Practical']),
+}).refine((data) => {
+  const [startHour, startMin] = data.startTime.split(':').map(Number);
+  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  return (endHour * 60 + endMin) > (startHour * 60 + startMin);
+}, {
+  message: 'Bitiş zamanı başlangıç zamanından sonra olmalıdır',
+  path: ['endTime'],
+}).refine((data) => {
+  const [startHour, startMin] = data.startTime.split(':').map(Number);
+  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  const duration = (endHour * 60 + endMin) - (startHour * 60 + startMin);
+  return duration >= 30;
+}, {
+  message: 'Oturum süresi en az 30 dakika olmalıdır',
+  path: ['endTime'],
+}).refine((data) => {
+  const [startHour, startMin] = data.startTime.split(':').map(Number);
+  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  const duration = (endHour * 60 + endMin) - (startHour * 60 + startMin);
+  return duration <= 240;
+}, {
+  message: 'Oturum süresi en fazla 4 saat (240 dakika) olabilir',
+  path: ['endTime'],
 });
 
 /**
@@ -109,7 +140,31 @@ export const singleSessionSchema = z.object({
   startTime: z.string().regex(/^\d{2}:\d{2}$/, 'Geçerli bir saat giriniz'),
   endTime: z.string().regex(/^\d{2}:\d{2}$/, 'Geçerli bir saat giriniz'),
   sessionType: z.enum(['Theoretical', 'Practical']),
+  teacherId: z.number().optional(),
   notes: z.string().optional(),
+}).refine((data) => {
+  const [startHour, startMin] = data.startTime.split(':').map(Number);
+  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  return (endHour * 60 + endMin) > (startHour * 60 + startMin);
+}, {
+  message: 'Bitiş zamanı başlangıç zamanından sonra olmalıdır',
+  path: ['endTime'],
+}).refine((data) => {
+  const [startHour, startMin] = data.startTime.split(':').map(Number);
+  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  const duration = (endHour * 60 + endMin) - (startHour * 60 + startMin);
+  return duration >= 30;
+}, {
+  message: 'Oturum süresi en az 30 dakika olmalıdır',
+  path: ['endTime'],
+}).refine((data) => {
+  const [startHour, startMin] = data.startTime.split(':').map(Number);
+  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  const duration = (endHour * 60 + endMin) - (startHour * 60 + startMin);
+  return duration <= 240;
+}, {
+  message: 'Oturum süresi en fazla 4 saat (240 dakika) olabilir',
+  path: ['endTime'],
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════

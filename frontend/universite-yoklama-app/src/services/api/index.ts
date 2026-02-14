@@ -33,6 +33,18 @@ export { roleManagementApi } from './roleManagementApi';
 export { superAdminApi } from './superAdminApi';
 export { alfaAdminApi } from './alfaAdminApi';
 
+// Semester management
+export { semestersApi } from './semestersApi';
+
+// Session overrides
+export { sessionOverridesApi } from './sessionOverridesApi';
+
+// Audit logs
+export { auditLogsApi } from './auditLogsApi';
+
+// WebAuthn (FIDO2 Biyometrik)
+export { webAuthnApi } from './webAuthnApi';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // Convenience default export with all services
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -54,6 +66,10 @@ import { absenceLimitsApi } from './absenceLimitsApi';
 import { roleManagementApi } from './roleManagementApi';
 import { superAdminApi } from './superAdminApi';
 import { alfaAdminApi } from './alfaAdminApi';
+import { semestersApi } from './semestersApi';
+import { sessionOverridesApi } from './sessionOverridesApi';
+import { auditLogsApi } from './auditLogsApi';
+import { webAuthnApi } from './webAuthnApi';
 
 const api = {
   auth: authApi,
@@ -73,6 +89,10 @@ const api = {
   roleManagement: roleManagementApi,
   superAdmin: superAdminApi,
   alfaAdmin: alfaAdminApi,
+  semesters: semestersApi,
+  sessionOverrides: sessionOverridesApi,
+  auditLogs: auditLogsApi,
+  webAuthn: webAuthnApi,
 };
 
 export default api;

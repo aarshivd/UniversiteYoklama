@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { reportsApi, coursesApi } from '@/services/api';
+import { useSelectedSemester } from '@/hooks/useSemesters';
 import type { ReportFilters, AttendanceTrendPoint } from '../types';
 
 interface UseAdminReportsOptions {
@@ -43,38 +44,20 @@ function getDateRangeParams(filters: ReportFilters): { startDate?: string; endDa
   return { startDate, endDate };
 }
 
-/**
- * Get number of days to show based on date range filter
- */
-function getDaysToShow(dateRange: ReportFilters['dateRange']): number {
-  switch (dateRange) {
-    case 'week': return 7;
-    case 'month': return 30;
-    case 'semester': return 90;
-    case 'year': return 365;
-    case 'custom': return 14;
-    default: return 14;
-  }
-}
-
-/**
- * Safely format date to YYYY-MM-DD string
- */
-function formatDateToISO(date: Date): string {
-  try {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  } catch {
-    const fallback = new Date().toISOString().split('T')[0];
-    return fallback ?? '';
-  }
-}
 
 export function useAdminReports({ filters }: UseAdminReportsOptions) {
+  // Dönem seçimi
+  const { selectedSemesterId, setSelectedSemesterId } = useSelectedSemester();
+
   // Calculate date range params based on filters
   const dateParams = useMemo(() => getDateRangeParams(filters), [filters]);
+
+  // Build filter with semester
+  const reportFilter = useMemo(() => ({
+    startDate: dateParams.startDate,
+    endDate: dateParams.endDate,
+    semesterId: selectedSemesterId ?? undefined,
+  }), [dateParams, selectedSemesterId]);
 
   // Fetch admin general report with filter params
   const {
@@ -83,12 +66,9 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     error: reportError,
     refetch: refetchReport,
   } = useQuery({
-    queryKey: ['admin-report', filters],
-    queryFn: () => reportsApi.getAdminGeneralReport({
-      startDate: dateParams.startDate,
-      endDate: dateParams.endDate,
-    }),
-    staleTime: 2 * 60 * 1000, // 2 minutes
+    queryKey: ['admin-report', filters, selectedSemesterId],
+    queryFn: () => reportsApi.getAdminGeneralReport(reportFilter),
+    staleTime: 2 * 60 * 1000,
   });
 
   // Fetch admin courses overview
@@ -96,8 +76,8 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     data: coursesOverview,
     isLoading: isCoursesLoading,
   } = useQuery({
-    queryKey: ['admin-courses-overview', filters],
-    queryFn: () => reportsApi.getAdminCoursesOverview(),
+    queryKey: ['admin-courses-overview', filters, selectedSemesterId],
+    queryFn: () => reportsApi.getAdminCoursesOverview({ semesterId: selectedSemesterId ?? undefined }),
     staleTime: 2 * 60 * 1000,
   });
 
@@ -106,8 +86,8 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     data: studentsAtRisk,
     isLoading: isRiskLoading,
   } = useQuery({
-    queryKey: ['admin-students-at-risk', filters],
-    queryFn: () => reportsApi.getStudentsAtRisk(),
+    queryKey: ['admin-students-at-risk', filters, selectedSemesterId],
+    queryFn: () => reportsApi.getStudentsAtRisk({ semesterId: selectedSemesterId ?? undefined }),
     staleTime: 2 * 60 * 1000,
   });
 
@@ -116,8 +96,8 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     data: riskSummary,
     isLoading: isRiskSummaryLoading,
   } = useQuery({
-    queryKey: ['admin-risk-summary'],
-    queryFn: () => reportsApi.getAdminRiskSummary(),
+    queryKey: ['admin-risk-summary', selectedSemesterId],
+    queryFn: () => reportsApi.getAdminRiskSummary({ semesterId: selectedSemesterId ?? undefined }),
     staleTime: 2 * 60 * 1000,
   });
 
@@ -128,53 +108,47 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Generate trend data based on filter date range
-  // Note: In production, this should come from backend's dailyAttendance data
+  // Use real daily attendance data from backend
   const trendData = useMemo<AttendanceTrendPoint[]>(() => {
-    if (!report) return [];
+    if (!report?.dailyAttendance?.length) return [];
 
-    const baseRate = report.overallAttendanceRate;
-    const points: AttendanceTrendPoint[] = [];
-    const today = new Date();
-    const daysToShow = getDaysToShow(filters.dateRange);
+    return report.dailyAttendance
+      .map(d => ({
+        date: d.date,
+        rate: Math.round(d.attendanceRate * 10) / 10,
+        sessions: d.totalSessions,
+      }))
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  }, [report]);
 
-    // Limit to max 30 points for chart readability
-    const maxPoints = Math.min(daysToShow, 30);
-    const stepSize = Math.ceil(daysToShow / maxPoints);
-
-    for (let i = maxPoints - 1; i >= 0; i--) {
-      const daysAgo = i * stepSize;
-      const date = new Date(today);
-      date.setDate(date.getDate() - daysAgo);
-
-      // Generate variance based on day position to create realistic trend
-      // Using a seeded approach based on date to keep data stable between renders
-      const seed = date.getDate() + date.getMonth() * 31;
-      const variance = ((seed % 20) - 10) * 0.5;
-      const rate = Math.max(0, Math.min(100, baseRate + variance));
-
-      points.push({
-        date: formatDateToISO(date),
-        rate: Math.round(rate * 10) / 10,
-        sessions: Math.max(1, Math.floor(report.totalSessions / maxPoints)),
-      });
-    }
-
-    return points;
-  }, [report, filters.dateRange]);
-
-  // Filter courses if filter is applied
+  // Filter courses by all active filters
   const filteredCourses = useMemo(() => {
     if (!coursesOverview) return [];
 
     let filtered = [...coursesOverview];
 
+    // Course ID filter
     if (filters.courseId) {
       filtered = filtered.filter(c => c.courseId === filters.courseId);
     }
 
+    // Text search filter
+    if (filters.searchText) {
+      const search = filters.searchText.toLowerCase();
+      filtered = filtered.filter(c =>
+        c.courseName.toLowerCase().includes(search) ||
+        c.courseCode.toLowerCase().includes(search) ||
+        c.teacherName.toLowerCase().includes(search)
+      );
+    }
+
+    // Course type filter
+    if (filters.courseType) {
+      filtered = filtered.filter(c => c.courseType === filters.courseType);
+    }
+
+    // Risk level filter
     if (filters.riskLevel) {
-      // Filter by risk level (courses with at least one student at that risk level)
       filtered = filtered.filter(c => c.studentsAtRisk > 0);
     }
 
@@ -222,13 +196,11 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
       };
     }
 
-    // Calculate from risk summary
     const total = riskSummary.totalStudentsAtRisk;
-    const critical = riskSummary.criticalRiskCount;
-    const high = riskSummary.highRiskCount;
-    // Estimate medium and low
-    const medium = Math.floor((total - critical - high) * 0.6);
-    const low = total - critical - high - medium;
+    const critical = riskSummary.criticalRiskCount || 0;
+    const high = riskSummary.highRiskCount || 0;
+    const medium = Math.max(0, total - critical - high);
+    const low = 0;
 
     return { total, critical, high, medium, low };
   }, [riskSummary]);
@@ -248,5 +220,7 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     isLoading,
     error,
     refetch: refetchReport,
+    selectedSemesterId,
+    setSelectedSemesterId,
   };
 }

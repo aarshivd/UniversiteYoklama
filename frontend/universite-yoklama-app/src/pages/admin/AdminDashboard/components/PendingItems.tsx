@@ -27,8 +27,8 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
       count: items.pendingExcuses,
       icon: FileText,
       color: 'amber',
-      bgColor: 'bg-amber-500/20',
-      textColor: 'text-amber-400',
+      bgColor: 'bg-amber-100 dark:bg-amber-500/20',
+      textColor: 'text-amber-600 dark:text-amber-400',
       path: '/admin/excuses?status=Pending',
     },
     {
@@ -36,8 +36,8 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
       count: items.pendingDeviceRequests,
       icon: Smartphone,
       color: 'blue',
-      bgColor: 'bg-blue-500/20',
-      textColor: 'text-blue-400',
+      bgColor: 'bg-blue-100 dark:bg-blue-500/20',
+      textColor: 'text-blue-600 dark:text-blue-400',
       path: '/admin/device-requests?status=Pending',
     },
     {
@@ -45,8 +45,8 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
       count: items.scheduleConflicts,
       icon: AlertTriangle,
       color: 'red',
-      bgColor: 'bg-red-500/20',
-      textColor: 'text-red-400',
+      bgColor: 'bg-red-100 dark:bg-red-500/20',
+      textColor: 'text-red-600 dark:text-red-400',
       path: '/admin/schedule?showConflicts=true',
     },
   ];
@@ -54,7 +54,7 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
   const totalPending = pendingItems.reduce((sum, item) => sum + item.count, 0);
 
   return (
-    <GlassCard variant="default" padding="lg" className="h-full">
+    <GlassCard variant="default" padding="lg" shadow="lg" className="h-full">
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Bekleyen İşlemler</h3>
         {totalPending > 0 ? (
@@ -82,7 +82,7 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
               ${
                 item.count > 0
                   ? 'bg-mtu-gray-50 dark:bg-white/5 border-mtu-gray-200 dark:border-white/10 hover:border-mtu-turquoise-500/30 cursor-pointer hover:bg-mtu-gray-100 dark:hover:bg-white/10'
-                  : 'bg-mtu-gray-50/50 dark:bg-white/2 border-mtu-gray-100 dark:border-white/5 opacity-50'
+                  : 'bg-mtu-gray-50 dark:bg-white/2 border-mtu-gray-100 dark:border-white/5 opacity-50'
               }
             `}
           >

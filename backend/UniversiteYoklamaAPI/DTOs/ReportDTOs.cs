@@ -449,6 +449,8 @@ namespace UniversiteYoklamaAPI.DTOs
         public int TotalCourses { get; set; }
         public int TotalStudents { get; set; }
         public int TotalRiskStudents { get; set; }
+        public int CriticalRiskCount { get; set; }
+        public int HighRiskCount { get; set; }
 
         public List<CourseRiskAnalysisDto> CourseRisks { get; set; } = [];
     }
@@ -602,9 +604,10 @@ namespace UniversiteYoklamaAPI.DTOs
         public int? CourseId { get; set; }
         public int? StudentId { get; set; }
         public int? TeacherId { get; set; }
-        public int? DepartmentId { get; set; } // YENİ
-        public int? ClassroomId { get; set; } // YENİ
-        public string? SessionType { get; set; } // YENİ - "Theoretical", "Practical", null (all)
+        public int? DepartmentId { get; set; }
+        public int? ClassroomId { get; set; }
+        public int? SemesterId { get; set; } // Dönem filtresi
+        public string? SessionType { get; set; } // "Theoretical", "Practical", null (all)
         public string? ReportType { get; set; } // "daily", "weekly", "monthly", "semester"
     }
 
@@ -626,6 +629,10 @@ namespace UniversiteYoklamaAPI.DTOs
         public int EnrolledStudentsCount { get; set; }
         public int TotalSessionsCount { get; set; }
         public int CompletedSessionsCount { get; set; }
+        public int PlannedTotalSessionsCount { get; set; }
+        public double AttendanceRate { get; set; }
+        public int StudentsAtRisk { get; set; }
+        public DateTime? LastSessionDate { get; set; }
     }
 
     /// <summary>
@@ -798,6 +805,9 @@ namespace UniversiteYoklamaAPI.DTOs
         public double OverallAttendanceRate { get; set; }
         public double TheoreticalAttendanceRate { get; set; }
         public double PracticalAttendanceRate { get; set; }
+
+        // Bekleyen mazeretler
+        public int PendingExcuses { get; set; }
 
         // Risk durumu
         public int StudentsAtRisk { get; set; }

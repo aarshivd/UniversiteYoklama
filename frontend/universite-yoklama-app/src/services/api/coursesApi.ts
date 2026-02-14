@@ -7,6 +7,7 @@ import type {
   BulkAssignStudentsDto,
   BulkAssignResult,
   CreateSingleSessionDto,
+  UpdateSingleSessionDto,
   SingleSession,
 } from '@/types/course.types';
 import type { Student } from '@/types/user.types';
@@ -159,6 +160,26 @@ export const coursesApi = {
       dto
     );
     return data.data!;
+  },
+
+  /**
+   * Tek seferlik oturum güncelle (Admin)
+   * PUT /api/courses/single-sessions/{id}
+   */
+  async updateSingleSession(id: number, dto: UpdateSingleSessionDto): Promise<SingleSession> {
+    const { data } = await apiClient.put<ApiResponse<SingleSession>>(
+      `/courses/single-sessions/${id}`,
+      dto
+    );
+    return data.data!;
+  },
+
+  /**
+   * Tek seferlik oturum sil (Admin)
+   * DELETE /api/courses/single-sessions/{id}
+   */
+  async deleteSingleSession(id: number): Promise<void> {
+    await apiClient.delete(`/courses/single-sessions/${id}`);
   },
 
   /**

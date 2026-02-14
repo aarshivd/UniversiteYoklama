@@ -1,9 +1,14 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Scanner, type IDetectedBarcode } from '@yudiel/react-qr-scanner';
+import type { IDetectedBarcode } from '@yudiel/react-qr-scanner';
+
+// Lazy load Scanner component for better initial page load
+const Scanner = lazy(() =>
+  import('@yudiel/react-qr-scanner').then(m => ({ default: m.Scanner }))
+);
 import {
   Camera,
   CameraOff,
@@ -149,24 +154,10 @@ export default function QRScannerPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-mtu-gray-50 via-white to-mtu-gray-100 dark:from-mtu-navy-900 dark:via-mtu-navy-950 dark:to-mtu-navy-900">
-      {/* Animated Background */}
+      {/* Static Background */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <motion.div
-          className="absolute -top-1/4 -right-1/4 w-1/2 h-1/2 rounded-full bg-mtu-turquoise-500/10 dark:bg-mtu-turquoise-500/5 blur-3xl"
-          animate={{
-            x: [0, 50, 0],
-            y: [0, 30, 0],
-          }}
-          transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          className="absolute -bottom-1/4 -left-1/4 w-1/2 h-1/2 rounded-full bg-mtu-gold-500/10 dark:bg-mtu-gold-500/5 blur-3xl"
-          animate={{
-            x: [0, -30, 0],
-            y: [0, -50, 0],
-          }}
-          transition={{ duration: 25, repeat: Infinity, ease: 'easeInOut' }}
-        />
+        <div className="absolute -top-1/4 -right-1/4 w-1/2 h-1/2 rounded-full bg-mtu-turquoise-500/10 dark:bg-mtu-turquoise-500/5 blur-3xl" />
+        <div className="absolute -bottom-1/4 -left-1/4 w-1/2 h-1/2 rounded-full bg-mtu-gold-500/10 dark:bg-mtu-gold-500/5 blur-3xl" />
       </div>
 
       {/* Header */}
@@ -260,25 +251,33 @@ export default function QRScannerPage() {
                   exit={{ opacity: 0 }}
                   className="absolute inset-0"
                 >
-                  <Scanner
-                    onScan={onScan}
-                    sound={false}
-                    constraints={{
-                      facingMode: 'environment',
-                    }}
-                    components={{
-                      finder: false,
-                    }}
-                    styles={{
-                      container: {
-                        width: '100%',
-                        height: '100%',
-                      },
-                      video: {
-                        objectFit: 'cover',
-                      },
-                    }}
-                  />
+                  <Suspense
+                    fallback={
+                      <div className="flex items-center justify-center h-full bg-mtu-gray-100 dark:bg-mtu-navy-800">
+                        <Loader2 className="w-8 h-8 text-mtu-turquoise-500 animate-spin" />
+                      </div>
+                    }
+                  >
+                    <Scanner
+                      onScan={onScan}
+                      sound={false}
+                      constraints={{
+                        facingMode: 'environment',
+                      }}
+                      components={{
+                        finder: false,
+                      }}
+                      styles={{
+                        container: {
+                          width: '100%',
+                          height: '100%',
+                        },
+                        video: {
+                          objectFit: 'cover',
+                        },
+                      }}
+                    />
+                  </Suspense>
                   <ScannerOverlay isScanning={true} />
                 </motion.div>
               )}
