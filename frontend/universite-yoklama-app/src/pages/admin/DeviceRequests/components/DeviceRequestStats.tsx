@@ -31,7 +31,7 @@ export default function DeviceRequestStats({ stats }: Readonly<DeviceRequestStat
       label: 'Onaylanan (7 Gün)',
       value: stats?.approvedLast7Days || 0,
       icon: CheckCircle,
-      variant: 'default' as const,
+      variant: 'success' as const,
     },
     {
       label: 'Reddedilen (7 Gün)',

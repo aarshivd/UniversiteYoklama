@@ -1,4 +1,5 @@
 import apiClient from './apiClient';
+import { generateDPoPProof } from '@/utils/dpopProof';
 import type {
   LoginCredentials,
   LoginResponse,
@@ -9,11 +10,9 @@ import type {
   ResetPasswordData,
   Faculty,
   Department,
-  DeviceChangeSendCodeData,
-  DeviceChangeVerifyCodeData,
-  DeviceChangeVerifyResponse,
-  DeviceChangeSubmitData,
-  DeviceChangeSubmitResponse,
+  VerifyWebAuthnData,
+  RegisterDeviceData,
+  WebAuthnLoginResult,
 } from '@/types/auth.types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -25,13 +24,28 @@ export const authApi = {
   // LOGIN - POST /api/auth/login
   // ─────────────────────────────────────────────────────────────────────────────
   /**
-   * Login user with email and password
-   * For students: deviceFingerprint is REQUIRED
+   * Zero Trust Login:
+   * Öğrenciler → WebAuthn assertion/registration options döner
+   * Öğretmen/Admin → Doğrudan JWT döner
+   * DPoP proof header eklenir (henüz token yok, key binding için)
    */
   async login(credentials: LoginCredentials): Promise<LoginResponse> {
+    // Login'de henüz token yok ama DPoP proof gönderilir
+    // Server JWK thumbprint'i çıkarıp JWT'ye cnf.jkt olarak gömer
+    let dpopHeaders: Record<string, string> = {};
+    try {
+      const baseUrl = apiClient.defaults.baseURL || '';
+      const url = `${baseUrl}/auth/login`;
+      const proof = await generateDPoPProof('POST', url);
+      dpopHeaders = { DPoP: proof };
+    } catch {
+      // DPoP oluşturulamazsa devam et
+    }
+
     const { data } = await apiClient.post<{ data: LoginResponse }>(
       '/auth/login',
-      credentials
+      credentials,
+      { headers: dpopHeaders }
     );
     return data.data;
   },
@@ -186,10 +200,31 @@ export const authApi = {
   },
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // DEVICE CHANGE - Step 1: Send verification code
+  // WEBAUTHN VERIFY - POST /api/auth/verify-webauthn
+  // WebAuthn assertion doğrulama (kayıtlı cihazdan giriş)
+  // ─────────────────────────────────────────────────────────────────────────────
+  async verifyWebAuthn(data: VerifyWebAuthnData): Promise<WebAuthnLoginResult> {
+    let dpopHeaders: Record<string, string> = {};
+    try {
+      const baseUrl = apiClient.defaults.baseURL || '';
+      const url = `${baseUrl}/auth/verify-webauthn`;
+      const proof = await generateDPoPProof('POST', url);
+      dpopHeaders = { DPoP: proof };
+    } catch { /* DPoP oluşturulamazsa devam et */ }
+
+    const { data: response } = await apiClient.post<{ data: WebAuthnLoginResult }>(
+      '/auth/verify-webauthn',
+      data,
+      { headers: dpopHeaders }
+    );
+    return response.data;
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // DEVICE CHANGE - Step 1: Send OTP to email
   // POST /api/auth/device-change/send-code
   // ─────────────────────────────────────────────────────────────────────────────
-  async sendDeviceChangeCode(data: DeviceChangeSendCodeData): Promise<SendCodeResponse> {
+  async sendDeviceChangeCode(data: { email: string }): Promise<SendCodeResponse> {
     const { data: response } = await apiClient.post<{ data: SendCodeResponse }>(
       '/auth/device-change/send-code',
       data
@@ -198,25 +233,60 @@ export const authApi = {
   },
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // DEVICE CHANGE - Step 2: Verify code
+  // DEVICE CHANGE - Step 2: Verify OTP code
   // POST /api/auth/device-change/verify-code
   // ─────────────────────────────────────────────────────────────────────────────
-  async verifyDeviceChangeCode(data: DeviceChangeVerifyCodeData): Promise<DeviceChangeVerifyResponse> {
-    const { data: response } = await apiClient.post<{ data: DeviceChangeVerifyResponse }>(
-      '/auth/device-change/verify-code',
-      data
-    );
+  async verifyDeviceChangeCode(data: {
+    email: string;
+    verificationCode: string;
+  }): Promise<{ success: boolean; message?: string; verifiedToken?: string; email?: string }> {
+    const { data: response } = await apiClient.post<{
+      data: { success: boolean; message?: string; verifiedToken?: string; email?: string };
+    }>('/auth/device-change/verify-code', data);
     return response.data;
   },
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // DEVICE CHANGE - Step 3: Submit request
+  // DEVICE CHANGE - Step 3: Submit request (multipart for optional document)
   // POST /api/auth/device-change/submit
   // ─────────────────────────────────────────────────────────────────────────────
-  async submitDeviceChangeRequest(data: DeviceChangeSubmitData): Promise<DeviceChangeSubmitResponse> {
-    const { data: response } = await apiClient.post<{ data: DeviceChangeSubmitResponse }>(
-      '/auth/device-change/submit',
-      data
+  async submitDeviceChangeRequest(data: {
+    email: string;
+    verifiedToken: string;
+    reason: string;
+    document?: File;
+  }): Promise<{ success: boolean; message?: string; requestId?: number }> {
+    const formData = new FormData();
+    formData.append('email', data.email);
+    formData.append('verifiedToken', data.verifiedToken);
+    formData.append('reason', data.reason);
+    if (data.document) formData.append('document', data.document);
+
+    const { data: response } = await apiClient.post<{
+      data: { success: boolean; message?: string; requestId?: number };
+    }>('/auth/device-change/submit', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // WEBAUTHN REGISTER DEVICE - POST /api/auth/register-device
+  // Login akışında yeni cihaz kaydı
+  // ─────────────────────────────────────────────────────────────────────────────
+  async registerDevice(data: RegisterDeviceData): Promise<WebAuthnLoginResult> {
+    let dpopHeaders: Record<string, string> = {};
+    try {
+      const baseUrl = apiClient.defaults.baseURL || '';
+      const url = `${baseUrl}/auth/register-device`;
+      const proof = await generateDPoPProof('POST', url);
+      dpopHeaders = { DPoP: proof };
+    } catch { /* DPoP oluşturulamazsa devam et */ }
+
+    const { data: response } = await apiClient.post<{ data: WebAuthnLoginResult }>(
+      '/auth/register-device',
+      data,
+      { headers: dpopHeaders }
     );
     return response.data;
   },

@@ -18,21 +18,23 @@ namespace UniversiteYoklamaAPI.Controllers
         private readonly ApplicationDbContext _context;
         private readonly ILocationService _locationService;
         private readonly ILogger<AttendanceController> _logger;
-
         private readonly IAuditLogService _auditLogService;
+        private readonly ISystemTimeService _timeService;
 
         public AttendanceController(
             IAttendanceService attendanceService,
             ApplicationDbContext context,
             ILocationService locationService,
             ILogger<AttendanceController> logger,
-            IAuditLogService auditLogService)
+            IAuditLogService auditLogService,
+            ISystemTimeService timeService)
         {
             _attendanceService = attendanceService;
             _context = context;
             _locationService = locationService;
             _logger = logger;
             _auditLogService = auditLogService;
+            _timeService = timeService;
         }
 
         private int GetCurrentUserId()
@@ -463,8 +465,8 @@ namespace UniversiteYoklamaAPI.Controllers
                         SessionId = session.Id,
                         CourseName = session.Course?.CourseName,
                         ClassroomName = session.Classroom?.Name,
-                        StartTime = session.StartTime,
-                        EndTime = session.EndTime
+                        StartTime = _timeService.ToLocalTime(session.StartTime),
+                        EndTime = _timeService.ToLocalTime(session.EndTime)
                     }
                 };
 

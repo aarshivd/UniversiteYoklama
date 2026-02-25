@@ -68,10 +68,10 @@ const datePickerVariants = cva(
         ].join(' '),
         glass: [
           'backdrop-blur-lg',
-          'bg-white/10 dark:bg-white/5',
-          'border-white/20 dark:border-white/10',
-          'text-white placeholder:text-white/60',
-          'hover:bg-white/15 dark:hover:bg-white/10',
+          'bg-mtu-gray-50/60 dark:bg-white/5',
+          'border-mtu-navy-200/40 dark:border-white/10',
+          'text-mtu-navy-900 dark:text-white placeholder:text-mtu-gray-400 dark:placeholder:text-white/60',
+          'hover:bg-white/80 dark:hover:bg-white/10',
           'focus:border-mtu-turquoise-400 focus:ring-mtu-turquoise-400/20',
         ].join(' '),
         'glass-light': [

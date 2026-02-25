@@ -1,10 +1,15 @@
 'use client';
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// RISK ANALYSIS PANEL — Dual-theme with row numbering, MTU colors & ProgressRing
+// ═══════════════════════════════════════════════════════════════════════════════
+
 import { motion } from 'framer-motion';
-import { AlertTriangle, Building, Users, TrendingDown } from 'lucide-react';
+import { AlertTriangle, Building, Users, TrendingDown, TrendingUp } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
-import { Spinner } from '@/components/atoms/Spinner';
+import { ProgressRing } from '@/components/molecules/ProgressRing';
+import { getRiskColor } from '@/utils/chartHelpers';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { FacultyAttendanceSummary } from '@/types/admin.types';
 import type { StudentAtRiskDetail } from '@/types/report.types';
@@ -15,21 +20,22 @@ interface RiskAnalysisPanelProps {
   isLoading: boolean;
 }
 
+// Row number color-coded by attendance rate (dual-theme)
+const getRowNumberClass = (rate: number): string => {
+  if (rate >= 70) return 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20';
+  if (rate >= 50) return 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
+  return 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200/50 dark:border-red-500/20';
+};
+
 export default function RiskAnalysisPanel({
   faculties,
   studentsAtRisk,
   isLoading,
-}: RiskAnalysisPanelProps) {
+}: Readonly<RiskAnalysisPanelProps>) {
   const reducedMotion = usePrefersReducedMotion();
 
   if (isLoading) {
-    return (
-      <GlassCard variant="strong" padding="md">
-        <div className="flex items-center justify-center py-12">
-          <Spinner size="lg" />
-        </div>
-      </GlassCard>
-    );
+    return <RiskPanelSkeleton />;
   }
 
   // Faculties with low attendance
@@ -47,84 +53,138 @@ export default function RiskAnalysisPanel({
   );
 
   return (
-    <GlassCard variant="strong" padding="md">
-      <div className="flex items-center gap-3 mb-6">
-        <div className="p-2 rounded-lg bg-red-500/20">
-          <AlertTriangle className="w-5 h-5 text-red-400" />
-        </div>
-        <div>
-          <h3 className="text-white font-semibold">Risk Analizi</h3>
-          <p className="text-sm text-mtu-gray-400">Dikkat gerektiren alanlar</p>
-        </div>
-      </div>
-
-      {/* Summary Stats */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
-        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-center">
-          <TrendingDown className="w-6 h-6 text-red-400 mx-auto mb-2" />
-          <p className="text-2xl font-bold text-white">{criticalFaculties.length}</p>
-          <p className="text-xs text-mtu-gray-400">Kritik Fakülte</p>
-        </div>
-        <div className="p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/20 text-center">
-          <AlertTriangle className="w-6 h-6 text-yellow-400 mx-auto mb-2" />
-          <p className="text-2xl font-bold text-white">{warningFaculties.length}</p>
-          <p className="text-xs text-mtu-gray-400">Uyarı</p>
-        </div>
-        <div className="p-4 rounded-xl bg-orange-500/10 border border-orange-500/20 text-center">
-          <Users className="w-6 h-6 text-orange-400 mx-auto mb-2" />
-          <p className="text-2xl font-bold text-white">{totalRiskStudents}</p>
-          <p className="text-xs text-mtu-gray-400">Riskli Öğrenci</p>
+    <GlassCard variant="light" padding="none" className="overflow-hidden border-l-4 border-l-mtu-orange-500">
+      {/* Header */}
+      <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-linear-to-br from-mtu-orange-100 to-mtu-orange-50 dark:from-mtu-orange-500/20 dark:to-mtu-orange-400/10 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20">
+            <AlertTriangle className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" />
+          </div>
+          <div>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Risk Analizi</h3>
+            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">Dikkat gerektiren alanlar</p>
+          </div>
         </div>
       </div>
 
-      {/* Low Attendance Faculties */}
-      {lowAttendanceFaculties.length > 0 ? (
-        <div className="space-y-3">
-          <h4 className="text-sm font-medium text-mtu-gray-400 mb-3">
-            Düşük Katılımlı Fakülteler
-          </h4>
-          {lowAttendanceFaculties.map((faculty, index) => (
-            <motion.div
-              key={faculty.facultyId}
-              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
-              animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-              transition={{
-                duration: reducedMotion ? 0 : 0.2,
-                delay: reducedMotion ? 0 : index * 0.05,
-              }}
-              className="flex items-center justify-between p-3 rounded-lg bg-white/5"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-red-500/20">
-                  <Building className="w-4 h-4 text-red-400" />
-                </div>
-                <div>
-                  <p className="text-white font-medium">{faculty.facultyName}</p>
-                  <p className="text-xs text-mtu-gray-400">
-                    {faculty.studentsAtRisk} riskli öğrenci
-                  </p>
-                </div>
-              </div>
-              <Badge
-                variant={faculty.attendanceRate < 50 ? 'error' : 'warning'}
-                size="sm"
+      <div className="p-4">
+        {/* Summary Stats */}
+        <div className="grid grid-cols-3 gap-3 mb-5">
+          {/* Critical Faculties */}
+          <div className="p-3 rounded-xl bg-red-50/80 dark:bg-red-500/10 border border-red-200/50 dark:border-red-500/20 text-center">
+            <TrendingDown className="w-5 h-5 text-red-500 dark:text-red-400 mx-auto mb-1.5" />
+            <p className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{criticalFaculties.length}</p>
+            <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">Kritik Fakülte</p>
+          </div>
+          {/* Warning */}
+          <div className="p-3 rounded-xl bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20 text-center">
+            <AlertTriangle className="w-5 h-5 text-mtu-orange-500 dark:text-mtu-orange-400 mx-auto mb-1.5" />
+            <p className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{warningFaculties.length}</p>
+            <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">Uyarı</p>
+          </div>
+          {/* Risk Students */}
+          <div className="p-3 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20 text-center">
+            <Users className="w-5 h-5 text-mtu-gold-500 dark:text-mtu-gold-400 mx-auto mb-1.5" />
+            <p className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{totalRiskStudents}</p>
+            <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">Riskli Öğrenci</p>
+          </div>
+        </div>
+
+        {/* Low Attendance Faculties */}
+        {lowAttendanceFaculties.length > 0 ? (
+          <div className="space-y-2.5">
+            <h4 className="text-sm font-semibold text-mtu-navy-800 dark:text-mtu-gray-300 mb-3">
+              Düşük Katılımlı Fakülteler
+            </h4>
+            {lowAttendanceFaculties.map((faculty, index) => (
+              <motion.div
+                key={faculty.facultyId}
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: reducedMotion ? 0 : 0.2,
+                  delay: reducedMotion ? 0 : index * 0.05,
+                }}
+                className="flex items-center justify-between p-3 rounded-xl bg-mtu-gray-50/50 dark:bg-white/5 hover:bg-mtu-navy-50/50 dark:hover:bg-white/10 transition-colors border border-mtu-gray-200/50 dark:border-white/5"
               >
-                %{faculty.attendanceRate.toFixed(1)}
-              </Badge>
-            </motion.div>
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  {/* Row number */}
+                  <span className={`w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0 ${getRowNumberClass(faculty.attendanceRate)}`}>
+                    {index + 1}
+                  </span>
+                  <div className="p-1.5 rounded-lg bg-mtu-orange-50 dark:bg-mtu-orange-500/15 border border-mtu-orange-200/30 dark:border-mtu-orange-500/15 flex-shrink-0">
+                    <Building className="w-4 h-4 text-mtu-orange-500 dark:text-mtu-orange-400" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm text-mtu-navy-900 dark:text-white font-medium truncate">{faculty.facultyName}</p>
+                    <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
+                      {faculty.studentsAtRisk} riskli öğrenci
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0 ml-2">
+                  <Badge
+                    variant={faculty.attendanceRate < 50 ? 'error' : 'warning'}
+                    size="sm"
+                  >
+                    %{faculty.attendanceRate.toFixed(1)}
+                  </Badge>
+                  <ProgressRing
+                    value={faculty.attendanceRate}
+                    size={36}
+                    strokeWidth={3}
+                    color={getRiskColor(faculty.attendanceRate)}
+                    showValue={false}
+                  />
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-8">
+            <div className="p-4 rounded-full bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/20 w-16 h-16 mx-auto mb-4 flex items-center justify-center border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
+              <TrendingUp className="w-8 h-8 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
+            </div>
+            <p className="text-mtu-navy-900 dark:text-white font-medium">Tüm Fakülteler İyi Durumda</p>
+            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400 mt-1">
+              Kritik seviyede fakülte bulunmuyor
+            </p>
+          </div>
+        )}
+      </div>
+    </GlassCard>
+  );
+}
+
+function RiskPanelSkeleton() {
+  return (
+    <GlassCard variant="light" padding="none" className="overflow-hidden border-l-4 border-l-mtu-orange-500">
+      <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-mtu-navy-100/50 dark:bg-white/10 animate-pulse" />
+          <div className="space-y-1">
+            <div className="w-28 h-4 bg-mtu-navy-100/50 dark:bg-white/10 rounded animate-pulse" />
+            <div className="w-36 h-3 bg-mtu-navy-100/50 dark:bg-white/10 rounded animate-pulse" />
+          </div>
+        </div>
+      </div>
+      <div className="p-4">
+        <div className="grid grid-cols-3 gap-3 mb-5">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="p-3 rounded-xl bg-mtu-navy-50/30 dark:bg-white/5 text-center space-y-2">
+              <div className="w-5 h-5 mx-auto rounded bg-mtu-navy-100/50 dark:bg-white/10 animate-pulse" />
+              <div className="w-8 h-6 mx-auto rounded bg-mtu-navy-100/50 dark:bg-white/10 animate-pulse" />
+              <div className="w-16 h-3 mx-auto rounded bg-mtu-navy-100/50 dark:bg-white/10 animate-pulse" />
+            </div>
           ))}
         </div>
-      ) : (
-        <div className="text-center py-8">
-          <div className="p-4 rounded-full bg-green-500/20 w-16 h-16 mx-auto mb-4 flex items-center justify-center">
-            <AlertTriangle className="w-8 h-8 text-green-400" />
-          </div>
-          <p className="text-white font-medium">Tüm Fakülteler İyi Durumda</p>
-          <p className="text-sm text-mtu-gray-400 mt-1">
-            Kritik seviyede fakülte bulunmuyor
-          </p>
+        <div className="space-y-2.5">
+          <div className="w-40 h-4 bg-mtu-navy-100/50 dark:bg-white/10 rounded animate-pulse mb-3" />
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="h-16 rounded-xl bg-mtu-navy-50/30 dark:bg-white/5 animate-pulse" />
+          ))}
         </div>
-      )}
+      </div>
     </GlassCard>
   );
 }

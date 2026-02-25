@@ -78,20 +78,20 @@ export default function StudentDetailDrawer({
           animate={{ x: 0 }}
           exit={{ x: '100%' }}
           transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-          className="relative w-full max-w-lg bg-mtu-navy-600/95 backdrop-blur-xl border-l border-white/10 overflow-y-auto"
+          className="relative w-full max-w-lg bg-white/95 dark:bg-mtu-navy-600/95 backdrop-blur-xl border-l border-mtu-navy-100/50 dark:border-white/10 overflow-y-auto"
         >
           {/* Header */}
-          <div className="sticky top-0 z-10 bg-mtu-navy-600/95 backdrop-blur-xl border-b border-white/10 p-6">
+          <div className="sticky top-0 z-10 bg-white/95 dark:bg-mtu-navy-600/95 backdrop-blur-xl border-b border-mtu-navy-100/50 dark:border-white/10 p-6">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 text-xl font-bold">
+                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-mtu-turquoise-400 to-mtu-turquoise-600 flex items-center justify-center text-white text-xl font-bold shadow-lg">
                   <User className="w-7 h-7" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                  <h2 className="text-xl font-bold text-mtu-navy-800 dark:text-white flex items-center gap-2">
                     {student.firstName ?? '-'} {student.lastName ?? '-'}
                   </h2>
-                  <p className="text-mtu-gray-400">{student.studentNumber}</p>
+                  <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{student.studentNumber}</p>
                   <Badge
                     variant={student.isActive ? 'success' : 'error'}
                     size="sm"
@@ -120,59 +120,74 @@ export default function StudentDetailDrawer({
           {/* Content */}
           <div className="p-6 space-y-6">
             {/* Contact Info */}
-            <GlassCard variant="light" padding="md">
-              <h4 className="text-white font-medium mb-4">İletişim Bilgileri</h4>
+            <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
+                  <Mail className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+                </div>
+                <h4 className="text-mtu-navy-800 dark:text-white font-medium">İletişim Bilgileri</h4>
+              </div>
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                  <Mail className="w-4 h-4 text-mtu-gray-500" />
+                  <Mail className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                   <div>
-                    <p className="text-sm text-mtu-gray-400">E-posta</p>
-                    <p className="text-white">{student.email}</p>
+                    <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">E-posta</p>
+                    <p className="text-mtu-navy-800 dark:text-white">{student.email}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Hash className="w-4 h-4 text-mtu-gray-500" />
+                  <Hash className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                   <div>
-                    <p className="text-sm text-mtu-gray-400">Öğrenci Numarası</p>
-                    <p className="text-white">{student.studentNumber}</p>
+                    <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Öğrenci Numarası</p>
+                    <p className="text-mtu-navy-800 dark:text-white">{student.studentNumber}</p>
                   </div>
                 </div>
               </div>
             </GlassCard>
 
             {/* Academic Info */}
-            <GlassCard variant="light" padding="md">
-              <h4 className="text-white font-medium mb-4">Akademik Bilgiler</h4>
+            <GlassCard variant="light" padding="md" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10">
+                  <Building2 className="w-4 h-4 text-mtu-navy-600 dark:text-mtu-navy-300" />
+                </div>
+                <h4 className="text-mtu-navy-800 dark:text-white font-medium">Akademik Bilgiler</h4>
+              </div>
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                  <Building2 className="w-4 h-4 text-mtu-gray-500" />
+                  <Building2 className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
                   <div>
-                    <p className="text-sm text-mtu-gray-400">Fakülte</p>
-                    <p className="text-white">{student.facultyName || '-'}</p>
+                    <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Fakülte</p>
+                    <p className="text-mtu-navy-800 dark:text-white">{student.facultyName || '-'}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Building2 className="w-4 h-4 text-mtu-gray-500" />
+                  <Building2 className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
                   <div>
-                    <p className="text-sm text-mtu-gray-400">Bölüm</p>
-                    <p className="text-white">{student.departmentName || '-'}</p>
+                    <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Bölüm</p>
+                    <p className="text-mtu-navy-800 dark:text-white">{student.departmentName || '-'}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Calendar className="w-4 h-4 text-mtu-gray-500" />
+                  <Calendar className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
                   <div>
-                    <p className="text-sm text-mtu-gray-400">Kayıt Tarihi</p>
-                    <p className="text-white">{formatDate(student.createdDate)}</p>
+                    <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Kayıt Tarihi</p>
+                    <p className="text-mtu-navy-800 dark:text-white">{formatDate(student.createdDate)}</p>
                   </div>
                 </div>
               </div>
             </GlassCard>
 
             {/* Enrolled Courses */}
-            <GlassCard variant="light" padding="md">
+            <GlassCard variant="light" padding="md" className="border border-mtu-gold-200/30 dark:border-mtu-gold-500/20">
               <div className="flex items-center justify-between mb-4">
-                <h4 className="text-white font-medium">Kayıtlı Dersler</h4>
-                <Badge variant="info" size="sm">
+                <div className="flex items-center gap-3">
+                  <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10">
+                    <BookOpen className="w-4 h-4 text-mtu-gold-600 dark:text-mtu-gold-400" />
+                  </div>
+                  <h4 className="text-mtu-navy-800 dark:text-white font-medium">Kayıtlı Dersler</h4>
+                </div>
+                <Badge variant="warning" size="sm">
                   <BookOpen className="w-3 h-3 mr-1" />
                   {student.enrolledCourseCount ?? 0} ders
                 </Badge>
@@ -184,19 +199,21 @@ export default function StudentDetailDrawer({
                 </div>
               ) : enrolledCourses.length === 0 ? (
                 <div className="text-center py-4">
-                  <BookOpen className="w-8 h-8 text-mtu-gray-500 mx-auto mb-2" />
-                  <p className="text-sm text-mtu-gray-400">Kayıtlı ders yok</p>
+                  <div className="w-12 h-12 rounded-xl bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10 flex items-center justify-center mx-auto mb-2">
+                    <BookOpen className="w-6 h-6 text-mtu-gold-500 dark:text-mtu-gold-400" />
+                  </div>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Kayıtlı ders yok</p>
                 </div>
               ) : (
                 <div className="space-y-2">
                   {enrolledCourses.map((course: EnrolledCourse) => (
                     <div
                       key={course.id}
-                      className="p-3 rounded-lg bg-white/5 flex items-center justify-between"
+                      className="p-3 rounded-lg glass-inner flex items-center justify-between border-l-2 border-l-mtu-gold-400/50"
                     >
                       <div>
-                        <p className="text-white font-medium">{course.courseName}</p>
-                        <p className="text-sm text-mtu-gray-400">{course.courseCode}</p>
+                        <p className="text-mtu-navy-800 dark:text-white font-medium">{course.courseName}</p>
+                        <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{course.courseCode}</p>
                       </div>
                       <Badge variant="outline" size="xs">
                         {course.teacherName}
@@ -208,7 +225,7 @@ export default function StudentDetailDrawer({
             </GlassCard>
 
             {/* Actions */}
-            <div className="space-y-3 pt-4 border-t border-white/10">
+            <div className="space-y-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
               <Button
                 variant="primary"
                 className="w-full"
@@ -218,14 +235,13 @@ export default function StudentDetailDrawer({
                 Ders Kayıtlarını Yönet
               </Button>
               <div className="grid grid-cols-2 gap-3">
-                <Button variant="outline" onClick={onEdit} className="border-white/20">
+                <Button variant="ghost" onClick={onEdit}>
                   <Edit2 className="w-4 h-4 mr-2" />
                   Düzenle
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="danger"
                   onClick={onDelete}
-                  className="border-red-500/50 text-red-400 hover:bg-red-500/10"
                 >
                   <Trash2 className="w-4 h-4 mr-2" />
                   Sil

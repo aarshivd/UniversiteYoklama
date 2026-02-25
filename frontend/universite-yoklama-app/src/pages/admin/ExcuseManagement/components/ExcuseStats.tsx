@@ -32,7 +32,7 @@ export default function ExcuseStats({ summary }: ExcuseStatsProps) {
       label: 'Onaylanan',
       value: summary.approvedCount,
       icon: CheckCircle,
-      variant: 'default' as const,
+      variant: 'success' as const,
     },
     {
       label: 'Reddedilen',

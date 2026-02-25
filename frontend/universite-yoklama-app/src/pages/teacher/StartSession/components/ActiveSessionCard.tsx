@@ -7,6 +7,8 @@ import {
   Clock,
   MapPin,
   Users,
+  UserMinus,
+  BarChart3,
   RefreshCw,
   Printer,
   Maximize2,
@@ -15,10 +17,12 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { toast } from '@/components/molecules/Toast';
 import { cn } from '@/utils/cn';
 import { useInlineSession } from '../hooks/useInlineSession';
+import { sessionTypeConfig } from '../types';
 import type { UpcomingSession } from '@/types/attendance.types';
 
 // Lazy imports for heavy components
@@ -44,7 +48,8 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
     setIsFullScreenQROpen,
   } = useInlineSession(sessionInfo.activeSessionId);
 
-  const sessionTypeLabel = sessionInfo.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama';
+  const isTheoretical = sessionInfo.sessionType === 'Theoretical';
+  const typeConfig = sessionTypeConfig[sessionInfo.sessionType as keyof typeof sessionTypeConfig] || sessionTypeConfig.Theoretical;
 
   // Generate QR code on canvas
   useEffect(() => {
@@ -57,7 +62,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
           width: 200,
           margin: 2,
           color: {
-            dark: '#1e293b',
+            dark: '#262F59',
             light: '#ffffff',
           },
         });
@@ -90,7 +95,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Print handler — QR data URL React tarafında oluşturulur (CDN bağımlılığı yok)
+  // Print handler
   const handlePrint = async () => {
     if (!session) return;
 
@@ -99,7 +104,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
       const qrDataUrl = await QRCode.toDataURL(session.qrCodeData, {
         width: 280,
         margin: 2,
-        color: { dark: '#0f172a', light: '#ffffff' },
+        color: { dark: '#262F59', light: '#ffffff' },
       });
 
       const printWindow = window.open('', '_blank');
@@ -127,14 +132,14 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
               padding: 40px; background: white;
             }
             .container { text-align: center; max-width: 400px; }
-            .course-code { font-size: 20px; font-weight: 600; color: #0891b2; margin-bottom: 8px; }
-            .course-name { font-size: 28px; font-weight: 700; color: #1e293b; margin-bottom: 24px; }
-            .session-code { font-size: 56px; font-weight: 800; letter-spacing: 12px; color: #0f172a; margin-bottom: 24px; font-family: 'Courier New', monospace; }
-            .qr-container { background: #f8fafc; border-radius: 16px; padding: 24px; margin-bottom: 24px; border: 2px solid #e2e8f0; display: inline-block; }
+            .course-code { font-size: 20px; font-weight: 600; color: #12A7CD; margin-bottom: 8px; }
+            .course-name { font-size: 28px; font-weight: 700; color: #262F59; margin-bottom: 24px; }
+            .session-code { font-size: 56px; font-weight: 800; letter-spacing: 12px; color: #262F59; margin-bottom: 24px; font-family: 'Courier New', monospace; }
+            .qr-container { background: #f8fafc; border-radius: 16px; padding: 24px; margin-bottom: 24px; border: 2px solid #c5ecf5; display: inline-block; }
             .qr-image { width: 280px; height: 280px; display: block; }
-            .expires { font-size: 16px; color: #64748b; }
-            .expires strong { color: #0f172a; }
-            .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; }
+            .expires { font-size: 16px; color: #727271; }
+            .expires strong { color: #262F59; }
+            .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #e3e3e3; font-size: 12px; color: #ababab; }
             @media print { body { padding: 20px; } .qr-image { width: 250px; height: 250px; } }
           </style>
         </head>
@@ -174,13 +179,15 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
     ? Math.round(stats.attendanceRate)
     : 0;
 
+  const isTimeLow = remainingSeconds < 60;
+
   // Loading state for the card
   if (isLoading) {
     return (
-      <GlassCard variant="dark" padding="lg" className="border-green-500/30">
+      <GlassCard variant="light" padding="lg" className="overflow-hidden">
         <div className="flex items-center justify-center py-8">
-          <Loader2 className="w-6 h-6 text-mtu-turquoise-400 animate-spin" />
-          <span className="ml-3 text-mtu-gray-400">Oturum yükleniyor...</span>
+          <Loader2 className="w-6 h-6 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 animate-spin" />
+          <span className="ml-3 text-mtu-gray-500 dark:text-mtu-gray-400">Oturum yükleniyor...</span>
         </div>
       </GlassCard>
     );
@@ -190,64 +197,95 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
 
   return (
     <motion.div
-        initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
-        animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
+      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+      animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      <GlassCard
+        variant="light"
+        padding="none"
+        className={cn(
+          'overflow-hidden',
+          'shadow-[0_0_24px_rgba(16,185,129,0.1)] dark:shadow-[0_0_24px_rgba(16,185,129,0.15)]'
+        )}
       >
-        <GlassCard variant="dark" padding="lg" className="border-green-500/30">
-          {/* Header: Course info + LIVE badge */}
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="px-2 py-0.5 text-xs font-medium rounded bg-green-500/20 text-green-400 flex items-center gap-1.5">
-                  <span className="relative flex h-2 w-2" aria-hidden="true">
-                    <span className={cn(
-                      'absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75',
-                      !prefersReducedMotion && 'animate-ping'
-                    )} />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
-                  </span>
+        {/* Gradient header strip */}
+        <div className={cn(
+          'h-1.5 w-full bg-gradient-to-r',
+          typeConfig.gradient
+        )} />
+
+        <div className="p-5 sm:p-6">
+          {/* Header: Course info + Timer badge */}
+          <div className="flex items-start justify-between mb-5 gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                <Badge variant="success" size="sm" dot dotPulse>
                   AKTİF
-                </span>
-                <span className="text-xs text-mtu-gray-500">{sessionTypeLabel}</span>
+                </Badge>
+                <Badge variant={typeConfig.badgeVariant} size="xs">
+                  {typeConfig.label}
+                </Badge>
               </div>
-              <h3 className="text-lg font-semibold text-white">
+              <h3 className="text-lg font-bold text-mtu-navy-900 dark:text-white">
                 {sessionInfo.courseCode} - {sessionInfo.courseName}
               </h3>
-              <div className="flex flex-wrap items-center gap-4 text-sm text-mtu-gray-400 mt-1">
-                <span className="flex items-center gap-1">
-                  <Clock className="w-4 h-4" aria-hidden="true" />
-                  {sessionInfo.startTime} - {sessionInfo.endTime}
+              <div className="flex flex-wrap items-center gap-3 text-sm mt-1.5">
+                <span className="flex items-center gap-1.5">
+                  <span className="p-1 rounded-md bg-mtu-gold-50 dark:bg-mtu-gold-500/10">
+                    <Clock className="w-3.5 h-3.5 text-mtu-gold-600 dark:text-mtu-gold-400" aria-hidden="true" />
+                  </span>
+                  <span className="text-mtu-gray-600 dark:text-mtu-gray-400">
+                    {sessionInfo.startTime} - {sessionInfo.endTime}
+                  </span>
                 </span>
                 {sessionInfo.classroomName && (
-                  <span className="flex items-center gap-1">
-                    <MapPin className="w-4 h-4" aria-hidden="true" />
-                    {sessionInfo.classroomName}
+                  <span className="flex items-center gap-1.5">
+                    <span className="p-1 rounded-md bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10">
+                      <MapPin className="w-3.5 h-3.5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
+                    </span>
+                    <span className="text-mtu-gray-600 dark:text-mtu-gray-400">
+                      {sessionInfo.classroomName}
+                    </span>
                   </span>
                 )}
               </div>
             </div>
 
-            {/* Timer badge */}
-            <div className={cn(
-              'px-3 py-2 rounded-xl text-center',
-              remainingSeconds < 60 ? 'bg-red-500/10 border border-red-500/30' : 'bg-white/5 border border-white/10'
-            )}>
-              <p className="text-xs text-mtu-gray-500">Kalan</p>
+            {/* Timer badge — animated pulse when low */}
+            <motion.div
+              animate={isTimeLow && !prefersReducedMotion ? { scale: [1, 1.05, 1] } : undefined}
+              transition={{ repeat: Infinity, duration: 1.5 }}
+              className={cn(
+                'px-3.5 py-2.5 rounded-xl text-center glass-inner flex-shrink-0',
+                isTimeLow
+                  ? 'bg-gradient-to-br from-red-50/80 to-red-100/60 dark:from-red-500/15 dark:to-red-500/10 border-red-300/60 dark:border-red-500/30'
+                  : 'bg-gradient-to-br from-mtu-gold-50/80 to-mtu-gold-100/60 dark:from-mtu-gold-500/15 dark:to-mtu-gold-500/10 border-mtu-gold-300/60 dark:border-mtu-gold-500/30'
+              )}
+            >
+              <p className={cn(
+                'text-xs',
+                isTimeLow ? 'text-red-500/70 dark:text-red-400/70' : 'text-mtu-gold-600/70 dark:text-mtu-gold-400/70'
+              )}>Kalan</p>
               <p className={cn(
                 'text-lg font-bold font-mono',
-                remainingSeconds < 60 ? 'text-red-400' : 'text-white'
+                isTimeLow ? 'text-red-600 dark:text-red-400' : 'text-mtu-gold-700 dark:text-mtu-gold-300'
               )}>
                 {formatTime(remainingSeconds)}
               </p>
-            </div>
+            </motion.div>
           </div>
 
           {/* Main content: QR + Controls side by side */}
           <div className="flex flex-col lg:flex-row gap-5">
             {/* Left: QR Code */}
             <div className="flex flex-col items-center">
-              <div className="p-4 bg-white rounded-2xl shadow-lg">
+              <div className={cn(
+                'p-4 bg-white rounded-2xl shadow-lg border-2',
+                isTheoretical
+                  ? 'border-mtu-turquoise-300/60 dark:border-mtu-turquoise-500/30 shadow-mtu-turquoise-500/10'
+                  : 'border-mtu-orange-300/60 dark:border-mtu-orange-500/30 shadow-mtu-orange-500/10'
+              )}>
                 <canvas
                   ref={canvasRef}
                   width={200}
@@ -258,8 +296,8 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
               </div>
               {/* Session code */}
               <div className="mt-3 text-center">
-                <p className="text-xs text-mtu-gray-500">Oturum Kodu</p>
-                <p className="text-2xl font-mono font-bold text-white tracking-[0.2em]">
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Oturum Kodu</p>
+                <p className="text-2xl font-mono font-bold text-mtu-navy-900 dark:text-white tracking-[0.2em]">
                   {session.sessionCode}
                 </p>
               </div>
@@ -267,56 +305,82 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
 
             {/* Right: Stats + Controls */}
             <div className="flex-1 flex flex-col justify-between gap-4">
-              {/* Attendance stats */}
+              {/* Attendance stats — colorful gradient cards */}
               <div className="grid grid-cols-3 gap-3">
-                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center">
-                  <Users className="w-4 h-4 text-emerald-400 mx-auto mb-1" aria-hidden="true" />
-                  <p className="text-xl font-bold text-emerald-400">{stats.presentCount}</p>
-                  <p className="text-xs text-emerald-400/70">Katılan</p>
+                {/* Katılan — Emerald */}
+                <div className="p-3 rounded-xl glass-inner bg-gradient-to-br from-emerald-50 to-emerald-100/40 dark:from-emerald-500/10 dark:to-emerald-500/5 border-emerald-200/50 dark:border-emerald-500/30 text-center">
+                  <div className="flex justify-center mb-1.5">
+                    <div className="p-1.5 rounded-lg bg-gradient-to-br from-emerald-200 to-emerald-100 dark:from-emerald-500/20 dark:to-emerald-400/10 border border-emerald-300/50 dark:border-emerald-500/20">
+                      <Users className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    </div>
+                  </div>
+                  <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">{stats.presentCount}</p>
+                  <p className="text-xs text-emerald-600/70 dark:text-emerald-400/70">Katılan</p>
                 </div>
-                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-center">
-                  <p className="text-xl font-bold text-red-400">{stats.absentCount}</p>
-                  <p className="text-xs text-red-400/70">Katılmayan</p>
+
+                {/* Katılmayan — Orange */}
+                <div className="p-3 rounded-xl glass-inner bg-gradient-to-br from-mtu-orange-50 to-mtu-orange-100/40 dark:from-mtu-orange-500/10 dark:to-mtu-orange-500/5 border-mtu-orange-200/50 dark:border-mtu-orange-500/30 text-center">
+                  <div className="flex justify-center mb-1.5">
+                    <div className="p-1.5 rounded-lg bg-gradient-to-br from-mtu-orange-200 to-mtu-orange-100 dark:from-mtu-orange-500/20 dark:to-mtu-orange-400/10 border border-mtu-orange-300/50 dark:border-mtu-orange-500/20">
+                      <UserMinus className="w-3.5 h-3.5 text-mtu-orange-600 dark:text-mtu-orange-400" aria-hidden="true" />
+                    </div>
+                  </div>
+                  <p className="text-2xl font-bold text-mtu-orange-700 dark:text-mtu-orange-400">{stats.absentCount}</p>
+                  <p className="text-xs text-mtu-orange-600/70 dark:text-mtu-orange-400/70">Katılmayan</p>
                 </div>
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-center">
-                  <p className="text-xl font-bold text-white">%{attendanceRate}</p>
-                  <p className="text-xs text-mtu-gray-500">Oran</p>
+
+                {/* Katılım Oranı — Turquoise */}
+                <div className="p-3 rounded-xl glass-inner bg-gradient-to-br from-mtu-turquoise-50 to-mtu-turquoise-100/40 dark:from-mtu-turquoise-500/10 dark:to-mtu-turquoise-500/5 border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/30 text-center">
+                  <div className="flex justify-center mb-1.5">
+                    <div className="p-1.5 rounded-lg bg-gradient-to-br from-mtu-turquoise-200 to-mtu-turquoise-100 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-300/50 dark:border-mtu-turquoise-500/20">
+                      <BarChart3 className="w-3.5 h-3.5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
+                    </div>
+                  </div>
+                  <p className="text-2xl font-bold text-mtu-turquoise-700 dark:text-mtu-turquoise-400">%{attendanceRate}</p>
+                  <p className="text-xs text-mtu-turquoise-600/70 dark:text-mtu-turquoise-400/70">Oran</p>
                 </div>
               </div>
 
               {/* Compact attended students list */}
               {(session.attendedStudents?.length ?? 0) > 0 && (
                 <div>
-                  <p className="text-xs text-mtu-gray-500 mb-2">Son Katılanlar</p>
-                  <div className="space-y-1 max-h-32 overflow-y-auto scrollbar-thin pr-1">
-                    {session.attendedStudents.slice(-5).reverse().map((s) => (
-                      <div key={s.studentId} className="flex items-center gap-2 text-xs">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 flex-shrink-0" />
-                        <span className="text-mtu-gray-400 font-mono">{s.studentNumber}</span>
-                        <span className="text-white truncate">{s.fullName}</span>
+                  <p className="text-xs font-medium text-mtu-navy-700 dark:text-mtu-gray-400 mb-2">Son Katılanlar</p>
+                  <div className="divide-y divide-mtu-gray-100 dark:divide-white/5 max-h-32 overflow-y-auto scrollbar-thin pr-1">
+                    {session.attendedStudents.slice(-5).reverse().map((s, idx) => (
+                      <div key={s.studentId} className="py-1.5 flex items-center gap-3">
+                        <span className="text-xs text-mtu-gray-400 font-mono w-5 text-right flex-shrink-0">
+                          {idx + 1}
+                        </span>
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" aria-hidden="true" />
+                        <span className="text-mtu-navy-500 dark:text-mtu-gray-400 font-mono text-xs w-20 flex-shrink-0">
+                          {s.studentNumber}
+                        </span>
+                        <span className="text-mtu-navy-800 dark:text-white text-sm flex-1 truncate">
+                          {s.fullName}
+                        </span>
                       </div>
                     ))}
                   </div>
                   {session.attendedStudents.length > 5 && (
-                    <p className="text-xs text-mtu-gray-500 mt-1">
+                    <p className="text-xs text-mtu-gray-500 mt-1.5">
                       +{session.attendedStudents.length - 5} daha...
                     </p>
                   )}
                 </div>
               )}
 
-              {/* Action buttons - 2x2 grid */}
+              {/* Action buttons — colorful hover per button */}
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={refreshQR}
                   disabled={isRefreshingQR}
-                  className="border-white/20 text-white hover:bg-white/10"
+                  className="border-mtu-navy-200/40 dark:border-white/15 text-mtu-navy-700 dark:text-white hover:bg-mtu-turquoise-50 hover:border-mtu-turquoise-300 dark:hover:bg-white/10 dark:hover:border-mtu-turquoise-500/30"
                   aria-label={isRefreshingQR ? 'QR kod yenileniyor' : 'QR kodu yenile'}
                 >
                   <RefreshCw
-                    className={cn('w-4 h-4 mr-1.5', isRefreshingQR && !prefersReducedMotion && 'animate-spin')}
+                    className={cn('w-4 h-4 mr-1.5 text-mtu-turquoise-500', isRefreshingQR && !prefersReducedMotion && 'animate-spin')}
                     aria-hidden="true"
                   />
                   QR Yenile
@@ -326,10 +390,10 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
                   variant="outline"
                   size="sm"
                   onClick={handlePrint}
-                  className="border-white/20 text-white hover:bg-white/10"
+                  className="border-mtu-navy-200/40 dark:border-white/15 text-mtu-navy-700 dark:text-white hover:bg-mtu-navy-50 hover:border-mtu-navy-300 dark:hover:bg-white/10 dark:hover:border-mtu-navy-400/30"
                   aria-label="QR kodu yazdır"
                 >
-                  <Printer className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                  <Printer className="w-4 h-4 mr-1.5 text-mtu-navy-500 dark:text-mtu-gray-300" aria-hidden="true" />
                   Yazdır
                 </Button>
 
@@ -337,10 +401,10 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
                   variant="outline"
                   size="sm"
                   onClick={() => setIsFullScreenQROpen(true)}
-                  className="border-white/20 text-white hover:bg-white/10"
+                  className="border-mtu-navy-200/40 dark:border-white/15 text-mtu-navy-700 dark:text-white hover:bg-mtu-gold-50 hover:border-mtu-gold-300 dark:hover:bg-white/10 dark:hover:border-mtu-gold-500/30"
                   aria-label="Tam ekran QR göster"
                 >
-                  <Maximize2 className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                  <Maximize2 className="w-4 h-4 mr-1.5 text-mtu-gold-500" aria-hidden="true" />
                   Tam Ekran
                 </Button>
 
@@ -348,10 +412,10 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
                   variant="outline"
                   size="sm"
                   onClick={copySessionCode}
-                  className="border-white/20 text-white hover:bg-white/10"
+                  className="border-mtu-navy-200/40 dark:border-white/15 text-mtu-navy-700 dark:text-white hover:bg-mtu-orange-50 hover:border-mtu-orange-300 dark:hover:bg-white/10 dark:hover:border-mtu-orange-500/30"
                   aria-label="Oturum kodunu kopyala"
                 >
-                  <Share2 className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                  <Share2 className="w-4 h-4 mr-1.5 text-mtu-orange-500" aria-hidden="true" />
                   Paylaş
                 </Button>
               </div>
@@ -369,22 +433,23 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
               </Button>
             </div>
           </div>
-        </GlassCard>
+        </div>
+      </GlassCard>
 
-        {/* FullScreen QR Modal */}
-        <FullScreenQR
-          isOpen={isFullScreenQROpen}
-          onClose={() => setIsFullScreenQROpen(false)}
-          qrCodeData={session.qrCodeData}
-          sessionCode={session.sessionCode}
-          courseName={sessionInfo.courseName}
-          courseCode={sessionInfo.courseCode}
-          expiryTime={session.qrCodeExpiry}
-          presentCount={stats.presentCount}
-          totalStudents={stats.totalStudents}
-          onRefreshQR={refreshQR}
-          isRefreshing={isRefreshingQR}
-        />
-      </motion.div>
+      {/* FullScreen QR Modal */}
+      <FullScreenQR
+        isOpen={isFullScreenQROpen}
+        onClose={() => setIsFullScreenQROpen(false)}
+        qrCodeData={session.qrCodeData}
+        sessionCode={session.sessionCode}
+        courseName={sessionInfo.courseName}
+        courseCode={sessionInfo.courseCode}
+        expiryTime={session.qrCodeExpiry}
+        presentCount={stats.presentCount}
+        totalStudents={stats.totalStudents}
+        onRefreshQR={refreshQR}
+        isRefreshing={isRefreshingQR}
+      />
+    </motion.div>
   );
 }

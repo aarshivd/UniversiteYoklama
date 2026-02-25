@@ -45,11 +45,11 @@ export default function SecurityStep({
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
           animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.2 }}
-          className="p-3 rounded-xl bg-red-500/10 border border-red-500/20"
+          className="p-3 rounded-xl bg-red-50 border border-red-200"
           role="alert"
           aria-live="polite"
         >
-          <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
+          <p className="text-red-600 text-sm text-center flex items-center justify-center gap-2">
             <AlertCircle className="w-4 h-4" aria-hidden="true" />
             {apiError}
           </p>
@@ -58,7 +58,7 @@ export default function SecurityStep({
 
       {/* Password Input */}
       <Input
-        variant="glass"
+        variant="glass-light"
         type="password"
         label="Şifre"
         leftIcon={Lock}
@@ -77,7 +77,7 @@ export default function SecurityStep({
       {data.password && (
         <PasswordStrength
           password={data.password}
-          variant="glass"
+          variant="default"
           size="sm"
           showRequirements
           showStrengthBar
@@ -87,7 +87,7 @@ export default function SecurityStep({
 
       {/* Confirm Password Input */}
       <Input
-        variant="glass"
+        variant="glass-light"
         type="password"
         label="Şifre Tekrar"
         leftIcon={ShieldCheck}
@@ -101,14 +101,14 @@ export default function SecurityStep({
       {/* Terms Checkbox */}
       <div className="pt-2">
         <Checkbox
-          variant="glass"
+          variant="glass-light"
           checked={data.acceptTerms}
           onChange={(e) => onChange('acceptTerms', e.target.checked)}
           label={
-            <span className="text-white/80">
+            <span className="text-mtu-navy-600">
               <Link
                 to="/terms"
-                className="text-mtu-turquoise-400 hover:text-mtu-turquoise-300 hover:underline"
+                className="text-mtu-turquoise-600 hover:text-mtu-turquoise-500 hover:underline"
                 target="_blank"
               >
                 Kullanım şartlarını
@@ -116,7 +116,7 @@ export default function SecurityStep({
               ve{' '}
               <Link
                 to="/privacy"
-                className="text-mtu-turquoise-400 hover:text-mtu-turquoise-300 hover:underline"
+                className="text-mtu-turquoise-600 hover:text-mtu-turquoise-500 hover:underline"
                 target="_blank"
               >
                 gizlilik politikasını

@@ -228,7 +228,7 @@ export default function LocationStatusCard({
             >
               {/* Coordinates */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="bg-mtu-gray-100 dark:bg-white/5 rounded-lg p-3">
+                <div className="bg-mtu-navy-50/50 dark:bg-white/5 rounded-lg p-3">
                   <div className="flex items-center gap-2 text-mtu-gray-500 dark:text-mtu-gray-400 text-xs mb-1">
                     <Navigation className="w-3 h-3" />
                     Enlem
@@ -237,7 +237,7 @@ export default function LocationStatusCard({
                     {formatCoordinate(position.latitude, 'lat')}
                   </p>
                 </div>
-                <div className="bg-mtu-gray-100 dark:bg-white/5 rounded-lg p-3">
+                <div className="bg-mtu-navy-50/50 dark:bg-white/5 rounded-lg p-3">
                   <div className="flex items-center gap-2 text-mtu-gray-500 dark:text-mtu-gray-400 text-xs mb-1">
                     <Navigation className="w-3 h-3 rotate-90" />
                     Boylam

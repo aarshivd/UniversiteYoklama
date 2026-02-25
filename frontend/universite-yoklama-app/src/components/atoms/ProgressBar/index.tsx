@@ -35,10 +35,10 @@ const progressFillVariants = cva(
       color: {
         turquoise: 'bg-gradient-to-r from-mtu-turquoise-400 to-mtu-turquoise-600',
         navy: 'bg-gradient-to-r from-mtu-navy-500 to-mtu-navy-700',
-        gradient: 'bg-gradient-to-r from-mtu-turquoise-500 via-mtu-gold-500 to-mtu-orange-500',
-        success: 'bg-gradient-to-r from-emerald-400 to-emerald-600',
-        warning: 'bg-gradient-to-r from-amber-400 to-amber-600',
-        error: 'bg-gradient-to-r from-red-400 to-red-600',
+        gradient: 'bg-[linear-gradient(to_right,var(--color-mtu-gold-400)_0%,var(--color-mtu-turquoise-400)_25%,var(--color-mtu-turquoise-500)_60%,var(--color-mtu-navy-600)_100%)]',
+        success: 'bg-gradient-to-r from-mtu-turquoise-400 to-mtu-turquoise-600',
+        warning: 'bg-gradient-to-r from-mtu-gold-400 to-mtu-gold-600',
+        error: 'bg-gradient-to-r from-mtu-orange-400 to-mtu-orange-600',
         premium: 'bg-gradient-to-r from-mtu-gold-400 via-mtu-gold-500 to-mtu-gold-600',
       },
       animated: {
@@ -228,6 +228,7 @@ export interface CircularProgressProps {
   glow?: boolean;
   animated?: boolean;
   className?: string;
+  textClassName?: string;
 }
 
 export function CircularProgress({
@@ -241,6 +242,7 @@ export function CircularProgress({
   glow = false,
   animated = true,
   className,
+  textClassName,
 }: CircularProgressProps) {
   const percentage = Math.min(Math.max((value / max) * 100, 0), 100);
   const radius = (size - strokeWidth) / 2;
@@ -251,9 +253,9 @@ export function CircularProgress({
     turquoise: 'stroke-mtu-turquoise-500',
     navy: 'stroke-mtu-navy-600',
     gradient: 'stroke-mtu-turquoise-500',
-    success: 'stroke-emerald-500',
-    warning: 'stroke-amber-500',
-    error: 'stroke-red-500',
+    success: 'stroke-mtu-turquoise-500',
+    warning: 'stroke-mtu-gold-500',
+    error: 'stroke-mtu-orange-500',
     premium: 'stroke-mtu-gold-500',
   };
 
@@ -320,7 +322,7 @@ export function CircularProgress({
             key={percentage}
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className="text-2xl font-bold text-mtu-navy-900 dark:text-white"
+            className={textClassName || "text-2xl font-bold text-mtu-navy-900 dark:text-white"}
           >
             {Math.round(percentage)}%
           </motion.span>

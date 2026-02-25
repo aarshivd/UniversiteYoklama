@@ -46,7 +46,7 @@ export default function ExcuseFilters({
       <div className="flex flex-col sm:flex-row gap-4">
         {/* Search */}
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
           <Input
             value={filters.search}
             onChange={(e) => onChange({ ...filters, search: e.target.value })}
@@ -60,7 +60,7 @@ export default function ExcuseFilters({
             variant="ghost"
             size="sm"
             onClick={clearFilters}
-            className="text-mtu-gray-400 hover:text-white"
+            className="text-mtu-gray-400 hover:text-mtu-navy-700 dark:hover:text-white"
           >
             <Filter className="w-4 h-4 mr-1" />
             <X className="w-4 h-4 mr-1" />
@@ -72,7 +72,7 @@ export default function ExcuseFilters({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Status Filter */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Durum</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Durum</label>
           <Select
             value={filters.status || ''}
             onChange={(val) =>
@@ -84,7 +84,7 @@ export default function ExcuseFilters({
 
         {/* Course Filter */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Ders</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Ders</label>
           <Select
             value={filters.courseId?.toString() || ''}
             onChange={(val) => {
@@ -97,7 +97,7 @@ export default function ExcuseFilters({
 
         {/* Start Date */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Başlangıç</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Başlangıç</label>
           <DatePicker
             value={filters.startDate ? parse(filters.startDate, 'yyyy-MM-dd', new Date()) : undefined}
             onChange={(date) => onChange({ ...filters, startDate: date ? format(date, 'yyyy-MM-dd') : undefined })}
@@ -111,7 +111,7 @@ export default function ExcuseFilters({
 
         {/* End Date */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Bitiş</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Bitiş</label>
           <DatePicker
             value={filters.endDate ? parse(filters.endDate, 'yyyy-MM-dd', new Date()) : undefined}
             onChange={(date) => onChange({ ...filters, endDate: date ? format(date, 'yyyy-MM-dd') : undefined })}

@@ -231,11 +231,11 @@ export default function ManageSchedule() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <Calendar className="w-8 h-8 text-red-500" />
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-orange-500/10 flex items-center justify-center">
+            <Calendar className="w-8 h-8 text-mtu-orange-500" />
           </div>
-          <h2 className="text-xl font-bold text-white mb-2">Bir Hata Oluştu</h2>
-          <p className="text-mtu-gray-400 mb-4">Program yüklenirken bir sorun oluştu.</p>
+          <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">Bir Hata Oluştu</h2>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">Program yüklenirken bir sorun oluştu.</p>
           <Button variant="primary" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4 mr-2" />
             Tekrar Dene
@@ -258,16 +258,18 @@ export default function ManageSchedule() {
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
       >
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <Calendar className="w-7 h-7 text-mtu-turquoise-400" />
+          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
+              <Calendar className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
+            </div>
             Program Yönetimi
           </h1>
-          <p className="text-mtu-gray-400 mt-1">
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
             Haftalık ders programını yönetin
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Badge variant="info" size="md">
+          <Badge variant="primary" size="md">
             {sessions.length} oturum
           </Badge>
           <Button
@@ -282,7 +284,7 @@ export default function ManageSchedule() {
 
       {/* Filters */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="light" padding="md">
+        <GlassCard variant="default" shadow="sm" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <ScheduleFilters
             filters={filters}
             courses={courses}
@@ -304,12 +306,12 @@ export default function ManageSchedule() {
               <ChevronRight className="w-4 h-4" />
             </Button>
             {!isCurrentWeek && (
-              <Button variant="ghost" size="sm" onClick={goToCurrentWeek}>
+              <Button variant="outline-turquoise" size="sm" onClick={goToCurrentWeek}>
                 Bu Hafta
               </Button>
             )}
           </div>
-          <span className="text-sm font-medium text-white">{weekLabel}</span>
+          <span className="text-sm font-bold text-mtu-navy-900 dark:text-white px-3 py-1.5 rounded-lg bg-mtu-navy-50 dark:bg-mtu-navy-800/30 border border-mtu-navy-200/50 dark:border-white/10">{weekLabel}</span>
         </div>
       </motion.div>
 

@@ -11,7 +11,7 @@ import {
 } from 'recharts';
 import { Building2 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
-import { ChartTooltip, numberFormatter } from '@/components/organisms/Charts';
+import { ChartTooltip, numberFormatter, MTU_CHART_COLORS } from '@/components/organisms/Charts';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { DepartmentStats as DepartmentStatsType } from '../types';
 
@@ -24,16 +24,16 @@ export default function DepartmentStats({ stats }: DepartmentStatsProps) {
   const isDark = resolvedTheme === 'dark';
 
   const chartTheme = {
-    grid: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(38,47,89,0.08)',
-    axisTick: isDark ? '#9CA3AF' : '#4B5563',
-    axisLine: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(38,47,89,0.12)',
+    grid: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(38,47,89,0.06)',
+    axisTick: isDark ? 'rgba(255,255,255,0.5)' : 'rgba(38,47,89,0.5)',
+    axisLine: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(38,47,89,0.08)',
   };
 
   if (!stats) {
     return (
       <GlassCard variant="colored" padding="lg" className="h-full">
         <div className="h-64 flex items-center justify-center">
-          <div className="w-full h-full bg-mtu-gray-100 dark:bg-white/5 animate-pulse rounded-xl" />
+          <div className="w-full h-full bg-mtu-navy-50/50 dark:bg-white/5 animate-pulse rounded-xl" />
         </div>
       </GlassCard>
     );
@@ -43,31 +43,33 @@ export default function DepartmentStats({ stats }: DepartmentStatsProps) {
     {
       name: 'Öğrenci',
       value: stats.totalStudents,
-      fill: '#12A7CD',
+      fill: MTU_CHART_COLORS.secondary,
     },
     {
       name: 'Öğretmen',
       value: stats.totalTeachers,
-      fill: '#8B5CF6',
+      fill: MTU_CHART_COLORS.accent, // Gold
     },
     {
       name: 'Ders',
       value: stats.totalCourses,
-      fill: '#F59E0B',
+      fill: MTU_CHART_COLORS.warning,
     },
   ];
 
   return (
-    <GlassCard variant="colored" padding="lg" className="h-full">
+    <GlassCard variant="colored" padding="lg" shadow="md" className="h-full">
       <div className="flex items-center gap-3 mb-6">
-        <Building2 className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+        <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 shadow-sm">
+          <Building2 className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-turquoise-400" />
+        </div>
         <div>
           <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Bölüm İstatistikleri</h3>
           <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{stats.departmentName ?? 'Bölüm'}</p>
         </div>
       </div>
 
-      <div className="h-64">
+      <div className="glass-chart-bg p-4 h-48 sm:h-64">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={chartData}
@@ -86,7 +88,7 @@ export default function DepartmentStats({ stats }: DepartmentStatsProps) {
               tickLine={false}
             />
             <Tooltip content={<ChartTooltip formatter={(value) => numberFormatter(Number(value))} />} />
-            <Bar dataKey="value" radius={[8, 8, 0, 0]} />
+            <Bar dataKey="value" name="Miktar" radius={[8, 8, 0, 0]} barSize={40} />
           </BarChart>
         </ResponsiveContainer>
       </div>

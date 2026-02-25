@@ -6,6 +6,7 @@ import type { Course } from '@/types/course.types';
 import type {
   TeacherCourse,
   TeacherCourseStatus,
+  TeacherCalendarSession,
   CourseFilters,
   CourseStatsSummary,
   FilterStatus,
@@ -14,6 +15,7 @@ import type {
 interface UseTeacherCoursesResult {
   readonly courses: readonly TeacherCourse[];
   readonly filteredCourses: readonly TeacherCourse[];
+  readonly calendarSessions: readonly TeacherCalendarSession[];
   readonly summary: CourseStatsSummary;
   readonly filters: CourseFilters;
   readonly setFilters: React.Dispatch<React.SetStateAction<CourseFilters>>;
@@ -89,6 +91,55 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
       };
     });
   }, [rawCourses, courseStatuses, courseReports]);
+
+  // Build calendar sessions from course templates and single sessions
+  const calendarSessions = useMemo<TeacherCalendarSession[]>(() => {
+    const sessions: TeacherCalendarSession[] = [];
+
+    courses.forEach((course) => {
+      // Weekly template sessions
+      course.sessionTemplates?.forEach((item, index) => {
+        sessions.push({
+          id: `weekly-${course.id}-${index}`,
+          courseId: course.id,
+          courseCode: course.courseCode,
+          courseName: course.courseName,
+          studentCount: course.studentCount,
+          classroomName: item.classroomName || '',
+          buildingName: item.buildingName || '',
+          dayOfWeek: item.dayOfWeek,
+          startTime: item.startTime,
+          endTime: item.endTime,
+          sessionType: item.sessionType,
+        });
+      });
+
+      // Single sessions (non-past only)
+      course.singleSessions
+        ?.filter((ss) => ss.isActive && !ss.isPast)
+        .forEach((ss) => {
+          const dayOfWeek = ss.dayOfWeek ?? new Date(ss.startDateTime).getDay();
+          sessions.push({
+            id: `single-${ss.id}`,
+            courseId: course.id,
+            courseCode: course.courseCode,
+            courseName: course.courseName,
+            studentCount: course.studentCount,
+            classroomName: ss.classroomName || '',
+            buildingName: ss.buildingName || '',
+            dayOfWeek,
+            startTime: ss.startTime || ss.startDateTime?.split('T')[1]?.slice(0, 5) || '',
+            endTime: ss.endTime || ss.endDateTime?.split('T')[1]?.slice(0, 5) || '',
+            sessionType: ss.sessionType,
+            isOneTime: true,
+            date: ss.date || ss.startDateTime?.split('T')[0],
+            notes: ss.notes,
+          });
+        });
+    });
+
+    return sessions;
+  }, [courses]);
 
   // Apply filters and sorting
   const filteredCourses = useMemo<TeacherCourse[]>(() => {
@@ -182,6 +233,7 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
   return {
     courses,
     filteredCourses,
+    calendarSessions,
     summary,
     filters,
     setFilters,

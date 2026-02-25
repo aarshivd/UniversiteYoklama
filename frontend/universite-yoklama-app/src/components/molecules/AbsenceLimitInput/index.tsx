@@ -43,7 +43,7 @@ export function AbsenceLimitInput({
     <div className="space-y-3">
       {/* Başlık ve mod seçici */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <span className="text-sm font-medium text-mtu-gray-300">{label}</span>
+        <span className="text-sm font-medium text-mtu-gray-600 dark:text-mtu-gray-300">{label}</span>
         <RadioGroup
           value={mode}
           onChange={(val) => setMode(val as 'count' | 'percentage')}
@@ -64,6 +64,7 @@ export function AbsenceLimitInput({
             <div className="flex items-center gap-3">
               <div className="flex-1">
                 <Input
+                  variant="glass-light"
                   type="number"
                   min={0}
                   max={totalSessions}
@@ -74,7 +75,7 @@ export function AbsenceLimitInput({
                   placeholder="Örn: 4"
                 />
               </div>
-              <span className="text-mtu-gray-400 text-sm whitespace-nowrap">
+              <span className="text-mtu-gray-500 dark:text-mtu-gray-400 text-sm whitespace-nowrap">
                 / {totalSessions} oturum
               </span>
             </div>
@@ -91,6 +92,7 @@ export function AbsenceLimitInput({
             <div className="flex items-center gap-3">
               <div className="flex-1 flex items-center gap-2">
                 <Input
+                  variant="glass-light"
                   type="number"
                   min={0}
                   max={100}
@@ -100,7 +102,7 @@ export function AbsenceLimitInput({
                   }
                   placeholder="Örn: 30"
                 />
-                <span className="text-mtu-gray-300 text-lg font-medium">%</span>
+                <span className="text-mtu-gray-600 dark:text-mtu-gray-300 text-lg font-medium">%</span>
               </div>
               {field.value != null && field.value > 0 && (
                 <span className="text-mtu-gray-500 text-sm whitespace-nowrap">

@@ -15,6 +15,7 @@ import type {
   DeviceAuditLogFilter,
   DeviceChangeQuota,
   DeviceChangeRequestStatus,
+  StudentDeviceOverviewList,
 } from '@/types/device.types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -196,6 +197,40 @@ export const devicesApi = {
         '/admin/devices/stats/departments'
       );
       return data.data || [];
+    },
+
+    /**
+     * Öğrenci cihaz özet listesi (Admin)
+     * GET /api/admin/devices/students
+     */
+    async getStudentsOverview(params?: {
+      search?: string;
+      hasDevice?: boolean;
+      departmentId?: number;
+      page?: number;
+      pageSize?: number;
+    }): Promise<StudentDeviceOverviewList> {
+      const urlParams = new URLSearchParams();
+      if (params?.search) urlParams.append('search', params.search);
+      if (params?.hasDevice !== undefined) urlParams.append('hasDevice', params.hasDevice.toString());
+      if (params?.departmentId) urlParams.append('departmentId', params.departmentId.toString());
+      if (params?.page) urlParams.append('page', params.page.toString());
+      if (params?.pageSize) urlParams.append('pageSize', params.pageSize.toString());
+
+      const url = urlParams.toString()
+        ? `/admin/devices/students?${urlParams.toString()}`
+        : '/admin/devices/students';
+
+      const { data } = await apiClient.get<ApiResponse<StudentDeviceOverviewList>>(url);
+      return data.data!;
+    },
+
+    /**
+     * Öğrenci WebAuthn credential sıfırlama (Admin)
+     * POST /api/admin/devices/students/{studentId}/reset-credential
+     */
+    async resetCredential(studentId: number, reason?: string): Promise<void> {
+      await apiClient.post(`/admin/devices/students/${studentId}/reset-credential`, { reason });
     },
 
     /**

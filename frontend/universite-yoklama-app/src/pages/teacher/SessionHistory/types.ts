@@ -77,21 +77,21 @@ export interface SessionStatusConfig {
 export const sessionStatusConfig: Record<SessionStatus, SessionStatusConfig> = {
   Active: {
     label: 'Aktif',
-    color: 'text-emerald-400',
-    bgColor: 'bg-emerald-500/20',
-    borderColor: 'border-emerald-500/30',
+    color: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+    bgColor: 'bg-mtu-turquoise-50/60 dark:bg-mtu-turquoise-500/15',
+    borderColor: 'border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/30',
   },
   Completed: {
     label: 'Tamamlandı',
-    color: 'text-blue-400',
-    bgColor: 'bg-blue-500/20',
-    borderColor: 'border-blue-500/30',
+    color: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+    bgColor: 'bg-mtu-turquoise-50/60 dark:bg-mtu-turquoise-500/15',
+    borderColor: 'border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/30',
   },
   Cancelled: {
     label: 'İptal Edildi',
-    color: 'text-red-400',
-    bgColor: 'bg-red-500/20',
-    borderColor: 'border-red-500/30',
+    color: 'text-mtu-orange-600 dark:text-mtu-orange-400',
+    bgColor: 'bg-mtu-orange-50/60 dark:bg-mtu-orange-500/15',
+    borderColor: 'border-mtu-orange-200/50 dark:border-mtu-orange-500/30',
   },
 };
 
@@ -99,12 +99,58 @@ export const sessionStatusConfig: Record<SessionStatus, SessionStatusConfig> = {
 export const sessionTypeConfig = {
   Theoretical: {
     label: 'Teorik',
-    color: 'text-blue-400',
-    bgColor: 'bg-blue-500/20',
+    color: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+    bgColor: 'bg-mtu-turquoise-50/60 dark:bg-mtu-turquoise-500/15',
   },
   Practical: {
     label: 'Uygulama',
-    color: 'text-purple-400',
-    bgColor: 'bg-purple-500/20',
+    color: 'text-mtu-orange-600 dark:text-mtu-orange-400',
+    bgColor: 'bg-mtu-orange-50/60 dark:bg-mtu-orange-500/15',
+  },
+};
+
+// Attendance rate color helper
+export const getAttendanceColor = (rate: number) => ({
+  text: rate >= 70 ? 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
+      : rate >= 50 ? 'text-mtu-gold-600 dark:text-mtu-gold-400'
+      : 'text-mtu-orange-600 dark:text-mtu-orange-400',
+  bg: rate >= 70 ? 'bg-mtu-turquoise-50/60 dark:bg-mtu-turquoise-500/10'
+    : rate >= 50 ? 'bg-mtu-gold-50/60 dark:bg-mtu-gold-500/10'
+    : 'bg-mtu-orange-50/60 dark:bg-mtu-orange-500/10',
+  border: rate >= 70 ? 'border-l-mtu-turquoise-400'
+        : rate >= 50 ? 'border-l-mtu-gold-400'
+        : 'border-l-mtu-orange-400',
+});
+
+// Attendance status config for individual student records
+export const attendanceStatusConfig: Record<AttendanceStatus, {
+  label: string;
+  color: string;
+  bgColor: string;
+  borderColor: string;
+}> = {
+  Present: {
+    label: 'Mevcut',
+    color: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+    bgColor: 'bg-mtu-turquoise-50/60 dark:bg-mtu-turquoise-500/15',
+    borderColor: 'border-l-mtu-turquoise-400',
+  },
+  Absent: {
+    label: 'Yok',
+    color: 'text-mtu-orange-600 dark:text-mtu-orange-400',
+    bgColor: 'bg-mtu-orange-50/60 dark:bg-mtu-orange-500/15',
+    borderColor: 'border-l-mtu-orange-400',
+  },
+  Late: {
+    label: 'Geç',
+    color: 'text-mtu-gold-600 dark:text-mtu-gold-400',
+    bgColor: 'bg-mtu-gold-50/60 dark:bg-mtu-gold-500/15',
+    borderColor: 'border-l-mtu-gold-400',
+  },
+  Excused: {
+    label: 'İzinli',
+    color: 'text-mtu-navy-600 dark:text-mtu-navy-300',
+    bgColor: 'bg-mtu-navy-50/60 dark:bg-mtu-navy-500/15',
+    borderColor: 'border-l-mtu-navy-400',
   },
 };

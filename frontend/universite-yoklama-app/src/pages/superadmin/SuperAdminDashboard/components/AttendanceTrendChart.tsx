@@ -2,7 +2,7 @@
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // ATTENDANCE TREND CHART COMPONENT
-// SVG-based chart showing attendance trend by department
+// SVG-based chart with multi-color data points by attendance rate
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
@@ -12,11 +12,11 @@ import { MTU_CHART_COLORS } from '@/components/organisms/Charts/constants';
 import { getRiskColor } from '@/utils/chartHelpers';
 import type { TrendDataPoint } from '../types';
 
-// Helper function to get text color class based on attendance rate
+// Text color class based on attendance rate (dual-theme)
 const getRiskTextClass = (rate: number): string => {
-  if (rate >= 70) return 'text-emerald-400';
-  if (rate >= 50) return 'text-amber-400';
-  return 'text-red-400';
+  if (rate >= 70) return 'text-emerald-600 dark:text-emerald-400';
+  if (rate >= 50) return 'text-amber-600 dark:text-amber-400';
+  return 'text-red-600 dark:text-red-400';
 };
 
 interface AttendanceTrendChartProps {
@@ -60,17 +60,20 @@ export default function AttendanceTrendChart({
     ` L ${points[points.length - 1]?.x || padding.left} ${padding.top + chartHeight}` +
     ` L ${padding.left} ${padding.top + chartHeight} Z`;
 
+  // 70% threshold line Y position
+  const y70 = padding.top + chartHeight - ((70 - minValue) / valueRange) * chartHeight;
+
   return (
-    <GlassCard variant="strong" padding="md">
+    <GlassCard variant="light" padding="md" className="border-l-4 border-l-mtu-turquoise-500">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <div className="p-2 rounded-lg bg-mtu-turquoise-500/20">
-            <TrendingUp className="w-4 h-4 text-mtu-turquoise-400" />
+          <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
+            <TrendingUp className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
           </div>
           <div>
-            <h3 className="text-white font-semibold text-sm">Bölüm Katılım Karşılaştırması</h3>
-            <p className="text-xs text-mtu-gray-400">Bölümlere göre katılım oranları</p>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold text-sm">Bölüm Katılım Karşılaştırması</h3>
+            <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">Bölümlere göre katılım oranları</p>
           </div>
         </div>
       </div>
@@ -84,7 +87,7 @@ export default function AttendanceTrendChart({
         >
           {/* Gradient definition */}
           <defs>
-            <linearGradient id="areaGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+            <linearGradient id="areaGradientSuperAdmin" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stopColor={MTU_CHART_COLORS.primary} stopOpacity="0.3" />
               <stop offset="100%" stopColor={MTU_CHART_COLORS.primary} stopOpacity="0" />
             </linearGradient>
@@ -101,15 +104,13 @@ export default function AttendanceTrendChart({
                   y1={y}
                   x2={width - padding.right}
                   y2={y}
-                  stroke="white"
-                  strokeOpacity="0.1"
+                  className="stroke-mtu-gray-300/40 dark:stroke-white/10"
                   strokeDasharray="2,2"
                 />
                 <text
                   x={padding.left - 2}
                   y={y}
-                  fill="white"
-                  fillOpacity="0.4"
+                  className="fill-mtu-gray-500 dark:fill-white/40"
                   fontSize="3"
                   textAnchor="end"
                   dominantBaseline="middle"
@@ -120,10 +121,32 @@ export default function AttendanceTrendChart({
             );
           })}
 
+          {/* 70% threshold reference line */}
+          <line
+            x1={padding.left}
+            y1={y70}
+            x2={width - padding.right}
+            y2={y70}
+            stroke="#10B981"
+            strokeWidth="0.3"
+            strokeDasharray="2,1"
+            opacity="0.6"
+          />
+          <text
+            x={width - padding.right + 1}
+            y={y70}
+            fill="#10B981"
+            fontSize="2.5"
+            textAnchor="start"
+            dominantBaseline="middle"
+          >
+            hedef
+          </text>
+
           {/* Area fill */}
           <motion.path
             d={areaPath}
-            fill="url(#areaGradient)"
+            fill="url(#areaGradientSuperAdmin)"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5 }}
@@ -142,14 +165,23 @@ export default function AttendanceTrendChart({
             transition={{ duration: 1, ease: 'easeOut' }}
           />
 
-          {/* Data points */}
+          {/* Data points — multi-color by attendance rate */}
           {points.map((point, i) => (
             <motion.g key={i}>
+              {/* Glow circle */}
+              <circle
+                cx={point.x}
+                cy={point.y}
+                r="3"
+                fill={getRiskColor(data[i]?.value ?? 0)}
+                opacity="0.2"
+              />
+              {/* Main point */}
               <motion.circle
                 cx={point.x}
                 cy={point.y}
-                r="1.5"
-                fill={MTU_CHART_COLORS.primary}
+                r="2"
+                fill={getRiskColor(data[i]?.value ?? 0)}
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ delay: 0.5 + i * 0.05 }}
@@ -158,8 +190,7 @@ export default function AttendanceTrendChart({
               <text
                 x={point.x}
                 y={height - 3}
-                fill="white"
-                fillOpacity="0.5"
+                className="fill-mtu-gray-500 dark:fill-white/50"
                 fontSize="2.5"
                 textAnchor="middle"
               >
@@ -170,20 +201,16 @@ export default function AttendanceTrendChart({
         </svg>
       </div>
 
-      {/* Legend */}
-      <div className="flex flex-wrap gap-4 mt-4 pt-4 border-t border-white/10">
-        {data.slice(0, 5).map((item, i) => (
-          <div key={i} className="flex items-center gap-2">
+      {/* Legend — grid layout with pills */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4 pt-4 border-t border-mtu-gray-100 dark:border-white/10">
+        {data.map((item, i) => (
+          <div key={i} className="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-mtu-gray-50/60 dark:bg-white/5">
             <div
-              className="w-2 h-2 rounded-full"
-              style={{
-                backgroundColor: getRiskColor(item.value),
-              }}
+              className="w-3 h-3 rounded-full flex-shrink-0"
+              style={{ backgroundColor: getRiskColor(item.value) }}
             />
-            <span className="text-xs text-mtu-gray-400">{item.label || item.date}</span>
-            <span
-              className={`text-xs font-medium ${getRiskTextClass(item.value)}`}
-            >
+            <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 truncate">{item.label || item.date}</span>
+            <span className={`text-xs font-bold ml-auto ${getRiskTextClass(item.value)}`}>
               %{item.value.toFixed(1)}
             </span>
           </div>
@@ -195,15 +222,15 @@ export default function AttendanceTrendChart({
 
 function ChartSkeleton() {
   return (
-    <GlassCard variant="strong" padding="md">
+    <GlassCard variant="light" padding="md" className="border-l-4 border-l-mtu-turquoise-500">
       <div className="flex items-center gap-2 mb-4">
-        <div className="w-8 h-8 rounded-lg bg-white/10 animate-pulse" />
+        <div className="w-8 h-8 rounded-xl bg-mtu-navy-100/50 dark:bg-white/10 animate-pulse" />
         <div className="space-y-1">
-          <div className="w-32 h-4 bg-white/10 rounded animate-pulse" />
-          <div className="w-24 h-3 bg-white/10 rounded animate-pulse" />
+          <div className="w-32 h-4 bg-mtu-navy-100/50 dark:bg-white/10 rounded animate-pulse" />
+          <div className="w-24 h-3 bg-mtu-navy-100/50 dark:bg-white/10 rounded animate-pulse" />
         </div>
       </div>
-      <div className="h-48 bg-white/5 rounded-lg animate-pulse" />
+      <div className="h-48 bg-mtu-navy-50/30 dark:bg-white/5 rounded-lg animate-pulse" />
     </GlassCard>
   );
 }

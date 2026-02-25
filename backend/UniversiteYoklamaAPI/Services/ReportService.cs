@@ -8,10 +8,12 @@ namespace UniversiteYoklamaAPI.Services
     public partial class ReportService : IReportService
     {
         private readonly ApplicationDbContext _context;
+        private readonly ISystemTimeService _timeService;
 
-        public ReportService(ApplicationDbContext context)
+        public ReportService(ApplicationDbContext context, ISystemTimeService timeService)
         {
             _context = context;
+            _timeService = timeService;
         }
 
         /// <summary>
@@ -279,12 +281,12 @@ namespace UniversiteYoklamaAPI.Services
                 SessionId = session.Id,
                 SessionCode = session.SessionCode,
                 SessionType = session.SessionType ?? "Theoretical",
-                SessionDate = session.StartTime.Date,
+                SessionDate = _timeService.ToLocalTime(session.StartTime).Date,
                 ClassroomId = session.ClassroomId,
                 ClassroomName = session.Classroom?.Name ?? "Belirtilmemiş",
                 BuildingName = session.Classroom?.BuildingName ?? "",
-                StartTime = session.StartTime,
-                EndTime = session.EndTime,
+                StartTime = _timeService.ToLocalTime(session.StartTime),
+                EndTime = _timeService.ToLocalTime(session.EndTime),
                 CourseId = session.CourseId,
                 CourseName = session.Course?.CourseName ?? "Bilinmiyor",
                 CourseCode = session.Course?.CourseCode ?? "",
@@ -389,7 +391,7 @@ namespace UniversiteYoklamaAPI.Services
                     StudentId = student.Id,
                     StudentName = $"{student.FirstName} {student.LastName}",
                     StudentNumber = student.StudentNumber ?? "",
-                    CheckinTime = record?.Timestamp,
+                    CheckinTime = _timeService.ToLocalTime(record?.Timestamp),
                     IsPresent = record?.IsPresent ?? false,
                     IsValidLocation = record?.IsLocationValid,
                     DistanceFromClassroom = record?.DistanceFromClassroom.HasValue == true
@@ -410,12 +412,12 @@ namespace UniversiteYoklamaAPI.Services
                 SessionId = session.Id,
                 SessionCode = session.SessionCode,
                 SessionType = session.SessionType ?? "Theoretical",
-                SessionDate = session.StartTime.Date,
+                SessionDate = _timeService.ToLocalTime(session.StartTime).Date,
                 ClassroomId = session.ClassroomId,
                 ClassroomName = session.Classroom?.Name ?? "Belirtilmemiş",
                 BuildingName = session.Classroom?.BuildingName ?? "",
-                StartTime = session.StartTime,
-                EndTime = session.EndTime,
+                StartTime = _timeService.ToLocalTime(session.StartTime),
+                EndTime = _timeService.ToLocalTime(session.EndTime),
                 CourseId = session.CourseId,
                 CourseName = session.Course?.CourseName ?? "Bilinmiyor",
                 CourseCode = session.Course?.CourseCode ?? "",
@@ -565,7 +567,7 @@ namespace UniversiteYoklamaAPI.Services
                     PlannedTotalSessionsCount = Math.Max(plannedTotal, allSessions.Count),
                     AttendanceRate = attendanceRate,
                     StudentsAtRisk = studentsAtRisk,
-                    LastSessionDate = lastSession?.StartTime
+                    LastSessionDate = _timeService.ToLocalTime(lastSession?.StartTime)
                 };
             }).OrderBy(c => c.CourseCode).ToList();
         }
@@ -599,11 +601,11 @@ namespace UniversiteYoklamaAPI.Services
             {
                 SessionId = session.Id,
                 CourseName = course.CourseName,
-                SessionDate = session.StartTime.Date,
-                StartTime = session.StartTime.ToString("HH:mm"),
-                EndTime = session.EndTime.ToString("HH:mm"),
-                AttendanceStartTime = session.StartTime,
-                AttendanceEndTime = session.EndTime,
+                SessionDate = _timeService.ToLocalTime(session.StartTime).Date,
+                StartTime = _timeService.ToLocalTime(session.StartTime).ToString("HH:mm"),
+                EndTime = _timeService.ToLocalTime(session.EndTime).ToString("HH:mm"),
+                AttendanceStartTime = _timeService.ToLocalTime(session.StartTime),
+                AttendanceEndTime = _timeService.ToLocalTime(session.EndTime),
                 AttendedStudentsCount = session.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid),
                 EnrolledStudentsCount = enrolledCount,
                 SessionType = session.SessionType ?? "Theoretical",

@@ -206,5 +206,15 @@ namespace UniversiteYoklamaAPI.Services
         /// Cihaz audit loglarını getirir (Admin paneli için - filtreleme desteği ile)
         /// </summary>
         Task<List<DeviceAuditLogDto>> GetDeviceAuditLogsAsync(AuditLogFilterDto filter);
+
+        // ==================== Student Device Overview ====================
+
+        /// <summary>
+        /// Tüm öğrencileri WebAuthn credential durumlarıyla birlikte listeler (Admin paneli)
+        /// Role-bazlı filtreleme: Admin→bölüm, SuperAdmin→fakülte, AlfaAdmin→tüm sistem
+        /// </summary>
+        Task<StudentDeviceOverviewListDto> GetStudentsWithDeviceOverviewAsync(
+            string? search, bool? hasDevice, int? departmentId, int? facultyId,
+            string role, int page, int pageSize);
     }
 }

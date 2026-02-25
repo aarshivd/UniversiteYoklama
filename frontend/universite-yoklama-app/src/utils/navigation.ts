@@ -14,11 +14,11 @@ import {
   Building,
   Smartphone,
   BarChart3,
-  UserCog,
   Globe,
   HelpCircle,
   ScrollText,
   UserCircle,
+  CalendarDays,
   type LucideIcon,
 } from 'lucide-react';
 import { USER_ROLES, type UserRole } from './constants';
@@ -188,13 +188,6 @@ const adminNavigation: NavSection[] = [
     title: 'Akademik Yönetim',
     items: [
       {
-        id: 'admin-semesters',
-        label: 'Dönem Yönetimi',
-        href: '/admin/semesters',
-        icon: Calendar,
-        roles: [USER_ROLES.ADMIN],
-      },
-      {
         id: 'admin-courses',
         label: 'Ders Yönetimi',
         href: '/admin/courses',
@@ -235,6 +228,13 @@ const adminNavigation: NavSection[] = [
         icon: Calendar,
         roles: [USER_ROLES.ADMIN],
       },
+      {
+        id: 'admin-schedule-planner',
+        label: 'Program Planlama',
+        href: '/admin/schedule-planner',
+        icon: CalendarDays,
+        roles: [USER_ROLES.ADMIN],
+      },
     ],
   },
   {
@@ -246,6 +246,13 @@ const adminNavigation: NavSection[] = [
         label: 'Cihaz Talepleri',
         href: '/admin/device-requests',
         icon: Smartphone,
+        roles: [USER_ROLES.ADMIN],
+      },
+      {
+        id: 'admin-device-management',
+        label: 'Cihaz Yönetimi',
+        href: '/admin/device-management',
+        icon: Shield,
         roles: [USER_ROLES.ADMIN],
       },
       {
@@ -303,6 +310,19 @@ const superAdminNavigation: NavSection[] = [
     ],
   },
   {
+    id: 'academic',
+    title: 'Akademik Yönetim',
+    items: [
+      {
+        id: 'superadmin-semesters',
+        label: 'Dönem Yönetimi',
+        href: '/superadmin/semesters',
+        icon: Calendar,
+        roles: [USER_ROLES.SUPER_ADMIN],
+      },
+    ],
+  },
+  {
     id: 'management',
     title: 'Fakülte Yönetimi',
     items: [
@@ -314,17 +334,10 @@ const superAdminNavigation: NavSection[] = [
         roles: [USER_ROLES.SUPER_ADMIN],
       },
       {
-        id: 'superadmin-admins',
-        label: 'Danışman Yönetimi',
-        href: '/superadmin/admins',
-        icon: UserCog,
-        roles: [USER_ROLES.SUPER_ADMIN],
-      },
-      {
-        id: 'superadmin-promote',
-        label: 'Öğretmen Terfi',
-        href: '/superadmin/promote-teachers',
-        icon: Shield,
+        id: 'superadmin-user-management',
+        label: 'Kullanıcı Yönetimi',
+        href: '/superadmin/user-management',
+        icon: Users,
         roles: [USER_ROLES.SUPER_ADMIN],
       },
     ],
@@ -380,9 +393,9 @@ const alfaAdminNavigation: NavSection[] = [
       },
       {
         id: 'alfaadmin-superadmins',
-        label: 'Dekan Yönetimi',
+        label: 'Kullanıcı Yönetimi',
         href: '/alfaadmin/superadmins',
-        icon: Shield,
+        icon: Users,
         roles: [USER_ROLES.ALFA_ADMIN],
       },
     ],
@@ -400,7 +413,7 @@ const alfaAdminNavigation: NavSection[] = [
       },
       {
         id: 'alfaadmin-reports',
-        label: 'Global Raporlar',
+        label: 'Üniversite Yoklama Raporu',
         href: '/alfaadmin/reports',
         icon: BarChart3,
         roles: [USER_ROLES.ALFA_ADMIN],
@@ -435,7 +448,7 @@ export const getMobileBottomNav = (role: UserRole): NavItem[] => {
     [USER_ROLES.SUPER_ADMIN]: [
       { id: 'home', label: 'Ana Sayfa', href: '/superadmin/dashboard', icon: LayoutDashboard, roles: [USER_ROLES.SUPER_ADMIN] },
       { id: 'departments', label: 'Bölümler', href: '/superadmin/departments', icon: Building, roles: [USER_ROLES.SUPER_ADMIN] },
-      { id: 'admins', label: 'Danışmanlar', href: '/superadmin/admins', icon: UserCog, roles: [USER_ROLES.SUPER_ADMIN] },
+      { id: 'users', label: 'Kullanıcılar', href: '/superadmin/user-management', icon: Users, roles: [USER_ROLES.SUPER_ADMIN] },
       { id: 'reports', label: 'Raporlar', href: '/superadmin/reports', icon: BarChart3, roles: [USER_ROLES.SUPER_ADMIN] },
     ],
     [USER_ROLES.ALFA_ADMIN]: [

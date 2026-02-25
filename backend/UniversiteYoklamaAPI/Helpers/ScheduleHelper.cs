@@ -110,7 +110,7 @@ namespace UniversiteYoklamaAPI.Helpers
         {
             if (DateTime.TryParse(date, out var result))
                 return result.Date;
-            return DateTime.Today;
+            return DateTime.UtcNow.Date;
         }
 
         /// <summary>

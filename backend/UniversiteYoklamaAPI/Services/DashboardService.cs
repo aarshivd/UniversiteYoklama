@@ -12,30 +12,23 @@ namespace UniversiteYoklamaAPI.Services
     public class DashboardService : IDashboardService
     {
         private readonly ApplicationDbContext _context;
-        private readonly IAbsenceLimitService _absenceLimitService; // ✅ Task 3: Inject absence limit service
+        private readonly IAbsenceLimitService _absenceLimitService;
+        private readonly ISystemTimeService _timeService;
 
-        public DashboardService(ApplicationDbContext context, IAbsenceLimitService absenceLimitService)
+        public DashboardService(ApplicationDbContext context, IAbsenceLimitService absenceLimitService, ISystemTimeService timeService)
         {
             _context = context;
             _absenceLimitService = absenceLimitService;
+            _timeService = timeService;
         }
 
-        /// <summary>
-        /// Türkiye yerel saatini döndürür (UTC+3).
-        /// SessionTemplate saatleri yerel saat olarak kaydedildiği için
-        /// schedule karşılaştırmalarında bu kullanılmalıdır.
-        /// </summary>
-        private static DateTime GetTurkeyNow()
-        {
-            var turkeyTz = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
-            return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, turkeyTz);
-        }
+        private DateTime GetLocalNow() => _timeService.GetNow();
 
         public async Task<AdminDashboardDto> GetAdminDashboardAsync()
         {
-            var today = DateTime.Today;
-            var last30Days = DateTime.Today.AddDays(-30);
-            var last12Months = DateTime.Today.AddMonths(-12); // Aylık veriler için son 12 ay
+            var today = _timeService.GetNow().Date;
+            var last30Days = _timeService.GetNow().Date.AddDays(-30);
+            var last12Months = _timeService.GetNow().Date.AddMonths(-12); // Aylık veriler için son 12 ay
 
             // Sistem İstatistikleri - SystemStatisticsDto için doğru değerler
             var totalUsers = await _context.Users.CountAsync();
@@ -92,8 +85,8 @@ namespace UniversiteYoklamaAPI.Services
                     CourseCode = s.Course.CourseCode,
                     CourseName = s.Course.CourseName,
                     TeacherName = $"{s.Course.Teacher.FirstName} {s.Course.Teacher.LastName}",
-                    StartTime = s.StartTime,
-                    EndTime = s.EndTime,
+                    StartTime = _timeService.ToLocalTime(s.StartTime),
+                    EndTime = _timeService.ToLocalTime(s.EndTime),
                     TotalStudents = s.Course.StudentCourses.Count(sc => sc.IsActive),
                     AttendedStudents = s.AttendanceRecords.Count(ar => ar.IsLocationValid),
                     AttendanceRate = s.Course.StudentCourses.Count(sc => sc.IsActive) > 0
@@ -222,8 +215,8 @@ namespace UniversiteYoklamaAPI.Services
                 CourseName = s.Course.CourseName,
                 TeacherName = $"{s.Course.Teacher.FirstName} {s.Course.Teacher.LastName}",
                 ClassroomName = s.Classroom?.Name ?? "Belirtilmemiş",  // Session'ın kendi Classroom'ı
-                StartTime = s.StartTime,
-                EndTime = s.EndTime,
+                StartTime = _timeService.ToLocalTime(s.StartTime),
+                EndTime = _timeService.ToLocalTime(s.EndTime),
                 AttendedStudents = s.AttendanceRecords.Count(ar => ar.IsLocationValid),
                 TotalStudents = s.Course.StudentCourses.Count(sc => sc.IsActive),
                 CurrentAttendanceRate = s.Course.StudentCourses.Count(sc => sc.IsActive) > 0
@@ -246,7 +239,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<AdminDepartmentDashboardDto> GetAdminDepartmentDashboardAsync(int userId, int departmentId)
         {
-            var now = GetTurkeyNow();
+            var now = GetLocalNow();
             var today = now.Date;
             var weekAgo = today.AddDays(-7);
             var monthAgo = today.AddDays(-30);
@@ -354,7 +347,7 @@ namespace UniversiteYoklamaAPI.Services
         public async Task<TeacherDashboardDto> GetTeacherDashboardAsync(int teacherId)
         {
             // Template saatleri yerel saat (Türkiye) olarak kaydedildiği için yerel saat kullanıyoruz
-            var now = GetTurkeyNow();
+            var now = GetLocalNow();
             var today = now.Date;
             var thisMonthStart = new DateTime(today.Year, today.Month, 1);
             var lastMonthStart = thisMonthStart.AddMonths(-1);
@@ -593,8 +586,8 @@ namespace UniversiteYoklamaAPI.Services
                     CourseCode = s.Course?.CourseCode ?? "",
                     CourseName = s.Course?.CourseName ?? "",
                     TeacherName = s.Course?.Teacher != null ? $"{s.Course.Teacher.FirstName} {s.Course.Teacher.LastName}" : "",
-                    StartTime = s.StartTime,
-                    EndTime = s.EndTime,
+                    StartTime = _timeService.ToLocalTime(s.StartTime),
+                    EndTime = _timeService.ToLocalTime(s.EndTime),
                     TotalStudents = s.Course?.StudentCourses.Count ?? 0,
                     AttendedStudents = s.AttendanceRecords.Count(ar => ar.IsLocationValid),
                     AttendanceRate = (s.Course?.StudentCourses.Count ?? 0) > 0
@@ -687,7 +680,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<StudentDashboardDto> GetStudentDashboardAsync(int studentId)
         {
-            var now = GetTurkeyNow();
+            var now = GetLocalNow();
             var today = now.Date;
             var thisWeekStart = today.AddDays(-(int)today.DayOfWeek + 1);
             // DayOfWeek: 0=Pazar, SessionTemplate ile uyumlu
@@ -975,7 +968,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<List<TodaySessionDto>> GetTodayDepartmentSessionsAsync(int departmentId)
         {
-            var today = GetTurkeyNow().Date;
+            var today = GetLocalNow().Date;
             var sessions = await _context.AttendanceSessions
                 .Include(s => s.Course)
                 .ThenInclude(c => c.Teacher)
@@ -984,8 +977,8 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     CourseName = s.Course.CourseName,
                     TeacherName = s.Course.Teacher.FirstName + " " + s.Course.Teacher.LastName,
-                    StartTime = s.StartTime,
-                    EndTime = s.EndTime,
+                    StartTime = _timeService.ToLocalTime(s.StartTime),
+                    EndTime = _timeService.ToLocalTime(s.EndTime),
                     IsActive = s.IsActive
                 })
                 .ToListAsync();

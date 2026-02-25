@@ -35,7 +35,7 @@ const itemVariants = {
 
 export default function LogStats({ summary }: Readonly<LogStatsProps>) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
       <motion.div variants={itemVariants}>
         <StatCard
           title="Toplam Kayıt"
@@ -59,7 +59,7 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
           title="Başarılı"
           value={summary.successCount}
           icon={CheckCircle}
-          variant="navy"
+          variant="success"
         />
       </motion.div>
 
@@ -68,7 +68,7 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
           title="Başarısız"
           value={summary.failureCount}
           icon={XCircle}
-          variant={summary.failureCount > 10 ? 'orange' : 'navy'}
+          variant="danger"
         />
       </motion.div>
 
@@ -77,7 +77,7 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
           title="Ders İşlemleri"
           value={summary.courseActions}
           icon={BookOpen}
-          variant="navy"
+          variant="gold"
         />
       </motion.div>
 
@@ -86,7 +86,7 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
           title="Yoklama İşlemleri"
           value={summary.attendanceActions}
           icon={ClipboardList}
-          variant="navy"
+          variant="orange"
         />
       </motion.div>
     </div>

@@ -106,18 +106,18 @@ export default function AssignCoursesModal({
         {/* Header Stats */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Badge variant="info" size="md">
+            <Badge variant="warning" size="md">
               <BookOpen className="w-4 h-4 mr-1" />
               {assignedCourses.length} ders atanmış
             </Badge>
           </div>
           <div className="flex gap-2">
             <Button
-              variant={showAddPanel ? 'primary' : 'outline'}
+              variant={showAddPanel ? 'primary' : 'secondary'}
               size="sm"
               onClick={() => setShowAddPanel(!showAddPanel)}
             >
-              <Plus className="w-4 h-4 mr-2" />
+            
               {showAddPanel ? 'Listeye Dön' : 'Ders Ata'}
             </Button>
           </div>
@@ -144,33 +144,40 @@ export default function AssignCoursesModal({
               exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
               transition={{ duration: reducedMotion ? 0 : 0.2 }}
             >
-              <GlassCard variant="light" padding="md">
-                <h4 className="text-white font-medium mb-3">Atanabilir Dersler</h4>
+              <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
+                    <Plus className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+                  </div>
+                  <h4 className="text-mtu-navy-800 dark:text-white font-medium">Atanabilir Dersler</h4>
+                </div>
                 {loadingCourses ? (
                   <div className="flex justify-center py-8">
                     <Spinner />
                   </div>
                 ) : filteredAvailable.length === 0 ? (
-                  <div className="text-center py-8 text-mtu-gray-400">
-                    <BookOpen className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                    <p>Atanabilir ders bulunamadı</p>
+                  <div className="text-center py-8">
+                    <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 flex items-center justify-center mx-auto mb-3">
+                      <BookOpen className="w-7 h-7 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
+                    </div>
+                    <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Atanabilir ders bulunamadı</p>
                   </div>
                 ) : (
                   <div className="max-h-80 overflow-y-auto space-y-2">
                     {filteredAvailable.slice(0, 50).map((course) => (
                       <div
                         key={course.id}
-                        className="flex items-center justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                        className="flex items-center justify-between p-3 rounded-lg bg-mtu-navy-50/40 dark:bg-white/5 hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/5 transition-colors border-l-2 border-l-transparent hover:border-l-mtu-turquoise-400/50"
                       >
                         <div>
-                          <p className="text-white font-medium">{course.courseName}</p>
-                          <p className="text-sm text-mtu-gray-400">
+                          <p className="text-mtu-navy-800 dark:text-white font-medium">{course.courseName}</p>
+                          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                             {course.courseCode}
                             {course.teacherName && ` • Mevcut: ${course.teacherName}`}
                           </p>
                         </div>
                         <Button
-                          variant="ghost"
+                          variant="secondary"
                           size="sm"
                           onClick={() => assignMutation.mutate(course.id)}
                           disabled={assignMutation.isPending}
@@ -192,20 +199,27 @@ export default function AssignCoursesModal({
               exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
               transition={{ duration: reducedMotion ? 0 : 0.2 }}
             >
-              <GlassCard variant="light" padding="md">
-                <h4 className="text-white font-medium mb-3">Atanmış Dersler</h4>
+              <GlassCard variant="light" padding="md" className="border border-mtu-gold-200/30 dark:border-mtu-gold-500/20">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10">
+                    <BookOpen className="w-4 h-4 text-mtu-gold-600 dark:text-mtu-gold-400" />
+                  </div>
+                  <h4 className="text-mtu-navy-800 dark:text-white font-medium">Atanmış Dersler</h4>
+                </div>
                 {loadingCourses ? (
                   <div className="flex justify-center py-8">
                     <Spinner />
                   </div>
                 ) : filteredAssigned.length === 0 ? (
-                  <div className="text-center py-8 text-mtu-gray-400">
-                    <BookOpen className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                    <p>Atanmış ders yok</p>
+                  <div className="text-center py-8">
+                    <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10 flex items-center justify-center mx-auto mb-3">
+                      <BookOpen className="w-7 h-7 text-mtu-gold-500 dark:text-mtu-gold-400" />
+                    </div>
+                    <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Atanmış ders yok</p>
                     <Button
-                      variant="outline"
+                      variant="action"
                       size="sm"
-                      className="mt-4 border-white/20"
+                      className="mt-4"
                       onClick={() => setShowAddPanel(true)}
                     >
                       <Plus className="w-4 h-4 mr-2" />
@@ -220,15 +234,15 @@ export default function AssignCoursesModal({
                         initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
                         animate={reducedMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
                         transition={{ delay: reducedMotion ? 0 : index * 0.02 }}
-                        className="flex items-center justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                        className="flex items-center justify-between p-3 rounded-lg bg-mtu-navy-50/40 dark:bg-white/5 hover:bg-mtu-gold-50/40 dark:hover:bg-mtu-gold-500/5 transition-colors border-l-2 border-l-mtu-gold-400/50"
                       >
                         <div className="flex items-center gap-3 flex-1">
-                          <div className="w-8 h-8 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 text-sm font-medium">
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-mtu-gold-400 to-mtu-gold-600 flex items-center justify-center text-white text-sm font-medium shadow-sm">
                             {course.courseCode.substring(0, 2)}
                           </div>
                           <div className="flex-1">
-                            <p className="text-white font-medium">{course.courseName}</p>
-                            <p className="text-sm text-mtu-gray-400 flex items-center gap-2">
+                            <p className="text-mtu-navy-800 dark:text-white font-medium">{course.courseName}</p>
+                            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 flex items-center gap-2">
                               {course.courseCode}
                               <Badge variant="outline" size="xs">
                                 <Users className="w-3 h-3 mr-1" aria-hidden="true" />
@@ -246,12 +260,6 @@ export default function AssignCoursesModal({
           )}
         </AnimatePresence>
 
-        {/* Actions */}
-        <div className="flex justify-end pt-4 border-t border-white/10">
-          <Button variant="outline" onClick={onClose} className="border-white/20">
-            Kapat
-          </Button>
-        </div>
       </div>
     </Modal>
   );

@@ -214,7 +214,7 @@ export default function CourseStudentsModal({
         {/* Header Stats */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Badge variant="info" size="md">
+            <Badge variant="secondary" size="md">
               <Users className="w-4 h-4 mr-1" />
               {enrolledStudents.length} öğrenci
             </Badge>
@@ -234,20 +234,18 @@ export default function CourseStudentsModal({
               onChange={handleFileSelect}
             />
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={handleExportCSV}
-              className="border-white/20"
               title="Öğrenci Listesini CSV Olarak İndir"
             >
               <Download className="w-4 h-4" />
             </Button>
             <Button
-              variant="outline"
+              variant="action"
               size="sm"
               onClick={() => fileInputRef.current?.click()}
               disabled={importMutation.isPending}
-              className="border-white/20"
               title="Excel'den Toplu Öğrenci Ekle (.xlsx)"
             >
               {importMutation.isPending ? (
@@ -261,7 +259,7 @@ export default function CourseStudentsModal({
               size="sm"
               onClick={() => setShowAddPanel(!showAddPanel)}
             >
-              <UserPlus className="w-4 h-4 mr-2" />
+            
               {showAddPanel ? 'Listeye Dön' : 'Öğrenci Ekle'}
             </Button>
           </div>
@@ -271,6 +269,8 @@ export default function CourseStudentsModal({
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
           <Input
+            variant="glass-light"
+            glow
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Öğrenci ara..."
@@ -283,10 +283,10 @@ export default function CourseStudentsModal({
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="p-4 rounded-xl bg-white/5 border border-white/10"
+            className="p-4 rounded-xl glass-inner"
           >
             <div className="flex items-center justify-between mb-3">
-              <p className="text-white font-medium flex items-center gap-2">
+              <p className="text-mtu-navy-800 dark:text-white font-medium flex items-center gap-2">
                 <FileSpreadsheet className="w-4 h-4 text-mtu-turquoise-400" />
                 Excel İçe Aktarma Sonucu
               </p>
@@ -303,33 +303,33 @@ export default function CourseStudentsModal({
                 <p className="text-lg font-bold text-white">{importResult.totalRows}</p>
                 <p className="text-xs text-mtu-gray-400">Toplam</p>
               </div>
-              <div className="text-center p-2 rounded-lg bg-emerald-500/10">
-                <p className="text-lg font-bold text-emerald-400">{importResult.assigned}</p>
+              <div className="text-center p-2 rounded-lg bg-mtu-turquoise-500/10">
+                <p className="text-lg font-bold text-mtu-turquoise-400">{importResult.assigned}</p>
                 <p className="text-xs text-mtu-gray-400">Eklenen</p>
               </div>
-              <div className="text-center p-2 rounded-lg bg-blue-500/10">
-                <p className="text-lg font-bold text-blue-400">{importResult.reactivated}</p>
+              <div className="text-center p-2 rounded-lg bg-mtu-gold-500/10">
+                <p className="text-lg font-bold text-mtu-gold-400">{importResult.reactivated}</p>
                 <p className="text-xs text-mtu-gray-400">Yeniden Aktif</p>
               </div>
-              <div className="text-center p-2 rounded-lg bg-red-500/10">
-                <p className="text-lg font-bold text-red-400">{importResult.failCount}</p>
+              <div className="text-center p-2 rounded-lg bg-mtu-orange-500/10">
+                <p className="text-lg font-bold text-mtu-orange-400">{importResult.failCount}</p>
                 <p className="text-xs text-mtu-gray-400">Başarısız</p>
               </div>
             </div>
             {/* Failed rows details */}
             {importResult.failedRows.length > 0 && (
               <div className="mt-2">
-                <p className="text-sm text-red-400 font-medium mb-2 flex items-center gap-1">
+                <p className="text-sm text-mtu-orange-400 font-medium mb-2 flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5" />
                   Başarısız Satırlar
                 </p>
                 <div className="max-h-32 overflow-y-auto space-y-1">
                   {importResult.failedRows.map((row, i) => (
-                    <div key={i} className="text-xs text-mtu-gray-300 flex gap-2 p-1.5 rounded bg-red-500/5">
-                      <span className="text-red-400 font-medium">Satır {row.row}:</span>
+                    <div key={i} className="text-xs text-mtu-gray-300 flex gap-2 p-1.5 rounded bg-mtu-orange-500/5">
+                      <span className="text-mtu-orange-400 font-medium">Satır {row.row}:</span>
                       <span>{row.studentNumber || row.email || '-'}</span>
                       <span className="text-mtu-gray-500">-</span>
-                      <span className="text-red-300">{row.reason}</span>
+                      <span className="text-mtu-orange-300">{row.reason}</span>
                     </div>
                   ))}
                 </div>
@@ -347,7 +347,7 @@ export default function CourseStudentsModal({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
             >
-              <GlassCard variant="light" padding="md">
+              <GlassCard variant="default" padding="md">
                 {/* Header with Select All and Bulk Action */}
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
@@ -360,7 +360,7 @@ export default function CourseStudentsModal({
                         onChange={handleSelectAll}
                       />
                     )}
-                    <h4 className="text-white font-medium">Eklenebilir Öğrenciler</h4>
+                    <h4 className="text-mtu-navy-800 dark:text-white font-medium">Eklenebilir Öğrenciler</h4>
                     {filteredAvailable.length > 0 && (
                       <span className="text-sm text-mtu-gray-400">({filteredAvailable.length})</span>
                     )}
@@ -381,11 +381,11 @@ export default function CourseStudentsModal({
                 {/* Bulk Result Display */}
                 {bulkResult && (
                   <div className="mb-3 p-3 rounded-lg bg-mtu-turquoise-500/10 border border-mtu-turquoise-500/30">
-                    <p className="text-white font-medium mb-2 flex items-center gap-2">
+                    <p className="text-mtu-navy-800 dark:text-white font-medium mb-2 flex items-center gap-2">
                       <CheckCircle className="w-4 h-4 text-mtu-turquoise-400" />
                       İşlem Sonucu
                     </p>
-                    <div className="text-sm text-mtu-gray-300 grid grid-cols-2 gap-1">
+                    <div className="text-sm text-mtu-gray-600 dark:text-mtu-gray-300 grid grid-cols-2 gap-1">
                       <span>Toplam: {bulkResult.totalRows}</span>
                       <span>Eklenen: {bulkResult.assigned}</span>
                       {bulkResult.reactivated > 0 && (
@@ -414,7 +414,7 @@ export default function CourseStudentsModal({
                         key={student.id}
                         role="button"
                         tabIndex={0}
-                        className="flex items-center justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
+                        className="flex items-center justify-between p-3 glass-inner hover:bg-white/10 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
                         onClick={() => handleToggleStudent(student.id)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
@@ -431,10 +431,10 @@ export default function CourseStudentsModal({
                             onChange={() => handleToggleStudent(student.id)}
                           />
                           <div>
-                            <p className="text-white font-medium">
+                            <p className="text-mtu-navy-800 dark:text-white font-medium">
                               {student.firstName} {student.lastName}
                             </p>
-                            <p className="text-sm text-mtu-gray-400">
+                            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                               {student.studentNumber}
                             </p>
                           </div>
@@ -465,16 +465,23 @@ export default function CourseStudentsModal({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
             >
-              <GlassCard variant="light" padding="md">
-                <h4 className="text-white font-medium mb-3">Kayıtlı Öğrenciler</h4>
+              <GlassCard variant="default" padding="md">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="p-2 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
+                    <Users className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+                  </div>
+                  <h4 className="text-mtu-navy-800 dark:text-white font-medium">Kayıtlı Öğrenciler</h4>
+                </div>
                 {loadingEnrolled ? (
                   <div className="flex justify-center py-8">
                     <Spinner />
                   </div>
                 ) : filteredEnrolled.length === 0 ? (
-                  <div className="text-center py-8 text-mtu-gray-400">
-                    <Users className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                    <p>Kayıtlı öğrenci yok</p>
+                  <div className="text-center py-8">
+                    <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-mtu-turquoise-100/50 dark:bg-mtu-turquoise-500/10 flex items-center justify-center">
+                      <Users className="w-8 h-8 text-mtu-turquoise-400" />
+                    </div>
+                    <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Kayıtlı öğrenci yok</p>
                   </div>
                 ) : (
                   <div className="max-h-80 overflow-y-auto space-y-2">
@@ -484,18 +491,18 @@ export default function CourseStudentsModal({
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: index * 0.02 }}
-                        className="flex items-center justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                        className="flex items-center justify-between p-3 glass-inner hover:bg-white/10 transition-colors border-l-2 border-l-mtu-turquoise-400/50"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 text-sm font-medium">
+                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-mtu-turquoise-400 to-mtu-turquoise-600 flex items-center justify-center text-white text-sm font-bold shadow-sm">
                             {student.firstName[0]}
                             {student.lastName[0]}
                           </div>
                           <div>
-                            <p className="text-white font-medium">
+                            <p className="text-mtu-navy-800 dark:text-white font-medium">
                               {student.firstName} {student.lastName}
                             </p>
-                            <p className="text-sm text-mtu-gray-400">
+                            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                               {student.studentNumber}
                             </p>
                           </div>
@@ -508,7 +515,7 @@ export default function CourseStudentsModal({
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                            className="text-mtu-orange-500 hover:text-mtu-orange-400 hover:bg-mtu-orange-500/10"
                             onClick={() => toast.info('Öğrenci çıkarma özelliği yakında eklenecek')}
                             title="Dersten Çıkar"
                           >
@@ -524,12 +531,6 @@ export default function CourseStudentsModal({
           )}
         </AnimatePresence>
 
-        {/* Actions */}
-        <div className="flex justify-end pt-4 border-t border-white/10">
-          <Button variant="outline" onClick={onClose} className="border-white/20">
-            Kapat
-          </Button>
-        </div>
       </div>
     </Modal>
   );

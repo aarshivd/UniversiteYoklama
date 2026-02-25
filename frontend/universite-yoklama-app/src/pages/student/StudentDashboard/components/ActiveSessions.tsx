@@ -61,7 +61,7 @@ function CountdownTimer({ initialSeconds, onExpire }: Readonly<CountdownTimerPro
       className={cn(
         'font-mono text-lg font-bold',
         isUrgent
-          ? `text-red-500 ${reducedMotion ? '' : 'animate-pulse'}`
+          ? `text-mtu-orange-500 ${reducedMotion ? '' : 'animate-pulse'}`
           : 'text-mtu-turquoise-400'
       )}
     >
@@ -129,7 +129,7 @@ export default function ActiveSessions({
 
   if (isLoading) {
     return (
-      <GlassCard variant="default" padding="lg">
+      <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white">
             Aktif Oturumlar
@@ -142,7 +142,7 @@ export default function ActiveSessions({
 
   if (sessions.length === 0) {
     return (
-      <GlassCard variant="default" padding="lg">
+      <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10">
         <EmptySessions />
       </GlassCard>
     );
@@ -158,7 +158,7 @@ export default function ActiveSessions({
         <div className="flex items-center gap-3">
           <div
             className={cn(
-              'w-3 h-3 rounded-full bg-green-500',
+              'w-3 h-3 rounded-full bg-mtu-turquoise-400',
               !reducedMotion && 'animate-pulse'
             )}
             aria-hidden="true"

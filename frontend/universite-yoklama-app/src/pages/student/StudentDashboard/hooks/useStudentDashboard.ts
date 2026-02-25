@@ -42,7 +42,7 @@ export function useStudentDashboard(studentId: number | undefined): UseStudentDa
   } = useQuery<StudentDashboard | null>({
     queryKey: ['student-dashboard', studentId, selectedSemesterId],
     queryFn: () => dashboardApi.getStudentDashboard(studentId!, selectedSemesterId),
-    enabled: !!studentId,
+    enabled: !!studentId && selectedSemesterId !== null,
     staleTime: 30000,
     refetchInterval: 30000,
   });

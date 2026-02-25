@@ -39,6 +39,9 @@ export { semestersApi } from './semestersApi';
 // Session overrides
 export { sessionOverridesApi } from './sessionOverridesApi';
 
+// System settings
+export { systemSettingsApi } from './systemSettingsApi';
+
 // Audit logs
 export { auditLogsApi } from './auditLogsApi';
 

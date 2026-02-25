@@ -2,6 +2,7 @@
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // DEPARTMENT TABLE COMPONENT
+// Card-based list with glassmorphism, numbering, and colorful badges
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
@@ -13,12 +14,11 @@ import {
   Eye,
   Edit,
   Trash2,
-  MoreVertical,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
-import { Spinner } from '@/components/atoms/Spinner';
+import { cn } from '@/utils/cn';
 import type { DepartmentDetail } from '@/types/faculty.types';
 
 interface DepartmentTableProps {
@@ -37,22 +37,16 @@ export default function DepartmentTable({
   onDelete,
 }: DepartmentTableProps) {
   if (isLoading) {
-    return (
-      <GlassCard variant="strong" padding="none">
-        <div className="flex items-center justify-center py-12">
-          <Spinner size="lg" />
-        </div>
-      </GlassCard>
-    );
+    return <DepartmentTableSkeleton />;
   }
 
   if (departments.length === 0) {
     return (
-      <GlassCard variant="strong" padding="lg">
+      <GlassCard variant="light" padding="lg">
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <Building2 className="w-12 h-12 text-mtu-gray-500 mb-4" />
-          <h3 className="text-lg font-medium text-white mb-2">Bölüm Bulunamadı</h3>
-          <p className="text-mtu-gray-400">
+          <Building2 className="w-12 h-12 text-mtu-gray-400 dark:text-mtu-gray-500 mb-4" />
+          <h3 className="text-lg font-medium text-mtu-navy-900 dark:text-white mb-2">Bölüm Bulunamadı</h3>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
             Arama kriterlerinize uygun bölüm bulunamadı.
           </p>
         </div>
@@ -61,140 +55,98 @@ export default function DepartmentTable({
   }
 
   return (
-    <GlassCard variant="strong" padding="none" className="overflow-hidden">
+    <GlassCard variant="light" padding="none" className="overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-white/10">
+      <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-mtu-navy-500/20">
-            <Building2 className="w-5 h-5 text-mtu-navy-400" />
+          <div className="p-2 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
+            <Building2 className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-400" />
           </div>
           <div>
-            <h3 className="text-white font-semibold">Bölümler</h3>
-            <p className="text-sm text-mtu-gray-400">{departments.length} bölüm</p>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Bölümler</h3>
+            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{departments.length} bölüm</p>
           </div>
         </div>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-white/10 bg-white/5">
-              <th className="text-left py-3 px-4 text-sm font-medium text-mtu-gray-400">
-                Bölüm
-              </th>
-              <th className="text-left py-3 px-4 text-sm font-medium text-mtu-gray-400">
-                Kod
-              </th>
-              <th className="text-center py-3 px-4 text-sm font-medium text-mtu-gray-400">
-                <div className="flex items-center justify-center gap-1">
-                  <Users className="w-3 h-3" />
-                  Öğrenci
-                </div>
-              </th>
-              <th className="text-center py-3 px-4 text-sm font-medium text-mtu-gray-400">
-                <div className="flex items-center justify-center gap-1">
-                  <BookOpen className="w-3 h-3" />
-                  Ders
-                </div>
-              </th>
-              <th className="text-center py-3 px-4 text-sm font-medium text-mtu-gray-400">
-                <div className="flex items-center justify-center gap-1">
-                  <UserCheck className="w-3 h-3" />
-                  Öğretmen
-                </div>
-              </th>
-              <th className="text-center py-3 px-4 text-sm font-medium text-mtu-gray-400">
-                Durum
-              </th>
-              <th className="text-right py-3 px-4 text-sm font-medium text-mtu-gray-400">
-                İşlemler
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {departments.map((dept, index) => (
-              <motion.tr
-                key={dept.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.03 }}
-                className="border-b border-white/5 hover:bg-white/5 transition-colors"
+      {/* Department List */}
+      <div className="divide-y divide-mtu-gray-100 dark:divide-white/5 max-h-[600px] overflow-y-auto">
+        {departments.map((dept, index) => (
+          <motion.div
+            key={dept.id}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.03 }}
+            onClick={() => onView(dept)}
+            className={cn(
+              'p-4 mx-3 my-2 rounded-xl transition-all duration-200 glass-inner cursor-pointer',
+              dept.isActive
+                ? 'bg-mtu-navy-50/20! dark:bg-mtu-navy-800/20! hover:shadow-[0_4px_20px_rgba(38,47,89,0.12)] hover:bg-mtu-turquoise-50/40! dark:hover:bg-mtu-turquoise-500/10! hover:border-mtu-turquoise-400/40 hover:-translate-y-0.5'
+                : 'bg-mtu-gray-50/30! dark:bg-mtu-gray-800/20! opacity-75 hover:opacity-100'
+            )}
+          >
+            <div className="flex items-start gap-3">
+              {/* Row number */}
+              <span
+                className={cn(
+                  'w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5',
+                  dept.isActive
+                    ? 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-700 dark:text-mtu-turquoise-300'
+                    : 'bg-mtu-gray-200 dark:bg-mtu-gray-600/20 text-mtu-gray-600 dark:text-mtu-gray-400'
+                )}
               >
-                {/* Department Name */}
-                <td className="py-4 px-4">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-mtu-navy-500/20">
-                      <Building2 className="w-4 h-4 text-mtu-navy-400" />
-                    </div>
-                    <div>
-                      <p className="text-white font-medium">{dept.name}</p>
-                      <p className="text-xs text-mtu-gray-500">
-                        ID: {dept.id}
-                      </p>
-                    </div>
-                  </div>
-                </td>
+                {index + 1}
+              </span>
 
-                {/* Code */}
-                <td className="py-4 px-4">
-                  {dept.code ? (
-                    <Badge variant="outline" size="sm">
-                      {dept.code}
-                    </Badge>
-                  ) : (
-                    <span className="text-mtu-gray-500 text-sm">-</span>
+              {/* Department icon */}
+              <div
+                className={cn(
+                  'p-2 rounded-lg flex-shrink-0',
+                  dept.isActive
+                    ? 'bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20'
+                    : 'bg-linear-to-br from-mtu-gray-100 to-mtu-gray-50 dark:from-mtu-gray-500/20 dark:to-mtu-gray-400/10 border border-mtu-gray-200/50 dark:border-mtu-gray-500/20'
+                )}
+              >
+                <Building2
+                  className={cn(
+                    'w-4 h-4',
+                    dept.isActive
+                      ? 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
+                      : 'text-mtu-gray-500 dark:text-mtu-gray-400'
                   )}
-                </td>
+                />
+              </div>
 
-                {/* Student Count */}
-                <td className="py-4 px-4 text-center">
-                  <div className="flex items-center justify-center gap-1.5">
-                    <Users className="w-4 h-4 text-mtu-turquoise-400" />
-                    <span className="text-white font-medium">
-                      {dept.studentCount ?? '-'}
-                    </span>
+              {/* Content */}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="text-mtu-navy-900 dark:text-white font-medium truncate">
+                        {dept.name}
+                      </h4>
+                      {dept.code && (
+                        <Badge variant="secondary" size="sm">
+                          {dept.code}
+                        </Badge>
+                      )}
+                      <Badge
+                        variant={dept.isActive ? 'success' : 'error'}
+                        size="sm"
+                      >
+                        {dept.isActive ? 'Aktif' : 'Pasif'}
+                      </Badge>
+                    </div>
                   </div>
-                </td>
 
-                {/* Course Count */}
-                <td className="py-4 px-4 text-center">
-                  <div className="flex items-center justify-center gap-1.5">
-                    <BookOpen className="w-4 h-4 text-blue-400" />
-                    <span className="text-white font-medium">
-                      {dept.courseCount ?? '-'}
-                    </span>
-                  </div>
-                </td>
-
-                {/* Teacher Count */}
-                <td className="py-4 px-4 text-center">
-                  <div className="flex items-center justify-center gap-1.5">
-                    <UserCheck className="w-4 h-4 text-green-400" />
-                    <span className="text-white font-medium">
-                      {dept.teacherCount ?? '-'}
-                    </span>
-                  </div>
-                </td>
-
-                {/* Status */}
-                <td className="py-4 px-4 text-center">
-                  <Badge
-                    variant={dept.isActive ? 'success' : 'error'}
-                    size="sm"
-                  >
-                    {dept.isActive ? 'Aktif' : 'Pasif'}
-                  </Badge>
-                </td>
-
-                {/* Actions */}
-                <td className="py-4 px-4">
-                  <div className="flex items-center justify-end gap-1">
+                  {/* Action buttons */}
+                  <div className="flex items-center gap-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
                     <Button
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => onView(dept)}
-                      title="Detayları Gör"
+                      title="Detaylar"
+                      className="hover:text-mtu-turquoise-600 hover:bg-mtu-turquoise-50/50 dark:hover:text-mtu-turquoise-300 dark:hover:bg-mtu-turquoise-500/20"
                     >
                       <Eye className="w-4 h-4" />
                     </Button>
@@ -203,6 +155,7 @@ export default function DepartmentTable({
                       size="icon-sm"
                       onClick={() => onEdit(dept)}
                       title="Düzenle"
+                      className="hover:text-mtu-navy-600 hover:bg-mtu-navy-50/50 dark:hover:text-mtu-navy-300 dark:hover:bg-mtu-navy-500/20"
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
@@ -210,24 +163,67 @@ export default function DepartmentTable({
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => onDelete(dept)}
-                      className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                      className="text-red-400 hover:text-red-500 hover:bg-red-50/50 dark:hover:text-red-400 dark:hover:bg-red-500/10"
                       title="Sil"
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      title="Daha Fazla"
-                    >
-                      <MoreVertical className="w-4 h-4" />
-                    </Button>
                   </div>
-                </td>
-              </motion.tr>
-            ))}
-          </tbody>
-        </table>
+                </div>
+
+                {/* Stats row */}
+                <div className="flex items-center gap-2 mt-2 flex-wrap">
+                  <Badge variant="info" size="sm">
+                    <Users className="w-3 h-3 mr-1" />
+                    {dept.studentCount ?? 0} öğrenci
+                  </Badge>
+                  <Badge variant="primary" size="sm">
+                    <BookOpen className="w-3 h-3 mr-1" />
+                    {dept.courseCount ?? 0} ders
+                  </Badge>
+                  <Badge variant="warning" size="sm">
+                    <UserCheck className="w-3 h-3 mr-1" />
+                    {dept.teacherCount ?? 0} öğretmen
+                  </Badge>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </GlassCard>
+  );
+}
+
+function DepartmentTableSkeleton() {
+  return (
+    <GlassCard variant="light" padding="none">
+      <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-mtu-navy-100/50 dark:bg-white/10 animate-pulse" />
+          <div className="space-y-1">
+            <div className="w-24 h-4 bg-mtu-navy-100/50 dark:bg-white/10 rounded animate-pulse" />
+            <div className="w-16 h-3 bg-mtu-navy-100/50 dark:bg-white/10 rounded animate-pulse" />
+          </div>
+        </div>
+      </div>
+      <div className="divide-y divide-mtu-gray-100 dark:divide-white/5">
+        {[...Array(5)].map((_, i) => (
+          <div key={i} className="p-4 mx-3 my-2">
+            <div className="flex items-start gap-3">
+              <div className="w-7 h-7 rounded-full bg-mtu-navy-100/50 dark:bg-white/10 animate-pulse" />
+              <div className="w-8 h-8 rounded-lg bg-mtu-navy-100/50 dark:bg-white/10 animate-pulse" />
+              <div className="flex-1 space-y-2">
+                <div className="w-3/4 h-4 bg-mtu-navy-100/50 dark:bg-white/10 rounded animate-pulse" />
+                <div className="flex gap-2">
+                  <div className="w-20 h-5 bg-mtu-navy-100/50 dark:bg-white/10 rounded animate-pulse" />
+                  <div className="w-16 h-5 bg-mtu-navy-100/50 dark:bg-white/10 rounded animate-pulse" />
+                  <div className="w-24 h-5 bg-mtu-navy-100/50 dark:bg-white/10 rounded animate-pulse" />
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
     </GlassCard>
   );

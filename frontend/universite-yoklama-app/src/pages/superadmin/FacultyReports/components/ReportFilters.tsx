@@ -1,5 +1,10 @@
 'use client';
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// REPORT FILTERS COMPONENT
+// Glassmorphism filter controls with gradient icon, dual-theme
+// ═══════════════════════════════════════════════════════════════════════════════
+
 import { useCallback, useMemo, useRef, useEffect } from 'react';
 import { Filter, X, ArrowUpDown } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -109,14 +114,16 @@ export default function ReportFilters({
   return (
     <GlassCard variant="light" padding="md">
       <div className="flex items-center gap-2 mb-4">
-        <Filter className="w-4 h-4 text-mtu-turquoise-400" />
-        <span className="text-sm font-medium text-white">Filtreler</span>
+        <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
+          <Filter className="w-3.5 h-3.5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+        </div>
+        <span className="text-sm font-medium text-mtu-navy-900 dark:text-white">Filtreler</span>
         {hasFilters && (
           <Button
             variant="ghost"
             size="sm"
             onClick={clearFilters}
-            className="ml-auto text-mtu-gray-400 hover:text-white"
+            className="ml-auto text-mtu-gray-400 hover:text-red-500 dark:hover:text-red-400"
           >
             <X className="w-4 h-4 mr-1" />
             Temizle
@@ -127,11 +134,12 @@ export default function ReportFilters({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Department */}
         <div>
-          <label htmlFor="department-filter" className="text-xs text-mtu-gray-400 mb-1 block">
+          <label htmlFor="department-filter" className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">
             Bölüm
           </label>
           <Select
             id="department-filter"
+            variant="default"
             value={filters.departmentId?.toString() || ''}
             onChange={handleDepartmentChange}
             options={departmentOptions}
@@ -141,12 +149,13 @@ export default function ReportFilters({
 
         {/* Sort */}
         <div>
-          <label htmlFor="sort-filter" className="flex items-center gap-1 text-xs text-mtu-gray-400 mb-1">
+          <label htmlFor="sort-filter" className="flex items-center gap-1 text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">
             <ArrowUpDown className="w-3 h-3" />
             Sıralama
           </label>
           <Select
             id="sort-filter"
+            variant="default"
             value={currentSortValue}
             onChange={handleSortChange}
             options={SORT_OPTIONS}

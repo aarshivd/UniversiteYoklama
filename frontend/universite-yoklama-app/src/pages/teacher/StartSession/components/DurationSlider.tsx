@@ -23,7 +23,7 @@ export default function DurationSlider({
           <Button
             key={preset.value}
             type="button"
-            variant={value === preset.value ? 'turquoise' : 'glass'}
+            variant={value === preset.value ? 'turquoise' : 'outline'}
             size="sm"
             onClick={() => onChange(preset.value)}
             aria-pressed={value === preset.value ? 'true' : 'false'}

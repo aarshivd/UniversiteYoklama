@@ -67,22 +67,32 @@ export interface TrendConfig {
 export const trendConfig: Readonly<Record<TrendType, TrendConfig>> = {
   Improving: {
     label: 'Yükseliyor',
-    color: 'text-emerald-400',
-    bgColor: 'bg-emerald-500/20',
+    color: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+    bgColor: 'bg-mtu-turquoise-50/60 dark:bg-mtu-turquoise-500/20',
     icon: 'up',
   },
   Stable: {
     label: 'Sabit',
-    color: 'text-mtu-gray-400',
-    bgColor: 'bg-white/10',
+    color: 'text-mtu-gray-500 dark:text-mtu-gray-400',
+    bgColor: 'bg-mtu-navy-50/40 dark:bg-white/10',
     icon: 'stable',
   },
   Deteriorating: {
     label: 'Düşüyor',
-    color: 'text-red-400',
-    bgColor: 'bg-red-500/20',
+    color: 'text-mtu-orange-600 dark:text-mtu-orange-400',
+    bgColor: 'bg-mtu-orange-50/60 dark:bg-mtu-orange-500/20',
     icon: 'down',
   },
+} as const;
+
+// Chart renkleri (Recharts hex değerleri)
+export const CHART_COLORS = {
+  theoretical: '#12A7CD',  // mtu-turquoise
+  practical: '#EF7F1A',    // mtu-orange
+  trend: '#12A7CD',
+  success: '#12A7CD',
+  warning: '#B99C71',      // mtu-gold
+  danger: '#EF7F1A',
 } as const;
 
 // Filter types

@@ -58,16 +58,16 @@ export default function AuditLogFilters({
   ];
 
   return (
-    <GlassCard variant="light" padding="md">
+    <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
       <div className="flex items-center gap-2 mb-4">
-        <Filter className="w-4 h-4 text-mtu-turquoise-400" />
-        <span className="text-sm font-medium text-white">Filtreler</span>
+        <Filter className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+        <span className="text-sm font-medium text-mtu-navy-900 dark:text-white">Filtreler</span>
         {hasFilters && (
           <Button
             variant="ghost"
             size="sm"
             onClick={clearFilters}
-            className="ml-auto text-mtu-gray-400 hover:text-white"
+            className="ml-auto text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-700 dark:hover:text-white"
           >
             <X className="w-4 h-4 mr-1" />
             Temizle
@@ -78,9 +78,9 @@ export default function AuditLogFilters({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
         {/* Search */}
         <div className="lg:col-span-2">
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Ara</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Ara</label>
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
             <Input
               value={filters.searchTerm}
               onChange={(e) => onChange({ ...filters, searchTerm: e.target.value })}
@@ -92,7 +92,7 @@ export default function AuditLogFilters({
 
         {/* Category */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Kategori</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Kategori</label>
           <Select
             value={filters.category || ''}
             onChange={(val) =>
@@ -104,7 +104,7 @@ export default function AuditLogFilters({
 
         {/* Action Type */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">İşlem Tipi</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">İşlem Tipi</label>
           <Select
             value={filters.action || ''}
             onChange={(val) =>
@@ -116,7 +116,7 @@ export default function AuditLogFilters({
 
         {/* Success Status */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Durum</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Durum</label>
           <Select
             value={filters.isSuccess === undefined ? '' : String(filters.isSuccess)}
             onChange={(val) =>
@@ -132,7 +132,7 @@ export default function AuditLogFilters({
         {/* Date Range */}
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-xs text-mtu-gray-400 mb-1 block">Başlangıç</label>
+            <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Başlangıç</label>
             <DatePicker
               value={filters.startDate ? parse(filters.startDate, 'yyyy-MM-dd', new Date()) : undefined}
               onChange={(date) => onChange({ ...filters, startDate: date ? format(date, 'yyyy-MM-dd') : undefined })}
@@ -144,7 +144,7 @@ export default function AuditLogFilters({
             />
           </div>
           <div>
-            <label className="text-xs text-mtu-gray-400 mb-1 block">Bitiş</label>
+            <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Bitiş</label>
             <DatePicker
               value={filters.endDate ? parse(filters.endDate, 'yyyy-MM-dd', new Date()) : undefined}
               onChange={(date) => onChange({ ...filters, endDate: date ? format(date, 'yyyy-MM-dd') : undefined })}

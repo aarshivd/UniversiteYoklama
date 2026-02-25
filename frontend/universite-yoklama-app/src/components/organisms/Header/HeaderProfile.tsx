@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { User, Settings, LogOut, ChevronDown, Shield, HelpCircle } from 'lucide-react';
+import { Settings, LogOut, ChevronDown, Shield } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useAuth } from '@/contexts/AuthContext';
 import { useClickOutside } from '@/hooks/useClickOutside';
@@ -105,30 +105,12 @@ export function HeaderProfile() {
             {/* Menu Items */}
             <div className="p-2">
               <Link
-                to="/profile"
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-mtu-gray-700 dark:text-mtu-gray-300 hover:bg-mtu-gray-100 dark:hover:bg-white/10 transition-colors"
-              >
-                <User className="h-4 w-4" />
-                <span className="text-sm font-medium">Profilim</span>
-              </Link>
-
-              <Link
                 to="/settings"
                 onClick={() => setIsOpen(false)}
                 className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-mtu-gray-700 dark:text-mtu-gray-300 hover:bg-mtu-gray-100 dark:hover:bg-white/10 transition-colors"
               >
                 <Settings className="h-4 w-4" />
                 <span className="text-sm font-medium">Ayarlar</span>
-              </Link>
-
-              <Link
-                to="/help"
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-mtu-gray-700 dark:text-mtu-gray-300 hover:bg-mtu-gray-100 dark:hover:bg-white/10 transition-colors"
-              >
-                <HelpCircle className="h-4 w-4" />
-                <span className="text-sm font-medium">Yardım</span>
               </Link>
 
               <hr className="my-2 border-mtu-gray-200 dark:border-white/10" />

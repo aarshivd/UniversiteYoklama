@@ -3,7 +3,6 @@
 import { motion } from 'framer-motion';
 import {
   FileText,
-  User,
   BookOpen,
   Clock,
   MoreVertical,
@@ -81,9 +80,11 @@ export default function ExcuseTable({
   if (excuses.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center">
-        <FileText className="w-12 h-12 text-mtu-gray-500 mb-4" />
-        <h3 className="text-lg font-medium text-white mb-2">Mazeret Bulunamadı</h3>
-        <p className="text-mtu-gray-400">
+        <div className="w-16 h-16 rounded-2xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 flex items-center justify-center mb-4">
+          <FileText className="w-8 h-8 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
+        </div>
+        <h3 className="text-lg font-medium text-mtu-navy-900 dark:text-white mb-2">Mazeret Bulunamadı</h3>
+        <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
           Arama kriterlerinize uygun mazeret bulunamadı.
         </p>
       </div>
@@ -96,7 +97,7 @@ export default function ExcuseTable({
     <div className="overflow-x-auto">
       <table className="w-full">
         <thead>
-          <tr className="border-b border-white/10">
+          <tr className="border-b border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10 bg-mtu-turquoise-50/30 dark:bg-mtu-turquoise-900/10">
             <th className="py-4 px-4 text-left">
               {pendingExcuses.length > 0 && (
                 <input
@@ -132,7 +133,7 @@ export default function ExcuseTable({
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.02 }}
-              className={`border-b border-white/5 hover:bg-white/5 transition-colors cursor-pointer ${
+              className={`border-b border-mtu-navy-100/30 dark:border-white/5 hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/5 transition-all duration-300 cursor-pointer border-l-2 border-l-transparent hover:border-l-mtu-turquoise-400/50 ${
                 selectedIds.includes(excuse.id) ? 'bg-mtu-turquoise-500/10' : ''
               }`}
               onClick={() => onView(excuse)}
@@ -153,14 +154,14 @@ export default function ExcuseTable({
               {/* Student Info */}
               <td className="py-4 px-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 font-medium">
-                    <User className="w-5 h-5" />
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-mtu-turquoise-400 to-mtu-turquoise-600 flex items-center justify-center text-white font-medium shadow-sm">
+                    {excuse.studentName?.charAt(0) || 'Ö'}
                   </div>
                   <div>
-                    <p className="text-white font-medium">
+                    <p className="text-mtu-navy-900 dark:text-white font-medium">
                       {excuse.studentName || 'Bilinmiyor'}
                     </p>
-                    <p className="text-sm text-mtu-gray-400">
+                    <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                       {excuse.studentNumber}
                     </p>
                   </div>
@@ -172,8 +173,8 @@ export default function ExcuseTable({
                 <div className="flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-mtu-turquoise-400 shrink-0" />
                   <div>
-                    <p className="text-white font-medium">{excuse.courseName}</p>
-                    <p className="text-sm text-mtu-gray-400">
+                    <p className="text-mtu-navy-900 dark:text-white font-medium">{excuse.courseName}</p>
+                    <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                       {excuse.courseCode} • {excuse.sessionType}
                     </p>
                   </div>
@@ -183,8 +184,8 @@ export default function ExcuseTable({
               {/* Date */}
               <td className="py-4 px-4">
                 <div className="flex items-center gap-2 text-sm">
-                  <Clock className="w-4 h-4 text-mtu-gray-500" />
-                  <span className="text-mtu-gray-300">
+                  <Clock className="w-4 h-4 text-mtu-turquoise-500" />
+                  <span className="text-mtu-gray-600 dark:text-mtu-gray-300">
                     {formatDate(excuse.sessionDate)}
                   </span>
                 </div>
@@ -226,12 +227,12 @@ export default function ExcuseTable({
                     {excuse.status === 'Pending' && (
                       <>
                         <ActionMenuItem onClick={() => onApprove(excuse)}>
-                          <CheckCircle className="w-4 h-4 mr-2 text-green-400" />
+                          <CheckCircle className="w-4 h-4 mr-2 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                           Onayla
                         </ActionMenuItem>
                         <ActionMenuItem
                           onClick={() => onReject(excuse)}
-                          className="text-red-400 focus:text-red-400"
+                          variant="danger"
                         >
                           <XCircle className="w-4 h-4 mr-2" />
                           Reddet

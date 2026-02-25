@@ -39,13 +39,15 @@ export default function SessionFilters({
     str ? new Date(str + 'T00:00:00') : undefined;
 
   const formatDate = (date: Date | undefined): string | null =>
-    date ? date.toISOString().split('T')[0] : null;
+    date
+      ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+      : null;
 
   return (
     <div className="space-y-4">
       {/* Filter Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-mtu-gray-300">
+        <div className="flex items-center gap-2 text-mtu-navy-600 dark:text-mtu-navy-300">
           <Filter className="w-4 h-4" aria-hidden="true" />
           <span className="font-medium">Filtreler</span>
         </div>
@@ -54,7 +56,7 @@ export default function SessionFilters({
             variant="ghost"
             size="sm"
             onClick={onReset}
-            className="text-mtu-gray-400 hover:text-red-400"
+            className="text-mtu-gray-400 hover:text-mtu-orange-500 dark:hover:text-mtu-orange-400"
             aria-label="Filtreleri temizle"
           >
             <X className="w-4 h-4 mr-1" aria-hidden="true" />
@@ -76,7 +78,7 @@ export default function SessionFilters({
           ]}
           value={filters.courseId?.toString() ?? ''}
           onChange={(val) => updateFilter('courseId', val ? Number.parseInt(String(val), 10) : null)}
-          variant="glass"
+          variant="glass-light"
           size="md"
           placeholder="Tüm Dersler"
           clearable
@@ -88,7 +90,7 @@ export default function SessionFilters({
           value={parseDate(filters.startDate)}
           onChange={(date) => updateFilter('startDate', formatDate(date))}
           placeholder="Başlangıç tarihi"
-          variant="glass"
+          variant="glass-light"
           size="md"
           clearable
         />
@@ -98,7 +100,7 @@ export default function SessionFilters({
           value={parseDate(filters.endDate)}
           onChange={(date) => updateFilter('endDate', formatDate(date))}
           placeholder="Bitiş tarihi"
-          variant="glass"
+          variant="glass-light"
           size="md"
           clearable
         />
@@ -112,7 +114,7 @@ export default function SessionFilters({
           ]}
           value={filters.sessionType}
           onChange={(val) => updateFilter('sessionType', String(val) as SessionFiltersType['sessionType'])}
-          variant="glass"
+          variant="glass-light"
           size="md"
           placeholder="Tüm Tipler"
         />
@@ -127,7 +129,7 @@ export default function SessionFilters({
           ]}
           value={filters.status}
           onChange={(val) => updateFilter('status', String(val) as SessionFiltersType['status'])}
-          variant="glass"
+          variant="glass-light"
           size="md"
           placeholder="Tüm Durumlar"
         />

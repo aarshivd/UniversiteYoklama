@@ -50,7 +50,7 @@ export default function CourseTable({
   const getCourseTypeLabel = (type: string) => {
     switch (type) {
       case 'Theoretical':
-        return { label: 'Teorik', variant: 'info' as const };
+        return { label: 'Teorik', variant: 'primary' as const };
       case 'Practical':
         return { label: 'Uygulama', variant: 'warning' as const };
       case 'Both':
@@ -78,26 +78,26 @@ export default function CourseTable({
     <div className="overflow-x-auto">
       <table className="w-full">
         <thead>
-          <tr className="border-b border-white/10">
-            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-400">
+          <tr className="border-b border-mtu-navy-100/30 dark:border-white/10 bg-mtu-navy-50/30 dark:bg-white/2">
+            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
               Ders
             </th>
-            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-400">
+            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
               Öğretmen
             </th>
-            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-400">
+            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
               Tip
             </th>
-            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-400">
+            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
               Öğrenci
             </th>
-            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-400">
+            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
               Program
             </th>
-            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-400">
+            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
               Durum
             </th>
-            <th className="text-right py-4 px-4 text-sm font-medium text-mtu-gray-400">
+            <th className="text-right py-4 px-4 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
               <div className="flex items-center justify-end gap-1">
                 <MoreVertical className="w-4 h-4" />
                 İşlemler
@@ -114,24 +114,24 @@ export default function CourseTable({
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.03 }}
-                className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                className="border-b border-mtu-navy-100/20 dark:border-white/5 hover:bg-mtu-navy-50/40 dark:hover:bg-white/8 transition-all duration-200"
               >
                 {/* Course Info */}
                 <td className="py-4 px-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-mtu-turquoise-500/20 flex items-center justify-center">
-                      <BookOpen className="w-5 h-5 text-mtu-turquoise-400" />
+                    <div className="w-10 h-10 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 flex items-center justify-center shadow-sm">
+                      <BookOpen className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
                     </div>
                     <div>
-                      <p className="font-medium text-white">{course.courseName}</p>
-                      <p className="text-sm text-mtu-gray-400">{course.courseCode}</p>
+                      <p className="font-medium text-mtu-navy-800 dark:text-white">{course.courseName}</p>
+                      <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{course.courseCode}</p>
                     </div>
                   </div>
                 </td>
 
                 {/* Teacher */}
                 <td className="py-4 px-4">
-                  <div className="flex items-center gap-2 text-mtu-gray-300">
+                  <div className="flex items-center gap-2 text-mtu-gray-600 dark:text-mtu-gray-300">
                     <User className="w-4 h-4 text-mtu-gray-500" />
                     <span>{course.teacherName}</span>
                   </div>
@@ -146,7 +146,7 @@ export default function CourseTable({
 
                 {/* Student Count */}
                 <td className="py-4 px-4">
-                  <div className="flex items-center gap-2 text-mtu-gray-300">
+                  <div className="flex items-center gap-2 text-mtu-gray-600 dark:text-mtu-gray-300">
                     <Users className="w-4 h-4 text-mtu-gray-500" />
                     <span>{course.studentCount}</span>
                   </div>
@@ -154,7 +154,7 @@ export default function CourseTable({
 
                 {/* Schedule */}
                 <td className="py-4 px-4">
-                  <div className="flex items-center gap-2 text-mtu-gray-400 text-sm">
+                  <div className="flex items-center gap-2 text-mtu-gray-500 dark:text-mtu-gray-400 text-sm">
                     <Calendar className="w-4 h-4" />
                     <span className="truncate max-w-32">{formatSchedule(course)}</span>
                   </div>
@@ -201,7 +201,7 @@ export default function CourseTable({
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => onDelete(course)}
-                      className="text-red-400 hover:text-red-300"
+                      className="text-mtu-orange-500 hover:text-mtu-orange-400 hover:bg-mtu-orange-500/10"
                       title="Sil"
                     >
                       <Trash2 className="w-4 h-4" />

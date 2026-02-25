@@ -75,10 +75,10 @@ export default function CourseDetailDrawer({
           animate={{ x: 0 }}
           exit={{ x: '100%' }}
           transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-          className="relative w-full max-w-lg bg-mtu-navy-600/95 backdrop-blur-xl border-l border-white/10 overflow-y-auto"
+          className="relative w-full max-w-lg bg-white/95 dark:bg-mtu-navy-600/95 backdrop-blur-xl border-l border-mtu-navy-100/50 dark:border-white/10 overflow-y-auto"
         >
           {/* Header */}
-          <div className="sticky top-0 z-10 bg-mtu-navy-600/95 backdrop-blur-xl border-b border-white/10 p-6">
+          <div className="sticky top-0 z-10 bg-white/95 dark:bg-mtu-navy-600/95 backdrop-blur-xl border-b border-mtu-navy-100/50 dark:border-white/10 p-6">
             <div className="flex items-start justify-between">
               <div>
                 <Badge
@@ -93,11 +93,11 @@ export default function CourseDetailDrawer({
                     </>
                   ) : 'Pasif'}
                 </Badge>
-                <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                <h2 className="text-xl font-bold text-mtu-navy-800 dark:text-white flex items-center gap-2">
                   <BookOpen className="w-5 h-5 text-mtu-turquoise-400" />
                   {course.courseName}
                 </h2>
-                <p className="text-mtu-gray-400 mt-1">{course.courseCode}</p>
+                <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">{course.courseCode}</p>
               </div>
               <Button variant="ghost" size="icon-sm" onClick={onClose}>
                 <X className="w-5 h-5" />
@@ -111,17 +111,17 @@ export default function CourseDetailDrawer({
             <div className="grid grid-cols-2 gap-4">
               <GlassCard variant="light" padding="md" className="text-center">
                 <Users className="w-6 h-6 text-mtu-turquoise-400 mx-auto mb-2" />
-                <p className="text-2xl font-bold text-white">
+                <p className="text-2xl font-bold text-mtu-navy-800 dark:text-white">
                   {loadingStudents ? <Spinner size="sm" /> : students.length}
                 </p>
-                <p className="text-xs text-mtu-gray-400">Öğrenci</p>
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Öğrenci</p>
               </GlassCard>
               <GlassCard variant="light" padding="md" className="text-center">
                 <Calendar className="w-6 h-6 text-mtu-primary-400 mx-auto mb-2" />
-                <p className="text-2xl font-bold text-white">
+                <p className="text-2xl font-bold text-mtu-navy-800 dark:text-white">
                   {course.sessionTemplates?.length || 0}
                 </p>
-                <p className="text-xs text-mtu-gray-400">Oturum</p>
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Oturum</p>
               </GlassCard>
             </div>
 
@@ -129,15 +129,15 @@ export default function CourseDetailDrawer({
             <GlassCard variant="light" padding="md">
               <div className="flex items-center gap-3 mb-4">
                 <User className="w-5 h-5 text-mtu-turquoise-400" />
-                <h3 className="text-white font-medium">Öğretmen</h3>
+                <h3 className="text-mtu-navy-800 dark:text-white font-medium">Öğretmen</h3>
               </div>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 font-medium">
                   {course.teacherName?.charAt(0) || 'T'}
                 </div>
                 <div>
-                  <p className="text-white font-medium">{course.teacherName || 'Atanmadı'}</p>
-                  <p className="text-sm text-mtu-gray-400">Dersin Sorumlusu</p>
+                  <p className="text-mtu-navy-800 dark:text-white font-medium">{course.teacherName || 'Atanmadı'}</p>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Dersin Sorumlusu</p>
                 </div>
               </div>
             </GlassCard>
@@ -146,34 +146,34 @@ export default function CourseDetailDrawer({
             <GlassCard variant="light" padding="md">
               <div className="flex items-center gap-3 mb-4">
                 <Calendar className="w-5 h-5 text-mtu-turquoise-400" />
-                <h3 className="text-white font-medium">Ders Programı</h3>
+                <h3 className="text-mtu-navy-800 dark:text-white font-medium">Ders Programı</h3>
               </div>
               {course.sessionTemplates && course.sessionTemplates.length > 0 ? (
                 <div className="space-y-3">
                   {course.sessionTemplates.map((template, index) => (
                     <div
                       key={index}
-                      className="p-3 rounded-lg bg-white/5 border border-white/10"
+                      className="p-3 glass-inner"
                     >
                       <div className="flex items-center justify-between mb-2">
                         <Badge
                           variant={
-                            template.sessionType === 'Theoretical' ? 'info' : 'warning'
+                            template.sessionType === 'Theoretical' ? 'primary' : 'warning'
                           }
                           size="xs"
                         >
                           {getSessionTypeLabel(template.sessionType)}
                         </Badge>
-                        <span className="text-sm text-mtu-gray-400">
+                        <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                           {getDayLabel(template.dayOfWeek)}
                         </span>
                       </div>
                       <div className="flex items-center gap-4 text-sm">
-                        <div className="flex items-center gap-1 text-mtu-gray-300">
+                        <div className="flex items-center gap-1 text-mtu-gray-600 dark:text-mtu-gray-300">
                           <Clock className="w-4 h-4" />
                           {template.startTime} - {template.endTime}
                         </div>
-                        <div className="flex items-center gap-1 text-mtu-gray-300">
+                        <div className="flex items-center gap-1 text-mtu-gray-600 dark:text-mtu-gray-300">
                           <Building2 className="w-4 h-4" />
                           {template.classroomName || `Derslik #${template.classroomId}`}
                         </div>
@@ -182,7 +182,7 @@ export default function CourseDetailDrawer({
                   ))}
                 </div>
               ) : (
-                <p className="text-mtu-gray-400 text-sm">Henüz oturum eklenmemiş</p>
+                <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-sm">Henüz oturum eklenmemiş</p>
               )}
             </GlassCard>
 
@@ -190,28 +190,28 @@ export default function CourseDetailDrawer({
             <GlassCard variant="light" padding="md">
               <div className="flex items-center gap-3 mb-4">
                 <AlertTriangle className="w-5 h-5 text-mtu-gold-400" />
-                <h3 className="text-white font-medium">Devamsızlık Limitleri</h3>
+                <h3 className="text-mtu-navy-800 dark:text-white font-medium">Devamsızlık Limitleri</h3>
               </div>
               <div className="grid grid-cols-2 gap-4">
-                <div className="p-3 rounded-lg bg-white/5 text-center">
-                  <p className="text-2xl font-bold text-white">
+                <div className="p-3 glass-inner text-center">
+                  <p className="text-2xl font-bold text-mtu-navy-800 dark:text-white">
                     {course.theoreticalAbsenceLimit ?? '-'}
                   </p>
-                  <p className="text-xs text-mtu-gray-400">Teorik</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Teorik</p>
                 </div>
-                <div className="p-3 rounded-lg bg-white/5 text-center">
-                  <p className="text-2xl font-bold text-white">
+                <div className="p-3 glass-inner text-center">
+                  <p className="text-2xl font-bold text-mtu-navy-800 dark:text-white">
                     {course.practicalAbsenceLimit ?? '-'}
                   </p>
-                  <p className="text-xs text-mtu-gray-400">Uygulama</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Uygulama</p>
                 </div>
               </div>
             </GlassCard>
 
             {/* Actions */}
-            <div className="space-y-3 pt-4 border-t border-white/10">
+            <div className="space-y-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
               <Button
-                variant="primary"
+                variant="secondary"
                 className="w-full"
                 onClick={onManageStudents}
               >
@@ -219,14 +219,13 @@ export default function CourseDetailDrawer({
                 Öğrencileri Yönet
               </Button>
               <div className="grid grid-cols-2 gap-3">
-                <Button variant="outline" onClick={onEdit} className="border-white/20">
+                <Button variant="outline" onClick={onEdit}>
                   <Edit2 className="w-4 h-4 mr-2" />
                   Düzenle
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="danger"
                   onClick={onDelete}
-                  className="border-red-500/50 text-red-400 hover:bg-red-500/10"
                 >
                   <Trash2 className="w-4 h-4 mr-2" />
                   Sil

@@ -95,59 +95,69 @@ export default function ExcuseDetailModal({
           >
             {STATUS_LABELS[excuse.status || 'Pending']}
           </Badge>
-          <span className="text-sm text-mtu-gray-400">
+          <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
             Mazeret #{excuse.id}
           </span>
         </div>
 
         {/* Student Info */}
-        <GlassCard variant="light" padding="md">
-          <h4 className="text-white font-medium mb-4">Öğrenci Bilgileri</h4>
+        <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
+              <User className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+            </div>
+            <h4 className="text-mtu-navy-900 dark:text-white font-medium">Öğrenci Bilgileri</h4>
+          </div>
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 text-xl font-bold">
+            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-mtu-turquoise-400 to-mtu-turquoise-600 flex items-center justify-center text-white text-xl font-bold shadow-sm">
               {excuse.studentName?.charAt(0) || 'Ö'}
             </div>
             <div>
-              <p className="text-white font-medium text-lg">{excuse.studentName}</p>
-              <p className="text-mtu-gray-400">{excuse.studentNumber}</p>
+              <p className="text-mtu-navy-900 dark:text-white font-medium text-lg">{excuse.studentName}</p>
+              <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{excuse.studentNumber}</p>
             </div>
           </div>
         </GlassCard>
 
         {/* Session Info */}
-        <GlassCard variant="light" padding="md">
-          <h4 className="text-white font-medium mb-4">Oturum Bilgileri</h4>
+        <GlassCard variant="light" padding="md" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10">
+              <BookOpen className="w-4 h-4 text-mtu-navy-600 dark:text-mtu-navy-300" />
+            </div>
+            <h4 className="text-mtu-navy-900 dark:text-white font-medium">Oturum Bilgileri</h4>
+          </div>
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <BookOpen className="w-4 h-4 text-mtu-gray-500" />
+              <BookOpen className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
               <div>
-                <p className="text-sm text-mtu-gray-400">Ders</p>
-                <p className="text-white">
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Ders</p>
+                <p className="text-mtu-navy-900 dark:text-white">
                   {excuse.courseName} ({excuse.courseCode})
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <Calendar className="w-4 h-4 text-mtu-gray-500" />
+              <Calendar className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
               <div>
-                <p className="text-sm text-mtu-gray-400">Tarih</p>
-                <p className="text-white">{formatDate(excuse.sessionDate)}</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Tarih</p>
+                <p className="text-mtu-navy-900 dark:text-white">{formatDate(excuse.sessionDate)}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <Clock className="w-4 h-4 text-mtu-gray-500" />
+              <Clock className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
               <div>
-                <p className="text-sm text-mtu-gray-400">Saat</p>
-                <p className="text-white">
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Saat</p>
+                <p className="text-mtu-navy-900 dark:text-white">
                   {formatTime(excuse.sessionStartTime)} - {formatTime(excuse.sessionEndTime)}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <MapPin className="w-4 h-4 text-mtu-gray-500" />
+              <MapPin className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
               <div>
-                <p className="text-sm text-mtu-gray-400">Derslik</p>
-                <p className="text-white">
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Derslik</p>
+                <p className="text-mtu-navy-900 dark:text-white">
                   {excuse.classroomName} - {excuse.buildingName}
                 </p>
               </div>
@@ -156,18 +166,20 @@ export default function ExcuseDetailModal({
         </GlassCard>
 
         {/* Excuse Reason */}
-        <GlassCard variant="light" padding="md">
-          <div className="flex items-center gap-2 mb-3">
-            <FileText className="w-4 h-4 text-mtu-turquoise-400" />
-            <h4 className="text-white font-medium">Mazeret Gerekçesi</h4>
+        <GlassCard variant="light" padding="md" className="border border-mtu-gold-200/30 dark:border-mtu-gold-500/20">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10">
+              <FileText className="w-4 h-4 text-mtu-gold-600 dark:text-mtu-gold-400" />
+            </div>
+            <h4 className="text-mtu-navy-900 dark:text-white font-medium">Mazeret Gerekçesi</h4>
           </div>
-          <p className="text-mtu-gray-300">{excuse.reason || 'Gerekçe belirtilmemiş'}</p>
+          <p className="text-mtu-gray-600 dark:text-mtu-gray-300">{excuse.reason || 'Gerekçe belirtilmemiş'}</p>
 
           {excuse.filePath && (
-            <div className="mt-4 p-3 rounded-lg bg-white/5 flex items-center justify-between">
+            <div className="mt-4 p-3 rounded-lg bg-mtu-gold-50/50 dark:bg-white/5 border border-mtu-gold-200/30 dark:border-mtu-gold-500/20 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FileImage className="w-4 h-4 text-mtu-turquoise-400" />
-                <span className="text-sm text-mtu-gray-300">Ek dosya mevcut</span>
+                <FileImage className="w-4 h-4 text-mtu-gold-500 dark:text-mtu-gold-400" />
+                <span className="text-sm text-mtu-gray-600 dark:text-mtu-gray-300">Ek dosya mevcut</span>
               </div>
               <Button
                 variant="ghost"
@@ -182,27 +194,32 @@ export default function ExcuseDetailModal({
 
         {/* Review Info */}
         {excuse.reviewedAt && (
-          <GlassCard variant="light" padding="md">
-            <h4 className="text-white font-medium mb-4">Değerlendirme Bilgileri</h4>
+          <GlassCard variant="light" padding="md" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10">
+                <Clock className="w-4 h-4 text-mtu-navy-600 dark:text-mtu-navy-300" />
+              </div>
+              <h4 className="text-mtu-navy-900 dark:text-white font-medium">Değerlendirme Bilgileri</h4>
+            </div>
             <div className="space-y-3">
               <div className="flex items-center gap-3">
-                <User className="w-4 h-4 text-mtu-gray-500" />
+                <User className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
                 <div>
-                  <p className="text-sm text-mtu-gray-400">Değerlendiren</p>
-                  <p className="text-white">{excuse.reviewerName || '-'}</p>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Değerlendiren</p>
+                  <p className="text-mtu-navy-900 dark:text-white">{excuse.reviewerName || '-'}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <Clock className="w-4 h-4 text-mtu-gray-500" />
+                <Clock className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
                 <div>
-                  <p className="text-sm text-mtu-gray-400">Tarih</p>
-                  <p className="text-white">{formatDate(excuse.reviewedAt)}</p>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Tarih</p>
+                  <p className="text-mtu-navy-900 dark:text-white">{formatDate(excuse.reviewedAt)}</p>
                 </div>
               </div>
               {excuse.adminResponse && (
-                <div className="mt-2 p-3 rounded-lg bg-white/5">
-                  <p className="text-sm text-mtu-gray-400 mb-1">Yanıt</p>
-                  <p className="text-mtu-gray-300">{excuse.adminResponse}</p>
+                <div className="mt-2 p-3 rounded-lg bg-mtu-navy-50/50 dark:bg-white/5 border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">Yanıt</p>
+                  <p className="text-mtu-gray-600 dark:text-mtu-gray-300">{excuse.adminResponse}</p>
                 </div>
               )}
             </div>
@@ -210,16 +227,12 @@ export default function ExcuseDetailModal({
         )}
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
-          <Button variant="outline" onClick={onClose} className="border-white/20">
-            Kapat
-          </Button>
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           {isPending && (
             <>
               <Button
-                variant="outline"
+                variant="danger"
                 onClick={onReject}
-                className="border-red-500/50 text-red-400 hover:bg-red-500/10"
               >
                 <XCircle className="w-4 h-4 mr-2" />
                 Reddet

@@ -331,7 +331,12 @@ export function formatTimeRange(startTime: string, endTime: string): string {
  * Geçici bir link oluşturarak dosya indirir
  */
 export function downloadFile(content: string, fileName: string, mimeType: string): void {
-  const blob = new Blob([content], { type: mimeType });
+  // CSV dosyaları için UTF-8 BOM ekle (Excel Türkçe karakter desteği)
+  const needsBOM = mimeType.includes('csv');
+  const BOM = '\uFEFF';
+  const finalContent = needsBOM ? BOM + content : content;
+
+  const blob = new Blob([finalContent], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

@@ -72,18 +72,18 @@ const AdminTeachers = Loadable(lazy(() => import('@/pages/admin/ManageTeachers')
 const AdminClassrooms = Loadable(lazy(() => import('@/pages/admin/ManageClassrooms')));
 const AdminSchedule = Loadable(lazy(() => import('@/pages/admin/ManageSchedule')));
 const AdminDeviceRequests = Loadable(lazy(() => import('@/pages/admin/DeviceRequests')));
+const AdminDeviceManagement = Loadable(lazy(() => import('@/pages/admin/DeviceManagement')));
 const AdminExcuses = Loadable(lazy(() => import('@/pages/admin/ExcuseManagement')));
 const AdminReports = Loadable(lazy(() => import('@/pages/admin/AdminReports')));
 const AdminAuditLogs = Loadable(lazy(() => import('@/pages/admin/AuditLogs')));
-const AdminSemesters = Loadable(lazy(() => import('@/pages/admin/ManageSemesters')));
-
+const AdminSchedulePlanner = Loadable(lazy(() => import('@/pages/admin/SchedulePlanner')));
 // SuperAdmin Pages
 const SuperAdminDashboard = Loadable(lazy(() => import('@/pages/superadmin/SuperAdminDashboard')));
 const SuperAdminFacultyOverview = Loadable(lazy(() => import('@/pages/superadmin/FacultyOverview')));
 const SuperAdminDepartments = Loadable(lazy(() => import('@/pages/superadmin/ManageDepartments')));
-const SuperAdminAdmins = Loadable(lazy(() => import('@/pages/superadmin/ManageAdmins')));
-const SuperAdminPromoteTeachers = Loadable(lazy(() => import('@/pages/superadmin/PromoteTeachers')));
+const SuperAdminUserManagement = Loadable(lazy(() => import('@/pages/superadmin/UserManagement')));
 const SuperAdminReports = Loadable(lazy(() => import('@/pages/superadmin/FacultyReports')));
+const SuperAdminSemesters = Loadable(lazy(() => import('@/pages/superadmin/ManageSemesters')));
 
 // AlfaAdmin Pages
 const AlfaAdminDashboard = Loadable(lazy(() => import('@/pages/alfaadmin/AlfaAdminDashboard')));
@@ -179,11 +179,12 @@ export const router = createBrowserRouter([
       { path: 'teachers', element: <AdminTeachers /> },
       { path: 'classrooms', element: <AdminClassrooms /> },
       { path: 'schedule', element: <AdminSchedule /> },
+      { path: 'schedule-planner', element: <AdminSchedulePlanner /> },
       { path: 'device-requests', element: <AdminDeviceRequests /> },
+      { path: 'device-management', element: <AdminDeviceManagement /> },
       { path: 'excuses', element: <AdminExcuses /> },
       { path: 'reports', element: <AdminReports /> },
       { path: 'audit-logs', element: <AdminAuditLogs /> },
-      { path: 'semesters', element: <AdminSemesters /> },
     ],
   },
 
@@ -200,9 +201,11 @@ export const router = createBrowserRouter([
       { path: 'dashboard', element: <SuperAdminDashboard /> },
       { path: 'faculty-overview', element: <SuperAdminFacultyOverview /> },
       { path: 'departments', element: <SuperAdminDepartments /> },
-      { path: 'admins', element: <SuperAdminAdmins /> },
-      { path: 'promote-teachers', element: <SuperAdminPromoteTeachers /> },
+      { path: 'user-management', element: <SuperAdminUserManagement /> },
+      { path: 'admins', element: <Navigate to="/superadmin/user-management" replace /> },
+      { path: 'promote-teachers', element: <Navigate to="/superadmin/user-management" replace /> },
       { path: 'reports', element: <SuperAdminReports /> },
+      { path: 'semesters', element: <SuperAdminSemesters /> },
     ],
   },
 

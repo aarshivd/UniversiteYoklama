@@ -21,12 +21,18 @@ namespace UniversiteYoklamaAPI.Controllers
         private readonly ApplicationDbContext _context;
         private readonly ILogger<SemestersController> _logger;
         private readonly IAuditLogService _auditLogService;
+        private readonly ISchedulePlannerService _schedulePlannerService;
 
-        public SemestersController(ApplicationDbContext context, ILogger<SemestersController> logger, IAuditLogService auditLogService)
+        public SemestersController(
+            ApplicationDbContext context,
+            ILogger<SemestersController> logger,
+            IAuditLogService auditLogService,
+            ISchedulePlannerService schedulePlannerService)
         {
             _context = context;
             _logger = logger;
             _auditLogService = auditLogService;
+            _schedulePlannerService = schedulePlannerService;
         }
 
         private int GetCurrentUserId()
@@ -313,10 +319,10 @@ namespace UniversiteYoklamaAPI.Controllers
         // ─────────────────────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Yeni dönem oluşturur (Sadece Admin)
+        /// Yeni dönem oluşturur (Sadece SuperAdmin)
         /// </summary>
         [HttpPost]
-        [Authorize(Roles = "Admin,SuperAdmin")]
+        [Authorize(Roles = "SuperAdmin")]
         public async Task<ActionResult<ApiResponseDto<SemesterDto>>> CreateSemester([FromBody] CreateSemesterDto createDto)
         {
             try
@@ -432,10 +438,10 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         /// <summary>
-        /// Dönem günceller (Sadece Admin)
+        /// Dönem günceller (Sadece SuperAdmin)
         /// </summary>
         [HttpPut("{id}")]
-        [Authorize(Roles = "Admin,SuperAdmin")]
+        [Authorize(Roles = "SuperAdmin")]
         public async Task<ActionResult<ApiResponseDto<SemesterDto>>> UpdateSemester(int id, [FromBody] UpdateSemesterDto updateDto)
         {
             try
@@ -516,10 +522,10 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         /// <summary>
-        /// Dönem siler (soft delete) (Sadece Admin)
+        /// Dönem siler (soft delete) (Sadece SuperAdmin)
         /// </summary>
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin,SuperAdmin")]
+        [Authorize(Roles = "SuperAdmin")]
         public async Task<ActionResult<ApiResponseDto<bool>>> DeleteSemester(int id)
         {
             try
@@ -575,10 +581,10 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         /// <summary>
-        /// Belirtilen dönemi aktif dönem yapar (Sadece Admin)
+        /// Belirtilen dönemi aktif dönem yapar (Sadece SuperAdmin)
         /// </summary>
         [HttpPost("{id}/set-current")]
-        [Authorize(Roles = "Admin,SuperAdmin")]
+        [Authorize(Roles = "SuperAdmin")]
         public async Task<ActionResult<ApiResponseDto<SemesterDto>>> SetCurrentSemester(int id)
         {
             try
@@ -640,6 +646,32 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Aktif dönem ayarlanırken hata oluştu. Id: {SemesterId}", id);
                 return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası", ex.Message));
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────
+        // COURSE TEMPLATE EXPORT ENDPOINT (Program Planlama)
+        // ─────────────────────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Dönemdeki derslerin şablon bilgilerini getirir (oturum şablonları dahil)
+        /// Program planlama için eski dönemden ders/oturum şablonu çekme
+        /// </summary>
+        [HttpGet("{id}/course-templates")]
+        [Authorize(Policy = "AdminOrAbove")]
+        public async Task<ActionResult<ApiResponseDto<SemesterCourseTemplatesDto>>> GetCourseTemplates(int id)
+        {
+            try
+            {
+                var departmentId = GetCurrentUserDepartmentId();
+                var result = await _schedulePlannerService.GetSemesterCourseTemplatesAsync(id, departmentId);
+
+                return Ok(ApiResponseDto<SemesterCourseTemplatesDto>.SuccessResult(result));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Dönem ders şablonları getirilirken hata oluştu. SemesterId: {SemesterId}", id);
+                return StatusCode(500, ApiResponseDto<SemesterCourseTemplatesDto>.ErrorResult("Sunucu hatası", ex.Message));
             }
         }
 

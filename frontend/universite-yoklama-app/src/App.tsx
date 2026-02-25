@@ -3,7 +3,7 @@
 // MTÜ Yoklama Sistemi - Ana Uygulama Bileşeni
 // ═══════════════════════════════════════════════════════════════
 
-import React, { lazy, Suspense } from 'react';
+import React from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -16,19 +16,6 @@ import { SkipLinks } from '@/components/atoms/SkipLinks';
 import { AnnounceProvider } from '@/components/atoms/ScreenReaderAnnounce';
 import { queryClient } from '@/lib/queryClient';
 import { router } from '@/router';
-
-// ═══════════════════════════════════════════════════════════════
-// REACT QUERY DEVTOOLS (Sadece Development)
-// ═══════════════════════════════════════════════════════════════
-
-const ReactQueryDevtools = lazy(() =>
-  import('@tanstack/react-query-devtools').then((d) => ({
-    default: d.ReactQueryDevtools as React.ComponentType<{
-      initialIsOpen?: boolean;
-      buttonPosition?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
-    }>,
-  }))
-);
 
 // ═══════════════════════════════════════════════════════════════
 // APP COMPONENT
@@ -74,15 +61,6 @@ export default function App() {
         </AnnounceProvider>
       </ThemeProvider>
 
-      {/* React Query DevTools - Sadece Development */}
-      {import.meta.env.DEV && (
-        <Suspense fallback={null}>
-          <ReactQueryDevtools
-            initialIsOpen={false}
-            buttonPosition="bottom-left"
-          />
-        </Suspense>
-      )}
     </QueryClientProvider>
   );
 }

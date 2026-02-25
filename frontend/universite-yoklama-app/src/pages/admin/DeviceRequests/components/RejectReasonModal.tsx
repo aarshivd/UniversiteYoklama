@@ -55,14 +55,14 @@ export default function RejectReasonModal({
         <GlassCard
           variant="light"
           padding="md"
-          className="border-red-500/30 bg-red-500/5"
+          className="border-mtu-orange-300 dark:border-mtu-orange-500/30 bg-mtu-orange-50 dark:bg-mtu-orange-500/5"
         >
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+            <AlertTriangle className="w-5 h-5 text-mtu-orange-500 dark:text-mtu-orange-400 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-red-400 font-medium">Dikkat</p>
-              <p className="text-sm text-mtu-gray-400 mt-1">
-                Bu işlem geri alınamaz. <strong className="text-white">{request.studentName}</strong> adlı öğrencinin cihaz değişiklik talebi reddedilecektir.
+              <p className="text-mtu-orange-600 dark:text-mtu-orange-400 font-medium">Dikkat</p>
+              <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
+                Bu işlem geri alınamaz. <strong className="text-mtu-navy-900 dark:text-white">{request.studentName}</strong> adlı öğrencinin cihaz değişiklik talebi reddedilecektir.
               </p>
             </div>
           </div>
@@ -95,20 +95,11 @@ export default function RejectReasonModal({
         />
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
-            variant="outline"
-            onClick={handleClose}
-            disabled={isLoading}
-            className="border-white/20"
-          >
-            İptal
-          </Button>
-          <Button
-            variant="outline"
+            variant="danger"
             onClick={handleSubmit}
             disabled={isLoading || !reason.trim()}
-            className="border-red-500/50 text-red-400 hover:bg-red-500/10"
           >
             {isLoading ? (
               <>

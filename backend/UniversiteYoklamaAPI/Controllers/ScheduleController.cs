@@ -14,17 +14,23 @@ namespace UniversiteYoklamaAPI.Controllers
     public class ScheduleController : ControllerBase
     {
         private readonly IScheduleService _scheduleService;
+        private readonly ISchedulePlannerService _schedulePlannerService;
         private readonly ApplicationDbContext _context;
         private readonly ILogger<ScheduleController> _logger;
+        private readonly ISystemTimeService _timeService;
 
         public ScheduleController(
-            IScheduleService scheduleService, 
-            ApplicationDbContext context, 
-            ILogger<ScheduleController> logger)
+            IScheduleService scheduleService,
+            ISchedulePlannerService schedulePlannerService,
+            ApplicationDbContext context,
+            ILogger<ScheduleController> logger,
+            ISystemTimeService timeService)
         {
             _scheduleService = scheduleService;
+            _schedulePlannerService = schedulePlannerService;
             _context = context;
             _logger = logger;
+            _timeService = timeService;
         }
 
         #region Helper Methods
@@ -70,8 +76,7 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
-                var turkeyTz = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
-                var turkeyNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, turkeyTz);
+                var turkeyNow = _timeService.GetNow();
                 var start = startDate ?? turkeyNow.Date;
                 var end = endDate ?? turkeyNow.Date.AddDays(7);
 
@@ -192,8 +197,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
                 }
 
-                var turkeyTz = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
-                var turkeyToday = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, turkeyTz).Date;
+                var turkeyToday = _timeService.GetNow().Date;
                 var start = startDate ?? turkeyToday;
                 var end = endDate ?? turkeyToday.AddDays(7);
 
@@ -256,8 +260,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
                 }
 
-                var turkeyTz = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
-                var turkeyToday = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, turkeyTz).Date;
+                var turkeyToday = _timeService.GetNow().Date;
                 var start = startDate ?? turkeyToday;
                 var end = endDate ?? turkeyToday.AddDays(7);
 
@@ -331,8 +334,10 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
+                var startUtc = _timeService.ToUtcTime(startDateTime);
+                var endUtc = _timeService.ToUtcTime(endDateTime);
                 var result = await _scheduleService.CheckSingleSessionConflictAsync(
-                    courseId, teacherId, classroomId, startDateTime, endDateTime,
+                    courseId, teacherId, classroomId, startUtc, endUtc,
                     excludeSingleSessionId, excludeTemplateId);
 
                 return Ok(ApiResponseDto<ConflictCheckResult>.SuccessResult(
@@ -343,6 +348,71 @@ namespace UniversiteYoklamaAPI.Controllers
                 _logger.LogError(ex, "Error checking single session conflict");
                 return StatusCode(500, ApiResponseDto<ConflictCheckResult>.ErrorResult(
                     "Çakışma kontrolü yapılırken hata oluştu.", ex.Message));
+            }
+        }
+
+        #endregion
+
+        #region Program Planlama (Batch İşlemler)
+
+        /// <summary>
+        /// Taslak ders programını toplu doğrular (çakışma kontrolü)
+        /// Tüm taslak dersler/oturumlar arasında ve DB'deki mevcut kayıtlarla çakışma arar
+        /// </summary>
+        [HttpPost("validate-batch")]
+        [Authorize(Policy = "AdminOrAbove")]
+        public async Task<ActionResult<ApiResponseDto<BatchValidationResultDto>>> ValidateBatch(
+            [FromBody] BatchValidationRequestDto request)
+        {
+            try
+            {
+                var departmentId = GetCurrentUserDepartmentId();
+                var result = await _schedulePlannerService.ValidateBatchAsync(request, departmentId);
+
+                var message = result.IsValid
+                    ? "Doğrulama başarılı, çakışma bulunamadı."
+                    : $"{result.ConflictCount} çakışma bulundu.";
+
+                return Ok(ApiResponseDto<BatchValidationResultDto>.SuccessResult(result, message));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Toplu doğrulama sırasında hata oluştu");
+                return StatusCode(500, ApiResponseDto<BatchValidationResultDto>.ErrorResult(
+                    "Doğrulama yapılırken hata oluştu.", ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// Taslak ders programını toplu uygular (DB'ye kayıt)
+        /// Önce doğrulama yapar, hata varsa reddeder
+        /// </summary>
+        [HttpPost("apply-batch")]
+        [Authorize(Policy = "AdminOrAbove")]
+        public async Task<ActionResult<ApiResponseDto<BatchApplyResultDto>>> ApplyBatch(
+            [FromBody] BatchValidationRequestDto request)
+        {
+            try
+            {
+                var userId = GetCurrentUserId();
+                var departmentId = GetCurrentUserDepartmentId();
+                var result = await _schedulePlannerService.ApplyBatchAsync(request, userId, departmentId);
+
+                if (!result.Success)
+                {
+                    return BadRequest(ApiResponseDto<BatchApplyResultDto>.ErrorResult(
+                        result.ErrorMessage ?? "Program uygulanırken hata oluştu."));
+                }
+
+                return Ok(ApiResponseDto<BatchApplyResultDto>.SuccessResult(
+                    result,
+                    $"{result.CoursesCreated} ders ve {result.SessionsCreated} oturum başarıyla oluşturuldu."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Toplu uygulama sırasında hata oluştu");
+                return StatusCode(500, ApiResponseDto<BatchApplyResultDto>.ErrorResult(
+                    "Program uygulanırken hata oluştu.", ex.Message));
             }
         }
 
@@ -402,8 +472,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
                 }
 
-                var turkeyTz = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
-                var turkeyToday = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, turkeyTz).Date;
+                var turkeyToday = _timeService.GetNow().Date;
                 var start = startDate ?? turkeyToday;
                 var end = endDate ?? turkeyToday.AddDays(30);
 

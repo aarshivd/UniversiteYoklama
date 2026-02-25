@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useCallback } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { Sidebar } from '@/components/organisms/Sidebar';
 import { Header } from '@/components/organisms/Header';
@@ -13,13 +12,6 @@ import { useSidebar } from '@/contexts/SidebarContext';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { useAuth } from '@/contexts/AuthContext';
 import { STORAGE_KEYS, TOKEN_CONFIG } from '@/utils/constants';
-
-const pageTransition = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
-  transition: { duration: 0.15 },
-};
 
 export function DashboardLayout() {
   const { isCollapsed } = useSidebar();
@@ -66,7 +58,14 @@ export function DashboardLayout() {
   }, [isAuthenticated, handleActivity]);
 
   return (
-    <div className="min-h-screen bg-mtu-gray-50 dark:bg-mtu-navy-950">
+    <div className="min-h-screen bg-gradient-to-br from-mtu-gray-50 via-white to-mtu-turquoise-50/30 dark:from-mtu-navy-950 dark:via-mtu-navy-950 dark:to-mtu-navy-900 relative">
+      {/* Ambient background shapes for glassmorphism depth */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className="absolute -top-[40%] -right-[20%] w-[800px] h-[800px] bg-mtu-turquoise-200/20 dark:bg-mtu-turquoise-500/5 rounded-full blur-3xl" />
+        <div className="absolute -bottom-[30%] -left-[15%] w-[600px] h-[600px] bg-mtu-gold-200/15 dark:bg-mtu-gold-500/3 rounded-full blur-3xl" />
+        <div className="absolute top-[40%] right-[30%] w-[400px] h-[400px] bg-mtu-navy-200/10 dark:bg-mtu-navy-500/3 rounded-full blur-3xl" />
+      </div>
+
       {/* Auth Navigation Bridge */}
       <AuthNavigationBridge />
 
@@ -89,18 +88,9 @@ export function DashboardLayout() {
           isMobile && 'pb-20'
         )}
       >
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={location.pathname}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            variants={pageTransition}
-            className="p-4 md:p-6"
-          >
-            <Outlet />
-          </motion.div>
-        </AnimatePresence>
+        <div className="p-4 md:p-6">
+          <Outlet />
+        </div>
       </main>
 
       {/* Mobile Bottom Navigation */}

@@ -17,9 +17,9 @@ const progressRingVariants = cva('', {
     variant: {
       default: 'text-mtu-turquoise-500',
       primary: 'text-mtu-navy-500',
-      success: 'text-emerald-500',
-      warning: 'text-amber-500',
-      danger: 'text-red-500',
+      success: 'text-mtu-turquoise-500',
+      warning: 'text-mtu-gold-500',
+      danger: 'text-mtu-orange-500',
     },
   },
   defaultVariants: {
@@ -27,6 +27,15 @@ const progressRingVariants = cva('', {
     variant: 'default',
   },
 });
+
+// Color-only map (CVA'nın varsayılan size class'ını text/circle'a uygulamasını önler)
+const variantColorMap: Record<string, string> = {
+  default: 'text-mtu-turquoise-500',
+  primary: 'text-mtu-navy-500',
+  success: 'text-mtu-turquoise-500',
+  warning: 'text-mtu-gold-500',
+  danger: 'text-mtu-orange-500',
+};
 
 export interface ProgressRingProps extends Omit<VariantProps<typeof progressRingVariants>, 'size'> {
   readonly value: number; // 0-100
@@ -100,16 +109,26 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
             aria-valuemin={0}
             aria-valuemax={100}
           >
+            {/* Altın→Turkuaz→Lacivert gradyan tanımı */}
+            <defs>
+              <linearGradient id={`ring-gradient-${variant}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="var(--color-mtu-gold-400)" />
+                <stop offset="25%" stopColor="var(--color-mtu-turquoise-400)" />
+                <stop offset="60%" stopColor="var(--color-mtu-turquoise-500)" />
+                <stop offset="100%" stopColor="var(--color-mtu-navy-600)" />
+              </linearGradient>
+            </defs>
+
             {/* Background circle */}
             <circle
               cx={dimensions.size / 2}
               cy={dimensions.size / 2}
               r={radius}
-              stroke={color || 'currentColor'}
+              stroke={color || `url(#ring-gradient-${variant})`}
               strokeWidth={strokeWidth || dimensions.stroke}
               fill="none"
               className={cn(!color && 'text-mtu-gray-200 dark:text-mtu-gray-700')}
-              opacity={0.3}
+              opacity={0.15}
             />
 
             {/* Progress circle */}
@@ -118,7 +137,7 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
                 cx={dimensions.size / 2}
                 cy={dimensions.size / 2}
                 r={radius}
-                stroke={color || 'currentColor'}
+                stroke={color || `url(#ring-gradient-${variant})`}
                 strokeWidth={strokeWidth || dimensions.stroke}
                 fill="none"
                 strokeLinecap="round"
@@ -126,20 +145,18 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
                 initial={{ strokeDashoffset: circumference }}
                 animate={{ strokeDashoffset: offset }}
                 transition={{ duration: 1, ease: 'easeOut' }}
-                className={cn(!color && progressRingVariants({ variant }))}
               />
             ) : (
               <circle
                 cx={dimensions.size / 2}
                 cy={dimensions.size / 2}
                 r={radius}
-                stroke={color || 'currentColor'}
+                stroke={color || `url(#ring-gradient-${variant})`}
                 strokeWidth={strokeWidth || dimensions.stroke}
                 fill="none"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
                 strokeDashoffset={offset}
-                className={cn(!color && progressRingVariants({ variant }))}
               />
             )}
           </svg>
@@ -153,7 +170,7 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
                   transition={{ delay: 0.2 }}
                   className={cn(
                     'text-sm font-bold',
-                    !color && progressRingVariants({ variant }),
+                    !color && variantColorMap[variant ?? 'default'],
                     isCustomSize && 'text-xs',
                     !isCustomSize && sizeKey === 'sm' && 'text-xs',
                     !isCustomSize && sizeKey === 'lg' && 'text-lg',
@@ -167,7 +184,7 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
                 <span
                   className={cn(
                     'text-sm font-bold',
-                    !color && progressRingVariants({ variant }),
+                    !color && variantColorMap[variant ?? 'default'],
                     isCustomSize && 'text-xs',
                     !isCustomSize && sizeKey === 'sm' && 'text-xs',
                     !isCustomSize && sizeKey === 'lg' && 'text-lg',

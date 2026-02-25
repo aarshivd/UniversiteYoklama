@@ -119,11 +119,11 @@ export default function VerificationStep({
         transition={{ duration: reducedMotion ? 0 : 0.3 }}
         className="text-center"
       >
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-500/20 mb-4">
-          <Mail className="w-8 h-8 text-mtu-turquoise-400" aria-hidden="true" />
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-100 mb-4">
+          <Mail className="w-8 h-8 text-mtu-turquoise-600" aria-hidden="true" />
         </div>
-        <p className="text-white/80 text-sm">
-          <span className="font-medium text-mtu-turquoise-400">{maskedEmail}</span>
+        <p className="text-mtu-navy-600 text-sm">
+          <span className="font-medium text-mtu-turquoise-600">{maskedEmail}</span>
           <br />
           adresine 6 haneli doğrulama kodu gönderdik.
         </p>
@@ -135,11 +135,11 @@ export default function VerificationStep({
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
           animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.2 }}
-          className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20"
+          className="p-3 rounded-xl bg-emerald-50 border border-emerald-200"
           role="status"
           aria-live="polite"
         >
-          <p className="text-emerald-400 text-sm text-center flex items-center justify-center gap-2">
+          <p className="text-emerald-600 text-sm text-center flex items-center justify-center gap-2">
             <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
             {success}
           </p>
@@ -152,11 +152,11 @@ export default function VerificationStep({
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
           animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.2 }}
-          className="p-3 rounded-xl bg-red-500/10 border border-red-500/20"
+          className="p-3 rounded-xl bg-red-50 border border-red-200"
           role="alert"
           aria-live="polite"
         >
-          <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
+          <p className="text-red-600 text-sm text-center flex items-center justify-center gap-2">
             <AlertCircle className="w-4 h-4" aria-hidden="true" />
             {error}
           </p>
@@ -176,7 +176,7 @@ export default function VerificationStep({
 
       {/* Resend Code */}
       <div className="text-center">
-        <p className="text-white/50 text-sm mb-2">Kodu almadınız mı?</p>
+        <p className="text-mtu-gray-500 text-sm mb-2">Kodu almadınız mı?</p>
         <Button
           type="button"
           variant="ghost"
@@ -186,7 +186,7 @@ export default function VerificationStep({
           disabled={!canResend || isResending}
           isLoading={isResending}
           loadingText="Gönderiliyor..."
-          className="text-white/60 hover:text-white"
+          className="text-mtu-navy-400 hover:text-mtu-navy-700"
         >
           {canResend ? 'Tekrar Gönder' : `Tekrar gönder (${countdown}s)`}
         </Button>
@@ -199,14 +199,14 @@ export default function VerificationStep({
         transition={{ duration: reducedMotion ? 0 : 0.2, delay: reducedMotion ? 0 : 0.3 }}
         className="text-center"
       >
-        <p className="text-white/40 text-xs">
+        <p className="text-mtu-gray-400 text-xs">
           Spam klasörünüzü de kontrol etmeyi unutmayın.
           <br />
           Sorun devam ederse{' '}
           <button
             type="button"
             onClick={onBack}
-            className="text-mtu-turquoise-400 hover:underline"
+            className="text-mtu-turquoise-600 hover:underline"
           >
             geri dönün
           </button>{' '}

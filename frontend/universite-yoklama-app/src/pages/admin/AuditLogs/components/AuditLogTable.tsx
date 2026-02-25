@@ -26,9 +26,10 @@ import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { Select } from '@/components/atoms/Select';
+import { cn } from '@/utils/cn';
 import type { DeviceAuditLog } from '@/types/device.types';
 import type { PaginationState } from '../types';
-import { getActionConfig } from '../types';
+import { getActionConfig, getCategoryConfig, isDestructiveAction } from '../types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // PROPS INTERFACE
@@ -108,7 +109,7 @@ export default function AuditLogTable({
 
   if (isLoading) {
     return (
-      <GlassCard variant="strong" padding="none">
+      <GlassCard variant="light" shadow="sm" padding="none">
         <div className="flex items-center justify-center py-12">
           <Spinner size="lg" />
         </div>
@@ -118,11 +119,13 @@ export default function AuditLogTable({
 
   if (logs.length === 0) {
     return (
-      <GlassCard variant="strong" padding="lg">
+      <GlassCard variant="light" shadow="sm" padding="lg">
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <Activity className="w-12 h-12 text-mtu-gray-500 mb-4" />
-          <h3 className="text-lg font-medium text-white mb-2">Kayıt Bulunamadı</h3>
-          <p className="text-mtu-gray-400">
+          <div className="w-16 h-16 rounded-2xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 flex items-center justify-center mb-4">
+            <Activity className="w-8 h-8 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+          </div>
+          <h3 className="text-lg font-medium text-mtu-navy-900 dark:text-white mb-2">Kayıt Bulunamadı</h3>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
             Arama kriterlerinize uygun denetim kaydı bulunamadı.
           </p>
         </div>
@@ -131,16 +134,16 @@ export default function AuditLogTable({
   }
 
   return (
-    <GlassCard variant="strong" padding="none" className="overflow-hidden">
+    <GlassCard variant="light" shadow="sm" padding="none" className="overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-white/10">
+      <div className="p-4 border-b border-mtu-navy-100/50 dark:border-white/10">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-mtu-turquoise-500/20">
-            <Activity className="w-5 h-5 text-mtu-turquoise-400" />
+          <div className="p-2 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
+            <Activity className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
           </div>
           <div>
-            <h3 className="text-white font-semibold">Denetim Kayıtları</h3>
-            <p className="text-sm text-mtu-gray-400">{pagination.totalCount} kayıt</p>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Denetim Kayıtları</h3>
+            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{pagination.totalCount} kayıt</p>
           </div>
         </div>
       </div>
@@ -149,23 +152,23 @@ export default function AuditLogTable({
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-white/10 bg-white/5">
-              <th className="text-left py-3 px-4 text-sm font-medium text-mtu-gray-400">
+            <tr className="border-b-2 border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20 bg-mtu-turquoise-50/50 dark:bg-mtu-turquoise-900/10">
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400">
                 Zaman
               </th>
-              <th className="text-left py-3 px-4 text-sm font-medium text-mtu-gray-400">
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400">
                 Kullanıcı
               </th>
-              <th className="text-left py-3 px-4 text-sm font-medium text-mtu-gray-400">
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400">
                 İşlem
               </th>
-              <th className="text-left py-3 px-4 text-sm font-medium text-mtu-gray-400">
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400">
                 Durum
               </th>
-              <th className="text-left py-3 px-4 text-sm font-medium text-mtu-gray-400">
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400">
                 IP Adresi
               </th>
-              <th className="text-right py-3 px-4 text-sm font-medium text-mtu-gray-400">
+              <th className="text-right py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400">
                 İşlemler
               </th>
             </tr>
@@ -173,8 +176,17 @@ export default function AuditLogTable({
           <tbody>
             {logs.map((log, index) => {
               const config = getActionConfig(log.action);
+              const catConfig = getCategoryConfig(config.category);
+              const destructive = isDestructiveAction(log.action);
               const Icon = iconMap[config.icon] || Activity;
               const { date, time } = formatTimestamp(log.createdAt);
+
+              const iconBgClass = destructive
+                ? 'bg-mtu-orange-100/80 dark:bg-mtu-orange-500/20 border-mtu-orange-200/50 dark:border-mtu-orange-500/30'
+                : `${catConfig.bgClass} ${catConfig.borderClass}`;
+              const iconTextClass = destructive
+                ? 'text-mtu-orange-600 dark:text-mtu-orange-400'
+                : catConfig.textClass;
 
               return (
                 <motion.tr
@@ -182,78 +194,82 @@ export default function AuditLogTable({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.02 }}
-                  className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                  className={cn(
+                    'border-b border-mtu-navy-100/50 dark:border-white/10 transition-all duration-300 border-l-2 align-middle',
+                    log.isSuccess
+                      ? 'border-l-transparent hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/5 hover:border-l-mtu-turquoise-400'
+                      : 'bg-mtu-orange-50/30 dark:bg-mtu-orange-500/5 border-l-mtu-orange-400 hover:bg-mtu-orange-50/60 dark:hover:bg-mtu-orange-500/10'
+                  )}
                 >
                   {/* Timestamp */}
-                  <td className="py-4 px-4">
+                  <td className="py-4 px-4 align-middle">
                     <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-mtu-gray-500" />
+                      <Clock className="w-4 h-4 text-mtu-gray-400 dark:text-mtu-gray-500 shrink-0" />
                       <div>
-                        <p className="text-white text-sm">{date}</p>
-                        <p className="text-xs text-mtu-gray-500">{time}</p>
+                        <p className="text-mtu-navy-900 dark:text-white text-sm font-medium">{date}</p>
+                        <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-mono">{time}</p>
                       </div>
                     </div>
                   </td>
 
                   {/* User */}
-                  <td className="py-4 px-4">
+                  <td className="py-4 px-4 align-middle">
                     <div className="flex items-center gap-2">
-                      <User className="w-4 h-4 text-mtu-gray-500" />
+                      <User className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0" />
                       <div>
-                        <p className="text-white text-sm">
+                        <p className="text-mtu-navy-900 dark:text-white text-sm font-medium">
                           {log.userName || 'Bilinmiyor'}
                         </p>
                         {log.userEmail && (
-                          <p className="text-xs text-mtu-gray-500">{log.userEmail}</p>
+                          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{log.userEmail}</p>
                         )}
                       </div>
                     </div>
                   </td>
 
                   {/* Action */}
-                  <td className="py-4 px-4">
+                  <td className="py-4 px-4 align-middle">
                     <div className="flex items-center gap-2">
-                      <div
-                        className="p-1.5 rounded-lg"
-                        style={{ backgroundColor: `${config.color}20` }}
-                      >
-                        <Icon
-                          className="w-4 h-4"
-                          style={{ color: config.color }}
-                        />
+                      <div className={cn('p-1.5 rounded-lg border shrink-0', iconBgClass)}>
+                        <Icon className={cn('w-4 h-4', iconTextClass)} />
                       </div>
-                      <span className="text-white text-sm">{config.label}</span>
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                        <span className="text-mtu-navy-900 dark:text-white text-sm font-medium leading-tight">{config.label}</span>
+                        <Badge variant={catConfig.badgeVariant as any} size="xs">{catConfig.label}</Badge>
+                      </div>
                     </div>
                   </td>
 
                   {/* Status */}
-                  <td className="py-4 px-4">
+                  <td className="py-4 px-4 align-middle">
                     <Badge
                       variant={log.isSuccess ? 'success' : 'error'}
                       size="sm"
+                      dot={!log.isSuccess}
+                      dotPulse={!log.isSuccess}
                     >
                       {log.isSuccess ? 'Başarılı' : 'Başarısız'}
                     </Badge>
                   </td>
 
                   {/* IP Address */}
-                  <td className="py-4 px-4">
+                  <td className="py-4 px-4 align-middle">
                     <div className="flex items-center gap-2">
-                      <Globe className="w-4 h-4 text-mtu-gray-500" />
-                      <span className="text-mtu-gray-300 text-sm font-mono">
+                      <Globe className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0" />
+                      <span className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm font-mono">
                         {log.ipAddress || '-'}
                       </span>
                     </div>
                   </td>
 
                   {/* Actions */}
-                  <td className="py-4 px-4 text-right">
+                  <td className="py-4 px-4 text-right align-middle">
                     <Button
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => onViewDetails(log)}
                     >
-                      <Eye className="w-4 h-4" />
+                      <Eye className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                     </Button>
                   </td>
                 </motion.tr>
@@ -264,21 +280,20 @@ export default function AuditLogTable({
       </div>
 
       {/* Pagination */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 border-t border-white/10">
-        <div className="flex items-center gap-2 text-sm text-mtu-gray-400">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 border-t border-mtu-navy-100/50 dark:border-white/10">
+        <div className="flex items-center gap-2 text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
           <span>Sayfa başına:</span>
           <Select
             options={PAGE_SIZE_OPTIONS}
             value={String(pagination.pageSize)}
             onChange={(val) => onPageSizeChange(Number(val))}
-            variant="glass"
             size="sm"
             maxHeight="160px"
             className="w-28"
           />
         </div>
 
-        <div className="text-sm text-mtu-gray-400">
+        <div className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
           {pagination.totalCount > 0
             ? `${(pagination.page - 1) * pagination.pageSize + 1}-${Math.min(
                 pagination.page * pagination.pageSize,
@@ -297,8 +312,9 @@ export default function AuditLogTable({
             <ChevronLeft className="w-4 h-4" />
           </Button>
 
-          <span className="px-3 text-sm text-white">
-            {pagination.page} / {totalPages}
+          <span className="px-3 text-sm">
+            <span className="font-semibold text-mtu-navy-900 dark:text-white">{pagination.page}</span>
+            <span className="text-mtu-gray-500 dark:text-mtu-gray-400"> / {totalPages}</span>
           </span>
 
           <Button

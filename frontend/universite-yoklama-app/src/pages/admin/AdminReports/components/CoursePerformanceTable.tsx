@@ -52,7 +52,7 @@ export default function CoursePerformanceTable({
       accessor: 'courseName',
       sortable: true,
       cell: (_val, row) => (
-        <p className="text-white font-medium truncate">{row.courseName}</p>
+        <p className="text-mtu-navy-900 dark:text-white font-medium truncate">{row.courseName}</p>
       ),
     },
     {
@@ -62,7 +62,7 @@ export default function CoursePerformanceTable({
       sortable: true,
       width: '150px',
       cell: (_val, row) => (
-        <p className="text-mtu-gray-300 text-sm truncate">{row.teacherName}</p>
+        <p className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm truncate">{row.teacherName}</p>
       ),
     },
     {
@@ -75,8 +75,10 @@ export default function CoursePerformanceTable({
       cell: (_val, row) => {
         const typeLabel = row.courseType === 'Theoretical' ? 'Teorik' :
                          row.courseType === 'Practical' ? 'Uygulama' : 'Karma';
+        const typeVariant = row.courseType === 'Theoretical' ? 'info' as const :
+                           row.courseType === 'Practical' ? 'warning' as const : 'secondary' as const;
         return (
-          <Badge variant="outline" size="sm">
+          <Badge variant={typeVariant} size="sm">
             {typeLabel}
           </Badge>
         );
@@ -90,7 +92,7 @@ export default function CoursePerformanceTable({
       width: '80px',
       align: 'center',
       cell: (_val, row) => (
-        <span className="text-white font-medium">{row.enrolledStudentsCount}</span>
+        <span className="text-mtu-navy-900 dark:text-white font-medium">{row.enrolledStudentsCount}</span>
       ),
     },
     {
@@ -107,10 +109,10 @@ export default function CoursePerformanceTable({
         return (
           <div className="text-center">
             <div>
-              <span className="text-white font-semibold">{completed}</span>
+              <span className="text-mtu-navy-900 dark:text-white font-semibold">{completed}</span>
               <span className="text-mtu-gray-500">/{planned}</span>
             </div>
-            <div className="w-full bg-white/10 rounded-full h-1 mt-1">
+            <div className="w-full bg-mtu-navy-100/50 dark:bg-white/10 rounded-full h-1 mt-1">
               <div
                 className="bg-mtu-turquoise-500 h-1 rounded-full transition-all"
                 style={{ width: `${Math.min(pct, 100)}%` }}
@@ -193,7 +195,7 @@ export default function CoursePerformanceTable({
       width: '40px',
       align: 'center',
       cell: () => (
-        <Eye className="w-4 h-4 text-mtu-gray-500" />
+        <Eye className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
       ),
     },
   ];
@@ -201,14 +203,14 @@ export default function CoursePerformanceTable({
   return (
     <GlassCard variant="strong" padding="none" className="overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-white/10">
+      <div className="p-4 border-b border-mtu-navy-100/50 dark:border-white/10">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-mtu-turquoise-500/20">
-            <BookOpen className="w-5 h-5 text-mtu-turquoise-400" />
+          <div className="p-2 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
+            <BookOpen className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
           </div>
           <div>
-            <h3 className="text-white font-semibold">Ders Performansı</h3>
-            <p className="text-sm text-mtu-gray-400">
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Ders Performansı</h3>
+            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
               {courses.length} ders — satıra tıklayarak detay görüntüleyin
             </p>
           </div>
@@ -232,7 +234,7 @@ export default function CoursePerformanceTable({
         emptyTitle="Ders bulunamadı"
         emptyDescription="Filtrelerinize uygun ders kaydı bulunmamaktadır."
         variant="glass"
-        rowClassName="cursor-pointer hover:bg-white/5 transition-colors"
+        rowClassName="cursor-pointer hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/5 transition-all duration-300 border-l-2 border-l-transparent hover:border-l-mtu-turquoise-400/50"
       />
     </GlassCard>
   );

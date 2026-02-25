@@ -6,7 +6,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { alfaAdminApi } from '@/services/api';
-import type { RoleDistributionData, TrendDataPoint } from '../types';
+import type { RoleDistributionData } from '../types';
 import { ROLE_COLORS } from '../types';
 
 export function useAlfaAdminDashboard() {
@@ -108,16 +108,6 @@ export function useAlfaAdminDashboard() {
     ].filter((item) => item.value > 0);
   }, [roleDistribution]);
 
-  // Mock trend data (in real app, this would come from API)
-  const trendData: TrendDataPoint[] = useMemo(() => {
-    const days = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-    return days.map((day) => ({
-      date: day,
-      attendance: Math.floor(Math.random() * 20) + 75, // 75-95%
-      sessions: Math.floor(Math.random() * 50) + 50, // 50-100 sessions
-    }));
-  }, []);
-
   // Top performing faculties
   const topFaculties = useMemo(() => {
     if (!overview?.facultySummaries) return [];
@@ -154,7 +144,6 @@ export function useAlfaAdminDashboard() {
     roleDistributionData,
     faculties: faculties || [],
     studentsAtRisk: studentsAtRisk || [],
-    trendData,
     topFaculties,
     facultiesNeedingAttention,
     isLoading,

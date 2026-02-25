@@ -2,17 +2,20 @@
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // UNIVERSITY OVERVIEW PAGE
-// Detailed university statistics for AlfaAdmin
+// Detailed university statistics for AlfaAdmin — Glassmorphism
 // ═══════════════════════════════════════════════════════════════════════════════
 
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import { Building, RefreshCw } from 'lucide-react';
+import { format } from 'date-fns';
+import { tr } from 'date-fns/locale';
+import { Building, Calendar } from 'lucide-react';
 import { alfaAdminApi } from '@/services/api';
-import { Button } from '@/components/atoms/Button';
+import { GlassCard } from '@/components/molecules/GlassCard';
+import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
-import { safeStaggerVariants, safeStaggerItemVariants } from '@/utils/motion';
 
 // Components
 import UniversityStatsCard from './components/UniversityStatsCard';
@@ -20,16 +23,25 @@ import FacultyComparisonChart from './components/FacultyComparisonChart';
 import RiskAnalysisPanel from './components/RiskAnalysisPanel';
 
 export default function UniversityOverview() {
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
-  const containerVariants = safeStaggerVariants(reducedMotion);
-  const itemVariants = safeStaggerItemVariants(reducedMotion);
+
+  const containerVariants = useMemo(() => ({
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: { staggerChildren: reducedMotion ? 0 : 0.1 },
+    },
+  }), [reducedMotion]);
+
+  const itemVariants = useMemo(() => ({
+    hidden: { opacity: 0, y: reducedMotion ? 0 : 20 },
+    visible: { opacity: 1, y: 0 },
+  }), [reducedMotion]);
 
   // Fetch overview
   const {
     data: overview,
     isLoading: overviewLoading,
-    refetch: refetchOverview,
   } = useQuery({
     queryKey: ['alfaadmin', 'overview'],
     queryFn: () => alfaAdminApi.getOverviewReport(),
@@ -40,7 +52,6 @@ export default function UniversityOverview() {
   const {
     data: studentsAtRisk,
     isLoading: riskLoading,
-    refetch: refetchRisk,
   } = useQuery({
     queryKey: ['alfaadmin', 'students-at-risk'],
     queryFn: () => alfaAdminApi.getStudentsAtRisk(),
@@ -49,10 +60,9 @@ export default function UniversityOverview() {
 
   const isLoading = overviewLoading || riskLoading;
 
-  const refetch = () => {
-    refetchOverview();
-    refetchRisk();
-  };
+  // Date
+  const today = new Date();
+  const formattedDate = format(today, 'd MMMM yyyy, EEEE', { locale: tr });
 
   // Loading state
   if (isLoading && !overview) {
@@ -60,7 +70,7 @@ export default function UniversityOverview() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-400">Üniversite verileri yükleniyor...</p>
+          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">Üniversite verileri yükleniyor...</p>
         </div>
       </div>
     );
@@ -73,32 +83,52 @@ export default function UniversityOverview() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
-      <motion.div
-        variants={itemVariants}
-        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-      >
-        <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <Building className="w-7 h-7 text-mtu-turquoise-400" />
-            Üniversite Özeti
-          </h1>
-          <p className="text-mtu-gray-400 mt-1">
-            Üniversite geneli detaylı istatistikler ve performans analizi
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          onClick={refetch}
-          disabled={isLoading}
-          aria-label="Verileri yenile"
-          className="border-white/20 text-white hover:bg-white/10"
-        >
-          <RefreshCw
-            className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`}
-          />
-          Yenile
-        </Button>
+      {/* Header Banner */}
+      <motion.div variants={itemVariants}>
+        <GlassCard variant="gradient" padding="lg" shadow="lg" className="relative overflow-hidden">
+          {/* Background decoration */}
+          <div className="absolute inset-0 opacity-15" aria-hidden="true">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-mtu-turquoise-500 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2" />
+            <div className="absolute bottom-0 left-0 w-48 h-48 bg-mtu-gold-500 rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2" />
+          </div>
+
+          <div className="relative z-10">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              {/* Left: Title + subtitle */}
+              <div className="flex items-center gap-4">
+                <div className="p-2.5 rounded-xl bg-white/10 border border-white/15">
+                  <Building className="w-7 h-7 text-mtu-turquoise-400" />
+                </div>
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-bold text-white">
+                    Üniversite Özeti
+                  </h1>
+                  <p className="text-mtu-gray-300 mt-1">
+                    Üniversite geneli detaylı istatistikler ve performans analizi
+                  </p>
+                </div>
+              </div>
+
+              {/* Right: Date pill + badge */}
+              <motion.div
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={reducedMotion ? { duration: 0 } : { delay: 0.2 }}
+                className="flex flex-wrap items-center gap-3"
+              >
+                <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 border border-white/15">
+                  <Calendar className="w-4 h-4 text-mtu-turquoise-400" />
+                  <span className="text-sm text-mtu-gray-200">{formattedDate}</span>
+                </div>
+                {overview && (
+                  <Badge variant="primary" size="md">
+                    {overview.totalFaculties} fakülte
+                  </Badge>
+                )}
+              </motion.div>
+            </div>
+          </div>
+        </GlassCard>
       </motion.div>
 
       {/* University Stats Card */}

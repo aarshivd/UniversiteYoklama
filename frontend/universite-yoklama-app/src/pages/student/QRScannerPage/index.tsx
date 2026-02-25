@@ -183,7 +183,7 @@ export default function QRScannerPage() {
               onClick={toggleTorch}
               aria-label={torchEnabled ? 'Flaşı kapat' : 'Flaşı aç'}
               className={cn(
-                'text-mtu-navy-700 dark:text-white hover:bg-mtu-gray-100 dark:hover:bg-white/10',
+                'text-mtu-navy-700 dark:text-white hover:bg-mtu-navy-50/50 dark:hover:bg-white/8',
                 torchEnabled && 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
               )}
             >
@@ -430,7 +430,7 @@ export default function QRScannerPage() {
                     variant="outline"
                     size="md"
                     onClick={stopScanning}
-                    className="w-full border-mtu-gray-300 dark:border-white/20 text-mtu-navy-700 dark:text-white/80 hover:bg-mtu-gray-100 dark:hover:bg-white/10"
+                    className="w-full border-mtu-gray-300 dark:border-white/20 text-mtu-navy-700 dark:text-white/80 hover:bg-mtu-navy-50/50 dark:hover:bg-white/8"
                   >
                     İptal
                   </Button>

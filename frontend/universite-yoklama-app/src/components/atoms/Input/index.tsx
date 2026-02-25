@@ -20,14 +20,14 @@ const inputVariants = cva(
     variants: {
       variant: {
         default: [
-          'bg-white border-mtu-gray-300',
+          'bg-white/80 backdrop-blur-sm border-mtu-navy-200/40',
           'text-mtu-navy-900 placeholder:text-mtu-gray-400',
-          'hover:border-mtu-gray-400',
-          'focus:border-mtu-turquoise-500 focus:ring-mtu-turquoise-500/20',
-          'dark:bg-mtu-navy-900 dark:border-mtu-navy-700',
+          'hover:border-mtu-navy-300/60 hover:bg-white/90',
+          'focus:border-mtu-turquoise-500 focus:bg-white focus:ring-mtu-turquoise-500/20',
+          'dark:bg-mtu-navy-900/60 dark:backdrop-blur-sm dark:border-mtu-navy-700',
           'dark:text-white dark:placeholder:text-mtu-gray-500',
-          'dark:hover:border-mtu-navy-600',
-          'dark:focus:border-mtu-turquoise-500',
+          'dark:hover:border-mtu-navy-600 dark:hover:bg-mtu-navy-900/70',
+          'dark:focus:border-mtu-turquoise-500 dark:focus:bg-mtu-navy-900/80',
         ].join(' '),
         filled: [
           'bg-mtu-gray-100 border-transparent',
@@ -48,11 +48,11 @@ const inputVariants = cva(
         ].join(' '),
         'glass-light': [
           'backdrop-blur-md',
-          'bg-white/80 dark:bg-mtu-navy-900/80',
-          'border-mtu-gray-200/50 dark:border-white/10',
+          'bg-mtu-gray-50/60 dark:bg-mtu-navy-900/80',
+          'border-mtu-navy-200/40 dark:border-white/10',
           'text-mtu-navy-900 dark:text-white',
           'placeholder:text-mtu-gray-400 dark:placeholder:text-mtu-gray-500',
-          'hover:bg-white/90 dark:hover:bg-mtu-navy-900/90',
+          'hover:bg-white/80 dark:hover:bg-mtu-navy-900/90',
           'focus:border-mtu-turquoise-500 focus:ring-mtu-turquoise-500/20',
         ].join(' '),
         error: [
@@ -236,12 +236,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             </motion.label>
           )}
 
-          {LeftIconComponent && (
-            <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
-              {LeftIconComponent}
-            </div>
-          )}
-
           <input
             ref={(node) => {
               inputRef.current = node;
@@ -278,6 +272,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             }
             {...props}
           />
+
+          {/* Left side icon - rendered AFTER input so it appears above backdrop-blur */}
+          {LeftIconComponent && (
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+              {LeftIconComponent}
+            </div>
+          )}
 
           {/* Right side icons */}
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">

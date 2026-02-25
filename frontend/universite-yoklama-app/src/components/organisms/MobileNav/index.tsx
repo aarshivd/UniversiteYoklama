@@ -127,8 +127,9 @@ export function MobileNav() {
     <nav
       className={cn(
         'fixed bottom-0 left-0 right-0 z-40',
-        'bg-white/80 dark:bg-mtu-navy-900/80',
-        'backdrop-blur-md border-t border-mtu-gray-200 dark:border-white/10',
+        'bg-white/70 dark:bg-mtu-navy-900/75',
+        'backdrop-blur-xl saturate-150 border-t border-white/60 dark:border-white/10',
+        'shadow-[0_-4px_24px_rgba(38,47,89,0.04)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.2)]',
         'lg:hidden' // Hide on desktop
       )}
     >

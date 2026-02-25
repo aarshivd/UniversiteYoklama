@@ -74,7 +74,7 @@ export default function CourseDetailModal({
       sortable: true,
       width: '110px',
       cell: (_val, row) => (
-        <span className="text-white text-sm">
+        <span className="text-mtu-navy-900 dark:text-white text-sm">
           {new Date(row.sessionDate).toLocaleDateString('tr-TR', {
             day: 'numeric',
             month: 'short',
@@ -89,7 +89,7 @@ export default function CourseDetailModal({
       accessor: 'startTime',
       width: '110px',
       cell: (_val, row) => (
-        <span className="text-mtu-gray-300 text-sm">
+        <span className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm">
           {row.startTime} - {row.endTime}
         </span>
       ),
@@ -102,7 +102,7 @@ export default function CourseDetailModal({
       width: '90px',
       align: 'center',
       cell: (_val, row) => (
-        <Badge variant="outline" size="sm">
+        <Badge variant={row.sessionType === 'Theoretical' ? 'info' : 'warning'} size="sm">
           {row.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama'}
         </Badge>
       ),
@@ -114,7 +114,7 @@ export default function CourseDetailModal({
       width: '130px',
       cell: (_val, row) => (
         <div className="min-w-0">
-          <p className="text-white text-sm truncate">{row.classroomName}</p>
+          <p className="text-mtu-navy-900 dark:text-white text-sm truncate">{row.classroomName}</p>
           {row.buildingName && (
             <p className="text-xs text-mtu-gray-500 truncate">{row.buildingName}</p>
           )}
@@ -172,7 +172,7 @@ export default function CourseDetailModal({
       width: '40px',
       align: 'center',
       cell: () => (
-        <Eye className="w-4 h-4 text-mtu-gray-500" />
+        <Eye className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
       ),
     },
   ];
@@ -218,30 +218,30 @@ export default function CourseDetailModal({
             <GlassCard variant="colored" padding="sm" className="border-mtu-turquoise-500/20">
               <div className="flex items-center gap-2 mb-1">
                 <Calendar className="w-4 h-4 text-mtu-turquoise-400" />
-                <span className="text-xs text-mtu-gray-400">Toplam Oturum</span>
+                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Toplam Oturum</span>
               </div>
-              <p className="text-xl font-bold text-white">{stats.totalSessions}</p>
+              <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{stats.totalSessions}</p>
             </GlassCard>
             <GlassCard variant="colored" padding="sm" className="border-mtu-turquoise-500/20">
               <div className="flex items-center gap-2 mb-1">
                 <Users className="w-4 h-4 text-mtu-turquoise-400" />
-                <span className="text-xs text-mtu-gray-400">Kayıtlı Öğrenci</span>
+                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Kayıtlı Öğrenci</span>
               </div>
-              <p className="text-xl font-bold text-white">{stats.totalStudents}</p>
+              <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{stats.totalStudents}</p>
             </GlassCard>
-            <GlassCard variant="colored" padding="sm" className="border-emerald-500/20">
+            <GlassCard variant="colored" padding="sm" className="border-mtu-turquoise-300 dark:border-mtu-turquoise-500/20">
               <div className="flex items-center gap-2 mb-1">
-                <TrendingUp className="w-4 h-4 text-emerald-400" />
-                <span className="text-xs text-mtu-gray-400">Ort. Katılım</span>
+                <TrendingUp className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
+                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Ort. Katılım</span>
               </div>
               <p className="text-xl font-bold" style={{ color: getAttendanceColor(stats.avgAttendance) }}>
                 %{stats.avgAttendance}
               </p>
             </GlassCard>
-            <GlassCard variant="colored" padding="sm" className="border-orange-500/20">
+            <GlassCard variant="colored" padding="sm" className="border-mtu-orange-300 dark:border-mtu-orange-500/20">
               <div className="flex items-center gap-2 mb-1">
-                <Clock className="w-4 h-4 text-orange-400" />
-                <span className="text-xs text-mtu-gray-400">En Düşük</span>
+                <Clock className="w-4 h-4 text-mtu-orange-500 dark:text-mtu-orange-400" />
+                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">En Düşük</span>
               </div>
               <p className="text-xl font-bold" style={{ color: getAttendanceColor(stats.lowestAttendance) }}>
                 %{stats.lowestAttendance}
@@ -262,24 +262,20 @@ export default function CourseDetailModal({
             variant="glass"
             maxHeight="400px"
             stickyHeader
-            rowClassName="cursor-pointer hover:bg-white/5 transition-colors"
+            rowClassName="cursor-pointer hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/5 transition-all duration-300"
           />
 
           {/* Actions */}
-          <div className="flex justify-end gap-3 pt-2 border-t border-white/10">
+          <div className="flex justify-end gap-3 pt-2 border-t border-mtu-navy-100/50 dark:border-white/10">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={handleExportCSV}
               disabled={!sessions?.length}
-              className="border-white/20 text-white"
             >
               <Download className="w-4 h-4 mr-2" />
               CSV İndir
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={onClose} className="border-white/20 text-white">
-              Kapat
             </Button>
           </div>
         </div>

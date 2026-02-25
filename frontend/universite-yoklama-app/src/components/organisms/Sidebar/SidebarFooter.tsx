@@ -78,7 +78,7 @@ export function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.95 }}
               transition={{ duration: 0.15 }}
-              className="absolute bottom-full left-0 right-0 mb-2 z-60 bg-white dark:bg-mtu-navy-800 rounded-xl border border-mtu-gray-200 dark:border-white/10 overflow-hidden shadow-xl"
+              className="absolute bottom-full left-0 right-0 mb-2 z-60 bg-white/85 backdrop-blur-xl dark:bg-mtu-navy-800/85 dark:backdrop-blur-xl rounded-xl border border-white/60 dark:border-white/10 overflow-hidden shadow-[0_12px_40px_rgba(38,47,89,0.1)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.3)]"
             >
               <div className="p-3 border-b border-mtu-gray-200 dark:border-white/10">
                 <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 truncate">{user.email}</p>

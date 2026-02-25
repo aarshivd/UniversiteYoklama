@@ -6,6 +6,8 @@ import {
 } from 'recharts';
 import { TrendingUp } from 'lucide-react';
 import { Skeleton } from '@/components/atoms/Skeleton';
+import { ChartTooltip, percentageFormatter } from '@/components/organisms/Charts/ChartTooltip';
+import { CHART_COLORS } from '../types';
 import type { TrendData } from '../types';
 
 interface AttendanceTrendChartProps {
@@ -31,29 +33,12 @@ export default function AttendanceTrendChart({
   // Empty state
   if (data.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 text-mtu-gray-500">
+      <div className="flex flex-col items-center justify-center h-64 text-mtu-gray-500 dark:text-mtu-gray-400">
         <TrendingUp className="w-12 h-12 mb-4" aria-hidden="true" />
         <p>Trend verisi bulunamadı</p>
       </div>
     );
   }
-
-  // Custom tooltip
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-mtu-navy-900 border border-white/10 rounded-lg p-3 shadow-lg">
-          <p className="font-medium text-white mb-2">{label}</p>
-          {payload.map((entry: any, index: number) => (
-            <p key={`tooltip-${entry.name}-${index}`} className="text-sm" style={{ color: entry.color }}>
-              {entry.name}: {entry.dataKey === 'attendanceRate' ? `%${entry.value.toFixed(1)}` : entry.value}
-            </p>
-          ))}
-        </div>
-      );
-    }
-    return null;
-  };
 
   return (
     <div className="h-64">
@@ -62,33 +47,43 @@ export default function AttendanceTrendChart({
           data={data as TrendData[]}
           margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(38,47,89,0.1)" />
           <XAxis
             dataKey="month"
-            tick={{ fill: '#9CA3AF', fontSize: 12 }}
-            axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
+            tick={{ fill: '#727271', fontSize: 12 }}
+            axisLine={{ stroke: 'rgba(38,47,89,0.1)' }}
           />
           <YAxis
-            tick={{ fill: '#9CA3AF', fontSize: 12 }}
-            axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
+            tick={{ fill: '#727271', fontSize: 12 }}
+            axisLine={{ stroke: 'rgba(38,47,89,0.1)' }}
             domain={[0, 100]}
             tickFormatter={(value) => `${value}%`}
           />
-          <Tooltip content={<CustomTooltip />} />
+          <Tooltip
+            content={
+              <ChartTooltip
+                formatter={(value, name) =>
+                  name === 'Katılım Oranı'
+                    ? percentageFormatter(Number(value))
+                    : String(value)
+                }
+              />
+            }
+          />
           <Legend
             wrapperStyle={{ paddingTop: 10 }}
             formatter={(value) => (
-              <span className="text-mtu-gray-300 text-sm">{value}</span>
+              <span className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm">{value}</span>
             )}
           />
           <Line
             type="monotone"
             dataKey="attendanceRate"
             name="Katılım Oranı"
-            stroke="#12A7CD"
+            stroke={CHART_COLORS.trend}
             strokeWidth={2}
-            dot={{ fill: '#12A7CD', strokeWidth: 2, r: 4 }}
-            activeDot={{ r: 6, stroke: '#12A7CD', strokeWidth: 2 }}
+            dot={{ fill: CHART_COLORS.trend, strokeWidth: 2, r: 4 }}
+            activeDot={{ r: 6, stroke: CHART_COLORS.trend, strokeWidth: 2 }}
             isAnimationActive={!reducedMotion}
           />
         </LineChart>

@@ -259,9 +259,9 @@ export default function EditSessionModal({
     <Modal isOpen={isOpen} onClose={handleClose} title="Oturum Düzenle" size="lg">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* Session Info */}
-        <div className="p-3 rounded-lg bg-white/5 border border-white/10">
-          <p className="font-semibold text-white">{session.courseName}</p>
-          <p className="text-sm text-mtu-gray-400">
+        <div className="p-3 rounded-lg bg-mtu-turquoise-50/30 dark:bg-mtu-turquoise-500/5 border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
+          <p className="font-semibold text-mtu-navy-800 dark:text-white">{session.courseName}</p>
+          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
             {session.courseCode} &bull; {dayName}
             {isOneTime && session.date && ` \u2022 ${session.date}`}
             {!isOneTime && ' \u2022 Haftalık Oturum'}
@@ -357,11 +357,11 @@ export default function EditSessionModal({
         </FormField>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
-          <Button type="button" variant="outline" onClick={handleClose} disabled={isLoading}>
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
+          <Button type="button" variant="ghost" onClick={handleClose} disabled={isLoading}>
             İptal
           </Button>
-          <Button type="submit" variant="primary" disabled={isLoading}>
+          <Button type="submit" variant="success" disabled={isLoading}>
             {isLoading ? (
               <>
                 <Spinner size="sm" className="mr-2" />

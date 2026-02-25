@@ -121,13 +121,13 @@ namespace UniversiteYoklamaAPI.Services
                 attendanceDetails.Add(new AttendanceDetailDto
                 {
                     SessionId = session.Id,
-                    SessionDate = session.StartTime,
+                    SessionDate = _timeService.ToLocalTime(session.StartTime),
                     SessionCode = session.SessionCode,
                     SessionType = session.SessionType ?? "Unknown",
                     SessionSource = DetermineSessionSource(session, course),
                     ClassroomName = session.Classroom?.Name ?? "Bilinmeyen",
                     BuildingName = session.Classroom?.BuildingName ?? "Bilinmeyen",
-                    CheckinTime = record?.Timestamp,
+                    CheckinTime = _timeService.ToLocalTime(record?.Timestamp),
                     IsPresent = record?.IsPresent ?? false,
                     IsValidLocation = record?.IsLocationValid,
                     DistanceFromClassroom = record?.DistanceFromClassroom.HasValue == true 
@@ -321,16 +321,16 @@ namespace UniversiteYoklamaAPI.Services
                     SessionId = session.Id,
                     CourseName = course.CourseName,
                     SessionNumber = i + 1,
-                    SessionDate = session.StartTime.Date,
-                    StartTime = session.StartTime,
-                    EndTime = session.EndTime,
+                    SessionDate = _timeService.ToLocalTime(session.StartTime).Date,
+                    StartTime = _timeService.ToLocalTime(session.StartTime),
+                    EndTime = _timeService.ToLocalTime(session.EndTime),
                     SessionType = session.SessionType ?? "Unknown",
                     SessionSource = DetermineSessionSource(session, course),
                     ClassroomName = session.Classroom?.Name ?? "Bilinmeyen",
                     BuildingName = session.Classroom?.BuildingName ?? "Bilinmeyen",
                     AttendanceCount = session.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid),
                     IsAttended = record != null && record.IsPresent && record.IsLocationValid,
-                    CheckinTime = record?.Timestamp,
+                    CheckinTime = _timeService.ToLocalTime(record?.Timestamp),
                     IsValidLocation = record?.IsLocationValid,
                     DistanceFromClassroom = record?.DistanceFromClassroom.HasValue == true
                         ? (double?)record.DistanceFromClassroom.Value
@@ -411,13 +411,13 @@ namespace UniversiteYoklamaAPI.Services
                 attendanceDetails.Add(new AttendanceDetailDto
                 {
                     SessionId = session.Id,
-                    SessionDate = session.StartTime,
+                    SessionDate = _timeService.ToLocalTime(session.StartTime),
                     SessionCode = session.SessionCode,
                     SessionType = session.SessionType ?? "Unknown",
                     SessionSource = DetermineSessionSource(session, course),
                     ClassroomName = session.Classroom?.Name ?? "Bilinmeyen",
                     BuildingName = session.Classroom?.BuildingName ?? "Bilinmeyen",
-                    CheckinTime = record?.Timestamp,
+                    CheckinTime = _timeService.ToLocalTime(record?.Timestamp),
                     IsPresent = record?.IsPresent ?? false,
                     IsValidLocation = record?.IsLocationValid,
                     DistanceFromClassroom = record?.DistanceFromClassroom.HasValue == true 
@@ -526,7 +526,7 @@ namespace UniversiteYoklamaAPI.Services
                     SessionId = session.Id,
                     CourseName = session.Course?.CourseName ?? "Bilinmiyor",
                     CourseCode = session.Course?.CourseCode ?? "",
-                    SessionDate = session.StartTime.Date,
+                    SessionDate = _timeService.ToLocalTime(session.StartTime).Date,
                     SessionType = session.SessionType ?? "Unknown",
                     AttendanceStatus = status,
                     IsAbsent = isAbsent,

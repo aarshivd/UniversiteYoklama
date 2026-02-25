@@ -68,9 +68,9 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
           className={cn(
             'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl',
             'transition-all duration-200',
-            'hover:bg-mtu-gray-100 dark:hover:bg-white/10',
+            'hover:bg-mtu-navy-50/50 dark:hover:bg-white/8',
             isActive
-              ? 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
+              ? 'bg-mtu-turquoise-100/70 backdrop-blur-sm dark:bg-mtu-turquoise-500/15 text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
               : 'text-mtu-gray-600 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white'
           )}
         >
@@ -129,10 +129,10 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
         cn(
           'flex items-center gap-3 px-3 py-2.5 rounded-xl',
           'transition-all duration-200',
-          'hover:bg-mtu-gray-100 dark:hover:bg-white/10',
+          'hover:bg-mtu-navy-50/50 dark:hover:bg-white/8',
           'group relative',
           active
-            ? 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-300 dark:border-mtu-turquoise-500/30'
+            ? 'bg-mtu-turquoise-100/70 backdrop-blur-sm dark:bg-mtu-turquoise-500/15 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-300 dark:border-mtu-turquoise-500/30'
             : 'text-mtu-gray-600 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white'
         )
       }

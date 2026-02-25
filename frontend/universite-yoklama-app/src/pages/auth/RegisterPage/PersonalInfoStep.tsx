@@ -95,7 +95,7 @@ export default function PersonalInfoStep({
     <div className="space-y-4">
       {/* First Name */}
       <Input
-        variant="glass"
+        variant="glass-light"
         label="Ad"
         leftIcon={User}
         placeholder="Adınız"
@@ -106,7 +106,7 @@ export default function PersonalInfoStep({
 
       {/* Last Name */}
       <Input
-        variant="glass"
+        variant="glass-light"
         label="Soyad"
         leftIcon={User}
         placeholder="Soyadınız"
@@ -117,7 +117,7 @@ export default function PersonalInfoStep({
 
       {/* Email */}
       <Input
-        variant="glass"
+        variant="glass-light"
         label="E-posta"
         type="email"
         leftIcon={Mail}
@@ -130,7 +130,7 @@ export default function PersonalInfoStep({
       {/* Student Number - Only for Students */}
       {data.userType === 'Student' && (
         <Input
-          variant="glass"
+          variant="glass-light"
           label="Öğrenci Numarası"
           leftIcon={Hash}
           placeholder="Öğrenci numaranız"
@@ -142,7 +142,7 @@ export default function PersonalInfoStep({
 
       {/* Faculty Select */}
       <Select
-        variant="glass"
+        variant="glass-light"
         label="Fakülte"
         options={faculties}
         value={data.facultyId || undefined}
@@ -156,7 +156,7 @@ export default function PersonalInfoStep({
 
       {/* Department Select */}
       <Select
-        variant="glass"
+        variant="glass-light"
         label="Bölüm"
         options={departments}
         value={data.departmentId || undefined}

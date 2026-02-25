@@ -1,8 +1,6 @@
 'use client';
 
 import { Search, Filter, X } from 'lucide-react';
-import { Input } from '@/components/atoms/Input';
-import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { cn } from '@/utils/cn';
 import type { CourseFilters as CourseFiltersType, FilterStatus, CourseStatsSummary } from '../types';
@@ -36,22 +34,30 @@ export default function CourseFilters({
       {/* Search */}
       <div className="relative">
         <Search
-          className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-mtu-gray-400"
+          className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-mtu-turquoise-500"
           aria-hidden="true"
         />
-        <Input
+        <input
           type="text"
           placeholder="Ders adı veya kodu ile ara..."
           value={filters.search}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="pl-10 bg-white/5 border-white/10 text-white placeholder:text-mtu-gray-500"
+          className={cn(
+            'w-full pl-10 pr-10 py-2.5 rounded-xl text-sm transition-all',
+            'bg-mtu-navy-50/60 dark:bg-mtu-navy-800/40',
+            'border border-mtu-navy-200/40 dark:border-white/10',
+            'text-mtu-navy-900 dark:text-white',
+            'placeholder:text-mtu-gray-400 dark:placeholder:text-mtu-gray-500',
+            'focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/30 focus:border-mtu-turquoise-400/50',
+            'backdrop-blur-sm'
+          )}
           aria-label="Ders ara"
         />
         {filters.search && (
           <button
             type="button"
             onClick={() => onSearchChange('')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-mtu-gray-400 hover:text-white transition-colors"
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-mtu-gray-400 hover:text-mtu-orange-500 hover:bg-mtu-orange-500/10 transition-all"
             aria-label="Aramayı temizle"
           >
             <X className="w-4 h-4" aria-hidden="true" />
@@ -62,7 +68,7 @@ export default function CourseFilters({
       {/* Status Filters */}
       <fieldset className="flex items-center gap-2 flex-wrap border-0 p-0 m-0">
         <legend className="sr-only">Durum filtreleri</legend>
-        <Filter className="w-4 h-4 text-mtu-gray-400" aria-hidden="true" />
+        <Filter className="w-4 h-4 text-mtu-navy-400 dark:text-mtu-gray-500" aria-hidden="true" />
         {statusOptions.map((option) => {
           const config = filterStatusConfig[option.value];
           const isActive = filters.status === option.value;
@@ -73,19 +79,24 @@ export default function CourseFilters({
               type="button"
               onClick={() => onStatusChange(option.value)}
               className={cn(
-                'px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2',
+                'px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 border',
                 isActive
-                  ? 'bg-mtu-turquoise-500/20 text-mtu-turquoise-400 border border-mtu-turquoise-500/30'
-                  : 'bg-white/5 text-mtu-gray-400 border border-white/10 hover:bg-white/10'
+                  ? `${config.activeBg} ${config.color} ${config.activeBorder}`
+                  : 'bg-white/50 dark:bg-white/5 text-mtu-gray-500 dark:text-mtu-gray-400 border-mtu-navy-100/40 dark:border-white/8 hover:bg-mtu-navy-50 dark:hover:bg-white/8'
               )}
               aria-current={isActive ? 'true' : undefined}
               aria-label={`${config.label} filtresi (${option.count} ders)${isActive ? ' - seçili' : ''}`}
             >
+              {option.value === 'active' && isActive && (
+                <span className="w-2 h-2 rounded-full bg-mtu-turquoise-500 animate-pulse" />
+              )}
+              {option.value === 'risk' && isActive && (
+                <span className="w-2 h-2 rounded-full bg-mtu-orange-500" />
+              )}
               {config.label}
               <Badge
-                variant={isActive ? 'info' : 'default'}
+                variant={isActive ? (option.value === 'risk' ? 'warning' : 'info') : 'default'}
                 size="xs"
-                className={cn(!isActive && 'bg-white/10')}
               >
                 {option.count}
               </Badge>
@@ -94,16 +105,15 @@ export default function CourseFilters({
         })}
 
         {hasActiveFilters && (
-          <Button
-            variant="ghost"
-            size="sm"
+          <button
+            type="button"
             onClick={onClearFilters}
-            className="text-mtu-gray-400 hover:text-red-400"
+            className="px-3 py-1.5 rounded-lg text-sm font-medium text-mtu-gray-400 hover:text-mtu-orange-500 hover:bg-mtu-orange-500/10 transition-all flex items-center gap-1"
             aria-label="Tüm filtreleri temizle"
           >
-            <X className="w-4 h-4 mr-1" aria-hidden="true" />
+            <X className="w-4 h-4" aria-hidden="true" />
             Temizle
-          </Button>
+          </button>
         )}
       </fieldset>
     </div>

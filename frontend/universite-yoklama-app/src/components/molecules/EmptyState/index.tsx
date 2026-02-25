@@ -72,8 +72,8 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(
               transition={{ delay: 0.1 }}
               className="mb-4 flex justify-center"
             >
-              <div className="rounded-full bg-turquoise-500/10 p-4">
-                <Icon icon={icon} size="xl" className="text-turquoise-500" />
+              <div className="rounded-full bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/10 p-4">
+                <Icon icon={icon} size="xl" className="text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
               </div>
             </motion.div>
           )}
@@ -82,7 +82,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="text-xl font-semibold text-gray-900 dark:text-white mb-2"
+            className="text-xl font-semibold text-mtu-navy-900 dark:text-white mb-2"
           >
             {title}
           </motion.h3>
@@ -92,7 +92,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="text-sm text-gray-600 dark:text-gray-400 mb-6 max-w-md mx-auto"
+              className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400 mb-6 max-w-md mx-auto"
             >
               {description}
             </motion.p>

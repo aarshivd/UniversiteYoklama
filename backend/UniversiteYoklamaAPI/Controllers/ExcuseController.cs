@@ -17,15 +17,17 @@ namespace UniversiteYoklamaAPI.Controllers
         private readonly ApplicationDbContext _context;
         private readonly ILogger<ExcusesController> _logger;
         private readonly IAuditLogService _auditLogService;
+        private readonly ISystemTimeService _timeService;
 
         // Mazeret bildirme süresi (gün)
         private const int EXCUSE_DEADLINE_DAYS = 7;
 
-        public ExcusesController(ApplicationDbContext context, ILogger<ExcusesController> logger, IAuditLogService auditLogService)
+        public ExcusesController(ApplicationDbContext context, ILogger<ExcusesController> logger, IAuditLogService auditLogService, ISystemTimeService timeService)
         {
             _context = context;
             _logger = logger;
             _auditLogService = auditLogService;
+            _timeService = timeService;
         }
 
         #region Helper Methods
@@ -245,9 +247,9 @@ namespace UniversiteYoklamaAPI.Controllers
                                 ? $"{session.Course.Teacher.FirstName} {session.Course.Teacher.LastName}" 
                                 : "Bilinmiyor",
                             SessionType = session.SessionType == "Theoretical" ? "Teorik" : "Uygulamalı",
-                            SessionDate = session.StartTime.Date,
-                            SessionStartTime = session.StartTime,
-                            SessionEndTime = session.EndTime,
+                            SessionDate = _timeService.ToLocalTime(session.StartTime).Date,
+                            SessionStartTime = _timeService.ToLocalTime(session.StartTime),
+                            SessionEndTime = _timeService.ToLocalTime(session.EndTime),
                             ClassroomName = session.Classroom?.Name ?? "Belirtilmemiş",
                             BuildingName = session.Classroom?.BuildingName ?? "",
                             IsPresent = attendanceRecord.IsPresent,
@@ -938,9 +940,9 @@ namespace UniversiteYoklamaAPI.Controllers
                     ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" 
                     : "Bilinmiyor",
                 SessionType = session.SessionType == "Theoretical" ? "Teorik" : "Uygulamalı",
-                SessionDate = session.StartTime.Date,
-                SessionStartTime = session.StartTime,
-                SessionEndTime = session.EndTime,
+                SessionDate = _timeService.ToLocalTime(session.StartTime).Date,
+                SessionStartTime = _timeService.ToLocalTime(session.StartTime),
+                SessionEndTime = _timeService.ToLocalTime(session.EndTime),
                 ClassroomName = session.Classroom?.Name ?? "Belirtilmemiş",
                 BuildingName = session.Classroom?.BuildingName ?? "",
                 IsPresent = ar.IsPresent,

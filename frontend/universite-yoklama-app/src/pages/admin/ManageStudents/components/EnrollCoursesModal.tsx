@@ -100,7 +100,7 @@ export default function EnrollCoursesModal({
         {/* Header Stats */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Badge variant="info" size="md">
+            <Badge variant="warning" size="md">
               <BookOpen className="w-4 h-4 mr-1" />
               {enrolledCourses.length} ders kayıtlı
             </Badge>
@@ -113,11 +113,11 @@ export default function EnrollCoursesModal({
           </div>
           <div className="flex gap-2">
             <Button
-              variant={showAddPanel ? 'primary' : 'outline'}
+              variant={showAddPanel ? 'primary' : 'secondary'}
               size="sm"
               onClick={() => setShowAddPanel(!showAddPanel)}
             >
-              <Plus className="w-4 h-4 mr-2" />
+             
               {showAddPanel ? 'Listeye Dön' : 'Ders Ekle'}
             </Button>
           </div>
@@ -143,32 +143,39 @@ export default function EnrollCoursesModal({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
             >
-              <GlassCard variant="light" padding="md">
-                <h4 className="text-white font-medium mb-3">Eklenebilir Dersler</h4>
+              <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
+                    <Plus className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+                  </div>
+                  <h4 className="text-mtu-navy-800 dark:text-white font-medium">Eklenebilir Dersler</h4>
+                </div>
                 {loadingCourses ? (
                   <div className="flex justify-center py-8">
                     <Spinner />
                   </div>
                 ) : filteredAvailable.length === 0 ? (
-                  <div className="text-center py-8 text-mtu-gray-400">
-                    <AlertCircle className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                    <p>Eklenebilir ders bulunamadı</p>
+                  <div className="text-center py-8">
+                    <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 flex items-center justify-center mx-auto mb-3">
+                      <AlertCircle className="w-7 h-7 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
+                    </div>
+                    <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Eklenebilir ders bulunamadı</p>
                   </div>
                 ) : (
                   <div className="max-h-80 overflow-y-auto space-y-2">
                     {filteredAvailable.slice(0, 50).map((course) => (
                       <div
                         key={course.id}
-                        className="flex items-center justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                        className="flex items-center justify-between p-3 rounded-lg bg-mtu-navy-50/40 dark:bg-white/5 hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/5 transition-colors border-l-2 border-l-transparent hover:border-l-mtu-turquoise-400/50"
                       >
                         <div>
-                          <p className="text-white font-medium">{course.courseName}</p>
-                          <p className="text-sm text-mtu-gray-400">
+                          <p className="text-mtu-navy-800 dark:text-white font-medium">{course.courseName}</p>
+                          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                             {course.courseCode} • {course.teacherName || 'Öğretmen atanmadı'}
                           </p>
                         </div>
                         <Button
-                          variant="ghost"
+                          variant="secondary"
                           size="sm"
                           onClick={() => enrollMutation.mutate(course.id)}
                           disabled={enrollMutation.isPending}
@@ -189,20 +196,27 @@ export default function EnrollCoursesModal({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
             >
-              <GlassCard variant="light" padding="md">
-                <h4 className="text-white font-medium mb-3">Kayıtlı Dersler</h4>
+              <GlassCard variant="light" padding="md" className="border border-mtu-gold-200/30 dark:border-mtu-gold-500/20">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10">
+                    <BookOpen className="w-4 h-4 text-mtu-gold-600 dark:text-mtu-gold-400" />
+                  </div>
+                  <h4 className="text-mtu-navy-800 dark:text-white font-medium">Kayıtlı Dersler</h4>
+                </div>
                 {loadingEnrolled ? (
                   <div className="flex justify-center py-8">
                     <Spinner />
                   </div>
                 ) : filteredEnrolled.length === 0 ? (
-                  <div className="text-center py-8 text-mtu-gray-400">
-                    <BookOpen className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                    <p>Kayıtlı ders yok</p>
+                  <div className="text-center py-8">
+                    <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10 flex items-center justify-center mx-auto mb-3">
+                      <BookOpen className="w-7 h-7 text-mtu-gold-500 dark:text-mtu-gold-400" />
+                    </div>
+                    <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Kayıtlı ders yok</p>
                     <Button
-                      variant="outline"
+                      variant="action"
                       size="sm"
-                      className="mt-4 border-white/20"
+                      className="mt-4"
                       onClick={() => setShowAddPanel(true)}
                     >
                       <Plus className="w-4 h-4 mr-2" />
@@ -217,25 +231,24 @@ export default function EnrollCoursesModal({
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: index * 0.02 }}
-                        className="flex items-center justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                        className="flex items-center justify-between p-3 rounded-lg bg-mtu-navy-50/40 dark:bg-white/5 hover:bg-mtu-gold-50/40 dark:hover:bg-mtu-gold-500/5 transition-colors border-l-2 border-l-mtu-gold-400/50"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 text-sm font-medium">
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-mtu-gold-400 to-mtu-gold-600 flex items-center justify-center text-white text-sm font-medium shadow-sm">
                             {course.courseCode.substring(0, 2)}
                           </div>
                           <div>
-                            <p className="text-white font-medium">{course.courseName}</p>
-                            <p className="text-sm text-mtu-gray-400">
+                            <p className="text-mtu-navy-800 dark:text-white font-medium">{course.courseName}</p>
+                            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                               {course.courseCode} • {course.teacherName || 'Öğretmen atanmadı'}
                             </p>
                           </div>
                         </div>
                         <Button
-                          variant="ghost"
+                          variant="danger"
                           size="sm"
                           onClick={() => unenrollMutation.mutate(course.id)}
                           disabled={unenrollMutation.isPending}
-                          className="text-red-400 hover:text-red-300"
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
@@ -248,12 +261,6 @@ export default function EnrollCoursesModal({
           )}
         </AnimatePresence>
 
-        {/* Actions */}
-        <div className="flex justify-end pt-4 border-t border-white/10">
-          <Button variant="outline" onClick={onClose} className="border-white/20">
-            Kapat
-          </Button>
-        </div>
       </div>
     </Modal>
   );

@@ -2,53 +2,71 @@
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // ALFAADMIN DASHBOARD
-// University-wide overview dashboard for AlfaAdmin (Rektör)
+// University-wide overview dashboard for AlfaAdmin (Rektör) — Glassmorphism
 // ═══════════════════════════════════════════════════════════════════════════════
 
-import { motion } from 'framer-motion';
-import { Crown, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/atoms/Button';
+import { useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { format } from 'date-fns';
+import { tr } from 'date-fns/locale';
+import { Crown, RefreshCw, Calendar } from 'lucide-react';
+import { GlassCard } from '@/components/molecules/GlassCard';
+import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
-import { safeStaggerVariants, safeStaggerItemVariants } from '@/utils/motion';
 
 // Components
 import SystemStatsGrid from './components/SystemStatsGrid';
 import FacultyOverviewCards from './components/FacultyOverviewCards';
 import RoleDistributionChart from './components/RoleDistributionChart';
-import UniversityTrendChart from './components/UniversityTrendChart';
 
 // Hook
 import { useAlfaAdminDashboard } from './hooks/useAlfaAdminDashboard';
 
 export default function AlfaAdminDashboard() {
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
-  const containerVariants = safeStaggerVariants(reducedMotion);
-  const itemVariants = safeStaggerItemVariants(reducedMotion);
+
+  const containerVariants = useMemo(() => ({
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: { staggerChildren: reducedMotion ? 0 : 0.1 },
+    },
+  }), [reducedMotion]);
+
+  const itemVariants = useMemo(() => ({
+    hidden: { opacity: 0, y: reducedMotion ? 0 : 20 },
+    visible: { opacity: 1, y: 0 },
+  }), [reducedMotion]);
 
   const {
     overview,
     roleDistributionData,
-    trendData,
     studentsAtRisk,
     isLoading,
     refetch,
   } = useAlfaAdminDashboard();
 
-  // Loading state with accessibility
+  // Date and greeting
+  const today = new Date();
+  const formattedDate = format(today, 'd MMMM yyyy, EEEE', { locale: tr });
+
+  const getGreeting = () => {
+    const hour = today.getHours();
+    if (hour < 12) return 'Günaydın';
+    if (hour < 18) return 'İyi günler';
+    return 'İyi akşamlar';
+  };
+
+  // Loading state
   if (isLoading && !overview) {
     return (
-      <output
-        className="flex items-center justify-center min-h-[60vh]"
-        aria-live="polite"
-      >
+      <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-400">Üniversite verileri yükleniyor...</p>
-          <span className="sr-only">Üniversite verileri yükleniyor, lütfen bekleyin.</span>
+          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">Üniversite verileri yükleniyor...</p>
         </div>
-      </output>
+      </div>
     );
   }
 
@@ -59,31 +77,73 @@ export default function AlfaAdminDashboard() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
-      <motion.div
-        variants={itemVariants}
-        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-      >
-        <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <Crown className="w-7 h-7 text-yellow-400" />
-            Üniversite Yönetim Paneli
-          </h1>
-          <p className="text-mtu-gray-400 mt-1">
-            Üniversite geneli performans ve yönetim merkezi
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          onClick={refetch}
-          disabled={isLoading}
-          className="border-white/20 text-white hover:bg-white/10"
-        >
-          <RefreshCw
-            className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`}
-          />
-          Yenile
-        </Button>
+      {/* Header — WelcomeBanner style */}
+      <motion.div variants={itemVariants}>
+        <GlassCard variant="gradient" padding="lg" shadow="lg" className="relative overflow-hidden">
+          {/* Background decoration */}
+          <div className="absolute inset-0 opacity-15" aria-hidden="true">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-mtu-turquoise-500 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2" />
+            <div className="absolute bottom-0 left-0 w-48 h-48 bg-mtu-gold-500 rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2" />
+          </div>
+
+          <div className="relative z-10">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              {/* Left: Greeting + Info */}
+              <div>
+                <motion.div
+                  initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
+                  animate={reducedMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
+                  className="flex items-center gap-2 mb-2"
+                >
+                  <Crown className="w-5 h-5 text-mtu-gold-500" />
+                  <span className="text-sm text-mtu-turquoise-400 font-medium">
+                    {getGreeting()}
+                  </span>
+                </motion.div>
+
+                <motion.div
+                  initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                  animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                  transition={reducedMotion ? { duration: 0 } : { delay: 0.1 }}
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="p-2.5 rounded-xl bg-white/10 border border-white/15">
+                      <Crown className="w-7 h-7 text-mtu-gold-400" />
+                    </div>
+                    <div>
+                      <h1 className="text-2xl sm:text-3xl font-bold text-white">
+                        Üniversite Yönetim Paneli
+                      </h1>
+                      <p className="text-mtu-gray-300 mt-1">
+                        Üniversite geneli performans ve yönetim merkezi
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+
+              {/* Right: Date + Badges */}
+              <motion.div
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+                transition={reducedMotion ? { duration: 0 } : { delay: 0.2 }}
+                className="flex flex-wrap items-center gap-3"
+              >
+                {/* Date pill */}
+                <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 border border-white/15">
+                  <Calendar className="w-4 h-4 text-mtu-turquoise-400" />
+                  <span className="text-sm text-mtu-gray-200">{formattedDate}</span>
+                </div>
+
+                {overview && (
+                  <Badge variant="primary" size="md">
+                    {overview.totalFaculties} fakülte
+                  </Badge>
+                )}
+              </motion.div>
+            </div>
+          </div>
+        </GlassCard>
       </motion.div>
 
       {/* System Stats Grid */}
@@ -95,10 +155,9 @@ export default function AlfaAdminDashboard() {
         />
       </motion.div>
 
-      {/* Charts Row */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Role Distribution Chart */}
+      <motion.div variants={itemVariants}>
         <RoleDistributionChart data={roleDistributionData} isLoading={isLoading} />
-        <UniversityTrendChart data={trendData} isLoading={isLoading} />
       </motion.div>
 
       {/* Faculty Overview */}
@@ -108,6 +167,23 @@ export default function AlfaAdminDashboard() {
           isLoading={isLoading}
         />
       </motion.div>
+
+      {/* Background refresh indicator */}
+      <AnimatePresence>
+        {isLoading && overview && (
+          <motion.div
+            className="fixed bottom-6 right-6 z-50"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+          >
+            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-mtu-navy-900/90 backdrop-blur-sm border border-white/10 shadow-lg">
+              <RefreshCw className="w-4 h-4 text-mtu-turquoise-400 animate-spin" />
+              <span className="text-sm text-white">Güncelleniyor...</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

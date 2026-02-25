@@ -53,7 +53,7 @@ export default function AdvancedOptions({
   );
 
   return (
-    <div className="rounded-xl border border-white/10 overflow-hidden">
+    <div className="rounded-xl border border-mtu-navy-200/30 dark:border-white/10 overflow-hidden">
       {/* Toggle button */}
       <Button
         type="button"
@@ -62,11 +62,15 @@ export default function AdvancedOptions({
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen ? 'true' : 'false'}
         aria-controls={contentId}
-        leftIcon={Settings}
         rightIcon={isOpen ? ChevronUp : ChevronDown}
-        className="justify-between p-4 rounded-none hover:bg-white/5 text-white dark:text-white dark:hover:bg-white/5"
+        className="justify-between p-4 rounded-none text-mtu-navy-700 dark:text-white hover:bg-mtu-navy-50/50 dark:hover:bg-white/5"
       >
-        Gelişmiş Ayarlar
+        <span className="flex items-center gap-2.5">
+          <span className="p-1.5 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
+            <Settings className="w-4 h-4 text-mtu-navy-600 dark:text-mtu-navy-300" />
+          </span>
+          Gelişmiş Ayarlar
+        </span>
       </Button>
 
       {/* Expandable content */}
@@ -80,13 +84,15 @@ export default function AdvancedOptions({
             transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="p-4 pt-0 space-y-6 border-t border-white/10">
+            <div className="p-4 pt-0 space-y-6 border-t border-mtu-navy-200/30 dark:border-white/10">
               {/* Location required toggle */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-mtu-gray-400" aria-hidden="true" />
-                    <span className="text-sm font-medium text-mtu-gray-300">
+                  <div className="flex items-center gap-2.5">
+                    <span className="p-1.5 rounded-lg bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20">
+                      <MapPin className="w-4 h-4 text-mtu-gold-600 dark:text-mtu-gold-400" aria-hidden="true" />
+                    </span>
+                    <span className="text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300">
                       Konum Doğrulama
                     </span>
                   </div>
@@ -114,10 +120,10 @@ export default function AdvancedOptions({
                     className="space-y-3"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-mtu-gray-300">
+                      <span className="text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300">
                         Maksimum Mesafe
                       </span>
-                      <span className="text-sm font-bold text-mtu-turquoise-400" aria-live="polite">
+                      <span className="text-sm font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-live="polite">
                         {maxDistance}m
                       </span>
                     </div>
@@ -127,7 +133,7 @@ export default function AdvancedOptions({
                         <Button
                           key={preset.value}
                           type="button"
-                          variant={maxDistance === preset.value ? 'turquoise' : 'glass'}
+                          variant={maxDistance === preset.value ? 'turquoise' : 'outline'}
                           size="xs"
                           onClick={() => onMaxDistanceChange(preset.value)}
                           aria-pressed={maxDistance === preset.value ? 'true' : 'false'}
@@ -137,9 +143,9 @@ export default function AdvancedOptions({
                       ))}
                     </div>
 
-                    <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                      <Info className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
-                      <p className="text-xs text-blue-300">
+                    <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-50/40 dark:bg-blue-500/10 border border-blue-200/40 dark:border-blue-500/20">
+                      <Info className="w-4 h-4 text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                      <p className="text-xs text-blue-700 dark:text-blue-300">
                         Öğrenciler derslikten {maxDistance} metre yarıçap içinde olmalıdır.
                         Geniş amfilerde veya spor salonlarında daha yüksek değer kullanabilirsiniz.
                       </p>
@@ -151,13 +157,15 @@ export default function AdvancedOptions({
               {/* QR Refresh interval */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <RefreshCw className="w-4 h-4 text-mtu-gray-400" aria-hidden="true" />
-                    <span className="text-sm font-medium text-mtu-gray-300">
+                  <div className="flex items-center gap-2.5">
+                    <span className="p-1.5 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
+                      <RefreshCw className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
+                    </span>
+                    <span className="text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300">
                       QR Yenileme Sıklığı
                     </span>
                   </div>
-                  <span className="text-sm font-bold text-mtu-turquoise-400" aria-live="polite">
+                  <span className="text-sm font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-live="polite">
                     {qrRefreshInterval}sn
                   </span>
                 </div>
@@ -167,7 +175,7 @@ export default function AdvancedOptions({
                     <Button
                       key={preset.value}
                       type="button"
-                      variant={qrRefreshInterval === preset.value ? 'turquoise' : 'glass'}
+                      variant={qrRefreshInterval === preset.value ? 'turquoise' : 'outline'}
                       size="xs"
                       onClick={() => onQrRefreshIntervalChange(preset.value)}
                       aria-pressed={qrRefreshInterval === preset.value ? 'true' : 'false'}

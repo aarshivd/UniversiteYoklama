@@ -176,10 +176,12 @@ export default function CreateTemplateModal({
     >
       <form onSubmit={onSubmit} className="space-y-6">
         {/* Course Selection */}
-        <GlassCard variant="light" padding="lg">
+        <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="flex items-center gap-3 mb-6">
-            <BookOpen className="w-5 h-5 text-mtu-turquoise-400" />
-            <h3 className="text-lg font-semibold text-white">Ders Bilgileri</h3>
+            <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
+              <BookOpen className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+            </div>
+            <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">Ders Bilgileri</h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -225,10 +227,12 @@ export default function CreateTemplateModal({
         </GlassCard>
 
         {/* Time & Location */}
-        <GlassCard variant="light" padding="lg">
+        <GlassCard variant="light" padding="lg" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
           <div className="flex items-center gap-3 mb-6">
-            <Clock className="w-5 h-5 text-mtu-turquoise-400" />
-            <h3 className="text-lg font-semibold text-white">Zaman ve Konum</h3>
+            <div className="p-2 rounded-xl bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10">
+              <Clock className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-300" />
+            </div>
+            <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">Zaman ve Konum</h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
@@ -321,12 +325,11 @@ export default function CreateTemplateModal({
         </GlassCard>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             onClick={handleClose}
-            className="border-white/20"
           >
             İptal
           </Button>

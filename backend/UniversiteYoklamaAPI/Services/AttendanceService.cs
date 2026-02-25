@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
@@ -11,32 +12,33 @@ namespace UniversiteYoklamaAPI.Services
     public class AttendanceService : IAttendanceService
     {
         private readonly ApplicationDbContext _context;
-        private readonly ILogger<AttendanceService> _logger; // ✅ Task 4: Logger for QR refresh
-        private readonly ILocationService _locationService; // ✅ Task 9: Centralized location service
+        private readonly ILogger<AttendanceService> _logger;
+        private readonly ILocationService _locationService;
         private readonly IScheduleConflictService _conflictService;
+        private readonly ISystemTimeService _timeService;
+        private readonly byte[] _qrHmacKey;
 
         public AttendanceService(
             ApplicationDbContext context,
             ILogger<AttendanceService> logger,
             ILocationService locationService,
-            IScheduleConflictService conflictService)
+            IScheduleConflictService conflictService,
+            ISystemTimeService timeService,
+            IConfiguration configuration)
         {
             _context = context;
             _logger = logger;
             _locationService = locationService;
             _conflictService = conflictService;
+            _timeService = timeService;
+
+            // QR HMAC secret'ı yükle
+            var hmacSecret = configuration["AttendanceSettings:QrHmacSecret"]
+                ?? throw new InvalidOperationException("AttendanceSettings:QrHmacSecret ayarı eksik.");
+            _qrHmacKey = Encoding.UTF8.GetBytes(hmacSecret);
         }
 
-        /// <summary>
-        /// Türkiye yerel saatini döndürür (UTC+3).
-        /// SessionTemplate saatleri yerel saat olarak kaydedildiği için
-        /// schedule karşılaştırmalarında bu kullanılmalıdır.
-        /// </summary>
-        private static DateTime GetTurkeyNow()
-        {
-            var turkeyTz = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
-            return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, turkeyTz);
-        }
+        private DateTime GetLocalNow() => _timeService.GetNow();
 
         public async Task<AttendanceSessionDto> StartAttendanceSessionAsync(
     int courseId, int teacherId, int classroomId, int validityDurationMinutes)
@@ -63,7 +65,7 @@ namespace UniversiteYoklamaAPI.Services
 
             // Template saatleri yerel saat (Türkiye) olarak kaydedildiği için
             // karşılaştırmalarda yerel saat kullanıyoruz
-            var localNow = GetTurkeyNow();
+            var localNow = GetLocalNow();
             var today = localNow.Date;
             var currentDayOfWeek = (int)localNow.DayOfWeek;
             // AttendanceSession oluştururken UTC kullanıyoruz (veritabanı tutarlılığı)
@@ -102,8 +104,8 @@ namespace UniversiteYoklamaAPI.Services
                     BuildingName = classroom.BuildingName,
                     SessionCode = existingSession.SessionCode,
                     QrCodeData = existingSession.QrCodeData,
-                    StartTime = DateTime.SpecifyKind(existingSession.StartTime, DateTimeKind.Utc),
-                    EndTime = DateTime.SpecifyKind(existingSession.EndTime, DateTimeKind.Utc),
+                    StartTime = _timeService.ToLocalTime(existingSession.StartTime),
+                    EndTime = _timeService.ToLocalTime(existingSession.EndTime),
                     ValidityDuration = existingSession.CodeValidityDuration,
                     IsActive = true,
                     AttendeeCount = existingSession.AttendanceRecords.Count,
@@ -313,8 +315,8 @@ namespace UniversiteYoklamaAPI.Services
                 BuildingName = classroom.BuildingName,
                 SessionCode = sessionCode,
                 QrCodeData = qrData,
-                StartTime = DateTime.SpecifyKind(attendanceSession.StartTime, DateTimeKind.Utc),
-                EndTime = DateTime.SpecifyKind(attendanceSession.EndTime, DateTimeKind.Utc),
+                StartTime = _timeService.ToLocalTime(attendanceSession.StartTime),
+                EndTime = _timeService.ToLocalTime(attendanceSession.EndTime),
                 ValidityDuration = validityDurationMinutes,
                 IsActive = true,
                 AttendeeCount = 0,
@@ -368,7 +370,7 @@ namespace UniversiteYoklamaAPI.Services
 
         private string GenerateQRData(int sessionId, int courseId, string sessionCode, DateTime endTime)
         {
-            // ✅ FIX: Use cryptographically secure token and UTC timestamps
+            // Cryptographically secure random token
             using var rng = RandomNumberGenerator.Create();
             var tokenBytes = new byte[16];
             rng.GetBytes(tokenBytes);
@@ -378,24 +380,82 @@ namespace UniversiteYoklamaAPI.Services
                 SessionId = sessionId,
                 CourseId = courseId,
                 SessionCode = sessionCode,
-                GeneratedAt = DateTime.UtcNow,  // ✅ UTC
-                ExpiresAt = endTime,             // ✅ Include expiry
-                Token = Convert.ToBase64String(tokenBytes) // ✅ Cryptographically secure
+                GeneratedAt = DateTime.UtcNow,
+                ExpiresAt = endTime,
+                Token = Convert.ToBase64String(tokenBytes)
             };
 
-            return System.Text.Json.JsonSerializer.Serialize(data, new System.Text.Json.JsonSerializerOptions
+            var jsonOptions = new System.Text.Json.JsonSerializerOptions
             {
                 PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
-            });
+            };
+
+            // Payload JSON
+            var payload = System.Text.Json.JsonSerializer.Serialize(data, jsonOptions);
+
+            // HMAC-SHA256 imza
+            using var hmac = new HMACSHA256(_qrHmacKey);
+            var payloadBytes = Encoding.UTF8.GetBytes(payload);
+            var sigBytes = hmac.ComputeHash(payloadBytes);
+            var sig = Convert.ToBase64String(sigBytes);
+
+            // Signed wrapper: {payload, sig}
+            var signedData = new { payload, sig };
+            return System.Text.Json.JsonSerializer.Serialize(signedData, jsonOptions);
         }
+
+        /// <summary>
+        /// QR veriyi parse eder ve HMAC imzasını doğrular.
+        /// Geriye uyumluluk: Eski format (sig yok) geçiş döneminde kabul edilir.
+        /// </summary>
+        private QrCodeDataDto ParseAndVerifyQrData(string qrCodeData)
+        {
+            using var doc = JsonDocument.Parse(qrCodeData);
+            var root = doc.RootElement;
+
+            // Yeni format: {payload: "...", sig: "..."}
+            if (root.TryGetProperty("payload", out var payloadEl) &&
+                root.TryGetProperty("sig", out var sigEl))
+            {
+                var payload = payloadEl.GetString()
+                    ?? throw new ArgumentException("QR payload null.");
+                var sig = sigEl.GetString()
+                    ?? throw new ArgumentException("QR sig null.");
+
+                // HMAC doğrulama (constant-time karşılaştırma)
+                using var hmac = new HMACSHA256(_qrHmacKey);
+                var expectedSig = hmac.ComputeHash(Encoding.UTF8.GetBytes(payload));
+                var actualSig = Convert.FromBase64String(sig);
+
+                if (!CryptographicOperations.FixedTimeEquals(expectedSig, actualSig))
+                {
+                    throw new System.Security.SecurityException("QR HMAC imza doğrulaması başarısız.");
+                }
+
+                // İmza geçerli — payload'ı parse et
+                var qrData = JsonSerializer.Deserialize<QrCodeDataDto>(payload);
+                return qrData ?? throw new ArgumentException("QR payload parse edilemedi.");
+            }
+
+            // Eski format (geriye uyumluluk — geçiş dönemi)
+            _logger.LogWarning("İmzasız QR kod alındı — geçiş dönemi uyumluluk modu aktif.");
+            var legacyData = JsonSerializer.Deserialize<QrCodeDataDto>(qrCodeData);
+            return legacyData ?? throw new ArgumentException("QR veri parse edilemedi.");
+        }
+
         public async Task<AttendanceRecordDto> SubmitAttendanceAsync(SubmitAttendanceDto submitDto, int studentId)
         {
-            // QR kod verisini parse et
+            // QR kod verisini parse et — HMAC imza doğrulaması ile
             QrCodeDataDto? qrData;
             try
             {
-                qrData = JsonSerializer.Deserialize<QrCodeDataDto>(submitDto.QrCodeData);
+                qrData = ParseAndVerifyQrData(submitDto.QrCodeData);
                 if (qrData == null) throw new Exception("Invalid QR data");
+            }
+            catch (System.Security.SecurityException ex)
+            {
+                _logger.LogWarning("QR HMAC doğrulama başarısız: {Message}, StudentId: {StudentId}", ex.Message, studentId);
+                throw new ArgumentException("QR kod bütünlük doğrulaması başarısız. Geçersiz veya değiştirilmiş QR kod.");
             }
             catch
             {
@@ -573,8 +633,8 @@ namespace UniversiteYoklamaAPI.Services
                 CourseCode = s.Course?.CourseCode ?? "",
                 SessionCode = s.SessionCode,
                 QrCodeData = s.QrCodeData,
-                StartTime = DateTime.SpecifyKind(s.StartTime, DateTimeKind.Utc),
-                EndTime = DateTime.SpecifyKind(s.EndTime, DateTimeKind.Utc),
+                StartTime = _timeService.ToLocalTime(s.StartTime),
+                EndTime = _timeService.ToLocalTime(s.EndTime),
                 ValidityDuration = s.CodeValidityDuration,
                 IsActive = s.IsActive,
                 AttendeeCount = 0,
@@ -696,8 +756,8 @@ namespace UniversiteYoklamaAPI.Services
                             BuildingName = template.Classroom.BuildingName,
                             SessionCode = activeSession.SessionCode,
                             QrCodeData = activeSession.QrCodeData,
-                            StartTime = DateTime.SpecifyKind(activeSession.StartTime, DateTimeKind.Utc),
-                            EndTime = DateTime.SpecifyKind(activeSession.EndTime, DateTimeKind.Utc),
+                            StartTime = _timeService.ToLocalTime(activeSession.StartTime),
+                            EndTime = _timeService.ToLocalTime(activeSession.EndTime),
                             ValidityDuration = activeSession.CodeValidityDuration,
                             IsActive = true,
                             AttendeeCount = activeSession.AttendanceRecords.Count,
@@ -771,8 +831,8 @@ namespace UniversiteYoklamaAPI.Services
                             BuildingName = single.Classroom.BuildingName,
                             SessionCode = activeSession.SessionCode,
                             QrCodeData = activeSession.QrCodeData,
-                            StartTime = DateTime.SpecifyKind(activeSession.StartTime, DateTimeKind.Utc),
-                            EndTime = DateTime.SpecifyKind(activeSession.EndTime, DateTimeKind.Utc),
+                            StartTime = _timeService.ToLocalTime(activeSession.StartTime),
+                            EndTime = _timeService.ToLocalTime(activeSession.EndTime),
                             ValidityDuration = activeSession.CodeValidityDuration,
                             IsActive = true,
                             AttendeeCount = activeSession.AttendanceRecords.Count,
@@ -794,8 +854,8 @@ namespace UniversiteYoklamaAPI.Services
                             BuildingName = single.Classroom.BuildingName,
                             SessionCode = "",
                             QrCodeData = null,
-                            StartTime = DateTime.SpecifyKind(single.StartDateTime, DateTimeKind.Utc),
-                            EndTime = DateTime.SpecifyKind(single.EndDateTime, DateTimeKind.Utc),
+                            StartTime = _timeService.ToLocalTime(single.StartDateTime),
+                            EndTime = _timeService.ToLocalTime(single.EndDateTime),
                             ValidityDuration = 0,
                             IsActive = false,
                             AttendeeCount = 0,
@@ -950,8 +1010,8 @@ namespace UniversiteYoklamaAPI.Services
                 TeacherName = $"{session.Course.Teacher.FirstName} {session.Course.Teacher.LastName}",
                 SessionCode = newSessionCode,
                 QrCodeData = newQrData,
-                StartTime = DateTime.SpecifyKind(session.StartTime, DateTimeKind.Utc),
-                EndTime = DateTime.SpecifyKind(session.EndTime, DateTimeKind.Utc),
+                StartTime = _timeService.ToLocalTime(session.StartTime),
+                EndTime = _timeService.ToLocalTime(session.EndTime),
                 ValidityDuration = session.CodeValidityDuration,
                 CodeValidityDuration = session.CodeValidityDuration,
                 IsActive = true,
@@ -977,7 +1037,7 @@ namespace UniversiteYoklamaAPI.Services
         {
             // SessionTemplate saatleri yerel saat (Türkiye) olarak kaydedildiği için
             // karşılaştırmaları yerel saatle yapıyoruz
-            var now = GetTurkeyNow();
+            var now = GetLocalNow();
             var today = now.Date;
             var currentDayOfWeek = (int)now.DayOfWeek;
             var currentTime = TimeOnly.FromDateTime(now);
@@ -985,20 +1045,20 @@ namespace UniversiteYoklamaAPI.Services
             // AttendanceSession.EndTime UTC olarak kaydedildiği için ayrıca UTC tutuyoruz
             var utcNow = DateTime.UtcNow;
 
+            // SingleSession.StartDateTime UTC olarak kaydedildiği için Türkiye gününün UTC aralığını önceden hesaplıyoruz
+            var turkeyOffset = _timeService.GetUtcOffset();
+            var todayStartInUtc = today.Add(-turkeyOffset); // Türkiye günü başlangıcının UTC karşılığı
+            var todayEndInUtc = todayStartInUtc.AddDays(1);
+
             // Öğretmenin aktif derslerini ve oturum şablonlarını getir
             var courses = await _context.Courses
                 .Include(c => c.SessionTemplates.Where(st => st.IsActive))
                     .ThenInclude(st => st.Classroom)
-                .Include(c => c.SingleSessions.Where(ss => ss.IsActive && ss.StartDateTime.Date == today))
+                .Include(c => c.SingleSessions.Where(ss => ss.IsActive &&
+                    ss.StartDateTime >= todayStartInUtc && ss.StartDateTime < todayEndInUtc))
                     .ThenInclude(ss => ss.Classroom)
                 .Where(c => c.TeacherId == teacherId && c.IsActive)
                 .ToListAsync();
-
-            // Bugünkü aktif yoklama oturumlarını al
-            // StartTime UTC olarak kaydedildiği için, Türkiye gününün UTC aralığını hesaplıyoruz
-            var turkeyOffset = TimeSpan.FromHours(3);
-            var todayStartInUtc = today.Add(-turkeyOffset); // Türkiye günü başlangıcının UTC karşılığı
-            var todayEndInUtc = todayStartInUtc.AddDays(1);
 
             var todayActiveSessions = await _context.AttendanceSessions
                 .Where(s => s.IsActive &&
@@ -1032,6 +1092,10 @@ namespace UniversiteYoklamaAPI.Services
                     var templateStartTime = TimeOnly.FromTimeSpan(template.StartTime);
                     var templateEndTime = TimeOnly.FromTimeSpan(template.EndTime);
 
+                    // Template saatlerini UTC'ye çevir (eşleştirme için)
+                    var templateStartUtc = today.Add(template.StartTime).Add(-turkeyOffset);
+                    var templateEndUtc = today.Add(template.EndTime).Add(-turkeyOffset);
+
                     // 30 dakika önceden başlatılabilir
                     var earliestStart = templateStartTime.AddMinutes(-30);
 
@@ -1039,15 +1103,19 @@ namespace UniversiteYoklamaAPI.Services
                     var sessionDateTime = today.Add(template.StartTime);
                     var minutesUntilStart = (sessionDateTime - now).TotalMinutes;
 
-                    // Bu template için aktif oturum var mı?
+                    // Bu template için aktif oturum var mı? (zaman aralığı ile eşleştir)
                     var activeSession = todayActiveSessions.FirstOrDefault(s =>
                         s.CourseId == course.Id &&
-                        s.ClassroomId == template.ClassroomId);
+                        s.ClassroomId == template.ClassroomId &&
+                        s.StartTime >= templateStartUtc.AddMinutes(-30) &&
+                        s.StartTime <= templateEndUtc);
 
-                    // Bu template için sonuçlandırılmış oturum var mı?
+                    // Bu template için sonuçlandırılmış oturum var mı? (zaman aralığı ile eşleştir)
                     var finalizedSession = todayFinalizedSessions.FirstOrDefault(s =>
                         s.CourseId == course.Id &&
-                        s.ClassroomId == template.ClassroomId);
+                        s.ClassroomId == template.ClassroomId &&
+                        s.StartTime >= templateStartUtc.AddMinutes(-30) &&
+                        s.StartTime <= templateEndUtc);
 
                     // Sadece 30 dakika içinde başlayacak veya şu an devam eden oturumları göster
                     if (minutesUntilStart > 30) continue;
@@ -1087,18 +1155,28 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     if (single.Classroom == null) continue;
 
-                    var singleStartTime = TimeOnly.FromDateTime(single.StartDateTime);
-                    var singleEndTime = TimeOnly.FromDateTime(single.EndDateTime);
+                    var singleStartLocal = _timeService.ToLocalTime(single.StartDateTime);
+                    var singleEndLocal = _timeService.ToLocalTime(single.EndDateTime);
+                    var singleStartTime = TimeOnly.FromDateTime(singleStartLocal);
+                    var singleEndTime = TimeOnly.FromDateTime(singleEndLocal);
                     var earliestStart = singleStartTime.AddMinutes(-30);
-                    var minutesUntilStart = (single.StartDateTime - now).TotalMinutes;
+                    var minutesUntilStart = (singleStartLocal - now).TotalMinutes;
+
+                    // Single session saatleri artık UTC olarak kaydedildiği için doğrudan kullan
+                    var singleStartUtc = single.StartDateTime;
+                    var singleEndUtc = single.EndDateTime;
 
                     var activeSession = todayActiveSessions.FirstOrDefault(s =>
                         s.CourseId == course.Id &&
-                        s.ClassroomId == single.ClassroomId);
+                        s.ClassroomId == single.ClassroomId &&
+                        s.StartTime >= singleStartUtc.AddMinutes(-30) &&
+                        s.StartTime <= singleEndUtc);
 
                     var finalizedSession = todayFinalizedSessions.FirstOrDefault(s =>
                         s.CourseId == course.Id &&
-                        s.ClassroomId == single.ClassroomId);
+                        s.ClassroomId == single.ClassroomId &&
+                        s.StartTime >= singleStartUtc.AddMinutes(-30) &&
+                        s.StartTime <= singleEndUtc);
 
                     if (minutesUntilStart > 30) continue;
                     if (currentTime > singleEndTime && activeSession == null && finalizedSession == null) continue;
@@ -1140,7 +1218,7 @@ namespace UniversiteYoklamaAPI.Services
         public async Task<AttendanceSessionDto> StartAttendanceFromTemplateAsync(int sessionTemplateId, int teacherId, int durationMinutes)
         {
             // Template saatleri yerel saat olarak kaydedildiği için karşılaştırmalarda yerel saat kullanıyoruz
-            var localNow = GetTurkeyNow();
+            var localNow = GetLocalNow();
             var today = localNow.Date;
             var currentTime = TimeOnly.FromDateTime(localNow);
             var currentDayOfWeek = (int)localNow.DayOfWeek;
@@ -1221,8 +1299,8 @@ namespace UniversiteYoklamaAPI.Services
                     BuildingName = template.Classroom?.BuildingName ?? "",
                     SessionCode = existingSession.SessionCode,
                     QrCodeData = existingSession.QrCodeData,
-                    StartTime = DateTime.SpecifyKind(existingSession.StartTime, DateTimeKind.Utc),
-                    EndTime = DateTime.SpecifyKind(existingSession.EndTime, DateTimeKind.Utc),
+                    StartTime = _timeService.ToLocalTime(existingSession.StartTime),
+                    EndTime = _timeService.ToLocalTime(existingSession.EndTime),
                     ValidityDuration = existingSession.CodeValidityDuration,
                     IsActive = true,
                     AttendeeCount = existingSession.AttendanceRecords.Count,
@@ -1290,8 +1368,8 @@ namespace UniversiteYoklamaAPI.Services
                 BuildingName = template.Classroom?.BuildingName ?? "",
                 SessionCode = sessionCode,
                 QrCodeData = qrData,
-                StartTime = DateTime.SpecifyKind(attendanceSession.StartTime, DateTimeKind.Utc),
-                EndTime = DateTime.SpecifyKind(attendanceSession.EndTime, DateTimeKind.Utc),
+                StartTime = _timeService.ToLocalTime(attendanceSession.StartTime),
+                EndTime = _timeService.ToLocalTime(attendanceSession.EndTime),
                 ValidityDuration = durationMinutes,
                 IsActive = true,
                 AttendeeCount = 0,
@@ -1336,7 +1414,7 @@ namespace UniversiteYoklamaAPI.Services
                 StudentId = ar.StudentId,
                 StudentNumber = ar.Student?.StudentNumber ?? "",
                 FullName = $"{ar.Student?.FirstName} {ar.Student?.LastName}".Trim(),
-                AttendanceTime = DateTime.SpecifyKind(ar.Timestamp, DateTimeKind.Utc),
+                AttendanceTime = _timeService.ToLocalTime(ar.Timestamp),
                 Status = ar.Status.ToString(),
                 DistanceFromClassroom = ar.DistanceFromClassroom,
                 IsLocationValid = ar.IsLocationValid,
@@ -1363,8 +1441,8 @@ namespace UniversiteYoklamaAPI.Services
                 ClassroomId = session.ClassroomId,
                 ClassroomName = session.Classroom?.Name ?? "",
                 SessionType = session.SessionType ?? "",
-                StartTime = DateTime.SpecifyKind(session.StartTime, DateTimeKind.Utc),
-                EndTime = DateTime.SpecifyKind(session.EndTime, DateTimeKind.Utc),
+                StartTime = _timeService.ToLocalTime(session.StartTime),
+                EndTime = _timeService.ToLocalTime(session.EndTime),
                 IsActive = session.IsActive,
                 QrCodeData = session.QrCodeData ?? "",
                 SessionCode = session.SessionCode ?? "",

@@ -234,7 +234,7 @@ export default function ForgotPasswordPage() {
           {step === 1 ? (
             <Link
               to="/login"
-              className="flex items-center gap-1 text-white/60 hover:text-white transition-colors text-sm"
+              className="flex items-center gap-1 text-mtu-navy-400 hover:text-mtu-navy-700 transition-colors text-sm"
               aria-label="Giriş sayfasına git"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -244,7 +244,7 @@ export default function ForgotPasswordPage() {
             <button
               type="button"
               onClick={handleBack}
-              className="flex items-center gap-1 text-white/60 hover:text-white transition-colors text-sm"
+              className="flex items-center gap-1 text-mtu-navy-400 hover:text-mtu-navy-700 transition-colors text-sm"
               aria-label="Önceki adıma geri dön"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -252,7 +252,7 @@ export default function ForgotPasswordPage() {
             </button>
           )}
 
-          <span className="text-white/40 text-sm">{step}/2</span>
+          <span className="text-mtu-gray-400 text-sm">{step}/2</span>
         </div>
 
         {/* Progress Indicator */}
@@ -275,7 +275,7 @@ export default function ForgotPasswordPage() {
                     'w-2.5 h-2.5 rounded-full transition-all duration-300',
                     step >= s
                       ? 'bg-mtu-turquoise-500 shadow-lg shadow-mtu-turquoise-500/50'
-                      : 'bg-white/20'
+                      : 'bg-mtu-navy-200/40'
                   )}
                   animate={{ scale: stepScale }}
                   transition={{ duration: reducedMotion ? 0 : 0.2 }}
@@ -287,10 +287,10 @@ export default function ForgotPasswordPage() {
 
         {/* Title */}
         <div className="text-center">
-          <h2 className="text-xl font-bold text-white">
+          <h2 className="text-xl font-bold text-mtu-navy-800">
             {step === 1 ? 'Şifremi Unuttum' : 'Kodu Doğrula'}
           </h2>
-          <p className="text-white/60 text-sm mt-1">
+          <p className="text-mtu-navy-400 text-sm mt-1">
             {step === 1
               ? 'Şifre sıfırlama bağlantısı için bilgilerinizi girin'
               : 'E-postanıza gönderilen kodu girin'}
@@ -304,11 +304,11 @@ export default function ForgotPasswordPage() {
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
           animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.2 }}
-          className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 mb-4"
+          className="p-3 rounded-xl bg-red-50 border border-red-200 mb-4"
           role="alert"
           aria-live="polite"
         >
-          <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
+          <p className="text-red-600 text-sm text-center flex items-center justify-center gap-2">
             <AlertCircle className="w-4 h-4" aria-hidden="true" />
             {apiError}
           </p>
@@ -336,7 +336,7 @@ export default function ForgotPasswordPage() {
             <div className="space-y-4">
               {/* Email Input */}
               <Input
-                variant="glass"
+                variant="glass-light"
                 label="E-posta"
                 type="email"
                 leftIcon={Mail}
@@ -351,7 +351,7 @@ export default function ForgotPasswordPage() {
 
               {/* User Type Select */}
               <Select
-                variant="glass"
+                variant="glass-light"
                 label="Kullanıcı Tipi"
                 options={userTypeOptions}
                 value={userType || undefined}
@@ -373,7 +373,7 @@ export default function ForgotPasswordPage() {
                   transition={{ duration: reducedMotion ? 0 : 0.2 }}
                 >
                   <Input
-                    variant="glass"
+                    variant="glass-light"
                     label="Öğrenci Numarası"
                     leftIcon={Hash}
                     placeholder="Öğrenci numaranız"
@@ -404,11 +404,11 @@ export default function ForgotPasswordPage() {
             <div className="space-y-6">
               {/* Email Info */}
               <div className="text-center">
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-500/20 mb-4">
-                  <Mail className="w-8 h-8 text-mtu-turquoise-400" aria-hidden="true" />
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-100 mb-4">
+                  <Mail className="w-8 h-8 text-mtu-turquoise-600" aria-hidden="true" />
                 </div>
-                <p className="text-white/80 text-sm">
-                  <span className="font-medium text-mtu-turquoise-400">{maskedEmail}</span>
+                <p className="text-mtu-navy-600 text-sm">
+                  <span className="font-medium text-mtu-turquoise-600">{maskedEmail}</span>
                   <br />
                   adresine doğrulama kodu gönderdik.
                 </p>
@@ -426,7 +426,7 @@ export default function ForgotPasswordPage() {
 
               {/* Resend Code */}
               <div className="text-center">
-                <p className="text-white/50 text-sm mb-2">Kodu almadınız mı?</p>
+                <p className="text-mtu-gray-500 text-sm mb-2">Kodu almadınız mı?</p>
                 <Button
                   type="button"
                   variant="ghost"
@@ -436,7 +436,7 @@ export default function ForgotPasswordPage() {
                   disabled={!canResend || isResending}
                   isLoading={isResending}
                   loadingText="Gönderiliyor..."
-                  className="text-white/60 hover:text-white"
+                  className="text-mtu-navy-400 hover:text-mtu-navy-700"
                 >
                   {canResend ? 'Tekrar Gönder' : `Tekrar gönder (${countdown}s)`}
                 </Button>
@@ -448,11 +448,11 @@ export default function ForgotPasswordPage() {
 
       {/* Login Link - Only on step 1 */}
       {step === 1 && (
-        <p className="text-center text-white/60 text-sm mt-6">
+        <p className="text-center text-mtu-navy-400 text-sm mt-6">
           Şifrenizi hatırladınız mı?{' '}
           <Link
             to="/login"
-            className="text-mtu-turquoise-400 hover:text-mtu-turquoise-300 hover:underline transition-colors font-medium"
+            className="text-mtu-turquoise-600 hover:text-mtu-turquoise-500 hover:underline transition-colors font-medium"
           >
             Giriş Yap
           </Link>

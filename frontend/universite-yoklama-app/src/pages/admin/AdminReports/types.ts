@@ -70,10 +70,10 @@ export const REPORT_TYPES = [
 ] as const;
 
 export const RISK_COLORS: Record<RiskLevel, string> = {
-  Low: '#22c55e',
-  Medium: '#f59e0b',
-  High: '#f97316',
-  Critical: '#ef4444',
+  Low: '#16a34a',
+  Medium: '#B99C71',
+  High: '#EF7F1A',
+  Critical: '#DC2626',
 };
 
 export const RISK_LABELS: Record<RiskLevel, string> = {
@@ -86,8 +86,8 @@ export const RISK_LABELS: Record<RiskLevel, string> = {
 export const CHART_COLORS = {
   primary: '#12A7CD',
   secondary: '#262F59',
-  success: '#22c55e',
-  warning: '#f59e0b',
-  danger: '#ef4444',
-  muted: '#6b7280',
+  success: '#16a34a',
+  warning: '#B99C71',
+  danger: '#DC2626',
+  muted: '#727271',
 };

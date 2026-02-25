@@ -9,6 +9,7 @@ namespace UniversiteYoklamaAPI.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<AuditLogService> _logger;
+        private readonly ISystemTimeService _timeService;
 
         // Kategori → action prefix eşlemeleri
         private static readonly Dictionary<string, string[]> CategoryPrefixes = new()
@@ -17,22 +18,21 @@ namespace UniversiteYoklamaAPI.Services
             ["auth"] = ["LOGIN_", "TOKEN_", "MW_TOKEN_"],
             ["course"] = ["COURSE_"],
             ["user"] = ["USER_"],
-            ["attendance"] = ["SESSION_", "ATTENDANCE_"],
+            ["attendance"] = ["SESSION_STARTED", "SESSION_ENDED", "SESSION_FINALIZED", "ATTENDANCE_"],
             ["classroom"] = ["CLASSROOM_"],
             ["semester"] = ["SEMESTER_"],
             ["excuse"] = ["EXCUSE_"],
-            ["override"] = ["SESSION_OVERRIDE_"],
+            ["override"] = ["SESSION_OVERRIDE_", "SINGLE_SESSION_", "SESSION_TEMPLATE_"],
             ["faculty"] = ["FACULTY_", "DEPARTMENT_"],
             ["qr"] = ["QR_CODE_"],
-            ["absence"] = ["ABSENCE_"],
-            ["template"] = ["SESSION_TEMPLATE_"],
-            ["single_session"] = ["SINGLE_SESSION_"]
+            ["absence"] = ["ABSENCE_"]
         };
 
-        public AuditLogService(ApplicationDbContext context, ILogger<AuditLogService> logger)
+        public AuditLogService(ApplicationDbContext context, ILogger<AuditLogService> logger, ISystemTimeService timeService)
         {
             _context = context;
             _logger = logger;
+            _timeService = timeService;
         }
 
         public async Task LogAsync(
@@ -183,7 +183,7 @@ namespace UniversiteYoklamaAPI.Services
             if (endDate.HasValue)
                 query = query.Where(a => a.CreatedAt <= endDate.Value.AddDays(1));
 
-            var today = DateTime.UtcNow.Date;
+            var today = _timeService.GetNow().Date;
 
             var summary = await query
                 .GroupBy(_ => 1)
@@ -195,7 +195,11 @@ namespace UniversiteYoklamaAPI.Services
                     FailureCount = g.Count(a => !a.IsSuccess),
                     DeviceActions = g.Count(a => a.Action.StartsWith("DEVICE_") || a.Action.StartsWith("MW_DEVICE_")),
                     CourseActions = g.Count(a => a.Action.StartsWith("COURSE_")),
-                    AttendanceActions = g.Count(a => a.Action.StartsWith("SESSION_") || a.Action.StartsWith("ATTENDANCE_")),
+                    AttendanceActions = g.Count(a =>
+                        a.Action == "SESSION_STARTED" ||
+                        a.Action == "SESSION_ENDED" ||
+                        a.Action == "SESSION_FINALIZED" ||
+                        a.Action.StartsWith("ATTENDANCE_")),
                     UserActions = g.Count(a => a.Action.StartsWith("USER_"))
                 })
                 .FirstOrDefaultAsync();

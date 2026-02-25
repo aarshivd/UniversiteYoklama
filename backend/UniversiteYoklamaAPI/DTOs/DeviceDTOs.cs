@@ -38,33 +38,9 @@ namespace UniversiteYoklamaAPI.DTOs
     // ==================== Login DTOs ====================
 
     /// <summary>
-    /// Cihaz bilgisi ile login isteği
-    /// </summary>
-    public class LoginWithDeviceDto
-    {
-        [Required(ErrorMessage = "Email gereklidir.")]
-        [EmailAddress(ErrorMessage = "Geçerli bir email adresi giriniz.")]
-        public required string Email { get; set; }
-
-        [Required(ErrorMessage = "Şifre gereklidir.")]
-        public required string Password { get; set; }
-
-        /// <summary>
-        /// Cihaz fingerprint'i (FingerprintJS tarafından üretilir)
-        /// Öğrenciler için zorunlu, diğer roller için opsiyonel
-        /// </summary>
-        public string? DeviceFingerprint { get; set; }
-
-        /// <summary>
-        /// Kullanıcının cihaza verdiği isim (opsiyonel)
-        /// Örn: "Kişisel Laptop", "Ev Bilgisayarı"
-        /// </summary>
-        [StringLength(200)]
-        public string? DeviceName { get; set; }
-    }
-
-    /// <summary>
-    /// Cihaz bilgisi ile login yanıtı
+    /// WebAuthn-zorunlu login yanıtı
+    /// Öğrenciler: E-posta+şifre doğru → WebAuthn assertion/registration options döner
+    /// Öğretmen/Admin: E-posta+şifre doğru → Doğrudan JWT döner
     /// </summary>
     public class AuthResponseWithDeviceDto
     {
@@ -72,26 +48,61 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? Message { get; set; }
         public string? Token { get; set; }
         public UserDto? User { get; set; }
-        
-        // Cihaz durumu bilgileri
-        
-        /// <summary>Hata kodu (DeviceErrorCodes)</summary>
-        public string? ErrorCode { get; set; }
-        
-        /// <summary>Yeni cihaz değişiklik talebi oluşturulabilir mi?</summary>
-        public bool DeviceChangeAllowed { get; set; } = false;
-        
-        /// <summary>Bekleyen cihaz değişiklik talebi var mı?</summary>
-        public bool HasPendingDeviceChangeRequest { get; set; } = false;
-        
-        /// <summary>Bekleyen talep ID'si (varsa)</summary>
-        public int? PendingDeviceChangeRequestId { get; set; }
 
-        /// <summary>WebAuthn biyometrik doğrulama gerekiyor mu?</summary>
+        /// <summary>WebAuthn doğrulama/kayıt gerekiyor mu? (Sadece öğrenciler)</summary>
         public bool WebAuthnRequired { get; set; } = false;
 
-        /// <summary>Kullanıcının WebAuthn credential'ı kayıtlı mı?</summary>
+        /// <summary>Kullanıcının kayıtlı WebAuthn credential'ı var mı?</summary>
         public bool WebAuthnRegistered { get; set; } = false;
+
+        /// <summary>WebAuthn assertion options JSON (credential varsa)</summary>
+        public string? AssertionOptionsJson { get; set; }
+
+        /// <summary>WebAuthn registration options JSON (credential yoksa)</summary>
+        public string? RegistrationOptionsJson { get; set; }
+    }
+
+    /// <summary>
+    /// WebAuthn assertion doğrulama isteği
+    /// POST /api/auth/verify-webauthn
+    /// </summary>
+    public class VerifyWebAuthnDto
+    {
+        [Required(ErrorMessage = "Email gereklidir.")]
+        [EmailAddress(ErrorMessage = "Geçerli bir email adresi giriniz.")]
+        public required string Email { get; set; }
+
+        [Required(ErrorMessage = "WebAuthn yanıtı gereklidir.")]
+        public required string AssertionResponseJson { get; set; }
+    }
+
+    /// <summary>
+    /// WebAuthn yeni cihaz kaydı isteği (login akışı sırasında)
+    /// POST /api/auth/register-device
+    /// </summary>
+    public class RegisterDeviceDto
+    {
+        [Required(ErrorMessage = "Email gereklidir.")]
+        [EmailAddress(ErrorMessage = "Geçerli bir email adresi giriniz.")]
+        public required string Email { get; set; }
+
+        [Required(ErrorMessage = "WebAuthn yanıtı gereklidir.")]
+        public required string AttestationResponseJson { get; set; }
+
+        /// <summary>Kullanıcının cihaza verdiği isim (opsiyonel)</summary>
+        [StringLength(200)]
+        public string? DeviceName { get; set; }
+    }
+
+    /// <summary>
+    /// Admin credential reset isteği
+    /// POST /api/admin/devices/students/{studentId}/reset-credential
+    /// </summary>
+    public class ResetCredentialDto
+    {
+        /// <summary>Reset sebebi (opsiyonel)</summary>
+        [StringLength(500)]
+        public string? Reason { get; set; }
     }
 
     // ==================== Device Change Request DTOs ====================
@@ -342,8 +353,9 @@ namespace UniversiteYoklamaAPI.DTOs
     }
 
     /// <summary>
-    /// Step 3: Talep oluştur - token + fingerprint + sebep ile
-    /// Endpoint: POST /api/auth/device-change/submit
+    /// Step 3: Talep oluştur - token + sebep + opsiyonel belge ile
+    /// Endpoint: POST /api/auth/device-change/submit (multipart/form-data)
+    /// WebAuthn: NewDeviceFingerprint artık gerekli değil — yeni cihaz onay sonrası kaydedilir
     /// </summary>
     public class DeviceChangeSubmitDto
     {
@@ -353,12 +365,6 @@ namespace UniversiteYoklamaAPI.DTOs
 
         [Required(ErrorMessage = "Doğrulama tokeni gereklidir.")]
         public required string VerifiedToken { get; set; }
-
-        [Required(ErrorMessage = "Yeni cihaz bilgisi gereklidir.")]
-        public required string NewDeviceFingerprint { get; set; }
-
-        [StringLength(200)]
-        public string? NewDeviceName { get; set; }
 
         [Required(ErrorMessage = "Değişiklik sebebi gereklidir.")]
         [StringLength(1000, MinimumLength = 10, ErrorMessage = "Sebep en az 10, en fazla 1000 karakter olmalıdır.")]
@@ -443,5 +449,48 @@ namespace UniversiteYoklamaAPI.DTOs
         public int CourseActions { get; set; }
         public int AttendanceActions { get; set; }
         public int UserActions { get; set; }
+    }
+
+    // ==================== Student Device Overview DTOs ====================
+
+    /// <summary>
+    /// Öğrenci cihaz özet bilgisi (admin tablosu satırı)
+    /// WebAuthn credential bilgisiyle birlikte
+    /// </summary>
+    public class StudentDeviceOverviewDto
+    {
+        public int UserId { get; set; }
+        public string? FullName { get; set; }
+        public string? StudentNumber { get; set; }
+        public string? Email { get; set; }
+        public int? DepartmentId { get; set; }
+        public string? DepartmentName { get; set; }
+        public bool HasActiveCredential { get; set; }
+
+        // Aktif credential bilgileri (varsa)
+        public int? CredentialId { get; set; }
+        public string? DeviceName { get; set; }
+        public DateTime? RegisteredAt { get; set; }
+        public DateTime? LastUsedAt { get; set; }
+        public Guid? AaGuid { get; set; }
+        public bool? BackupEligible { get; set; }
+        public bool? BackupState { get; set; }
+
+        /// <summary>DPoP thumbprint son 8 karakter (güvenlik için)</summary>
+        public string? DPoPThumbprintSuffix { get; set; }
+
+        public string? RegisteredFromIp { get; set; }
+        public string? UserAgent { get; set; }
+    }
+
+    /// <summary>
+    /// Öğrenci cihaz özet listesi (paginated)
+    /// </summary>
+    public class StudentDeviceOverviewListDto
+    {
+        public List<StudentDeviceOverviewDto> Students { get; set; } = new();
+        public int TotalCount { get; set; }
+        public int Page { get; set; }
+        public int PageSize { get; set; }
     }
 }

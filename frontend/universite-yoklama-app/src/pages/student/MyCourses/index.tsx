@@ -96,7 +96,7 @@ export default function MyCourses() {
         </div>
 
         {/* View Toggle */}
-        <div className="flex items-center border border-mtu-gray-200 dark:border-mtu-navy-700 rounded-lg p-1 bg-mtu-gray-50 dark:bg-mtu-navy-800/50">
+        <div className="flex items-center border border-mtu-navy-100/50 dark:border-white/10 rounded-lg p-1 bg-mtu-gray-50 dark:bg-mtu-navy-800/50">
           <button
             type="button"
             onClick={() => setViewMode('list')}
@@ -104,7 +104,7 @@ export default function MyCourses() {
               'p-2 rounded-md transition-all',
               viewMode === 'list'
                 ? 'bg-mtu-turquoise-500 text-white shadow-sm'
-                : 'text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white hover:bg-mtu-gray-100 dark:hover:bg-white/10'
+                : 'text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white hover:bg-mtu-navy-50/50 dark:hover:bg-white/8'
             )}
             title="Liste Görünümü"
           >
@@ -117,7 +117,7 @@ export default function MyCourses() {
               'p-2 rounded-md transition-all',
               viewMode === 'schedule'
                 ? 'bg-mtu-turquoise-500 text-white shadow-sm'
-                : 'text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white hover:bg-mtu-gray-100 dark:hover:bg-white/10'
+                : 'text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white hover:bg-mtu-navy-50/50 dark:hover:bg-white/8'
             )}
             title="Program Görünümü"
           >
@@ -126,40 +126,45 @@ export default function MyCourses() {
         </div>
       </motion.div>
 
-      {/* Content */}
-      {viewMode === 'list' ? (
-        // Accordion List View
-        courses.length === 0 ? (
-          <motion.div variants={itemVariants} className="text-center py-16">
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-gray-100 dark:bg-white/5 flex items-center justify-center">
-              <BookOpen className="w-8 h-8 text-mtu-gray-400" />
-            </div>
-            <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">
-              Ders bulunamadı
-            </h2>
-            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-              Henüz kayıtlı olduğunuz ders bulunmuyor
-            </p>
-          </motion.div>
-        ) : (
-          <motion.div variants={containerVariants} className="space-y-3">
-            {courses.map(course => (
-              <motion.div key={course.courseId} variants={itemVariants}>
-                <CourseAccordionItem
-                  course={course}
-                  isExpanded={expandedCourseId === course.courseId}
-                  onToggle={() => toggleCourse(course.courseId)}
-                />
-              </motion.div>
-            ))}
-          </motion.div>
-        )
-      ) : (
-        // Schedule View - Weekly Calendar
-        <motion.div variants={itemVariants}>
-          {calendarSessions.length === 0 ? (
+      {/* Content - key forces remount on view change for clean animation */}
+      <motion.div
+        key={viewMode}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+      >
+        {viewMode === 'list' ? (
+          // Accordion List View
+          courses.length === 0 ? (
             <div className="text-center py-16">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-gray-100 dark:bg-white/5 flex items-center justify-center">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-navy-50/50 dark:bg-white/5 flex items-center justify-center">
+                <BookOpen className="w-8 h-8 text-mtu-gray-400" />
+              </div>
+              <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">
+                Ders bulunamadı
+              </h2>
+              <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+                Henüz kayıtlı olduğunuz ders bulunmuyor
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {courses.map(course => (
+                <div key={course.courseId}>
+                  <CourseAccordionItem
+                    course={course}
+                    isExpanded={expandedCourseId === course.courseId}
+                    onToggle={() => toggleCourse(course.courseId)}
+                  />
+                </div>
+              ))}
+            </div>
+          )
+        ) : (
+          // Schedule View - Weekly Calendar
+          calendarSessions.length === 0 ? (
+            <div className="text-center py-16">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-navy-50/50 dark:bg-white/5 flex items-center justify-center">
                 <CalendarDays className="w-8 h-8 text-mtu-gray-400" />
               </div>
               <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">
@@ -174,9 +179,9 @@ export default function MyCourses() {
               sessions={calendarSessions}
               onSessionClick={handleCalendarSessionClick}
             />
-          )}
-        </motion.div>
-      )}
+          )
+        )}
+      </motion.div>
 
       {/* Loading overlay for refetch */}
       {isLoading && courses.length > 0 && (

@@ -1,5 +1,9 @@
 'use client';
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// CREATE FACULTY MODAL — Dual-theme glassmorphism
+// ═══════════════════════════════════════════════════════════════════════════════
+
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -45,9 +49,11 @@ export default function CreateFacultyModal({ isOpen, onClose, onSuccess }: Creat
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Yeni Fakülte" size="md">
       <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
-        <div className="flex items-center gap-3 p-4 rounded-lg bg-mtu-turquoise-500/10 border border-mtu-turquoise-500/20">
-          <Building className="w-6 h-6 text-mtu-turquoise-400" />
-          <p className="text-mtu-gray-300 text-sm">Yeni bir fakülte oluşturun. Fakülte kodu opsiyoneldir.</p>
+        <div className="flex items-center gap-3 p-4 rounded-xl bg-mtu-turquoise-50/80 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
+          <div className="p-2 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
+            <Building className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+          </div>
+          <p className="text-mtu-gray-600 dark:text-mtu-gray-400 text-sm">Yeni bir fakülte oluşturun. Fakülte kodu opsiyoneldir.</p>
         </div>
         <FormField label="Fakülte Adı" error={errors.name?.message} required>
           <Input {...register('name')} placeholder="Örn: Mühendislik Fakültesi" />
@@ -55,7 +61,7 @@ export default function CreateFacultyModal({ isOpen, onClose, onSuccess }: Creat
         <FormField label="Fakülte Kodu" error={errors.code?.message}>
           <Input {...register('code')} placeholder="Örn: MUH (Opsiyonel)" />
         </FormField>
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200/50 dark:border-white/10">
           <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>İptal</Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending}>
             {mutation.isPending ? 'Oluşturuluyor...' : 'Oluştur'}

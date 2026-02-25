@@ -61,21 +61,21 @@ export default function SessionTemplatesEditor({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h4 className="text-white font-medium">Oturum Şablonları</h4>
-          <p className="text-sm text-mtu-gray-400">
+          <h4 className="text-mtu-navy-800 dark:text-white font-medium">Oturum Şablonları</h4>
+          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
             Haftalık tekrarlanan ders saatleri
           </p>
         </div>
-        <Badge variant="outline" size="sm">
+        <Badge variant="primary" size="sm">
           {fields.length} şablon
         </Badge>
       </div>
 
       {/* Error message */}
       {errors.sessionTemplates?.message && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-red-500/10 border border-red-500/30">
-          <AlertCircle className="w-4 h-4 text-red-400" />
-          <p className="text-sm text-red-400">{errors.sessionTemplates.message}</p>
+        <div className="flex items-center gap-2 p-3 rounded-lg bg-mtu-orange-500/10 border border-mtu-orange-500/30">
+          <AlertCircle className="w-4 h-4 text-mtu-orange-400" />
+          <p className="text-sm text-mtu-orange-400">{errors.sessionTemplates.message}</p>
         </div>
       )}
 
@@ -88,10 +88,10 @@ export default function SessionTemplatesEditor({
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="p-4 rounded-xl bg-white/5 border border-white/10"
+              className="p-4 rounded-xl glass-inner border-l-3 border-l-mtu-turquoise-400 dark:border-l-mtu-turquoise-500"
             >
               <div className="flex items-start justify-between gap-4 mb-3">
-                <Badge variant="outline" size="xs">
+                <Badge variant="glass" size="xs">
                   Şablon {index + 1}
                 </Badge>
                 {fields.length > 1 && (
@@ -100,7 +100,7 @@ export default function SessionTemplatesEditor({
                     variant="ghost"
                     size="icon-sm"
                     onClick={() => remove(index)}
-                    className="text-red-400 hover:text-red-300"
+                    className="text-mtu-orange-500 hover:text-mtu-orange-400"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
@@ -110,8 +110,9 @@ export default function SessionTemplatesEditor({
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
                 {/* Session Type */}
                 <div>
-                  <label className="text-xs text-mtu-gray-400 mb-1 block">Tip</label>
+                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Tip</label>
                   <Select
+                    variant="glass-light"
                     value={watchedTemplates?.[index]?.sessionType ?? field.sessionType}
                     onChange={(val) => {
                       const stringValue = String(val);
@@ -123,8 +124,9 @@ export default function SessionTemplatesEditor({
 
                 {/* Day of Week */}
                 <div>
-                  <label className="text-xs text-mtu-gray-400 mb-1 block">Gün</label>
+                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Gün</label>
                   <Select
+                    variant="glass-light"
                     value={(watchedTemplates?.[index]?.dayOfWeek ?? field.dayOfWeek).toString()}
                     onChange={(val) => {
                       const stringValue = String(val);
@@ -137,8 +139,9 @@ export default function SessionTemplatesEditor({
 
                 {/* Classroom */}
                 <div>
-                  <label className="text-xs text-mtu-gray-400 mb-1 block">Derslik</label>
+                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Derslik</label>
                   <Select
+                    variant="glass-light"
                     value={(watchedTemplates?.[index]?.classroomId ?? field.classroomId).toString()}
                     onChange={(val) => {
                       const stringValue = String(val);
@@ -151,7 +154,7 @@ export default function SessionTemplatesEditor({
 
                 {/* Start Time */}
                 <div>
-                  <label className="text-xs text-mtu-gray-400 mb-1 block">Başlangıç</label>
+                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Başlangıç</label>
                   <TimePicker
                     value={watchedTemplates?.[index]?.startTime ?? field.startTime}
                     onChange={(time) => {
@@ -167,7 +170,7 @@ export default function SessionTemplatesEditor({
 
                 {/* End Time */}
                 <div>
-                  <label className="text-xs text-mtu-gray-400 mb-1 block">Bitiş</label>
+                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Bitiş</label>
                   <TimePicker
                     value={watchedTemplates?.[index]?.endTime ?? field.endTime}
                     onChange={(time) => {
@@ -184,7 +187,7 @@ export default function SessionTemplatesEditor({
 
               {/* Field errors */}
               {errors.sessionTemplates?.[index] && (
-                <div className="mt-2 text-xs text-red-400">
+                <div className="mt-2 text-xs text-mtu-orange-400">
                   {Object.values(errors.sessionTemplates[index] || {})
                     .map((e: any) => e?.message)
                     .filter(Boolean)
@@ -201,7 +204,7 @@ export default function SessionTemplatesEditor({
         type="button"
         variant="outline"
         onClick={addTemplate}
-        className="w-full border-dashed border-white/20 text-mtu-gray-400 hover:text-white hover:border-white/40"
+        className="w-full border-dashed border-mtu-navy-200/30 dark:border-white/20 text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-700 dark:hover:text-white hover:border-mtu-navy-300/50 dark:hover:border-white/40"
       >
         <Plus className="w-4 h-4 mr-2" />
         Oturum Şablonu Ekle

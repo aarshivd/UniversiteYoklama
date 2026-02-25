@@ -150,10 +150,12 @@ export default function ClassroomForm({
     >
       <form onSubmit={onSubmit} className="space-y-6">
         {/* Basic Info */}
-        <GlassCard variant="light" padding="lg">
+        <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="flex items-center gap-3 mb-6">
-            <Building2 className="w-5 h-5 text-mtu-turquoise-400" />
-            <h3 className="text-lg font-semibold text-white">Derslik Bilgileri</h3>
+            <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
+              <Building2 className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+            </div>
+            <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">Derslik Bilgileri</h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -176,20 +178,22 @@ export default function ClassroomForm({
         </GlassCard>
 
         {/* Location */}
-        <GlassCard variant="light" padding="lg">
+        <GlassCard variant="light" padding="lg" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
-              <MapPin className="w-5 h-5 text-mtu-turquoise-400" />
-              <h3 className="text-lg font-semibold text-white">Konum</h3>
+              <div className="p-2 rounded-xl bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10">
+                <MapPin className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-300" />
+              </div>
+              <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">Konum</h3>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-mtu-gray-400">{locationDisplay}</span>
+              <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{locationDisplay}</span>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={resetToDefaultLocation}
-                className="text-mtu-gray-400 hover:text-white"
+                className="text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white"
               >
                 Varsayılana Dön
               </Button>
@@ -228,10 +232,12 @@ export default function ClassroomForm({
         </GlassCard>
 
         {/* Tolerance */}
-        <GlassCard variant="light" padding="lg">
+        <GlassCard variant="light" padding="lg" className="border border-mtu-gold-200/30 dark:border-mtu-gold-500/20">
           <div className="flex items-center gap-3 mb-6">
-            <Navigation className="w-5 h-5 text-mtu-turquoise-400" />
-            <h3 className="text-lg font-semibold text-white">Konum Toleransı</h3>
+            <div className="p-2 rounded-xl bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10">
+              <Navigation className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400" />
+            </div>
+            <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">Konum Toleransı</h3>
           </div>
 
           <Controller
@@ -278,22 +284,18 @@ export default function ClassroomForm({
 
                 {/* Preset Buttons */}
                 <div className="space-y-2">
-                  <p className="text-xs text-mtu-gray-400">Hızlı Seçim</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Hızlı Seçim</p>
                   <div className="flex flex-wrap gap-2">
                     {TOLERANCE_PRESETS.map((preset) => (
-                      <button
+                      <Button
                         key={preset.value}
                         type="button"
+                        size="xs"
+                        variant={field.value === preset.value ? 'secondary' : 'outline'}
                         onClick={() => field.onChange(preset.value)}
-                        className={cn(
-                          'px-3 py-1.5 text-sm rounded-lg border transition-all',
-                          field.value === preset.value
-                            ? 'bg-mtu-turquoise-500/20 border-mtu-turquoise-500 text-mtu-turquoise-400'
-                            : 'bg-white/5 border-white/10 text-mtu-gray-300 hover:border-white/20 hover:bg-white/10'
-                        )}
                       >
                         {preset.value}m
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -308,18 +310,17 @@ export default function ClassroomForm({
         </GlassCard>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             onClick={handleClose}
-            className="border-white/20"
           >
             İptal
           </Button>
           <Button
             type="submit"
-            variant="primary"
+            variant={isEditing ? 'success' : 'primary'}
             disabled={isPending}
           >
             {isPending ? (

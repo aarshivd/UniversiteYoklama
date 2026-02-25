@@ -31,7 +31,7 @@ export default function RequestFilters({
       <div className="flex flex-col sm:flex-row gap-4">
         {/* Search */}
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
           <Input
             value={filters.search}
             onChange={(e) => onChange({ ...filters, search: e.target.value })}
@@ -45,7 +45,7 @@ export default function RequestFilters({
             variant="ghost"
             size="sm"
             onClick={clearFilters}
-            className="text-mtu-gray-400 hover:text-white"
+            className="text-mtu-gray-400 hover:text-mtu-navy-700 dark:hover:text-white"
           >
             <X className="w-4 h-4 mr-1" />
             Temizle
@@ -56,7 +56,7 @@ export default function RequestFilters({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Status Filter */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Durum</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Durum</label>
           <Select
             value={filters.status || ''}
             onChange={(val) =>

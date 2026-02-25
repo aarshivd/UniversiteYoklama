@@ -6,6 +6,7 @@ import type {
   ExpandedScheduleFilter,
 } from '@/types/schedule.types';
 import type { ConflictCheckResult, CreateSessionTemplateDto } from '@/types/course.types';
+import type { BatchValidationRequest, BatchValidationResult, BatchApplyResult } from '@/pages/admin/SchedulePlanner/types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // SCHEDULE API - /api/schedule endpoints
@@ -153,6 +154,33 @@ export const scheduleApi = {
 
     const { data } = await apiClient.get<ApiResponse<ConflictCheckResult>>(
       `/schedule/check-single-session-conflict?${qp.toString()}`
+    );
+    return data.data!;
+  },
+  // ─────────────────────────────────────────────────────────────────────────────
+  // BATCH OPERATIONS (Program Planlama)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Taslak ders programını toplu doğrula (çakışma kontrolü)
+   * POST /api/schedule/validate-batch
+   */
+  async validateBatch(request: BatchValidationRequest): Promise<BatchValidationResult> {
+    const { data } = await apiClient.post<ApiResponse<BatchValidationResult>>(
+      '/schedule/validate-batch',
+      request
+    );
+    return data.data!;
+  },
+
+  /**
+   * Taslak ders programını toplu uygula (DB'ye kayıt)
+   * POST /api/schedule/apply-batch
+   */
+  async applyBatch(request: BatchValidationRequest): Promise<BatchApplyResult> {
+    const { data } = await apiClient.post<ApiResponse<BatchApplyResult>>(
+      '/schedule/apply-batch',
+      request
     );
     return data.data!;
   },

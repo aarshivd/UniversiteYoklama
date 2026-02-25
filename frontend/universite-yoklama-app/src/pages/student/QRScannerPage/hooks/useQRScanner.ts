@@ -3,7 +3,6 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { attendanceApi } from '@/services/api';
 import { useGeolocation } from '@/hooks/useGeolocation';
-import { useDeviceFingerprint } from '@/hooks/useDeviceFingerprint';
 import { handleApiError } from '@/utils/errorHandler';
 import { toast } from '@/components/molecules/Toast';
 import type { ScanState, AttendanceResponse, QRScannerState } from '../types';
@@ -50,9 +49,6 @@ export function useQRScanner(): UseQRScannerResult {
     minAccuracy: 100, // 100 meters (for display purposes)
     showToasts: false, // We handle toasts ourselves
   });
-
-  // Defer fingerprint generation - not needed for QR scanning
-  useDeviceFingerprint({ defer: true });
 
   // Determine if scanning can start - only requires position to be available
   const canStartScanning = useMemo(() => {

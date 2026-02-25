@@ -1,10 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { RefreshCw, BarChart2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
-import { cn } from '@/utils/cn';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { Button } from '@/components/atoms/Button';
@@ -17,6 +17,8 @@ import CourseComparisonChart from './components/CourseComparisonChart';
 import AttendanceTrendChart from './components/AttendanceTrendChart';
 import RiskAnalysis from './components/RiskAnalysis';
 import CourseReportCard from './components/CourseReportCard';
+import CourseDetailModal from './components/CourseDetailModal';
+import SessionDetailModal from './components/SessionDetailModal';
 
 // Hook
 import { useTeacherReports } from './hooks/useTeacherReports';
@@ -28,6 +30,10 @@ import type { ReportFilters } from './types';
 export default function TeacherReports() {
   const { user } = useAuth();
   const reducedMotion = usePrefersReducedMotion();
+
+  // Modal state
+  const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
+  const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
 
   const {
     summary,
@@ -76,8 +82,8 @@ export default function TeacherReports() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]" role="alert">
         <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <RefreshCw className="w-8 h-8 text-red-500" aria-hidden="true" />
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-orange-100/80 dark:bg-mtu-orange-500/10 flex items-center justify-center">
+            <RefreshCw className="w-8 h-8 text-mtu-orange-600 dark:text-mtu-orange-400" aria-hidden="true" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
             Bir Hata Oluştu
@@ -101,8 +107,11 @@ export default function TeacherReports() {
   // Course options for Select component
   const courseSelectOptions = [
     { value: '', label: 'Tüm Dersler' },
-    ...courses.map(c => ({ value: c.id.toString(), label: `${c.courseCode} - ${c.courseName}` })),
+    ...courses.map(c => ({ value: c.id.toString(), label: c.courseCode })),
   ];
+
+  // Find selected course info for modal
+  const selectedCourse = courseReports.find(c => c.courseId === selectedCourseId);
 
   return (
     <motion.div
@@ -114,11 +123,11 @@ export default function TeacherReports() {
       {/* Header */}
       <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <BarChart2 className="w-7 h-7 text-mtu-turquoise-400" aria-hidden="true" />
+          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
+            <BarChart2 className="w-7 h-7 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" aria-hidden="true" />
             Raporlarım
           </h1>
-          <p className="text-mtu-gray-400 mt-1">
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
             Derslerinizin katılım ve performans raporları
           </p>
         </div>
@@ -134,20 +143,11 @@ export default function TeacherReports() {
             options={periodSelectOptions}
             value={filters.period}
             onChange={(value) => setFilters({ ...filters, period: value as ReportFilters['period'] })}
-            variant="glass"
+            variant="glass-light"
             size="md"
             placeholder="Dönem Seç"
             className="w-36"
           />
-          <Button
-            variant="outline"
-            onClick={() => refetch()}
-            disabled={isLoading}
-            className="border-white/20 text-white hover:bg-white/10"
-          >
-            <RefreshCw className={cn('w-4 h-4 mr-2', isLoading && 'animate-spin')} aria-hidden="true" />
-            Yenile
-          </Button>
         </div>
       </motion.div>
 
@@ -160,8 +160,8 @@ export default function TeacherReports() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Course Comparison Chart */}
         <motion.div variants={itemVariants}>
-          <GlassCard variant="light" padding="lg">
-            <h3 className="text-lg font-semibold text-white mb-4">
+          <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10">
+            <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
               Ders Karşılaştırması
             </h3>
             <CourseComparisonChart data={comparisonData} isLoading={isLoading} reducedMotion={reducedMotion} />
@@ -170,8 +170,8 @@ export default function TeacherReports() {
 
         {/* Attendance Trend Chart */}
         <motion.div variants={itemVariants}>
-          <GlassCard variant="light" padding="lg">
-            <h3 className="text-lg font-semibold text-white mb-4">
+          <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10">
+            <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
               Aylık Katılım Trendi
             </h3>
             <AttendanceTrendChart data={trendData} isLoading={isLoading} reducedMotion={reducedMotion} />
@@ -181,8 +181,8 @@ export default function TeacherReports() {
 
       {/* Risk Analysis */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="light" padding="lg">
-          <h3 className="text-lg font-semibold text-white mb-4">
+        <GlassCard variant="light" padding="lg" className="border border-mtu-orange-200/20 dark:border-mtu-orange-500/10">
+          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
             Risk Analizi
           </h3>
           <RiskAnalysis data={riskData} isLoading={isLoading} reducedMotion={reducedMotion} />
@@ -192,7 +192,7 @@ export default function TeacherReports() {
       {/* Course Reports */}
       <motion.div variants={itemVariants}>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-white">
+          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
             Ders Detayları
           </h3>
           {/* Course Filter */}
@@ -203,11 +203,12 @@ export default function TeacherReports() {
               ...filters,
               courseId: value ? Number.parseInt(value as string, 10) : null,
             })}
-            variant="glass"
+            variant="glass-light"
             size="sm"
             placeholder="Ders Seç"
             clearable
-            className="w-40"
+            searchable
+            className="w-52"
           />
         </div>
 
@@ -215,9 +216,9 @@ export default function TeacherReports() {
           {courseReports.length === 0 ? (
             <GlassCard variant="light" padding="lg">
               <div className="text-center py-8">
-                <BarChart2 className="w-12 h-12 text-mtu-gray-500 mx-auto mb-4" aria-hidden="true" />
-                <h3 className="text-lg font-semibold text-white mb-2">Rapor Bulunamadı</h3>
-                <p className="text-mtu-gray-400">
+                <BarChart2 className="w-12 h-12 text-mtu-gray-500 dark:text-mtu-gray-400 mx-auto mb-4" aria-hidden="true" />
+                <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">Rapor Bulunamadı</h3>
+                <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
                   Seçili kriterlere uygun rapor bulunmuyor
                 </p>
               </div>
@@ -229,11 +230,32 @@ export default function TeacherReports() {
                 course={course}
                 index={index}
                 reducedMotion={reducedMotion}
+                onCourseClick={(courseId) => setSelectedCourseId(courseId)}
               />
             ))
           )}
         </div>
       </motion.div>
+
+      {/* Course Detail Modal */}
+      {selectedCourseId && selectedCourse && user && (
+        <CourseDetailModal
+          courseId={selectedCourseId}
+          courseName={selectedCourse.courseName}
+          courseCode={selectedCourse.courseCode}
+          teacherId={user.id}
+          onClose={() => setSelectedCourseId(null)}
+          onSessionSelect={(sessionId) => setSelectedSessionId(sessionId)}
+        />
+      )}
+
+      {/* Session Detail Modal */}
+      {selectedSessionId && (
+        <SessionDetailModal
+          sessionId={selectedSessionId}
+          onClose={() => setSelectedSessionId(null)}
+        />
+      )}
     </motion.div>
   );
 }

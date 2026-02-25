@@ -77,5 +77,4 @@ export interface AttendanceSubmitRequest {
   sessionCode: string;
   latitude?: number;
   longitude?: number;
-  deviceFingerprint?: string;
 }

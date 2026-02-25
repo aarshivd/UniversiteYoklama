@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Calendar, Clock, User, Play, CheckCircle } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { TodaySession } from '../types';
 
@@ -25,15 +26,17 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
   });
 
   return (
-    <GlassCard variant="light" padding="lg" className="h-full">
+    <GlassCard variant="light" padding="lg" shadow="sm" className="h-full">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <Calendar className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
+          <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
+            <Calendar className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+          </div>
           <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Bugünkü Oturumlar</h3>
         </div>
         <div className="flex items-center gap-2">
           {activeCount > 0 && (
-            <Badge variant="success" size="xs">
+            <Badge variant="primary" size="xs">
               <Play className="w-3 h-3 mr-1" />
               {activeCount} aktif
             </Badge>
@@ -45,12 +48,13 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
       </div>
 
       {sessions.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 text-mtu-gray-500 dark:text-mtu-gray-400">
-          <Calendar className="w-12 h-12 mb-4 opacity-50" />
-          <p>Bugün planlanmış oturum yok</p>
-        </div>
+        <EmptyState
+          icon={Calendar}
+          title="Bugün planlanmış oturum yok"
+          size="sm"
+        />
       ) : (
-        <div className="space-y-3 max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
+        <div className="space-y-3 max-h-64 lg:max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
           {sortedSessions.slice(0, 6).map((session, index) => (
             <motion.div
               key={`${session.courseName}-${session.startTime}-${index}`}
@@ -58,11 +62,11 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
               animate={{ opacity: 1, y: 0 }}
               transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
               className={`
-                p-3 rounded-xl border transition-all
+                p-3 rounded-xl transition-all duration-300
                 ${
                   session.isActive
-                    ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30'
-                    : 'bg-mtu-gray-50 dark:bg-white/5 border-mtu-gray-200 dark:border-white/10'
+                    ? 'glass-inner border-l-3 border-l-mtu-turquoise-500! bg-mtu-turquoise-50/30! dark:bg-mtu-turquoise-500/10! shadow-[0_0_20px_rgba(18,167,205,0.12)] dark:shadow-[0_0_20px_rgba(18,167,205,0.15)]'
+                    : 'glass-inner hover:shadow-[0_4px_20px_rgba(38,47,89,0.08)] hover:-translate-y-0.5 dark:hover:border-mtu-turquoise-500/15'
                 }
               `}
             >
@@ -73,7 +77,7 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
                       {session.courseName}
                     </p>
                     {session.isActive ? (
-                      <Badge variant="success" size="xs">
+                      <Badge variant="primary" size="xs">
                         <Play className="w-3 h-3 mr-1" />
                         Aktif
                       </Badge>

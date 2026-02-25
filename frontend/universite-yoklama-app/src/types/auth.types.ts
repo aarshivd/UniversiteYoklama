@@ -5,11 +5,8 @@
 // Import from constants (single source of truth)
 import type { UserRole } from '@/utils/constants';
 
-// Import DeviceErrorCode from device.types (single source of truth)
-import type { DeviceErrorCode } from './device.types';
-
 // Re-export for backwards compatibility
-export type { UserRole, DeviceErrorCode };
+export type { UserRole };
 
 // ════════════════════════════════════════════════════════════════════════════
 // USER TYPES
@@ -69,32 +66,32 @@ export interface AuthState {
 
 /**
  * Login credentials
- * Öğrenciler için deviceFingerprint ZORUNLU
+ * Zero Trust: Sadece email + password, fingerprint YOK
  */
 export interface LoginCredentials {
   email: string;
   password: string;
-  deviceFingerprint?: string;
-  deviceName?: string;
 }
 
 /**
  * Login response
  * Backend: AuthResponseWithDeviceDto
+ * Öğrenciler: WebAuthn assertion/registration options döner
+ * Öğretmen/Admin: Doğrudan JWT döner
  */
 export interface LoginResponse {
   success: boolean;
   message?: string;
   token?: string;
   user?: User;
-  errorCode?: DeviceErrorCode;
-  deviceChangeAllowed?: boolean;
-  hasPendingDeviceChangeRequest?: boolean;
-  pendingDeviceChangeRequestId?: number;
-  /** WebAuthn doğrulama gerekiyor mu (kayıtlı biyometrik cihaz var) */
+  /** WebAuthn doğrulama/kayıt gerekiyor mu (sadece öğrenciler) */
   webAuthnRequired?: boolean;
   /** Kullanıcının WebAuthn kaydı var mı */
   webAuthnRegistered?: boolean;
+  /** WebAuthn assertion options JSON (credential varsa — doğrulama) */
+  assertionOptionsJson?: string;
+  /** WebAuthn registration options JSON (credential yoksa — kayıt) */
+  registrationOptionsJson?: string;
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -185,52 +182,36 @@ export interface Department {
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-// DEVICE CHANGE (Unauthenticated 3-Step Flow)
+// WEBAUTHN LOGIN TYPES
 // ════════════════════════════════════════════════════════════════════════════
 
 /**
- * Step 1: Email gönder
+ * WebAuthn assertion doğrulama isteği
+ * POST /api/auth/verify-webauthn
  */
-export interface DeviceChangeSendCodeData {
+export interface VerifyWebAuthnData {
   email: string;
+  assertionResponseJson: string;
 }
 
 /**
- * Step 2: OTP doğrula
+ * WebAuthn cihaz kaydı isteği (login akışı)
+ * POST /api/auth/register-device
  */
-export interface DeviceChangeVerifyCodeData {
+export interface RegisterDeviceData {
   email: string;
-  verificationCode: string;
+  attestationResponseJson: string;
+  deviceName?: string;
 }
 
 /**
- * Step 2 Response: Verified token
+ * WebAuthn result — verify-webauthn ve register-device yanıtı
  */
-export interface DeviceChangeVerifyResponse {
+export interface WebAuthnLoginResult {
   success: boolean;
   message?: string;
-  verifiedToken?: string;
-  email?: string;
-}
-
-/**
- * Step 3: Talep oluştur
- */
-export interface DeviceChangeSubmitData {
-  email: string;
-  verifiedToken: string;
-  newDeviceFingerprint: string;
-  newDeviceName?: string;
-  reason: string;
-}
-
-/**
- * Step 3 Response
- */
-export interface DeviceChangeSubmitResponse {
-  success: boolean;
-  message?: string;
-  requestId?: number;
+  token?: string;
+  user?: User;
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -259,6 +240,9 @@ export interface AuthContextValue extends AuthState {
   // User Management
   updateUser: (user: Partial<User>) => void;
   clearError: () => void;
+
+  // External Auth (WebAuthn login gibi harici token/user set etme)
+  setAuthFromExternal: (token: string, user: User) => void;
 
   // Navigation Bridge
   setNavigate: (navigate: (path: string) => void) => void;

@@ -1,3 +1,5 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Services;
@@ -9,20 +11,26 @@ namespace UniversiteYoklamaAPI.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly IWebAuthnService _webAuthnService;
         private readonly ILogger<AuthController> _logger;
 
-        public AuthController(IAuthService authService, ILogger<AuthController> logger)
+        public AuthController(
+            IAuthService authService,
+            IWebAuthnService webAuthnService,
+            ILogger<AuthController> logger)
         {
             _authService = authService;
+            _webAuthnService = webAuthnService;
             _logger = logger;
         }
 
         /// <summary>
-        /// Cihaz destekli giriş - Öğrenciler için cihaz doğrulaması yapar
-        /// Frontend deviceFingerprint göndermelidir (FingerprintJS veya benzeri)
+        /// Zero Trust Login:
+        /// Öğrenciler → şifre doğrulandıktan sonra WebAuthn assertion/registration options döner
+        /// Öğretmen/Admin → doğrudan JWT döner
         /// </summary>
         [HttpPost("login")]
-        public async Task<ActionResult<ApiResponseDto<AuthResponseWithDeviceDto>>> Login([FromBody] LoginWithDeviceDto loginDto)
+        public async Task<ActionResult<ApiResponseDto<AuthResponseWithDeviceDto>>> Login([FromBody] LoginDto loginDto)
         {
             if (!ModelState.IsValid)
             {
@@ -32,21 +40,15 @@ namespace UniversiteYoklamaAPI.Controllers
 
             try
             {
-                // IP ve User-Agent bilgilerini al
                 var ipAddress = GetClientIpAddress();
                 var userAgent = Request.Headers["User-Agent"].ToString();
+                var dpopThumbprint = ExtractDPoPThumbprint(Request);
 
-                var result = await _authService.LoginWithDeviceAsync(loginDto, ipAddress, userAgent);
+                var result = await _authService.LoginAsync(loginDto, ipAddress, userAgent, dpopThumbprint);
 
                 if (result.Success)
                 {
                     return Ok(ApiResponseDto<AuthResponseWithDeviceDto>.SuccessResult(result, result.Message ?? "Giriş başarılı."));
-                }
-
-                // Device mismatch durumunda 403 dön
-                if (result.ErrorCode == DeviceErrorCodes.DeviceMismatch)
-                {
-                    return StatusCode(403, ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult(result.Message ?? "Cihaz uyuşmazlığı.", result, null));
                 }
 
                 return BadRequest(ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult(result.Message ?? "Giriş başarısız.", result, null));
@@ -59,33 +61,75 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         /// <summary>
-        /// Eski login endpoint - Geriye uyumluluk için
-        /// Öğrenciler bu endpoint'i kullanamazlar
+        /// WebAuthn assertion doğrulama — kayıtlı cihazdan giriş
+        /// POST /api/auth/verify-webauthn
         /// </summary>
-        [HttpPost("login/legacy")]
-        public async Task<ActionResult<ApiResponseDto<AuthResponseDto>>> LegacyLogin([FromBody] LoginDto loginDto)
+        [HttpPost("verify-webauthn")]
+        public async Task<ActionResult<ApiResponseDto<WebAuthnResultDto>>> VerifyWebAuthn([FromBody] VerifyWebAuthnDto dto)
         {
             if (!ModelState.IsValid)
             {
                 var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
-                return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+                return BadRequest(ApiResponseDto<WebAuthnResultDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
             }
 
             try
             {
-                var result = await _authService.LoginAsync(loginDto);
+                var ipAddress = GetClientIpAddress();
+                var userAgent = Request.Headers["User-Agent"].ToString();
+                var dpopThumbprint = ExtractDPoPThumbprint(Request);
+
+                var result = await _webAuthnService.CompleteLoginAsync(
+                    dto.Email, dto.AssertionResponseJson, ipAddress, userAgent, dpopThumbprint);
 
                 if (result.Success)
                 {
-                    return Ok(ApiResponseDto<AuthResponseDto>.SuccessResult(result, "Giriş başarılı."));
+                    return Ok(ApiResponseDto<WebAuthnResultDto>.SuccessResult(result, result.Message ?? "Doğrulama başarılı."));
                 }
 
-                return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult(result.Message ?? "Giriş başarısız."));
+                return BadRequest(ApiResponseDto<WebAuthnResultDto>.ErrorResult(result.Message ?? "Doğrulama başarısız."));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Legacy login error");
-                return StatusCode(500, ApiResponseDto<AuthResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
+                _logger.LogError(ex, "VerifyWebAuthn error for {Email}", dto.Email);
+                return StatusCode(500, ApiResponseDto<WebAuthnResultDto>.ErrorResult("Sunucu hatası", ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// WebAuthn cihaz kaydı — login akışı sırasında yeni cihaz kaydetme
+        /// POST /api/auth/register-device
+        /// </summary>
+        [HttpPost("register-device")]
+        public async Task<ActionResult<ApiResponseDto<WebAuthnResultDto>>> RegisterDevice([FromBody] RegisterDeviceDto dto)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
+                return BadRequest(ApiResponseDto<WebAuthnResultDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+            }
+
+            try
+            {
+                var ipAddress = GetClientIpAddress();
+                var userAgent = Request.Headers["User-Agent"].ToString();
+                var dpopThumbprint = ExtractDPoPThumbprint(Request);
+
+                var result = await _webAuthnService.CompleteRegistrationFromLoginAsync(
+                    dto.Email, dto.AttestationResponseJson, dto.DeviceName,
+                    ipAddress, userAgent, dpopThumbprint);
+
+                if (result.Success)
+                {
+                    return Ok(ApiResponseDto<WebAuthnResultDto>.SuccessResult(result, result.Message ?? "Cihaz kaydedildi."));
+                }
+
+                return BadRequest(ApiResponseDto<WebAuthnResultDto>.ErrorResult(result.Message ?? "Cihaz kaydı başarısız."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "RegisterDevice error for {Email}", dto.Email);
+                return StatusCode(500, ApiResponseDto<WebAuthnResultDto>.ErrorResult("Sunucu hatası", ex.Message));
             }
         }
 
@@ -209,103 +253,135 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        #region Device Change (Unauthenticated 3-Step Flow)
+        #region Device Change Request (Unauthenticated)
 
         /// <summary>
-        /// Step 1: Cihaz değişiklik için email doğrulama kodu gönder
+        /// Cihaz değişiklik talebi - Step 1: Email'e OTP gönder
+        /// POST /api/auth/device-change/send-code
         /// </summary>
         [HttpPost("device-change/send-code")]
-        public async Task<ActionResult<ApiResponseDto<SendCodeResponseDto>>> SendDeviceChangeCode([FromBody] DeviceChangeSendCodeDto dto)
+        public async Task<ActionResult<ApiResponseDto<SendCodeResponseDto>>> SendDeviceChangeCode(
+            [FromBody] DeviceChangeSendCodeDto dto)
         {
             if (!ModelState.IsValid)
             {
                 var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
-                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(
+                    $"Geçersiz istek: {string.Join(", ", errors)}"));
             }
 
             try
             {
-                var ipAddress = GetClientIpAddress();
-                var userAgent = Request.Headers["User-Agent"].ToString();
-
-                var result = await _authService.SendDeviceChangeCodeAsync(dto, ipAddress, userAgent);
+                var result = await _authService.SendDeviceChangeCodeAsync(dto);
 
                 if (result.Success)
-                {
-                    return Ok(ApiResponseDto<SendCodeResponseDto>.SuccessResult(result, result.Message ?? "Doğrulama kodu gönderildi."));
-                }
+                    return Ok(ApiResponseDto<SendCodeResponseDto>.SuccessResult(result, result.Message ?? "Kod gönderildi."));
 
                 return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(result.Message ?? "Kod gönderilemedi."));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "SendDeviceChangeCode error");
+                _logger.LogError(ex, "SendDeviceChangeCode error for {Email}", dto.Email);
                 return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
             }
         }
 
         /// <summary>
-        /// Step 2: Cihaz değişiklik doğrulama kodunu onayla
+        /// Cihaz değişiklik talebi - Step 2: OTP doğrula
+        /// POST /api/auth/device-change/verify-code
         /// </summary>
         [HttpPost("device-change/verify-code")]
-        public async Task<ActionResult<ApiResponseDto<DeviceChangeVerifyResponseDto>>> VerifyDeviceChangeCode([FromBody] DeviceChangeVerifyCodeDto dto)
+        public async Task<ActionResult<ApiResponseDto<DeviceChangeVerifyResponseDto>>> VerifyDeviceChangeCode(
+            [FromBody] DeviceChangeVerifyCodeDto dto)
         {
             if (!ModelState.IsValid)
             {
                 var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
-                return BadRequest(ApiResponseDto<DeviceChangeVerifyResponseDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+                return BadRequest(ApiResponseDto<DeviceChangeVerifyResponseDto>.ErrorResult(
+                    $"Geçersiz istek: {string.Join(", ", errors)}"));
             }
 
             try
             {
-                var ipAddress = GetClientIpAddress();
-                var userAgent = Request.Headers["User-Agent"].ToString();
-
-                var result = await _authService.VerifyDeviceChangeCodeAsync(dto, ipAddress, userAgent);
+                var result = await _authService.VerifyDeviceChangeCodeAsync(dto);
 
                 if (result.Success)
-                {
                     return Ok(ApiResponseDto<DeviceChangeVerifyResponseDto>.SuccessResult(result, result.Message ?? "Kod doğrulandı."));
-                }
 
                 return BadRequest(ApiResponseDto<DeviceChangeVerifyResponseDto>.ErrorResult(result.Message ?? "Kod doğrulanamadı."));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "VerifyDeviceChangeCode error");
+                _logger.LogError(ex, "VerifyDeviceChangeCode error for {Email}", dto.Email);
                 return StatusCode(500, ApiResponseDto<DeviceChangeVerifyResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
             }
         }
 
         /// <summary>
-        /// Step 3: Cihaz değişiklik talebini oluştur
+        /// Cihaz değişiklik talebi - Step 3: Talep oluştur (multipart — belge yükleme)
+        /// POST /api/auth/device-change/submit
         /// </summary>
         [HttpPost("device-change/submit")]
-        public async Task<ActionResult<ApiResponseDto<DeviceChangeSubmitResponseDto>>> SubmitDeviceChange([FromBody] DeviceChangeSubmitDto dto)
+        public async Task<ActionResult<ApiResponseDto<DeviceChangeSubmitResponseDto>>> SubmitDeviceChangeRequest(
+            [FromForm] DeviceChangeSubmitDto dto,
+            IFormFile? document)
         {
             if (!ModelState.IsValid)
             {
                 var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
-                return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+                return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult(
+                    $"Geçersiz istek: {string.Join(", ", errors)}"));
             }
 
             try
             {
-                var ipAddress = GetClientIpAddress();
-                var userAgent = Request.Headers["User-Agent"].ToString();
+                string? documentPath = null;
 
-                var result = await _authService.SubmitDeviceChangeRequestAsync(dto, ipAddress, userAgent);
+                // Belge yükleme (opsiyonel)
+                if (document != null && document.Length > 0)
+                {
+                    // Boyut kontrolü: max 10MB
+                    if (document.Length > 10 * 1024 * 1024)
+                    {
+                        return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult(
+                            "Dosya boyutu en fazla 10 MB olabilir."));
+                    }
+
+                    // Uzantı kontrolü
+                    var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".pdf", ".doc", ".docx" };
+                    var ext = Path.GetExtension(document.FileName).ToLowerInvariant();
+                    if (!allowedExtensions.Contains(ext))
+                    {
+                        return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult(
+                            "Desteklenmeyen dosya formatı. İzin verilen: JPG, PNG, PDF, DOC, DOCX"));
+                    }
+
+                    // Dosyayı kaydet
+                    var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "Uploads", "DeviceChangeDocuments");
+                    Directory.CreateDirectory(uploadsDir);
+
+                    var fileName = $"{Guid.NewGuid()}{ext}";
+                    var filePath = Path.Combine(uploadsDir, fileName);
+
+                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    {
+                        await document.CopyToAsync(stream);
+                    }
+
+                    documentPath = $"Uploads/DeviceChangeDocuments/{fileName}";
+                }
+
+                var result = await _authService.SubmitDeviceChangeRequestAsync(
+                    dto.Email, dto.VerifiedToken, dto.Reason, documentPath);
 
                 if (result.Success)
-                {
                     return Ok(ApiResponseDto<DeviceChangeSubmitResponseDto>.SuccessResult(result, result.Message ?? "Talep oluşturuldu."));
-                }
 
                 return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult(result.Message ?? "Talep oluşturulamadı."));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "SubmitDeviceChange error");
+                _logger.LogError(ex, "SubmitDeviceChangeRequest error for {Email}", dto.Email);
                 return StatusCode(500, ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
             }
         }
@@ -342,27 +418,53 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Helper Methods
 
-        /// <summary>
-        /// İstemci IP adresini al
-        /// </summary>
         private string? GetClientIpAddress()
         {
-            // Proxy arkasındaysa X-Forwarded-For header'ını kontrol et
             var forwardedFor = Request.Headers["X-Forwarded-For"].FirstOrDefault();
             if (!string.IsNullOrEmpty(forwardedFor))
             {
                 return forwardedFor.Split(',').FirstOrDefault()?.Trim();
             }
 
-            // X-Real-IP header'ını kontrol et
             var realIp = Request.Headers["X-Real-IP"].FirstOrDefault();
             if (!string.IsNullOrEmpty(realIp))
             {
                 return realIp;
             }
 
-            // Doğrudan bağlantı IP'si
             return HttpContext.Connection.RemoteIpAddress?.ToString();
+        }
+
+        /// <summary>
+        /// DPoP header'dan JWK thumbprint çıkarır (login sırasında cnf claim'ine gömülür).
+        /// DPoP header yoksa null döner (Bearer uyumluluk modu).
+        /// </summary>
+        private static string? ExtractDPoPThumbprint(HttpRequest request)
+        {
+            var dpopHeader = request.Headers["DPoP"].ToString();
+            if (string.IsNullOrEmpty(dpopHeader))
+                return null;
+
+            try
+            {
+                var handler = new JwtSecurityTokenHandler();
+                if (!handler.CanReadToken(dpopHeader))
+                    return null;
+
+                var jwt = handler.ReadJwtToken(dpopHeader);
+                if (!jwt.Header.TryGetValue("jwk", out var jwkObj) || jwkObj == null)
+                    return null;
+
+                var jwkJson = jwkObj is JsonElement je
+                    ? je
+                    : JsonDocument.Parse(JsonSerializer.Serialize(jwkObj)).RootElement;
+
+                return DPoPJwkThumbprint.ComputeThumbprint(jwkJson);
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         #endregion

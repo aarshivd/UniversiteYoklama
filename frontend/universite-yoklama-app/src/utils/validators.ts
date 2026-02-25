@@ -49,14 +49,12 @@ const longitudeValidator = z
 
 /**
  * Login Form Schema
- * Backend: LoginWithDeviceDto
+ * Backend: LoginDto
  */
 export const loginSchema = z.object({
   email: emailValidator,
   password: simplePasswordValidator,
   rememberMe: z.boolean().default(false),
-  deviceFingerprint: z.string().optional(),
-  deviceName: z.string().max(200, 'Cihaz adı en fazla 200 karakter olabilir').optional(),
 });
 
 /**
@@ -158,62 +156,6 @@ export const resetPasswordSchema = z.object({
 // ════════════════════════════════════════════════════════════════════════════
 // DEVICE SCHEMAS - Cihaz Yönetimi Formları
 // ════════════════════════════════════════════════════════════════════════════
-
-/**
- * Device Binding Schema (İlk cihaz kaydı)
- */
-export const deviceBindingSchema = z.object({
-  deviceFingerprint: z.string().min(1, 'Cihaz bilgisi gereklidir'),
-  deviceName: z
-    .string()
-    .min(1, 'Cihaz adı gereklidir')
-    .max(200, 'Cihaz adı en fazla 200 karakter olabilir'),
-  confirmBinding: z.boolean().refine((val) => val === true, {
-    message: 'Cihaz bağlamayı onaylamalısınız',
-  }),
-});
-
-/**
- * Device Change Request Schema
- * Backend: CreateDeviceChangeRequestDto
- */
-export const deviceChangeRequestSchema = z.object({
-  newDeviceFingerprint: z.string().min(1, 'Yeni cihaz bilgisi gereklidir'),
-  newDeviceName: z
-    .string()
-    .max(200, 'Cihaz adı en fazla 200 karakter olabilir')
-    .optional(),
-  reason: z
-    .string()
-    .min(10, 'Değişiklik sebebi en az 10 karakter olmalıdır')
-    .max(1000, 'Değişiklik sebebi en fazla 1000 karakter olabilir'),
-});
-
-/**
- * Device Change Approval Schema (Admin)
- * Backend: ApproveDeviceChangeDto
- */
-export const approveDeviceChangeSchema = z.object({
-  adminNotes: z
-    .string()
-    .max(1000, 'Admin notları en fazla 1000 karakter olabilir')
-    .optional(),
-});
-
-/**
- * Device Change Rejection Schema (Admin)
- * Backend: RejectDeviceChangeDto
- */
-export const rejectDeviceChangeSchema = z.object({
-  reason: z
-    .string()
-    .min(10, 'Red sebebi en az 10 karakter olmalıdır')
-    .max(1000, 'Red sebebi en fazla 1000 karakter olabilir'),
-  adminNotes: z
-    .string()
-    .max(1000, 'Admin notları en fazla 1000 karakter olabilir')
-    .optional(),
-});
 
 /**
  * Deactivate Device Schema (Admin)
@@ -968,10 +910,6 @@ export type RegisterFormData = z.infer<typeof registerSchema>;
 export type VerifyEmailFormData = z.infer<typeof verifyEmailSchema>;
 export type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
-
-// Device Types
-export type DeviceBindingFormData = z.infer<typeof deviceBindingSchema>;
-export type DeviceChangeRequestFormData = z.infer<typeof deviceChangeRequestSchema>;
 
 // Attendance Types
 export type StartAttendanceFormData = z.infer<typeof startAttendanceSchema>;

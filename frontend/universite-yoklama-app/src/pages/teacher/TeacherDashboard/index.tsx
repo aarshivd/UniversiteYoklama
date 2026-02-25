@@ -83,8 +83,8 @@ export default function TeacherDashboard() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]" role="alert">
         <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <RefreshCw className="w-8 h-8 text-red-500" aria-hidden="true" />
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-orange-100/80 dark:bg-mtu-orange-500/10 flex items-center justify-center">
+            <RefreshCw className="w-8 h-8 text-mtu-orange-600 dark:text-mtu-orange-400" aria-hidden="true" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
             Bir Hata Oluştu
@@ -106,38 +106,39 @@ export default function TeacherDashboard() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Welcome Banner with Semester Selector */}
+      {/* Welcome Banner — tam genişlik */}
       <motion.div variants={itemVariants}>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <WelcomeBanner
-            userName={userName}
-            departmentName={departmentName}
-            reducedMotion={reducedMotion}
-          />
-          <SemesterSelector
-            value={selectedSemesterId}
-            onChange={setSelectedSemesterId}
-            showCurrentBadge
-            compact
-          />
-        </div>
+        <WelcomeBanner
+          userName={userName}
+          departmentName={departmentName}
+          reducedMotion={reducedMotion}
+        />
+      </motion.div>
+
+      {/* Semester Selector — sağ hizalı */}
+      <motion.div variants={itemVariants} className="flex justify-end">
+        <SemesterSelector
+          value={selectedSemesterId}
+          onChange={setSelectedSemesterId}
+          showCurrentBadge
+        />
       </motion.div>
 
       {/* No Semester Warning */}
       {!isLoading && !hasSemesters && (
         <motion.div
           variants={itemVariants}
-          className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50 rounded-xl p-4"
+          className="bg-mtu-gold-50/80 dark:bg-mtu-gold-900/20 border border-mtu-gold-200 dark:border-mtu-gold-700/50 rounded-xl p-4"
         >
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-lg bg-amber-100 dark:bg-amber-800/30 flex items-center justify-center shrink-0">
-              <Calendar className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+            <div className="w-10 h-10 rounded-lg bg-mtu-gold-100 dark:bg-mtu-gold-800/30 flex items-center justify-center shrink-0">
+              <Calendar className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400" />
             </div>
             <div>
-              <h3 className="font-semibold text-amber-800 dark:text-amber-200">
+              <h3 className="font-semibold text-mtu-gold-800 dark:text-mtu-gold-200">
                 Dönem Tanımlanmamış
               </h3>
-              <p className="text-sm text-amber-700 dark:text-amber-300 mt-1">
+              <p className="text-sm text-mtu-gold-700 dark:text-mtu-gold-300 mt-1">
                 Sistemde henüz aktif dönem bulunmuyor. Lütfen yöneticinize başvurun.
               </p>
             </div>

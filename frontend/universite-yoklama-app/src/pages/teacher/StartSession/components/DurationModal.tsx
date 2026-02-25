@@ -2,12 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, Play, Loader2, BookOpen, Zap, SlidersHorizontal, MapPin, Timer } from 'lucide-react';
+import { Clock, Play, Loader2, Zap, SlidersHorizontal, MapPin, Timer } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { cn } from '@/utils/cn';
 import type { UpcomingSession } from '@/types/attendance.types';
+import { sessionTypeConfig } from '../types';
 
 interface DurationModalProps {
   isOpen: boolean;
@@ -45,7 +46,8 @@ export default function DurationModal({
   if (!session) return null;
 
   const lessonDuration = session.durationMinutes ?? 0;
-  const sessionTypeLabel = session.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama';
+  const isTheoretical = session.sessionType === 'Theoretical';
+  const typeConfig = sessionTypeConfig[session.sessionType as keyof typeof sessionTypeConfig] || sessionTypeConfig.Theoretical;
   const customDurationNum = parseInt(customDuration, 10) || 0;
 
   const effectiveDuration =
@@ -61,28 +63,40 @@ export default function DurationModal({
     }
   };
 
-  const tabs: { key: DurationType; icon: typeof BookOpen; label: string; disabled?: boolean }[] = [
+  const tabs: { key: DurationType; icon: typeof Timer; label: string; disabled?: boolean }[] = [
     { key: 'lesson', icon: Timer, label: lessonDuration > 0 ? `${lessonDuration} dk` : 'Ders', disabled: lessonDuration < 5 || lessonDuration > 120 },
     { key: 'preset', icon: Zap, label: 'Hızlı' },
     { key: 'custom', icon: SlidersHorizontal, label: 'Özel' },
   ];
+
+  const progressPercent = Math.min(100, Math.max(0, ((customDurationNum - 5) / (120 - 5)) * 100));
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={isStarting ? () => {} : onClose}
       title="Yoklama Başlat"
-      size="md"
+      size="lg"
       footer={
         <div className="flex items-center justify-between w-full">
-          <div className="flex items-center gap-1.5 text-xs text-mtu-gray-500">
-            <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          {/* Duration indicator pill */}
+          <div className={cn(
+            'flex items-center gap-2 px-3 py-1.5 rounded-lg border',
+            isValid
+              ? 'bg-mtu-turquoise-50/60 dark:bg-mtu-turquoise-500/10 border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20'
+              : 'bg-red-50/60 dark:bg-red-500/10 border-red-200/50 dark:border-red-500/20'
+          )}>
+            <Clock className={cn(
+              'w-4 h-4 shrink-0',
+              isValid ? 'text-mtu-turquoise-500' : 'text-red-500'
+            )} aria-hidden="true" />
             {isValid ? (
-              <span>
-                <strong className="text-white">{effectiveDuration} dk</strong> süreyle açık kalacak
-              </span>
+              <>
+                <span className="text-sm font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">{effectiveDuration} dk</span>
+                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">süreyle açık</span>
+              </>
             ) : (
-              <span className="text-red-400">5–120 dk arası olmalı</span>
+              <span className="text-xs text-red-500 dark:text-red-400 font-medium">5–120 dk arası olmalı</span>
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -96,7 +110,8 @@ export default function DurationModal({
             </Button>
             <Button
               variant="turquoise"
-              size="sm"
+              size="md"
+              glow
               onClick={handleConfirm}
               disabled={!isValid || isStarting}
             >
@@ -116,30 +131,37 @@ export default function DurationModal({
         </div>
       }
     >
-      <div className="space-y-4">
-        {/* Session Info — compact single line */}
-        <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10">
+      <div className="space-y-5">
+        {/* Session Info Banner - colored border per type */}
+        <div className={cn(
+          'flex items-center gap-3 p-3.5 rounded-xl glass-inner border-l-4',
+          isTheoretical
+            ? 'bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/10 border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 border-l-mtu-turquoise-500'
+            : 'bg-mtu-orange-50/40 dark:bg-mtu-orange-500/10 border-mtu-orange-200/50 dark:border-mtu-orange-500/20 border-l-mtu-orange-500'
+        )}>
           <div className="flex items-center gap-1.5 shrink-0">
-            <Badge variant="primary" size="sm">{sessionTypeLabel}</Badge>
+            <Badge variant={typeConfig.badgeVariant} size="sm">
+              {typeConfig.label}
+            </Badge>
             {lessonDuration > 0 && (
-              <Badge variant="glass" size="sm">
+              <Badge variant="warning" size="sm">
                 <Timer className="w-3 h-3 mr-0.5" aria-hidden="true" />
                 {lessonDuration} dk
               </Badge>
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-white text-sm truncate">
+            <p className="font-semibold text-mtu-navy-900 dark:text-white text-sm truncate">
               {session.courseCode} - {session.courseName}
             </p>
-            <div className="flex items-center gap-3 text-xs text-mtu-gray-400 mt-0.5">
+            <div className="flex items-center gap-3 text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mt-0.5">
               <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3" aria-hidden="true" />
+                <Clock className="w-3 h-3 text-mtu-gold-500" aria-hidden="true" />
                 {session.startTime} - {session.endTime}
               </span>
               {session.classroomName && (
                 <span className="flex items-center gap-1">
-                  <MapPin className="w-3 h-3" aria-hidden="true" />
+                  <MapPin className="w-3 h-3 text-mtu-turquoise-500" aria-hidden="true" />
                   {session.classroomName}
                 </span>
               )}
@@ -147,8 +169,8 @@ export default function DurationModal({
           </div>
         </div>
 
-        {/* Duration Type Tabs — pill style */}
-        <div className="flex gap-1 p-0.5 rounded-lg bg-white/5">
+        {/* Duration Type Tabs - pill style with gradient active */}
+        <div className="flex gap-1.5 p-1 rounded-xl bg-mtu-navy-100/50 dark:bg-white/5 border border-mtu-navy-200/30 dark:border-white/10">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             return (
@@ -158,15 +180,15 @@ export default function DurationModal({
                 onClick={() => !tab.disabled && setDurationType(tab.key)}
                 disabled={tab.disabled}
                 className={cn(
-                  'flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-md text-xs font-medium transition-all',
+                  'flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-all',
                   durationType === tab.key
-                    ? 'bg-mtu-turquoise-500 text-white shadow-md shadow-mtu-turquoise-500/20'
+                    ? 'bg-gradient-to-r from-mtu-turquoise-400 to-mtu-turquoise-600 text-white shadow-lg shadow-mtu-turquoise-500/25'
                     : tab.disabled
-                      ? 'text-mtu-gray-600 cursor-not-allowed'
-                      : 'text-mtu-gray-400 hover:text-white hover:bg-white/10'
+                      ? 'text-mtu-gray-400 dark:text-mtu-gray-600 cursor-not-allowed'
+                      : 'text-mtu-navy-500 dark:text-mtu-gray-400 hover:text-mtu-navy-700 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/10'
                 )}
               >
-                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                <Icon className={cn('h-4 w-4', durationType === tab.key ? 'w-[18px] h-[18px]' : '')} aria-hidden="true" />
                 {tab.label}
               </button>
             );
@@ -183,14 +205,19 @@ export default function DurationModal({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.15 }}
-              className="flex items-center justify-center gap-3 py-6"
+              className="flex items-center justify-center gap-4 py-8"
             >
-              <div className="flex items-baseline gap-1">
-                <span className="text-5xl font-bold text-mtu-turquoise-400 tabular-nums">{lessonDuration}</span>
-                <span className="text-lg text-mtu-gray-400">dk</span>
+              <div className="relative px-8 py-5 rounded-2xl bg-gradient-to-br from-mtu-turquoise-50 to-mtu-turquoise-100/50 dark:from-mtu-turquoise-500/10 dark:to-mtu-turquoise-500/5 border-2 border-mtu-turquoise-200 dark:border-mtu-turquoise-500/30 shadow-lg shadow-mtu-turquoise-500/10">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-6xl font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400 tabular-nums">{lessonDuration}</span>
+                  <span className="text-xl text-mtu-turquoise-400 dark:text-mtu-turquoise-500">dk</span>
+                </div>
               </div>
-              <div className="text-xs text-mtu-gray-500 text-left leading-relaxed">
-                Ders süresinin<br />tamamı
+              <div className="text-sm text-left leading-relaxed">
+                <p className="font-semibold text-mtu-navy-700 dark:text-white">Ders Süresi</p>
+                <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-0.5">
+                  Ders süresinin tamamı<br />kadar açık kalacak
+                </p>
               </div>
             </motion.div>
           )}
@@ -203,19 +230,19 @@ export default function DurationModal({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.15 }}
-              className="py-3"
+              className="py-4"
             >
-              <div className="flex flex-wrap justify-center gap-2">
+              <div className="flex flex-wrap justify-center gap-2.5">
                 {PRESET_DURATIONS.map((d) => (
                   <button
                     key={d}
                     type="button"
                     onClick={() => setPresetDuration(d)}
                     className={cn(
-                      'min-w-14 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all border',
+                      'min-w-16 px-4 py-3.5 rounded-xl text-sm font-semibold transition-all border',
                       presetDuration === d
-                        ? 'bg-mtu-turquoise-500 text-white border-mtu-turquoise-500 shadow-lg shadow-mtu-turquoise-500/25 scale-105'
-                        : 'bg-white/5 text-mtu-gray-300 border-white/10 hover:bg-white/10 hover:border-white/20 hover:scale-[1.02]'
+                        ? 'bg-gradient-to-r from-mtu-turquoise-400 to-mtu-turquoise-600 text-white border-transparent shadow-lg shadow-mtu-turquoise-500/30 scale-105 ring-2 ring-mtu-turquoise-300/50 dark:ring-mtu-turquoise-500/30'
+                        : 'bg-white/60 dark:bg-white/5 text-mtu-navy-600 dark:text-mtu-gray-300 border-mtu-navy-200/40 dark:border-white/10 hover:border-mtu-turquoise-300 dark:hover:border-mtu-turquoise-500/30 hover:bg-mtu-turquoise-50/50 dark:hover:bg-mtu-turquoise-500/10 hover:scale-[1.02]'
                     )}
                   >
                     {d} <span className="text-xs font-normal opacity-70">dk</span>
@@ -233,7 +260,7 @@ export default function DurationModal({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.15 }}
-              className="py-3"
+              className="py-4"
             >
               <div className="flex items-center justify-center gap-3">
                 <div className="relative">
@@ -249,33 +276,46 @@ export default function DurationModal({
                       else setCustomDuration(String(Math.min(Math.max(v, 5), 120)));
                     }}
                     className={cn(
-                      'w-24 h-16 text-center text-3xl font-bold tabular-nums rounded-xl border-2 bg-white/5 outline-none transition-all',
-                      'focus:border-mtu-turquoise-500 focus:ring-2 focus:ring-mtu-turquoise-500/20',
+                      'w-28 h-20 text-center text-4xl font-bold tabular-nums rounded-2xl border-2 outline-none transition-all',
+                      'bg-white/60 dark:bg-white/5',
+                      'focus:border-mtu-turquoise-500 focus:ring-4 focus:ring-mtu-turquoise-500/20',
                       isValid
-                        ? 'text-mtu-turquoise-400 border-white/20'
-                        : 'text-red-400 border-red-500/30'
+                        ? 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border-mtu-turquoise-200 dark:border-mtu-turquoise-500/30'
+                        : 'text-red-500 dark:text-red-400 border-red-300 dark:border-red-500/30'
                     )}
                   />
-                  <span className="absolute right-3 bottom-2 text-xs text-mtu-gray-500">dk</span>
+                  <span className="absolute right-3.5 bottom-2.5 text-sm text-mtu-gray-400 dark:text-mtu-gray-500">dk</span>
                 </div>
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-2">
                   <button
                     type="button"
                     onClick={() => setCustomDuration(String(Math.min(customDurationNum + 5, 120)))}
-                    className="w-8 h-8 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors flex items-center justify-center text-lg font-medium"
+                    className="w-10 h-10 rounded-xl bg-gradient-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 text-mtu-turquoise-700 dark:text-mtu-turquoise-400 hover:from-mtu-turquoise-200 hover:to-mtu-turquoise-100 dark:hover:from-mtu-turquoise-500/30 dark:hover:to-mtu-turquoise-400/20 transition-all flex items-center justify-center text-xl font-bold border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20"
                   >
                     +
                   </button>
                   <button
                     type="button"
                     onClick={() => setCustomDuration(String(Math.max(customDurationNum - 5, 5)))}
-                    className="w-8 h-8 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors flex items-center justify-center text-lg font-medium"
+                    className="w-10 h-10 rounded-xl bg-gradient-to-br from-mtu-orange-100 to-mtu-orange-50 dark:from-mtu-orange-500/20 dark:to-mtu-orange-400/10 text-mtu-orange-700 dark:text-mtu-orange-400 hover:from-mtu-orange-200 hover:to-mtu-orange-100 dark:hover:from-mtu-orange-500/30 dark:hover:to-mtu-orange-400/20 transition-all flex items-center justify-center text-xl font-bold border border-mtu-orange-200/50 dark:border-mtu-orange-500/20"
                   >
                     −
                   </button>
                 </div>
               </div>
-              <p className="text-xs text-mtu-gray-500 text-center mt-2">5 – 120 dakika arası</p>
+              {/* Visual progress bar */}
+              <div className="w-full max-w-xs mx-auto mt-4">
+                <div className="h-2 rounded-full bg-mtu-navy-100 dark:bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-mtu-turquoise-400 to-mtu-turquoise-600 transition-all duration-300"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+                <div className="flex justify-between text-xs text-mtu-gray-400 dark:text-mtu-gray-500 mt-1.5">
+                  <span>5 dk</span>
+                  <span>120 dk</span>
+                </div>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

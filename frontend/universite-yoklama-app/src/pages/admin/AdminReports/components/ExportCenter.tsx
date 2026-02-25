@@ -65,7 +65,7 @@ export default function ExportCenter({
   /**
    * Export to PDF using pdfExport utilities
    */
-  const exportToPDF = (): void => {
+  const exportToPDF = async (): Promise<void> => {
     if (!summary) {
       toast.error('Rapor verisi bulunamadı');
       return;
@@ -73,7 +73,7 @@ export default function ExportCenter({
 
     const reportType = REPORT_TYPES.find(r => r.value === config.reportType);
 
-    exportDashboardSummaryPDF({
+    await exportDashboardSummaryPDF({
       title: reportType?.label || 'Yoklama Raporu',
       subtitle: summary.departmentName || summary.facultyName,
       generatedBy: 'Admin',
@@ -172,7 +172,7 @@ export default function ExportCenter({
     try {
       switch (config.format) {
         case 'pdf':
-          exportToPDF();
+          await exportToPDF();
           break;
         case 'csv':
           exportToCSV();
@@ -218,14 +218,14 @@ export default function ExportCenter({
                 <Download className="w-5 h-5 text-mtu-turquoise-400" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-white">Dışa Aktar</h2>
-                <p className="text-sm text-mtu-gray-400">Raporu indirin</p>
+                <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white">Dışa Aktar</h2>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Raporu indirin</p>
               </div>
             </div>
 
             {/* Format Selection */}
             <div className="mb-6">
-              <label className="block text-sm text-mtu-gray-400 mb-3">Format</label>
+              <label className="block text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mb-3">Format</label>
               <div className="grid grid-cols-3 gap-3">
                 {EXPORT_FORMATS.map((format) => {
                   const Icon = iconMap[format.icon as keyof typeof iconMap];
@@ -236,17 +236,17 @@ export default function ExportCenter({
                       className={`p-4 rounded-xl border transition-all ${
                         config.format === format.value
                           ? 'border-mtu-turquoise-500 bg-mtu-turquoise-500/10'
-                          : 'border-white/10 bg-white/5 hover:border-white/20'
+                          : 'border-mtu-navy-100/50 dark:border-white/10 bg-mtu-navy-50/50 dark:bg-white/5 hover:border-mtu-navy-200 dark:hover:border-white/20'
                       }`}
                     >
                       <Icon
                         className={`w-6 h-6 mx-auto mb-2 ${
-                          config.format === format.value ? 'text-mtu-turquoise-400' : 'text-mtu-gray-400'
+                          config.format === format.value ? 'text-mtu-turquoise-400' : 'text-mtu-gray-500 dark:text-mtu-gray-400'
                         }`}
                       />
                       <p
                         className={`text-sm font-medium ${
-                          config.format === format.value ? 'text-white' : 'text-mtu-gray-400'
+                          config.format === format.value ? 'text-mtu-navy-900 dark:text-white' : 'text-mtu-gray-500 dark:text-mtu-gray-400'
                         }`}
                       >
                         {format.label.split(' ')[0]}
@@ -259,7 +259,7 @@ export default function ExportCenter({
 
             {/* Report Type Selection */}
             <div className="mb-6">
-              <label className="block text-sm text-mtu-gray-400 mb-3">Rapor Türü</label>
+              <label className="block text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mb-3">Rapor Türü</label>
               <div className="space-y-2">
                 {REPORT_TYPES.map((type) => (
                   <button
@@ -268,13 +268,13 @@ export default function ExportCenter({
                     className={`w-full p-3 rounded-lg border text-left transition-all flex items-center justify-between ${
                       config.reportType === type.value
                         ? 'border-mtu-turquoise-500 bg-mtu-turquoise-500/10'
-                        : 'border-white/10 bg-white/5 hover:border-white/20'
+                        : 'border-mtu-navy-100/50 dark:border-white/10 bg-mtu-navy-50/50 dark:bg-white/5 hover:border-mtu-navy-200 dark:hover:border-white/20'
                     }`}
                   >
                     <div>
                       <p
                         className={`font-medium ${
-                          config.reportType === type.value ? 'text-white' : 'text-mtu-gray-300'
+                          config.reportType === type.value ? 'text-mtu-navy-900 dark:text-white' : 'text-mtu-gray-600 dark:text-mtu-gray-300'
                         }`}
                       >
                         {type.label}
@@ -327,8 +327,8 @@ export default function ExportCenter({
             )}
 
             {/* Actions */}
-            <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
-              <Button variant="outline" onClick={onClose} disabled={isExporting}>
+            <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
+              <Button variant="ghost" onClick={onClose} disabled={isExporting}>
                 İptal
               </Button>
               <Button variant="primary" onClick={handleExport} disabled={isExporting}>

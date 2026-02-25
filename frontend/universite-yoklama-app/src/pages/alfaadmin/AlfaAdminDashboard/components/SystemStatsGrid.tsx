@@ -1,5 +1,9 @@
 'use client';
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// SYSTEM STATS GRID — Unified gradient container with 10 stat items
+// ═══════════════════════════════════════════════════════════════════════════════
+
 import { motion } from 'framer-motion';
 import {
   Building,
@@ -12,13 +16,14 @@ import {
   TrendingUp,
   AlertTriangle,
   Calendar,
-  type LucideIcon,
+  BarChart3,
 } from 'lucide-react';
-import { StatCard } from '@/components/molecules/StatCard';
-import { Skeleton } from '@/components/atoms/Skeleton';
+import { GlassCard } from '@/components/molecules/GlassCard';
+import { ProgressRing } from '@/components/molecules/ProgressRing';
+import { getRiskColor } from '@/utils/chartHelpers';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
-import { safeStaggerVariants, safeStaggerItemVariants } from '@/utils/motion';
 import type { UniversityAttendanceOverview } from '@/types/admin.types';
+import type { UnifiedStatItem } from '../types';
 
 interface SystemStatsGridProps {
   overview: UniversityAttendanceOverview | undefined;
@@ -26,127 +31,182 @@ interface SystemStatsGridProps {
   isLoading: boolean;
 }
 
+const getAttendanceTextClass = (rate: number): string => {
+  if (rate >= 70) return 'text-mtu-turquoise-300';
+  if (rate >= 50) return 'text-mtu-orange-300';
+  return 'text-red-300';
+};
+
 export default function SystemStatsGrid({
   overview,
   studentsAtRiskCount,
   isLoading,
 }: Readonly<SystemStatsGridProps>) {
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
-  const containerVariants = safeStaggerVariants(reducedMotion);
-  const itemVariants = safeStaggerItemVariants(reducedMotion);
 
-  // Loading state - 10 skeleton cards for stats
-  const skeletonIds = ['fac', 'dep', 'crs', 'stu', 'tea', 'adv', 'dean', 'att', 'ses', 'risk'] as const;
-
-  if (isLoading) {
-    return (
-      <output className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4" aria-live="polite">
-        {skeletonIds.map((id) => (
-          <Skeleton key={`skeleton-${id}`} className="h-28 rounded-xl" />
-        ))}
-        <span className="sr-only">İstatistikler yükleniyor...</span>
-      </output>
-    );
+  if (isLoading || !overview) {
+    return <StatsGridSkeleton />;
   }
 
-  const stats: Array<{
-    title: string;
-    value: string | number;
-    icon: LucideIcon;
-    variant: 'default' | 'navy' | 'turquoise' | 'gold' | 'orange' | 'gradient';
-    subtitle: string;
-  }> = [
+  const stats: UnifiedStatItem[] = [
     {
-      title: 'Fakülteler',
-      value: overview?.totalFaculties || 0,
+      title: 'FAKÜLTELER',
+      value: overview.totalFaculties.toLocaleString('tr-TR'),
       icon: Building,
-      variant: 'turquoise',
+      iconBg: 'bg-mtu-turquoise-400/30',
+      iconColor: 'text-mtu-turquoise-300',
       subtitle: 'Toplam fakülte',
     },
     {
-      title: 'Bölümler',
-      value: overview?.totalDepartments || 0,
+      title: 'BÖLÜMLER',
+      value: overview.totalDepartments.toLocaleString('tr-TR'),
       icon: Building2,
-      variant: 'default',
+      iconBg: 'bg-white/15',
+      iconColor: 'text-white',
       subtitle: 'Toplam bölüm',
     },
     {
-      title: 'Dersler',
-      value: overview?.totalCourses || 0,
+      title: 'DERSLER',
+      value: overview.totalCourses.toLocaleString('tr-TR'),
       icon: BookOpen,
-      variant: 'default',
+      iconBg: 'bg-mtu-gold-400/30',
+      iconColor: 'text-mtu-gold-300',
       subtitle: 'Aktif ders',
     },
     {
-      title: 'Öğrenciler',
-      value: overview?.totalStudents || 0,
+      title: 'ÖĞRENCİLER',
+      value: overview.totalStudents.toLocaleString('tr-TR'),
       icon: GraduationCap,
-      variant: 'turquoise',
+      iconBg: 'bg-mtu-turquoise-400/30',
+      iconColor: 'text-mtu-turquoise-300',
       subtitle: 'Kayıtlı öğrenci',
     },
     {
-      title: 'Öğretmenler',
-      value: overview?.totalTeachers || 0,
+      title: 'ÖĞRETMENLER',
+      value: overview.totalTeachers.toLocaleString('tr-TR'),
       icon: Users,
-      variant: 'navy',
+      iconBg: 'bg-mtu-orange-400/30',
+      iconColor: 'text-mtu-orange-300',
       subtitle: 'Aktif öğretmen',
     },
     {
-      title: 'Danışmanlar',
-      value: overview?.totalAdmins || 0,
+      title: 'DANIŞMANLAR',
+      value: overview.totalAdmins.toLocaleString('tr-TR'),
       icon: UserCog,
-      variant: 'default',
+      iconBg: 'bg-white/15',
+      iconColor: 'text-white',
       subtitle: 'Bölüm danışmanı',
     },
     {
-      title: 'Dekanlar',
-      value: overview?.totalSuperAdmins || 0,
+      title: 'DEKANLAR',
+      value: overview.totalSuperAdmins.toLocaleString('tr-TR'),
       icon: Shield,
-      variant: 'gold',
+      iconBg: 'bg-mtu-gold-400/30',
+      iconColor: 'text-mtu-gold-300',
       subtitle: 'Fakülte dekanı',
     },
     {
-      title: 'Katılım',
-      value: `%${(overview?.overallAttendanceRate || 0).toFixed(1)}`,
+      title: 'KATILIM',
+      value: `%${overview.overallAttendanceRate.toFixed(1)}`,
       icon: TrendingUp,
-      variant: 'turquoise',
+      iconBg: 'bg-white/20',
+      iconColor: getAttendanceTextClass(overview.overallAttendanceRate),
       subtitle: 'Genel oran',
     },
     {
-      title: 'Oturumlar',
-      value: overview?.totalSessions || 0,
+      title: 'OTURUMLAR',
+      value: overview.totalSessions.toLocaleString('tr-TR'),
       icon: Calendar,
-      variant: 'default',
+      iconBg: 'bg-mtu-turquoise-400/30',
+      iconColor: 'text-mtu-turquoise-300',
       subtitle: 'Toplam oturum',
     },
     {
-      title: 'Riskli Öğrenci',
-      value: studentsAtRiskCount,
+      title: 'RİSKLİ ÖĞRENCİ',
+      value: studentsAtRiskCount.toLocaleString('tr-TR'),
       icon: AlertTriangle,
-      variant: 'orange',
+      iconBg: studentsAtRiskCount > 0 ? 'bg-red-400/30' : 'bg-white/15',
+      iconColor: studentsAtRiskCount > 0 ? 'text-red-300' : 'text-white',
       subtitle: 'Dikkat gerektiren',
     },
   ];
 
   return (
-    <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-      className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4"
-    >
-      {stats.map((stat) => (
-        <motion.div key={stat.title} variants={itemVariants}>
-          <StatCard
-            title={stat.title}
-            value={stat.value}
-            icon={stat.icon}
-            variant={stat.variant}
-            subtitle={stat.subtitle}
-          />
-        </motion.div>
-      ))}
-    </motion.div>
+    <GlassCard variant="gradient" padding="lg" shadow="lg" className="relative overflow-hidden">
+      <div className="absolute inset-0 opacity-10" aria-hidden="true">
+        <div className="absolute top-0 left-1/3 w-48 h-48 bg-mtu-turquoise-400 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 right-1/4 w-36 h-36 bg-mtu-gold-400 rounded-full blur-3xl" />
+      </div>
+
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-mtu-turquoise-400" />
+            <h2 className="text-lg font-semibold text-white">Üniversite İstatistikleri</h2>
+          </div>
+          <div className="hidden sm:flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-sm text-white/70 font-medium">Genel Katılım</p>
+              <p className={`text-base font-bold ${getAttendanceTextClass(overview.overallAttendanceRate)}`}>
+                %{overview.overallAttendanceRate.toFixed(1)}
+              </p>
+            </div>
+            <ProgressRing
+              value={overview.overallAttendanceRate}
+              size={44}
+              strokeWidth={4}
+              color={getRiskColor(overview.overallAttendanceRate)}
+              showValue={false}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 lg:gap-6">
+          {stats.map((stat, index) => (
+            <motion.div
+              key={stat.title}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={reducedMotion ? { duration: 0 } : { delay: index * 0.04 }}
+              className="text-center group"
+            >
+              <div className={`w-11 h-11 mx-auto mb-2.5 rounded-xl flex items-center justify-center ${stat.iconBg} backdrop-blur-sm transition-transform group-hover:scale-110`}>
+                <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
+              </div>
+              <p className="text-xs font-semibold tracking-wider text-white/70 mb-1">{stat.title}</p>
+              <p className="text-2xl font-bold text-white">{stat.value}</p>
+              <p className="text-sm text-white/55 mt-0.5">{stat.subtitle}</p>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </GlassCard>
+  );
+}
+
+function StatsGridSkeleton() {
+  return (
+    <GlassCard variant="gradient" padding="lg" shadow="lg" className="relative overflow-hidden">
+      <div className="absolute inset-0 opacity-10" aria-hidden="true">
+        <div className="absolute top-0 left-1/3 w-48 h-48 bg-mtu-turquoise-400 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 right-1/4 w-36 h-36 bg-mtu-gold-400 rounded-full blur-3xl" />
+      </div>
+      <div className="relative z-10">
+        <div className="flex items-center gap-2 mb-6">
+          <div className="w-5 h-5 rounded bg-white/20 animate-pulse" />
+          <div className="w-44 h-5 rounded bg-white/20 animate-pulse" />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 lg:gap-6">
+          {[...Array(10)].map((_, i) => (
+            <div key={i} className="text-center">
+              <div className="w-11 h-11 mx-auto mb-2.5 rounded-xl bg-white/10 animate-pulse" />
+              <div className="w-10 h-3 mx-auto rounded bg-white/10 animate-pulse mb-1" />
+              <div className="w-8 h-5 mx-auto rounded bg-white/10 animate-pulse" />
+              <div className="w-16 h-3 mx-auto mt-0.5 rounded bg-white/10 animate-pulse" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </GlassCard>
   );
 }

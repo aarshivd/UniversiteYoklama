@@ -11,6 +11,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Building2, Plus, RefreshCw, AlertTriangle } from 'lucide-react';
 import { superAdminApi } from '@/services/api';
 import { Button } from '@/components/atoms/Button';
+import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { ConfirmModal } from '@/components/organisms/Modal';
@@ -100,7 +101,7 @@ export default function ManageDepartments() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-400">Bölümler yükleniyor...</p>
+          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">Bölümler yükleniyor...</p>
         </div>
       </div>
     );
@@ -110,13 +111,13 @@ export default function ManageDepartments() {
   if (error) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <GlassCard variant="strong" padding="lg" className="max-w-md">
+        <GlassCard variant="light" padding="lg" className="max-w-md">
           <div className="text-center">
             <AlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-white mb-2">
+            <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
               Veriler Yüklenemedi
             </h3>
-            <p className="text-mtu-gray-400 mb-4">
+            <p className="text-mtu-gray-600 dark:text-mtu-gray-400 mb-4">
               Bölümler yüklenirken bir hata oluştu. Lütfen tekrar deneyin.
             </p>
             <Button onClick={() => refetch()} variant="primary">
@@ -137,39 +138,32 @@ export default function ManageDepartments() {
       className="space-y-6"
     >
       {/* Header */}
-      <motion.div
-        variants={itemVariants}
-        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-      >
-        <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <Building2 className="w-7 h-7 text-mtu-turquoise-400" />
-            Bölüm Yönetimi
-          </h1>
-          <p className="text-mtu-gray-400 mt-1">
-            {stats.total} bölüm • {stats.active} aktif
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            onClick={() => refetch()}
-            disabled={isLoading}
-            className="border-white/20 text-white hover:bg-white/10"
-          >
-            <RefreshCw
-              className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`}
-            />
-            Yenile
-          </Button>
-          <Button
-            variant="primary"
-            onClick={() => setShowCreateModal(true)}
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Yeni Bölüm
-          </Button>
-        </div>
+      <motion.div variants={itemVariants}>
+        <GlassCard variant="gradient" padding="lg" shadow="lg">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
+                <Building2 className="w-7 h-7 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
+              </div>
+              <div>
+                <div className="flex items-center gap-3">
+                  <h1 className="text-2xl font-bold text-white">Bölüm Yönetimi</h1>
+                  <Badge variant="primary">{stats.total} bölüm</Badge>
+                </div>
+                <p className="text-mtu-gray-200 dark:text-mtu-gray-300 mt-1">
+                  {stats.total} bölüm • {stats.active} aktif
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="primary"
+              onClick={() => setShowCreateModal(true)}
+            >
+
+              Bölüm Ekle
+            </Button>
+          </div>
+        </GlassCard>
       </motion.div>
 
       {/* Filters */}

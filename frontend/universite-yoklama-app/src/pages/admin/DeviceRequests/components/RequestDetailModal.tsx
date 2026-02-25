@@ -67,61 +67,71 @@ export default function RequestDetailModal({
           >
             {STATUS_LABELS[request.status]}
           </Badge>
-          <span className="text-sm text-mtu-gray-400">
+          <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
             Talep #{request.id}
           </span>
         </div>
 
         {/* Student Info */}
-        <GlassCard variant="light" padding="md">
-          <h4 className="text-white font-medium mb-4">Öğrenci Bilgileri</h4>
+        <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
+              <User className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+            </div>
+            <h4 className="text-mtu-navy-900 dark:text-white font-medium">Öğrenci Bilgileri</h4>
+          </div>
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <User className="w-4 h-4 text-mtu-gray-500" />
+              <User className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
               <div>
-                <p className="text-sm text-mtu-gray-400">Ad Soyad</p>
-                <p className="text-white">{request.studentName || '-'}</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Ad Soyad</p>
+                <p className="text-mtu-navy-900 dark:text-white">{request.studentName || '-'}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <Hash className="w-4 h-4 text-mtu-gray-500" />
+              <Hash className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
               <div>
-                <p className="text-sm text-mtu-gray-400">Öğrenci No</p>
-                <p className="text-white">{request.studentNumber || '-'}</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Öğrenci No</p>
+                <p className="text-mtu-navy-900 dark:text-white">{request.studentNumber || '-'}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <Mail className="w-4 h-4 text-mtu-gray-500" />
+              <Mail className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
               <div>
-                <p className="text-sm text-mtu-gray-400">E-posta</p>
-                <p className="text-white">{request.studentEmail || '-'}</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">E-posta</p>
+                <p className="text-mtu-navy-900 dark:text-white">{request.studentEmail || '-'}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <Building2 className="w-4 h-4 text-mtu-gray-500" />
+              <Building2 className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
               <div>
-                <p className="text-sm text-mtu-gray-400">Bölüm</p>
-                <p className="text-white">{request.departmentName || '-'}</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Bölüm</p>
+                <p className="text-mtu-navy-900 dark:text-white">{request.departmentName || '-'}</p>
               </div>
             </div>
           </div>
         </GlassCard>
 
         {/* Device Info */}
-        <GlassCard variant="light" padding="md">
-          <h4 className="text-white font-medium mb-4">Cihaz Değişikliği</h4>
+        <GlassCard variant="light" padding="md" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10">
+              <Smartphone className="w-4 h-4 text-mtu-navy-600 dark:text-mtu-navy-300" />
+            </div>
+            <h4 className="text-mtu-navy-900 dark:text-white font-medium">Cihaz Değişikliği</h4>
+          </div>
           <div className="grid grid-cols-2 gap-4">
-            <div className="p-3 rounded-lg bg-white/5 border border-white/10">
-              <p className="text-xs text-mtu-gray-400 mb-1">Eski Cihaz</p>
+            <div className="p-3 rounded-lg bg-mtu-navy-50/50 dark:bg-white/5 border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
+              <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">Eski Cihaz</p>
               <div className="flex items-center gap-2">
-                <Smartphone className="w-4 h-4 text-mtu-gray-500" />
-                <code className="text-mtu-gray-400">
+                <Smartphone className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
+                <code className="text-mtu-gray-500 dark:text-mtu-gray-400">
                   ...{request.oldDeviceHashSuffix || 'yok'}
                 </code>
               </div>
             </div>
             <div className="p-3 rounded-lg bg-mtu-turquoise-500/10 border border-mtu-turquoise-500/30">
-              <p className="text-xs text-mtu-gray-400 mb-1">Yeni Cihaz</p>
+              <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">Yeni Cihaz</p>
               <div className="flex items-center gap-2">
                 <Smartphone className="w-4 h-4 text-mtu-turquoise-400" />
                 <code className="text-mtu-turquoise-400">
@@ -139,41 +149,48 @@ export default function RequestDetailModal({
 
         {/* Reason */}
         {request.reason && (
-          <GlassCard variant="light" padding="md">
-            <div className="flex items-center gap-2 mb-3">
-              <FileText className="w-4 h-4 text-mtu-turquoise-400" />
-              <h4 className="text-white font-medium">Talep Gerekçesi</h4>
+          <GlassCard variant="light" padding="md" className="border border-mtu-gold-200/30 dark:border-mtu-gold-500/20">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10">
+                <FileText className="w-4 h-4 text-mtu-gold-600 dark:text-mtu-gold-400" />
+              </div>
+              <h4 className="text-mtu-navy-900 dark:text-white font-medium">Talep Gerekçesi</h4>
             </div>
-            <p className="text-mtu-gray-300">{request.reason}</p>
+            <p className="text-mtu-gray-600 dark:text-mtu-gray-300">{request.reason}</p>
           </GlassCard>
         )}
 
         {/* Meta Info */}
-        <GlassCard variant="light" padding="md">
-          <h4 className="text-white font-medium mb-4">Talep Bilgileri</h4>
+        <GlassCard variant="light" padding="md" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10">
+              <Clock className="w-4 h-4 text-mtu-navy-600 dark:text-mtu-navy-300" />
+            </div>
+            <h4 className="text-mtu-navy-900 dark:text-white font-medium">Talep Bilgileri</h4>
+          </div>
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <Clock className="w-4 h-4 text-mtu-gray-500" />
+              <Clock className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
               <div>
-                <p className="text-sm text-mtu-gray-400">Talep Tarihi</p>
-                <p className="text-white">{formatDate(request.requestedAt)}</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Talep Tarihi</p>
+                <p className="text-mtu-navy-900 dark:text-white">{formatDate(request.requestedAt)}</p>
               </div>
             </div>
             {request.requestedFromIp && (
               <div className="flex items-center gap-3">
-                <Globe className="w-4 h-4 text-mtu-gray-500" />
+                <Globe className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
                 <div>
-                  <p className="text-sm text-mtu-gray-400">IP Adresi</p>
-                  <p className="text-white">{request.requestedFromIp}</p>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">IP Adresi</p>
+                  <p className="text-mtu-navy-900 dark:text-white">{request.requestedFromIp}</p>
                 </div>
               </div>
             )}
             {request.processedAt && (
               <div className="flex items-center gap-3">
-                <Clock className="w-4 h-4 text-mtu-gray-500" />
+                <Clock className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
                 <div>
-                  <p className="text-sm text-mtu-gray-400">İşlem Tarihi</p>
-                  <p className="text-white">{formatDate(request.processedAt)}</p>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">İşlem Tarihi</p>
+                  <p className="text-mtu-navy-900 dark:text-white">{formatDate(request.processedAt)}</p>
                   {request.processedByName && (
                     <p className="text-xs text-mtu-gray-500">
                       İşleyen: {request.processedByName}
@@ -186,21 +203,17 @@ export default function RequestDetailModal({
         </GlassCard>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
-          <Button variant="outline" onClick={onClose} className="border-white/20">
-            Kapat
-          </Button>
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           {isPending && (
             <>
               <Button
-                variant="outline"
+                variant="danger"
                 onClick={onReject}
-                className="border-red-500/50 text-red-400 hover:bg-red-500/10"
               >
                 <XCircle className="w-4 h-4 mr-2" />
                 Reddet
               </Button>
-              <Button variant="primary" onClick={onApprove}>
+              <Button variant="success" onClick={onApprove}>
                 <CheckCircle className="w-4 h-4 mr-2" />
                 Onayla
               </Button>

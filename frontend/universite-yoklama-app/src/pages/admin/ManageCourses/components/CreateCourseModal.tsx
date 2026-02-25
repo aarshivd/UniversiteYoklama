@@ -207,7 +207,7 @@ export default function CreateCourseModal({
       isOpen={isOpen}
       onClose={handleClose}
       title="Yeni Ders Oluştur"
-      size="2xl"
+      size="4xl"
     >
       <div className="space-y-6">
         {/* Stepper */}
@@ -222,7 +222,7 @@ export default function CreateCourseModal({
                       ? 'bg-mtu-turquoise-500 border-mtu-turquoise-500 text-white'
                       : currentStep === index
                       ? 'border-mtu-turquoise-500 text-mtu-turquoise-400'
-                      : 'border-white/20 text-mtu-gray-500'
+                      : 'border-mtu-navy-200/30 dark:border-white/20 text-mtu-gray-500'
                   }
                 `}
               >
@@ -235,7 +235,7 @@ export default function CreateCourseModal({
               <div className="ml-3 hidden sm:block">
                 <p
                   className={`text-sm font-medium ${
-                    currentStep >= index ? 'text-white' : 'text-mtu-gray-500'
+                    currentStep >= index ? 'text-mtu-navy-800 dark:text-white' : 'text-mtu-gray-500'
                   }`}
                 >
                   {step.title}
@@ -245,7 +245,7 @@ export default function CreateCourseModal({
               {index < CREATE_COURSE_STEPS.length - 1 && (
                 <div
                   className={`w-12 sm:w-24 h-0.5 mx-2 sm:mx-4 ${
-                    currentStep > index ? 'bg-mtu-turquoise-500' : 'bg-white/20'
+                    currentStep > index ? 'bg-mtu-turquoise-500' : 'bg-mtu-navy-200/30 dark:bg-white/20'
                   }`}
                 />
               )}
@@ -264,10 +264,12 @@ export default function CreateCourseModal({
                 exit={{ opacity: 0, x: -20 }}
                 className="space-y-4"
               >
-                <GlassCard variant="light" padding="lg">
+                <GlassCard variant="default" padding="lg">
                   <div className="flex items-center gap-3 mb-6">
-                    <BookOpen className="w-5 h-5 text-mtu-turquoise-400" />
-                    <h3 className="text-lg font-semibold text-white">Temel Bilgiler</h3>
+                    <div className="p-2 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 shadow-sm">
+                      <BookOpen className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">Temel Bilgiler</h3>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -277,6 +279,8 @@ export default function CreateCourseModal({
                       required
                     >
                       <Input
+                        variant="glass-light"
+                        glow
                         {...register('courseCode')}
                         placeholder="BIL101"
                       />
@@ -292,6 +296,7 @@ export default function CreateCourseModal({
                         control={control}
                         render={({ field }) => (
                           <Select
+                            variant="glass-light"
                             value={field.value?.toString() || ''}
                             onChange={(val) => {
                               const strVal = typeof val === 'number' ? val.toString() : val;
@@ -316,6 +321,8 @@ export default function CreateCourseModal({
                     required
                   >
                     <Input
+                      variant="glass-light"
+                      glow
                       {...register('courseName')}
                       placeholder="Programlamaya Giriş"
                     />
@@ -332,7 +339,7 @@ export default function CreateCourseModal({
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
               >
-                <GlassCard variant="light" padding="lg">
+                <GlassCard variant="colored" padding="lg">
                   <SessionTemplatesEditor
                     control={control}
                     errors={errors}
@@ -352,10 +359,12 @@ export default function CreateCourseModal({
                 exit={{ opacity: 0, x: -20 }}
                 className="space-y-4"
               >
-                <GlassCard variant="light" padding="lg">
+                <GlassCard variant="default" padding="lg">
                   <div className="flex items-center gap-3 mb-6">
-                    <Settings className="w-5 h-5 text-mtu-turquoise-400" />
-                    <h3 className="text-lg font-semibold text-white">
+                    <div className="p-2 rounded-lg bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10 shadow-sm">
+                      <Settings className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">
                       Devamsızlık Limitleri
                     </h3>
                   </div>
@@ -412,32 +421,32 @@ export default function CreateCourseModal({
                 </GlassCard>
 
                 {/* Summary */}
-                <GlassCard variant="light" padding="lg">
-                  <h3 className="text-lg font-semibold text-white mb-4">Özet</h3>
+                <GlassCard variant="colored" padding="lg">
+                  <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white mb-4">Özet</h3>
                   <div className="space-y-3">
                     <div className="flex justify-between">
-                      <span className="text-mtu-gray-400">Ders Kodu:</span>
-                      <span className="text-white font-medium">
+                      <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Ders Kodu:</span>
+                      <span className="text-mtu-navy-700 dark:text-white font-medium">
                         {formValues.courseCode || '-'}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-mtu-gray-400">Ders Adı:</span>
-                      <span className="text-white font-medium">
+                      <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Ders Adı:</span>
+                      <span className="text-mtu-navy-700 dark:text-white font-medium">
                         {formValues.courseName || '-'}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-mtu-gray-400">Öğretmen:</span>
-                      <span className="text-white font-medium">
+                      <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Öğretmen:</span>
+                      <span className="text-mtu-navy-700 dark:text-white font-medium">
                         {selectedTeacher
                           ? `${selectedTeacher.firstName} ${selectedTeacher.lastName}`
                           : '-'}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-mtu-gray-400">Oturum Sayısı:</span>
-                      <Badge variant="info" size="sm">
+                      <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Oturum Sayısı:</span>
+                      <Badge variant="primary" size="sm">
                         {formValues.sessionTemplates?.length || 0} şablon
                       </Badge>
                     </div>
@@ -448,12 +457,12 @@ export default function CreateCourseModal({
           </AnimatePresence>
 
           {/* Navigation Buttons */}
-          <div className="flex justify-between mt-6 pt-4 border-t border-white/10">
+          <div className="flex justify-between mt-6 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
             <Button
               type="button"
               variant="outline"
               onClick={currentStep === 0 ? handleClose : handleBack}
-              className="border-white/20"
+             
             >
               {currentStep === 0 ? (
                 'İptal'
@@ -468,7 +477,7 @@ export default function CreateCourseModal({
             {currentStep < CREATE_COURSE_STEPS.length - 1 ? (
               <Button type="button" variant="primary" onClick={handleNext}>
                 İleri
-                <ChevronRight className="w-4 h-4 ml-2" />
+              
               </Button>
             ) : (
               <Button

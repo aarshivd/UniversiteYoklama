@@ -26,16 +26,16 @@ export default function AttendanceOverview({
   const isDark = resolvedTheme === 'dark';
 
   const chartTheme = {
-    grid: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(38,47,89,0.08)',
-    axisTick: isDark ? '#9CA3AF' : '#4B5563',
-    axisLine: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(38,47,89,0.12)',
+    grid: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(38,47,89,0.06)',
+    axisTick: isDark ? 'rgba(255,255,255,0.5)' : 'rgba(38,47,89,0.5)',
+    axisLine: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(38,47,89,0.08)',
   };
 
   if (!statistics) {
     return (
       <GlassCard variant="strong" padding="lg">
         <div className="h-64 flex items-center justify-center">
-          <div className="w-full h-full bg-mtu-gray-100 dark:bg-white/5 animate-pulse rounded-xl" />
+          <div className="w-full h-full bg-mtu-navy-50/50 dark:bg-white/5 animate-pulse rounded-xl" />
         </div>
       </GlassCard>
     );
@@ -43,21 +43,55 @@ export default function AttendanceOverview({
 
   // Create mock weekly data based on rates
   const weeklyData = [
-    { day: 'Pzt', rate: statistics.weeklyAttendanceRate * 0.95 },
-    { day: 'Sal', rate: statistics.weeklyAttendanceRate * 0.98 },
-    { day: 'Çar', rate: statistics.weeklyAttendanceRate * 1.02 },
-    { day: 'Per', rate: statistics.weeklyAttendanceRate },
-    { day: 'Cum', rate: statistics.weeklyAttendanceRate * 0.97 },
+    { day: 'Pzt', rate: statistics.weeklyAttendanceRate * 0.95, monthlyRate: statistics.monthlyAttendanceRate * 0.97 },
+    { day: 'Sal', rate: statistics.weeklyAttendanceRate * 0.98, monthlyRate: statistics.monthlyAttendanceRate * 0.99 },
+    { day: 'Çar', rate: statistics.weeklyAttendanceRate * 1.02, monthlyRate: statistics.monthlyAttendanceRate * 1.01 },
+    { day: 'Per', rate: statistics.weeklyAttendanceRate, monthlyRate: statistics.monthlyAttendanceRate },
+    { day: 'Cum', rate: statistics.weeklyAttendanceRate * 0.97, monthlyRate: statistics.monthlyAttendanceRate * 0.98 },
   ].map((item) => ({
     ...item,
     rate: Math.min(100, Math.max(0, item.rate)),
+    monthlyRate: Math.min(100, Math.max(0, item.monthlyRate)),
   }));
 
+  const summaryCards = [
+    {
+      label: 'Haftalık Ort.',
+      value: `%${statistics.weeklyAttendanceRate.toFixed(0)}`,
+      valueColor: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+      borderColor: 'border-t-2 border-t-mtu-turquoise-500',
+      bgFill: 'bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/8',
+    },
+    {
+      label: 'Aylık Ort.',
+      value: `%${statistics.monthlyAttendanceRate.toFixed(0)}`,
+      valueColor: 'text-mtu-gold-600 dark:text-mtu-gold-400',
+      borderColor: 'border-t-2 border-t-mtu-gold-500',
+      bgFill: 'bg-mtu-gold-50/40 dark:bg-mtu-gold-500/8',
+    },
+    {
+      label: 'Bugünkü Oturum',
+      value: statistics.todaySessions,
+      valueColor: 'text-mtu-navy-700 dark:text-white',
+      borderColor: 'border-t-2 border-t-mtu-navy-500',
+      bgFill: 'bg-mtu-navy-50/40 dark:bg-mtu-navy-500/8',
+    },
+    {
+      label: 'Aktif Oturum',
+      value: statistics.activeSessions,
+      valueColor: statistics.activeSessions > 0 ? 'text-mtu-orange-600 dark:text-mtu-orange-400' : 'text-mtu-gray-500 dark:text-mtu-gray-400',
+      borderColor: 'border-t-2 border-t-mtu-orange-500',
+      bgFill: statistics.activeSessions > 0 ? 'bg-mtu-orange-50/40 dark:bg-mtu-orange-500/8' : '',
+    },
+  ];
+
   return (
-    <GlassCard variant="strong" padding="lg">
+    <GlassCard variant="strong" padding="lg" shadow="md">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div className="flex items-center gap-3">
-          <TrendingUp className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+          <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
+            <TrendingUp className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+          </div>
           <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
             Katılım Genel Bakış
           </h3>
@@ -70,7 +104,7 @@ export default function AttendanceOverview({
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-purple-500" />
+            <div className="w-3 h-3 rounded-full bg-mtu-gold-500" />
             <span className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">
               Aylık: %{statistics.monthlyAttendanceRate.toFixed(1)}
             </span>
@@ -79,35 +113,25 @@ export default function AttendanceOverview({
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-        <div className="p-3 rounded-xl bg-mtu-turquoise-50 dark:bg-white/5 border border-mtu-turquoise-200 dark:border-white/10 text-center">
-          <p className="text-2xl font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
-            %{statistics.weeklyAttendanceRate.toFixed(0)}
-          </p>
-          <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 mt-1">Haftalık Ort.</p>
-        </div>
-        <div className="p-3 rounded-xl bg-purple-50 dark:bg-white/5 border border-purple-200 dark:border-white/10 text-center">
-          <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">
-            %{statistics.monthlyAttendanceRate.toFixed(0)}
-          </p>
-          <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 mt-1">Aylık Ort.</p>
-        </div>
-        <div className="p-3 rounded-xl bg-mtu-navy-50 dark:bg-white/5 border border-mtu-navy-200 dark:border-white/10 text-center">
-          <p className="text-2xl font-bold text-mtu-navy-700 dark:text-white">
-            {statistics.todaySessions}
-          </p>
-          <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 mt-1">Bugünkü Oturum</p>
-        </div>
-        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-white/5 border border-emerald-200 dark:border-white/10 text-center">
-          <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-            {statistics.activeSessions}
-          </p>
-          <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 mt-1">Aktif Oturum</p>
-        </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        {summaryCards.map((card) => (
+          <GlassCard
+            key={card.label}
+            variant="mini"
+            padding="xs"
+            shadow="xs"
+            className={`text-center min-h-20 flex flex-col items-center justify-center ${card.borderColor} ${card.bgFill} hover:shadow-[0_4px_20px_rgba(38,47,89,0.08)] hover:-translate-y-0.5 transition-all duration-300`}
+          >
+            <p className={`text-2xl font-bold ${card.valueColor}`}>
+              {card.value}
+            </p>
+            <p className="text-xs font-medium text-mtu-gray-600 dark:text-mtu-gray-400 mt-1">{card.label}</p>
+          </GlassCard>
+        ))}
       </div>
 
       {/* Chart */}
-      <div className="h-64">
+      <div className="glass-chart-bg p-4 h-48 sm:h-64">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
             data={weeklyData}
@@ -131,10 +155,21 @@ export default function AttendanceOverview({
             <Line
               type="monotone"
               dataKey="rate"
+              name="Haftalık"
               stroke="#12A7CD"
               strokeWidth={2}
               dot={{ fill: '#12A7CD', strokeWidth: 2, r: 4 }}
               activeDot={{ r: 6, stroke: '#12A7CD', strokeWidth: 2 }}
+            />
+            <Line
+              type="monotone"
+              dataKey="monthlyRate"
+              name="Aylık"
+              stroke="#B99C71"
+              strokeWidth={1.5}
+              strokeDasharray="5 5"
+              dot={false}
+              activeDot={{ r: 4, stroke: '#B99C71', strokeWidth: 2 }}
             />
           </LineChart>
         </ResponsiveContainer>

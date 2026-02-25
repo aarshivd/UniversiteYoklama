@@ -1,12 +1,13 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, MapPin, User, Play, CheckCircle, Calendar } from 'lucide-react';
+import { Clock, MapPin, User, Play, CheckCircle, Calendar, BookOpen, Beaker } from 'lucide-react';
 import { parse, isAfter, isBefore } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
+import { cn } from '@/utils/cn';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { TodayScheduleItem } from '../types';
 
@@ -121,16 +122,26 @@ export default function TodaySchedule({ schedule, isLoading }: Readonly<TodaySch
                 animate={{ opacity: 1, x: 0 }}
                 exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 20 }}
                 transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
-                className="p-4 rounded-xl bg-white/5 dark:bg-mtu-navy-800/50
-                           border border-white/10 hover:border-mtu-turquoise-500/30
-                           transition-all duration-300 group"
+                className={cn(
+                  'p-4 rounded-xl transition-all duration-300 group',
+                  item.hasActiveSession
+                    ? 'bg-mtu-turquoise-50/50 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm'
+                    : 'bg-mtu-navy-50/30 dark:bg-mtu-navy-800/20 border border-mtu-navy-100/50 dark:border-white/5 hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/8'
+                )}
                 aria-label={`${item.courseName}, ${status.label}`}
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
+                    <div className="flex items-center gap-2 mb-1 flex-wrap">
                       <Badge variant="outline" size="xs">
                         {item.courseCode}
+                      </Badge>
+                      <Badge variant={item.sessionType === 'Theoretical' ? 'primary' : 'warning'} size="xs">
+                        {item.sessionType === 'Theoretical' ? (
+                          <><BookOpen className="w-3 h-3 mr-1" aria-hidden="true" />Teorik</>
+                        ) : (
+                          <><Beaker className="w-3 h-3 mr-1" aria-hidden="true" />Uygulama</>
+                        )}
                       </Badge>
                       <Badge variant={status.variant} size="xs">
                         <StatusIcon className="w-3 h-3 mr-1" aria-hidden="true" />
@@ -187,15 +198,20 @@ export default function TodaySchedule({ schedule, isLoading }: Readonly<TodaySch
   };
 
   return (
-    <GlassCard variant="default" padding="lg" hover="none">
+    <GlassCard variant="light" padding="lg" hover="none" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10">
       <div className="flex items-center justify-between mb-6">
-        <h2
-          id="today-schedule-heading"
-          className="text-xl font-bold text-mtu-navy-900 dark:text-white"
-        >
-          Bugünkü Programın
-        </h2>
-        <Badge variant="default" size="sm" aria-label={`${schedule.length} ders`}>
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-gradient-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
+            <Calendar className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+          </div>
+          <h2
+            id="today-schedule-heading"
+            className="text-lg font-semibold text-mtu-navy-900 dark:text-white"
+          >
+            Bugünkü Programın
+          </h2>
+        </div>
+        <Badge variant="primary" size="sm" aria-label={`${schedule.length} ders`}>
           {schedule.length} ders
         </Badge>
       </div>

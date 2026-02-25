@@ -28,6 +28,8 @@ interface OTPInputProps {
   autoSubmit?: boolean;
   /** Loading state */
   isLoading?: boolean;
+  /** Visual variant: light for auth pages, dark for dark backgrounds */
+  variant?: 'light' | 'dark';
 }
 
 export function OTPInput({
@@ -39,7 +41,9 @@ export function OTPInput({
   disabled = false,
   autoSubmit = true,
   isLoading = false,
+  variant = 'light',
 }: OTPInputProps) {
+  const isLight = variant === 'light';
   const [otp, setOtp] = useState<string[]>(Array(length).fill(''));
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -173,24 +177,28 @@ export function OTPInput({
                 'transition-all duration-200',
                 'outline-none',
 
-                // Glassmorphism
-                'glass-card',
-                'backdrop-blur-xl',
+                // Light variant
+                isLight && [
+                  'bg-white/70 border-2 border-mtu-navy-200/30',
+                  'text-mtu-navy-800 placeholder-mtu-gray-400',
+                  'focus:border-mtu-turquoise-500 focus:bg-white/90',
+                  'focus:ring-2 focus:ring-mtu-turquoise-500/20',
+                  'focus:scale-105',
+                  otp[index] && 'bg-white/85 border-mtu-turquoise-500',
+                  error && 'border-red-500 focus:border-red-500 focus:ring-red-500/20',
+                ],
 
-                // Default state
-                'bg-white/10 border-2 border-white/20',
-                'text-white placeholder-white/40',
-
-                // Focus state
-                'focus:border-mtu-turquoise-400 focus:bg-white/15',
-                'focus:ring-2 focus:ring-mtu-turquoise-400/30',
-                'focus:scale-105',
-
-                // Filled state
-                otp[index] && 'bg-white/20 border-mtu-turquoise-400',
-
-                // Error state
-                error && 'border-red-400 focus:border-red-400 focus:ring-red-400/30',
+                // Dark variant
+                !isLight && [
+                  'glass-card backdrop-blur-xl',
+                  'bg-white/10 border-2 border-white/20',
+                  'text-white placeholder-white/40',
+                  'focus:border-mtu-turquoise-400 focus:bg-white/15',
+                  'focus:ring-2 focus:ring-mtu-turquoise-400/30',
+                  'focus:scale-105',
+                  otp[index] && 'bg-white/20 border-mtu-turquoise-400',
+                  error && 'border-red-400 focus:border-red-400 focus:ring-red-400/30',
+                ],
 
                 // Disabled state
                 (disabled || isLoading) && 'opacity-50 cursor-not-allowed'
@@ -206,7 +214,7 @@ export function OTPInput({
         <motion.p
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-red-400 text-sm text-center mt-3"
+          className={cn('text-sm text-center mt-3', isLight ? 'text-red-600' : 'text-red-400')}
         >
           {errorMessage}
         </motion.p>
@@ -219,8 +227,8 @@ export function OTPInput({
           animate={{ opacity: 1 }}
           className="flex items-center justify-center gap-2 mt-3"
         >
-          <div className="w-4 h-4 rounded-full bg-mtu-turquoise-400 animate-pulse" />
-          <p className="text-white/60 text-sm">Doğrulanıyor...</p>
+          <div className={cn('w-4 h-4 rounded-full animate-pulse', isLight ? 'bg-mtu-turquoise-500' : 'bg-mtu-turquoise-400')} />
+          <p className={cn('text-sm', isLight ? 'text-mtu-gray-500' : 'text-white/60')}>Doğrulanıyor...</p>
         </motion.div>
       )}
     </div>

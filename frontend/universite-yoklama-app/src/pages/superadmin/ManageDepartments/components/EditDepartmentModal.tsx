@@ -2,18 +2,19 @@
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // EDIT DEPARTMENT MODAL COMPONENT
+// Glassmorphism modal with gradient Switch, gold status section
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Building2 } from 'lucide-react';
+import { Building2, Shield, CheckCircle, XCircle } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { FormField } from '@/components/molecules/FormField';
 import { Input } from '@/components/atoms/Input';
 import { Button } from '@/components/atoms/Button';
-import { Switch } from '@/components/atoms/Switch';
+import { RadioGroup } from '@/components/atoms/RadioGroup';
 import { superAdminApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import { handleApiError } from '@/utils/errorHandler';
@@ -106,14 +107,14 @@ export default function EditDepartmentModal({
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Icon */}
         <div className="flex justify-center">
-          <div className="p-4 rounded-2xl bg-mtu-navy-500/20 border border-white/10">
-            <Building2 className="w-8 h-8 text-mtu-navy-400" />
+          <div className="p-4 rounded-2xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
+            <Building2 className="w-8 h-8 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
           </div>
         </div>
 
         {/* Department ID (readonly) */}
-        <div className="text-center text-sm text-mtu-gray-400">
-          Bölüm ID: {department.id}
+        <div className="text-center p-2 rounded-lg glass-inner bg-mtu-navy-50/30! dark:bg-mtu-navy-500/8!">
+          <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Bölüm ID: {department.id}</span>
         </div>
 
         {/* Department Name */}
@@ -123,6 +124,7 @@ export default function EditDepartmentModal({
           required
         >
           <Input
+            variant="default"
             {...register('name')}
             placeholder="Örn: Bilgisayar Mühendisliği"
           />
@@ -135,6 +137,7 @@ export default function EditDepartmentModal({
           helperText="İsteğe bağlı. Sadece büyük harf, rakam, tire ve alt çizgi."
         >
           <Input
+            variant="default"
             {...register('code')}
             placeholder="Örn: BMB"
             className="uppercase"
@@ -142,22 +145,29 @@ export default function EditDepartmentModal({
           />
         </FormField>
 
-        {/* Active Status */}
-        <div className="flex items-center justify-between p-4 rounded-lg bg-white/5 border border-white/10">
-          <div>
-            <p className="text-white font-medium">Aktif Durum</p>
-            <p className="text-sm text-mtu-gray-400">
-              Bölümün aktif olup olmadığını belirler
-            </p>
+        {/* Active Status — Gold-tinted section with RadioGroup buttons */}
+        <div className="p-4 rounded-lg glass-inner bg-mtu-gold-50/30! dark:bg-mtu-gold-500/5! border-mtu-gold-200/30! dark:border-mtu-gold-500/15!">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-1.5 rounded-md bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20">
+              <Shield className="w-3.5 h-3.5 text-mtu-gold-600 dark:text-mtu-gold-400" />
+            </div>
+            <span className="text-sm font-medium text-mtu-gold-700 dark:text-mtu-gold-300">Durum Ayarı</span>
           </div>
-          <Switch
-            checked={isActive}
-            onChange={(e) => setValue('isActive', e.target.checked)}
+          <RadioGroup
+            variant="buttons"
+            orientation="horizontal"
+            glow
+            options={[
+              { value: 'active', label: 'Aktif', icon: <CheckCircle className="w-4 h-4" /> },
+              { value: 'inactive', label: 'Pasif', icon: <XCircle className="w-4 h-4" /> },
+            ]}
+            value={isActive ? 'active' : 'inactive'}
+            onChange={(val) => setValue('isActive', val === 'active')}
           />
         </div>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
             type="button"
             variant="ghost"

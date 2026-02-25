@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("UniversiteYoklamaAPI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d363cfcf1b38e2a3528c9c24f3f446a768ecc74b")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ac989a516b30799952ba731d4ea004ae639dd876")]
 [assembly: System.Reflection.AssemblyProductAttribute("UniversiteYoklamaAPI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("UniversiteYoklamaAPI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

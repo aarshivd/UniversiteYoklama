@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Calendar,
+  CalendarDays,
   Plus,
   RefreshCw,
   Search,
@@ -14,6 +15,7 @@ import {
   Star,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Input } from '@/components/atoms/Input';
@@ -66,6 +68,7 @@ export default function ManageSemesters() {
   // Fetch data
   const {
     semesters,
+    allSemesters,
     isLoading,
     error,
     refetch,
@@ -183,30 +186,43 @@ export default function ManageSemesters() {
     }
   };
 
+  const hasFilters = filters.search || filters.status !== 'all';
+
   return (
     <motion.div
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="space-y-6"
+      className="space-y-5 lg:space-y-6"
     >
       {/* Header */}
       <motion.div variants={itemVariants}>
-        <GlassCard padding="lg">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <GlassCard variant="gradient" padding="lg" shadow="lg" className="relative overflow-hidden">
+          {/* Background decoration */}
+          <div className="absolute inset-0 opacity-25" aria-hidden="true">
+            <div className="absolute top-0 right-0 w-48 h-48 bg-mtu-turquoise-500 rounded-full blur-3xl translate-x-1/4 -translate-y-1/4" />
+            <div className="absolute bottom-0 left-0 w-36 h-36 bg-mtu-gold-500 rounded-full blur-3xl -translate-x-1/4 translate-y-1/4" />
+          </div>
+
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-3">
-              <Calendar className="w-8 h-8 text-mtu-turquoise-400" />
+              <div className="p-2.5 rounded-xl bg-white/15 border border-white/20 shadow-sm">
+                <Calendar className="w-7 h-7 text-mtu-turquoise-300" />
+              </div>
               <div>
-                <h1 className="text-2xl font-bold text-white">Dönem Yönetimi</h1>
-                <p className="text-mtu-gray-400">Güz ve Bahar dönemlerini yönetin</p>
+                <div className="flex items-center gap-2.5">
+                  <h1 className="text-2xl font-bold text-white">Dönem Yönetimi</h1>
+                  <Badge variant="glass" size="sm">{allSemesters.length} dönem</Badge>
+                </div>
+                <p className="text-mtu-gray-300">Güz ve Bahar dönemlerini yönetin</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Button
-                variant="outline"
+                variant="glass"
                 size="sm"
                 onClick={() => refetch()}
-                className="border-white/20"
+                title="Yenile"
               >
                 <RefreshCw className="w-4 h-4" />
               </Button>
@@ -221,11 +237,13 @@ export default function ManageSemesters() {
 
       {/* Filters */}
       <motion.div variants={itemVariants}>
-        <GlassCard padding="md">
-          <div className="flex flex-col sm:flex-row gap-4">
+        <GlassCard variant="default" padding="md" shadow="sm">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
             <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400 z-10" />
               <Input
+                variant="glass-light"
+                glow
                 placeholder="Dönem ara..."
                 value={filters.search}
                 onChange={(e) => setFilters({ ...filters, search: e.target.value })}
@@ -233,16 +251,19 @@ export default function ManageSemesters() {
               />
             </div>
             <Select
+              variant="glass-light"
               value={filters.status}
               onChange={(val) => setFilters({ ...filters, status: val as SemesterFilters['status'] })}
               options={STATUS_OPTIONS}
               className="w-full sm:w-40"
             />
-            {(filters.search || filters.status !== 'all') && (
+            {hasFilters && (
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setFilters({ search: '', status: 'all' })}
+                title="Filtreleri temizle"
+                className="text-mtu-gray-400 hover:text-red-500 hover:bg-red-50/50 dark:hover:bg-red-500/10"
               >
                 <X className="w-4 h-4" />
               </Button>
@@ -253,57 +274,66 @@ export default function ManageSemesters() {
 
       {/* Content */}
       <motion.div variants={itemVariants}>
-        <GlassCard padding="lg">
+        <GlassCard variant="colored" padding="lg" shadow="md">
           {isLoading ? (
             <div className="flex justify-center py-12">
               <Spinner size="lg" />
             </div>
           ) : error ? (
-            <div className="text-center py-12 text-red-500">
-              Dönemler yüklenirken hata oluştu
-            </div>
+            <EmptyState
+              icon={RefreshCw}
+              title="Dönemler yüklenirken hata oluştu"
+              description="Lütfen sayfayı yenileyin veya daha sonra tekrar deneyin."
+              action={{ label: 'Tekrar Dene', onClick: () => refetch() }}
+              size="md"
+            />
           ) : semesters.length === 0 ? (
-            <div className="text-center py-12 text-mtu-gray-400">
-              {filters.search || filters.status !== 'all' || filters.academicYear
-                ? 'Filtrelere uygun dönem bulunamadı'
-                : 'Henüz dönem eklenmemiş'}
-            </div>
+            <EmptyState
+              icon={Calendar}
+              title={hasFilters ? 'Filtrelere uygun dönem bulunamadı' : 'Henüz dönem eklenmemiş'}
+              description={hasFilters ? 'Farklı filtreler deneyebilirsiniz.' : 'İlk dönemi oluşturarak başlayın.'}
+              action={hasFilters
+                ? { label: 'Filtreleri Temizle', onClick: () => setFilters({ search: '', status: 'all' }) }
+                : { label: 'Yeni Dönem Oluştur', onClick: () => handleOpenForm() }
+              }
+              size="md"
+            />
           ) : (
-            <div className="grid gap-4">
+            <div className="grid gap-3 sm:gap-4">
               {semesters.map((semester) => (
                 <motion.div
                   key={semester.id}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   className={cn(
-                    'p-4 rounded-xl border transition-all',
+                    'p-4 rounded-xl transition-all duration-300',
                     semester.isCurrent
-                      ? 'bg-mtu-turquoise-500/10 border-mtu-turquoise-500/30'
-                      : 'bg-white/5 border-white/10 hover:border-white/20'
+                      ? 'glass-inner border-l-4 border-l-mtu-turquoise-500! bg-mtu-turquoise-50/50! dark:bg-mtu-turquoise-500/15! shadow-[0_0_25px_rgba(18,167,205,0.18)] dark:shadow-[0_0_25px_rgba(18,167,205,0.22)]'
+                      : 'glass-inner bg-mtu-navy-50/20! dark:bg-mtu-navy-800/20! hover:shadow-[0_4px_20px_rgba(38,47,89,0.12)] hover:bg-mtu-turquoise-50/40! dark:hover:bg-mtu-turquoise-500/8! hover:border-mtu-turquoise-400/40 dark:hover:border-mtu-turquoise-500/25 hover:-translate-y-1'
                   )}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-start gap-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                    <div className="flex items-start gap-3 sm:gap-4">
                       <div
                         className={cn(
-                          'p-3 rounded-lg',
+                          'p-3 rounded-xl shadow-sm',
                           semester.isCurrent
-                            ? 'bg-mtu-turquoise-500/20'
-                            : 'bg-white/5'
+                            ? 'bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10'
+                            : 'bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10'
                         )}
                       >
                         <Calendar
                           className={cn(
                             'w-6 h-6',
                             semester.isCurrent
-                              ? 'text-mtu-turquoise-400'
-                              : 'text-mtu-gray-400'
+                              ? 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
+                              : 'text-mtu-navy-500 dark:text-mtu-navy-300'
                           )}
                         />
                       </div>
                       <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-lg font-semibold text-white">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
                             {semester.name}
                           </h3>
                           {semester.isCurrent ? (
@@ -317,16 +347,21 @@ export default function ManageSemesters() {
                             </Badge>
                           )}
                         </div>
-                        <p className="text-sm text-mtu-gray-400 mt-1">
-                          {new Date(semester.startDate).toLocaleDateString('tr-TR')} -{' '}
-                          {new Date(semester.endDate).toLocaleDateString('tr-TR')}
-                          <span className="ml-2">({semester.totalWeeks} hafta)</span>
-                        </p>
+                        <div className="flex items-center gap-1.5 mt-1.5 text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+                          <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {new Date(semester.startDate).toLocaleDateString('tr-TR')} –{' '}
+                            {new Date(semester.endDate).toLocaleDateString('tr-TR')}
+                          </span>
+                          <Badge variant="primary" size="xs" className="ml-1">
+                            {semester.totalWeeks} hafta
+                          </Badge>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <Badge variant="info" size="sm">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <Badge variant="secondary" size="sm">
                         {semester.courseCount} ders
                       </Badge>
 
@@ -336,6 +371,7 @@ export default function ManageSemesters() {
                           size="sm"
                           onClick={() => setSettingCurrentId(semester.id)}
                           title="Aktif dönem yap"
+                          className="rounded-lg hover:text-mtu-turquoise-500 hover:bg-mtu-turquoise-50/50 dark:hover:bg-mtu-turquoise-500/10"
                         >
                           <CheckCircle className="w-4 h-4" />
                         </Button>
@@ -344,6 +380,8 @@ export default function ManageSemesters() {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleOpenForm(semester)}
+                        title="Düzenle"
+                        className="rounded-lg hover:text-mtu-navy-600 dark:hover:text-mtu-turquoise-400 hover:bg-mtu-navy-50/50 dark:hover:bg-white/5"
                       >
                         <Edit2 className="w-4 h-4" />
                       </Button>
@@ -352,7 +390,13 @@ export default function ManageSemesters() {
                         size="sm"
                         onClick={() => setDeletingSemester(semester)}
                         disabled={semester.isCurrent}
-                        className={semester.isCurrent ? 'opacity-50 cursor-not-allowed' : ''}
+                        title="Sil"
+                        className={cn(
+                          'rounded-lg',
+                          semester.isCurrent
+                            ? 'opacity-50 cursor-not-allowed'
+                            : 'hover:text-red-500 hover:bg-red-50/50 dark:hover:bg-red-500/10'
+                        )}
                       >
                         <Trash2 className="w-4 h-4 text-red-400" />
                       </Button>
@@ -374,10 +418,10 @@ export default function ManageSemesters() {
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <FormField label="Dönem Adı" error={errors.name?.message} required>
-            <Input {...register('name')} placeholder="2024-2025 Güz Dönemi" />
+            <Input variant="glass-light" {...register('name')} placeholder="2024-2025 Güz Dönemi" />
           </FormField>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField label="Başlangıç Tarihi" error={errors.startDate?.message} required>
               <Controller
                 name="startDate"
@@ -386,7 +430,7 @@ export default function ManageSemesters() {
                   <DatePicker
                     value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
                     onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
-                    variant="glass"
+                    variant="glass-light"
                     size="md"
                     clearable
                     floatingLabel={false}
@@ -403,7 +447,7 @@ export default function ManageSemesters() {
                   <DatePicker
                     value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
                     onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
-                    variant="glass"
+                    variant="glass-light"
                     size="md"
                     clearable
                     floatingLabel={false}
@@ -425,14 +469,14 @@ export default function ManageSemesters() {
                   description="Bu dönem aktif olarak ayarlanacak, diğer dönemlerin aktifliği kaldırılacak"
                   checked={field.value || false}
                   onChange={(e) => field.onChange(e.target.checked)}
-                  variant="glass"
+                  variant="glass-light"
                   size="md"
                 />
               )}
             />
           )}
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+          <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
             <Button type="button" variant="outline" onClick={handleCloseForm}>
               İptal
             </Button>

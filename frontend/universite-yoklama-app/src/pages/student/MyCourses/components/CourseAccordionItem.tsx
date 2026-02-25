@@ -31,7 +31,7 @@ export default function CourseAccordionItem({ course, isExpanded, onToggle }: Re
   const singleSessionCount = activeSingleSessions.length;
 
   return (
-    <div className="rounded-xl border border-mtu-gray-200 dark:border-mtu-navy-700 bg-white dark:bg-mtu-navy-900 overflow-hidden">
+    <div className="rounded-xl border border-mtu-navy-100/50 dark:border-white/10 bg-white dark:bg-mtu-navy-900 overflow-hidden">
       {/* Header - Clickable */}
       <button
         type="button"
@@ -100,7 +100,7 @@ export default function CourseAccordionItem({ course, isExpanded, onToggle }: Re
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
           >
-            <div className="border-t border-mtu-gray-200 dark:border-mtu-navy-700">
+            <div className="border-t border-mtu-navy-100/50 dark:border-white/10">
               {/* Session list */}
               <div className="divide-y divide-mtu-gray-100 dark:divide-mtu-navy-800">
                 {/* Weekly sessions */}

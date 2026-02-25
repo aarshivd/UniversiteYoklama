@@ -76,6 +76,26 @@ namespace UniversiteYoklamaAPI.Services
         /// </summary>
         Task<RoleChangeResultDto> RemoveFacultyDeanAsync(int superAdminId, int targetDepartmentId, int alfaAdminId);
 
+        /// <summary>
+        /// Dekanı farklı bir fakülteye atar (SuperAdmin kalır, fakülte değişir)
+        /// </summary>
+        Task<RoleChangeResultDto> ReassignFacultyDeanAsync(int superAdminId, int newFacultyId, int alfaAdminId);
+
+        /// <summary>
+        /// Veri tutarsızlıklarını düzeltir (SuperAdmin olan kullanıcıların Faculty.DeanId'lerini senkronize eder)
+        /// </summary>
+        Task<int> FixDeanAssignmentsAsync();
+
+        /// <summary>
+        /// Öğretmeni Danışman (Admin) yapar
+        /// </summary>
+        Task<RoleChangeResultDto> PromoteTeacherToAdminAsync(int teacherId, int departmentId, int alfaAdminId);
+
+        /// <summary>
+        /// Danışmanı (Admin) Öğretmene düşürür
+        /// </summary>
+        Task<RoleChangeResultDto> DemoteAdminToTeacherAsync(int adminId, int alfaAdminId);
+
         // ============================================
         // FAKÜLTE YÖNETİMİ
         // ============================================

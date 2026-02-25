@@ -102,12 +102,12 @@ export default function LocationPicker({
   return (
     <div className="space-y-4">
       {/* Map Preview (Static) */}
-      <div className="relative rounded-xl overflow-hidden bg-mtu-navy-700 h-48 border border-white/10">
+      <div className="relative rounded-xl overflow-hidden bg-mtu-navy-100/60 dark:bg-mtu-navy-700 h-48 border border-mtu-navy-200/30 dark:border-white/10">
         {/* Static map background */}
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="text-center">
             <MapPin className="w-12 h-12 text-mtu-turquoise-400 mx-auto mb-2" />
-            <p className="text-sm text-mtu-gray-400">
+            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">
               {value.latitude.toFixed(6)}, {value.longitude.toFixed(6)}
             </p>
           </div>
@@ -128,7 +128,7 @@ export default function LocationPicker({
             variant="outline"
             size="icon-sm"
             onClick={handleZoomIn}
-            className="bg-mtu-navy-600/90 border-white/20"
+            className="bg-white/90 dark:bg-mtu-navy-600/90 border-mtu-navy-200/40 dark:border-white/20 text-mtu-navy-700 dark:text-white"
             aria-label="Yakınlaştır"
           >
             <Plus className="w-4 h-4" />
@@ -137,12 +137,12 @@ export default function LocationPicker({
             variant="outline"
             size="icon-sm"
             onClick={handleZoomOut}
-            className="bg-mtu-navy-600/90 border-white/20"
+            className="bg-white/90 dark:bg-mtu-navy-600/90 border-mtu-navy-200/40 dark:border-white/20 text-mtu-navy-700 dark:text-white"
             aria-label="Uzaklaştır"
           >
             <Minus className="w-4 h-4" />
           </Button>
-          <span className="text-xs text-center text-white/60 mt-1">{zoomLevel}x</span>
+          <span className="text-xs text-center text-mtu-navy-600 dark:text-white/60 mt-1 font-medium">{zoomLevel}x</span>
         </div>
 
         {/* Actions overlay */}
@@ -151,7 +151,7 @@ export default function LocationPicker({
             variant="outline"
             size="sm"
             onClick={openInMaps}
-            className="bg-mtu-navy-600/90 border-white/20"
+            className="bg-white/90 dark:bg-mtu-navy-600/90 border-mtu-navy-200/40 dark:border-white/20 text-mtu-navy-700 dark:text-white"
           >
             <Navigation className="w-4 h-4" />
           </Button>
@@ -161,18 +161,18 @@ export default function LocationPicker({
       {/* Location Input */}
       <GlassCard variant="light" padding="md">
         <div className="flex items-center justify-between mb-4">
-          <h4 className="text-white font-medium flex items-center gap-2">
+          <h4 className="text-mtu-navy-800 dark:text-white font-medium flex items-center gap-2">
             <Target className="w-4 h-4 text-mtu-turquoise-400" />
             Konum Bilgileri
           </h4>
-          <Badge variant="info" size="sm">
+          <Badge variant="primary" size="sm">
             {tolerance}m tolerans
           </Badge>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
           <div>
-            <label className="text-xs text-mtu-gray-400 mb-1 block">Enlem</label>
+            <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Enlem</label>
             <Input
               type="number"
               step="0.000001"
@@ -184,7 +184,7 @@ export default function LocationPicker({
             />
           </div>
           <div>
-            <label className="text-xs text-mtu-gray-400 mb-1 block">Boylam</label>
+            <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Boylam</label>
             <Input
               type="number"
               step="0.000001"
@@ -202,7 +202,7 @@ export default function LocationPicker({
           variant="outline"
           onClick={getCurrentLocation}
           disabled={isGettingLocation}
-          className="w-full border-white/20"
+          className="w-full border-mtu-navy-200/30 dark:border-white/20"
         >
           {isGettingLocation ? (
             <>
@@ -219,7 +219,7 @@ export default function LocationPicker({
 
         {/* Error message */}
         {error && (
-          <p className="mt-2 text-sm text-red-400">{error}</p>
+          <p className="mt-2 text-sm text-mtu-orange-400">{error}</p>
         )}
       </GlassCard>
     </div>

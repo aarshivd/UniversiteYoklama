@@ -19,13 +19,16 @@ namespace UniversiteYoklamaAPI.Controllers
     public class AdminDevicesController : ControllerBase
     {
         private readonly IDeviceService _deviceService;
+        private readonly IWebAuthnService _webAuthnService;
         private readonly ILogger<AdminDevicesController> _logger;
 
         public AdminDevicesController(
             IDeviceService deviceService,
+            IWebAuthnService webAuthnService,
             ILogger<AdminDevicesController> logger)
         {
             _deviceService = deviceService;
+            _webAuthnService = webAuthnService;
             _logger = logger;
         }
 
@@ -256,6 +259,48 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #endregion
 
+        #region Student Device Overview
+
+        /// <summary>
+        /// Tüm öğrencileri WebAuthn credential durumlarıyla birlikte listeler
+        /// Admin: Sadece kendi bölümü | SuperAdmin: Kendi fakültesi | AlfaAdmin: Tüm sistem
+        /// </summary>
+        [HttpGet("students")]
+        public async Task<ActionResult<ApiResponseDto<StudentDeviceOverviewListDto>>> GetStudentsOverview(
+            [FromQuery] string? search = null,
+            [FromQuery] bool? hasDevice = null,
+            [FromQuery] int? departmentId = null,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20)
+        {
+            try
+            {
+                var role = GetCurrentUserRole();
+                var adminDepartmentId = GetCurrentDepartmentId();
+                var adminFacultyId = GetCurrentFacultyId();
+
+                // Admin kendi bölümüne kısıtlı — departmentId override edilir
+                if (role == UserRoles.Admin && adminDepartmentId.HasValue)
+                {
+                    departmentId = adminDepartmentId.Value;
+                }
+
+                var result = await _deviceService.GetStudentsWithDeviceOverviewAsync(
+                    search, hasDevice, departmentId, adminFacultyId, role, page, pageSize);
+
+                return Ok(ApiResponseDto<StudentDeviceOverviewListDto>.SuccessResult(
+                    result, $"Toplam {result.TotalCount} öğrenci listelendi."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting students device overview");
+                return StatusCode(500, ApiResponseDto<StudentDeviceOverviewListDto>.ErrorResult(
+                    "Sunucu hatası", ex.Message));
+            }
+        }
+
+        #endregion
+
         #region Student Device Management
 
         /// <summary>
@@ -334,6 +379,52 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Error deactivating device {DeviceId} for student {StudentId}",
                     deviceId, studentId);
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası", ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// Öğrencinin WebAuthn credential'ını sıfırlar.
+        /// Aktif credential deaktive edilir, TokenVersion artırılır (tüm JWT'ler geçersiz).
+        /// Öğrenci bir sonraki girişte yeni cihaz kaydedecektir.
+        /// </summary>
+        [HttpPost("students/{studentId}/reset-credential")]
+        public async Task<ActionResult<ApiResponseDto<object>>> ResetStudentCredential(
+            int studentId,
+            [FromBody] ResetCredentialDto dto)
+        {
+            try
+            {
+                var adminId = GetCurrentUserId();
+                var role = GetCurrentUserRole();
+                var departmentId = GetCurrentDepartmentId();
+                var facultyId = GetCurrentFacultyId();
+
+                var canAccess = await _deviceService.CanAdminAccessStudentAsync(
+                    studentId, role, departmentId, facultyId);
+
+                if (!canAccess)
+                    return Forbid("Bu öğrenciye erişim yetkiniz yok.");
+
+                var result = await _webAuthnService.ResetCredentialAsync(studentId, adminId, dto.Reason);
+
+                if (result)
+                {
+                    _logger.LogInformation(
+                        "WebAuthn credential reset for student {StudentId} by admin {AdminId}. Reason: {Reason}",
+                        studentId, adminId, dto.Reason);
+
+                    return Ok(ApiResponseDto<object>.SuccessResult(
+                        new { studentId, credentialReset = true },
+                        "Öğrencinin cihaz kaydı sıfırlandı. Öğrenci bir sonraki girişte yeni cihaz kaydedecektir."));
+                }
+
+                return BadRequest(ApiResponseDto<object>.ErrorResult(
+                    "Sıfırlanacak aktif credential bulunamadı."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error resetting credential for student {StudentId}", studentId);
                 return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası", ex.Message));
             }
         }

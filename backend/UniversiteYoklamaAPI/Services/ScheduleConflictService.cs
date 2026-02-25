@@ -47,11 +47,13 @@ namespace UniversiteYoklamaAPI.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<ScheduleConflictService> _logger;
+        private readonly ISystemTimeService _timeService;
 
-        public ScheduleConflictService(ApplicationDbContext context, ILogger<ScheduleConflictService> logger)
+        public ScheduleConflictService(ApplicationDbContext context, ILogger<ScheduleConflictService> logger, ISystemTimeService timeService)
         {
             _context = context;
             _logger = logger;
+            _timeService = timeService;
         }
 
         /// <summary>
@@ -241,8 +243,10 @@ namespace UniversiteYoklamaAPI.Services
 
             if (conflictingSingleSession != null)
             {
+                var localStart1 = _timeService.ToLocalTime(conflictingSingleSession.StartDateTime);
+                var localEnd1 = _timeService.ToLocalTime(conflictingSingleSession.EndDateTime);
                 var message = $"Öğretmen '{conflictingSingleSession.Course.CourseName}' dersi için " +
-                             $"{conflictingSingleSession.StartDateTime:dd.MM.yyyy HH:mm}-{conflictingSingleSession.EndDateTime:HH:mm} " +
+                             $"{localStart1:dd.MM.yyyy HH:mm}-{localEnd1:HH:mm} " +
                              $"saatlerinde başka bir oturuma sahip. " +
                              $"Sınıf: {conflictingSingleSession.Classroom?.Name ?? "Belirtilmemiş"}";
                 return (true, message);
@@ -260,8 +264,10 @@ namespace UniversiteYoklamaAPI.Services
 
             if (conflictingAttendance != null)
             {
+                var localStart2 = _timeService.ToLocalTime(conflictingAttendance.StartTime);
+                var localEnd2 = _timeService.ToLocalTime(conflictingAttendance.EndTime);
                 var message = $"Öğretmen '{conflictingAttendance.Course.CourseName}' dersi için " +
-                             $"{conflictingAttendance.StartTime:dd.MM.yyyy HH:mm}-{conflictingAttendance.EndTime:HH:mm} " +
+                             $"{localStart2:dd.MM.yyyy HH:mm}-{localEnd2:HH:mm} " +
                              $"saatlerinde aktif bir yoklama oturumuna sahip. " +
                              $"Sınıf: {conflictingAttendance.Classroom?.Name ?? "Belirtilmemiş"}";
                 return (true, message);
@@ -401,9 +407,11 @@ namespace UniversiteYoklamaAPI.Services
                 var teacherName = conflictingSingleSession.Course.Teacher != null
                     ? $"{conflictingSingleSession.Course.Teacher.FirstName} {conflictingSingleSession.Course.Teacher.LastName}"
                     : "Bilinmiyor";
+                var localStart3 = _timeService.ToLocalTime(conflictingSingleSession.StartDateTime);
+                var localEnd3 = _timeService.ToLocalTime(conflictingSingleSession.EndDateTime);
                 var message = $"'{conflictingSingleSession.Classroom?.Name ?? "Sınıf"}' sınıfı " +
                              $"'{conflictingSingleSession.Course.CourseName}' dersi tarafından " +
-                             $"{conflictingSingleSession.StartDateTime:dd.MM.yyyy HH:mm}-{conflictingSingleSession.EndDateTime:HH:mm} " +
+                             $"{localStart3:dd.MM.yyyy HH:mm}-{localEnd3:HH:mm} " +
                              $"saatlerinde kullanılıyor. Öğretmen: {teacherName}";
                 return (true, message);
             }
@@ -424,9 +432,11 @@ namespace UniversiteYoklamaAPI.Services
                 var teacherName = conflictingAttendance.Course.Teacher != null
                     ? $"{conflictingAttendance.Course.Teacher.FirstName} {conflictingAttendance.Course.Teacher.LastName}"
                     : "Bilinmiyor";
+                var localStart4 = _timeService.ToLocalTime(conflictingAttendance.StartTime);
+                var localEnd4 = _timeService.ToLocalTime(conflictingAttendance.EndTime);
                 var message = $"'{conflictingAttendance.Classroom?.Name ?? "Sınıf"}' sınıfı " +
                              $"'{conflictingAttendance.Course.CourseName}' dersi için " +
-                             $"{conflictingAttendance.StartTime:dd.MM.yyyy HH:mm}-{conflictingAttendance.EndTime:HH:mm} " +
+                             $"{localStart4:dd.MM.yyyy HH:mm}-{localEnd4:HH:mm} " +
                              $"saatlerinde aktif yoklama oturumunda kullanılıyor. Öğretmen: {teacherName}";
                 return (true, message);
             }

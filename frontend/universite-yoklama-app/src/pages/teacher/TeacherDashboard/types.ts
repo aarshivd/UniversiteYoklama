@@ -89,34 +89,34 @@ export interface TeacherDashboardData {
   readonly upcomingCourses: readonly TeacherUpcomingCourse[];
 }
 
-// Status configurations
+// Status configurations — dual-mode (light + dark)
 export const sessionStatusConfig = {
   Active: {
     label: 'Aktif',
-    color: 'text-emerald-400',
-    bgColor: 'bg-emerald-500/10',
-    borderColor: 'border-emerald-500/30',
+    color: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+    bgColor: 'bg-mtu-turquoise-100/50 dark:bg-mtu-turquoise-500/10',
+    borderColor: 'border-mtu-turquoise-300/50 dark:border-mtu-turquoise-500/30',
     dotPulse: true,
   },
   InProgress: {
     label: 'Devam Ediyor',
-    color: 'text-amber-400',
-    bgColor: 'bg-amber-500/10',
-    borderColor: 'border-amber-500/30',
+    color: 'text-mtu-gold-600 dark:text-mtu-gold-400',
+    bgColor: 'bg-mtu-gold-100/50 dark:bg-mtu-gold-500/10',
+    borderColor: 'border-mtu-gold-300/50 dark:border-mtu-gold-500/30',
     dotPulse: true,
   },
   Upcoming: {
     label: 'Yaklaşan',
-    color: 'text-blue-400',
-    bgColor: 'bg-blue-500/10',
-    borderColor: 'border-blue-500/30',
+    color: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+    bgColor: 'bg-mtu-turquoise-100/50 dark:bg-mtu-turquoise-500/10',
+    borderColor: 'border-mtu-turquoise-300/50 dark:border-mtu-turquoise-500/30',
     dotPulse: false,
   },
   Completed: {
     label: 'Tamamlandı',
-    color: 'text-mtu-gray-400',
-    bgColor: 'bg-mtu-gray-500/10',
-    borderColor: 'border-mtu-gray-500/30',
+    color: 'text-mtu-gray-500 dark:text-mtu-gray-400',
+    bgColor: 'bg-mtu-gray-100/50 dark:bg-mtu-gray-500/10',
+    borderColor: 'border-mtu-gray-200/50 dark:border-mtu-gray-500/30',
     dotPulse: false,
   },
 } as const;
@@ -124,14 +124,14 @@ export const sessionStatusConfig = {
 export const riskLevelConfig = {
   Warning: {
     label: 'Uyarı',
-    color: 'text-amber-400',
-    bgColor: 'bg-amber-500/10',
-    borderColor: 'border-amber-500/30',
+    color: 'text-mtu-gold-700 dark:text-mtu-gold-400',
+    bgColor: 'bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10',
+    borderColor: 'border-mtu-gold-200/50 dark:border-mtu-gold-500/30',
   },
   Critical: {
     label: 'Kritik',
-    color: 'text-red-400',
-    bgColor: 'bg-red-500/10',
-    borderColor: 'border-red-500/30',
+    color: 'text-mtu-orange-700 dark:text-mtu-orange-400',
+    bgColor: 'bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10',
+    borderColor: 'border-mtu-orange-200/50 dark:border-mtu-orange-500/30',
   },
 } as const;

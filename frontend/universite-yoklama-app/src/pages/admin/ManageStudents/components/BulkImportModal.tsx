@@ -234,15 +234,20 @@ export default function BulkImportModal({
     >
       <div className="space-y-6">
         {/* Template Download */}
-        <GlassCard variant="light" padding="md">
+        <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="flex items-center justify-between">
-            <div>
-              <h4 className="text-white font-medium">Excel Şablonu</h4>
-              <p className="text-sm text-mtu-gray-400">
-                Öğrenci bilgilerini bu şablona göre doldurun
-              </p>
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
+                <FileSpreadsheet className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+              </div>
+              <div>
+                <h4 className="text-mtu-navy-800 dark:text-white font-medium">Excel Şablonu</h4>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+                  Öğrenci bilgilerini bu şablona göre doldurun
+                </p>
+              </div>
             </div>
-            <Button variant="outline" onClick={downloadTemplate} className="border-white/20">
+            <Button variant="secondary" onClick={downloadTemplate}>
               <Download className="w-4 h-4 mr-2" />
               Şablonu İndir
             </Button>
@@ -261,7 +266,7 @@ export default function BulkImportModal({
               ${
                 isDragging
                   ? 'border-mtu-turquoise-500 bg-mtu-turquoise-500/10'
-                  : 'border-white/20 hover:border-white/40'
+                  : 'border-mtu-navy-200/40 dark:border-white/20 hover:border-mtu-turquoise-400 dark:hover:border-mtu-turquoise-500/40 hover:bg-mtu-turquoise-50/20 dark:hover:bg-mtu-turquoise-500/5'
               }
             `}
           >
@@ -273,11 +278,13 @@ export default function BulkImportModal({
               className="hidden"
               aria-label="Excel dosyası seçin"
             />
-            <FileSpreadsheet className="w-12 h-12 text-mtu-gray-400 mx-auto mb-4" />
-            <p className="text-white font-medium mb-2">
+            <div className="w-16 h-16 rounded-2xl bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 flex items-center justify-center mx-auto mb-4">
+              <Upload className="w-8 h-8 text-mtu-navy-500 dark:text-mtu-navy-300" />
+            </div>
+            <p className="text-mtu-navy-800 dark:text-white font-medium mb-2">
               Excel dosyasını sürükleyip bırakın
             </p>
-            <p className="text-sm text-mtu-gray-400">veya tıklayarak seçin</p>
+            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">veya tıklayarak seçin</p>
             <p className="text-xs text-mtu-gray-500 mt-2">.xlsx veya .xls formatında</p>
           </div>
         )}
@@ -291,10 +298,10 @@ export default function BulkImportModal({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
           >
-            <GlassCard variant="light" padding="none">
-              <div className="p-4 border-b border-white/10 flex items-center justify-between">
+            <GlassCard variant="light" padding="none" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
+              <div className="p-4 border-b border-mtu-navy-100/50 dark:border-white/10 flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <h4 className="text-white font-medium">Önizleme</h4>
+                  <h4 className="text-mtu-navy-800 dark:text-white font-medium">Önizleme</h4>
                   <Badge variant="info" size="sm">
                     {previewData.length} satır
                   </Badge>
@@ -319,21 +326,21 @@ export default function BulkImportModal({
 
               <div className="max-h-80 overflow-y-auto">
                 <table className="w-full">
-                  <thead className="sticky top-0 bg-mtu-navy-600">
-                    <tr className="border-b border-white/10">
-                      <th className="text-left py-3 px-4 text-xs font-medium text-mtu-gray-400">
+                  <thead className="sticky top-0 bg-mtu-turquoise-50/50 dark:bg-mtu-turquoise-900/20">
+                    <tr className="border-b border-mtu-navy-100/30 dark:border-white/10">
+                      <th className="text-left py-3 px-4 text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
                         Satır
                       </th>
-                      <th className="text-left py-3 px-4 text-xs font-medium text-mtu-gray-400">
+                      <th className="text-left py-3 px-4 text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
                         Durum
                       </th>
-                      <th className="text-left py-3 px-4 text-xs font-medium text-mtu-gray-400">
+                      <th className="text-left py-3 px-4 text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
                         Ad Soyad
                       </th>
-                      <th className="text-left py-3 px-4 text-xs font-medium text-mtu-gray-400">
+                      <th className="text-left py-3 px-4 text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
                         E-posta
                       </th>
-                      <th className="text-left py-3 px-4 text-xs font-medium text-mtu-gray-400">
+                      <th className="text-left py-3 px-4 text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
                         Öğrenci No
                       </th>
                     </tr>
@@ -342,11 +349,11 @@ export default function BulkImportModal({
                     {previewData.map((row) => (
                       <tr
                         key={row.rowNumber}
-                        className={`border-b border-white/5 ${
+                        className={`border-b border-mtu-navy-100/20 dark:border-white/5 ${
                           row.isValid ? '' : 'bg-red-500/10'
                         }`}
                       >
-                        <td className="py-3 px-4 text-sm text-mtu-gray-400">
+                        <td className="py-3 px-4 text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                           {row.rowNumber}
                         </td>
                         <td className="py-3 px-4">
@@ -361,13 +368,13 @@ export default function BulkImportModal({
                             </div>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-sm text-white">
+                        <td className="py-3 px-4 text-sm text-mtu-navy-800 dark:text-white">
                           {row.firstName} {row.lastName}
                         </td>
-                        <td className="py-3 px-4 text-sm text-mtu-gray-300">
+                        <td className="py-3 px-4 text-sm text-mtu-gray-600 dark:text-mtu-gray-300">
                           {row.email}
                         </td>
-                        <td className="py-3 px-4 text-sm text-mtu-gray-300">
+                        <td className="py-3 px-4 text-sm text-mtu-gray-600 dark:text-mtu-gray-300">
                           {row.studentNumber}
                         </td>
                       </tr>
@@ -387,15 +394,19 @@ export default function BulkImportModal({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
           >
-            <GlassCard variant="light" padding="lg">
+            <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
               <div className="text-center">
                 {importResult.errorCount === 0 ? (
-                  <CheckCircle className="w-16 h-16 text-green-400 mx-auto mb-4" />
+                  <div className="w-20 h-20 rounded-2xl bg-linear-to-br from-green-100 to-green-50 dark:from-green-500/20 dark:to-green-400/10 flex items-center justify-center mx-auto mb-4">
+                    <CheckCircle className="w-10 h-10 text-green-500 dark:text-green-400" />
+                  </div>
                 ) : (
-                  <AlertCircle className="w-16 h-16 text-yellow-400 mx-auto mb-4" />
+                  <div className="w-20 h-20 rounded-2xl bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10 flex items-center justify-center mx-auto mb-4">
+                    <AlertCircle className="w-10 h-10 text-mtu-gold-500 dark:text-mtu-gold-400" />
+                  </div>
                 )}
 
-                <h3 className="text-xl font-bold text-white mb-2">
+                <h3 className="text-xl font-bold text-mtu-navy-800 dark:text-white mb-2">
                   İçe Aktarma Tamamlandı
                 </h3>
 
@@ -404,13 +415,13 @@ export default function BulkImportModal({
                     <p className="text-2xl font-bold text-green-400">
                       {importResult.successCount}
                     </p>
-                    <p className="text-sm text-mtu-gray-400">Başarılı</p>
+                    <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Başarılı</p>
                   </div>
                   <div className="text-center">
                     <p className="text-2xl font-bold text-red-400">
                       {importResult.errorCount}
                     </p>
-                    <p className="text-sm text-mtu-gray-400">Hatalı</p>
+                    <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Hatalı</p>
                   </div>
                 </div>
 
@@ -436,17 +447,16 @@ export default function BulkImportModal({
         </AnimatePresence>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
-            variant="outline"
+            variant="ghost"
             onClick={handleClose}
-            className="border-white/20"
           >
             {importResult ? 'Kapat' : 'İptal'}
           </Button>
           {previewData.length > 0 && !importResult && (
             <Button
-              variant="primary"
+              variant="action"
               onClick={() => importMutation.mutate()}
               disabled={validCount === 0 || importMutation.isPending}
             >

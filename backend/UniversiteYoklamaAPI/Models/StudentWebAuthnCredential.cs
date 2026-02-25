@@ -69,6 +69,21 @@ namespace UniversiteYoklamaAPI.Models
         public string? DeviceName { get; set; }
 
         /// <summary>
+        /// Backup Eligibility flag (BE) — credential senkronize edilebilir mi?
+        /// true ise synced passkey (multi-device), false ise device-bound.
+        /// Synced passkey'ler reddedilir (BE=true → kayıt reddedilir).
+        /// </summary>
+        [Required]
+        public bool BackupEligible { get; set; } = false;
+
+        /// <summary>
+        /// Backup State flag (BS) — credential şu anda senkronize mi?
+        /// BE=false iken BS=true olamaz (spec ihlali).
+        /// </summary>
+        [Required]
+        public bool BackupState { get; set; } = false;
+
+        /// <summary>
         /// Credential aktif mi?
         /// </summary>
         [Required]
@@ -97,6 +112,14 @@ namespace UniversiteYoklamaAPI.Models
         /// </summary>
         [StringLength(500)]
         public string? UserAgent { get; set; }
+
+        /// <summary>
+        /// DPoP anahtar parmak izi (RFC 7638 JWK Thumbprint).
+        /// Cihaz kimlik doğrulaması için kullanılır — aynı tarayıcı profilinde her zaman aynı değer.
+        /// Farklı öğrencilerin aynı cihazdan kayıt olmasını server-side engeller.
+        /// </summary>
+        [StringLength(128)]
+        public string? DPoPKeyThumbprint { get; set; }
 
         // Navigation Properties
         [ForeignKey("UserId")]

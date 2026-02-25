@@ -8,6 +8,7 @@ import type {
   SemesterCourse,
   SemesterAssignmentResult,
 } from '@/types/semester.types';
+import type { SemesterCourseTemplates } from '@/pages/admin/SchedulePlanner/types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // SEMESTERS API - /api/semesters endpoints
@@ -58,8 +59,8 @@ export const semestersApi = {
     // Tarihleri ISO formatına dönüştür (backend DateTime bekliyor)
     const payload = {
       ...dto,
-      startDate: new Date(dto.startDate).toISOString(),
-      endDate: new Date(dto.endDate).toISOString(),
+      startDate: dto.startDate,
+      endDate: dto.endDate,
     };
     const { data } = await apiClient.post<ApiResponse<Semester>>('/semesters', payload);
     return data.data!;
@@ -73,8 +74,8 @@ export const semestersApi = {
     // Tarihleri ISO formatına dönüştür (backend DateTime bekliyor)
     const payload = {
       ...dto,
-      startDate: new Date(dto.startDate).toISOString(),
-      endDate: new Date(dto.endDate).toISOString(),
+      startDate: dto.startDate,
+      endDate: dto.endDate,
     };
     const { data } = await apiClient.put<ApiResponse<Semester>>(`/semesters/${id}`, payload);
     return data.data!;
@@ -130,6 +131,21 @@ export const semestersApi = {
    */
   async removeCourse(semesterId: number, courseId: number): Promise<void> {
     await apiClient.delete(`/semesters/${semesterId}/courses/${courseId}`);
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // COURSE TEMPLATES (Program Planlama)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Dönemdeki derslerin şablon bilgilerini getir (oturum şablonları dahil)
+   * GET /api/semesters/{id}/course-templates
+   */
+  async getCourseTemplates(semesterId: number): Promise<SemesterCourseTemplates> {
+    const { data } = await apiClient.get<ApiResponse<SemesterCourseTemplates>>(
+      `/semesters/${semesterId}/course-templates`
+    );
+    return data.data!;
   },
 };
 

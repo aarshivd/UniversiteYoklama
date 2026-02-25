@@ -32,18 +32,16 @@ namespace UniversiteYoklamaAPI.Models
         public int UserId { get; set; }
 
         /// <summary>
-        /// Eski (mevcut aktif) cihazın hash değeri
+        /// Eski cihazın hash değeri (WebAuthn sonrası opsiyonel)
         /// </summary>
-        [Required]
         [StringLength(256)]
-        public required string OldDeviceHash { get; set; }
+        public string? OldDeviceHash { get; set; }
 
         /// <summary>
-        /// Yeni cihazın hash değeri
+        /// Yeni cihazın hash değeri (WebAuthn sonrası opsiyonel)
         /// </summary>
-        [Required]
         [StringLength(256)]
-        public required string NewDeviceHash { get; set; }
+        public string? NewDeviceHash { get; set; }
 
         /// <summary>
         /// Yeni cihaza verilen isim (opsiyonel)
@@ -113,6 +111,12 @@ namespace UniversiteYoklamaAPI.Models
         /// Token kullanıldı mı?
         /// </summary>
         public bool ApprovalTokenUsed { get; set; } = false;
+
+        /// <summary>
+        /// Yüklenen belge dosya yolu (opsiyonel)
+        /// </summary>
+        [StringLength(500)]
+        public string? DocumentPath { get; set; }
 
         // Navigation Properties
         [ForeignKey("UserId")]

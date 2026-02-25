@@ -3,9 +3,8 @@
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
-import { Shield, Calendar, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Shield, Calendar, AlertTriangle } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
-import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 
@@ -15,8 +14,6 @@ interface WelcomeBannerProps {
   readonly reducedMotion?: boolean;
   readonly hasPendingItems?: boolean;
   readonly pendingCount?: number;
-  readonly onRefresh: () => void;
-  readonly isRefreshing?: boolean;
   readonly selectedSemesterId: number | undefined;
   readonly onSemesterChange: (id: number | undefined) => void;
 }
@@ -27,8 +24,6 @@ export default function WelcomeBanner({
   reducedMotion = false,
   hasPendingItems = false,
   pendingCount = 0,
-  onRefresh,
-  isRefreshing = false,
   selectedSemesterId,
   onSemesterChange,
 }: Readonly<WelcomeBannerProps>) {
@@ -43,9 +38,9 @@ export default function WelcomeBanner({
   };
 
   return (
-    <GlassCard variant="gradient" padding="lg" className="relative overflow-hidden">
+    <GlassCard variant="gradient" padding="lg" shadow="lg" className="relative overflow-hidden">
       {/* Background decoration */}
-      <div className="absolute inset-0 opacity-10" aria-hidden="true">
+      <div className="absolute inset-0 opacity-15" aria-hidden="true">
         <div className="absolute top-0 right-0 w-64 h-64 bg-mtu-turquoise-500 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2" />
         <div className="absolute bottom-0 left-0 w-48 h-48 bg-mtu-gold-500 rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2" />
       </div>
@@ -94,7 +89,7 @@ export default function WelcomeBanner({
             className="flex flex-wrap items-center gap-3"
           >
             {/* Date */}
-            <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10">
+            <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 border border-white/15">
               <Calendar className="w-4 h-4 text-mtu-turquoise-400" aria-hidden="true" />
               <span className="text-sm text-mtu-gray-200">
                 {formattedDate}
@@ -117,18 +112,6 @@ export default function WelcomeBanner({
               compact
             />
 
-            {/* Refresh Button */}
-            <Button
-              variant="glass"
-              size="sm"
-              onClick={onRefresh}
-              disabled={isRefreshing}
-            >
-              <RefreshCw
-                className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`}
-              />
-              Yenile
-            </Button>
           </motion.div>
         </div>
       </div>

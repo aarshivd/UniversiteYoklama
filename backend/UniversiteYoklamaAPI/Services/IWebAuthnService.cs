@@ -5,10 +5,11 @@ namespace UniversiteYoklamaAPI.Services
     /// <summary>
     /// WebAuthn/FIDO2 servis arayüzü
     /// Hardware-backed cihaz doğrulama (TPM/Secure Enclave)
+    /// Zero Trust: WebAuthn tek ve zorunlu cihaz bağlama mekanizması
     /// </summary>
     public interface IWebAuthnService
     {
-        // ==================== Registration ====================
+        // ==================== Registration (Authenticated) ====================
 
         /// <summary>
         /// Registration options oluşturur (challenge dahil)
@@ -19,7 +20,24 @@ namespace UniversiteYoklamaAPI.Services
         /// <summary>
         /// Registration tamamlar - attestation doğrular ve credential kaydeder
         /// </summary>
-        Task<WebAuthnResultDto> CompleteRegistrationAsync(int userId, string attestationResponseJson, string? deviceName, string? ipAddress, string? userAgent);
+        Task<WebAuthnResultDto> CompleteRegistrationAsync(int userId, string attestationResponseJson, string? deviceName, string? ipAddress, string? userAgent, string? dpopKeyThumbprint = null);
+
+        // ==================== Registration (Login Akışı — Unauthenticated) ====================
+
+        /// <summary>
+        /// Login akışı sırasında (henüz JWT yok) registration options oluşturur.
+        /// Password doğrulandıktan sonra çağrılır.
+        /// Challenge DB'ye kaydedilir (5dk expiry), UserId challenge'a gömülür.
+        /// </summary>
+        Task<WebAuthnOptionsResponseDto> GetRegistrationOptionsForLoginAsync(int userId, string email, string? ipAddress, string? userAgent);
+
+        /// <summary>
+        /// Login akışı sırasında registration tamamlar.
+        /// Challenge'daki UserId'yi kullanır (şifre doğrulaması kanıtı).
+        /// Tek credential kısıtlamasını enforce eder.
+        /// JWT döndürür.
+        /// </summary>
+        Task<WebAuthnResultDto> CompleteRegistrationFromLoginAsync(string email, string attestationResponseJson, string? deviceName, string? ipAddress, string? userAgent, string? dpopKeyThumbprint = null);
 
         // ==================== Authentication (Login) ====================
 
@@ -32,8 +50,9 @@ namespace UniversiteYoklamaAPI.Services
         /// <summary>
         /// Authentication tamamlar - assertion doğrular
         /// Başarılı ise JWT token döndürür
+        /// dpopKeyThumbprint: DPoP key thumbprint (sender-constrained token için, opsiyonel)
         /// </summary>
-        Task<WebAuthnResultDto> CompleteLoginAsync(string email, string assertionResponseJson, string? ipAddress, string? userAgent);
+        Task<WebAuthnResultDto> CompleteLoginAsync(string email, string assertionResponseJson, string? ipAddress, string? userAgent, string? dpopKeyThumbprint = null);
 
         // ==================== Credential Management ====================
 
@@ -51,6 +70,13 @@ namespace UniversiteYoklamaAPI.Services
         /// Kullanıcının aktif WebAuthn credential'ı var mı?
         /// </summary>
         Task<bool> HasActiveCredentialAsync(int userId);
+
+        /// <summary>
+        /// Admin tarafından credential reset — aktif credential'ı deaktive eder.
+        /// TokenVersion artırılır, eski JWT'ler geçersiz olur.
+        /// Öğrenci bir sonraki girişte yeni cihaz kaydeder.
+        /// </summary>
+        Task<bool> ResetCredentialAsync(int userId, int adminUserId, string? reason);
 
         // ==================== Cleanup ====================
 

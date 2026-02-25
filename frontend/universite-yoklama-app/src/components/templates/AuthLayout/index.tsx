@@ -29,53 +29,9 @@ export function AuthLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-mtu-gradient relative overflow-hidden">
+    <div className="min-h-screen bg-auth-gradient relative overflow-hidden">
       {/* Auth Navigation Bridge */}
       <AuthNavigationBridge />
-
-      {/* Animated Background Shapes */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {/* Large Blurred Circles */}
-        <motion.div
-          animate={{
-            scale: [1, 1.2, 1],
-            opacity: [0.3, 0.5, 0.3],
-          }}
-          transition={{
-            duration: 8,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-          className="absolute -top-1/4 -left-1/4 w-[600px] h-[600px] bg-mtu-turquoise-500/20 rounded-full blur-3xl"
-        />
-        <motion.div
-          animate={{
-            scale: [1.2, 1, 1.2],
-            opacity: [0.2, 0.4, 0.2],
-          }}
-          transition={{
-            duration: 10,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-          className="absolute -bottom-1/4 -right-1/4 w-[500px] h-[500px] bg-mtu-gold-500/20 rounded-full blur-3xl"
-        />
-        <motion.div
-          animate={{
-            scale: [1, 1.3, 1],
-            opacity: [0.15, 0.3, 0.15],
-          }}
-          transition={{
-            duration: 12,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-mtu-orange-500/15 rounded-full blur-3xl"
-        />
-
-        {/* Grid Pattern */}
-        <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-5" />
-      </div>
 
       {/* Content */}
       <div className="relative min-h-screen flex items-center justify-center p-4">
@@ -93,8 +49,8 @@ export function AuthLayout() {
               transition={{ delay: 0.2, duration: 0.5 }}
               className="relative mx-auto w-32 h-32 md:w-40 md:h-40"
             >
-              {/* Glow effect behind logo */}
-              <div className="absolute inset-0 bg-white/20 rounded-full blur-xl" />
+              {/* Subtle glow behind logo */}
+              <div className="absolute inset-0 bg-mtu-turquoise-500/8 rounded-full blur-xl" />
               <img
                 src={mtuLogo}
                 alt={APP_CONFIG.UNIVERSITY_NAME}
@@ -105,7 +61,7 @@ export function AuthLayout() {
               initial={{ y: 10, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ delay: 0.4 }}
-              className="text-white/70 mt-4 text-sm font-medium tracking-wide"
+              className="text-mtu-navy-400 mt-4 text-sm font-medium tracking-wide"
             >
               {APP_CONFIG.APP_DESCRIPTION}
             </motion.p>
@@ -116,7 +72,7 @@ export function AuthLayout() {
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.5 }}
-            className="glass-card p-6 md:p-8"
+            className="glass-auth p-6 md:p-8"
           >
             <Outlet />
           </motion.div>
@@ -126,7 +82,7 @@ export function AuthLayout() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.6 }}
-            className="text-center text-white/40 text-sm mt-6"
+            className="text-center text-mtu-gray-400 text-sm mt-6"
           >
             © {APP_CONFIG.COPYRIGHT_YEAR} {APP_CONFIG.UNIVERSITY_NAME}
             <br />

@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { AlertTriangle, Calendar, Plus, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { GlassCard } from '@/components/molecules/GlassCard';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
 // Components
@@ -103,7 +104,7 @@ export default function AdminDashboard() {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="space-y-6"
+      className="space-y-5 lg:space-y-6"
     >
       {/* Welcome Banner */}
       <motion.div variants={itemVariants}>
@@ -112,8 +113,6 @@ export default function AdminDashboard() {
           reducedMotion={reducedMotion}
           hasPendingItems={hasPendingItems}
           pendingCount={pendingCount}
-          onRefresh={() => refetch()}
-          isRefreshing={isLoading}
           selectedSemesterId={selectedSemesterId}
           onSemesterChange={setSelectedSemesterId}
         />
@@ -121,62 +120,60 @@ export default function AdminDashboard() {
 
       {/* No Semester Warning */}
       {!isLoading && !hasSemesters && (
-        <motion.div
-          variants={itemVariants}
-          className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50 rounded-xl p-4"
-        >
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-lg bg-amber-100 dark:bg-amber-800/30 flex items-center justify-center shrink-0">
-              <Calendar className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+        <motion.div variants={itemVariants}>
+          <GlassCard variant="light" padding="sm" className="border-l-4 border-l-mtu-gold-500">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-lg bg-mtu-gold-100/80 dark:bg-mtu-gold-800/30 flex items-center justify-center shrink-0 backdrop-blur-sm">
+                <Calendar className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400" />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-semibold text-mtu-gold-800 dark:text-mtu-gold-200">
+                  Dönem Tanımlanmamış
+                </h3>
+                <p className="text-sm text-mtu-gold-700 dark:text-mtu-gold-300 mt-1">
+                  Sistemde henüz dönem bulunmuyor. Dashboard verilerini görüntülemek için önce bir dönem oluşturmalısınız.
+                </p>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => navigate('/admin/semesters')}
+                  className="mt-3 bg-mtu-gold-600 hover:bg-mtu-gold-700"
+                >
+                  <Plus className="w-4 h-4 mr-1" />
+                  Dönem Oluştur
+                </Button>
+              </div>
             </div>
-            <div className="flex-1">
-              <h3 className="font-semibold text-amber-800 dark:text-amber-200">
-                Dönem Tanımlanmamış
-              </h3>
-              <p className="text-sm text-amber-700 dark:text-amber-300 mt-1">
-                Sistemde henüz dönem bulunmuyor. Dashboard verilerini görüntülemek için önce bir dönem oluşturmalısınız.
-              </p>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => navigate('/admin/semesters')}
-                className="mt-3 bg-amber-600 hover:bg-amber-700"
-              >
-                <Plus className="w-4 h-4 mr-1" />
-                Dönem Oluştur
-              </Button>
-            </div>
-          </div>
+          </GlassCard>
         </motion.div>
       )}
 
       {/* No Current Semester Warning */}
       {!isLoading && hasSemesters && !hasCurrentSemester && (
-        <motion.div
-          variants={itemVariants}
-          className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700/50 rounded-xl p-4"
-        >
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-800/30 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+        <motion.div variants={itemVariants}>
+          <GlassCard variant="light" padding="sm" className="border-l-4 border-l-mtu-turquoise-500">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-lg bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-800/30 flex items-center justify-center shrink-0 backdrop-blur-sm">
+                <AlertTriangle className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-semibold text-mtu-turquoise-800 dark:text-mtu-turquoise-200">
+                  Aktif Dönem Seçilmemiş
+                </h3>
+                <p className="text-sm text-mtu-turquoise-700 dark:text-mtu-turquoise-300 mt-1">
+                  Mevcut dönemlerden birini aktif olarak işaretlemeniz gerekiyor.
+                </p>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => navigate('/admin/semesters')}
+                  className="mt-3"
+                >
+                  Dönem Yönetimi
+                </Button>
+              </div>
             </div>
-            <div className="flex-1">
-              <h3 className="font-semibold text-blue-800 dark:text-blue-200">
-                Aktif Dönem Seçilmemiş
-              </h3>
-              <p className="text-sm text-blue-700 dark:text-blue-300 mt-1">
-                Mevcut dönemlerden birini aktif olarak işaretlemeniz gerekiyor.
-              </p>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => navigate('/admin/semesters')}
-                className="mt-3"
-              >
-                Dönem Yönetimi
-              </Button>
-            </div>
-          </div>
+          </GlassCard>
         </motion.div>
       )}
 

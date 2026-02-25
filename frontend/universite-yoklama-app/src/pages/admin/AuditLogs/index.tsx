@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Activity, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/atoms/Button';
+import { Activity } from 'lucide-react';
 import { Spinner } from '@/components/atoms/Spinner';
 
 // Components
@@ -93,7 +92,7 @@ export default function AuditLogs() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-400">Denetim kayıtları yükleniyor...</p>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Denetim kayıtları yükleniyor...</p>
         </div>
       </div>
     );
@@ -111,26 +110,19 @@ export default function AuditLogs() {
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
       >
-        <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <Activity className="w-7 h-7 text-mtu-turquoise-400" />
-            Denetim Kayıtları
-          </h1>
-          <p className="text-mtu-gray-400 mt-1">
-            Sistem aktivitelerini izleyin
-          </p>
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20 shadow-sm">
+            <Activity className="w-7 h-7 text-mtu-navy-600 dark:text-mtu-navy-400" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">
+              Denetim Kayıtları
+            </h1>
+            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
+              Sistem aktivitelerini izleyin
+            </p>
+          </div>
         </div>
-        <Button
-          variant="outline"
-          onClick={refetch}
-          disabled={isLoading}
-          className="border-white/20 text-white hover:bg-white/10"
-        >
-          <RefreshCw
-            className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`}
-          />
-          Yenile
-        </Button>
       </motion.div>
 
       {/* Stats */}

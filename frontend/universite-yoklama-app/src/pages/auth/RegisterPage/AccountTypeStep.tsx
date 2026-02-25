@@ -68,11 +68,11 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
               onClick={() => handleSelect(option.value)}
               className={cn(
                 'w-full p-5 rounded-2xl border-2 transition-all text-left',
-                'backdrop-blur-lg bg-white/5',
+                'backdrop-blur-lg bg-white/60',
                 'focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50',
                 isSelected
-                  ? 'border-mtu-turquoise-500 bg-mtu-turquoise-500/10 shadow-lg shadow-mtu-turquoise-500/20'
-                  : 'border-white/10 hover:border-white/20 hover:bg-white/10'
+                  ? 'border-mtu-turquoise-500 bg-mtu-turquoise-50 shadow-lg shadow-mtu-turquoise-500/20'
+                  : 'border-mtu-navy-200/30 hover:border-mtu-navy-200/50 hover:bg-white/80'
               )}
               whileHover={reducedMotion ? undefined : { scale: 1.01 }}
               whileTap={reducedMotion ? undefined : { scale: 0.99 }}
@@ -86,8 +86,8 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
                     'w-12 h-12 rounded-xl flex items-center justify-center shrink-0',
                     'transition-colors duration-300',
                     isSelected
-                      ? 'bg-mtu-turquoise-500/20 text-mtu-turquoise-400'
-                      : 'bg-white/10 text-white/60'
+                      ? 'bg-mtu-turquoise-100 text-mtu-turquoise-600'
+                      : 'bg-mtu-navy-100 text-mtu-navy-400'
                   )}
                 >
                   <Icon className="w-6 h-6" aria-hidden="true" />
@@ -98,12 +98,12 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
                   <h3
                     className={cn(
                       'text-base font-semibold transition-colors',
-                      isSelected ? 'text-white' : 'text-white/80'
+                      isSelected ? 'text-mtu-navy-800' : 'text-mtu-navy-600'
                     )}
                   >
                     {option.title}
                   </h3>
-                  <p className="text-sm text-white/50 mt-0.5">
+                  <p className="text-sm text-mtu-gray-500 mt-0.5">
                     {option.description}
                   </p>
                 </div>
@@ -115,7 +115,7 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
                     'transition-all duration-300',
                     isSelected
                       ? 'border-mtu-turquoise-500 bg-mtu-turquoise-500'
-                      : 'border-white/30'
+                      : 'border-mtu-navy-200/50'
                   )}
                   aria-hidden="true"
                 >
@@ -140,7 +140,7 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
           animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.2 }}
-          className="text-red-400 text-sm text-center"
+          className="text-red-600 text-sm text-center"
           role="alert"
           aria-live="polite"
         >

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Settings } from 'lucide-react';
@@ -19,7 +19,7 @@ const SEMESTER_OPTIONS = [
 ];
 
 export default function GeneralSettings() {
-  const { settings, saveGeneralSettings, isSavingGeneral } = useSystemSettings();
+  const { settings, timezones, saveGeneralSettings, isSavingGeneral } = useSystemSettings();
 
   const { register, handleSubmit, formState: { errors, isDirty }, reset, watch, setValue } = useForm<GeneralSettingsFormData>({
     resolver: zodResolver(generalSettingsSchema),
@@ -33,6 +33,18 @@ export default function GeneralSettings() {
   const onSubmit = (data: GeneralSettingsFormData) => {
     saveGeneralSettings(data);
   };
+
+  // Timezone seçeneklerini API'den gelen listeye göre oluştur
+  const timezoneOptions = useMemo(() => {
+    if (timezones.length > 0) {
+      return timezones.map(tz => ({
+        value: tz.id,
+        label: tz.displayName,
+      }));
+    }
+    // Fallback
+    return [{ value: 'Turkey Standard Time', label: '(UTC+03:00) Türkiye Saati' }];
+  }, [timezones]);
 
   return (
     <GlassCard variant="light" padding="lg">
@@ -77,7 +89,7 @@ export default function GeneralSettings() {
           <Select
             value={watch('timezone')}
             onChange={(val) => setValue('timezone', val as string, { shouldDirty: true })}
-            options={[{ value: 'Europe/Istanbul', label: 'Türkiye (UTC+3)' }]}
+            options={timezoneOptions}
             aria-label="Zaman dilimi"
           />
         </FormField>

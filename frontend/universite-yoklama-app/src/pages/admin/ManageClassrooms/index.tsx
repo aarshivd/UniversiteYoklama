@@ -154,11 +154,11 @@ export default function ManageClassrooms() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <RefreshCw className="w-8 h-8 text-red-500" />
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-orange-500/10 flex items-center justify-center">
+            <RefreshCw className="w-8 h-8 text-mtu-orange-500" />
           </div>
-          <h2 className="text-xl font-bold text-white mb-2">Bir Hata Oluştu</h2>
-          <p className="text-mtu-gray-400 mb-4">{error}</p>
+          <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">Bir Hata Oluştu</h2>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="primary" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4 mr-2" />
             Tekrar Dene
@@ -181,34 +181,25 @@ export default function ManageClassrooms() {
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
       >
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <Building2 className="w-7 h-7 text-mtu-turquoise-400" />
+          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
+              <Building2 className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
+            </div>
             Derslik Yönetimi
           </h1>
-          <p className="text-mtu-gray-400 mt-1">
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
             Sistemde kayıtlı tüm derslikleri yönetin
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Badge variant="info" size="md">
+          <Badge variant="primary" size="md">
             {classrooms.length} derslik
           </Badge>
-          <Button
-            variant="outline"
-            onClick={() => refetch()}
-            disabled={isLoading}
-            className="border-white/20 text-white hover:bg-white/10"
-          >
-            <RefreshCw
-              className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`}
-            />
-            Yenile
-          </Button>
           <Button
             variant="primary"
             onClick={() => setShowFormModal(true)}
           >
-            <Plus className="w-4 h-4 mr-2" />
+          
             Yeni Derslik
           </Button>
         </div>
@@ -216,7 +207,7 @@ export default function ManageClassrooms() {
 
       {/* Filters */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="light" padding="md">
+        <GlassCard variant="default" shadow="sm" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row gap-4">
               {/* Search */}
@@ -235,7 +226,7 @@ export default function ManageClassrooms() {
                   variant="ghost"
                   size="sm"
                   onClick={clearFilters}
-                  className="text-mtu-gray-400 hover:text-white"
+                  className="text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white"
                 >
                   <X className="w-4 h-4 mr-1" />
                   Filtreleri Temizle
@@ -246,7 +237,7 @@ export default function ManageClassrooms() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Building Filter */}
               <div>
-                <label className="text-xs text-mtu-gray-400 mb-1 block">Bina</label>
+                <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Bina</label>
                 <Select
                   value={filters.buildingName || ''}
                   onChange={(val) => {
@@ -259,7 +250,7 @@ export default function ManageClassrooms() {
 
               {/* Status Filter */}
               <div>
-                <label className="text-xs text-mtu-gray-400 mb-1 block">Durum</label>
+                <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Durum</label>
                 <Select
                   value={statusValue}
                   onChange={handleStatusChange}
@@ -273,7 +264,7 @@ export default function ManageClassrooms() {
 
       {/* Table */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="strong" padding="none" className="overflow-hidden">
+        <GlassCard variant="colored" padding="none" className="overflow-hidden">
           <ClassroomTable
             classrooms={classrooms}
             isLoading={isLoading}

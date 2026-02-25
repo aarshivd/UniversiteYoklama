@@ -12,7 +12,7 @@ import { Input } from '@/components/atoms/Input';
 import { Spinner } from '@/components/atoms/Spinner';
 import { cn } from '@/utils/cn';
 import type { SessionDetail, AttendanceStatus } from '../types';
-import { sessionStatusConfig, sessionTypeConfig } from '../types';
+import { sessionStatusConfig, sessionTypeConfig, getAttendanceColor, attendanceStatusConfig } from '../types';
 
 interface SessionDetailModalProps {
   readonly isOpen: boolean;
@@ -22,11 +22,25 @@ interface SessionDetailModalProps {
   readonly reducedMotion?: boolean;
 }
 
-const statusConfig: Record<AttendanceStatus, { label: string; color: string; bgColor: string }> = {
-  Present: { label: 'Mevcut', color: 'text-emerald-400', bgColor: 'bg-emerald-500/20' },
-  Absent: { label: 'Yok', color: 'text-red-400', bgColor: 'bg-red-500/20' },
-  Late: { label: 'Geç', color: 'text-amber-400', bgColor: 'bg-amber-500/20' },
-  Excused: { label: 'İzinli', color: 'text-blue-400', bgColor: 'bg-blue-500/20' },
+// Badge variant mapping for attendance status
+const attendanceBadgeVariant: Record<AttendanceStatus, 'primary' | 'error' | 'warning' | 'secondary'> = {
+  Present: 'primary',
+  Absent: 'error',
+  Late: 'warning',
+  Excused: 'secondary',
+};
+
+// Badge variant mapping for session status
+const statusBadgeVariant: Record<string, 'primary' | 'success' | 'error'> = {
+  Active: 'primary',
+  Completed: 'success',
+  Cancelled: 'error',
+};
+
+// Badge variant mapping for session type
+const typeBadgeVariant: Record<string, 'primary' | 'warning'> = {
+  Theoretical: 'primary',
+  Practical: 'warning',
 };
 
 // Helper functions outside component to avoid recreating on each render
@@ -85,7 +99,7 @@ export default function SessionDetailModal({
     const rows = session.records.map(r => [
       r.studentNumber,
       r.fullName,
-      statusConfig[r.status]?.label ?? r.status,
+      attendanceStatusConfig[r.status]?.label ?? r.status,
       r.attendanceTime ? formatTime(r.attendanceTime) : '-',
     ]);
 
@@ -116,12 +130,12 @@ export default function SessionDetailModal({
     if (!session) return null;
 
     const typeConfig = sessionTypeConfig[session.sessionType];
-    const sesStatusConfig = sessionStatusConfig[session.status];
+    const attColor = getAttendanceColor(session.attendanceRate);
 
     return (
       <>
         {/* Header */}
-        <div className="p-4 border-b border-white/10">
+        <div className="p-4 border-b border-mtu-navy-200/30 dark:border-white/10">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -129,88 +143,88 @@ export default function SessionDetailModal({
                   {session.courseCode}
                 </Badge>
                 {typeConfig && (
-                  <Badge variant="default" size="xs" className={typeConfig.bgColor}>
-                    <span className={typeConfig.color}>
-                      {session.sessionType === 'Theoretical' ? (
-                        <BookOpen className="w-3 h-3 inline mr-1" aria-hidden="true" />
-                      ) : (
-                        <Beaker className="w-3 h-3 inline mr-1" aria-hidden="true" />
-                      )}
-                      {typeConfig.label}
-                    </span>
+                  <Badge variant={typeBadgeVariant[session.sessionType]} size="xs">
+                    {session.sessionType === 'Theoretical' ? (
+                      <BookOpen className="w-3 h-3 inline mr-1" aria-hidden="true" />
+                    ) : (
+                      <Beaker className="w-3 h-3 inline mr-1" aria-hidden="true" />
+                    )}
+                    {typeConfig.label}
                   </Badge>
                 )}
-                {sesStatusConfig && (
-                  <Badge variant="default" size="xs" className={sesStatusConfig.bgColor}>
-                    <span className={sesStatusConfig.color}>{sesStatusConfig.label}</span>
-                  </Badge>
-                )}
+                <Badge
+                  variant={statusBadgeVariant[session.status]}
+                  size="xs"
+                  dot={session.status === 'Active'}
+                  dotPulse={session.status === 'Active'}
+                >
+                  {sessionStatusConfig[session.status].label}
+                </Badge>
               </div>
-              <h2 id="session-detail-title" className="text-lg font-bold text-white truncate">
+              <h2 id="session-detail-title" className="text-lg font-bold text-mtu-navy-900 dark:text-white truncate">
                 {session.courseName}
               </h2>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+              className="p-2 rounded-lg hover:bg-mtu-navy-100/60 dark:hover:bg-white/10 transition-colors"
               aria-label="Paneli kapat"
             >
-              <X className="w-5 h-5 text-mtu-gray-400" aria-hidden="true" />
+              <X className="w-5 h-5 text-mtu-gray-500 dark:text-mtu-gray-400" aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {/* Session Info */}
-        <div className="p-4 border-b border-white/10 space-y-3">
+        <div className="p-4 border-b border-mtu-navy-200/30 dark:border-white/10 space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex items-center gap-2 text-sm text-mtu-gray-400">
-              <Building className="w-4 h-4" aria-hidden="true" />
-              <span>{session.classroomName}</span>
+            <div className="flex items-center gap-2 text-sm">
+              <Building className="w-4 h-4 text-mtu-gold-500 dark:text-mtu-gold-400" aria-hidden="true" />
+              <span className="font-medium text-mtu-gold-600 dark:text-mtu-gold-400">{session.classroomName}</span>
             </div>
-            <div className="flex items-center gap-2 text-sm text-mtu-gray-400">
-              <Calendar className="w-4 h-4" aria-hidden="true" />
-              <span>{formatDate(session.startTime)}</span>
+            <div className="flex items-center gap-2 text-sm">
+              <Calendar className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" aria-hidden="true" />
+              <span className="font-medium text-mtu-navy-700 dark:text-mtu-navy-200">{formatDate(session.startTime)}</span>
             </div>
-            <div className="flex items-center gap-2 text-sm text-mtu-gray-400">
-              <Clock className="w-4 h-4" aria-hidden="true" />
-              <span>
+            <div className="flex items-center gap-2 text-sm">
+              <Clock className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" aria-hidden="true" />
+              <span className="font-medium text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
                 {formatTime(session.startTime)}
                 {session.endTime && ` - ${formatTime(session.endTime)}`}
               </span>
             </div>
-            <div className="flex items-center gap-2 text-sm text-mtu-gray-400">
-              <Users className="w-4 h-4" aria-hidden="true" />
-              <span>{session.presentCount}/{session.totalStudents} katılım</span>
+            <div className="flex items-center gap-2 text-sm">
+              <Users className="w-4 h-4 text-mtu-orange-500 dark:text-mtu-orange-400" aria-hidden="true" />
+              <span className="font-medium text-mtu-orange-600 dark:text-mtu-orange-400">{session.presentCount}/{session.totalStudents} katılım</span>
             </div>
           </div>
 
           {/* Stats */}
           <div className="grid grid-cols-3 gap-2">
-            <div className="p-2 rounded-lg bg-emerald-500/10 text-center">
-              <UserCheck className="w-4 h-4 text-emerald-400 mx-auto mb-1" aria-hidden="true" />
-              <p className="text-lg font-bold text-emerald-400">{session.presentCount}</p>
-              <p className="text-xs text-emerald-400/70">Katıldı</p>
+            <div className="p-2 rounded-lg glass-inner bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20 text-center">
+              <UserCheck className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 mx-auto mb-1" aria-hidden="true" />
+              <p className="text-lg font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">{session.presentCount}</p>
+              <p className="text-xs text-mtu-turquoise-500 dark:text-mtu-turquoise-400/70">Katıldı</p>
             </div>
-            <div className="p-2 rounded-lg bg-red-500/10 text-center">
-              <UserX className="w-4 h-4 text-red-400 mx-auto mb-1" aria-hidden="true" />
-              <p className="text-lg font-bold text-red-400">{session.absentCount}</p>
-              <p className="text-xs text-red-400/70">Katılmadı</p>
+            <div className="p-2 rounded-lg glass-inner bg-mtu-orange-50/40 dark:bg-mtu-orange-500/10 border border-mtu-orange-200/30 dark:border-mtu-orange-500/20 text-center">
+              <UserX className="w-4 h-4 text-mtu-orange-600 dark:text-mtu-orange-400 mx-auto mb-1" aria-hidden="true" />
+              <p className="text-lg font-bold text-mtu-orange-600 dark:text-mtu-orange-400">{session.absentCount}</p>
+              <p className="text-xs text-mtu-orange-500 dark:text-mtu-orange-400/70">Katılmadı</p>
             </div>
             <div className={cn(
-              'p-2 rounded-lg text-center',
-              session.attendanceRate >= 70 ? 'bg-emerald-500/10' : 'bg-amber-500/10'
+              'p-2 rounded-lg glass-inner border text-center',
+              attColor.bg,
+              session.attendanceRate >= 70
+                ? 'border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20'
+                : session.attendanceRate >= 50
+                  ? 'border-mtu-gold-200/30 dark:border-mtu-gold-500/20'
+                  : 'border-mtu-orange-200/30 dark:border-mtu-orange-500/20'
             )}>
-              <p className={cn(
-                'text-lg font-bold',
-                session.attendanceRate >= 70 ? 'text-emerald-400' : 'text-amber-400'
-              )}>
+              <p className={cn('text-lg font-bold', attColor.text)}>
                 %{session.attendanceRate.toFixed(0)}
               </p>
-              <p className={cn(
-                'text-xs',
-                session.attendanceRate >= 70 ? 'text-emerald-400/70' : 'text-amber-400/70'
-              )}>
+              <p className={cn('text-xs', attColor.text, 'opacity-70')}>
                 Katılım Oranı
               </p>
             </div>
@@ -218,16 +232,16 @@ export default function SessionDetailModal({
         </div>
 
         {/* Filters */}
-        <div className="p-4 border-b border-white/10 space-y-3">
+        <div className="p-4 border-b border-mtu-navy-200/30 dark:border-white/10 space-y-3">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" aria-hidden="true" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400 dark:text-mtu-gray-500" aria-hidden="true" />
               <Input
                 type="text"
                 placeholder="İsim veya numara ile ara..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 h-9 bg-white/5 border-white/10 text-white"
+                className="pl-10 h-9 bg-mtu-navy-50/50 dark:bg-white/5 border-mtu-navy-200/50 dark:border-white/10 text-mtu-navy-900 dark:text-white"
                 aria-label="Öğrenci ara"
               />
             </div>
@@ -235,7 +249,7 @@ export default function SessionDetailModal({
               variant="outline"
               size="sm"
               onClick={exportToCSV}
-              className="border-white/20 text-white hover:bg-white/10"
+              className="border-mtu-navy-200/50 dark:border-white/20 text-mtu-navy-700 dark:text-white hover:bg-mtu-navy-50/50 dark:hover:bg-white/10"
               aria-label="CSV olarak dışa aktar"
             >
               <Download className="w-4 h-4" aria-hidden="true" />
@@ -243,7 +257,7 @@ export default function SessionDetailModal({
           </div>
 
           {/* Status filter tabs */}
-          <div className="flex gap-1 p-1 bg-white/5 rounded-lg">
+          <div className="flex gap-1 p-1 bg-mtu-navy-50/50 dark:bg-white/5 rounded-lg">
             {(['all', 'Present', 'Absent', 'Late', 'Excused'] as const).map((status) => {
               const isSelected = filterStatus === status;
               return (
@@ -255,11 +269,11 @@ export default function SessionDetailModal({
                   className={cn(
                     'flex-1 px-2 py-1 rounded text-xs font-medium transition-all',
                     isSelected
-                      ? 'bg-mtu-turquoise-500/20 text-mtu-turquoise-400'
-                      : 'text-mtu-gray-400 hover:text-white'
+                      ? 'bg-mtu-turquoise-100/60 text-mtu-turquoise-700 dark:bg-mtu-turquoise-500/20 dark:text-mtu-turquoise-400'
+                      : 'text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white'
                   )}
                 >
-                  {status === 'all' ? 'Tümü' : statusConfig[status].label}
+                  {status === 'all' ? 'Tümü' : attendanceStatusConfig[status].label}
                 </button>
               );
             })}
@@ -269,47 +283,48 @@ export default function SessionDetailModal({
         {/* Records List */}
         <div className="flex-1 overflow-y-auto p-4 space-y-2">
           {filteredRecords.length === 0 ? (
-            <div className="text-center py-8 text-mtu-gray-500">
+            <div className="text-center py-8 text-mtu-gray-500 dark:text-mtu-gray-400">
               Kayıt bulunamadı
             </div>
           ) : (
             filteredRecords.map((record) => {
-              const recStatusConfig = statusConfig[record.status];
+              const recConfig = attendanceStatusConfig[record.status];
               return (
                 <div
                   key={record.studentId}
-                  className="flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/10"
+                  className={cn(
+                    'flex items-center gap-3 p-3 rounded-lg glass-inner border-l-3',
+                    recConfig.borderColor,
+                    recConfig.bgColor,
+                  )}
                 >
                   <div className={cn(
                     'w-8 h-8 rounded-full flex items-center justify-center',
-                    recStatusConfig.bgColor
+                    recConfig.bgColor
                   )}>
                     {record.status === 'Present' || record.status === 'Late' ? (
-                      <UserCheck className={cn('w-4 h-4', recStatusConfig.color)} aria-hidden="true" />
+                      <UserCheck className={cn('w-4 h-4', recConfig.color)} aria-hidden="true" />
                     ) : (
-                      <UserX className={cn('w-4 h-4', recStatusConfig.color)} aria-hidden="true" />
+                      <UserX className={cn('w-4 h-4', recConfig.color)} aria-hidden="true" />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-white truncate">
+                    <p className="font-medium text-mtu-navy-900 dark:text-white truncate">
                       {record.fullName}
                     </p>
-                    <p className="text-xs text-mtu-gray-400">
+                    <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
                       {record.studentNumber}
                     </p>
                   </div>
                   <div className="text-right">
                     <Badge
-                      variant="default"
+                      variant={attendanceBadgeVariant[record.status]}
                       size="xs"
-                      className={recStatusConfig.bgColor}
                     >
-                      <span className={recStatusConfig.color}>
-                        {recStatusConfig.label}
-                      </span>
+                      {recConfig.label}
                     </Badge>
                     {record.attendanceTime && (
-                      <p className="text-xs text-mtu-gray-500 mt-1">
+                      <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
                         {formatTime(record.attendanceTime)}
                       </p>
                     )}
@@ -355,7 +370,7 @@ export default function SessionDetailModal({
             animate={reducedMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: '100%' }}
             transition={reducedMotion ? { duration: 0 } : { type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed right-0 top-0 h-full w-full max-w-lg bg-mtu-navy-800 border-l border-white/10 z-50 flex flex-col"
+            className="fixed right-0 top-0 h-full w-full max-w-lg bg-white/95 dark:bg-mtu-navy-800/95 backdrop-blur-xl border-l border-mtu-navy-200/30 dark:border-white/10 z-50 flex flex-col"
           >
             {renderModalContent()}
           </motion.aside>

@@ -110,7 +110,7 @@ export function SemesterSelector({
   // Error state
   if (isError) {
     return (
-      <div className={cn('flex items-center gap-2 text-red-500', className)}>
+      <div className={cn('flex items-center gap-2 text-mtu-orange-600 dark:text-mtu-orange-400', className)}>
         <Calendar className="w-4 h-4" />
         {!compact && <span className="text-sm">Dönemler yüklenemedi</span>}
       </div>
@@ -133,7 +133,7 @@ export function SemesterSelector({
     <div className={cn('flex flex-col gap-1', className)}>
       {/* Label */}
       {showLabel && (
-        <label className="text-sm font-medium text-mtu-gray-300 flex items-center gap-2">
+        <label className="text-sm font-medium text-mtu-gray-600 dark:text-mtu-gray-400 flex items-center gap-2">
           <Calendar className="w-4 h-4" />
           {label}
         </label>
@@ -152,17 +152,17 @@ export function SemesterSelector({
           }}
           className={cn(
             'flex items-center gap-2 px-3 py-2 rounded-lg',
-            'bg-white/5 hover:bg-white/10 transition-colors',
-            'border border-white/10',
+            'bg-mtu-navy-50/80 hover:bg-mtu-navy-100 dark:bg-white/5 dark:hover:bg-white/10 transition-colors',
+            'border border-mtu-navy-200/50 dark:border-white/10',
             disabled && 'opacity-50 cursor-not-allowed'
           )}
         >
           <Calendar className="w-4 h-4 text-mtu-turquoise-400" />
           {selectedSemester && (
             <>
-              <span className="text-sm text-white">{selectedSemester.semesterCode}</span>
+              <span className="text-sm text-mtu-navy-900 dark:text-white">{selectedSemester.semesterCode}</span>
               {selectedSemester.isCurrent && (
-                <CheckCircle className="w-3 h-3 text-green-400" />
+                <CheckCircle className="w-3 h-3 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
               )}
             </>
           )}

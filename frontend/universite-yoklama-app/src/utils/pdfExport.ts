@@ -1,139 +1,333 @@
 // ═══════════════════════════════════════════════════════════════
-// PDF EXPORT UTILITIES
-// MTÜ Yoklama Sistemi - PDF Dışa Aktarma Fonksiyonları
+// PDF EXPORT UTILITIES — Premium Kurumsal Tasarım
+// MTÜ Yoklama Sistemi - Şık, Modern PDF Dışa Aktarma
+// Roboto font ile tam Türkçe karakter desteği (İ,ı,ğ,Ğ,ş,Ş,ç,Ç,ö,Ö,ü,Ü)
 // ═══════════════════════════════════════════════════════════════
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { ROBOTO_REGULAR_BASE64 } from './turkishFont';
 
 // ═══════════════════════════════════════════════════════════════
-// MTÜ KURUMSAL RENKLER (PDF için)
+// MTÜ KURUMSAL RENKLER
 // ═══════════════════════════════════════════════════════════════
 
-const MTU_COLORS = {
-  navy: [38, 47, 89] as [number, number, number],
-  turquoise: [18, 167, 205] as [number, number, number],
-  gold: [185, 156, 113] as [number, number, number],
-  success: [16, 185, 129] as [number, number, number],
-  warning: [239, 127, 26] as [number, number, number],
-  error: [244, 63, 94] as [number, number, number],
-  gray: [114, 114, 113] as [number, number, number],
-  lightGray: [245, 245, 245] as [number, number, number],
+const MTU = {
+  navy:       [38, 47, 89]    as [number, number, number],
+  navyDark:   [14, 17, 35]    as [number, number, number],
+  turquoise:  [18, 167, 205]  as [number, number, number],
+  turqLight:  [232, 247, 251] as [number, number, number],  // #e8f7fb
+  gold:       [185, 156, 113] as [number, number, number],
+  goldLight:  [249, 246, 241] as [number, number, number],
+  orange:     [239, 127, 26]  as [number, number, number],
+  success:    [16, 185, 129]  as [number, number, number],
+  warning:    [245, 158, 11]  as [number, number, number],
+  error:      [239, 68, 68]   as [number, number, number],
+  gray:       [114, 114, 113] as [number, number, number],
+  grayLight:  [247, 247, 247] as [number, number, number],
+  grayMed:    [200, 200, 200] as [number, number, number],
+  white:      [255, 255, 255] as [number, number, number],
 };
 
+// Katılım oranına göre renk
+function attendanceColor(rate: number): [number, number, number] {
+  if (rate >= 80) return MTU.success;
+  if (rate >= 60) return MTU.turquoise;
+  if (rate >= 40) return MTU.warning;
+  return MTU.error;
+}
+
+// Kart accent renkleri (index bazlı döngü)
+const CARD_ACCENTS: [number, number, number][] = [
+  MTU.turquoise, MTU.navy, MTU.success, MTU.gold, MTU.orange, MTU.error,
+];
+
 // ═══════════════════════════════════════════════════════════════
-// HELPER FUNCTIONS
+// FONT REGISTRATION
 // ═══════════════════════════════════════════════════════════════
 
-/**
- * PDF'e MTÜ kurumsal header ekler
- */
-function addMTUHeader(doc: jsPDF, title: string, subtitle?: string): number {
-  const pageWidth = doc.internal.pageSize.width;
+function registerFont(doc: jsPDF): void {
+  doc.addFileToVFS('Roboto-Regular.ttf', ROBOTO_REGULAR_BASE64);
+  doc.addFont('Roboto-Regular.ttf', 'Roboto', 'normal');
+  doc.setFont('Roboto', 'normal');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LOGO LOADING (async, cached)
+// ═══════════════════════════════════════════════════════════════
+
+let _logoCache: string | null = null;
+
+async function loadLogo(): Promise<string | null> {
+  if (_logoCache) return _logoCache;
+  try {
+    const resp = await fetch('/mtu-logo.png');
+    const blob = await resp.blob();
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        _logoCache = reader.result as string;
+        resolve(_logoCache);
+      };
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PREMIUM HEADER
+// ═══════════════════════════════════════════════════════════════
+
+interface HeaderOpts {
+  title: string;
+  subtitle?: string;
+  generatedBy?: string;
+  logo?: string | null;
+}
+
+function addPremiumHeader(doc: jsPDF, opts: HeaderOpts): number {
+  const pw = doc.internal.pageSize.width;
+  const logo = opts.logo;
+
+  // ── Logo + Üniversite Adı ─────────────────────────────────
+  const logoX = 14;
+  const logoY = 8;
+  const logoSize = 18;
+  const textX = logo ? logoX + logoSize + 4 : 14;
+
+  if (logo) {
+    try {
+      doc.addImage(logo, 'PNG', logoX, logoY, logoSize, logoSize);
+    } catch { /* logo yüklenemezse devam et */ }
+  }
 
   // Üniversite adı
   doc.setFontSize(14);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...MTU_COLORS.navy);
-  doc.text('MALATYA TURGUT ÖZAL ÜNİVERSİTESİ', pageWidth / 2, 15, { align: 'center' });
+  doc.setFont('Roboto', 'normal');
+  doc.setTextColor(...MTU.navy);
+  doc.text('MALATYA TURGUT ÖZAL ÜNİVERSİTESİ', textX, 15);
 
-  // Alt başlık (fakülte/bölüm vs.)
-  if (subtitle) {
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    doc.text(subtitle, pageWidth / 2, 22, { align: 'center' });
-  }
+  // Alt metin
+  doc.setFontSize(9);
+  doc.setTextColor(...MTU.turquoise);
+  doc.text('Yoklama Yönetim Sistemi', textX, 21);
 
-  // Rapor başlığı
-  doc.setFontSize(12);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...MTU_COLORS.turquoise);
-  doc.text(title, pageWidth / 2, subtitle ? 30 : 25, { align: 'center' });
+  // ── Navy Bar ──────────────────────────────────────────────
+  const barY = 28;
+  const barH = 8;
+  doc.setFillColor(...MTU.navy);
+  doc.rect(0, barY, pw, barH, 'F');
 
-  // Çizgi
-  doc.setDrawColor(...MTU_COLORS.navy);
-  doc.setLineWidth(0.5);
-  const lineY = subtitle ? 35 : 30;
-  doc.line(14, lineY, pageWidth - 14, lineY);
+  // ── Gold Accent Line ──────────────────────────────────────
+  doc.setDrawColor(...MTU.gold);
+  doc.setLineWidth(0.8);
+  doc.line(0, barY + barH, pw, barY + barH);
 
-  return lineY + 5; // Return Y position for next content
-}
+  // ── Rapor Başlığı ─────────────────────────────────────────
+  let y = barY + barH + 7;
 
-/**
- * PDF'e footer ekler
- */
-function addMTUFooter(doc: jsPDF): void {
-  const pageCount = doc.getNumberOfPages();
-  const pageWidth = doc.internal.pageSize.width;
-  const pageHeight = doc.internal.pageSize.height;
+  doc.setFontSize(13);
+  doc.setFont('Roboto', 'normal');
+  doc.setTextColor(...MTU.navy);
+  doc.text(opts.title, 14, y);
 
+  // Sağ: Tarih
   doc.setFontSize(8);
-  doc.setTextColor(...MTU_COLORS.gray);
+  doc.setTextColor(...MTU.gray);
+  const dateStr = new Date().toLocaleDateString('tr-TR', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+  doc.text(dateStr, pw - 14, y, { align: 'right' });
 
-  for (let i = 1; i <= pageCount; i++) {
-    doc.setPage(i);
+  y += 5;
 
-    // Çizgi
-    doc.setDrawColor(...MTU_COLORS.lightGray);
-    doc.line(14, pageHeight - 15, pageWidth - 14, pageHeight - 15);
-
-    // Sol: Oluşturulma tarihi
-    doc.text(
-      `Oluşturulma: ${new Date().toLocaleString('tr-TR')}`,
-      14,
-      pageHeight - 10
-    );
-
-    // Sağ: Sayfa numarası
-    doc.text(
-      `Sayfa ${i} / ${pageCount}`,
-      pageWidth - 14,
-      pageHeight - 10,
-      { align: 'right' }
-    );
+  if (opts.subtitle) {
+    doc.setFontSize(9);
+    doc.setTextColor(...MTU.gray);
+    doc.text(opts.subtitle, 14, y);
+    y += 4;
   }
+
+  if (opts.generatedBy) {
+    doc.setFontSize(8);
+    doc.setTextColor(...MTU.gray);
+    doc.text(`Oluşturan: ${opts.generatedBy}`, pw - 14, y, { align: 'right' });
+    y += 4;
+  }
+
+  // ── Turquoise ince ayraç ──────────────────────────────────
+  doc.setDrawColor(...MTU.turquoise);
+  doc.setLineWidth(0.3);
+  doc.line(14, y, pw - 14, y);
+
+  return y + 4;
 }
 
-/**
- * Özet istatistik kartları ekler
- */
-function addSummaryCards(
+// ═══════════════════════════════════════════════════════════════
+// SECTION DIVIDER (Tam rapor bölüm geçişleri)
+// ═══════════════════════════════════════════════════════════════
+
+function addSectionDivider(doc: jsPDF, title: string, startY: number): number {
+  const pw = doc.internal.pageSize.width;
+
+  // Navy bar
+  doc.setFillColor(...MTU.navy);
+  doc.rect(14, startY, pw - 28, 9, 'F');
+
+  // Başlık (beyaz)
+  doc.setFontSize(11);
+  doc.setFont('Roboto', 'normal');
+  doc.setTextColor(...MTU.white);
+  doc.text(title, 20, startY + 6.5);
+
+  // Gold accent
+  doc.setDrawColor(...MTU.gold);
+  doc.setLineWidth(0.6);
+  doc.line(14, startY + 9, pw - 14, startY + 9);
+
+  return startY + 14;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PREMIUM SUMMARY CARDS
+// ═══════════════════════════════════════════════════════════════
+
+function addPremiumCards(
   doc: jsPDF,
   startY: number,
-  cards: Array<{ label: string; value: string | number; color?: [number, number, number] }>
+  cards: Array<{ label: string; value: string | number; accent?: [number, number, number] }>,
 ): number {
-  const cardWidth = 45;
-  const cardHeight = 20;
-  const cardGap = 5;
-  const cardsPerRow = 4;
-  const startX = 14;
+  const pw = doc.internal.pageSize.width;
+  const margin = 14;
+  const gap = 4;
+  const perRow = 3;
+  const cardW = (pw - margin * 2 - gap * (perRow - 1)) / perRow;
+  const cardH = 22;
+  const accentW = 2.5;
 
-  cards.forEach((card, index) => {
-    const row = Math.floor(index / cardsPerRow);
-    const col = index % cardsPerRow;
-    const x = startX + col * (cardWidth + cardGap);
-    const y = startY + row * (cardHeight + cardGap);
+  cards.forEach((card, i) => {
+    const row = Math.floor(i / perRow);
+    const col = i % perRow;
+    const x = margin + col * (cardW + gap);
+    const y = startY + row * (cardH + gap);
+    const accent = card.accent || CARD_ACCENTS[i % CARD_ACCENTS.length];
 
     // Kart arka planı
-    doc.setFillColor(...(card.color || MTU_COLORS.lightGray));
-    doc.roundedRect(x, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(...MTU.grayLight);
+    doc.roundedRect(x, y, cardW, cardH, 2, 2, 'F');
+
+    // Sol accent bar
+    doc.setFillColor(...accent);
+    doc.roundedRect(x, y, accentW, cardH, 2, 0, 'F');
+    // Üstü kapatmak için küçük dikdörtgen
+    doc.rect(x + 1.5, y, 1, cardH, 'F');
 
     // Değer
-    doc.setFontSize(14);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(...MTU_COLORS.navy);
-    doc.text(String(card.value), x + cardWidth / 2, y + 9, { align: 'center' });
+    doc.setFontSize(15);
+    doc.setFont('Roboto', 'normal');
+    doc.setTextColor(...MTU.navy);
+    doc.text(String(card.value), x + accentW + 5, y + 10);
 
     // Etiket
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(...MTU_COLORS.gray);
-    doc.text(card.label, x + cardWidth / 2, y + 16, { align: 'center' });
+    doc.setFontSize(7.5);
+    doc.setTextColor(...MTU.gray);
+    doc.text(card.label, x + accentW + 5, y + 17);
+
+    // Alt çizgi (accent rengi)
+    doc.setDrawColor(...accent);
+    doc.setLineWidth(0.4);
+    doc.line(x + accentW + 4, y + cardH - 2, x + cardW - 4, y + cardH - 2);
   });
 
-  const totalRows = Math.ceil(cards.length / cardsPerRow);
-  return startY + totalRows * (cardHeight + cardGap);
+  const rows = Math.ceil(cards.length / perRow);
+  return startY + rows * (cardH + gap) + 2;
 }
+
+// ═══════════════════════════════════════════════════════════════
+// PREMIUM FOOTER
+// ═══════════════════════════════════════════════════════════════
+
+function addPremiumFooter(doc: jsPDF): void {
+  const count = doc.getNumberOfPages();
+  const pw = doc.internal.pageSize.width;
+  const ph = doc.internal.pageSize.height;
+
+  const dateStr = new Date().toLocaleDateString('tr-TR', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+
+  for (let i = 1; i <= count; i++) {
+    doc.setPage(i);
+
+    // Gold çizgi
+    doc.setDrawColor(...MTU.gold);
+    doc.setLineWidth(0.3);
+    doc.line(14, ph - 14, pw - 14, ph - 14);
+
+    doc.setFontSize(7);
+    doc.setFont('Roboto', 'normal');
+
+    // Sol: Sistem adı
+    doc.setTextColor(...MTU.turquoise);
+    doc.text('MTÜ Yoklama Sistemi', 14, ph - 9);
+
+    // Orta: Tarih
+    doc.setTextColor(...MTU.gray);
+    doc.text(dateStr, pw / 2, ph - 9, { align: 'center' });
+
+    // Sağ: Sayfa
+    doc.setTextColor(...MTU.gray);
+    doc.text(`Sayfa ${i} / ${count}`, pw - 14, ph - 9, { align: 'right' });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PREMIUM TABLE DEFAULTS
+// ═══════════════════════════════════════════════════════════════
+
+function premiumTableDefaults() {
+  return {
+    theme: 'grid' as const,
+    styles: {
+      font: 'Roboto',
+      fontSize: 8.5,
+      cellPadding: 3,
+      lineColor: MTU.grayMed,
+      lineWidth: 0.2,
+    },
+    headStyles: {
+      fillColor: MTU.navy,
+      textColor: 255 as const,
+      fontStyle: 'bold' as const,
+      fontSize: 9,
+    },
+    alternateRowStyles: {
+      fillColor: MTU.turqLight,
+    },
+  };
+}
+
+// Katılım sütunu renklendirme hook'u
+function attendanceCellHook(colIndex: number) {
+  return (data: any) => {
+    if (data.column.index === colIndex && data.section === 'body') {
+      const raw = String(data.cell.raw);
+      const num = parseFloat(raw.replace('%', '').replace(',', '.'));
+      if (!isNaN(num)) {
+        data.cell.styles.textColor = attendanceColor(num);
+        data.cell.styles.fontStyle = 'bold';
+      }
+    }
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SESSION ATTENDANCE EXPORT (Oturum Yoklama)
+// ═══════════════════════════════════════════════════════════════
 
 interface SessionAttendanceData {
   sessionId: number;
@@ -170,208 +364,154 @@ interface StudentAttendanceData {
   lastFailureReason: string | null;
 }
 
-export const exportSessionAttendanceToPDF = (data: SessionAttendanceData) => {
-  const doc = new jsPDF('l', 'mm', 'a4'); // Landscape, millimeters, A4
+export const exportSessionAttendanceToPDF = async (data: SessionAttendanceData) => {
+  const doc = new jsPDF('l', 'mm', 'a4');
+  registerFont(doc);
+  const logo = await loadLogo();
 
-  // Başlık
-  doc.setFontSize(16);
-  doc.text('Oturum Yoklama Raporu', 14, 15);
+  const sessionDate = new Date(data.sessionDate).toLocaleDateString('tr-TR');
+
+  // Header
+  const startY = addPremiumHeader(doc, {
+    title: 'Oturum Yoklama Raporu',
+    subtitle: `${data.courseName} (${data.courseCode})`,
+    generatedBy: data.teacherName,
+    logo,
+  });
 
   // Oturum bilgileri
-  doc.setFontSize(10);
-  const sessionDate = new Date(data.sessionDate).toLocaleDateString('tr-TR');
-  
   const sessionInfo = [
-    ['Ders:', `${data.courseName} (${data.courseCode})`],
-    ['Öğretim Görevlisi:', data.teacherName],
     ['Oturum Tarihi:', sessionDate],
     ['Saat:', `${data.startTime} - ${data.endTime}`],
     ['Oturum Türü:', data.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulamalı'],
     ['Sınıf:', `${data.classroomName} (${data.buildingName})`],
-    ['Yoklama Süresi:', 
+    ['Yoklama Süresi:',
       data.attendanceStartTime && data.attendanceEndTime
         ? `${new Date(data.attendanceStartTime).toLocaleTimeString('tr-TR')} - ${new Date(data.attendanceEndTime).toLocaleTimeString('tr-TR')}`
         : 'Başlatılmadı'
     ],
-    ['Kayıtlı Öğrenci:', data.enrolledStudentsCount.toString()],
-    ['Katılan Öğrenci:', data.attendedStudentsCount.toString()],
-    ['Katılım Oranı:', `%${data.attendanceRate.toFixed(2)}`]
   ];
 
   autoTable(doc, {
-    startY: 20,
+    startY,
     head: [],
     body: sessionInfo,
     theme: 'plain',
-    styles: { fontSize: 9, cellPadding: 1.5 },
+    styles: { font: 'Roboto', fontSize: 9, cellPadding: 1.5 },
     columnStyles: {
-      0: { fontStyle: 'bold', cellWidth: 40 },
-      1: { cellWidth: 'auto' }
-    }
+      0: { fontStyle: 'bold', cellWidth: 40, textColor: MTU.navy },
+      1: { cellWidth: 'auto' },
+    },
   });
 
-  // ✅ YENİ: Mesafe istatistikleri ekle
-  const studentsWithDistance = data.studentAttendances.filter(s => s.distanceFromClassroom !== null);
-  const avgDistance = studentsWithDistance.length > 0
-    ? studentsWithDistance.reduce((sum, s) => sum + (s.distanceFromClassroom || 0), 0) / studentsWithDistance.length
-    : 0;
-  const maxDistance = studentsWithDistance.length > 0
-    ? Math.max(...studentsWithDistance.map(s => s.distanceFromClassroom || 0))
-    : 0;
-  const minDistance = studentsWithDistance.length > 0
-    ? Math.min(...studentsWithDistance.map(s => s.distanceFromClassroom || 0))
-    : 0;
+  // KPI kartlar
+  const cardsY = addPremiumCards(doc, (doc as any).lastAutoTable.finalY + 4, [
+    { label: 'Kayıtlı Öğrenci', value: data.enrolledStudentsCount, accent: MTU.navy },
+    { label: 'Katılan Öğrenci', value: data.attendedStudentsCount, accent: MTU.success },
+    { label: 'Katılım Oranı', value: `%${data.attendanceRate.toFixed(1)}`, accent: attendanceColor(data.attendanceRate) },
+  ]);
 
-  // Mesafe istatistikleri tablosu
-  if (studentsWithDistance.length > 0) {
-    const distanceStats = [
-      ['Mesafe Bilgisi Olan:', `${studentsWithDistance.length} öğrenci`],
-      ['Ortalama Mesafe:', `${avgDistance.toFixed(1)}m`],
-      ['En Yakın:', `${minDistance.toFixed(0)}m`],
-      ['En Uzak:', `${maxDistance.toFixed(0)}m`]
-    ];
+  // Mesafe istatistikleri
+  const studentsWithDist = data.studentAttendances.filter(s => s.distanceFromClassroom !== null);
+  if (studentsWithDist.length > 0) {
+    const avg = studentsWithDist.reduce((s, x) => s + (x.distanceFromClassroom || 0), 0) / studentsWithDist.length;
+    const max = Math.max(...studentsWithDist.map(s => s.distanceFromClassroom || 0));
+    const min = Math.min(...studentsWithDist.map(s => s.distanceFromClassroom || 0));
 
     autoTable(doc, {
-      startY: (doc as any).lastAutoTable.finalY + 5,
-      head: [['📍 Mesafe İstatistikleri', '']],
-      body: distanceStats,
+      startY: cardsY + 2,
+      head: [['Mesafe İstatistikleri', '']],
+      body: [
+        ['Mesafe Bilgisi Olan:', `${studentsWithDist.length} öğrenci`],
+        ['Ortalama Mesafe:', `${avg.toFixed(1)}m`],
+        ['En Yakın:', `${min.toFixed(0)}m`],
+        ['En Uzak:', `${max.toFixed(0)}m`],
+      ],
       theme: 'plain',
-      styles: { fontSize: 9, cellPadding: 1.5 },
-      headStyles: {
-        fillColor: [79, 70, 229],
-        textColor: 255,
-        fontStyle: 'bold',
-        fontSize: 10
-      },
+      styles: { font: 'Roboto', fontSize: 9, cellPadding: 1.5 },
+      headStyles: { fillColor: MTU.turquoise, textColor: 255, fontStyle: 'bold', fontSize: 10 },
       columnStyles: {
         0: { fontStyle: 'bold', cellWidth: 40 },
-        1: { cellWidth: 'auto' }
-      }
+        1: { cellWidth: 'auto' },
+      },
     });
   }
 
-  // Öğrenci listesi tablosu
-  const tableData = data.studentAttendances.map((student, index) => [
-    (index + 1).toString(),
-    student.studentNumber,
-    student.studentName,
-    student.attendanceStatus,
-    student.attendanceTime 
-      ? new Date(student.attendanceTime).toLocaleTimeString('tr-TR')
+  // Öğrenci listesi
+  const tableData = data.studentAttendances.map((s, i) => [
+    (i + 1).toString(),
+    s.studentNumber,
+    s.studentName,
+    s.attendanceStatus,
+    s.attendanceTime ? new Date(s.attendanceTime).toLocaleTimeString('tr-TR') : '-',
+    s.distanceFromClassroom !== null
+      ? `${s.distanceFromClassroom.toFixed(0)}m${s.isLocationValid ? ' ✓' : ' !'}`
       : '-',
-    // ✅ YENİ: Mesafe bilgisi her zaman gösteriliyor
-    student.distanceFromClassroom !== null 
-      ? `${student.distanceFromClassroom.toFixed(0)}m${student.isLocationValid ? ' ✓' : ' ⚠'}`
-      : '-',
-    student.attemptCount.toString(),
-    student.isExcused ? 'Evet' : 'Hayır',
-    student.lastFailureReason || '-'
+    s.attemptCount.toString(),
+    s.isExcused ? 'Evet' : 'Hayır',
+    s.lastFailureReason || '-',
   ]);
 
+  const tableStartY = studentsWithDist.length > 0
+    ? (doc as any).lastAutoTable.finalY + 6
+    : cardsY + 4;
+
   autoTable(doc, {
-    startY: (doc as any).lastAutoTable.finalY + 10,
-    head: [[
-      '#',
-      'Öğrenci No',
-      'Ad Soyad',
-      'Durum',
-      'Katılım Saati',
-      'Mesafe', // ✅ Başlık güncellendi
-      'Deneme',
-      'Mazeret',
-      'Not'
-    ]],
+    startY: tableStartY,
+    head: [['#', 'Öğrenci No', 'Ad Soyad', 'Durum', 'Saat', 'Mesafe', 'Deneme', 'Mazeret', 'Not']],
     body: tableData,
-    theme: 'grid',
-    styles: { 
-      fontSize: 8,
-      cellPadding: 2,
-      overflow: 'linebreak'
-    },
-    headStyles: {
-      fillColor: [41, 128, 185],
-      textColor: 255,
-      fontStyle: 'bold'
-    },
+    ...premiumTableDefaults(),
     columnStyles: {
       0: { cellWidth: 10, halign: 'center' },
       1: { cellWidth: 25 },
       2: { cellWidth: 45 },
       3: { cellWidth: 28, halign: 'center' },
       4: { cellWidth: 25, halign: 'center' },
-      5: { cellWidth: 22, halign: 'center' }, // ✅ Mesafe sütunu
+      5: { cellWidth: 22, halign: 'center' },
       6: { cellWidth: 18, halign: 'center' },
       7: { cellWidth: 20, halign: 'center' },
-      8: { cellWidth: 'auto' }
+      8: { cellWidth: 'auto' },
     },
-    alternateRowStyles: { fillColor: [245, 245, 245] },
     didDrawCell: (data: any) => {
-      // Duruma göre renklendirme
       if (data.column.index === 3 && data.section === 'body') {
         const status = data.cell.raw;
         if (status === 'Katıldı') {
-          data.cell.styles.textColor = [46, 125, 50]; // Yeşil
+          data.cell.styles.textColor = MTU.success;
           data.cell.styles.fontStyle = 'bold';
         } else if (status === 'Sınıf Dışında') {
-          data.cell.styles.textColor = [255, 152, 0]; // Turuncu
+          data.cell.styles.textColor = MTU.warning;
         } else if (status === 'Katılmadı') {
-          data.cell.styles.textColor = [211, 47, 47]; // Kırmızı
+          data.cell.styles.textColor = MTU.error;
         }
       }
-      
-      // ✅ YENİ: Mesafe sütununa göre renklendirme
       if (data.column.index === 5 && data.section === 'body') {
-        const distanceText = data.cell.raw as string;
-        if (distanceText !== '-') {
-          const distance = parseInt(distanceText);
-          if (distanceText.includes('✓')) {
-            // Geçerli mesafe - yeşil tonları
-            data.cell.styles.textColor = [46, 125, 50];
+        const txt = data.cell.raw as string;
+        if (txt !== '-') {
+          const d = parseInt(txt);
+          if (txt.includes('✓')) {
+            data.cell.styles.textColor = MTU.success;
             data.cell.styles.fontStyle = 'bold';
-            if (distance <= 25) {
-              data.cell.styles.fillColor = [200, 230, 201]; // Açık yeşil
-            }
-          } else if (distanceText.includes('⚠')) {
-            // Geçersiz mesafe - turuncu/kırmızı tonları
-            if (distance > 100) {
-              data.cell.styles.textColor = [211, 47, 47]; // Kırmızı
-              data.cell.styles.fillColor = [255, 205, 210]; // Açık kırmızı
-            } else {
-              data.cell.styles.textColor = [255, 152, 0]; // Turuncu
-              data.cell.styles.fillColor = [255, 224, 178]; // Açık turuncu
-            }
+            if (d <= 25) data.cell.styles.fillColor = [200, 230, 201];
+          } else if (txt.includes('!')) {
+            data.cell.styles.textColor = d > 100 ? MTU.error : MTU.warning;
+            data.cell.styles.fillColor = d > 100 ? [255, 205, 210] : [255, 224, 178];
             data.cell.styles.fontStyle = 'bold';
           }
         }
       }
-    }
+    },
   });
 
-  // Alt bilgi
-  const pageCount = (doc as any).internal.getNumberOfPages();
-  doc.setFontSize(8);
-  doc.setTextColor(128);
-  for (let i = 1; i <= pageCount; i++) {
-    doc.setPage(i);
-    doc.text(
-      `Sayfa ${i} / ${pageCount} - Oluşturulma: ${new Date().toLocaleString('tr-TR')}`,
-      14,
-      doc.internal.pageSize.height - 10
-    );
-  }
+  addPremiumFooter(doc);
 
-  // PDF'i indir
   const fileName = `Yoklama_${data.courseCode}_${sessionDate.replace(/\./g, '-')}.pdf`;
   doc.save(fileName);
 };
 
 // ═══════════════════════════════════════════════════════════════
-// YENİ EXPORT FONKSİYONLARI
+// STUDENT REPORT EXPORT (Öğrenci Raporu)
 // ═══════════════════════════════════════════════════════════════
 
-/**
- * Öğrenci yoklama raporu DTO
- */
 export interface StudentAttendanceReportDto {
   studentId: number;
   studentName: string;
@@ -387,60 +527,43 @@ export interface StudentAttendanceReportDto {
   }>;
 }
 
-/**
- * Öğrenci yoklama raporunu PDF olarak dışa aktarır
- */
-export function exportStudentReportPDF(data: StudentAttendanceReportDto): void {
+export async function exportStudentReportPDF(data: StudentAttendanceReportDto): Promise<void> {
   const doc = new jsPDF('p', 'mm', 'a4');
+  registerFont(doc);
+  const logo = await loadLogo();
 
-  // Header
-  const startY = addMTUHeader(doc, 'Öğrenci Yoklama Raporu');
-
-  // Öğrenci bilgileri
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...MTU_COLORS.navy);
-  doc.text(`${data.studentName}`, 14, startY + 5);
-  doc.setFontSize(9);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...MTU_COLORS.gray);
-  doc.text(`Öğrenci No: ${data.studentNumber}`, 14, startY + 11);
+  const startY = addPremiumHeader(doc, {
+    title: 'Öğrenci Yoklama Raporu',
+    subtitle: `${data.studentName} — ${data.studentNumber}`,
+    logo,
+  });
 
   // Özet kartlar
-  const totalCourses = data.courses.length;
-  const avgAttendance = totalCourses > 0
-    ? data.courses.reduce((sum, c) => sum + c.attendancePercentage, 0) / totalCourses
-    : 0;
-  const riskCourses = data.courses.filter(c => c.status === 'Risk' || c.status === 'Devamsız').length;
+  const total = data.courses.length;
+  const avg = total > 0 ? data.courses.reduce((s, c) => s + c.attendancePercentage, 0) / total : 0;
+  const risk = data.courses.filter(c => c.status === 'Risk' || c.status === 'Devamsız').length;
 
-  const cardsY = addSummaryCards(doc, startY + 18, [
-    { label: 'Toplam Ders', value: totalCourses },
-    { label: 'Ort. Katılım', value: `%${avgAttendance.toFixed(1)}` },
-    { label: 'Riskli Ders', value: riskCourses, color: riskCourses > 0 ? MTU_COLORS.warning : MTU_COLORS.lightGray },
-    { label: 'Başarılı', value: totalCourses - riskCourses, color: MTU_COLORS.success },
+  const cardsY = addPremiumCards(doc, startY + 2, [
+    { label: 'Toplam Ders', value: total, accent: MTU.navy },
+    { label: 'Ort. Katılım', value: `%${avg.toFixed(1)}`, accent: attendanceColor(avg) },
+    { label: 'Riskli Ders', value: risk, accent: risk > 0 ? MTU.error : MTU.success },
   ]);
 
   // Ders tablosu
-  const tableData = data.courses.map((course, index) => [
-    (index + 1).toString(),
-    course.courseCode,
-    course.courseName,
-    `${course.attendedSessions}/${course.totalSessions}`,
-    `%${course.attendancePercentage.toFixed(1)}`,
-    course.status,
+  const tableData = data.courses.map((c, i) => [
+    (i + 1).toString(),
+    c.courseCode,
+    c.courseName,
+    `${c.attendedSessions}/${c.totalSessions}`,
+    `%${c.attendancePercentage.toFixed(1)}`,
+    c.status,
   ]);
 
   autoTable(doc, {
-    startY: cardsY + 5,
+    startY: cardsY + 2,
     head: [['#', 'Ders Kodu', 'Ders Adı', 'Oturum', 'Katılım', 'Durum']],
     body: tableData,
-    theme: 'grid',
-    styles: { fontSize: 9, cellPadding: 3 },
-    headStyles: {
-      fillColor: MTU_COLORS.navy,
-      textColor: 255,
-      fontStyle: 'bold',
-    },
+    ...premiumTableDefaults(),
     columnStyles: {
       0: { cellWidth: 10, halign: 'center' },
       1: { cellWidth: 25 },
@@ -449,35 +572,39 @@ export function exportStudentReportPDF(data: StudentAttendanceReportDto): void {
       4: { cellWidth: 25, halign: 'center' },
       5: { cellWidth: 25, halign: 'center' },
     },
-    alternateRowStyles: { fillColor: MTU_COLORS.lightGray },
     didDrawCell: (cellData: any) => {
+      if (cellData.column.index === 4 && cellData.section === 'body') {
+        const raw = String(cellData.cell.raw);
+        const num = parseFloat(raw.replace('%', ''));
+        if (!isNaN(num)) {
+          cellData.cell.styles.textColor = attendanceColor(num);
+          cellData.cell.styles.fontStyle = 'bold';
+        }
+      }
       if (cellData.column.index === 5 && cellData.section === 'body') {
         const status = cellData.cell.raw;
         if (status === 'Başarılı') {
-          cellData.cell.styles.textColor = MTU_COLORS.success;
+          cellData.cell.styles.textColor = MTU.success;
           cellData.cell.styles.fontStyle = 'bold';
         } else if (status === 'Risk') {
-          cellData.cell.styles.textColor = MTU_COLORS.warning;
+          cellData.cell.styles.textColor = MTU.warning;
           cellData.cell.styles.fontStyle = 'bold';
         } else if (status === 'Devamsız') {
-          cellData.cell.styles.textColor = MTU_COLORS.error;
+          cellData.cell.styles.textColor = MTU.error;
           cellData.cell.styles.fontStyle = 'bold';
         }
       }
     },
   });
 
-  // Footer
-  addMTUFooter(doc);
-
-  // İndir
-  const fileName = `Ogrenci_Raporu_${data.studentNumber}_${new Date().toISOString().split('T')[0]}.pdf`;
-  doc.save(fileName);
+  addPremiumFooter(doc);
+  doc.save(`Ogrenci_Raporu_${data.studentNumber}_${new Date().toISOString().split('T')[0]}.pdf`);
 }
 
-/**
- * Ders yoklama raporu DTO
- */
+// ═══════════════════════════════════════════════════════════════
+// COURSE REPORT EXPORT (Ders Raporu)
+// ═══════════════════════════════════════════════════════════════
+
 export interface CourseAttendanceReportDto {
   courseId: number;
   courseName: string;
@@ -497,50 +624,39 @@ export interface CourseAttendanceReportDto {
   }>;
 }
 
-/**
- * Ders yoklama raporunu PDF olarak dışa aktarır
- */
-export function exportCourseReportPDF(data: CourseAttendanceReportDto): void {
-  const doc = new jsPDF('l', 'mm', 'a4'); // Landscape
+export async function exportCourseReportPDF(data: CourseAttendanceReportDto): Promise<void> {
+  const doc = new jsPDF('l', 'mm', 'a4');
+  registerFont(doc);
+  const logo = await loadLogo();
 
-  // Header
-  const startY = addMTUHeader(doc, 'Ders Yoklama Raporu', `${data.courseName} (${data.courseCode})`);
+  const startY = addPremiumHeader(doc, {
+    title: 'Ders Yoklama Raporu',
+    subtitle: `${data.courseName} (${data.courseCode})`,
+    generatedBy: data.teacherName,
+    logo,
+  });
 
-  // Ders bilgileri
-  const infoY = startY + 5;
-  doc.setFontSize(9);
-  doc.setTextColor(...MTU_COLORS.gray);
-  doc.text(`Öğretim Görevlisi: ${data.teacherName}`, 14, infoY);
-
-  // Özet kartlar
-  const cardsY = addSummaryCards(doc, infoY + 8, [
-    { label: 'Toplam Öğrenci', value: data.totalStudents },
-    { label: 'Toplam Oturum', value: data.totalSessions },
-    { label: 'Ort. Katılım', value: `%${data.averageAttendanceRate.toFixed(1)}` },
-    { label: 'Riskli Öğrenci', value: data.studentsAtRisk, color: data.studentsAtRisk > 0 ? MTU_COLORS.warning : MTU_COLORS.lightGray },
+  const cardsY = addPremiumCards(doc, startY + 2, [
+    { label: 'Toplam Öğrenci', value: data.totalStudents, accent: MTU.navy },
+    { label: 'Toplam Oturum', value: data.totalSessions, accent: MTU.turquoise },
+    { label: 'Ort. Katılım', value: `%${data.averageAttendanceRate.toFixed(1)}`, accent: attendanceColor(data.averageAttendanceRate) },
+    { label: 'Riskli Öğrenci', value: data.studentsAtRisk, accent: data.studentsAtRisk > 0 ? MTU.error : MTU.success },
   ]);
 
-  // Öğrenci tablosu
-  const tableData = data.students.map((student, index) => [
-    (index + 1).toString(),
-    student.studentNumber,
-    student.studentName,
-    `${student.attendedSessions}/${data.totalSessions}`,
-    `%${student.attendancePercentage.toFixed(1)}`,
-    student.status,
+  const tableData = data.students.map((s, i) => [
+    (i + 1).toString(),
+    s.studentNumber,
+    s.studentName,
+    `${s.attendedSessions}/${data.totalSessions}`,
+    `%${s.attendancePercentage.toFixed(1)}`,
+    s.status,
   ]);
 
   autoTable(doc, {
-    startY: cardsY + 5,
+    startY: cardsY + 2,
     head: [['#', 'Öğrenci No', 'Ad Soyad', 'Oturum', 'Katılım', 'Durum']],
     body: tableData,
-    theme: 'grid',
-    styles: { fontSize: 9, cellPadding: 3 },
-    headStyles: {
-      fillColor: MTU_COLORS.navy,
-      textColor: 255,
-      fontStyle: 'bold',
-    },
+    ...premiumTableDefaults(),
     columnStyles: {
       0: { cellWidth: 12, halign: 'center' },
       1: { cellWidth: 30 },
@@ -549,35 +665,39 @@ export function exportCourseReportPDF(data: CourseAttendanceReportDto): void {
       4: { cellWidth: 25, halign: 'center' },
       5: { cellWidth: 25, halign: 'center' },
     },
-    alternateRowStyles: { fillColor: MTU_COLORS.lightGray },
     didDrawCell: (cellData: any) => {
+      if (cellData.column.index === 4 && cellData.section === 'body') {
+        const raw = String(cellData.cell.raw);
+        const num = parseFloat(raw.replace('%', ''));
+        if (!isNaN(num)) {
+          cellData.cell.styles.textColor = attendanceColor(num);
+          cellData.cell.styles.fontStyle = 'bold';
+        }
+      }
       if (cellData.column.index === 5 && cellData.section === 'body') {
         const status = cellData.cell.raw;
         if (status === 'Başarılı') {
-          cellData.cell.styles.textColor = MTU_COLORS.success;
+          cellData.cell.styles.textColor = MTU.success;
           cellData.cell.styles.fontStyle = 'bold';
         } else if (status === 'Risk') {
-          cellData.cell.styles.textColor = MTU_COLORS.warning;
+          cellData.cell.styles.textColor = MTU.warning;
           cellData.cell.styles.fontStyle = 'bold';
         } else if (status === 'Devamsız') {
-          cellData.cell.styles.textColor = MTU_COLORS.error;
+          cellData.cell.styles.textColor = MTU.error;
           cellData.cell.styles.fontStyle = 'bold';
         }
       }
     },
   });
 
-  // Footer
-  addMTUFooter(doc);
-
-  // İndir
-  const fileName = `Ders_Raporu_${data.courseCode}_${new Date().toISOString().split('T')[0]}.pdf`;
-  doc.save(fileName);
+  addPremiumFooter(doc);
+  doc.save(`Ders_Raporu_${data.courseCode}_${new Date().toISOString().split('T')[0]}.pdf`);
 }
 
-/**
- * Dashboard özet raporu DTO
- */
+// ═══════════════════════════════════════════════════════════════
+// DASHBOARD SUMMARY EXPORT (Genel Özet)
+// ═══════════════════════════════════════════════════════════════
+
 export interface DashboardSummaryDto {
   title: string;
   subtitle?: string;
@@ -591,54 +711,39 @@ export interface DashboardSummaryDto {
   }>;
 }
 
-/**
- * Dashboard özet raporunu PDF olarak dışa aktarır
- */
-export function exportDashboardSummaryPDF(data: DashboardSummaryDto): void {
+export async function exportDashboardSummaryPDF(data: DashboardSummaryDto): Promise<void> {
   const doc = new jsPDF('p', 'mm', 'a4');
+  registerFont(doc);
+  const logo = await loadLogo();
 
-  // Header
-  const startY = addMTUHeader(doc, data.title, data.subtitle);
-
-  // Oluşturan bilgisi
-  doc.setFontSize(9);
-  doc.setTextColor(...MTU_COLORS.gray);
-  doc.text(`Oluşturan: ${data.generatedBy}`, 14, startY + 5);
+  const startY = addPremiumHeader(doc, {
+    title: data.title,
+    subtitle: data.subtitle,
+    generatedBy: data.generatedBy,
+    logo,
+  });
 
   // Özet kartlar
-  const cards = data.stats.map((stat) => ({
-    label: stat.label,
-    value: stat.value,
-  }));
+  const cards = data.stats.map((s) => ({ label: s.label, value: s.value }));
+  const cardsY = addPremiumCards(doc, startY + 2, cards);
 
-  const cardsY = addSummaryCards(doc, startY + 12, cards);
-
-  // Ders listesi (varsa)
+  // Ders listesi
   if (data.courses && data.courses.length > 0) {
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(...MTU_COLORS.navy);
-    doc.text('Ders Bazında Katılım', 14, cardsY + 10);
+    const sectionY = addSectionDivider(doc, 'Ders Bazında Katılım', cardsY + 4);
 
-    const tableData = data.courses.map((course, index) => [
-      (index + 1).toString(),
-      course.courseCode,
-      course.courseName,
-      course.totalStudents.toString(),
-      `%${course.attendanceRate.toFixed(1)}`,
+    const tableData = data.courses.map((c, i) => [
+      (i + 1).toString(),
+      c.courseCode || '',
+      c.courseName || '',
+      (c.totalStudents ?? 0).toString(),
+      `%${(c.attendanceRate ?? 0).toFixed(1)}`,
     ]);
 
     autoTable(doc, {
-      startY: cardsY + 15,
+      startY: sectionY,
       head: [['#', 'Kod', 'Ders Adı', 'Öğrenci', 'Katılım']],
       body: tableData,
-      theme: 'grid',
-      styles: { fontSize: 9, cellPadding: 3 },
-      headStyles: {
-        fillColor: MTU_COLORS.turquoise,
-        textColor: 255,
-        fontStyle: 'bold',
-      },
+      ...premiumTableDefaults(),
       columnStyles: {
         0: { cellWidth: 10, halign: 'center' },
         1: { cellWidth: 25 },
@@ -646,14 +751,217 @@ export function exportDashboardSummaryPDF(data: DashboardSummaryDto): void {
         3: { cellWidth: 25, halign: 'center' },
         4: { cellWidth: 25, halign: 'center' },
       },
-      alternateRowStyles: { fillColor: MTU_COLORS.lightGray },
+      didDrawCell: attendanceCellHook(4),
     });
   }
 
-  // Footer
-  addMTUFooter(doc);
+  addPremiumFooter(doc);
+  doc.save(`Ozet_Rapor_${new Date().toISOString().split('T')[0]}.pdf`);
+}
 
-  // İndir
-  const fileName = `Ozet_Rapor_${new Date().toISOString().split('T')[0]}.pdf`;
-  doc.save(fileName);
+// ═══════════════════════════════════════════════════════════════
+// GLOBAL COMPLETE REPORT (Tam Rapor — Tüm bölümler tek PDF)
+// ═══════════════════════════════════════════════════════════════
+
+import type { FacultyAttendanceSummary, FacultyCourseAttendance } from '@/types/admin.types';
+import type { StudentAtRiskDetail } from '@/types/report.types';
+
+interface AttendanceSummaryStats {
+  totalSessions: number;
+  totalAttendanceRecords: number;
+  overallAttendanceRate: number;
+  totalStudentsAtRisk: number;
+  totalCourses: number;
+  totalFaculties: number;
+}
+
+export async function exportGlobalCompletePDF(data: {
+  summaryStats: AttendanceSummaryStats;
+  faculties: FacultyAttendanceSummary[];
+  coursesReport: FacultyCourseAttendance[];
+  studentsAtRisk: StudentAtRiskDetail[];
+}): Promise<void> {
+  const doc = new jsPDF('p', 'mm', 'a4');
+  registerFont(doc);
+  const logo = await loadLogo();
+  const { summaryStats, faculties, coursesReport } = data;
+
+  // ════════════════════════════════════════════════════════════
+  // BÖLÜM 1: GENEL ÖZET
+  // ════════════════════════════════════════════════════════════
+
+  let y = addPremiumHeader(doc, {
+    title: 'Üniversite Yoklama Tam Raporu',
+    subtitle: `${summaryStats.totalFaculties} Fakülte · ${summaryStats.totalCourses} Ders · ${summaryStats.totalSessions} Oturum`,
+    generatedBy: 'Rektör',
+    logo,
+  });
+
+  y = addPremiumCards(doc, y + 2, [
+    { label: 'Toplam Oturum', value: summaryStats.totalSessions, accent: MTU.turquoise },
+    { label: 'Yoklama Kaydı', value: summaryStats.totalAttendanceRecords, accent: MTU.navy },
+    { label: 'Katılım Oranı', value: `%${summaryStats.overallAttendanceRate.toFixed(1)}`, accent: attendanceColor(summaryStats.overallAttendanceRate) },
+    { label: 'Riskli Öğrenci', value: summaryStats.totalStudentsAtRisk, accent: summaryStats.totalStudentsAtRisk > 0 ? MTU.error : MTU.success },
+    { label: 'Aktif Ders', value: summaryStats.totalCourses, accent: MTU.gold },
+    { label: 'Fakülte Sayısı', value: summaryStats.totalFaculties, accent: MTU.orange },
+  ]);
+
+  // Fakülte özet tablosu (kısa — ilk sayfada)
+  if (faculties.length > 0) {
+    y = addSectionDivider(doc, 'Fakülte Özeti', y + 4);
+
+    autoTable(doc, {
+      startY: y,
+      head: [['Fakülte', 'Bölüm', 'Ders', 'Oturum', 'Öğrenci', 'Katılım', 'Riskli']],
+      body: faculties.map(f => [
+        f.facultyName,
+        f.departmentCount,
+        f.courseCount,
+        f.totalSessions,
+        f.studentCount,
+        `%${f.attendanceRate.toFixed(1)}`,
+        f.studentsAtRisk,
+      ]),
+      ...premiumTableDefaults(),
+      columnStyles: {
+        0: { cellWidth: 'auto' },
+        1: { cellWidth: 18, halign: 'center' },
+        2: { cellWidth: 18, halign: 'center' },
+        3: { cellWidth: 20, halign: 'center' },
+        4: { cellWidth: 20, halign: 'center' },
+        5: { cellWidth: 22, halign: 'center' },
+        6: { cellWidth: 18, halign: 'center' },
+      },
+      didDrawCell: (cellData: any) => {
+        // Katılım oranı renklendirme
+        if (cellData.column.index === 5 && cellData.section === 'body') {
+          const raw = String(cellData.cell.raw);
+          const num = parseFloat(raw.replace('%', ''));
+          if (!isNaN(num)) {
+            cellData.cell.styles.textColor = attendanceColor(num);
+            cellData.cell.styles.fontStyle = 'bold';
+          }
+        }
+        // Riskli öğrenci vurgu
+        if (cellData.column.index === 6 && cellData.section === 'body') {
+          const val = Number(cellData.cell.raw);
+          if (val > 0) {
+            cellData.cell.styles.textColor = MTU.error;
+            cellData.cell.styles.fontStyle = 'bold';
+          }
+        }
+      },
+    });
+  }
+
+  // ════════════════════════════════════════════════════════════
+  // BÖLÜM 2: DERS RAPORU (yeni sayfa)
+  // ════════════════════════════════════════════════════════════
+
+  if (coursesReport.length > 0) {
+    doc.addPage();
+    y = 14;
+    y = addSectionDivider(doc, 'Ders Katılım Raporu', y);
+
+    autoTable(doc, {
+      startY: y,
+      head: [['#', 'Ders Kodu', 'Ders Adı', 'Öğretmen', 'Bölüm', 'Oturum', 'Öğrenci', 'Katılım', 'Riskli']],
+      body: coursesReport.map((c, i) => [
+        (i + 1).toString(),
+        c.courseCode,
+        c.courseName,
+        c.teacherName,
+        c.departmentName,
+        c.totalSessions,
+        c.studentCount,
+        `%${c.attendanceRate.toFixed(1)}`,
+        c.studentsAtRisk,
+      ]),
+      ...premiumTableDefaults(),
+      styles: { ...premiumTableDefaults().styles, fontSize: 7.5 },
+      columnStyles: {
+        0: { cellWidth: 8, halign: 'center' },
+        1: { cellWidth: 20 },
+        2: { cellWidth: 'auto' },
+        3: { cellWidth: 30 },
+        4: { cellWidth: 28 },
+        5: { cellWidth: 16, halign: 'center' },
+        6: { cellWidth: 16, halign: 'center' },
+        7: { cellWidth: 18, halign: 'center' },
+        8: { cellWidth: 14, halign: 'center' },
+      },
+      didDrawCell: (cellData: any) => {
+        if (cellData.column.index === 7 && cellData.section === 'body') {
+          const raw = String(cellData.cell.raw);
+          const num = parseFloat(raw.replace('%', ''));
+          if (!isNaN(num)) {
+            cellData.cell.styles.textColor = attendanceColor(num);
+            cellData.cell.styles.fontStyle = 'bold';
+          }
+        }
+        if (cellData.column.index === 8 && cellData.section === 'body') {
+          const val = Number(cellData.cell.raw);
+          if (val > 0) {
+            cellData.cell.styles.textColor = MTU.error;
+            cellData.cell.styles.fontStyle = 'bold';
+          }
+        }
+      },
+    });
+  }
+
+  // ════════════════════════════════════════════════════════════
+  // BÖLÜM 3: RİSK ANALİZİ (yeni sayfa)
+  // ════════════════════════════════════════════════════════════
+
+  doc.addPage();
+  y = 14;
+  y = addSectionDivider(doc, 'Fakülte Bazlı Risk Analizi', y);
+
+  // Fakülte risk tablosu
+  const riskData = faculties.map(f => [
+    f.facultyName,
+    f.studentsAtRisk,
+    f.studentCount,
+    f.studentCount > 0 ? `%${((f.studentsAtRisk / f.studentCount) * 100).toFixed(1)}` : '%0',
+  ]);
+
+  autoTable(doc, {
+    startY: y,
+    head: [['Fakülte', 'Riskli Öğrenci', 'Toplam Öğrenci', 'Risk Oranı']],
+    body: riskData,
+    ...premiumTableDefaults(),
+    columnStyles: {
+      0: { cellWidth: 'auto' },
+      1: { cellWidth: 30, halign: 'center' },
+      2: { cellWidth: 30, halign: 'center' },
+      3: { cellWidth: 30, halign: 'center' },
+    },
+    didDrawCell: (cellData: any) => {
+      if (cellData.column.index === 1 && cellData.section === 'body') {
+        const val = Number(cellData.cell.raw);
+        if (val > 0) {
+          cellData.cell.styles.textColor = MTU.error;
+          cellData.cell.styles.fontStyle = 'bold';
+        }
+      }
+      if (cellData.column.index === 3 && cellData.section === 'body') {
+        const raw = String(cellData.cell.raw);
+        const num = parseFloat(raw.replace('%', ''));
+        if (!isNaN(num) && num > 10) {
+          cellData.cell.styles.textColor = MTU.error;
+          cellData.cell.styles.fontStyle = 'bold';
+        } else if (!isNaN(num) && num > 5) {
+          cellData.cell.styles.textColor = MTU.warning;
+          cellData.cell.styles.fontStyle = 'bold';
+        }
+      }
+    },
+  });
+
+  // Footer
+  addPremiumFooter(doc);
+
+  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  doc.save(`MTU_Tam_Rapor_${dateStr}.pdf`);
 }

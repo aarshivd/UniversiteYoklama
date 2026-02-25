@@ -385,6 +385,99 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         /// <summary>
+        /// Dekanı farklı bir fakülteye atar
+        /// </summary>
+        [HttpPost("superadmins/{superAdminId}/reassign-faculty")]
+        public async Task<ActionResult<ApiResponseDto<RoleChangeResultDto>>> ReassignFacultyDean(int superAdminId, [FromBody] int newFacultyId)
+        {
+            try
+            {
+                var currentUserId = GetCurrentUserId();
+                var result = await _alfaAdminService.ReassignFacultyDeanAsync(superAdminId, newFacultyId, currentUserId);
+
+                if (!result.Success)
+                {
+                    return BadRequest(ApiResponseDto<RoleChangeResultDto>.ErrorResult(result.Message ?? "Yeniden atama başarısız."));
+                }
+
+                return Ok(ApiResponseDto<RoleChangeResultDto>.SuccessResult(result, result.Message ?? "Dekan başarıyla yeniden atandı."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Dekan yeniden atanırken beklenmeyen hata oluştu: SuperAdminId={SuperAdminId}, NewFacultyId={NewFacultyId}", superAdminId, newFacultyId);
+                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("İşlem sırasında bir hata oluştu. Lütfen daha sonra tekrar deneyiniz."));
+            }
+        }
+
+        /// <summary>
+        /// Dekan atamalarındaki veri tutarsızlıklarını düzeltir
+        /// </summary>
+        [HttpPost("fix-dean-assignments")]
+        public async Task<ActionResult<ApiResponseDto<int>>> FixDeanAssignments()
+        {
+            try
+            {
+                var fixedCount = await _alfaAdminService.FixDeanAssignmentsAsync();
+                return Ok(ApiResponseDto<int>.SuccessResult(fixedCount, $"{fixedCount} dekan ataması düzeltildi."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Dekan atamaları düzeltilirken beklenmeyen hata oluştu");
+                return StatusCode(500, ApiResponseDto<int>.ErrorResult("İşlem sırasında bir hata oluştu."));
+            }
+        }
+
+        /// <summary>
+        /// Öğretmeni Danışman (Admin) yapar
+        /// </summary>
+        [HttpPost("teachers/{teacherId}/promote-to-admin")]
+        public async Task<ActionResult<ApiResponseDto<RoleChangeResultDto>>> PromoteTeacherToAdmin(int teacherId, [FromBody] int departmentId)
+        {
+            try
+            {
+                var currentUserId = GetCurrentUserId();
+                var result = await _alfaAdminService.PromoteTeacherToAdminAsync(teacherId, departmentId, currentUserId);
+
+                if (!result.Success)
+                {
+                    return BadRequest(ApiResponseDto<RoleChangeResultDto>.ErrorResult(result.Message ?? "Terfi başarısız."));
+                }
+
+                return Ok(ApiResponseDto<RoleChangeResultDto>.SuccessResult(result, result.Message ?? "Öğretmen başarıyla danışman yapıldı."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Öğretmen danışman yapılırken hata: TeacherId={TeacherId}, DepartmentId={DepartmentId}", teacherId, departmentId);
+                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("İşlem sırasında bir hata oluştu."));
+            }
+        }
+
+        /// <summary>
+        /// Danışmanı (Admin) Öğretmene düşürür
+        /// </summary>
+        [HttpPost("admins/{adminId}/demote-to-teacher")]
+        public async Task<ActionResult<ApiResponseDto<RoleChangeResultDto>>> DemoteAdminToTeacher(int adminId)
+        {
+            try
+            {
+                var currentUserId = GetCurrentUserId();
+                var result = await _alfaAdminService.DemoteAdminToTeacherAsync(adminId, currentUserId);
+
+                if (!result.Success)
+                {
+                    return BadRequest(ApiResponseDto<RoleChangeResultDto>.ErrorResult(result.Message ?? "Tenzil başarısız."));
+                }
+
+                return Ok(ApiResponseDto<RoleChangeResultDto>.SuccessResult(result, result.Message ?? "Danışman başarıyla öğretmene düşürüldü."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Danışman öğretmene düşürülürken hata: AdminId={AdminId}", adminId);
+                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("İşlem sırasında bir hata oluştu."));
+            }
+        }
+
+        /// <summary>
         /// Kullanıcıları duruma göre filtreler
         /// </summary>
         [HttpGet("users")]

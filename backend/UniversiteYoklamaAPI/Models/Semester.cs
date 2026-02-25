@@ -7,6 +7,15 @@ namespace UniversiteYoklamaAPI.Models
     /// </summary>
     public class Semester
     {
+        /// <summary>
+        /// Dinamik saat sağlayıcı — Program.cs'de ISystemTimeService ile set edilir
+        /// </summary>
+        internal static Func<DateTime> CurrentTimeProvider = () =>
+        {
+            var tz = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
+            return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);
+        };
+
         public int Id { get; set; }
 
         /// <summary>
@@ -91,8 +100,7 @@ namespace UniversiteYoklamaAPI.Models
         {
             get
             {
-                var turkeyTz = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
-                var now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, turkeyTz);
+                var now = CurrentTimeProvider();
                 if (now < StartDate) return "Gelecek";
                 if (now > EndDate) return "Geçmiş";
                 return "Aktif";

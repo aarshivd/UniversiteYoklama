@@ -1,52 +1,75 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { alfaAdminApi } from '@/services/api';
+import { systemSettingsApi } from '@/services/api';
+import type { TimezoneOption } from '@/services/api/systemSettingsApi';
 import { toast } from '@/components/molecules/Toast';
 import { handleApiError } from '@/utils/errorHandler';
 import type { GeneralSettings, AttendanceSettings, NotificationSettings } from '../types';
 
+// DB'deki key-value yapısını frontend settings yapısına dönüştür
+function mapToSettings(raw: Record<string, string>) {
+  return {
+    general: {
+      universityName: raw['universityName'] ?? 'Malatya Turgut Özal Üniversitesi',
+      academicYear: raw['academicYear'] ?? '2024-2025',
+      semester: (raw['semester'] ?? 'fall') as 'fall' | 'spring' | 'summer',
+      timezone: raw['timezone'] ?? 'Turkey Standard Time',
+    },
+    attendance: {
+      theoreticalAbsenceLimit: Number(raw['theoreticalAbsenceLimit'] ?? 30),
+      practicalAbsenceLimit: Number(raw['practicalAbsenceLimit'] ?? 20),
+      lateGracePeriodMinutes: Number(raw['lateGracePeriodMinutes'] ?? 15),
+      autoCloseSessionMinutes: Number(raw['autoCloseSessionMinutes'] ?? 90),
+      requireDeviceVerification: raw['requireDeviceVerification'] === 'true',
+    },
+    notifications: {
+      emailNotifications: raw['emailNotifications'] !== 'false',
+      absenceWarningThreshold: Number(raw['absenceWarningThreshold'] ?? 70),
+      sendWeeklyReports: raw['sendWeeklyReports'] !== 'false',
+      notifyOnNewRegistration: raw['notifyOnNewRegistration'] !== 'false',
+    },
+  };
+}
+
+// Frontend settings yapısını DB key-value'ya dönüştür
+function flattenSettings(data: Record<string, unknown>): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [key, value] of Object.entries(data)) {
+    result[key] = String(value);
+  }
+  return result;
+}
+
 export function useSystemSettings() {
   const queryClient = useQueryClient();
-  // Track unsaved changes across settings sections
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  // API instance reference for future API integration
-  const _api = alfaAdminApi;
 
-  // Fetch settings
+  // Fetch settings from API
   const { data: settings, isLoading, refetch } = useQuery({
     queryKey: ['alfaadmin', 'system-settings'],
     queryFn: async () => {
-      // Mock data - TODO: Replace with API call
-      return {
-        general: {
-          universityName: 'Malatya Turgut Özal Üniversitesi',
-          academicYear: '2024-2025',
-          semester: 'fall' as const,
-          timezone: 'Europe/Istanbul',
-        },
-        attendance: {
-          theoreticalAbsenceLimit: 30,
-          practicalAbsenceLimit: 20,
-          lateGracePeriodMinutes: 15,
-          autoCloseSessionMinutes: 90,
-          requireDeviceVerification: true,
-        },
-        notifications: {
-          emailNotifications: true,
-          absenceWarningThreshold: 70,
-          sendWeeklyReports: true,
-          notifyOnNewRegistration: true,
-        },
-      };
+      try {
+        const raw = await systemSettingsApi.getSettings();
+        return mapToSettings(raw);
+      } catch {
+        // Fallback to defaults if API fails
+        return mapToSettings({});
+      }
     },
+  });
+
+  // Fetch timezone list
+  const { data: timezones } = useQuery<TimezoneOption[]>({
+    queryKey: ['system-settings', 'timezones'],
+    queryFn: () => systemSettingsApi.getTimezones(),
+    staleTime: Infinity,
   });
 
   // Save general settings
   const saveGeneralMutation = useMutation({
     mutationFn: async (data: GeneralSettings) => {
       setHasUnsavedChanges(true);
-      // Mock delay - will be replaced with _api.updateGeneralSettings(data) when backend is ready
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await systemSettingsApi.updateSettings(flattenSettings(data));
       return data;
     },
     onSuccess: () => {
@@ -62,7 +85,7 @@ export function useSystemSettings() {
   // Save attendance settings
   const saveAttendanceMutation = useMutation({
     mutationFn: async (data: AttendanceSettings) => {
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await systemSettingsApi.updateSettings(flattenSettings(data));
       return data;
     },
     onSuccess: () => {
@@ -77,7 +100,7 @@ export function useSystemSettings() {
   // Save notification settings
   const saveNotificationMutation = useMutation({
     mutationFn: async (data: NotificationSettings) => {
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await systemSettingsApi.updateSettings(flattenSettings(data));
       return data;
     },
     onSuccess: () => {
@@ -89,7 +112,7 @@ export function useSystemSettings() {
     },
   });
 
-  // Maintenance operations
+  // Maintenance operations (mock for now)
   const clearCacheMutation = useMutation({
     mutationFn: async () => {
       await new Promise(resolve => setTimeout(resolve, 800));
@@ -110,8 +133,8 @@ export function useSystemSettings() {
     settings,
     isLoading,
     refetch,
+    timezones: timezones ?? [],
     hasUnsavedChanges,
-    apiInstance: _api,
     saveGeneralSettings: saveGeneralMutation.mutate,
     saveAttendanceSettings: saveAttendanceMutation.mutate,
     saveNotificationSettings: saveNotificationMutation.mutate,

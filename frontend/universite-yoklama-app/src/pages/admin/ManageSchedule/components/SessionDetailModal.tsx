@@ -53,8 +53,8 @@ export default function SessionDetailModal({
             <BookOpen className={`w-7 h-7 ${colors.text}`} />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-white">{session.courseName}</h2>
-            <p className="text-mtu-gray-400">{session.courseCode}</p>
+            <h2 className="text-xl font-bold text-mtu-navy-800 dark:text-white">{session.courseName}</h2>
+            <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{session.courseCode}</p>
             <div className="flex items-center gap-2 mt-1">
               <Badge
                 variant={session.sessionType === 'Theoretical' ? 'info' : 'warning'}
@@ -82,31 +82,31 @@ export default function SessionDetailModal({
         </div>
 
         {/* Details */}
-        <GlassCard variant="light" padding="md">
+        <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <Calendar className="w-5 h-5 text-mtu-gray-500" />
+              <Calendar className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
               <div>
-                <p className="text-sm text-mtu-gray-400">Gün</p>
-                <p className="text-white font-medium">{dayName}</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Gün</p>
+                <p className="text-mtu-navy-800 dark:text-white font-medium">{dayName}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <Clock className="w-5 h-5 text-mtu-gray-500" />
+              <Clock className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
               <div>
-                <p className="text-sm text-mtu-gray-400">Saat</p>
-                <p className="text-white font-medium">
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Saat</p>
+                <p className="text-mtu-navy-800 dark:text-white font-medium">
                   {session.startTime.slice(0, 5)} - {session.endTime.slice(0, 5)}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <MapPin className="w-5 h-5 text-mtu-gray-500" />
+              <MapPin className="w-5 h-5 text-mtu-navy-500 dark:text-mtu-navy-300" />
               <div>
-                <p className="text-sm text-mtu-gray-400">Derslik</p>
-                <p className="text-white font-medium">{session.classroomName}</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Derslik</p>
+                <p className="text-mtu-navy-800 dark:text-white font-medium">{session.classroomName}</p>
                 {session.buildingName && (
                   <p className="text-sm text-mtu-gray-500 flex items-center gap-1">
                     <Building2 className="w-3 h-3" />
@@ -118,30 +118,30 @@ export default function SessionDetailModal({
 
             {session.teacherName && (
               <div className="flex items-center gap-3">
-                <User className="w-5 h-5 text-mtu-gray-500" />
+                <User className="w-5 h-5 text-mtu-gold-500 dark:text-mtu-gold-400" />
                 <div>
-                  <p className="text-sm text-mtu-gray-400">Öğretmen</p>
-                  <p className="text-white font-medium">{session.teacherName}</p>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Öğretmen</p>
+                  <p className="text-mtu-navy-800 dark:text-white font-medium">{session.teacherName}</p>
                 </div>
               </div>
             )}
 
             {session.isOneTime && session.date && (
               <div className="flex items-center gap-3">
-                <Calendar className="w-5 h-5 text-mtu-gray-500" />
+                <Calendar className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                 <div>
-                  <p className="text-sm text-mtu-gray-400">Tarih</p>
-                  <p className="text-white font-medium">{session.date}</p>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Tarih</p>
+                  <p className="text-mtu-navy-800 dark:text-white font-medium">{session.date}</p>
                 </div>
               </div>
             )}
 
             {session.notes && (
               <div className="flex items-center gap-3">
-                <Edit2 className="w-5 h-5 text-mtu-gray-500" />
+                <Edit2 className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                 <div>
-                  <p className="text-sm text-mtu-gray-400">Not</p>
-                  <p className="text-white font-medium">{session.notes}</p>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Not</p>
+                  <p className="text-mtu-navy-800 dark:text-white font-medium">{session.notes}</p>
                 </div>
               </div>
             )}
@@ -149,11 +149,10 @@ export default function SessionDetailModal({
         </GlassCard>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10 flex-wrap">
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10 flex-wrap">
           <Button
-            variant="outline"
+            variant="danger"
             onClick={onDelete}
-            className="border-red-500/50 text-red-400 hover:bg-red-500/10"
           >
             <Trash2 className="w-4 h-4 mr-2" />
             Sil
@@ -162,9 +161,8 @@ export default function SessionDetailModal({
           {/* Cancel/Undo Cancel - only for template (weekly) sessions */}
           {!session.isOneTime && !session.isCancelled && onCancel && (
             <Button
-              variant="outline"
+              variant="action"
               onClick={onCancel}
-              className="border-amber-500/50 text-amber-400 hover:bg-amber-500/10"
             >
               <Ban className="w-4 h-4 mr-2" />
               Bu Hafta İptal Et
@@ -172,18 +170,14 @@ export default function SessionDetailModal({
           )}
           {!session.isOneTime && session.isCancelled && onUndoCancel && (
             <Button
-              variant="outline"
+              variant="success"
               onClick={onUndoCancel}
-              className="border-emerald-500/50 text-emerald-400 hover:bg-emerald-500/10"
             >
               <RotateCcw className="w-4 h-4 mr-2" />
               İptali Geri Al
             </Button>
           )}
 
-          <Button variant="outline" onClick={onClose} className="border-white/20">
-            Kapat
-          </Button>
           {!session.isCancelled && (
             <Button variant="primary" onClick={onEdit}>
               <Edit2 className="w-4 h-4 mr-2" />

@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { CheckCircle, XCircle, MapPinOff, History } from 'lucide-react';
+import { CheckCircle, XCircle, History } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -16,32 +16,26 @@ interface RecentActivityProps {
 }
 
 const getStatusConfig = (item: StudentRecentAttendance) => {
-  switch (item.status) {
+  // "Sınıf Dışında" treated as absent (backend counts isAbsent = true)
+  const status = item.status === 'Sınıf Dışında' ? 'Katılmadı' : item.status;
+
+  switch (status) {
     case 'Katıldı':
       return {
         icon: CheckCircle,
         label: 'Katıldı',
-        color: 'text-emerald-500',
-        bgColor: 'bg-emerald-500/10',
-        borderColor: 'border-emerald-500/20',
+        color: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+        bgColor: 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/10',
+        borderColor: 'border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20',
         variant: 'success' as const,
       };
-    case 'Sınıf Dışında':
-      return {
-        icon: MapPinOff,
-        label: 'Sınıf Dışı',
-        color: 'text-amber-500',
-        bgColor: 'bg-amber-500/10',
-        borderColor: 'border-amber-500/20',
-        variant: 'warning' as const,
-      };
-    default: // 'Katılmadı'
+    default: // 'Katılmadı' (and remapped 'Sınıf Dışında')
       return {
         icon: XCircle,
         label: 'Katılmadı',
-        color: 'text-red-500',
-        bgColor: 'bg-red-500/10',
-        borderColor: 'border-red-500/20',
+        color: 'text-mtu-orange-600 dark:text-mtu-orange-400',
+        bgColor: 'bg-mtu-orange-100 dark:bg-mtu-orange-500/10',
+        borderColor: 'border-mtu-orange-200/50 dark:border-mtu-orange-500/20',
         variant: 'error' as const,
       };
   }
@@ -120,9 +114,9 @@ export default function RecentActivity({ activities, isLoading }: Readonly<Recen
               className={cn(
                 'flex items-center gap-3 p-3 rounded-xl',
                 'border transition-all duration-200',
-                'hover:bg-mtu-gray-50 dark:hover:bg-mtu-navy-800/50',
+                'hover:bg-mtu-navy-50/50 dark:hover:bg-mtu-navy-800/50',
                 config.borderColor,
-                'bg-transparent'
+                'bg-white/50 dark:bg-transparent'
               )}
               aria-label={`${activity.courseName}, ${formattedDate}, ${config.label}`}
             >
@@ -162,14 +156,19 @@ export default function RecentActivity({ activities, isLoading }: Readonly<Recen
   };
 
   return (
-    <GlassCard variant="default" padding="lg" hover="none">
+    <GlassCard variant="light" padding="lg" hover="none" className="border border-mtu-navy-200/20 dark:border-mtu-navy-500/10">
       <div className="flex items-center justify-between mb-6">
-        <h2
-          id="recent-activity-heading"
-          className="text-xl font-bold text-mtu-navy-900 dark:text-white"
-        >
-          Son Yoklamalar
-        </h2>
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-gradient-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-700/30 dark:to-mtu-navy-800/20 border border-mtu-navy-200/50 dark:border-mtu-navy-700/30">
+            <History className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-300" />
+          </div>
+          <h2
+            id="recent-activity-heading"
+            className="text-lg font-semibold text-mtu-navy-900 dark:text-white"
+          >
+            Son Yoklamalar
+          </h2>
+        </div>
         {activities.length > 0 && (
           <Badge variant="default" size="sm">
             {activities.length} kayıt

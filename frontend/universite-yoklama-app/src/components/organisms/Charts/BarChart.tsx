@@ -194,7 +194,7 @@ export function BarChart({
                     className: 'text-mtu-gray-300 dark:text-mtu-gray-600',
                   }}
                   className="text-mtu-gray-600 dark:text-mtu-gray-400"
-                  width={90}
+                  width={120}
                 />
               </>
             ) : (

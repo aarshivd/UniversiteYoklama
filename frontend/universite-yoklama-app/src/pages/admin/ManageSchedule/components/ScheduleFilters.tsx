@@ -66,7 +66,7 @@ export default function ScheduleFilters({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-mtu-gray-400">
+        <div className="flex items-center gap-2 text-mtu-turquoise-500 dark:text-mtu-turquoise-400">
           <Filter className="w-4 h-4" />
           <span className="text-sm">Filtreler</span>
         </div>
@@ -75,7 +75,7 @@ export default function ScheduleFilters({
             variant="ghost"
             size="sm"
             onClick={clearFilters}
-            className="text-mtu-gray-400 hover:text-white"
+            className="text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white"
           >
             <X className="w-4 h-4 mr-1" />
             Temizle
@@ -86,7 +86,7 @@ export default function ScheduleFilters({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Course Filter */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Ders</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Ders</label>
           <Select
             value={filters.courseId?.toString() || ''}
             onChange={(val) => {
@@ -99,7 +99,7 @@ export default function ScheduleFilters({
 
         {/* Teacher Filter */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Öğretmen</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Öğretmen</label>
           <Select
             value={filters.teacherId?.toString() || ''}
             onChange={(val) => {
@@ -112,7 +112,7 @@ export default function ScheduleFilters({
 
         {/* Classroom Filter */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Derslik</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Derslik</label>
           <Select
             value={filters.classroomId?.toString() || ''}
             onChange={(val) => {
@@ -125,7 +125,7 @@ export default function ScheduleFilters({
 
         {/* Session Type Filter */}
         <div>
-          <label className="text-xs text-mtu-gray-400 mb-1 block">Oturum Tipi</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Oturum Tipi</label>
           <Select
             value={filters.sessionType || ''}
             onChange={(val) => {

@@ -13,7 +13,8 @@ import {
 import { STORAGE_KEYS, TOKEN_CONFIG } from '@/utils/constants';
 import { getDashboardPath } from '@/utils/formatters';
 import { authApi } from '@/services/api/authApi';
-import { isApiError, getErrorMessage } from '@/types/api.types';
+// DPoP key pair kalıcı — cihaz tanıma için silinmez (clearDPoPKeyPair kullanılmıyor)
+import { getErrorMessage } from '@/types/api.types';
 import { queryClient } from '@/lib/queryClient';
 import type {
   User,
@@ -27,7 +28,6 @@ import type {
   VerifyEmailData,
   ForgotPasswordData,
   ResetPasswordData,
-  DeviceErrorCode,
 } from '@/types/auth.types';
 
 // ============================================================================
@@ -117,6 +117,7 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
       return {
         ...state,
         error: null,
+        isLoading: false,
       };
 
     case 'SHOW_SESSION_WARNING':
@@ -460,33 +461,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
           // Role-based redirect
           const dashboardPath = getDashboardPath(response.user.userType);
           navigateTo(dashboardPath);
+        } else {
+          // Token yok — WebAuthn gerekli veya kısmi başarı
+          // isLoading'i sıfırla, LoginPage kendi akışını yönetecek
+          dispatch({ type: 'CLEAR_ERROR' });
         }
 
         return response;
       } catch (error: unknown) {
         const message = getErrorMessage(error, 'Giriş başarısız');
         dispatch({ type: 'AUTH_FAILURE', payload: message });
-
-        // Device error için özel response
-        if (isApiError(error)) {
-          const errorData = error.response?.data;
-
-          // Device mismatch flag kontrolü (apiClient tarafından eklenir)
-          if ('isDeviceMismatch' in error && (error as { isDeviceMismatch?: boolean }).isDeviceMismatch) {
-            return {
-              success: false,
-              message,
-              errorCode: 'DEVICE_MISMATCH' as DeviceErrorCode,
-              deviceChangeAllowed: (error as { deviceChangeAllowed?: boolean }).deviceChangeAllowed,
-            };
-          }
-
-          return {
-            success: false,
-            message,
-            errorCode: errorData?.errorCode as DeviceErrorCode | undefined,
-          };
-        }
 
         return {
           success: false,
@@ -498,11 +482,31 @@ export function AuthProvider({ children }: AuthProviderProps) {
   );
 
   // ──────────────────────────────────────────────────────────────────────────
+  // SET AUTH FROM EXTERNAL (WebAuthn login gibi harici kaynaktan)
+  // ──────────────────────────────────────────────────────────────────────────
+  const setAuthFromExternal = useCallback(
+    (token: string, user: User) => {
+      const expiresAt = Date.now() + TOKEN_CONFIG.EXPIRY_SECONDS * 1000;
+      const tokens: AuthTokens = {
+        accessToken: token,
+        expiresIn: TOKEN_CONFIG.EXPIRY_SECONDS,
+        expiresAt,
+      };
+
+      saveToStorage(user, tokens);
+      dispatch({ type: 'AUTH_SUCCESS', payload: { user, tokens } });
+    },
+    []
+  );
+
+  // ──────────────────────────────────────────────────────────────────────────
   // LOGOUT
   // ──────────────────────────────────────────────────────────────────────────
   const logout = useCallback(() => {
     queryClient.clear();
     clearStorage();
+    // DPoP key pair kalıcı — cihaz kimlik doğrulaması için aynı thumbprint gerekli
+    // Forward secrecy yerine: JWT expiry + TokenVersion + DPoP proof-of-possession
     dispatch({ type: 'LOGOUT' });
     navigateTo('/login');
   }, [navigateTo]);
@@ -666,6 +670,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       clearError,
       dismissSessionWarning,
       extendSession,
+      setAuthFromExternal,
       setNavigate,
     }),
     [
@@ -681,6 +686,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       clearError,
       dismissSessionWarning,
       extendSession,
+      setAuthFromExternal,
       setNavigate,
     ]
   );

@@ -194,6 +194,21 @@
   border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
+/* Inner Glass - Kart içi öğeler için (list items, sub-cards) */
+@utility glass-inner {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  background: rgba(240, 241, 244, 0.5);
+  border: 1px solid rgba(38, 47, 89, 0.06);
+  border-radius: var(--radius-xl);
+  transition: all 0.2s ease;
+}
+
+.dark .glass-inner {
+  background: rgba(14, 17, 35, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
 /* Input Glow Effects */
 @utility input-glow-turquoise {
   box-shadow: 0 0 15px rgba(18, 167, 205, 0.2);
@@ -205,7 +220,7 @@
 
 /* Firefox Fallback */
 @supports not (backdrop-filter: blur(1px)) {
-  .glass, .glass-navy, .glass-card, .glass-intense, .glass-input {
+  .glass, .glass-navy, .glass-card, .glass-intense, .glass-input, .glass-inner {
     background: rgba(38, 47, 89, 0.95) !important;
   }
   .glass-light {
@@ -214,7 +229,56 @@
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
-   ANIMATED BACKGROUND - MTÜ Colors
+   AUTH PAGE — Animated Light Gradient + Glassmorphism
+   ════════════════════════════════════════════════════════════════════════════ */
+
+@utility bg-auth-gradient {
+  background: linear-gradient(
+    -45deg,
+    #23b3d7,
+    #8fd9eb,
+    #d2bd96,
+    #59c6e1,
+    #c5ecf5,
+    #b3b7c7,
+    #12A7CD
+  );
+  background-size: 400% 400%;
+  animation: auth-gradient-shift 16s ease infinite;
+}
+
+@keyframes auth-gradient-shift {
+  0%   { background-position:   0%  50%; }
+  25%  { background-position:  50%   0%; }
+  50%  { background-position: 100%  50%; }
+  75%  { background-position:  50% 100%; }
+  100% { background-position:   0%  50%; }
+}
+
+/* Auth Glass Card */
+@utility glass-auth {
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: rgba(255, 255, 255, 0.70);
+  border: 1px solid rgba(255, 255, 255, 0.50);
+  border-radius: var(--radius-2xl);
+  box-shadow:
+    0 8px 32px rgba(38, 47, 89, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-auth-gradient { animation: none !important; }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass-auth {
+    background: rgba(255, 255, 255, 0.95) !important;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   ANIMATED BACKGROUND - MTÜ Colors (Dashboard - Dark)
    ════════════════════════════════════════════════════════════════════════════ */
 
 @utility bg-mtu-gradient {

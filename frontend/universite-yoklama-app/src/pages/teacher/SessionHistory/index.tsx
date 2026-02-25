@@ -73,8 +73,8 @@ export default function SessionHistory() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]" role="alert">
         <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <RefreshCw className="w-8 h-8 text-red-500" aria-hidden="true" />
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-orange-100/80 dark:bg-mtu-orange-500/10 flex items-center justify-center">
+            <RefreshCw className="w-8 h-8 text-mtu-orange-600 dark:text-mtu-orange-400" aria-hidden="true" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
             Bir Hata Oluştu
@@ -102,27 +102,14 @@ export default function SessionHistory() {
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
       >
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
+          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
             <History className="w-7 h-7 text-mtu-turquoise-400" aria-hidden="true" />
             Oturum Geçmişi
           </h1>
-          <p className="text-mtu-gray-400 mt-1">
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
             Geçmiş yoklama oturumlarını görüntüleyin
           </p>
         </div>
-        <Button
-          variant="outline"
-          onClick={() => refetch()}
-          disabled={isLoading}
-          className="border-white/20 text-white hover:bg-white/10"
-          aria-label="Oturum listesini yenile"
-        >
-          <RefreshCw
-            className={cn('w-4 h-4 mr-2', isLoading && !reducedMotion && 'animate-spin')}
-            aria-hidden="true"
-          />
-          Yenile
-        </Button>
       </motion.header>
 
       {/* Stats */}

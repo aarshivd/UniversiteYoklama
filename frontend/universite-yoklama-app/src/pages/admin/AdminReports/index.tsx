@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   BarChart3,
-  RefreshCw,
   Download,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -81,7 +80,7 @@ export default function AdminReports() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-400">Raporlar yükleniyor...</p>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Raporlar yükleniyor...</p>
         </div>
       </div>
     );
@@ -100,11 +99,13 @@ export default function AdminReports() {
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
       >
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <BarChart3 className="w-7 h-7 text-mtu-turquoise-400" />
+          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
+              <BarChart3 className="w-7 h-7 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+            </div>
             Raporlar & Analizler
           </h1>
-          <p className="text-mtu-gray-400 mt-1">
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
             Detaylı yoklama raporları ve istatistikler
           </p>
         </div>
@@ -115,23 +116,11 @@ export default function AdminReports() {
             showCurrentBadge
           />
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={() => setShowExport(true)}
-            className="border-white/20 text-white hover:bg-white/10"
           >
             <Download className="w-4 h-4 mr-2" />
             Dışa Aktar
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => refetch()}
-            disabled={isLoading}
-            className="border-white/20 text-white hover:bg-white/10"
-          >
-            <RefreshCw
-              className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`}
-            />
-            Yenile
           </Button>
         </div>
       </motion.div>
@@ -147,7 +136,7 @@ export default function AdminReports() {
 
       {/* Summary Stats */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="light" padding="md">
+        <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <ReportSummary summary={summary} />
         </GlassCard>
       </motion.div>

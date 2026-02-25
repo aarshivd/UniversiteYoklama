@@ -200,14 +200,14 @@ export const TIME_SLOTS = Array.from({ length: 13 }, (_, i) => {
  */
 export const SESSION_TYPE_COLORS = {
   Theoretical: {
-    bg: 'bg-blue-500/20',
-    border: 'border-blue-500/50',
-    text: 'text-blue-400',
+    bg: 'bg-mtu-turquoise-200/80 dark:bg-blue-500/25 shadow-sm shadow-mtu-turquoise-200/30 dark:shadow-blue-500/10',
+    border: 'border-mtu-turquoise-400/60 dark:border-blue-400/50',
+    text: 'text-mtu-turquoise-800 dark:text-blue-300',
   },
   Practical: {
-    bg: 'bg-orange-500/20',
-    border: 'border-orange-500/50',
-    text: 'text-orange-400',
+    bg: 'bg-mtu-orange-200/80 dark:bg-orange-500/25 shadow-sm shadow-mtu-orange-200/30 dark:shadow-orange-500/10',
+    border: 'border-mtu-orange-400/60 dark:border-orange-400/50',
+    text: 'text-mtu-orange-800 dark:text-orange-300',
   },
 };
 

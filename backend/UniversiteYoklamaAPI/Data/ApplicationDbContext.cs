@@ -595,6 +595,12 @@ namespace UniversiteYoklamaAPI.Data
                 entity.HasIndex(e => new { e.UserId, e.IsActive })
                     .HasDatabaseName("IX_WebAuthnCredentials_User_Active");
 
+                // Tek cihaz kısıtlaması: Bir kullanıcının yalnızca 1 aktif credential'ı olabilir
+                entity.HasIndex(e => e.UserId)
+                    .HasFilter("[IsActive] = 1")
+                    .IsUnique()
+                    .HasDatabaseName("IX_WebAuthnCredentials_UserId_SingleActive");
+
                 entity.Property(e => e.CredentialId)
                     .IsRequired();
 

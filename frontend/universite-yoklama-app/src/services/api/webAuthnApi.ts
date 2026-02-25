@@ -1,4 +1,5 @@
 import apiClient from './apiClient';
+import { generateDPoPProof } from '@/utils/dpopProof';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // WEBAUTHN API - FIDO2 Biyometrik Doğrulama Endpoints
@@ -103,15 +104,29 @@ export const webAuthnApi = {
 
   /**
    * Login tamamla - assertion gönder
+   * DPoP proof header eklenir (henüz token yok, sadece key binding için)
    * POST /api/webauthn/login/complete
    */
   async completeLogin(
     email: string,
     assertionResponseJson: string
   ): Promise<WebAuthnResult> {
+    // Login-complete'te henüz token yok ama DPoP proof gönderilir
+    // Server JWK thumbprint'i çıkarıp JWT'ye cnf.jkt olarak gömer
+    let dpopHeaders: Record<string, string> = {};
+    try {
+      const baseUrl = apiClient.defaults.baseURL || '';
+      const url = `${baseUrl}/webauthn/login/complete`;
+      const proof = await generateDPoPProof('POST', url);
+      dpopHeaders = { DPoP: proof };
+    } catch {
+      // DPoP oluşturulamazsa devam et (Bearer uyumluluk)
+    }
+
     const { data } = await apiClient.post<{ data: WebAuthnResult }>(
       '/webauthn/login/complete',
-      { email, assertionResponseJson }
+      { email, assertionResponseJson },
+      { headers: dpopHeaders }
     );
     return data.data;
   },

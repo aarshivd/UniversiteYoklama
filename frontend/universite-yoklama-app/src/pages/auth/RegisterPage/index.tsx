@@ -368,7 +368,7 @@ export default function RegisterPage() {
           {currentStep > 1 ? (
             <button
               onClick={handleBack}
-              className="flex items-center gap-1 text-white/60 hover:text-white transition-colors text-sm"
+              className="flex items-center gap-1 text-mtu-navy-400 hover:text-mtu-navy-700 transition-colors text-sm"
               aria-label="Önceki adıma geri dön"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -377,7 +377,7 @@ export default function RegisterPage() {
           ) : (
             <Link
               to="/login"
-              className="flex items-center gap-1 text-white/60 hover:text-white transition-colors text-sm"
+              className="flex items-center gap-1 text-mtu-navy-400 hover:text-mtu-navy-700 transition-colors text-sm"
               aria-label="Giriş sayfasına git"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -385,7 +385,7 @@ export default function RegisterPage() {
             </Link>
           )}
 
-          <span className="text-white/40 text-sm">
+          <span className="text-mtu-gray-400 text-sm">
             {currentStep}/{TOTAL_STEPS}
           </span>
         </div>
@@ -411,7 +411,7 @@ export default function RegisterPage() {
                     'w-2.5 h-2.5 rounded-full transition-all duration-300',
                     isCompleted || isActive
                       ? 'bg-mtu-turquoise-500 shadow-lg shadow-mtu-turquoise-500/50'
-                      : 'bg-white/20'
+                      : 'bg-mtu-navy-200/40'
                   )}
                   initial={false}
                   animate={{ scale: stepScale }}
@@ -424,10 +424,10 @@ export default function RegisterPage() {
 
         {/* Step Title */}
         <div className="text-center">
-          <h2 className="text-xl font-bold text-white">
+          <h2 className="text-xl font-bold text-mtu-navy-800">
             {getStepTitle(currentStep).title}
           </h2>
-          <p className="text-white/60 text-sm mt-1">
+          <p className="text-mtu-navy-400 text-sm mt-1">
             {getStepTitle(currentStep).subtitle}
           </p>
         </div>
@@ -456,11 +456,11 @@ export default function RegisterPage() {
 
       {/* Login Link - Only on step 1 */}
       {currentStep === 1 && (
-        <p className="text-center text-white/60 text-sm mt-6">
+        <p className="text-center text-mtu-navy-400 text-sm mt-6">
           Zaten hesabınız var mı?{' '}
           <Link
             to="/login"
-            className="text-mtu-turquoise-400 hover:text-mtu-turquoise-300 hover:underline transition-colors font-medium"
+            className="text-mtu-turquoise-600 hover:text-mtu-turquoise-500 hover:underline transition-colors font-medium"
           >
             Giriş Yap
           </Link>

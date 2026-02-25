@@ -1,0 +1,108 @@
+'use client';
+
+import { useMemo } from 'react';
+import { Calendar } from 'lucide-react';
+import { Badge } from '@/components/atoms/Badge';
+import TeacherCalendarCell from './TeacherCalendarCell';
+import type { TeacherCalendarSession } from '../types';
+import { DAYS_OF_WEEK, TIME_SLOTS } from '../types';
+
+interface TeacherWeeklyCalendarProps {
+  sessions: TeacherCalendarSession[];
+  onSessionClick?: (session: TeacherCalendarSession) => void;
+}
+
+export default function TeacherWeeklyCalendar({
+  sessions,
+  onSessionClick,
+}: Readonly<TeacherWeeklyCalendarProps>) {
+  const sessionGrid = useMemo(() => {
+    const grid = new Map<string, TeacherCalendarSession[]>();
+
+    sessions.forEach((session) => {
+      const startHour = Number.parseInt(session.startTime.split(':')[0] ?? '0', 10);
+      const key = `${session.dayOfWeek}-${startHour}`;
+
+      if (!grid.has(key)) {
+        grid.set(key, []);
+      }
+      grid.get(key)!.push(session);
+    });
+
+    return grid;
+  }, [sessions]);
+
+  const getSessionsForCell = (dayOfWeek: number, hour: number) => {
+    return sessionGrid.get(`${dayOfWeek}-${hour}`) || [];
+  };
+
+  return (
+    <div className="rounded-2xl overflow-hidden bg-white/70 dark:bg-mtu-navy-800/50 backdrop-blur-lg border border-mtu-navy-200/30 dark:border-white/10 shadow-[0_8px_32px_rgba(38,47,89,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.2)]">
+      {/* Header */}
+      <div className="px-5 py-4 border-b border-mtu-navy-100/30 dark:border-white/8 flex items-center justify-between bg-mtu-navy-50/30 dark:bg-mtu-navy-800/30">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-gradient-to-br from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-sm">
+            <Calendar className="w-4 h-4" />
+          </div>
+          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Haftalık Program</h3>
+        </div>
+        <Badge variant="info" size="sm">{sessions.length} oturum</Badge>
+      </div>
+
+      {/* Calendar Grid */}
+      <div className="overflow-x-auto">
+        <div className="min-w-[800px]">
+          {/* Days Header */}
+          <div className="grid grid-cols-8 border-b border-mtu-navy-100/30 dark:border-white/8 bg-mtu-navy-50/20 dark:bg-white/3">
+            <div className="p-3 border-r border-mtu-navy-100/20 dark:border-white/5">
+              <span className="text-xs font-medium text-mtu-navy-400 dark:text-mtu-gray-500 uppercase tracking-wider">Saat</span>
+            </div>
+            {DAYS_OF_WEEK.map((day) => (
+              <div
+                key={day.value}
+                className="p-3 text-center border-r border-mtu-navy-100/20 dark:border-white/5 last:border-r-0"
+              >
+                <span className="text-sm font-bold text-mtu-navy-700 dark:text-white">
+                  {day.shortLabel}
+                </span>
+                <p className="text-[10px] text-mtu-gray-400 dark:text-mtu-gray-500 hidden sm:block">{day.label}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Time Slots */}
+          {TIME_SLOTS.map((slot) => (
+            <div key={slot.hour} className="grid grid-cols-8">
+              <div className="p-2 border-r border-b border-mtu-navy-100/15 dark:border-white/5 flex items-center justify-center bg-mtu-navy-50/10 dark:bg-transparent">
+                <span className="text-xs text-mtu-navy-400 dark:text-mtu-gray-500 font-mono font-medium">{slot.label}</span>
+              </div>
+              {DAYS_OF_WEEK.map((day) => (
+                <TeacherCalendarCell
+                  key={`${day.value}-${slot.hour}`}
+                  sessions={getSessionsForCell(day.value, slot.hour)}
+                  onSessionClick={onSessionClick}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div className="px-5 py-3.5 border-t border-mtu-navy-100/30 dark:border-white/8 flex items-center gap-5 flex-wrap bg-mtu-navy-50/20 dark:bg-white/3">
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-mtu-turquoise-400 shadow-[0_0_6px_rgba(18,167,205,0.4)]" />
+          <span className="text-xs font-medium text-mtu-turquoise-700 dark:text-mtu-turquoise-400">Teorik</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-mtu-orange-400 shadow-[0_0_6px_rgba(239,127,26,0.4)]" />
+          <span className="text-xs font-medium text-mtu-orange-700 dark:text-mtu-orange-400">Uygulama</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-mtu-gold-400 shadow-[0_0_6px_rgba(185,156,113,0.4)]" />
+          <span className="text-xs font-medium text-mtu-gold-700 dark:text-mtu-gold-400">Tek Seferlik</span>
+        </div>
+      </div>
+    </div>
+  );
+}

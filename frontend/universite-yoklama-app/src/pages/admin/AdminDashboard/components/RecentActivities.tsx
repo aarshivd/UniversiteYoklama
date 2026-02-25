@@ -16,11 +16,12 @@ import {
   Clock,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { formatDistanceToNow, isValid, parseISO } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { ActivityLog } from '../types';
-import { activityTypeColors } from '../types';
+import { activityTypeColors, activityTypeBgColors } from '../types';
 
 interface RecentActivitiesProps {
   activities: ActivityLog[];
@@ -56,17 +57,29 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
   return (
     <GlassCard variant="default" padding="lg" shadow="lg" className="h-full">
       <div className="flex items-center gap-3 mb-6">
-        <Activity className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
-        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Son Aktiviteler</h3>
+        <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
+          <Activity className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+        </div>
+        <div>
+          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Son Aktiviteler</h3>
+          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Sistem genelindeki son hareketler</p>
+        </div>
       </div>
 
       {activities.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 text-mtu-gray-500 dark:text-mtu-gray-400">
-          <Activity className="w-12 h-12 mb-4 opacity-50" />
-          <p>Henüz aktivite yok</p>
-        </div>
+        <EmptyState
+          icon={Activity}
+          title="Henüz aktivite yok"
+          size="sm"
+        />
       ) : (
-        <div className="space-y-4 max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
+        <div className="relative space-y-4 max-h-64 lg:max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
+          {/* Timeline line */}
+          <div
+            className="absolute left-4 top-0 bottom-0 w-0.5 bg-linear-to-b from-mtu-turquoise-400/60 via-mtu-navy-200/40 to-transparent dark:from-mtu-turquoise-500/30 dark:via-mtu-navy-600/15 shadow-[0_0_8px_rgba(18,167,205,0.15)]"
+            aria-hidden="true"
+          />
+
           {activities.slice(0, 8).map((activity, index) => {
             const IconComponent = activityIcons[activity.activityType] || Activity;
             const colorClass =
@@ -78,21 +91,23 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
                 initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
-                className="flex items-start gap-3"
+                className="relative flex items-start gap-3 p-3 rounded-xl glass-inner hover:shadow-[0_4px_20px_rgba(38,47,89,0.08)] hover:-translate-y-0.5 dark:hover:border-mtu-turquoise-500/15 transition-all duration-300"
               >
                 <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-mtu-gray-100 dark:bg-white/5`}
+                  className={`relative z-10 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm border border-white/50 dark:border-white/10 ${
+                    activityTypeBgColors[activity.activityType] || 'bg-mtu-gray-50/80 dark:bg-white/5'
+                  }`}
                 >
                   <IconComponent className={`w-4 h-4 ${colorClass}`} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-mtu-navy-900 dark:text-white truncate">{activity.activity}</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-xs text-mtu-gray-500">
+                  <p className="text-sm font-medium text-mtu-navy-900 dark:text-white truncate">{activity.activity}</p>
+                  <div className="flex items-center gap-2 mt-1.5">
+                    <span className="text-xs font-medium text-mtu-navy-500 dark:text-mtu-gray-400">
                       {activity.entityName}
                     </span>
-                    <span className="text-xs text-mtu-gray-600">•</span>
-                    <span className="text-xs text-mtu-gray-500 flex items-center gap-1">
+                    <span className="text-[10px] text-mtu-gray-300 dark:text-mtu-gray-600">|</span>
+                    <span className="text-[11px] text-mtu-gray-400 dark:text-mtu-gray-500 flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       {safeFormatTimestamp(activity.timestamp)}
                     </span>

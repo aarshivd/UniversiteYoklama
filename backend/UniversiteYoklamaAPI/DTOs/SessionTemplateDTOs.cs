@@ -161,6 +161,8 @@ namespace UniversiteYoklamaAPI.DTOs
     /// </summary>
     public class ExpandedSessionDto
     {
+        internal static Func<DateTime> LocalNow = () => DateTime.Now;
+
         /// <summary>
         /// Benzersiz tanımlayıcı (frontend için)
         /// Format: "template_{TemplateId}_{Date}" veya "single_{SingleSessionId}"
@@ -201,9 +203,9 @@ namespace UniversiteYoklamaAPI.DTOs
         public int? OverrideId { get; set; }
 
         // Durum bilgileri
-        public bool IsPast => EndDateTime < DateTime.UtcNow;
-        public bool IsCurrentlyActive => StartDateTime <= DateTime.UtcNow && EndDateTime >= DateTime.UtcNow;
-        public bool IsUpcoming => StartDateTime > DateTime.UtcNow;
+        public bool IsPast => EndDateTime < LocalNow();
+        public bool IsCurrentlyActive => StartDateTime <= LocalNow() && EndDateTime >= LocalNow();
+        public bool IsUpcoming => StartDateTime > LocalNow();
     }
 
     /// <summary>

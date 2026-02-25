@@ -67,7 +67,7 @@ interface ThemeProviderProps {
  * - Meta theme-color updates for mobile browsers
  * - Memoized context value for performance
  */
-export function ThemeProvider({ children, defaultTheme = 'system' }: ThemeProviderProps) {
+export function ThemeProvider({ children, defaultTheme = 'light' }: ThemeProviderProps) {
   // State - getFromStorage ile SSR-safe
   const [theme, setThemeState] = useState<Theme>(() =>
     getFromStorage<Theme>(STORAGE_KEYS.THEME, defaultTheme)

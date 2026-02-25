@@ -374,42 +374,47 @@ export interface SessionStudentAttendanceItem {
 /**
  * Detaylı oturum raporu
  * Backend: DetailedSessionReportDto
+ * GET /reports/session/{id}/detailed
  */
 export interface DetailedSessionReport {
   sessionId: number;
+  sessionCode: string;
+  sessionType: string;
+  sessionDate: string;
+  classroomId: number;
+  classroomName: string;
+  buildingName: string;
+  startTime: string;          // ISO DateTime string from backend
+  endTime: string;            // ISO DateTime string from backend
+  courseId: number;
   courseName: string;
   courseCode: string;
   teacherName: string;
-  sessionDate: string;
-  sessionType: SessionType;
-  classroomName: string;
-  buildingName: string;
-  startTime: string;
-  endTime: string;
-  totalStudents: number;
-  presentStudents: number;
-  absentStudents: number;
-  excusedStudents: number;
-  lateStudents: number;
+  totalEnrolled: number;
+  totalPresent: number;
+  totalAbsent: number;
+  validLocationCount: number;
+  invalidLocationCount: number;
   attendanceRate: number;
-  attendanceDetails: SessionStudentDetail[];
+  studentsAttendance: SessionStudentAttendance[];
 }
 
 /**
- * Oturum öğrenci detayı
- * Backend: SessionStudentDetailDto
+ * Oturum öğrenci yoklama detayı
+ * Backend: SessionStudentAttendanceDto
  */
-export interface SessionStudentDetail {
+export interface SessionStudentAttendance {
   studentId: number;
   studentName: string;
   studentNumber: string;
+  checkinTime?: string;       // ISO DateTime string from backend
   isPresent: boolean;
-  isExcused: boolean;
-  isLate: boolean;
-  attendanceTime?: string;
-  isLocationValid?: boolean;
+  isValidLocation?: boolean;
   distanceFromClassroom?: number;
-  excuseReason?: string;
+  attendanceStatus: string;   // "Attended" | "NotAttended" | "Late" | "Excused"
+  notAttendedReason?: string;
+  isAtRiskInCourse: boolean;
+  totalAbsencesInCourse: number;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

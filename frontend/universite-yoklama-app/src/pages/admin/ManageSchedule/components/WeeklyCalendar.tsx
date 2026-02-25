@@ -56,19 +56,19 @@ export default function WeeklyCalendar({
   };
 
   return (
-    <GlassCard variant="strong" padding="none" className="overflow-hidden">
+    <GlassCard variant="colored" padding="none" className="overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-white/10 flex items-center gap-3">
+      <div className="p-4 border-b border-mtu-navy-100/30 dark:border-white/10 flex items-center gap-3">
         <Calendar className="w-5 h-5 text-mtu-turquoise-400" />
-        <h3 className="text-lg font-semibold text-white">Haftalık Program</h3>
+        <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">Haftalık Program</h3>
       </div>
 
       {/* Calendar Grid */}
       <div className="overflow-x-auto">
         <div className="min-w-[800px]">
           {/* Days Header */}
-          <div className="grid grid-cols-8 border-b border-white/10">
-            <div className="p-3 border-r border-white/10">
+          <div className="grid grid-cols-8 border-b border-mtu-navy-100/30 dark:border-white/10">
+            <div className="p-3 border-r border-mtu-navy-100/20 dark:border-white/10">
               <span className="text-xs text-mtu-gray-500">Saat</span>
             </div>
             {DAYS_OF_WEEK.slice(0, 7).map((day) => {
@@ -76,11 +76,11 @@ export default function WeeklyCalendar({
               return (
                 <div
                   key={day.value}
-                  className="p-3 text-center border-r border-white/10 last:border-r-0"
+                  className="p-3 text-center border-r border-mtu-navy-100/20 dark:border-white/10 last:border-r-0"
                 >
-                  <span className="text-sm font-medium text-white">
+                  <span className="text-sm font-medium text-mtu-navy-800 dark:text-white">
                     {day.shortLabel}
-                    {dateStr && <span className="ml-1 text-mtu-gray-400 font-normal">{dateStr}</span>}
+                    {dateStr && <span className="ml-1 text-mtu-gray-500 dark:text-mtu-gray-400 font-normal">{dateStr}</span>}
                   </span>
                   <p className="text-xs text-mtu-gray-500 hidden sm:block">{day.label}</p>
                 </div>
@@ -92,7 +92,7 @@ export default function WeeklyCalendar({
           {TIME_SLOTS.map((slot) => (
             <div key={slot.hour} className="grid grid-cols-8">
               {/* Time Label */}
-              <div className="p-2 border-r border-b border-white/10 flex items-center justify-center">
+              <div className="p-2 border-r border-b border-mtu-navy-100/20 dark:border-white/10 flex items-center justify-center">
                 <span className="text-xs text-mtu-gray-400 font-mono">{slot.label}</span>
               </div>
 
@@ -101,7 +101,7 @@ export default function WeeklyCalendar({
                 <div
                   key={`${day.value}-${slot.hour}`}
                   onClick={() => onCellClick?.(day.value, slot.hour)}
-                  className={onCellClick ? 'cursor-pointer hover:bg-white/5' : ''}
+                  className={onCellClick ? 'cursor-pointer hover:bg-mtu-navy-50/40 dark:hover:bg-white/5' : ''}
                 >
                   <CalendarCell
                     sessions={getSessionsForCell(day.value, slot.hour)}
@@ -115,22 +115,26 @@ export default function WeeklyCalendar({
       </div>
 
       {/* Legend */}
-      <div className="p-4 border-t border-white/10 flex items-center gap-6 flex-wrap">
+      <div className="p-4 border-t border-mtu-navy-100/30 dark:border-white/10 flex items-center gap-6 flex-wrap">
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-blue-500/50" />
-          <span className="text-xs text-mtu-gray-400">Teorik</span>
+          <div className="w-3 h-3 rounded-full bg-mtu-turquoise-400 dark:bg-mtu-turquoise-500/60 ring-2 ring-mtu-turquoise-200 dark:ring-mtu-turquoise-500/20" />
+          <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">Teorik</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-orange-500/50" />
-          <span className="text-xs text-mtu-gray-400">Uygulama</span>
+          <div className="w-3 h-3 rounded-full bg-mtu-orange-400 dark:bg-mtu-orange-500/60 ring-2 ring-mtu-orange-200 dark:ring-mtu-orange-500/20" />
+          <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">Uygulama</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-purple-500/50" />
-          <span className="text-xs text-mtu-gray-400">Düzenlenmiş</span>
+          <div className="w-3 h-3 rounded-full bg-mtu-navy-500 dark:bg-mtu-navy-400/70 ring-2 ring-mtu-navy-300 dark:ring-mtu-navy-500/30" />
+          <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">Düzenlenmiş</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-red-500/50" />
-          <span className="text-xs text-mtu-gray-400">İptal</span>
+          <div className="w-3 h-3 rounded-full bg-mtu-orange-500 dark:bg-mtu-orange-500/70 ring-2 ring-mtu-orange-200 dark:ring-mtu-orange-500/30" />
+          <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">İptal</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-mtu-gold-500 dark:bg-mtu-gold-400/60 ring-2 ring-mtu-gold-200 dark:ring-mtu-gold-400/20" />
+          <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">Tek Seferlik</span>
         </div>
         <div className="ml-auto text-xs text-mtu-gray-500">
           {sessions.length} oturum gösteriliyor

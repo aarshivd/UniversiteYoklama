@@ -37,9 +37,9 @@ export default function StudentWeeklyCalendar({
   };
 
   return (
-    <div className="rounded-xl border border-mtu-gray-200 dark:border-mtu-navy-700 bg-white dark:bg-mtu-navy-900 overflow-hidden">
+    <div className="rounded-xl border border-mtu-navy-100/50 dark:border-white/10 bg-white dark:bg-mtu-navy-900 overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-mtu-gray-200 dark:border-mtu-navy-700 flex items-center gap-3">
+      <div className="p-4 border-b border-mtu-navy-100/50 dark:border-white/10 flex items-center gap-3">
         <Calendar className="w-5 h-5 text-mtu-turquoise-500" />
         <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Haftal\u0131k Program</h3>
       </div>
@@ -48,14 +48,14 @@ export default function StudentWeeklyCalendar({
       <div className="overflow-x-auto">
         <div className="min-w-[800px]">
           {/* Days Header */}
-          <div className="grid grid-cols-8 border-b border-mtu-gray-200 dark:border-mtu-navy-700">
-            <div className="p-3 border-r border-mtu-gray-200 dark:border-mtu-navy-700">
+          <div className="grid grid-cols-8 border-b border-mtu-navy-100/50 dark:border-white/10">
+            <div className="p-3 border-r border-mtu-navy-100/50 dark:border-white/10">
               <span className="text-xs text-mtu-gray-500">Saat</span>
             </div>
             {DAYS_OF_WEEK.map((day) => (
               <div
                 key={day.value}
-                className="p-3 text-center border-r border-mtu-gray-200 dark:border-mtu-navy-700 last:border-r-0"
+                className="p-3 text-center border-r border-mtu-navy-100/50 dark:border-white/10 last:border-r-0"
               >
                 <span className="text-sm font-medium text-mtu-navy-900 dark:text-white">
                   {day.shortLabel}
@@ -87,7 +87,7 @@ export default function StudentWeeklyCalendar({
       </div>
 
       {/* Legend */}
-      <div className="p-4 border-t border-mtu-gray-200 dark:border-mtu-navy-700 flex items-center gap-6 flex-wrap">
+      <div className="p-4 border-t border-mtu-navy-100/50 dark:border-white/10 flex items-center gap-6 flex-wrap">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-blue-500/50" />
           <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Teorik</span>

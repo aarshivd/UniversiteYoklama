@@ -387,6 +387,127 @@ namespace UniversiteYoklamaAPI.Services
             );
         }
 
+        public async Task<RoleChangeResultDto> ReassignFacultyDeanAsync(int superAdminId, int newFacultyId, int alfaAdminId)
+        {
+            try
+            {
+                var superAdmin = await _context.Users
+                    .FirstOrDefaultAsync(u => u.Id == superAdminId && u.UserType == UserRoles.SuperAdmin && u.IsActive);
+
+                if (superAdmin == null)
+                {
+                    return new RoleChangeResultDto { Success = false, Message = "SuperAdmin bulunamadı veya aktif değil." };
+                }
+
+                var newFaculty = await _context.Faculties
+                    .FirstOrDefaultAsync(f => f.Id == newFacultyId && f.IsActive);
+
+                if (newFaculty == null)
+                {
+                    return new RoleChangeResultDto { Success = false, Message = "Hedef fakülte bulunamadı veya aktif değil." };
+                }
+
+                if (newFaculty.DeanId != null)
+                {
+                    return new RoleChangeResultDto { Success = false, Message = "Hedef fakültede zaten bir dekan mevcut. Önce mevcut dekanı kaldırın." };
+                }
+
+                // Clear old faculty's DeanId
+                if (superAdmin.FacultyId.HasValue)
+                {
+                    var oldFaculty = await _context.Faculties.FirstOrDefaultAsync(f => f.Id == superAdmin.FacultyId);
+                    if (oldFaculty != null)
+                    {
+                        oldFaculty.DeanId = null;
+                    }
+                }
+
+                // Assign to new faculty
+                superAdmin.FacultyId = newFacultyId;
+                superAdmin.UpdatedDate = DateTime.UtcNow;
+                newFaculty.DeanId = superAdmin.Id;
+
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("Dekan {SuperAdminId} fakülte {NewFacultyId}'e yeniden atandı", superAdminId, newFacultyId);
+
+                return new RoleChangeResultDto
+                {
+                    Success = true,
+                    Message = $"Dekan başarıyla {newFaculty.Name} fakültesine atandı.",
+                    UserId = superAdmin.Id,
+                    PreviousRole = UserRoles.SuperAdmin,
+                    NewRole = UserRoles.SuperAdmin,
+                    ChangedAt = DateTime.UtcNow
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Dekan yeniden atanırken hata oluştu: SuperAdminId={SuperAdminId}, NewFacultyId={NewFacultyId}", superAdminId, newFacultyId);
+                return new RoleChangeResultDto { Success = false, Message = "İşlem sırasında bir hata oluştu." };
+            }
+        }
+
+        public async Task<int> FixDeanAssignmentsAsync()
+        {
+            var superAdmins = await _context.Users
+                .Where(u => u.UserType == UserRoles.SuperAdmin && u.IsActive && u.FacultyId != null)
+                .ToListAsync();
+
+            int fixedCount = 0;
+            foreach (var sa in superAdmins)
+            {
+                var faculty = await _context.Faculties.FirstOrDefaultAsync(f => f.Id == sa.FacultyId && f.IsActive);
+                if (faculty != null && faculty.DeanId == null)
+                {
+                    faculty.DeanId = sa.Id;
+                    fixedCount++;
+                    _logger.LogInformation("Dekan ataması düzeltildi: UserId={UserId}, FacultyId={FacultyId}", sa.Id, faculty.Id);
+                }
+            }
+
+            if (fixedCount > 0)
+            {
+                await _context.SaveChangesAsync();
+            }
+
+            return fixedCount;
+        }
+
+        public async Task<RoleChangeResultDto> PromoteTeacherToAdminAsync(int teacherId, int departmentId, int alfaAdminId)
+        {
+            // AlfaAdmin has university-level authority — look up the department's faculty
+            var department = await _context.Departments.FirstOrDefaultAsync(d => d.Id == departmentId && d.IsActive);
+            if (department == null)
+            {
+                return new RoleChangeResultDto { Success = false, Message = "Bölüm bulunamadı." };
+            }
+
+            return await _roleManagementService.PromoteTeacherToAdminAsync(
+                new PromoteToAdminDto { TeacherId = teacherId, DepartmentId = departmentId },
+                alfaAdminId,
+                department.FacultyId
+            );
+        }
+
+        public async Task<RoleChangeResultDto> DemoteAdminToTeacherAsync(int adminId, int alfaAdminId)
+        {
+            // AlfaAdmin has university-level authority — look up the admin's department faculty
+            var admin = await _context.Users
+                .Include(u => u.Department)
+                .FirstOrDefaultAsync(u => u.Id == adminId && u.UserType == UserRoles.Admin);
+            if (admin?.Department == null)
+            {
+                return new RoleChangeResultDto { Success = false, Message = "Admin bulunamadı." };
+            }
+
+            return await _roleManagementService.DemoteAdminToTeacherAsync(
+                new DemoteToTeacherDto { AdminId = adminId },
+                alfaAdminId,
+                admin.Department.FacultyId
+            );
+        }
+
         // ============================================
         // FAKÜLTE YÖNETİMİ
         // ============================================

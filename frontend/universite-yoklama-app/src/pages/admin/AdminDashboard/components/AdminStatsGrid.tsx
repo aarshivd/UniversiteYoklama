@@ -30,13 +30,13 @@ export default function AdminStatsGrid({ statistics }: AdminStatsGridProps) {
       title: 'Toplam Öğrenci',
       value: statistics.totalStudents.toLocaleString('tr-TR'),
       icon: Users,
-      variant: 'turquoise' as const,
+      variant: 'default' as const,
     },
     {
       title: 'Toplam Öğretmen',
       value: statistics.totalTeachers.toLocaleString('tr-TR'),
       icon: UserCheck,
-      variant: 'default' as const,
+      variant: 'gold' as const,
     },
     {
       title: 'Toplam Ders',
@@ -48,20 +48,20 @@ export default function AdminStatsGrid({ statistics }: AdminStatsGridProps) {
       title: 'Toplam Derslik',
       value: statistics.totalClassrooms.toLocaleString('tr-TR'),
       icon: Building2,
-      variant: 'gold' as const,
+      variant: 'orange' as const,
     },
     {
       title: 'Aktif Oturum',
       value: statistics.activeSessions.toString(),
       subtitle: 'Şu an devam eden',
       icon: Calendar,
-      variant: statistics.activeSessions > 0 ? ('gold' as const) : ('default' as const),
+      variant: 'turquoise' as const,
     },
     {
       title: 'Haftalık Katılım',
       value: `%${statistics.weeklyAttendanceRate.toFixed(1)}`,
       icon: TrendingUp,
-      variant: statistics.weeklyAttendanceRate >= 70 ? ('gradient' as const) : ('orange' as const),
+      variant: 'gradient' as const,
       trend: {
         value: statistics.weeklyAttendanceRate >= statistics.monthlyAttendanceRate ? 2 : -2,
         label: 'aylık ort.',
@@ -70,7 +70,7 @@ export default function AdminStatsGrid({ statistics }: AdminStatsGridProps) {
   ];
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-3 lg:gap-4">
       {stats.map((stat, index) => (
         <motion.div
           key={stat.title}
@@ -87,11 +87,11 @@ export default function AdminStatsGrid({ statistics }: AdminStatsGridProps) {
 
 function StatsGridSkeleton() {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-3 lg:gap-4">
       {[...Array(6)].map((_, i) => (
         <div
           key={i}
-          className="h-28 rounded-xl bg-mtu-gray-100 dark:bg-white/5 animate-pulse border border-mtu-gray-200 dark:border-white/10"
+          className="h-32 rounded-xl bg-white/40 dark:bg-white/5 animate-pulse border border-white/50 dark:border-white/10 backdrop-blur-sm"
         />
       ))}
     </div>

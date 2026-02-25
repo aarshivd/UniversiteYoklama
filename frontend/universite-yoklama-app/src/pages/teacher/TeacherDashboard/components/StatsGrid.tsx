@@ -40,8 +40,8 @@ export default function StatsGrid({
   }
 
   const getAttendanceVariant = (rate: number) => {
-    if (rate >= 80) return 'default' as const;
-    if (rate >= 60) return 'orange' as const;
+    if (rate >= 80) return 'gradient' as const;
+    if (rate >= 60) return 'gold' as const;
     return 'orange' as const;
   };
 
@@ -58,14 +58,14 @@ export default function StatsGrid({
       value: statistics.totalCourses.toString(),
       subtitle: `${statistics.todaySessions} bugün`,
       icon: BookOpen,
-      variant: 'turquoise' as const,
+      variant: 'navy' as const,
     },
     {
       title: 'Toplam Öğrenci',
       value: statistics.totalStudents.toString(),
       subtitle: 'Tüm derslerde',
       icon: Users,
-      variant: 'default' as const,
+      variant: 'turquoise' as const,
     },
     {
       title: 'Ortalama Katılım',

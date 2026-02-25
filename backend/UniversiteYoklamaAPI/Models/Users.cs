@@ -55,12 +55,6 @@ namespace UniversiteYoklamaAPI.Models
         public string? PasswordResetToken { get; set; }
         public DateTime? PasswordResetTokenExpiry { get; set; }
 
-        // Cihaz değişiklik doğrulama alanları (unauthenticated flow)
-        public string? DeviceChangeVerificationCode { get; set; }
-        public DateTime? DeviceChangeVerificationCodeExpiry { get; set; }
-        public string? DeviceChangeVerifiedToken { get; set; }
-        public DateTime? DeviceChangeVerifiedTokenExpiry { get; set; }
-
         public bool IsActive { get; set; } = true;
 
         // ✅ FIX: Use DateTime.UtcNow for timezone safety
@@ -92,6 +86,28 @@ namespace UniversiteYoklamaAPI.Models
         /// Son token versiyon güncelleme tarihi
         /// </summary>
         public DateTime? LastTokenVersionUpdate { get; set; }
+
+        // ========== Cihaz Değişiklik OTP Alanları ==========
+
+        /// <summary>
+        /// Cihaz değişiklik doğrulama kodu (6 haneli OTP)
+        /// </summary>
+        public string? DeviceChangeVerificationCode { get; set; }
+
+        /// <summary>
+        /// OTP kodunun son geçerlilik tarihi
+        /// </summary>
+        public DateTime? DeviceChangeVerificationCodeExpiry { get; set; }
+
+        /// <summary>
+        /// OTP doğrulaması sonrası verilen tek kullanımlık token
+        /// </summary>
+        public string? DeviceChangeVerifiedToken { get; set; }
+
+        /// <summary>
+        /// Verified token'ın son geçerlilik tarihi
+        /// </summary>
+        public DateTime? DeviceChangeVerifiedTokenExpiry { get; set; }
 
         // ========== Navigation Properties ==========
         public virtual Faculty? Faculty { get; set; }

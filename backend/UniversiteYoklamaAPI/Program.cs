@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Text;
 using UniversiteYoklamaAPI.Data;
+using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Logging;
 using UniversiteYoklamaAPI.Middleware;
 using UniversiteYoklamaAPI.Models; // SeedData iÃ§in eklendi
@@ -201,6 +202,20 @@ builder.Services.AddAuthentication(options =>
         ValidateLifetime = true,
         ClockSkew = TimeSpan.Zero
     };
+
+    // DPoP desteği: "Authorization: DPoP <token>" scheme'ini parse et
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var auth = context.Request.Headers.Authorization.ToString();
+            if (auth.StartsWith("DPoP ", StringComparison.OrdinalIgnoreCase))
+            {
+                context.Token = auth["DPoP ".Length..].Trim();
+            }
+            return Task.CompletedTask;
+        }
+    };
 });
 
 // Gï¿½NCELLENDï¿½ (ï¿½kinci versiyondan Yetkilendirme Politikalarï¿½ eklendi)
@@ -297,6 +312,9 @@ builder.Services.AddCors(options =>
     }
 });
 
+// System Time Service (Singleton - DB'den timezone okur)
+builder.Services.AddSingleton<ISystemTimeService, SystemTimeService>();
+
 // Services (ï¿½lk versiyondaki arayï¿½z (interface) tabanlï¿½ kayï¿½tlar korundu)
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -308,12 +326,14 @@ builder.Services.AddScoped<IScheduleConflictService, ScheduleConflictService>();
 builder.Services.AddScoped<ILocationService, LocationService>();
 builder.Services.AddScoped<ReportService>(); // Concrete ReportService (ilk versiyonda vardï¿½)
 builder.Services.AddHostedService<SessionFinalizationService>(); // Hosted service (ilk versiyonda vardï¿½)
+builder.Services.AddHostedService<WebAuthnCleanupService>(); // Cleanup expired challenges & device requests
 builder.Services.AddScoped<IRoleManagementService, RoleManagementService>();
 builder.Services.AddScoped<ISuperAdminService, SuperAdminService>();
 builder.Services.AddScoped<IAlfaAdminService, AlfaAdminService>();
 builder.Services.AddScoped<IDeviceService, DeviceService>();
 builder.Services.AddScoped<IAbsenceLimitService, AbsenceLimitService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+builder.Services.AddScoped<ISchedulePlannerService, SchedulePlannerService>();
 
 // WebAuthn/FIDO2 Configuration
 builder.Services.AddFido2(options =>
@@ -325,6 +345,9 @@ builder.Services.AddFido2(options =>
         ?? new HashSet<string> { "https://localhost:5173", "http://localhost:5173" };
 });
 builder.Services.AddScoped<IWebAuthnService, WebAuthnService>();
+
+// DPoP (Demonstration of Proof-of-Possession) services
+builder.Services.AddSingleton<IDPoPReplayStore, MemoryDPoPReplayStore>();
 
 
 // Swagger/OpenAPI (ï¿½lk versiyondaki geliï¿½miï¿½ yapï¿½ korundu)
@@ -371,6 +394,12 @@ builder.Services.AddSpaStaticFiles(configuration =>
 });
 
 var app = builder.Build();
+
+// Semester modeline dinamik zaman sağlayıcı ata
+var timeService = app.Services.GetRequiredService<ISystemTimeService>();
+Semester.CurrentTimeProvider = () => timeService.GetNow();
+SingleSessionDto.LocalNow = () => timeService.GetNow();
+ExpandedSessionDto.LocalNow = () => timeService.GetNow();
 
 // Configure the HTTP request pipeline.
 
@@ -427,7 +456,10 @@ app.UseSpaStaticFiles(); // SPA iï¿½in eklendi (ï¿½lk versiyondan)
 // Authentication & Authorization
 app.UseAuthentication();
 
-// âœ… SECURITY FIX #6: Token version validation middleware
+// DPoP validation: Authorization: DPoP scheme doğrulaması (Bearer geriye uyumlu)
+app.UseMiddleware<DPoPValidationMiddleware>();
+
+// Token version validation middleware
 // This must be placed AFTER UseAuthentication() and BEFORE UseAuthorization()
 app.UseMiddleware<TokenVersionValidationMiddleware>();
 
@@ -522,6 +554,18 @@ void SeedData(ApplicationDbContext context)
 
     if (advisorUsers.Count > 0)
     {
+        context.SaveChanges();
+    }
+
+    // Ensure default system settings exist (timezone)
+    if (!context.SystemSettings.Any(s => s.SettingKey == "timezone"))
+    {
+        context.SystemSettings.Add(new SystemSetting
+        {
+            SettingKey = "timezone",
+            SettingValue = "Turkey Standard Time",
+            Description = "Sistem zaman dilimi"
+        });
         context.SaveChanges();
     }
 }

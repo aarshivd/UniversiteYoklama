@@ -121,7 +121,7 @@ export default function ResetPasswordPage() {
         {/* Back Link */}
         <Link
           to="/forgot-password"
-          className="flex items-center gap-1 text-white/60 hover:text-white transition-colors text-sm mb-4"
+          className="flex items-center gap-1 text-mtu-navy-400 hover:text-mtu-navy-700 transition-colors text-sm mb-4"
           aria-label="Şifremi unuttum sayfasına geri dön"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -130,11 +130,11 @@ export default function ResetPasswordPage() {
 
         {/* Title */}
         <div className="text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-500/20 mb-4">
-            <KeyRound className="w-8 h-8 text-mtu-turquoise-400" aria-hidden="true" />
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-100 mb-4">
+            <KeyRound className="w-8 h-8 text-mtu-turquoise-600" aria-hidden="true" />
           </div>
-          <h2 className="text-xl font-bold text-white">Yeni Şifre Belirle</h2>
-          <p className="text-white/60 text-sm mt-1">
+          <h2 className="text-xl font-bold text-mtu-navy-800">Yeni Şifre Belirle</h2>
+          <p className="text-mtu-navy-400 text-sm mt-1">
             Hesabınız için yeni bir şifre oluşturun
           </p>
         </div>
@@ -146,11 +146,11 @@ export default function ResetPasswordPage() {
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
           animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.2 }}
-          className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 mb-4"
+          className="p-3 rounded-xl bg-red-50 border border-red-200 mb-4"
           role="alert"
           aria-live="polite"
         >
-          <p className="text-red-400 text-sm text-center flex items-center justify-center gap-2">
+          <p className="text-red-600 text-sm text-center flex items-center justify-center gap-2">
             <AlertCircle className="w-4 h-4" aria-hidden="true" />
             {apiError}
           </p>
@@ -161,7 +161,7 @@ export default function ResetPasswordPage() {
       <div className="space-y-4">
         {/* Password Input */}
         <Input
-          variant="glass"
+          variant="glass-light"
           type="password"
           label="Yeni Şifre"
           leftIcon={Lock}
@@ -183,7 +183,7 @@ export default function ResetPasswordPage() {
         {password && (
           <PasswordStrength
             password={password}
-            variant="glass"
+            variant="default"
             size="sm"
             showRequirements
             showStrengthBar
@@ -193,7 +193,7 @@ export default function ResetPasswordPage() {
 
         {/* Confirm Password Input */}
         <Input
-          variant="glass"
+          variant="glass-light"
           type="password"
           label="Şifre Tekrar"
           leftIcon={ShieldCheck}
@@ -222,11 +222,11 @@ export default function ResetPasswordPage() {
       </div>
 
       {/* Login Link */}
-      <p className="text-center text-white/60 text-sm mt-6">
+      <p className="text-center text-mtu-navy-400 text-sm mt-6">
         Şifrenizi hatırladınız mı?{' '}
         <Link
           to="/login"
-          className="text-mtu-turquoise-400 hover:text-mtu-turquoise-300 hover:underline transition-colors font-medium"
+          className="text-mtu-turquoise-600 hover:text-mtu-turquoise-500 hover:underline transition-colors font-medium"
         >
           Giriş Yap
         </Link>

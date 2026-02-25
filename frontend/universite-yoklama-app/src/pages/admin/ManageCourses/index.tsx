@@ -161,10 +161,10 @@ export default function ManageCourses() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <RefreshCw className="w-8 h-8 text-red-500" />
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-orange-500/10 flex items-center justify-center">
+            <RefreshCw className="w-8 h-8 text-mtu-orange-500" />
           </div>
-          <h2 className="text-xl font-bold text-white mb-2">Bir Hata Oluştu</h2>
+          <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">Bir Hata Oluştu</h2>
           <p className="text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="primary" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4 mr-2" />
@@ -188,69 +188,52 @@ export default function ManageCourses() {
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
       >
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <BookOpen className="w-7 h-7 text-mtu-turquoise-400" />
+          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
+              <BookOpen className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
+            </div>
             Ders Yönetimi
           </h1>
-          <p className="text-mtu-gray-400 mt-1">
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
             Sistemde kayıtlı tüm dersleri yönetin
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Badge variant="info" size="md">
+          <Badge variant="primary" size="md">
             {courses.length} ders
           </Badge>
           <Button
-            variant="outline"
+            variant="secondary"
+            size="icon"
             onClick={handleExportCoursesCSV}
-            className="border-white/20 text-white hover:bg-white/10"
             title="Ders Listesini CSV Olarak İndir"
           >
             <Download className="w-4 h-4" />
           </Button>
           <Button
-            variant="outline"
-            onClick={() => toast.info('Toplu ders içe aktarma özelliği henüz desteklenmiyor. Öğrencileri toplu eklemek için ilgili dersin öğrenci yönetimi panelini kullanın.')}
-            className="border-white/20 text-white hover:bg-white/10"
-            title="Ders Listesi İçe Aktar"
-          >
-            <Upload className="w-4 h-4" />
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => refetch()}
-            disabled={isLoading}
-            className="border-white/20 text-white hover:bg-white/10"
-          >
-            <RefreshCw
-              className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`}
-            />
-            Yenile
-          </Button>
-          <Button
             variant="primary"
             onClick={() => setShowCreateModal(true)}
           >
-            <Plus className="w-4 h-4 mr-2" />
+          
             Yeni Ders
           </Button>
         </div>
       </motion.div>
 
       {/* Filters */}
-      <motion.div variants={itemVariants}>
-        <GlassCard variant="light" padding="md">
+      <div>
+        <GlassCard variant="default" padding="md" shadow="sm">
           <CourseFilters
             filters={filters}
             teachers={teachers}
             onChange={handleFilterChange}
           />
         </GlassCard>
-      </motion.div>
+      </div>
 
       {/* Table */}
-      <motion.div variants={itemVariants}>
-        <GlassCard variant="strong" padding="none" className="overflow-hidden">
+      <div>
+        <GlassCard variant="colored" padding="none" className="overflow-hidden">
           <CourseTable
             courses={courses}
             isLoading={isLoading}
@@ -260,7 +243,7 @@ export default function ManageCourses() {
             onView={handleViewDetails}
           />
         </GlassCard>
-      </motion.div>
+      </div>
 
       {/* Create Modal */}
       {showCreateModal && (

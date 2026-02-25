@@ -268,7 +268,19 @@ namespace UniversiteYoklamaAPI.Services
                 if (request == null || request.Status != DeviceChangeStatus.Pending)
                     return false;
 
-                // Eski cihazı pasifleştir
+                // WebAuthn credential'ı deaktive et (yeni cihaz, giriş sırasında kaydedilir)
+                var activeCredential = await _context.WebAuthnCredentials
+                    .FirstOrDefaultAsync(c => c.UserId == request.UserId && c.IsActive);
+
+                if (activeCredential != null)
+                {
+                    activeCredential.IsActive = false;
+                    _logger.LogInformation(
+                        "WebAuthn credential deactivated for user {UserId} via device change approval (Request #{RequestId})",
+                        request.UserId, request.Id);
+                }
+
+                // Eski StudentDevice'ı da pasifleştir (varsa, geriye uyumluluk)
                 var oldDevice = await _context.StudentDevices
                     .FirstOrDefaultAsync(d => d.UserId == request.UserId && d.IsActive);
 
@@ -279,20 +291,6 @@ namespace UniversiteYoklamaAPI.Services
                     oldDevice.DeactivatedBy = adminId;
                     oldDevice.DeactivationReason = $"Cihaz değişiklik talebi onaylandı (Talep #{request.Id})";
                 }
-
-                // Yeni cihazı kaydet
-                var newDevice = new StudentDevice
-                {
-                    UserId = request.UserId,
-                    DeviceHash = request.NewDeviceHash,
-                    DeviceName = request.NewDeviceName,
-                    RegisteredAt = DateTime.UtcNow,
-                    LastUsedAt = DateTime.UtcNow,
-                    IsActive = true,
-                    RegisteredFromIp = request.RequestedFromIp,
-                    UserAgent = request.RequestedUserAgent
-                };
-                _context.StudentDevices.Add(newDevice);
 
                 // Talebi güncelle
                 request.Status = DeviceChangeStatus.Approved;
@@ -796,7 +794,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<DeviceStatsDto> GetDeviceStatsAsync(int? departmentId = null, int? facultyId = null)
         {
-            var deviceQuery = _context.StudentDevices.AsQueryable();
+            var deviceQuery = _context.WebAuthnCredentials.AsQueryable();
             var requestQuery = _context.DeviceChangeRequests.AsQueryable();
             var auditQuery = _context.AuditLogs.AsQueryable();
 
@@ -1169,6 +1167,111 @@ namespace UniversiteYoklamaAPI.Services
                 </html>";
 
             await _emailService.SendEmailAsync(toEmail, subject, body);
+        }
+
+        #endregion
+
+        #region Student Device Overview
+
+        public async Task<StudentDeviceOverviewListDto> GetStudentsWithDeviceOverviewAsync(
+            string? search, bool? hasDevice, int? departmentId, int? facultyId,
+            string role, int page, int pageSize)
+        {
+            // Öğrencileri sorgula
+            var query = _context.Users
+                .AsNoTracking()
+                .Where(u => u.UserType == UserRoles.Student && u.IsActive);
+
+            // Role-bazlı filtreleme
+            if (role == UserRoles.Admin && departmentId.HasValue)
+            {
+                query = query.Where(u => u.DepartmentId == departmentId.Value);
+            }
+            else if (role == UserRoles.SuperAdmin && facultyId.HasValue)
+            {
+                query = query.Where(u => u.FacultyId == facultyId.Value);
+            }
+            // AlfaAdmin: filtreleme yok (tüm sistem)
+
+            // Bölüm filtresi (ek)
+            if (departmentId.HasValue && role != UserRoles.Admin) // Admin zaten bölüme kısıtlı
+            {
+                query = query.Where(u => u.DepartmentId == departmentId.Value);
+            }
+
+            // Arama
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var searchLower = search.ToLower();
+                query = query.Where(u =>
+                    (u.FirstName + " " + u.LastName).ToLower().Contains(searchLower) ||
+                    (u.StudentNumber != null && u.StudentNumber.ToLower().Contains(searchLower)) ||
+                    u.Email.ToLower().Contains(searchLower));
+            }
+
+            // LEFT JOIN ile WebAuthn credential bilgisi
+            var joinedQuery = query
+                .GroupJoin(
+                    _context.WebAuthnCredentials.Where(c => c.IsActive),
+                    u => u.Id,
+                    c => c.UserId,
+                    (u, credentials) => new { User = u, Credentials = credentials })
+                .SelectMany(
+                    x => x.Credentials.DefaultIfEmpty(),
+                    (x, credential) => new { x.User, Credential = credential });
+
+            // Cihaz durumu filtresi
+            if (hasDevice == true)
+            {
+                joinedQuery = joinedQuery.Where(x => x.Credential != null);
+            }
+            else if (hasDevice == false)
+            {
+                joinedQuery = joinedQuery.Where(x => x.Credential == null);
+            }
+
+            // Toplam sayı
+            var totalCount = await joinedQuery.CountAsync();
+
+            // Sayfalama ve projeksiyon
+            var students = await joinedQuery
+                .OrderBy(x => x.User.FirstName)
+                .ThenBy(x => x.User.LastName)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(x => new StudentDeviceOverviewDto
+                {
+                    UserId = x.User.Id,
+                    FullName = x.User.FirstName + " " + x.User.LastName,
+                    StudentNumber = x.User.StudentNumber,
+                    Email = x.User.Email,
+                    DepartmentId = x.User.DepartmentId,
+                    DepartmentName = x.User.Department != null ? x.User.Department.Name : null,
+                    HasActiveCredential = x.Credential != null,
+                    CredentialId = x.Credential != null ? x.Credential.Id : (int?)null,
+                    DeviceName = x.Credential != null ? x.Credential.DeviceName : null,
+                    RegisteredAt = x.Credential != null ? x.Credential.RegisteredAt : (DateTime?)null,
+                    LastUsedAt = x.Credential != null ? x.Credential.LastUsedAt : (DateTime?)null,
+                    AaGuid = x.Credential != null ? x.Credential.AaGuid : (Guid?)null,
+                    BackupEligible = x.Credential != null ? x.Credential.BackupEligible : (bool?)null,
+                    BackupState = x.Credential != null ? x.Credential.BackupState : (bool?)null,
+                    DPoPThumbprintSuffix = x.Credential != null && x.Credential.DPoPKeyThumbprint != null
+                        ? (x.Credential.DPoPKeyThumbprint.Length > 8
+                            ? x.Credential.DPoPKeyThumbprint.Substring(x.Credential.DPoPKeyThumbprint.Length - 8)
+                            : x.Credential.DPoPKeyThumbprint)
+                        : null,
+                    RegisteredFromIp = x.Credential != null ? x.Credential.RegisteredFromIp : null,
+                    UserAgent = x.Credential != null ? x.Credential.UserAgent : null,
+                })
+                .ToListAsync();
+
+            return new StudentDeviceOverviewListDto
+            {
+                Students = students,
+                TotalCount = totalCount,
+                Page = page,
+                PageSize = pageSize,
+            };
         }
 
         #endregion

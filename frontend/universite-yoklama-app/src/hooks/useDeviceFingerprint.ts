@@ -80,19 +80,29 @@ export function useDeviceFingerprint(
       setIsLoading(true);
       setError(null);
 
-      // Load FingerprintJS agent
+      // Önce localStorage'dan oku — aynı tarayıcıdan tutarlı fingerprint sağlar
+      // FingerprintJS open-source sürümü oturumlar arası farklı visitorId üretebilir
+      const STORAGE_KEY = 'mtu_device_fp';
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        setFingerprint(stored);
+        if (import.meta.env.DEV) {
+          console.log('[useDeviceFingerprint] Using stored fingerprint:', stored);
+        }
+        return;
+      }
+
+      // localStorage'da yoksa FingerprintJS ile oluştur
       const fpAgent = await FingerprintJS.load();
-
-      // Get visitor identifier (device fingerprint)
       const result = await fpAgent.get();
-
-      // Store the visitor ID (fingerprint hash)
       const visitorId = result.visitorId;
+
+      // localStorage'a kaydet (kalıcı — sonraki girişlerde aynı değer kullanılır)
+      localStorage.setItem(STORAGE_KEY, visitorId);
       setFingerprint(visitorId);
 
-      // Log in development
       if (import.meta.env.DEV) {
-        console.log('[useDeviceFingerprint] Generated fingerprint:', visitorId);
+        console.log('[useDeviceFingerprint] Generated and stored fingerprint:', visitorId);
       }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to generate device fingerprint';

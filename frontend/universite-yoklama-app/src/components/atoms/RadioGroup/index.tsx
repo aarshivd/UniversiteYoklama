@@ -201,7 +201,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
                 ? 'border-mtu-turquoise-400/50 bg-mtu-turquoise-500/20'
                 : 'border-mtu-turquoise-500 bg-mtu-turquoise-50 dark:bg-mtu-turquoise-900/10'
               : isGlass
-              ? 'border-white/20 bg-white/10 dark:bg-white/5 hover:bg-white/20'
+              ? 'border-mtu-navy-200/30 dark:border-white/20 bg-mtu-navy-50/30 dark:bg-white/5 hover:bg-mtu-navy-100/50 dark:hover:bg-white/20'
               : 'border-mtu-gray-200 dark:border-mtu-navy-700 hover:border-mtu-gray-300',
             option.disabled && 'opacity-50 cursor-not-allowed',
             glow && isSelected && 'shadow-xl shadow-mtu-turquoise-500/30'
@@ -264,10 +264,10 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
             radioVariants({ size }),
             isSelected
               ? isGlass
-                ? 'border-mtu-turquoise-400/50 bg-mtu-turquoise-500/30 text-white'
+                ? 'border-mtu-turquoise-400/50 bg-mtu-turquoise-500/30 text-mtu-navy-800 dark:text-white'
                 : 'border-mtu-turquoise-500 bg-mtu-turquoise-500 text-white'
               : isGlass
-              ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+              ? 'border-mtu-navy-200/30 dark:border-white/20 bg-mtu-navy-50/30 dark:bg-white/10 text-mtu-navy-700 dark:text-white hover:bg-mtu-navy-100/50 dark:hover:bg-white/20'
               : 'border-mtu-gray-300 dark:border-mtu-navy-700 bg-white dark:bg-mtu-navy-900 text-mtu-navy-700 dark:text-white hover:border-mtu-turquoise-400',
             option.disabled && 'opacity-50 cursor-not-allowed',
             glow && isSelected && 'shadow-lg shadow-mtu-turquoise-500/30'

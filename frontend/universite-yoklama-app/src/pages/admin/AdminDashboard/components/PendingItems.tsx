@@ -26,27 +26,30 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
       title: 'Bekleyen Mazeretler',
       count: items.pendingExcuses,
       icon: FileText,
-      color: 'amber',
-      bgColor: 'bg-amber-100 dark:bg-amber-500/20',
-      textColor: 'text-amber-600 dark:text-amber-400',
+      bgColor: 'bg-mtu-orange-100/80 dark:bg-mtu-orange-500/20',
+      textColor: 'text-mtu-orange-600 dark:text-mtu-orange-400',
+      borderLeft: 'border-l-mtu-orange-500!',
+      badgeVariant: 'warning' as const,
       path: '/admin/excuses?status=Pending',
     },
     {
       title: 'Cihaz Talepleri',
       count: items.pendingDeviceRequests,
       icon: Smartphone,
-      color: 'blue',
-      bgColor: 'bg-blue-100 dark:bg-blue-500/20',
-      textColor: 'text-blue-600 dark:text-blue-400',
+      bgColor: 'bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/20',
+      textColor: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+      borderLeft: 'border-l-mtu-turquoise-500!',
+      badgeVariant: 'primary' as const,
       path: '/admin/device-requests?status=Pending',
     },
     {
       title: 'Program Çakışmaları',
       count: items.scheduleConflicts,
       icon: AlertTriangle,
-      color: 'red',
-      bgColor: 'bg-red-100 dark:bg-red-500/20',
-      textColor: 'text-red-600 dark:text-red-400',
+      bgColor: 'bg-mtu-gold-100/80 dark:bg-mtu-gold-500/20',
+      textColor: 'text-mtu-gold-600 dark:text-mtu-gold-400',
+      borderLeft: 'border-l-mtu-gold-500!',
+      badgeVariant: 'warning' as const,
       path: '/admin/schedule?showConflicts=true',
     },
   ];
@@ -56,7 +59,12 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
   return (
     <GlassCard variant="default" padding="lg" shadow="lg" className="h-full">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Bekleyen İşlemler</h3>
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-linear-to-br from-mtu-orange-100 to-mtu-orange-50 dark:from-mtu-orange-500/20 dark:to-mtu-orange-400/10">
+            <AlertTriangle className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" />
+          </div>
+          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Bekleyen İşlemler</h3>
+        </div>
         {totalPending > 0 ? (
           <Badge variant="warning" size="sm" className="animate-pulse">
             {totalPending} bekliyor
@@ -78,18 +86,18 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
             transition={reducedMotion ? { duration: 0 } : { delay: index * 0.1 }}
             onClick={() => item.count > 0 && onNavigate(item.path)}
             className={`
-              p-4 rounded-xl border transition-all duration-300
+              p-4 rounded-xl transition-all duration-300
               ${
                 item.count > 0
-                  ? 'bg-mtu-gray-50 dark:bg-white/5 border-mtu-gray-200 dark:border-white/10 hover:border-mtu-turquoise-500/30 cursor-pointer hover:bg-mtu-gray-100 dark:hover:bg-white/10'
-                  : 'bg-mtu-gray-50 dark:bg-white/2 border-mtu-gray-100 dark:border-white/5 opacity-50'
+                  ? `glass-inner border-l-3 ${item.borderLeft} hover:shadow-[0_4px_20px_rgba(38,47,89,0.08)] hover:-translate-y-0.5 dark:hover:border-mtu-turquoise-500/15 cursor-pointer`
+                  : 'bg-mtu-gray-50/40 dark:bg-white/2 border border-mtu-gray-200/30 dark:border-white/5 rounded-xl opacity-60'
               }
             `}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div
-                  className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                  className={`w-10 h-10 rounded-lg flex items-center justify-center backdrop-blur-sm ${
                     item.count > 0 ? item.bgColor : 'bg-mtu-gray-500/20'
                   }`}
                 >
@@ -111,7 +119,7 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
 
               {item.count > 0 && (
                 <div className="flex items-center gap-2">
-                  <Badge variant="error" size="xs">
+                  <Badge variant={item.badgeVariant} size="xs">
                     {item.count}
                   </Badge>
                   <ChevronRight className="w-5 h-5 text-mtu-gray-400 dark:text-mtu-gray-400" />

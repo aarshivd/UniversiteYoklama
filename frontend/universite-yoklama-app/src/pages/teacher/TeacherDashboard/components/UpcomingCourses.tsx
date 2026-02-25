@@ -20,12 +20,12 @@ export default function UpcomingCourses({
 }: Readonly<UpcomingCoursesProps>) {
   if (isLoading) {
     return (
-      <GlassCard variant="default" padding="md">
+      <GlassCard variant="light" padding="md" shadow="sm" className="h-full">
         <div aria-busy="true">
-          <Skeleton variant="glass" height="20px" width="150px" className="mb-4 rounded" />
+          <Skeleton variant="card" height="20px" width="150px" className="mb-4 rounded" />
           <div className="space-y-3">
             {[...Array(3)].map((_, i) => (
-              <Skeleton key={i} variant="glass" height="56px" className="rounded-lg" />
+              <Skeleton key={i} variant="card" height="56px" className="rounded-lg" />
             ))}
           </div>
         </div>
@@ -44,21 +44,23 @@ export default function UpcomingCourses({
   const dayEntries = Object.entries(groupedByDay);
 
   return (
-    <GlassCard variant="default" padding="md">
-      <div className="flex items-center gap-2 mb-4">
-        <CalendarDays className="w-5 h-5 text-mtu-turquoise-400" aria-hidden="true" />
-        <h3 className="font-semibold text-white">Yaklaşan Dersler</h3>
+    <GlassCard variant="light" padding="md" shadow="sm" className="h-full">
+      <div className="flex items-center gap-3 mb-4">
+        <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
+          <CalendarDays className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
+        </div>
+        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Yaklaşan Dersler</h3>
         {courses.length > 0 && (
-          <Badge variant="glass" size="xs">{courses.length}</Badge>
+          <Badge variant="default" size="xs">{courses.length}</Badge>
         )}
       </div>
 
       {courses.length === 0 ? (
         <div className="py-6 text-center">
-          <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-mtu-turquoise-500/10 flex items-center justify-center">
-            <CalendarDays className="w-6 h-6 text-mtu-turquoise-400" aria-hidden="true" />
+          <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/10 flex items-center justify-center">
+            <CalendarDays className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
           </div>
-          <p className="text-sm text-mtu-gray-400">Yaklaşan ders yok</p>
+          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Yaklaşan ders yok</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -72,7 +74,7 @@ export default function UpcomingCourses({
               {/* Day header */}
               <div className="flex items-center gap-2 mb-2">
                 <Badge variant="primary" size="xs">{dayName}</Badge>
-                <div className="flex-1 h-px bg-white/10" />
+                <div className="flex-1 h-px bg-mtu-navy-200/30 dark:bg-white/10" />
               </div>
 
               {/* Day's courses */}
@@ -80,25 +82,25 @@ export default function UpcomingCourses({
                 {dayCourses.map((course) => (
                   <div
                     key={`${course.courseId}-${course.dayOfWeek}-${course.startTime}`}
-                    className="p-3 rounded-xl bg-white/5 border border-white/10"
+                    className="p-3 rounded-xl glass-inner border-l-3 border-l-mtu-turquoise-400 bg-mtu-turquoise-50/30 dark:bg-mtu-turquoise-500/5"
                   >
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-2 min-w-0">
                         <Badge variant="outline" size="xs">{course.courseCode}</Badge>
-                        <span className="text-sm text-white truncate">{course.courseName}</span>
+                        <span className="text-sm font-medium text-mtu-navy-900 dark:text-white truncate">{course.courseName}</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-4 text-xs text-mtu-gray-500">
+                    <div className="flex items-center gap-4 text-xs text-mtu-gray-600 dark:text-mtu-gray-500">
                       <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3" aria-hidden="true" />
+                        <Clock className="w-3 h-3 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" aria-hidden="true" />
                         {course.startTime} - {course.endTime}
                       </span>
                       <span className="flex items-center gap-1">
-                        <MapPin className="w-3 h-3" aria-hidden="true" />
+                        <MapPin className="w-3 h-3 text-mtu-orange-500 dark:text-mtu-orange-400" aria-hidden="true" />
                         {course.classroomName}
                       </span>
                       <span className="flex items-center gap-1">
-                        <Users className="w-3 h-3" aria-hidden="true" />
+                        <Users className="w-3 h-3 text-mtu-navy-500 dark:text-mtu-navy-400" aria-hidden="true" />
                         {course.studentCount}
                       </span>
                     </div>

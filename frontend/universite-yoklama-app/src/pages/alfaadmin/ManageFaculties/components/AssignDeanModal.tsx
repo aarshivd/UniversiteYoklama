@@ -1,11 +1,14 @@
 'use client';
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// ASSIGN DEAN MODAL — Dual-theme with MTU colors
+// ═══════════════════════════════════════════════════════════════════════════════
+
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { UserPlus, Building, User } from 'lucide-react';
+import { UserPlus, Building, User, AlertTriangle } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
-import { GlassCard } from '@/components/molecules/GlassCard';
 import { FormField } from '@/components/molecules/FormField';
 import { Select } from '@/components/atoms/Select';
 import { Button } from '@/components/atoms/Button';
@@ -59,28 +62,30 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
   return (
     <Modal isOpen={true} onClose={onClose} title="Dekan Ata" size="md">
       <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
-        <GlassCard variant="light" padding="md">
-          <h4 className="text-white font-medium mb-3">Fakülte</h4>
+        {/* Faculty Info */}
+        <div className="p-4 rounded-xl bg-mtu-turquoise-50/50 dark:bg-white/5 border border-mtu-turquoise-200/50 dark:border-white/10">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-lg bg-mtu-turquoise-500/20">
-              <Building className="w-6 h-6 text-mtu-turquoise-400" />
+            <div className="p-2.5 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
+              <Building className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
             </div>
             <div>
-              <p className="text-white font-medium">{faculty.name}</p>
-              {faculty.code && <Badge variant="default" size="sm">{faculty.code}</Badge>}
+              <p className="text-mtu-navy-900 dark:text-white font-medium">{faculty.name}</p>
+              {faculty.code && <Badge variant="secondary" size="sm">{faculty.code}</Badge>}
             </div>
           </div>
-        </GlassCard>
+        </div>
 
-        <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
+        {/* Warning */}
+        <div className="p-4 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20">
           <div className="flex items-start gap-3">
-            <UserPlus className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
-            <p className="text-mtu-gray-300 text-sm">
-              Seçilen admin <strong className="text-white">SuperAdmin (Dekan)</strong> rolüne yükseltilecek ve bu fakültenin yöneticisi olacaktır.
+            <UserPlus className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400 flex-shrink-0 mt-0.5" />
+            <p className="text-mtu-gray-700 dark:text-mtu-gray-300 text-sm">
+              Seçilen admin <strong className="text-mtu-navy-900 dark:text-white">SuperAdmin (Dekan)</strong> rolüne yükseltilecek ve bu fakültenin yöneticisi olacaktır.
             </p>
           </div>
         </div>
 
+        {/* Admin Selection */}
         <FormField label="Dekan Olarak Atanacak Admin" error={errors.superAdminId?.message} required>
           <div className="relative">
             <User className="w-4 h-4 text-mtu-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
@@ -96,16 +101,20 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
           </div>
         </FormField>
 
+        {/* No Admins Error */}
         {promotableAdmins.length === 0 && (
-          <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/20 text-center">
-            <p className="text-red-400 text-sm">Uygun admin bulunamadı. Önce bir öğretmeni admin yapmalısınız.</p>
+          <div className="p-4 rounded-xl bg-red-50/80 dark:bg-red-500/10 border border-red-200/50 dark:border-red-500/20 text-center">
+            <div className="flex items-center justify-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-red-500 dark:text-red-400" />
+              <p className="text-red-600 dark:text-red-400 text-sm">Uygun admin bulunamadı. Önce bir öğretmeni admin yapmalısınız.</p>
+            </div>
           </div>
         )}
 
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+        {/* Footer */}
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200/50 dark:border-white/10">
           <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>İptal</Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending || promotableAdmins.length === 0}>
-            <UserPlus className="w-4 h-4 mr-2" />
             {mutation.isPending ? 'Atanıyor...' : 'Dekan Olarak Ata'}
           </Button>
         </div>

@@ -65,7 +65,7 @@ export default function SessionDetailModal({
       accessor: 'studentName',
       sortable: true,
       cell: (_val, row) => (
-        <span className="text-white text-sm">{row.studentName}</span>
+        <span className="text-mtu-navy-900 dark:text-white text-sm">{row.studentName}</span>
       ),
     },
     {
@@ -87,7 +87,7 @@ export default function SessionDetailModal({
       cell: (_val, row) => {
         if (!row.attendanceTime) return <span className="text-mtu-gray-500">-</span>;
         return (
-          <span className="text-mtu-gray-300 text-sm">
+          <span className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm">
             {new Date(row.attendanceTime).toLocaleTimeString('tr-TR', {
               hour: '2-digit',
               minute: '2-digit',
@@ -105,9 +105,9 @@ export default function SessionDetailModal({
       cell: (_val, row) => {
         if (!row.isPresent) return <span className="text-mtu-gray-500">-</span>;
         return row.isLocationValid ? (
-          <CheckCircle className="w-4 h-4 text-emerald-400 mx-auto" />
+          <CheckCircle className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 mx-auto" />
         ) : (
-          <XCircle className="w-4 h-4 text-orange-400 mx-auto" />
+          <XCircle className="w-4 h-4 text-mtu-orange-500 dark:text-mtu-orange-400 mx-auto" />
         );
       },
     },
@@ -123,7 +123,7 @@ export default function SessionDetailModal({
           return <span className="text-mtu-gray-500">-</span>;
         }
         return (
-          <span className="text-mtu-gray-300 text-sm">
+          <span className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm">
             {row.distanceFromClassroom < 1000
               ? `${Math.round(row.distanceFromClassroom)}m`
               : `${(row.distanceFromClassroom / 1000).toFixed(1)}km`}
@@ -190,36 +190,36 @@ export default function SessionDetailModal({
       ) : report ? (
         <div className="space-y-4">
           {/* Session Info */}
-          <GlassCard variant="light" padding="sm">
+          <GlassCard variant="light" padding="sm" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-mtu-turquoise-400 shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-xs text-mtu-gray-400">Ders</p>
-                  <p className="text-sm text-white truncate">{report.courseName}</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Ders</p>
+                  <p className="text-sm text-mtu-navy-900 dark:text-white truncate">{report.courseName}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-mtu-turquoise-400 shrink-0" />
                 <div>
-                  <p className="text-xs text-mtu-gray-400">Saat</p>
-                  <p className="text-sm text-white">{report.startTime} - {report.endTime}</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Saat</p>
+                  <p className="text-sm text-mtu-navy-900 dark:text-white">{report.startTime} - {report.endTime}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-mtu-turquoise-400 shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-xs text-mtu-gray-400">Sınıf</p>
-                  <p className="text-sm text-white truncate">{report.classroomName} - {report.buildingName}</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Sınıf</p>
+                  <p className="text-sm text-mtu-navy-900 dark:text-white truncate">{report.classroomName} - {report.buildingName}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-mtu-turquoise-400 shrink-0" />
                 <div>
-                  <p className="text-xs text-mtu-gray-400">Tip</p>
-                  <p className="text-sm text-white">
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Tip</p>
+                  <Badge variant={report.sessionType === 'Theoretical' ? 'info' : 'warning'} size="sm">
                     {report.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama'}
-                  </p>
+                  </Badge>
                 </div>
               </div>
             </div>
@@ -227,7 +227,7 @@ export default function SessionDetailModal({
 
           {/* Attendance Stats */}
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-            <GlassCard variant="light" padding="sm">
+            <GlassCard variant="light" padding="sm" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
               <div className="text-center">
                 <ProgressRing
                   value={report.attendanceRate ?? 0}
@@ -237,42 +237,42 @@ export default function SessionDetailModal({
                   showValue
                   className="mx-auto mb-1"
                 />
-                <p className="text-xs text-mtu-gray-400">Katılım</p>
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Katılım</p>
               </div>
             </GlassCard>
-            <GlassCard variant="light" padding="sm">
+            <GlassCard variant="light" padding="sm" className="border border-mtu-turquoise-200 dark:border-mtu-turquoise-500/20">
               <div className="flex items-center gap-2">
-                <CheckCircle className="w-5 h-5 text-emerald-400" />
+                <CheckCircle className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                 <div>
-                  <p className="text-lg font-bold text-emerald-400">{report.attendedStudentsCount}</p>
-                  <p className="text-xs text-mtu-gray-400">Katıldı</p>
+                  <p className="text-lg font-bold text-mtu-turquoise-500 dark:text-mtu-turquoise-400">{report.attendedStudentsCount}</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Katıldı</p>
                 </div>
               </div>
             </GlassCard>
-            <GlassCard variant="light" padding="sm">
+            <GlassCard variant="light" padding="sm" className="border border-mtu-orange-200 dark:border-mtu-orange-500/20">
               <div className="flex items-center gap-2">
-                <XCircle className="w-5 h-5 text-red-400" />
+                <XCircle className="w-5 h-5 text-mtu-orange-500 dark:text-mtu-orange-400" />
                 <div>
-                  <p className="text-lg font-bold text-red-400">{report.absentStudentsCount}</p>
-                  <p className="text-xs text-mtu-gray-400">Katılmadı</p>
+                  <p className="text-lg font-bold text-mtu-orange-500 dark:text-mtu-orange-400">{report.absentStudentsCount}</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Katılmadı</p>
                 </div>
               </div>
             </GlassCard>
-            <GlassCard variant="light" padding="sm">
+            <GlassCard variant="light" padding="sm" className="border border-mtu-orange-200 dark:border-mtu-orange-500/20">
               <div className="flex items-center gap-2">
-                <AlertCircle className="w-5 h-5 text-orange-400" />
+                <AlertCircle className="w-5 h-5 text-mtu-orange-500 dark:text-mtu-orange-400" />
                 <div>
-                  <p className="text-lg font-bold text-orange-400">{report.outOfClassStudentsCount}</p>
-                  <p className="text-xs text-mtu-gray-400">Sınıf Dışı</p>
+                  <p className="text-lg font-bold text-mtu-orange-500 dark:text-mtu-orange-400">{report.outOfClassStudentsCount}</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Sınıf Dışı</p>
                 </div>
               </div>
             </GlassCard>
-            <GlassCard variant="light" padding="sm">
+            <GlassCard variant="light" padding="sm" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
               <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-blue-400" />
+                <FileText className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                 <div>
-                  <p className="text-lg font-bold text-blue-400">{report.excusedStudentsCount}</p>
-                  <p className="text-xs text-mtu-gray-400">Mazeretli</p>
+                  <p className="text-lg font-bold text-mtu-turquoise-500 dark:text-mtu-turquoise-400">{report.excusedStudentsCount}</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Mazeretli</p>
                 </div>
               </div>
             </GlassCard>
@@ -293,24 +293,20 @@ export default function SessionDetailModal({
           />
 
           {/* Actions */}
-          <div className="flex justify-end gap-3 pt-2 border-t border-white/10">
+          <div className="flex justify-end gap-3 pt-2 border-t border-mtu-navy-100/50 dark:border-white/10">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={handleExportCSV}
-              className="border-white/20 text-white"
             >
               <Download className="w-4 h-4 mr-2" />
               CSV İndir
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={onClose} className="border-white/20 text-white">
-              Kapat
-            </Button>
           </div>
         </div>
       ) : (
-        <div className="text-center py-8 text-mtu-gray-400">
+        <div className="text-center py-8 text-mtu-gray-500 dark:text-mtu-gray-400">
           Oturum verisi yüklenemedi.
         </div>
       )}

@@ -17,11 +17,13 @@ namespace UniversiteYoklamaAPI.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IAuditLogService _auditLogService;
+        private readonly ISystemTimeService _timeService;
 
-        public CoursesController(ApplicationDbContext context, IAuditLogService auditLogService)
+        public CoursesController(ApplicationDbContext context, IAuditLogService auditLogService, ISystemTimeService timeService)
         {
             _context = context;
             _auditLogService = auditLogService;
+            _timeService = timeService;
         }
 
         private int GetCurrentUserId()
@@ -129,8 +131,8 @@ namespace UniversiteYoklamaAPI.Controllers
                         ClassroomName = ss.Classroom?.Name ?? "",
                         BuildingName = ss.Classroom?.BuildingName ?? "",
                         SessionType = ss.SessionType,
-                        StartDateTime = ss.StartDateTime,
-                        EndDateTime = ss.EndDateTime,
+                        StartDateTime = _timeService.ToLocalTime(ss.StartDateTime),
+                        EndDateTime = _timeService.ToLocalTime(ss.EndDateTime),
                         TeacherId = ss.TeacherId,
                         Notes = ss.Notes,
                         IsOneTime = ss.IsOneTime,
@@ -233,8 +235,8 @@ namespace UniversiteYoklamaAPI.Controllers
                         CourseName = course.CourseName,
                         CourseCode = course.CourseCode,
                         SessionType = ss.SessionType,
-                        StartDateTime = ss.StartDateTime,
-                        EndDateTime = ss.EndDateTime,
+                        StartDateTime = _timeService.ToLocalTime(ss.StartDateTime),
+                        EndDateTime = _timeService.ToLocalTime(ss.EndDateTime),
                         IsOneTime = ss.IsOneTime,
                         IsActive = ss.IsActive
                     }).ToList()
@@ -1010,20 +1012,24 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 await _context.SaveChangesAsync();
 
-                // Aktif dönem varsa dersi otomatik olarak döneme bağla
+                // Mevcut dönem varsa dersi otomatik olarak döneme bağla
                 var currentSemester = await _context.Semesters
-                    .FirstOrDefaultAsync(s => s.IsCurrent && s.IsActive);
+                    .FirstOrDefaultAsync(s => s.IsCurrent);
                 if (currentSemester != null)
                 {
-                    var courseSemester = new CourseSemester
+                    var existsAlready = await _context.CourseSemesters
+                        .AnyAsync(cs => cs.CourseId == course.Id && cs.SemesterId == currentSemester.Id);
+                    if (!existsAlready)
                     {
-                        CourseId = course.Id,
-                        SemesterId = currentSemester.Id,
-                        IsActive = true,
-                        AssignedDate = DateTime.UtcNow
-                    };
-                    _context.CourseSemesters.Add(courseSemester);
-                    await _context.SaveChangesAsync();
+                        _context.CourseSemesters.Add(new CourseSemester
+                        {
+                            CourseId = course.Id,
+                            SemesterId = currentSemester.Id,
+                            IsActive = true,
+                            AssignedDate = DateTime.UtcNow
+                        });
+                        await _context.SaveChangesAsync();
+                    }
                 }
 
                 await transaction.CommitAsync();
@@ -1338,6 +1344,27 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 await _context.SaveChangesAsync();
+
+                // Mevcut dönem varsa CourseSemester kaydı yoksa oluştur
+                var currentSemester = await _context.Semesters
+                    .FirstOrDefaultAsync(s => s.IsCurrent);
+                if (currentSemester != null)
+                {
+                    var csExists = await _context.CourseSemesters
+                        .AnyAsync(cs => cs.CourseId == course.Id && cs.SemesterId == currentSemester.Id);
+                    if (!csExists)
+                    {
+                        _context.CourseSemesters.Add(new CourseSemester
+                        {
+                            CourseId = course.Id,
+                            SemesterId = currentSemester.Id,
+                            IsActive = true,
+                            AssignedDate = DateTime.UtcNow
+                        });
+                        await _context.SaveChangesAsync();
+                    }
+                }
+
                 await transaction.CommitAsync();
 
                 await _auditLogService.LogAsync(AuditActions.CourseUpdated, currentUserId,
@@ -1368,6 +1395,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var course = await _context.Courses
                     .Include(c => c.StudentCourses)
                     .Include(c => c.SessionTemplates)
+                    .Include(c => c.CourseSemesters)
                     .FirstOrDefaultAsync(c => c.Id == id && c.IsActive && c.DepartmentId == departmentId.Value);
 
                 // Ders kontrolü: Ders var mı, aktif mi ve ilgili bölüme ait mi?
@@ -1389,6 +1417,12 @@ namespace UniversiteYoklamaAPI.Controllers
                 foreach (var template in course.SessionTemplates)
                 {
                     template.IsActive = false;
+                }
+
+                // İlişkili dönem kayıtlarını da pasif yap
+                foreach (var cs in course.CourseSemesters)
+                {
+                    cs.IsActive = false;
                 }
 
                 await _context.SaveChangesAsync();
@@ -1630,8 +1664,10 @@ namespace UniversiteYoklamaAPI.Controllers
                 var startTime = TimeSpan.Parse(createDto.StartTime);
                 var endTime = TimeSpan.Parse(createDto.EndTime);
 
-                var startDateTime = sessionDate.Date.Add(startTime);
-                var endDateTime = sessionDate.Date.Add(endTime);
+                var startDateTimeLocal = sessionDate.Date.Add(startTime);
+                var endDateTimeLocal = sessionDate.Date.Add(endTime);
+                var startDateTime = _timeService.ToUtcTime(startDateTimeLocal);
+                var endDateTime = _timeService.ToUtcTime(endDateTimeLocal);
 
                 // ÇAKIŞMA KONTROLÜ
                 var conflictService = HttpContext.RequestServices.GetRequiredService<IScheduleConflictService>();
@@ -1688,8 +1724,8 @@ namespace UniversiteYoklamaAPI.Controllers
                     CourseName = course.CourseName,
                     CourseCode = course.CourseCode,
                     SessionType = singleSession.SessionType,
-                    StartDateTime = singleSession.StartDateTime,
-                    EndDateTime = singleSession.EndDateTime,
+                    StartDateTime = _timeService.ToLocalTime(singleSession.StartDateTime),
+                    EndDateTime = _timeService.ToLocalTime(singleSession.EndDateTime),
                     TeacherId = singleSession.TeacherId ?? course.TeacherId,
                     TeacherName = await _context.Users
                         .Where(u => u.Id == (singleSession.TeacherId ?? course.TeacherId))
@@ -1747,8 +1783,10 @@ namespace UniversiteYoklamaAPI.Controllers
                 var startTime = TimeSpan.Parse(updateDto.StartTime);
                 var endTime = TimeSpan.Parse(updateDto.EndTime);
 
-                var startDateTime = sessionDate.Date.Add(startTime);
-                var endDateTime = sessionDate.Date.Add(endTime);
+                var startDateTimeLocal = sessionDate.Date.Add(startTime);
+                var endDateTimeLocal = sessionDate.Date.Add(endTime);
+                var startDateTime = _timeService.ToUtcTime(startDateTimeLocal);
+                var endDateTime = _timeService.ToUtcTime(endDateTimeLocal);
 
                 // ÇAKIŞMA KONTROLÜ
                 var conflictService = HttpContext.RequestServices.GetRequiredService<IScheduleConflictService>();
@@ -1808,8 +1846,8 @@ namespace UniversiteYoklamaAPI.Controllers
                     CourseName = singleSession.Course!.CourseName,
                     CourseCode = singleSession.Course.CourseCode,
                     SessionType = singleSession.SessionType,
-                    StartDateTime = singleSession.StartDateTime,
-                    EndDateTime = singleSession.EndDateTime,
+                    StartDateTime = _timeService.ToLocalTime(singleSession.StartDateTime),
+                    EndDateTime = _timeService.ToLocalTime(singleSession.EndDateTime),
                     TeacherId = singleSession.TeacherId ?? singleSession.Course.TeacherId,
                     TeacherName = teacherName,
                     IsOneTime = singleSession.IsOneTime,

@@ -84,10 +84,12 @@ export default function EditTeacherModal({
       size="lg"
     >
       <form onSubmit={onSubmit} className="space-y-6">
-        <GlassCard variant="light" padding="lg">
+        <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="flex items-center gap-3 mb-6">
-            <User className="w-5 h-5 text-mtu-turquoise-400" />
-            <h3 className="text-lg font-semibold text-white">Kişisel Bilgiler</h3>
+            <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
+              <User className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+            </div>
+            <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">Kişisel Bilgiler</h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -115,7 +117,7 @@ export default function EditTeacherModal({
             className="mt-4"
           >
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-500" />
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
               <Input
                 {...register('email')}
                 type="email"
@@ -127,18 +129,18 @@ export default function EditTeacherModal({
         </GlassCard>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             onClick={onClose}
-            className="border-white/20"
+           
           >
             İptal
           </Button>
           <Button
             type="submit"
-            variant="primary"
+            variant="success"
             disabled={updateMutation.isPending}
           >
             {updateMutation.isPending ? (
@@ -148,7 +150,7 @@ export default function EditTeacherModal({
               </>
             ) : (
               <>
-                <Check className="w-4 h-4 mr-2" />
+              
                 Güncelle
               </>
             )}

@@ -63,12 +63,12 @@ export default function ClassroomDetailModal({
       >
         {/* Header */}
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-xl bg-mtu-turquoise-500/20 flex items-center justify-center">
-            <Building2 className="w-8 h-8 text-mtu-turquoise-400" />
+          <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-mtu-turquoise-400 to-mtu-turquoise-600 flex items-center justify-center text-white shadow-lg">
+            <Building2 className="w-8 h-8" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-white">{classroom.name}</h2>
-            <p className="text-mtu-gray-400">{classroom.buildingName}</p>
+            <h2 className="text-xl font-bold text-mtu-navy-800 dark:text-white">{classroom.name}</h2>
+            <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{classroom.buildingName}</p>
             <Badge
               variant={classroom.isActive ? 'success' : 'error'}
               size="sm"
@@ -90,17 +90,18 @@ export default function ClassroomDetailModal({
         </div>
 
         {/* Location Info */}
-        <GlassCard variant="light" padding="md">
+        <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="flex items-center justify-between mb-4">
-            <h4 className="text-white font-medium flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-mtu-turquoise-400" />
-              Konum Bilgileri
-            </h4>
+            <div className="flex items-center gap-3">
+              <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
+                <MapPin className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+              </div>
+              <h4 className="text-mtu-navy-800 dark:text-white font-medium">Konum Bilgileri</h4>
+            </div>
             <Button
-              variant="ghost"
+              variant="secondary"
               size="sm"
               onClick={openInMaps}
-              className="text-mtu-turquoise-400"
             >
               <ExternalLink className="w-4 h-4 mr-1" />
               Haritada Aç
@@ -108,44 +109,49 @@ export default function ClassroomDetailModal({
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="p-3 rounded-lg bg-white/5">
-              <p className="text-xs text-mtu-gray-400 mb-1">Enlem</p>
-              <p className="text-white font-mono">{classroom.latitude.toFixed(6)}</p>
+            <div className="p-3 rounded-lg bg-mtu-navy-50/40 dark:bg-white/5">
+              <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">Enlem</p>
+              <p className="text-mtu-navy-800 dark:text-white font-mono">{classroom.latitude.toFixed(6)}</p>
             </div>
-            <div className="p-3 rounded-lg bg-white/5">
-              <p className="text-xs text-mtu-gray-400 mb-1">Boylam</p>
-              <p className="text-white font-mono">{classroom.longitude.toFixed(6)}</p>
+            <div className="p-3 rounded-lg bg-mtu-navy-50/40 dark:bg-white/5">
+              <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">Boylam</p>
+              <p className="text-mtu-navy-800 dark:text-white font-mono">{classroom.longitude.toFixed(6)}</p>
             </div>
           </div>
 
-          <div className="mt-4 p-3 rounded-lg bg-white/5 flex items-center justify-between">
+          <div className="mt-4 p-3 rounded-lg bg-mtu-navy-50/40 dark:bg-white/5 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Navigation className="w-4 h-4 text-mtu-gray-500" />
-              <span className="text-mtu-gray-400">Konum Toleransı</span>
+              <Navigation className="w-4 h-4 text-mtu-gold-500 dark:text-mtu-gold-400" />
+              <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Konum Toleransı</span>
             </div>
-            <Badge variant="info" size="md">
+            <Badge variant="warning" size="md">
               {classroom.tolerance} metre
             </Badge>
           </div>
         </GlassCard>
 
         {/* Meta Info */}
-        <GlassCard variant="light" padding="md">
-          <h4 className="text-white font-medium mb-4">Sistem Bilgileri</h4>
+        <GlassCard variant="light" padding="md" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10">
+              <Calendar className="w-4 h-4 text-mtu-navy-600 dark:text-mtu-navy-300" />
+            </div>
+            <h4 className="text-mtu-navy-800 dark:text-white font-medium">Sistem Bilgileri</h4>
+          </div>
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <Calendar className="w-4 h-4 text-mtu-gray-500" />
+              <Calendar className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
               <div>
-                <p className="text-sm text-mtu-gray-400">Oluşturulma Tarihi</p>
-                <p className="text-white">{formatDate(classroom.createdDate)}</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Oluşturulma Tarihi</p>
+                <p className="text-mtu-navy-800 dark:text-white">{formatDate(classroom.createdDate)}</p>
               </div>
             </div>
             {classroom.createdBy && (
               <div className="flex items-center gap-3">
-                <User className="w-4 h-4 text-mtu-gray-500" />
+                <User className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
                 <div>
-                  <p className="text-sm text-mtu-gray-400">Oluşturan</p>
-                  <p className="text-white">{classroom.createdBy}</p>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Oluşturan</p>
+                  <p className="text-mtu-navy-800 dark:text-white">{classroom.createdBy}</p>
                 </div>
               </div>
             )}
@@ -153,19 +159,15 @@ export default function ClassroomDetailModal({
         </GlassCard>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
-            variant="outline"
+            variant="danger"
             onClick={onDelete}
-            className="border-red-500/50 text-red-400 hover:bg-red-500/10"
           >
             <Trash2 className="w-4 h-4 mr-2" />
             Sil
           </Button>
-          <Button variant="outline" onClick={onClose} className="border-white/20">
-            Kapat
-          </Button>
-          <Button variant="primary" onClick={onEdit}>
+          <Button variant="secondary" onClick={onEdit}>
             <Edit2 className="w-4 h-4 mr-2" />
             Düzenle
           </Button>

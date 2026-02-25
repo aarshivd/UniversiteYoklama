@@ -270,17 +270,57 @@ export const alfaAdminApi = {
   /**
    * Fakülte dekanı ata
    * POST /api/alfaadmin/faculties/{facultyId}/assign-dean
+   * Backend expects [FromBody] int adminId (raw integer)
    */
-  async assignDean(facultyId: number, superAdminId: number): Promise<void> {
-    await apiClient.post(`/alfaadmin/faculties/${facultyId}/assign-dean`, { superAdminId });
+  async assignDean(facultyId: number, adminId: number): Promise<void> {
+    await apiClient.post(`/alfaadmin/faculties/${facultyId}/assign-dean`, adminId);
   },
 
   /**
    * Fakülte dekanını kaldır
    * POST /api/alfaadmin/superadmins/{superAdminId}/remove-dean
+   * Backend expects [FromBody] int targetDepartmentId (raw integer)
    */
-  async removeDean(superAdminId: number): Promise<void> {
-    await apiClient.post(`/alfaadmin/superadmins/${superAdminId}/remove-dean`);
+  async removeDean(superAdminId: number, targetDepartmentId: number): Promise<void> {
+    await apiClient.post(`/alfaadmin/superadmins/${superAdminId}/remove-dean`, targetDepartmentId);
+  },
+
+  /**
+   * Dekanı farklı bir fakülteye ata
+   * POST /api/alfaadmin/superadmins/{superAdminId}/reassign-faculty
+   */
+  async reassignDean(superAdminId: number, newFacultyId: number): Promise<void> {
+    await apiClient.post(`/alfaadmin/superadmins/${superAdminId}/reassign-faculty`, newFacultyId);
+  },
+
+  /**
+   * Dekan atamalarındaki veri tutarsızlıklarını düzelt
+   * POST /api/alfaadmin/fix-dean-assignments
+   */
+  async fixDeanAssignments(): Promise<number> {
+    const { data } = await apiClient.post<ApiResponse<number>>('/alfaadmin/fix-dean-assignments');
+    return data.data ?? 0;
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // TEACHER ↔ ADMIN MANAGEMENT
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Öğretmeni Danışman (Admin) yap
+   * POST /api/alfaadmin/teachers/{teacherId}/promote-to-admin
+   * Backend expects [FromBody] int departmentId (raw integer)
+   */
+  async promoteTeacherToAdmin(teacherId: number, departmentId: number): Promise<void> {
+    await apiClient.post(`/alfaadmin/teachers/${teacherId}/promote-to-admin`, departmentId);
+  },
+
+  /**
+   * Danışmanı (Admin) Öğretmene düşür
+   * POST /api/alfaadmin/admins/{adminId}/demote-to-teacher
+   */
+  async demoteAdminToTeacher(adminId: number): Promise<void> {
+    await apiClient.post(`/alfaadmin/admins/${adminId}/demote-to-teacher`);
   },
 };
 

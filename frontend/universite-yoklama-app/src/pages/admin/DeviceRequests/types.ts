@@ -24,7 +24,7 @@ export interface StatsCardData {
   label: string;
   value: number;
   icon: ReactNode;
-  color: 'turquoise' | 'gold' | 'green' | 'red';
+  color: 'turquoise' | 'gold' | 'success' | 'danger';
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -46,19 +46,19 @@ export const STATUS_OPTIONS = [
  */
 export const STATUS_COLORS = {
   Pending: {
-    bg: 'bg-yellow-500/20',
-    text: 'text-yellow-400',
-    border: 'border-yellow-500/50',
+    bg: 'bg-mtu-gold-100 dark:bg-mtu-gold-500/20',
+    text: 'text-mtu-gold-700 dark:text-mtu-gold-400',
+    border: 'border-mtu-gold-300 dark:border-mtu-gold-500/50',
   },
   Approved: {
-    bg: 'bg-green-500/20',
-    text: 'text-green-400',
-    border: 'border-green-500/50',
+    bg: 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20',
+    text: 'text-mtu-turquoise-700 dark:text-mtu-turquoise-400',
+    border: 'border-mtu-turquoise-300 dark:border-mtu-turquoise-500/50',
   },
   Rejected: {
-    bg: 'bg-red-500/20',
-    text: 'text-red-400',
-    border: 'border-red-500/50',
+    bg: 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20',
+    text: 'text-mtu-orange-700 dark:text-mtu-orange-400',
+    border: 'border-mtu-orange-300 dark:border-mtu-orange-500/50',
   },
 };
 

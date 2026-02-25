@@ -44,11 +44,11 @@ export default function RiskAnalysis({
   if (data.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-8">
-        <div className="w-16 h-16 rounded-full bg-emerald-500/10 flex items-center justify-center mb-4">
-          <CheckCircle className="w-8 h-8 text-emerald-400" aria-hidden="true" />
+        <div className="w-16 h-16 rounded-full bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/10 flex items-center justify-center mb-4">
+          <CheckCircle className="w-8 h-8 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
         </div>
-        <h3 className="text-lg font-semibold text-white mb-2">Riskli Öğrenci Yok</h3>
-        <p className="text-mtu-gray-400 text-center">
+        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">Riskli Öğrenci Yok</h3>
+        <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-center">
           Tüm derslerinizde öğrenciler iyi durumda
         </p>
       </div>
@@ -71,7 +71,7 @@ export default function RiskAnalysis({
         }}
       >
         <motion.div
-          className="p-3 rounded-xl bg-white/5 border border-white/10 text-center"
+          className="p-3 rounded-xl glass-inner border border-mtu-navy-200/30 dark:border-white/10 text-center"
           variants={{
             hidden: reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 },
             visible: {
@@ -82,13 +82,13 @@ export default function RiskAnalysis({
           }}
         >
           <div className="flex items-center justify-center gap-1 mb-1">
-            <UserX className="w-4 h-4 text-mtu-gray-400" aria-hidden="true" />
+            <UserX className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" aria-hidden="true" />
           </div>
-          <p className="text-xl font-bold text-white">{totalAtRisk}</p>
-          <p className="text-xs text-mtu-gray-500">Toplam Riskli</p>
+          <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{totalAtRisk}</p>
+          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Toplam Riskli</p>
         </motion.div>
         <motion.div
-          className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-center"
+          className="p-3 rounded-xl glass-inner bg-mtu-gold-50/60 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/30 dark:border-mtu-gold-500/20 text-center"
           variants={{
             hidden: reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 },
             visible: {
@@ -99,13 +99,13 @@ export default function RiskAnalysis({
           }}
         >
           <div className="flex items-center justify-center gap-1 mb-1">
-            <AlertTriangle className="w-4 h-4 text-amber-400" aria-hidden="true" />
+            <AlertTriangle className="w-4 h-4 text-mtu-gold-600 dark:text-mtu-gold-400" aria-hidden="true" />
           </div>
-          <p className="text-xl font-bold text-amber-400">{totalWarning}</p>
-          <p className="text-xs text-amber-400/70">Uyarı</p>
+          <p className="text-xl font-bold text-mtu-gold-600 dark:text-mtu-gold-400">{totalWarning}</p>
+          <p className="text-xs text-mtu-gold-500 dark:text-mtu-gold-400/70">Uyarı</p>
         </motion.div>
         <motion.div
-          className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-center"
+          className="p-3 rounded-xl glass-inner bg-mtu-orange-50/60 dark:bg-mtu-orange-500/10 border border-mtu-orange-200/30 dark:border-mtu-orange-500/20 text-center"
           variants={{
             hidden: reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 },
             visible: {
@@ -116,10 +116,10 @@ export default function RiskAnalysis({
           }}
         >
           <div className="flex items-center justify-center gap-1 mb-1">
-            <AlertTriangle className="w-4 h-4 text-red-400" aria-hidden="true" />
+            <AlertTriangle className="w-4 h-4 text-mtu-orange-600 dark:text-mtu-orange-400" aria-hidden="true" />
           </div>
-          <p className="text-xl font-bold text-red-400">{totalCritical}</p>
-          <p className="text-xs text-red-400/70">Kritik</p>
+          <p className="text-xl font-bold text-mtu-orange-600 dark:text-mtu-orange-400">{totalCritical}</p>
+          <p className="text-xs text-mtu-orange-500 dark:text-mtu-orange-400/70">Kritik</p>
         </motion.div>
       </motion.div>
 
@@ -157,27 +157,31 @@ export default function RiskAnalysis({
                   transition: reducedMotion ? { duration: 0 } : { duration: 0.2 },
                 },
               }}
-              className="p-4 rounded-xl bg-white/5 border border-white/10"
+              className="p-4 rounded-xl glass-inner border border-mtu-navy-200/20 dark:border-white/10"
             >
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div
                     className={cn(
                       'w-8 h-8 rounded-lg flex items-center justify-center shrink-0',
-                      course.criticalCount > 0 ? 'bg-red-500/20' : 'bg-amber-500/20'
+                      course.criticalCount > 0
+                        ? 'bg-mtu-orange-100/80 dark:bg-mtu-orange-500/20'
+                        : 'bg-mtu-gold-100/80 dark:bg-mtu-gold-500/20'
                     )}
                   >
                     <BookOpen
                       className={cn(
                         'w-4 h-4',
-                        course.criticalCount > 0 ? 'text-red-400' : 'text-amber-400'
+                        course.criticalCount > 0
+                          ? 'text-mtu-orange-600 dark:text-mtu-orange-400'
+                          : 'text-mtu-gold-600 dark:text-mtu-gold-400'
                       )}
                       aria-hidden="true"
                     />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-medium text-white truncate">{course.courseCode}</p>
-                    <p className="text-xs text-mtu-gray-400 truncate">{course.courseName}</p>
+                    <p className="font-medium text-mtu-navy-900 dark:text-white truncate">{course.courseCode}</p>
+                    <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 truncate">{course.courseName}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -197,20 +201,20 @@ export default function RiskAnalysis({
               {/* Risk distribution progress bar */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-mtu-gray-400">Risk dağılımı</span>
-                  <span className="text-mtu-gray-300 font-medium">{course.totalAtRisk} öğrenci</span>
+                  <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Risk dağılımı</span>
+                  <span className="text-mtu-navy-600 dark:text-mtu-navy-300 font-medium">{course.totalAtRisk} öğrenci</span>
                 </div>
-                <div className="h-2 bg-white/5 rounded-full overflow-hidden flex">
+                <div className="h-2 bg-mtu-navy-100/30 dark:bg-white/5 rounded-full overflow-hidden flex">
                   {course.criticalCount > 0 && (
                     <div
-                      className="h-full bg-red-500 rounded-l-full transition-all duration-500"
+                      className="h-full bg-mtu-orange-500 rounded-l-full transition-all duration-500"
                       style={{ width: `${criticalPercent}%` }}
                     />
                   )}
                   {course.warningCount > 0 && (
                     <div
                       className={cn(
-                        'h-full bg-amber-500 transition-all duration-500',
+                        'h-full bg-mtu-gold-500 transition-all duration-500',
                         course.criticalCount === 0 && 'rounded-l-full',
                         'rounded-r-full'
                       )}
@@ -221,14 +225,14 @@ export default function RiskAnalysis({
                 <div className="flex items-center gap-4 text-xs">
                   {course.criticalCount > 0 && (
                     <div className="flex items-center gap-1">
-                      <div className="w-2 h-2 rounded-full bg-red-500" />
-                      <span className="text-red-400">Kritik %{Math.round(criticalPercent)}</span>
+                      <div className="w-2 h-2 rounded-full bg-mtu-orange-500" />
+                      <span className="text-mtu-orange-600 dark:text-mtu-orange-400">Kritik %{Math.round(criticalPercent)}</span>
                     </div>
                   )}
                   {course.warningCount > 0 && (
                     <div className="flex items-center gap-1">
-                      <div className="w-2 h-2 rounded-full bg-amber-500" />
-                      <span className="text-amber-400">Uyarı %{Math.round(warningPercent)}</span>
+                      <div className="w-2 h-2 rounded-full bg-mtu-gold-500" />
+                      <span className="text-mtu-gold-600 dark:text-mtu-gold-400">Uyarı %{Math.round(warningPercent)}</span>
                     </div>
                   )}
                 </div>
@@ -239,7 +243,7 @@ export default function RiskAnalysis({
       </motion.div>
 
       {data.length > 5 && (
-        <p className="text-xs text-mtu-gray-500 text-center">ve {data.length - 5} ders daha...</p>
+        <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 text-center">ve {data.length - 5} ders daha...</p>
       )}
     </div>
   );

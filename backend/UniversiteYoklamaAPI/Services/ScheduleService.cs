@@ -43,11 +43,13 @@ namespace UniversiteYoklamaAPI.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<ScheduleService> _logger;
+        private readonly ISystemTimeService _timeService;
 
-        public ScheduleService(ApplicationDbContext context, ILogger<ScheduleService> logger)
+        public ScheduleService(ApplicationDbContext context, ILogger<ScheduleService> logger, ISystemTimeService timeService)
         {
             _context = context;
             _logger = logger;
+            _timeService = timeService;
         }
 
         #region Genişletilmiş Oturum Listesi
@@ -73,13 +75,19 @@ namespace UniversiteYoklamaAPI.Services
                 // SingleSession'ları ekle
                 if (course.SingleSessions != null)
                 {
+                    var turkeyOffset = _timeService.GetUtcOffset();
+                    var startDateUtc = startDate.Add(-turkeyOffset);
+                    var endDateUtc = endDate.AddDays(1).Add(-turkeyOffset);
+
                     var singleSessions = course.SingleSessions
                         .Where(ss => ss.IsActive &&
-                                    ss.StartDateTime >= startDate &&
-                                    ss.EndDateTime <= endDate.AddDays(1));
+                                    ss.StartDateTime >= startDateUtc &&
+                                    ss.EndDateTime <= endDateUtc);
 
                     foreach (var single in singleSessions)
                     {
+                        var singleStartLocal = _timeService.ToLocalTime(single.StartDateTime);
+                        var singleEndLocal = _timeService.ToLocalTime(single.EndDateTime);
                         expandedSessions.Add(new ExpandedSessionDto
                         {
                             Id = $"single_{single.Id}",
@@ -87,18 +95,18 @@ namespace UniversiteYoklamaAPI.Services
                             CourseName = course.CourseName,
                             CourseCode = course.CourseCode,
                             TeacherId = course.TeacherId,
-                            TeacherName = course.Teacher != null 
-                                ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" 
+                            TeacherName = course.Teacher != null
+                                ? $"{course.Teacher.FirstName} {course.Teacher.LastName}"
                                 : "Bilinmiyor",
                             ClassroomId = single.ClassroomId,
                             ClassroomName = single.Classroom?.Name ?? "Belirtilmemiş",
                             BuildingName = single.Classroom?.BuildingName ?? "",
                             SessionType = single.SessionType,
-                            Date = single.StartDateTime.Date,
-                            StartTime = single.StartDateTime.TimeOfDay,
-                            EndTime = single.EndDateTime.TimeOfDay,
-                            StartDateTime = single.StartDateTime,
-                            EndDateTime = single.EndDateTime,
+                            Date = singleStartLocal.Date,
+                            StartTime = singleStartLocal.TimeOfDay,
+                            EndTime = singleEndLocal.TimeOfDay,
+                            StartDateTime = singleStartLocal,
+                            EndDateTime = singleEndLocal,
                             IsOneTime = true,
                             SingleSessionId = single.Id,
                             Notes = single.Notes

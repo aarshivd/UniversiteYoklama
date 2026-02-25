@@ -186,7 +186,7 @@ export default function ExcuseManagement() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-400">Mazeretler yükleniyor...</p>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Mazeretler yükleniyor...</p>
         </div>
       </div>
     );
@@ -198,8 +198,8 @@ export default function ExcuseManagement() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <FileText className="w-12 h-12 text-red-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-white mb-2">Bir Hata Oluştu</h3>
-          <p className="text-mtu-gray-400 mb-4">Mazeretler yüklenirken bir sorun oluştu.</p>
+          <h3 className="text-lg font-medium text-mtu-navy-900 dark:text-white mb-2">Bir Hata Oluştu</h3>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">Mazeretler yüklenirken bir sorun oluştu.</p>
           <Button variant="turquoise" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4 mr-2" />
             Tekrar Dene
@@ -222,11 +222,13 @@ export default function ExcuseManagement() {
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
       >
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <FileText className="w-7 h-7 text-mtu-turquoise-400" />
+          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
+              <FileText className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
+            </div>
             Mazeret Yönetimi
           </h1>
-          <p className="text-mtu-gray-400 mt-1">
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
             Öğrenci mazeret taleplerini yönetin
           </p>
         </div>
@@ -236,17 +238,6 @@ export default function ExcuseManagement() {
               {summary.pendingCount} bekleyen
             </Badge>
           )}
-          <Button
-            variant="outline"
-            onClick={() => refetch()}
-            disabled={isLoading}
-            className="border-white/20 text-white hover:bg-white/10"
-          >
-            <RefreshCw
-              className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`}
-            />
-            Yenile
-          </Button>
         </div>
       </motion.div>
 
@@ -272,7 +263,7 @@ export default function ExcuseManagement() {
 
       {/* Filters */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="light" padding="md">
+        <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <ExcuseFilters
             filters={filters}
             courses={courses}

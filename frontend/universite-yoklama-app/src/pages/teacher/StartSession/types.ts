@@ -63,6 +63,11 @@ export interface SessionTypeConfig {
   color: string;
   bgColor: string;
   borderColor: string;
+  lightBg: string;
+  borderLeft: string;
+  gradient: string;
+  badgeVariant: 'primary' | 'error';
+  glowShadow: string;
 }
 
 export const sessionTypeConfig: Record<SessionType, SessionTypeConfig> = {
@@ -70,17 +75,27 @@ export const sessionTypeConfig: Record<SessionType, SessionTypeConfig> = {
     label: 'Teorik',
     description: 'Teorik ders oturumu',
     icon: 'book',
-    color: 'text-blue-400',
-    bgColor: 'bg-blue-500/20',
-    borderColor: 'border-blue-500/30',
+    color: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+    bgColor: 'bg-mtu-turquoise-100/60 dark:bg-mtu-turquoise-500/20',
+    borderColor: 'border-mtu-turquoise-200 dark:border-mtu-turquoise-500/30',
+    lightBg: 'bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/5',
+    borderLeft: 'border-l-mtu-turquoise-400 dark:border-l-mtu-turquoise-500',
+    gradient: 'from-mtu-turquoise-400 via-mtu-turquoise-500 to-mtu-navy-500',
+    badgeVariant: 'primary',
+    glowShadow: 'shadow-mtu-turquoise-500/20',
   },
   Practical: {
     label: 'Uygulama',
     description: 'Laboratuvar veya uygulama oturumu',
     icon: 'beaker',
-    color: 'text-purple-400',
-    bgColor: 'bg-purple-500/20',
-    borderColor: 'border-purple-500/30',
+    color: 'text-mtu-orange-600 dark:text-mtu-orange-400',
+    bgColor: 'bg-mtu-orange-100/60 dark:bg-mtu-orange-500/20',
+    borderColor: 'border-mtu-orange-200 dark:border-mtu-orange-500/30',
+    lightBg: 'bg-mtu-orange-50 dark:bg-mtu-orange-500/5',
+    borderLeft: 'border-l-mtu-orange-400 dark:border-l-mtu-orange-500',
+    gradient: 'from-mtu-orange-400 via-mtu-orange-500 to-mtu-gold-500',
+    badgeVariant: 'error',
+    glowShadow: 'shadow-mtu-orange-500/20',
   },
 };
 

@@ -289,9 +289,41 @@ export function DataTable<T>({
     [sortConfig, onSort]
   );
 
+  // Client-side sorting when onSort is not provided
+  const sortedData = useMemo(() => {
+    if (onSort || !sortConfig || !sortable) return data;
+
+    const column = columns.find(c => c.id === sortConfig.column);
+    if (!column || typeof column.accessor === 'function') return data;
+
+    const key = column.accessor as keyof T;
+
+    return [...data].sort((a, b) => {
+      const aVal = a[key];
+      const bVal = b[key];
+
+      if (aVal == null && bVal == null) return 0;
+      if (aVal == null) return 1;
+      if (bVal == null) return -1;
+
+      let comparison = 0;
+      if (typeof aVal === 'string' && typeof bVal === 'string') {
+        comparison = aVal.localeCompare(bVal, 'tr');
+      } else if (typeof aVal === 'number' && typeof bVal === 'number') {
+        comparison = aVal - bVal;
+      } else if (typeof aVal === 'boolean' && typeof bVal === 'boolean') {
+        comparison = Number(aVal) - Number(bVal);
+      } else {
+        comparison = String(aVal).localeCompare(String(bVal), 'tr');
+      }
+
+      return sortConfig.direction === 'asc' ? comparison : -comparison;
+    });
+  }, [data, sortConfig, sortable, columns, onSort]);
+
   const allRowKeys = useMemo(
-    () => data.map((row, index) => getRowKey(row, rowKey, index)),
-    [data, rowKey]
+    () => sortedData.map((row, index) => getRowKey(row, rowKey, index)),
+    [sortedData, rowKey]
   );
 
   const isAllSelected = useMemo(
@@ -419,7 +451,7 @@ export function DataTable<T>({
           </thead>
           <tbody>
             <AnimatePresence mode="popLayout">
-              {data.map((row, index) => {
+              {sortedData.map((row, index) => {
                 const rowId = getRowKey(row, rowKey, index);
                 const isSelected = selectedRows.includes(rowId);
                 const customRowClass =

@@ -60,6 +60,8 @@ export default function CourseFilters({
       <div className="flex-1 relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
         <Input
+          variant="glass-light"
+          glow
           value={filters.search}
           onChange={(e) => onChange({ ...filters, search: e.target.value })}
           placeholder="Ders adı, kodu veya öğretmen ara..."
@@ -70,6 +72,7 @@ export default function CourseFilters({
       {/* Teacher Filter */}
       <div className="w-full lg:w-48">
         <Select
+          variant="glass-light"
           value={filters.teacherId?.toString() || ''}
           onChange={(val) => {
             const strVal = typeof val === 'number' ? val.toString() : val;
@@ -82,6 +85,7 @@ export default function CourseFilters({
       {/* Course Type Filter */}
       <div className="w-full lg:w-40">
         <Select
+          variant="glass-light"
           value={filters.courseType || ''}
           onChange={(val) =>
             onChange({ ...filters, courseType: (val as CourseType) || null })
@@ -93,6 +97,7 @@ export default function CourseFilters({
       {/* Status Filter */}
       <div className="w-full lg:w-36">
         <Select
+          variant="glass-light"
           value={filters.isActive === null ? '' : filters.isActive.toString()}
           onChange={(val) =>
             onChange({
@@ -108,7 +113,7 @@ export default function CourseFilters({
       <div className="flex items-center gap-2">
         {activeFilterCount > 0 && (
           <>
-            <Badge variant="info" size="sm" className="flex items-center gap-1">
+            <Badge variant="primary" size="sm" className="flex items-center gap-1">
               <Filter className="w-3 h-3" />
               {activeFilterCount} Filtre
             </Badge>

@@ -21,43 +21,48 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // MTÜ Navy - Primary
+        // MTÜ Navy - Primary (Gradient)
         primary: [
-          'bg-mtu-navy-600 text-white',
-          'hover:bg-mtu-navy-700 active:bg-mtu-navy-800',
+          'bg-gradient-to-r from-mtu-navy-500 to-mtu-navy-700 text-white',
+          'hover:from-mtu-navy-600 hover:to-mtu-navy-800',
+          'active:from-mtu-navy-700 active:to-mtu-navy-900',
           'focus:ring-mtu-navy-500 focus:ring-offset-white',
           'shadow-lg shadow-mtu-navy-600/30',
           'hover:shadow-xl hover:shadow-mtu-navy-600/40',
           'dark:shadow-mtu-navy-900/50',
         ].join(' '),
 
-        // MTÜ Turquoise - Secondary
+        // MTÜ Turquoise - Secondary (Gradient + Glow)
         secondary: [
-          'bg-mtu-turquoise-500 text-white',
-          'hover:bg-mtu-turquoise-600 active:bg-mtu-turquoise-700',
+          'bg-gradient-to-r from-mtu-turquoise-400 to-mtu-turquoise-600 text-white',
+          'hover:from-mtu-turquoise-500 hover:to-mtu-turquoise-700',
+          'active:from-mtu-turquoise-600 active:to-mtu-turquoise-800',
           'focus:ring-mtu-turquoise-500',
           'shadow-lg shadow-mtu-turquoise-500/30',
           'hover:shadow-xl hover:shadow-mtu-turquoise-500/40',
-          'hover:shadow-mtu-turquoise-500/50',
+          'hover:glow-turquoise',
         ].join(' '),
 
-        // MTÜ Turquoise - Standalone (for CTA buttons)
+        // MTÜ Turquoise - Standalone CTA (Gradient + Glow)
         turquoise: [
-          'bg-mtu-turquoise-500 text-white',
-          'hover:bg-mtu-turquoise-600 active:bg-mtu-turquoise-700',
+          'bg-gradient-to-r from-mtu-turquoise-400 to-mtu-turquoise-600 text-white',
+          'hover:from-mtu-turquoise-500 hover:to-mtu-turquoise-700',
+          'active:from-mtu-turquoise-600 active:to-mtu-turquoise-800',
           'focus:ring-mtu-turquoise-500',
           'shadow-lg shadow-mtu-turquoise-500/30',
           'hover:shadow-xl hover:shadow-mtu-turquoise-500/40',
+          'hover:glow-turquoise',
         ].join(' '),
 
-        // MTÜ Orange - CTA/Action
+        // MTÜ Orange - CTA/Action (Gradient + Glow)
         action: [
-          'bg-mtu-orange-500 text-white',
-          'hover:bg-mtu-orange-600 active:bg-mtu-orange-700',
+          'bg-gradient-to-r from-mtu-orange-400 to-mtu-orange-600 text-white',
+          'hover:from-mtu-orange-500 hover:to-mtu-orange-700',
+          'active:from-mtu-orange-600 active:to-mtu-orange-800',
           'focus:ring-mtu-orange-500',
           'shadow-lg shadow-mtu-orange-500/30',
           'hover:shadow-xl hover:shadow-mtu-orange-500/40',
-          'animate-pulse-subtle',
+          'hover:glow-orange',
         ].join(' '),
 
         // MTÜ Gold - Premium
@@ -95,58 +100,68 @@ const buttonVariants = cva(
           'shadow-lg shadow-mtu-navy-500/10',
         ].join(' '),
 
-        // Gradient
+        // Gradient (Turquoise → Navy, güçlendirilmiş)
         gradient: [
-          'bg-gradient-to-r from-mtu-turquoise-500 to-mtu-navy-600',
+          'bg-gradient-to-r from-mtu-turquoise-400 via-mtu-turquoise-500 to-mtu-navy-600',
           'text-white',
-          'hover:from-mtu-turquoise-600 hover:to-mtu-navy-700',
+          'hover:from-mtu-turquoise-500 hover:via-mtu-turquoise-600 hover:to-mtu-navy-700',
           'focus:ring-mtu-turquoise-500',
           'shadow-lg shadow-mtu-turquoise-500/30',
-          'hover:shadow-xl hover:shadow-mtu-turquoise-500/50',
+          'hover:shadow-xl hover:glow-turquoise',
         ].join(' '),
 
-        // Outline - Navy
+        // Outline - Navy (Glass efektli)
         outline: [
-          'border-2 border-mtu-navy-600 text-mtu-navy-600 bg-transparent',
-          'hover:bg-mtu-navy-50 active:bg-mtu-navy-100',
+          'border border-mtu-navy-200 dark:border-mtu-navy-500',
+          'text-mtu-navy-700 dark:text-mtu-navy-200',
+          'bg-white/60 dark:bg-white/5 backdrop-blur-sm',
+          'hover:bg-mtu-navy-50 dark:hover:bg-mtu-navy-800/50',
+          'hover:border-mtu-navy-300 dark:hover:border-mtu-navy-400',
+          'active:bg-mtu-navy-100 dark:active:bg-mtu-navy-800',
           'focus:ring-mtu-navy-500',
-          'dark:border-mtu-navy-400 dark:text-mtu-navy-300',
-          'dark:hover:bg-mtu-navy-900/50',
+          'shadow-sm hover:shadow-md',
         ].join(' '),
 
-        // Outline - Turquoise
+        // Outline - Turquoise (Glass efektli)
         'outline-turquoise': [
-          'border-2 border-mtu-turquoise-500 text-mtu-turquoise-600 bg-transparent',
-          'hover:bg-mtu-turquoise-50 active:bg-mtu-turquoise-100',
+          'border border-mtu-turquoise-300 dark:border-mtu-turquoise-600',
+          'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+          'bg-white/60 dark:bg-white/5 backdrop-blur-sm',
+          'hover:bg-mtu-turquoise-50 dark:hover:bg-mtu-turquoise-900/20',
+          'hover:border-mtu-turquoise-400 dark:hover:border-mtu-turquoise-500',
+          'active:bg-mtu-turquoise-100 dark:active:bg-mtu-turquoise-900/30',
           'focus:ring-mtu-turquoise-500',
-          'dark:text-mtu-turquoise-400',
-          'dark:hover:bg-mtu-turquoise-900/20',
+          'shadow-sm hover:shadow-md',
         ].join(' '),
 
-        // Ghost - Minimal
+        // Ghost - Minimal (iyileştirilmiş hover)
         ghost: [
-          'text-mtu-navy-700 bg-transparent',
-          'hover:bg-mtu-navy-100 active:bg-mtu-navy-200',
+          'text-mtu-navy-600 dark:text-mtu-gray-300 bg-transparent',
+          'hover:bg-mtu-navy-100/70 dark:hover:bg-white/10',
+          'active:bg-mtu-navy-200/70 dark:active:bg-white/15',
           'focus:ring-mtu-navy-500',
-          'dark:text-mtu-gray-200 dark:hover:bg-mtu-navy-800/50',
         ].join(' '),
 
-        // Danger
+        // Danger (Gradient + Glow)
         danger: [
-          'bg-red-500 text-white',
-          'hover:bg-red-600 active:bg-red-700',
-          'focus:ring-red-500',
-          'shadow-lg shadow-red-500/30',
-          'hover:shadow-xl hover:shadow-red-500/50',
+          'bg-gradient-to-r from-mtu-orange-400 to-mtu-orange-600 text-white',
+          'hover:from-mtu-orange-500 hover:to-mtu-orange-700',
+          'active:from-mtu-orange-600 active:to-mtu-orange-800',
+          'focus:ring-mtu-orange-500',
+          'shadow-lg shadow-mtu-orange-500/30',
+          'hover:shadow-xl hover:shadow-mtu-orange-500/40',
+          'hover:glow-orange',
         ].join(' '),
 
-        // Success
+        // Success (Gradient + Glow)
         success: [
-          'bg-emerald-500 text-white',
-          'hover:bg-emerald-600 active:bg-emerald-700',
-          'focus:ring-emerald-500',
-          'shadow-lg shadow-emerald-500/30',
-          'hover:shadow-xl hover:shadow-emerald-500/50',
+          'bg-gradient-to-r from-mtu-turquoise-400 to-mtu-turquoise-600 text-white',
+          'hover:from-mtu-turquoise-500 hover:to-mtu-turquoise-700',
+          'active:from-mtu-turquoise-600 active:to-mtu-turquoise-800',
+          'focus:ring-mtu-turquoise-500',
+          'shadow-lg shadow-mtu-turquoise-500/30',
+          'hover:shadow-xl hover:shadow-mtu-turquoise-500/40',
+          'hover:glow-turquoise',
         ].join(' '),
 
         // Link style

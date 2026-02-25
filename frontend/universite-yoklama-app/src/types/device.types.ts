@@ -232,3 +232,42 @@ export interface DeviceStatus {
   canRequestChange: boolean;
   quota: DeviceChangeQuota;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STUDENT DEVICE OVERVIEW (Admin Panel)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Öğrenci cihaz özet bilgisi (admin tablosu satırı)
+ * Backend: StudentDeviceOverviewDto
+ */
+export interface StudentDeviceOverview {
+  userId: number;
+  fullName?: string;
+  studentNumber?: string;
+  email?: string;
+  departmentId?: number;
+  departmentName?: string;
+  hasActiveCredential: boolean;
+  credentialId?: number;
+  deviceName?: string;
+  registeredAt?: string;
+  lastUsedAt?: string;
+  aaGuid?: string;
+  backupEligible?: boolean;
+  backupState?: boolean;
+  dpopThumbprintSuffix?: string;
+  registeredFromIp?: string;
+  userAgent?: string;
+}
+
+/**
+ * Öğrenci cihaz özet listesi (paginated)
+ * Backend: StudentDeviceOverviewListDto
+ */
+export interface StudentDeviceOverviewList {
+  students: StudentDeviceOverview[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}

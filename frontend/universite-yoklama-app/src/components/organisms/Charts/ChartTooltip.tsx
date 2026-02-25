@@ -42,8 +42,8 @@ export function ChartTooltip({
         transition={motionVariants.transition}
         className={cn(
           // Glassmorphism effect
-          'backdrop-blur-xl bg-white/90 dark:bg-gray-900/90',
-          'border border-white/30 dark:border-gray-700/30',
+          'backdrop-blur-xl bg-white/90 dark:bg-mtu-navy-900/90',
+          'border border-white/30 dark:border-mtu-navy-600/30',
           'rounded-xl shadow-2xl',
           'px-4 py-3',
           'min-w-[150px]',
@@ -53,7 +53,7 @@ export function ChartTooltip({
       >
         {/* Label */}
         {label !== undefined && label !== null && (
-          <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 border-b border-gray-200/50 dark:border-gray-700/50 pb-2">
+          <p className="text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300 mb-2 border-b border-mtu-navy-100/50 dark:border-mtu-navy-700/50 pb-2">
             {labelFormatter ? labelFormatter(String(label)) : String(label)}
           </p>
         )}
@@ -67,11 +67,11 @@ export function ChartTooltip({
                   className="w-3 h-3 rounded-full flex-shrink-0"
                   style={{ backgroundColor: entry.color }}
                 />
-                <span className="text-sm text-gray-600 dark:text-gray-400">
+                <span className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">
                   {entry.name}
                 </span>
               </div>
-              <span className="text-sm font-semibold text-gray-900 dark:text-white">
+              <span className="text-sm font-semibold text-mtu-navy-900 dark:text-white">
                 {formatter
                   ? formatter(entry.value, entry.name)
                   : entry.value.toLocaleString('tr-TR')}

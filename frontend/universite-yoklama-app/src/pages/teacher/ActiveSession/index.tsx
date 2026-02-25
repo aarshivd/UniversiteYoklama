@@ -8,6 +8,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Skeleton } from '@/components/atoms/Skeleton';
+import { ConfirmModal } from '@/components/organisms/Modal';
 
 // Components
 import QRCodeDisplay from './components/QRCodeDisplay';
@@ -110,6 +111,7 @@ export default function ActiveSession() {
 
   // Verified students state (inline checkboxes)
   const [verifiedIds, setVerifiedIds] = useState<Set<number>>(new Set());
+  const [isConfirmFinalizeOpen, setIsConfirmFinalizeOpen] = useState(false);
 
   // Sync verifiedIds when attendedStudents changes (new QR scans auto-checked)
   useEffect(() => {
@@ -135,6 +137,10 @@ export default function ActiveSession() {
   };
 
   const handleFinalize = () => {
+    setIsConfirmFinalizeOpen(true);
+  };
+
+  const handleConfirmFinalize = () => {
     finalizeAttendance(Array.from(verifiedIds));
   };
 
@@ -340,6 +346,19 @@ export default function ActiveSession() {
           </GlassCard>
         </motion.section>
       </main>
+
+      {/* Finalize Confirmation Modal */}
+      <ConfirmModal
+        isOpen={isConfirmFinalizeOpen}
+        onClose={() => setIsConfirmFinalizeOpen(false)}
+        onConfirm={handleConfirmFinalize}
+        title="Yoklamayı Sonlandır"
+        description={`${verifiedIds.size} öğrenci onaylı olarak, ${(session.attendedStudents?.length ?? 0) - verifiedIds.size + (session.notAttendedStudents?.length ?? 0)} öğrenci devamsız olarak işaretlenecektir. Bu işlem geri alınamaz.`}
+        confirmText="Sonlandır"
+        cancelText="İptal"
+        variant="danger"
+        isLoading={isEnding}
+      />
 
       {/* Full Screen QR */}
       <FullScreenQR

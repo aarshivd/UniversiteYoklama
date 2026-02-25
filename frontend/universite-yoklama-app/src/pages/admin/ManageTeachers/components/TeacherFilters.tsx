@@ -74,7 +74,7 @@ export default function TeacherFilters({
           variant="ghost"
           size="sm"
           onClick={clearFilters}
-          className="text-mtu-gray-400 hover:text-white"
+          className="text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white"
         >
           <X className="w-4 h-4" />
         </Button>

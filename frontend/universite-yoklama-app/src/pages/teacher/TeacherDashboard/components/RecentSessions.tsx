@@ -17,11 +17,8 @@ interface RecentSessionsProps {
   readonly reducedMotion?: boolean;
 }
 
-const getAttendanceColor = (rate: number): 'success' | 'warning' | 'error' => {
-  if (rate >= 80) return 'success';
-  if (rate >= 60) return 'warning';
-  return 'error';
-};
+// Tüm göstergelerde altın→turkuaz→lacivert gradyanı kullan
+const getAttendanceColor = (): 'gradient' => 'gradient';
 
 const formatSessionTime = (startTime: string, endTime: string): string => {
   try {
@@ -45,12 +42,12 @@ export default function RecentSessions({
 
   if (isLoading) {
     return (
-      <GlassCard variant="default" padding="md">
+      <GlassCard variant="light" padding="md" shadow="sm" className="h-full">
         <div aria-busy="true">
-          <Skeleton variant="glass" height="20px" width="140px" className="mb-4 rounded" />
+          <Skeleton variant="card" height="20px" width="140px" className="mb-4 rounded" />
           <div className="space-y-3">
             {[...Array(3)].map((_, i) => (
-              <Skeleton key={i} variant="glass" height="56px" className="rounded-lg" />
+              <Skeleton key={i} variant="card" height="56px" className="rounded-lg" />
             ))}
           </div>
         </div>
@@ -59,20 +56,22 @@ export default function RecentSessions({
   }
 
   return (
-    <GlassCard variant="default" padding="md">
+    <GlassCard variant="light" padding="md" shadow="sm" className="h-full">
       <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <Clock className="w-5 h-5 text-mtu-turquoise-400" aria-hidden="true" />
-          <h3 className="font-semibold text-white">Son Oturumlar</h3>
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
+            <Clock className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
+          </div>
+          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Son Oturumlar</h3>
           {sessions.length > 0 && (
-            <Badge variant="glass" size="xs">{sessions.length}</Badge>
+            <Badge variant="default" size="xs">{sessions.length}</Badge>
           )}
         </div>
         <Button
           variant="ghost"
           size="sm"
           onClick={() => navigate('/teacher/session-history')}
-          className="text-mtu-gray-400 hover:text-white"
+          className="text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white"
         >
           Tümü
           <ChevronRight className="w-4 h-4 ml-1" aria-hidden="true" />
@@ -81,10 +80,10 @@ export default function RecentSessions({
 
       {sessions.length === 0 ? (
         <div className="py-6 text-center">
-          <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-mtu-turquoise-500/10 flex items-center justify-center">
-            <Clock className="w-6 h-6 text-mtu-turquoise-400" aria-hidden="true" />
+          <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/10 flex items-center justify-center">
+            <Clock className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
           </div>
-          <p className="text-sm text-mtu-gray-400">Henüz oturum geçmişi yok</p>
+          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Henüz oturum geçmişi yok</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -94,19 +93,29 @@ export default function RecentSessions({
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
               animate={reducedMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
               transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
-              className="p-3 rounded-xl bg-white/5 border border-white/10"
+              className={cn(
+                "p-3 rounded-xl glass-inner border-l-3",
+                session.attendanceRate >= 80
+                  ? 'border-l-mtu-turquoise-400 bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/5'
+                  : session.attendanceRate >= 60
+                    ? 'border-l-mtu-gold-400 bg-mtu-gold-50/40 dark:bg-mtu-gold-500/5'
+                    : 'border-l-mtu-orange-400 bg-mtu-orange-50/40 dark:bg-mtu-orange-500/5'
+              )}
             >
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-1">
                 <div className="flex items-center gap-2 min-w-0">
                   <Badge variant="outline" size="xs">{session.courseCode}</Badge>
+                  <span className="text-sm font-medium text-mtu-navy-900 dark:text-white truncate">
+                    {session.courseName}
+                  </span>
                   {session.isActive && (
-                    <Badge variant="success" size="xs" dot dotPulse>Aktif</Badge>
+                    <Badge variant="primary" size="xs" dot dotPulse>Aktif</Badge>
                   )}
                 </div>
                 <span className={cn(
                   'text-sm font-semibold',
-                  session.attendanceRate >= 80 ? 'text-emerald-400' :
-                  session.attendanceRate >= 60 ? 'text-amber-400' : 'text-red-400'
+                  session.attendanceRate >= 80 ? 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400' :
+                  session.attendanceRate >= 60 ? 'text-mtu-gold-600 dark:text-mtu-gold-400' : 'text-mtu-orange-600 dark:text-mtu-orange-400'
                 )}>
                   %{session.attendanceRate.toFixed(0)}
                 </span>
@@ -116,15 +125,18 @@ export default function RecentSessions({
                 value={session.attendanceRate}
                 max={100}
                 variant="glass"
-                size="xs"
-                color={getAttendanceColor(session.attendanceRate)}
+                size="sm"
+                color={getAttendanceColor()}
                 animated={!reducedMotion}
               />
 
-              <div className="flex items-center justify-between mt-1.5 text-xs text-mtu-gray-500">
-                <span>{formatSessionTime(session.startTime, session.endTime)}</span>
+              <div className="flex items-center justify-between mt-1.5 text-xs text-mtu-gray-600 dark:text-mtu-gray-500">
                 <span className="flex items-center gap-1">
-                  <Users className="w-3 h-3" aria-hidden="true" />
+                  <Clock className="w-3 h-3 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" aria-hidden="true" />
+                  {formatSessionTime(session.startTime, session.endTime)}
+                </span>
+                <span className="flex items-center gap-1">
+                  <Users className="w-3 h-3 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" aria-hidden="true" />
                   {session.attendedStudents}/{session.totalStudents}
                 </span>
               </div>

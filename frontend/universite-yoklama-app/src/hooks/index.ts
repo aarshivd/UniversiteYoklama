@@ -25,8 +25,6 @@ export {
   useDebouncedState,
   useDebounceEffect,
 } from './useDebounce';
-export { useDeviceFingerprint } from './useDeviceFingerprint';
-export type { UseDeviceFingerprintReturn } from './useDeviceFingerprint';
 // Form validation hooks and helpers
 export {
   useFormWithValidation,

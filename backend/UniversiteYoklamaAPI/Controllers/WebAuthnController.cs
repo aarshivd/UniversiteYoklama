@@ -1,6 +1,8 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Services;
 
@@ -79,9 +81,10 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 var ipAddress = GetClientIpAddress();
                 var userAgent = Request.Headers["User-Agent"].ToString();
+                var dpopThumbprint = ExtractDPoPThumbprint(Request);
 
                 var result = await _webAuthnService.CompleteRegistrationAsync(
-                    userId.Value, request.AttestationResponseJson, request.DeviceName, ipAddress, userAgent);
+                    userId.Value, request.AttestationResponseJson, request.DeviceName, ipAddress, userAgent, dpopThumbprint);
 
                 if (result.Success)
                     return Ok(ApiResponseDto<WebAuthnResultDto>.SuccessResult(result, result.Message ?? "Kayıt tamamlandı."));
@@ -150,8 +153,11 @@ namespace UniversiteYoklamaAPI.Controllers
                 var ipAddress = GetClientIpAddress();
                 var userAgent = Request.Headers["User-Agent"].ToString();
 
+                // DPoP thumbprint çıkar (varsa)
+                var dpopThumbprint = ExtractDPoPThumbprint(Request);
+
                 var result = await _webAuthnService.CompleteLoginAsync(
-                    request.Email, request.AssertionResponseJson, ipAddress, userAgent);
+                    request.Email, request.AssertionResponseJson, ipAddress, userAgent, dpopThumbprint);
 
                 if (result.Success)
                     return Ok(ApiResponseDto<WebAuthnResultDto>.SuccessResult(result, result.Message ?? "Giriş başarılı."));
@@ -229,6 +235,37 @@ namespace UniversiteYoklamaAPI.Controllers
         private string? GetClientIpAddress()
         {
             return HttpContext.Connection.RemoteIpAddress?.ToString();
+        }
+
+        /// <summary>
+        /// DPoP header'dan JWK thumbprint çıkarır.
+        /// </summary>
+        private static string? ExtractDPoPThumbprint(HttpRequest request)
+        {
+            var dpopHeader = request.Headers["DPoP"].ToString();
+            if (string.IsNullOrEmpty(dpopHeader))
+                return null;
+
+            try
+            {
+                var handler = new JwtSecurityTokenHandler();
+                if (!handler.CanReadToken(dpopHeader))
+                    return null;
+
+                var jwt = handler.ReadJwtToken(dpopHeader);
+                if (!jwt.Header.TryGetValue("jwk", out var jwkObj) || jwkObj == null)
+                    return null;
+
+                var jwkJson = jwkObj is JsonElement je
+                    ? je
+                    : JsonDocument.Parse(JsonSerializer.Serialize(jwkObj)).RootElement;
+
+                return DPoPJwkThumbprint.ComputeThumbprint(jwkJson);
+            }
+            catch
+            {
+                return null;
+            }
         }
     }
 }

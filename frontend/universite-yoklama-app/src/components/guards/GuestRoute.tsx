@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { getDashboardPath } from '@/utils/formatters';
@@ -19,8 +20,19 @@ export function GuestRoute({ children }: GuestRouteProps) {
   const { isAuthenticated, isLoading, user } = useAuth();
   const location = useLocation();
 
-  // Show loading spinner while checking auth
-  if (isLoading) {
+  // İlk auth kontrolünün tamamlanıp tamamlanmadığını takip et
+  // AUTH_START (login denemesi) sırasında loading spinner göstermeyi engeller
+  const [initialCheckDone, setInitialCheckDone] = useState(false);
+
+  useEffect(() => {
+    if (!isLoading && !initialCheckDone) {
+      setInitialCheckDone(true);
+    }
+  }, [isLoading, initialCheckDone]);
+
+  // Sadece ilk auth kontrolü sırasında loading göster (sayfa ilk açıldığında)
+  // Login denemesi sırasında (AUTH_START) form görünür kalır
+  if (isLoading && !initialCheckDone) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-mtu-gradient">
         <div className="text-center">

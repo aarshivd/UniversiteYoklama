@@ -2,6 +2,7 @@
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // CREATE DEPARTMENT MODAL COMPONENT
+// Glassmorphism modal with gradient icon and turquoise info box
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useEffect } from 'react';
@@ -91,8 +92,16 @@ export default function CreateDepartmentModal({
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Icon */}
         <div className="flex justify-center">
-          <div className="p-4 rounded-2xl bg-mtu-navy-500/20 border border-white/10">
-            <Building2 className="w-8 h-8 text-mtu-navy-400" />
+          <div className="p-4 rounded-2xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
+            <Building2 className="w-8 h-8 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
+          </div>
+        </div>
+
+        {/* Info Box */}
+        <div className="p-3 rounded-lg glass-inner bg-mtu-turquoise-50/40! dark:bg-mtu-turquoise-500/8! border-mtu-turquoise-200/40! dark:border-mtu-turquoise-500/15!">
+          <div className="flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 flex-shrink-0" />
+            <p className="text-sm text-mtu-turquoise-700 dark:text-mtu-turquoise-300">Fakülteye yeni bölüm ekleyin.</p>
           </div>
         </div>
 
@@ -103,6 +112,7 @@ export default function CreateDepartmentModal({
           required
         >
           <Input
+            variant="default"
             {...register('name')}
             placeholder="Örn: Bilgisayar Mühendisliği"
             autoFocus
@@ -116,6 +126,7 @@ export default function CreateDepartmentModal({
           helperText="İsteğe bağlı. Sadece büyük harf, rakam, tire ve alt çizgi."
         >
           <Input
+            variant="default"
             {...register('code')}
             placeholder="Örn: BMB"
             className="uppercase"
@@ -124,7 +135,7 @@ export default function CreateDepartmentModal({
         </FormField>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
             type="button"
             variant="ghost"

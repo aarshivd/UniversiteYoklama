@@ -1,11 +1,15 @@
-import axios, { AxiosError } from 'axios';
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { STORAGE_KEYS } from '@/utils/constants';
+import { generateDPoPProof, setDPoPNonce } from '@/utils/dpopProof';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // API CLIENT - Axios Instance with Interceptors
 // ═══════════════════════════════════════════════════════════════════════════════
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5048/api';
+
+// DPoP feature flag — true: DPoP aktif, false: Bearer uyumluluk modu
+const DPOP_ENABLED = true;
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -16,14 +20,33 @@ export const apiClient = axios.create({
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// REQUEST INTERCEPTOR - Add Authorization Token
+// REQUEST INTERCEPTOR - Add Authorization Token + DPoP Proof
 // ═══════════════════════════════════════════════════════════════════════════════
 
 apiClient.interceptors.request.use(
-  (config) => {
+  async (config: InternalAxiosRequestConfig) => {
     const token = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
 
-    if (token && config.headers) {
+    if (config.headers && DPOP_ENABLED) {
+      // DPoP proof her zaman gönder — token olmasa bile cihaz kimliği için
+      try {
+        const method = config.method?.toUpperCase() || 'GET';
+        const fullUrl = `${config.baseURL || ''}${config.url || ''}`;
+        const proof = await generateDPoPProof(method, fullUrl, token || undefined);
+
+        config.headers['DPoP'] = proof;
+        if (token) {
+          config.headers.Authorization = `DPoP ${token}`;
+        }
+      } catch (err) {
+        // DPoP proof oluşturulamazsa Bearer fallback (sadece token varsa)
+        if (token) {
+          console.warn('[DPoP] Proof oluşturulamadı, Bearer kullanılıyor:', err);
+          config.headers.Authorization = `Bearer ${token}`;
+        }
+      }
+    } else if (token && config.headers) {
+      // Bearer uyumluluk modu
       config.headers.Authorization = `Bearer ${token}`;
     }
 
@@ -41,18 +64,24 @@ apiClient.interceptors.request.use(
 );
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// RESPONSE INTERCEPTOR - Handle Errors & Auto-Logout
+// RESPONSE INTERCEPTOR - Handle Errors, DPoP Nonce & Auto-Logout
 // ═══════════════════════════════════════════════════════════════════════════════
 
 apiClient.interceptors.response.use(
   (response) => {
+    // DPoP-Nonce header'ını yakala ve sakla
+    const dpopNonce = response.headers['dpop-nonce'];
+    if (dpopNonce) {
+      setDPoPNonce(dpopNonce);
+    }
+
     // Log response in development
     if (import.meta.env.DEV) {
       console.log(`[API Response] ${response.config.url}`, response.data);
     }
     return response;
   },
-  async (error: AxiosError<{ message?: string; errorCode?: string; deviceChangeAllowed?: boolean }>) => {
+  async (error: AxiosError<{ message?: string; errorCode?: string; error?: string; error_description?: string; data?: { errorCode?: string; message?: string } }>) => {
     const originalRequest = error.config;
 
     // Log error in development
@@ -62,6 +91,25 @@ apiClient.interceptors.response.use(
         status: error.response?.status,
         data: error.response?.data,
       });
+    }
+
+    // DPoP-Nonce header'ını hata yanıtlarından da yakala
+    if (error.response?.headers?.['dpop-nonce']) {
+      setDPoPNonce(error.response.headers['dpop-nonce']);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 401 + use_dpop_nonce: Server yeni nonce istiyor → 1 retry
+    // ─────────────────────────────────────────────────────────────────────────
+    if (
+      error.response?.status === 401 &&
+      error.response?.data?.error === 'use_dpop_nonce' &&
+      originalRequest &&
+      !(originalRequest as InternalAxiosRequestConfig & { _dpopRetried?: boolean })._dpopRetried
+    ) {
+      (originalRequest as InternalAxiosRequestConfig & { _dpopRetried?: boolean })._dpopRetried = true;
+      // Nonce zaten yukarıda set edildi, request'i tekrar dene
+      return apiClient(originalRequest);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -84,18 +132,6 @@ apiClient.interceptors.response.use(
       );
 
       return Promise.reject(error);
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // 403 Forbidden with DEVICE_MISMATCH - Student device error
-    // ─────────────────────────────────────────────────────────────────────────
-    if (error.response?.status === 403 && error.response?.data?.errorCode === 'DEVICE_MISMATCH') {
-      return Promise.reject({
-        ...error,
-        isDeviceMismatch: true,
-        deviceChangeAllowed: error.response?.data?.deviceChangeAllowed || false,
-        message: error.response?.data?.error || error.response?.data?.message || 'Cihaz eşleşmiyor',
-      });
     }
 
     // ─────────────────────────────────────────────────────────────────────────

@@ -26,12 +26,12 @@ export default function RiskStudents({
 
   if (isLoading) {
     return (
-      <GlassCard variant="default" padding="md">
+      <GlassCard variant="light" padding="md" shadow="sm">
         <div aria-busy="true">
-          <Skeleton variant="glass" height="20px" width="128px" className="mb-4 rounded" />
+          <Skeleton variant="card" height="20px" width="128px" className="mb-4 rounded" />
           <div className="space-y-2">
             {[...Array(2)].map((_, i) => (
-              <Skeleton key={i} variant="glass" height="64px" className="rounded-lg" />
+              <Skeleton key={i} variant="card" height="64px" className="rounded-lg" />
             ))}
           </div>
         </div>
@@ -43,11 +43,13 @@ export default function RiskStudents({
   const warningCount = students.filter(s => s.riskLevel === 'Warning').length;
 
   return (
-    <GlassCard variant="default" padding="md">
+    <GlassCard variant="light" padding="md" shadow="sm">
       <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="w-5 h-5 text-red-400" aria-hidden="true" />
-          <h3 className="font-semibold text-white">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-linear-to-br from-mtu-orange-100 to-mtu-orange-50 dark:from-mtu-orange-500/20 dark:to-mtu-orange-400/10 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20">
+            <AlertTriangle className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" aria-hidden="true" />
+          </div>
+          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
             Riskli Öğrenciler
           </h3>
           {students.length > 0 && (
@@ -61,7 +63,7 @@ export default function RiskStudents({
             variant="ghost"
             size="sm"
             onClick={() => navigate('/teacher/course-students?filter=risk')}
-            className="text-mtu-gray-400 hover:text-white"
+            className="text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white"
           >
             Tümü
             <ChevronRight className="w-4 h-4 ml-1" aria-hidden="true" />
@@ -71,10 +73,10 @@ export default function RiskStudents({
 
       {students.length === 0 ? (
         <div className="py-6 text-center">
-          <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-emerald-500/10 flex items-center justify-center">
-            <User className="w-6 h-6 text-emerald-400" aria-hidden="true" />
+          <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/10 flex items-center justify-center">
+            <User className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
           </div>
-          <p className="text-sm text-mtu-gray-400">
+          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
             Riskli öğrenci yok
           </p>
         </div>
@@ -84,15 +86,15 @@ export default function RiskStudents({
           {(criticalCount > 0 || warningCount > 0) && (
             <div className="flex gap-2 mb-3">
               {criticalCount > 0 && (
-                <div className="flex-1 p-2 rounded-lg bg-red-500/10 border border-red-500/20 text-center">
-                  <div className="text-lg font-bold text-red-400">{criticalCount}</div>
-                  <div className="text-xs text-red-400/70">Kritik</div>
+                <div className="flex-1 p-2 rounded-lg bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20 text-center">
+                  <div className="text-lg font-bold text-mtu-orange-600 dark:text-mtu-orange-400">{criticalCount}</div>
+                  <div className="text-xs text-mtu-orange-500 dark:text-mtu-orange-400/70">Kritik</div>
                 </div>
               )}
               {warningCount > 0 && (
-                <div className="flex-1 p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-center">
-                  <div className="text-lg font-bold text-amber-400">{warningCount}</div>
-                  <div className="text-xs text-amber-400/70">Uyarı</div>
+                <div className="flex-1 p-2 rounded-lg bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20 text-center">
+                  <div className="text-lg font-bold text-mtu-gold-600 dark:text-mtu-gold-400">{warningCount}</div>
+                  <div className="text-xs text-mtu-gold-500 dark:text-mtu-gold-400/70">Uyarı</div>
                 </div>
               )}
             </div>
@@ -114,7 +116,7 @@ export default function RiskStudents({
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm font-medium text-white truncate">
+                        <span className="text-sm font-medium text-mtu-navy-900 dark:text-white truncate">
                           {student.studentName}
                         </span>
                         <Badge
@@ -124,7 +126,7 @@ export default function RiskStudents({
                           {config.label}
                         </Badge>
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-mtu-gray-400">
+                      <div className="flex items-center gap-2 text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
                         <span>{student.courseCode}</span>
                         <span aria-hidden="true">•</span>
                         <span className={config.color}>
@@ -136,7 +138,7 @@ export default function RiskStudents({
                       <div className={cn('text-lg font-bold', config.color)}>
                         {student.remainingAbsences}
                       </div>
-                      <div className="text-xs text-mtu-gray-500">kalan</div>
+                      <div className="text-xs text-mtu-gray-600 dark:text-mtu-gray-500">kalan</div>
                     </div>
                   </div>
                 </motion.div>
@@ -147,7 +149,7 @@ export default function RiskStudents({
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full text-mtu-gray-400 hover:text-white"
+                className="w-full text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white"
                 onClick={() => navigate('/teacher/course-students?filter=risk')}
               >
                 +{students.length - 3} öğrenci daha

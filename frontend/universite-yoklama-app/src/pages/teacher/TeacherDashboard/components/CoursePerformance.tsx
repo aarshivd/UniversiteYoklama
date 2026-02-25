@@ -18,16 +18,13 @@ interface CoursePerformanceProps {
 }
 
 const getPerformanceColor = (rate: number): string => {
-  if (rate >= 80) return 'text-emerald-400';
-  if (rate >= 60) return 'text-amber-400';
-  return 'text-red-400';
+  if (rate >= 80) return 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400';
+  if (rate >= 60) return 'text-mtu-gold-600 dark:text-mtu-gold-400';
+  return 'text-mtu-orange-600 dark:text-mtu-orange-400';
 };
 
-const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
-  if (rate >= 80) return 'success';
-  if (rate >= 60) return 'warning';
-  return 'error';
-};
+// Tüm göstergelerde altın→turkuaz→lacivert gradyanı kullan
+const getProgressColor = (): 'gradient' => 'gradient';
 
 export default function CoursePerformance({
   courses,
@@ -38,12 +35,12 @@ export default function CoursePerformance({
 
   if (isLoading) {
     return (
-      <GlassCard variant="default" padding="md">
+      <GlassCard variant="light" padding="md" shadow="sm" className="h-full">
         <div aria-busy="true">
-          <Skeleton variant="glass" height="20px" width="128px" className="mb-4 rounded" />
+          <Skeleton variant="card" height="20px" width="128px" className="mb-4 rounded" />
           <div className="space-y-3">
             {[...Array(3)].map((_, i) => (
-              <Skeleton key={i} variant="glass" height="48px" className="rounded-lg" />
+              <Skeleton key={i} variant="card" height="48px" className="rounded-lg" />
             ))}
           </div>
         </div>
@@ -53,20 +50,22 @@ export default function CoursePerformance({
 
   if (courses.length === 0) {
     return (
-      <GlassCard variant="default" padding="md">
+      <GlassCard variant="light" padding="md" shadow="sm" className="h-full">
         <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-mtu-turquoise-400" aria-hidden="true" />
-            <h3 className="font-semibold text-white">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
+              <TrendingUp className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
+            </div>
+            <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
               Ders Performansı
             </h3>
           </div>
         </div>
         <div className="py-6 text-center">
-          <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-mtu-turquoise-500/10 flex items-center justify-center">
-            <BookOpen className="w-6 h-6 text-mtu-turquoise-400" aria-hidden="true" />
+          <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/10 flex items-center justify-center">
+            <BookOpen className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
           </div>
-          <p className="text-sm text-mtu-gray-400">
+          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
             Henüz performans verisi yok
           </p>
         </div>
@@ -78,11 +77,13 @@ export default function CoursePerformance({
   const sortedCourses = [...courses].sort((a, b) => a.averageAttendance - b.averageAttendance);
 
   return (
-    <GlassCard variant="default" padding="md">
+    <GlassCard variant="light" padding="md" shadow="sm" className="h-full">
       <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-mtu-turquoise-400" aria-hidden="true" />
-          <h3 className="font-semibold text-white">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
+            <TrendingUp className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
+          </div>
+          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
             Ders Performansı
           </h3>
         </div>
@@ -90,7 +91,7 @@ export default function CoursePerformance({
           variant="ghost"
           size="sm"
           onClick={() => navigate('/teacher/reports')}
-          className="text-mtu-gray-400 hover:text-white"
+          className="text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white"
         >
           Detay
           <ChevronRight className="w-4 h-4 ml-1" aria-hidden="true" />
@@ -104,14 +105,21 @@ export default function CoursePerformance({
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
             animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
             transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
-            className="group"
+            className={cn(
+              "p-3 rounded-xl glass-inner border-l-3",
+              course.averageAttendance >= 80
+                ? 'border-l-mtu-turquoise-400 bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/5'
+                : course.averageAttendance >= 60
+                  ? 'border-l-mtu-gold-400 bg-mtu-gold-50/40 dark:bg-mtu-gold-500/5'
+                  : 'border-l-mtu-orange-400 bg-mtu-orange-50/40 dark:bg-mtu-orange-500/5'
+            )}
           >
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2 min-w-0">
                 <Badge variant="outline" size="xs">
                   {course.courseCode}
                 </Badge>
-                <span className="text-sm text-white truncate">
+                <span className="text-sm font-medium text-mtu-navy-900 dark:text-white truncate">
                   {course.courseName}
                 </span>
               </div>
@@ -126,14 +134,14 @@ export default function CoursePerformance({
               max={100}
               variant="glass"
               size="sm"
-              color={getProgressColor(course.averageAttendance)}
+              color={getProgressColor()}
               animated={!reducedMotion}
             />
 
             {/* Course Stats */}
-            <div className="flex items-center gap-3 mt-1 text-xs text-mtu-gray-500">
+            <div className="flex items-center gap-3 mt-1 text-xs text-mtu-gray-600 dark:text-mtu-gray-500">
               <span className="flex items-center gap-1">
-                <Users className="w-3 h-3" aria-hidden="true" />
+                <Users className="w-3 h-3 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" aria-hidden="true" />
                 {course.studentCount}
               </span>
               <span aria-hidden="true">•</span>
@@ -147,7 +155,7 @@ export default function CoursePerformance({
               {course.riskStudentsCount > 0 && (
                 <>
                   <span aria-hidden="true">•</span>
-                  <span className="flex items-center gap-1 text-amber-400">
+                  <span className="flex items-center gap-1 text-mtu-gold-600 dark:text-mtu-gold-400">
                     <AlertTriangle className="w-3 h-3" aria-hidden="true" />
                     {course.riskStudentsCount} riskli
                   </span>

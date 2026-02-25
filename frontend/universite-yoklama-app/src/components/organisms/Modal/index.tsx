@@ -198,9 +198,12 @@ export function Modal({
                 exit={modalVariants.exit}
                 transition={modalVariants.transition}
                 className={cn(
-                  'relative w-full bg-white dark:bg-mtu-navy-900',
-                  'rounded-2xl shadow-2xl',
-                  'border border-mtu-gray-200 dark:border-mtu-navy-700',
+                  'relative w-full',
+                  'bg-white/80 backdrop-blur-2xl dark:bg-mtu-navy-900/85 dark:backdrop-blur-2xl',
+                  'rounded-2xl',
+                  'shadow-[0_25px_50px_rgba(38,47,89,0.12),inset_0_1px_0_rgba(255,255,255,0.5)]',
+                  'dark:shadow-[0_25px_50px_rgba(0,0,0,0.4)]',
+                  'border border-white/60 dark:border-white/10',
                   'max-h-[95vh] overflow-hidden',
                   'flex flex-col',
                   sizeClasses[size],
@@ -209,7 +212,7 @@ export function Modal({
               >
                 {/* Header */}
                 {(title || showCloseButton) && (
-                  <div className="shrink-0 px-6 py-4 border-b border-mtu-gray-200 dark:border-mtu-navy-700">
+                  <div className="shrink-0 px-6 py-4 border-b border-mtu-navy-100/50 dark:border-white/10">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0">
                         {title && (
@@ -257,7 +260,7 @@ export function Modal({
 
                 {/* Footer */}
                 {footer && (
-                  <div className="shrink-0 px-6 py-4 border-t border-mtu-gray-200 dark:border-mtu-navy-700 bg-mtu-gray-50 dark:bg-mtu-navy-800/50">
+                  <div className="shrink-0 px-6 py-4 border-t border-mtu-navy-100/50 dark:border-white/10 bg-mtu-navy-50/30 dark:bg-mtu-navy-800/30">
                     {footer}
                   </div>
                 )}

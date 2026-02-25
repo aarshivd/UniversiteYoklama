@@ -43,6 +43,8 @@ export function useSemesters(): UseSemestersReturn {
     queryKey: semesterKeys.lists(),
     queryFn: () => semestersApi.getAll(),
     staleTime: 5 * 60 * 1000, // 5 dakika
+    retry: 2,
+    retryDelay: 1000,
   });
 
   return {
@@ -80,6 +82,8 @@ export function useCurrentSemester(): UseCurrentSemesterReturn {
     queryKey: semesterKeys.current(),
     queryFn: () => semestersApi.getCurrent(),
     staleTime: 5 * 60 * 1000, // 5 dakika
+    retry: 2,
+    retryDelay: 1000,
   });
 
   return {

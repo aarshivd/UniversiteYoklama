@@ -22,6 +22,13 @@ interface RiskAnalysisPanelProps {
   isLoading?: boolean;
 }
 
+const riskBorderMap: Record<RiskLevel, string> = {
+  Critical: 'border border-mtu-orange-200/30 dark:border-mtu-orange-500/20',
+  High: 'border border-mtu-orange-200/30 dark:border-mtu-orange-500/20',
+  Medium: 'border border-mtu-gold-200/30 dark:border-mtu-gold-500/20',
+  Low: 'border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20',
+};
+
 const riskConfig: { level: RiskLevel; icon: typeof AlertTriangle; label: string; color: string }[] = [
   { level: 'Critical', icon: AlertOctagon, label: 'Kritik', color: RISK_COLORS.Critical },
   { level: 'High', icon: AlertTriangle, label: 'Yüksek', color: RISK_COLORS.High },
@@ -74,15 +81,15 @@ export default function RiskAnalysisPanel({
     return (
       <GlassCard variant="light" padding="md">
         <div className="animate-pulse">
-          <div className="h-6 bg-white/10 rounded w-40 mb-4" />
+          <div className="h-6 bg-mtu-navy-100/50 dark:bg-white/10 rounded w-40 mb-4" />
           <div className="grid grid-cols-4 gap-4 mb-6">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-20 bg-white/5 rounded" />
+              <div key={i} className="h-20 bg-mtu-navy-50/30 dark:bg-white/5 rounded" />
             ))}
           </div>
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-16 bg-white/5 rounded" />
+              <div key={i} className="h-16 bg-mtu-navy-50/30 dark:bg-white/5 rounded" />
             ))}
           </div>
         </div>
@@ -95,12 +102,12 @@ export default function RiskAnalysisPanel({
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-orange-500/20">
-            <AlertTriangle className="w-5 h-5 text-orange-400" />
+          <div className="p-2 rounded-lg bg-mtu-orange-100 dark:bg-mtu-orange-500/20 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20">
+            <AlertTriangle className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" />
           </div>
           <div>
-            <h3 className="text-white font-semibold">Risk Analizi</h3>
-            <p className="text-sm text-mtu-gray-400">
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Risk Analizi</h3>
+            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
               {riskBreakdown.total} öğrenci risk altında
             </p>
           </div>
@@ -120,18 +127,18 @@ export default function RiskAnalysisPanel({
             <motion.div
               key={level}
               whileHover={{ scale: 1.02 }}
-              className="p-4 rounded-xl bg-white/5 border border-white/10"
+              className={`p-4 rounded-xl bg-mtu-navy-50/50 dark:bg-white/5 ${riskBorderMap[level]}`}
             >
               <div className="flex items-center gap-2 mb-2">
                 <Icon className="w-4 h-4" style={{ color }} />
-                <span className="text-sm text-mtu-gray-400">{label}</span>
+                <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{label}</span>
               </div>
               <div className="flex items-end justify-between">
-                <span className="text-2xl font-bold text-white">{count || 0}</span>
+                <span className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{count || 0}</span>
                 <span className="text-xs text-mtu-gray-500">%{isNaN(percentage) ? 0 : percentage}</span>
               </div>
               {/* Mini progress bar */}
-              <div className="mt-2 h-1 rounded-full bg-white/10 overflow-hidden">
+              <div className="mt-2 h-1 rounded-full bg-mtu-navy-100/50 dark:bg-white/10 overflow-hidden">
                 <motion.div
                   className="h-full rounded-full"
                   style={{ backgroundColor: color }}
@@ -147,8 +154,8 @@ export default function RiskAnalysisPanel({
 
       {/* Risk Distribution Visual */}
       {riskBreakdown.total > 0 && (
-        <div className="mb-6 p-4 rounded-xl bg-white/5">
-          <p className="text-sm text-mtu-gray-400 mb-3">Risk Dağılımı</p>
+        <div className="mb-6 p-4 rounded-xl bg-mtu-navy-50/50 dark:bg-white/5">
+          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mb-3">Risk Dağılımı</p>
           <div className="flex h-4 rounded-full overflow-hidden">
             {riskConfig
               .filter(({ level }) => getRiskCount(level, riskBreakdown) > 0)
@@ -174,7 +181,7 @@ export default function RiskAnalysisPanel({
       {/* Top Risk Students */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-medium text-white">En Riskli Öğrenciler</p>
+          <p className="text-sm font-medium text-mtu-navy-900 dark:text-white">En Riskli Öğrenciler</p>
           <Button variant="ghost" size="sm" className="text-mtu-turquoise-400">
             Tümünü Gör
           </Button>
@@ -188,17 +195,17 @@ export default function RiskAnalysisPanel({
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.1 }}
-                className="flex items-center gap-3 p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                className="flex items-center gap-3 p-3 rounded-lg bg-mtu-navy-50/50 dark:bg-white/5 hover:bg-mtu-navy-100/50 dark:hover:bg-white/10 transition-colors"
               >
                 {/* Avatar */}
-                <div className="w-10 h-10 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 font-medium">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-mtu-turquoise-400 to-mtu-turquoise-600 flex items-center justify-center text-white font-medium shadow-sm">
                   {student.studentName.charAt(0)}
                 </div>
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-white font-medium truncate">{student.studentName}</p>
-                  <p className="text-xs text-mtu-gray-400 truncate">
+                  <p className="text-mtu-navy-900 dark:text-white font-medium truncate">{student.studentName}</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 truncate">
                     {student.studentNumber} • {student.courseName}
                   </p>
                 </div>
@@ -226,7 +233,7 @@ export default function RiskAnalysisPanel({
         ) : (
           <div className="flex flex-col items-center justify-center py-8 text-center">
             <Users className="w-10 h-10 text-mtu-gray-500 mb-3" />
-            <p className="text-mtu-gray-400">Risk altında öğrenci yok</p>
+            <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Risk altında öğrenci yok</p>
           </div>
         )}
       </div>

@@ -61,12 +61,12 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
     <div className="space-y-6">
       {/* Department Info */}
       <motion.div variants={itemVariants} className="flex items-center gap-3">
-        <div className="p-2 rounded-lg bg-mtu-turquoise-500/20">
-          <Building2 className="w-5 h-5 text-mtu-turquoise-400" />
+        <div className="p-2 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
+          <Building2 className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
         </div>
         <div>
-          <h2 className="text-white font-semibold">{summary.departmentName}</h2>
-          <p className="text-sm text-mtu-gray-400">{summary.facultyName}</p>
+          <h2 className="text-mtu-navy-900 dark:text-white font-semibold">{summary.departmentName}</h2>
+          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{summary.facultyName}</p>
         </div>
       </motion.div>
 

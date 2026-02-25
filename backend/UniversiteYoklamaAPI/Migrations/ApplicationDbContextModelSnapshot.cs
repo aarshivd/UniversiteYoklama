@@ -552,8 +552,11 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<bool>("ApprovalTokenUsed")
                         .HasColumnType("bit");
 
+                    b.Property<string>("DocumentPath")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("NewDeviceHash")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
@@ -562,7 +565,6 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("OldDeviceHash")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
@@ -1074,6 +1076,12 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<Guid>("AaGuid")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("BackupEligible")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("BackupState")
+                        .HasColumnType("bit");
+
                     b.Property<byte[]>("CredentialId")
                         .IsRequired()
                         .HasColumnType("varbinary(900)");
@@ -1082,6 +1090,10 @@ namespace UniversiteYoklamaAPI.Migrations
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("DPoPKeyThumbprint")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
                     b.Property<string>("DeviceName")
                         .HasMaxLength(200)
@@ -1123,6 +1135,11 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.HasIndex("CredentialId")
                         .IsUnique()
                         .HasDatabaseName("IX_WebAuthnCredentials_CredentialId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_WebAuthnCredentials_UserId_SingleActive")
+                        .HasFilter("[IsActive] = 1");
 
                     b.HasIndex("UserId", "IsActive")
                         .HasDatabaseName("IX_WebAuthnCredentials_User_Active");

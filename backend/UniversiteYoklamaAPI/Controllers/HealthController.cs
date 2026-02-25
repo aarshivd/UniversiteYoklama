@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
+using UniversiteYoklamaAPI.Services;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -14,11 +15,13 @@ namespace UniversiteYoklamaAPI.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<HealthController> _logger;
+        private readonly ISystemTimeService _timeService;
 
-        public HealthController(ApplicationDbContext context, ILogger<HealthController> logger)
+        public HealthController(ApplicationDbContext context, ILogger<HealthController> logger, ISystemTimeService timeService)
         {
             _context = context;
             _logger = logger;
+            _timeService = timeService;
         }
 
         /// <summary>
@@ -88,7 +91,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     ActiveSessions = await _context.AttendanceSessions
                         .CountAsync(s => s.IsActive),
                     TodayAttendanceRecords = await _context.AttendanceRecords
-                        .CountAsync(r => r.Timestamp.Date == DateTime.Today)
+                        .CountAsync(r => r.Timestamp.Date == _timeService.GetNow().Date)
                 };
 
                 // Memory info

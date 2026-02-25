@@ -23,8 +23,9 @@ export function Header() {
     <header
       className={cn(
         'fixed top-0 right-0 h-16 z-50',
-        'bg-white/80 dark:bg-mtu-navy-900/80',
-        'backdrop-blur-md border-b border-mtu-gray-200 dark:border-white/10',
+        'bg-white/70 dark:bg-mtu-navy-900/75',
+        'backdrop-blur-xl saturate-150 border-b border-white/60 dark:border-white/10',
+        'shadow-[0_1px_12px_rgba(38,47,89,0.04)] dark:shadow-[0_1px_12px_rgba(0,0,0,0.2)]',
         'transition-all duration-300',
         // Dynamic left margin based on sidebar state (use showMobileMenu for lg breakpoint alignment)
         showMobileMenu ? 'left-0' : isCollapsed ? 'left-20' : 'left-[280px]'

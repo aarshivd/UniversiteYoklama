@@ -10,20 +10,56 @@ const glassCardVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-white dark:bg-mtu-navy-800/60 dark:backdrop-blur-md border-mtu-gray-200 dark:border-white/10',
-        light: 'bg-white/90 dark:bg-mtu-navy-800/40 backdrop-blur-lg border-mtu-gray-200/80 dark:border-white/20',
-        strong: 'bg-white dark:bg-mtu-navy-800/80 dark:backdrop-blur-xl border-mtu-gray-300 dark:border-white/30',
-        colored: 'bg-mtu-turquoise-50 dark:bg-turquoise-500/10 backdrop-blur-lg border-mtu-turquoise-200 dark:border-turquoise-500/20',
-        gradient: 'backdrop-blur-xl bg-gradient-to-br from-mtu-navy-800/90 via-mtu-turquoise-900/50 to-mtu-navy-900/90 border-mtu-turquoise-500/30',
+        default: [
+          'bg-mtu-navy-50/40 backdrop-blur-xl border-mtu-navy-200/25',
+          'shadow-[0_8px_32px_rgba(38,47,89,0.10),inset_0_1px_0_rgba(255,255,255,0.7)]',
+          'dark:bg-mtu-navy-800/50 dark:backdrop-blur-xl dark:border-white/10',
+          'dark:shadow-[0_8px_32px_rgba(0,0,0,0.2)]',
+        ].join(' '),
+        light: [
+          'bg-white/50 backdrop-blur-lg border-white/60',
+          'shadow-[0_4px_24px_rgba(38,47,89,0.04),inset_0_1px_0_rgba(255,255,255,0.5)]',
+          'dark:bg-mtu-navy-800/35 dark:backdrop-blur-lg dark:border-white/15',
+          'dark:shadow-[0_4px_24px_rgba(0,0,0,0.15)]',
+        ].join(' '),
+        strong: [
+          'bg-white/85 backdrop-blur-xl border-white/90',
+          'shadow-[0_12px_40px_rgba(38,47,89,0.08),inset_0_1px_0_rgba(255,255,255,0.7)]',
+          'dark:bg-mtu-navy-800/70 dark:backdrop-blur-xl dark:border-white/20',
+          'dark:shadow-[0_12px_40px_rgba(0,0,0,0.3)]',
+        ].join(' '),
+        colored: [
+          'bg-mtu-turquoise-50/70 backdrop-blur-lg border-mtu-turquoise-300/40',
+          'shadow-[0_8px_32px_rgba(18,167,205,0.10),inset_0_1px_0_rgba(255,255,255,0.6)]',
+          'dark:bg-mtu-turquoise-900/15 dark:backdrop-blur-lg dark:border-mtu-turquoise-500/20',
+          'dark:shadow-[0_8px_32px_rgba(18,167,205,0.08)]',
+        ].join(' '),
+        gradient: [
+          'backdrop-blur-xl',
+          'bg-gradient-to-br from-mtu-navy-600/90 via-mtu-turquoise-600/70 to-mtu-navy-700/90',
+          'border-mtu-turquoise-400/30',
+          'shadow-[0_12px_40px_rgba(38,47,89,0.15)]',
+          'dark:from-mtu-navy-800/90 dark:via-mtu-turquoise-900/50 dark:to-mtu-navy-900/90',
+          'dark:border-mtu-turquoise-500/25',
+          'dark:shadow-[0_12px_40px_rgba(0,0,0,0.3)]',
+        ].join(' '),
+        mini: [
+          'bg-white/50 backdrop-blur-md border-white/60',
+          'shadow-[0_4px_16px_rgba(38,47,89,0.04),inset_0_1px_0_rgba(255,255,255,0.4)]',
+          'dark:bg-mtu-navy-800/30 dark:backdrop-blur-md dark:border-white/8',
+          'dark:shadow-[0_4px_16px_rgba(0,0,0,0.12)]',
+        ].join(' '),
       },
       padding: {
         none: 'p-0',
+        xs: 'p-3',
         sm: 'p-4',
         md: 'p-6',
         lg: 'p-8',
       },
       shadow: {
         none: '',
+        xs: 'shadow-md',
         sm: 'shadow-lg',
         md: 'shadow-xl',
         lg: 'shadow-2xl',
@@ -78,7 +114,7 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
         {...props}
       >
         {header && (
-          <div className="border-b border-mtu-gray-200 dark:border-white/10 pb-4 mb-4">
+          <div className="border-b border-mtu-navy-100/50 dark:border-white/10 pb-4 mb-4">
             {header}
           </div>
         )}
@@ -86,7 +122,7 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
         <div className="flex-1">{children}</div>
 
         {footer && (
-          <div className="border-t border-mtu-gray-200 dark:border-white/10 pt-4 mt-4">
+          <div className="border-t border-mtu-navy-100/50 dark:border-white/10 pt-4 mt-4">
             {footer}
           </div>
         )}
