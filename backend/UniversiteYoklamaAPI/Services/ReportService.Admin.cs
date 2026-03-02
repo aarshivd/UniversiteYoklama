@@ -571,14 +571,15 @@ namespace UniversiteYoklamaAPI.Services
         }
 
         /// <summary>
-        /// Risk altındaki öğrencileri getirir
+        /// Risk altındaki öğrencileri ders/oturum tipi bazlı detaylı getirir
         /// </summary>
-        public async Task<List<StudentSummaryDto>> GetStudentsAtRiskAsync(
+        public async Task<List<StudentAtRiskDetailDto>> GetStudentsAtRiskAsync(
             double minAttendancePercentage = 70.0, int? departmentId = null)
         {
             var coursesQuery = _context.Courses
                 .Include(c => c.StudentCourses)
                     .ThenInclude(sc => sc.Student)
+                .Include(c => c.Department)
                 .Where(c => c.IsActive);
 
             if (departmentId.HasValue)
@@ -587,8 +588,7 @@ namespace UniversiteYoklamaAPI.Services
             }
 
             var courses = await coursesQuery.ToListAsync();
-            var riskStudents = new List<StudentSummaryDto>();
-            var processedStudents = new HashSet<int>();
+            var riskRows = new List<StudentAtRiskDetailDto>();
 
             foreach (var course in courses)
             {
@@ -601,81 +601,121 @@ namespace UniversiteYoklamaAPI.Services
 
                 var theoreticalSessions = sessions.Where(s => s.SessionType == "Theoretical").ToList();
                 var practicalSessions = sessions.Where(s => s.SessionType == "Practical").ToList();
+                var sessionIds = sessions.Select(s => s.Id).ToHashSet();
+                var theoIds = theoreticalSessions.Select(s => s.Id).ToHashSet();
+                var pracIds = practicalSessions.Select(s => s.Id).ToHashSet();
+                var deptName = course.Department?.Name ?? "";
 
                 foreach (var sc in course.StudentCourses.Where(x => x.IsActive))
                 {
                     var student = sc.Student;
-                    if (student == null || processedStudents.Contains(student.Id)) continue;
+                    if (student == null) continue;
 
-                    var sessionIds = sessions.Select(s => s.Id).ToList();
                     var studentRecords = await _context.AttendanceRecords
-                        .Where(ar => ar.StudentId == student.Id && 
+                        .Where(ar => ar.StudentId == student.Id &&
                                     sessionIds.Contains(ar.SessionId) &&
-                                    ar.IsPresent && ar.IsLocationValid)
+                                    ar.IsPresent)
                         .ToListAsync();
 
-                    var attended = studentRecords.Count;
-                    var total = sessions.Count;
-                    var percentage = total > 0 ? (double)attended / total * 100 : 100;
+                    var attendedTheo = studentRecords.Count(ar => theoIds.Contains(ar.SessionId));
+                    var attendedPrac = studentRecords.Count(ar => pracIds.Contains(ar.SessionId));
+                    var missedTheo = theoreticalSessions.Count - attendedTheo;
+                    var missedPrac = practicalSessions.Count - attendedPrac;
 
-                    var attendedTheoretical = studentRecords
-                        .Count(ar => theoreticalSessions.Any(s => s.Id == ar.SessionId));
-                    var attendedPractical = studentRecords
-                        .Count(ar => practicalSessions.Any(s => s.Id == ar.SessionId));
+                    var tStatus = GetRiskStatus(missedTheo, course.TheoreticalAbsenceLimit);
+                    var pStatus = GetRiskStatus(missedPrac, course.PracticalAbsenceLimit);
 
-                    var missedTheoretical = theoreticalSessions.Count - attendedTheoretical;
-                    var missedPractical = practicalSessions.Count - attendedPractical;
+                    var studentName = $"{student.FirstName} {student.LastName}";
+                    var studentNumber = student.StudentNumber ?? "";
 
-                    var tStatus = GetRiskStatus(missedTheoretical, course.TheoreticalAbsenceLimit);
-                    var pStatus = GetRiskStatus(missedPractical, course.PracticalAbsenceLimit);
-
-                    if (percentage < minAttendancePercentage || tStatus != "Güvenli" || pStatus != "Güvenli")
+                    // Teorik oturum riski varsa satır ekle
+                    if (theoreticalSessions.Count > 0 && tStatus != "Güvenli")
                     {
-                        string riskType = null;
-                        if (tStatus != "Güvenli" && pStatus != "Güvenli")
-                            riskType = "Both";
-                        else if (tStatus != "Güvenli")
-                            riskType = "Theoretical";
-                        else if (pStatus != "Güvenli")
-                            riskType = "Practical";
-
-                        var overallStatus = tStatus == "Kritik" || pStatus == "Kritik" ? "Kritik" :
-                                           tStatus == "Risk" || pStatus == "Risk" ? "Risk" : "Düşük Katılım";
-
-                        riskStudents.Add(new StudentSummaryDto
+                        var theoRate = Math.Round((double)attendedTheo / theoreticalSessions.Count * 100, 2);
+                        riskRows.Add(new StudentAtRiskDetailDto
                         {
                             StudentId = student.Id,
-                            StudentName = $"{student.FirstName} {student.LastName}",
-                            StudentNumber = student.StudentNumber ?? "",
-                            AttendedSessions = attended,
-                            TotalSessions = total,
-                            AttendancePercentage = Math.Round(percentage, 2),
-                            AttendedTheoreticalSessions = attendedTheoretical,
-                            TotalTheoreticalSessions = theoreticalSessions.Count,
-                            TheoreticalAttendancePercentage = theoreticalSessions.Count > 0 
-                                ? Math.Round((double)attendedTheoretical / theoreticalSessions.Count * 100, 2) 
-                                : 0,
-                            AttendedPracticalSessions = attendedPractical,
-                            TotalPracticalSessions = practicalSessions.Count,
-                            PracticalAttendancePercentage = practicalSessions.Count > 0 
-                                ? Math.Round((double)attendedPractical / practicalSessions.Count * 100, 2) 
-                                : 0,
-                            Status = overallStatus,
-                            LastAttendance = studentRecords.OrderByDescending(ar => ar.Timestamp).FirstOrDefault()?.Timestamp,
-                            IsAtRisk = true,
-                            RiskType = riskType
+                            StudentName = studentName,
+                            StudentNumber = studentNumber,
+                            DepartmentName = deptName,
+                            CourseId = course.Id,
+                            CourseName = course.CourseName,
+                            CourseCode = course.CourseCode,
+                            SessionType = "Theoretical",
+                            TotalSessions = theoreticalSessions.Count,
+                            AttendedSessions = attendedTheo,
+                            AbsenceLimit = course.TheoreticalAbsenceLimit ?? 0,
+                            RemainingAbsences = Math.Max(0, (course.TheoreticalAbsenceLimit ?? 0) - missedTheo),
+                            AttendanceRate = theoRate,
+                            RiskLevel = ToRiskLevel(tStatus),
                         });
+                    }
 
-                        processedStudents.Add(student.Id);
+                    // Pratik oturum riski varsa satır ekle
+                    if (practicalSessions.Count > 0 && pStatus != "Güvenli")
+                    {
+                        var pracRate = Math.Round((double)attendedPrac / practicalSessions.Count * 100, 2);
+                        riskRows.Add(new StudentAtRiskDetailDto
+                        {
+                            StudentId = student.Id,
+                            StudentName = studentName,
+                            StudentNumber = studentNumber,
+                            DepartmentName = deptName,
+                            CourseId = course.Id,
+                            CourseName = course.CourseName,
+                            CourseCode = course.CourseCode,
+                            SessionType = "Practical",
+                            TotalSessions = practicalSessions.Count,
+                            AttendedSessions = attendedPrac,
+                            AbsenceLimit = course.PracticalAbsenceLimit ?? 0,
+                            RemainingAbsences = Math.Max(0, (course.PracticalAbsenceLimit ?? 0) - missedPrac),
+                            AttendanceRate = pracRate,
+                            RiskLevel = ToRiskLevel(pStatus),
+                        });
+                    }
+
+                    // Teorik/pratik limit yoksa genel katılıma bak
+                    if (theoreticalSessions.Count == 0 && practicalSessions.Count == 0)
+                    {
+                        var totalAttended = studentRecords.Count;
+                        var pct = sessions.Count > 0 ? (double)totalAttended / sessions.Count * 100 : 100;
+                        if (pct < minAttendancePercentage)
+                        {
+                            riskRows.Add(new StudentAtRiskDetailDto
+                            {
+                                StudentId = student.Id,
+                                StudentName = studentName,
+                                StudentNumber = studentNumber,
+                                DepartmentName = deptName,
+                                CourseId = course.Id,
+                                CourseName = course.CourseName,
+                                CourseCode = course.CourseCode,
+                                SessionType = "Theoretical",
+                                TotalSessions = sessions.Count,
+                                AttendedSessions = totalAttended,
+                                AbsenceLimit = 0,
+                                RemainingAbsences = 0,
+                                AttendanceRate = Math.Round(pct, 2),
+                                RiskLevel = pct < 30 ? "Critical" : pct < 50 ? "High" : "Medium",
+                            });
+                        }
                     }
                 }
             }
 
-            return riskStudents.OrderByDescending(s => s.Status == "Kritik")
-                              .ThenByDescending(s => s.Status == "Risk")
-                              .ThenBy(s => s.AttendancePercentage)
-                              .ToList();
+            return riskRows
+                .OrderBy(r => r.RiskLevel == "Critical" ? 0 : r.RiskLevel == "High" ? 1 : 2)
+                .ThenBy(r => r.AttendanceRate)
+                .ToList();
         }
+
+        /// <summary>Risk durumunu İngilizce seviye koduna çevirir</summary>
+        private static string ToRiskLevel(string status) => status switch
+        {
+            "Kritik" => "Critical",
+            "Risk" => "High",
+            _ => "Medium",
+        };
 
         /// <summary>
         /// Yönetici için genel risk özeti
@@ -870,6 +910,7 @@ namespace UniversiteYoklamaAPI.Services
 
                 studentAttendances.Add(new SessionStudentAttendanceDetailDto
                 {
+                    RecordId = attendanceRecord?.Id ?? 0,
                     StudentId = student.Id,
                     StudentNumber = student.StudentNumber ?? "Unknown",
                     StudentName = studentName,
@@ -1012,7 +1053,7 @@ namespace UniversiteYoklamaAPI.Services
 
             // Risk altındaki öğrenciler
             var riskStudents = await GetStudentsAtRiskAsync(70.0, departmentId);
-            var criticalCount = riskStudents.Count(s => s.Status == "Kritik");
+            var criticalCount = riskStudents.Count(s => s.RiskLevel == "Critical");
 
             // Ders istatistikleri
             var courseStats = await GetAllCoursesStatisticsAsync(new ReportFilterDto 

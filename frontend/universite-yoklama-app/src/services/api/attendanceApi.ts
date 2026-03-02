@@ -13,6 +13,8 @@ import type {
   TeacherCourseStatus,
   UpcomingSession,
   RefreshQrResult,
+  AdminBulkUpdateAttendanceDto,
+  AdminAttendanceUpdateResultDto,
 } from '@/types/attendance.types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -231,6 +233,22 @@ export const attendanceApi = {
       `/attendance/attempts/${sessionId}/${studentId}`
     );
     return data.data || [];
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // ADMIN ATTENDANCE MANAGEMENT
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Admin: Yoklama durumlarını toplu güncelle
+   * PUT /api/attendance/admin/bulk-update-status
+   */
+  async adminBulkUpdateStatus(dto: AdminBulkUpdateAttendanceDto): Promise<AdminAttendanceUpdateResultDto> {
+    const { data } = await apiClient.put<ApiResponse<AdminAttendanceUpdateResultDto>>(
+      '/attendance/admin/bulk-update-status',
+      dto
+    );
+    return data.data!;
   },
 };
 

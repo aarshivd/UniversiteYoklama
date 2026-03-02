@@ -33,13 +33,13 @@ const getStatusBadge = (student: SessionStudentAttendance) => {
   switch (student.attendanceStatus) {
     case 'Attended':
       if (student.isPresent && student.isValidLocation === false) {
-        return <Badge variant="warning" size="sm">Sinif Disi</Badge>;
+        return <Badge variant="warning" size="sm">Sınıf Dışı</Badge>;
       }
-      return <Badge variant="success" size="sm">Katildi</Badge>;
+      return <Badge variant="success" size="sm">Katıldı</Badge>;
     case 'Excused':
       return <Badge variant="default" size="sm">Mazeretli</Badge>;
     default:
-      return <Badge variant="error" size="sm">Katilmadi</Badge>;
+      return <Badge variant="error" size="sm">Katılmadı</Badge>;
   }
 };
 
@@ -81,7 +81,7 @@ export default function SessionDetailModal({
           {row.isAtRiskInCourse && (
             <div className="flex items-center gap-1 mt-0.5">
               <AlertTriangle className="w-3 h-3 text-mtu-orange-500" />
-              <span className="text-xs text-mtu-orange-500">{row.totalAbsencesInCourse} devamsizlik</span>
+              <span className="text-xs text-mtu-orange-500">{row.totalAbsencesInCourse} devamsızlık</span>
             </div>
           )}
         </div>
@@ -170,20 +170,27 @@ export default function SessionDetailModal({
     if (!report) return;
     const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
     const sessionDateStr = new Date(report.sessionDate).toLocaleDateString('tr-TR').replace(/\./g, '-');
-    const headers = ['Ogrenci No', 'Ad Soyad', 'Durum', 'Saat', 'Konum Gecerli', 'Mesafe (m)', 'Neden'];
+    const statusMap: Record<string, string> = {
+      Attended: 'Katıldı',
+      NotAttended: 'Katılmadı',
+      Excused: 'Mazeretli',
+    };
+    const headers = ['Öğrenci No', 'Ad Soyad', 'Durum', 'Saat', 'Konum Geçerli', 'Mesafe (m)', 'Devamsızlık Sayısı', 'Risk Durumu', 'Neden'];
     const rows = report.studentsAttendance.map(s => [
       s.studentNumber,
       s.studentName,
-      s.attendanceStatus,
+      statusMap[s.attendanceStatus] ?? s.attendanceStatus,
       s.checkinTime ? formatTime(s.checkinTime) : '-',
-      s.isPresent ? (s.isValidLocation ? 'Evet' : 'Hayir') : '-',
+      s.isPresent ? (s.isValidLocation ? 'Evet' : 'Hayır') : '-',
       s.distanceFromClassroom != null ? Math.round(s.distanceFromClassroom).toString() : '-',
+      s.totalAbsencesInCourse?.toString() ?? '-',
+      s.isAtRiskInCourse ? 'Riskli' : 'Normal',
       s.notAttendedReason ?? '-',
     ]);
 
     const csv = [
-      headers.join(','),
-      ...rows.map(r => r.map(c => `"${c}"`).join(',')),
+      headers.join(';'),
+      ...rows.map(r => r.map(c => `"${c}"`).join(';')),
     ].join('\n');
     downloadFile(csv, `Oturum_${report.courseCode}_${sessionDateStr}_${dateStr}.csv`, 'text/csv;charset=utf-8');
   };
@@ -196,7 +203,7 @@ export default function SessionDetailModal({
 
   const modalTitle = report
     ? `${report.courseCode} - ${sessionDate}`
-    : 'Oturum Detayi';
+    : 'Oturum Detayı';
 
   return (
     <Modal isOpen onClose={onClose} title={modalTitle} size="6xl">
@@ -228,7 +235,7 @@ export default function SessionDetailModal({
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-mtu-gold-500 dark:text-mtu-gold-400 shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Sinif</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Sınıf</p>
                   <p className="text-sm text-mtu-gold-600 dark:text-mtu-gold-400 truncate">{report.classroomName} - {report.buildingName}</p>
                 </div>
               </div>
@@ -301,8 +308,8 @@ export default function SessionDetailModal({
             rowKey="studentId"
             sortable
             defaultSort={{ column: 'studentNumber', direction: 'asc' }}
-            emptyTitle="Ogrenci bulunamadi"
-            emptyDescription="Bu oturumda kayitli ogrenci bilgisi yok."
+            emptyTitle="Öğrenci bulunamadı"
+            emptyDescription="Bu oturumda kayıtlı öğrenci bilgisi yok."
             variant="glass"
             maxHeight="350px"
             stickyHeader
@@ -317,13 +324,13 @@ export default function SessionDetailModal({
               onClick={handleExportCSV}
             >
               <Download className="w-4 h-4 mr-2" />
-              CSV Indir
+              CSV İndir
             </Button>
           </div>
         </div>
       ) : (
         <div className="text-center py-8 text-mtu-gray-500 dark:text-mtu-gray-400">
-          Oturum verisi yuklenemedi.
+          Oturum verisi yüklenemedi.
         </div>
       )}
     </Modal>

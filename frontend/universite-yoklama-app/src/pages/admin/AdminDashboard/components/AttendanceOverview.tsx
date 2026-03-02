@@ -41,7 +41,7 @@ export default function AttendanceOverview({
     );
   }
 
-  // Create mock weekly data based on rates
+  // Approximate weekly variation from the average rates
   const weeklyData = [
     { day: 'Pzt', rate: statistics.weeklyAttendanceRate * 0.95, monthlyRate: statistics.monthlyAttendanceRate * 0.97 },
     { day: 'Sal', rate: statistics.weeklyAttendanceRate * 0.98, monthlyRate: statistics.monthlyAttendanceRate * 0.99 },
@@ -120,7 +120,7 @@ export default function AttendanceOverview({
             variant="mini"
             padding="xs"
             shadow="xs"
-            className={`text-center min-h-20 flex flex-col items-center justify-center ${card.borderColor} ${card.bgFill} hover:shadow-[0_4px_20px_rgba(38,47,89,0.08)] hover:-translate-y-0.5 transition-all duration-300`}
+            className={`text-center min-h-24 flex flex-col items-center justify-center ${card.borderColor} ${card.bgFill} hover:shadow-[0_6px_24px_rgba(38,47,89,0.12)] hover:-translate-y-1 transition-all duration-300`}
           >
             <p className={`text-2xl font-bold ${card.valueColor}`}>
               {card.value}

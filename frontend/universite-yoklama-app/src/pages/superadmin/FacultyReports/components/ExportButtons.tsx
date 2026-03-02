@@ -5,7 +5,7 @@
 // Glassmorphism export options with colorful glass-inner cards, dual-theme
 // ═══════════════════════════════════════════════════════════════════════════════
 
-import { Download, FileText, Table, FileSpreadsheet } from 'lucide-react';
+import { Download, FileText, Table } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { toast } from '@/components/molecules/Toast';
 import { cn } from '@/utils/cn';
@@ -35,15 +35,6 @@ const exportOptions = [
     iconBg: 'bg-linear-to-br from-emerald-100 to-emerald-50 dark:from-emerald-500/20 dark:to-emerald-400/10 border border-emerald-200/50 dark:border-emerald-500/20',
     cardBg: 'bg-emerald-50/40! dark:bg-emerald-500/8! border-emerald-200/40! dark:border-emerald-500/15! hover:bg-emerald-50/60! dark:hover:bg-emerald-500/12!',
   },
-  {
-    format: 'csv' as ExportFormat,
-    label: 'CSV',
-    icon: FileSpreadsheet,
-    description: 'Ham veri',
-    iconColor: 'text-mtu-navy-600 dark:text-mtu-navy-400',
-    iconBg: 'bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20',
-    cardBg: 'bg-mtu-navy-50/40! dark:bg-mtu-navy-500/8! border-mtu-navy-200/40! dark:border-mtu-navy-500/15! hover:bg-mtu-navy-50/60! dark:hover:bg-mtu-navy-500/12!',
-  },
 ];
 
 export default function ExportButtons({ onExport, isLoading }: ExportButtonsProps) {
@@ -64,7 +55,7 @@ export default function ExportButtons({ onExport, isLoading }: ExportButtonsProp
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3">
         {exportOptions.map((option) => {
           const Icon = option.icon;
           return (

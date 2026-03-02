@@ -9,21 +9,21 @@ import { Building, Users, BookOpen, AlertTriangle, User, Shield } from 'lucide-r
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
-import { getRiskColor } from '@/utils/chartHelpers';
+import { getAttendanceColor, ATTENDANCE_THRESHOLDS } from '@/utils/chartHelpers';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { FacultyAttendanceSummary } from '@/types/admin.types';
 
 // Row number color-coded by attendance rate (dual-theme)
 const getRowNumberClass = (rate: number): string => {
-  if (rate >= 70) return 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20';
-  if (rate >= 50) return 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
+  if (rate >= ATTENDANCE_THRESHOLDS.SAFE) return 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20';
+  if (rate >= ATTENDANCE_THRESHOLDS.WARNING) return 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
   return 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200/50 dark:border-red-500/20';
 };
 
 // Text color based on attendance rate (dual-theme)
 const getRiskTextClass = (rate: number): string => {
-  if (rate >= 70) return 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400';
-  if (rate >= 50) return 'text-mtu-orange-600 dark:text-mtu-orange-400';
+  if (rate >= ATTENDANCE_THRESHOLDS.SAFE) return 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400';
+  if (rate >= ATTENDANCE_THRESHOLDS.WARNING) return 'text-mtu-orange-600 dark:text-mtu-orange-400';
   return 'text-red-600 dark:text-red-400';
 };
 
@@ -93,7 +93,7 @@ export default function FacultyOverviewCards({
                     {index + 1}
                   </span>
                   <div className="min-w-0">
-                    <h4 className="text-base text-mtu-navy-900 dark:text-white font-semibold truncate">{faculty.facultyName}</h4>
+                    <h4 className="text-base text-mtu-navy-900 dark:text-white font-semibold truncate">{faculty.facultyName || faculty.facultyCode || 'İsimsiz Fakülte'}</h4>
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
                       {faculty.facultyCode && (
                         <Badge variant="secondary" size="sm">
@@ -103,7 +103,7 @@ export default function FacultyOverviewCards({
                       {faculty.studentsAtRisk > 0 && (
                         <Badge variant="warning" size="sm">
                           <AlertTriangle className="w-3 h-3 mr-0.5" />
-                          {faculty.studentsAtRisk} riskli
+                          {faculty.studentsAtRisk} devamsız
                         </Badge>
                       )}
                     </div>
@@ -119,7 +119,7 @@ export default function FacultyOverviewCards({
                     value={faculty.attendanceRate}
                     size={48}
                     strokeWidth={5}
-                    color={getRiskColor(faculty.attendanceRate)}
+                    color={getAttendanceColor(faculty.attendanceRate)}
                     showValue={false}
                   />
                 </div>
@@ -165,7 +165,7 @@ export default function FacultyOverviewCards({
                 <div className="mt-3 flex items-center gap-2 p-2 rounded-lg bg-red-50/80 dark:bg-red-500/10 border border-red-200/50 dark:border-red-500/20">
                   <AlertTriangle className="w-4 h-4 text-red-500 dark:text-red-400" />
                   <span className="text-sm text-red-600 dark:text-red-400">
-                    {faculty.studentsAtRisk} riskli öğrenci
+                    {faculty.studentsAtRisk} devamsız öğrenci
                   </span>
                 </div>
               )}

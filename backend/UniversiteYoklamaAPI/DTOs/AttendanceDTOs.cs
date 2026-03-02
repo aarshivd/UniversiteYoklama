@@ -332,4 +332,47 @@ namespace UniversiteYoklamaAPI.DTOs
         public int RejectedCount { get; set; }
         public int AbsentCount { get; set; }
     }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // ADMIN ATTENDANCE MANAGEMENT DTOs
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Admin tarafından tekil yoklama kaydı güncelleme
+    /// </summary>
+    public class AdminUpdateAttendanceItemDto
+    {
+        [Required]
+        public int RecordId { get; set; }
+
+        [Required]
+        public Models.AttendanceStatus NewStatus { get; set; }
+
+        /// <summary>Admin açıklaması (opsiyonel)</summary>
+        [StringLength(500)]
+        public string? Reason { get; set; }
+    }
+
+    /// <summary>
+    /// Admin toplu yoklama güncelleme isteği
+    /// </summary>
+    public class AdminBulkUpdateAttendanceDto
+    {
+        [Required]
+        public int SessionId { get; set; }
+
+        [Required]
+        [MinLength(1, ErrorMessage = "En az bir güncelleme gereklidir.")]
+        public List<AdminUpdateAttendanceItemDto> Updates { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Admin yoklama güncelleme sonucu
+    /// </summary>
+    public class AdminAttendanceUpdateResultDto
+    {
+        public int UpdatedCount { get; set; }
+        public int FailedCount { get; set; }
+        public List<string> Errors { get; set; } = new();
+    }
 }

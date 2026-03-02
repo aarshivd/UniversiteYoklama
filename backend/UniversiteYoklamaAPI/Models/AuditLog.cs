@@ -98,6 +98,9 @@ namespace UniversiteYoklamaAPI.Models
 
         // ─── Absence Limit Operations ───
         public const string AbsenceLimitUpdated = "ABSENCE_LIMIT_UPDATED";
+
+        // ─── Admin Attendance Management ───
+        public const string AttendanceStatusUpdatedByAdmin = "ATTENDANCE_STATUS_UPDATED_BY_ADMIN";
     }
 
     /// <summary>

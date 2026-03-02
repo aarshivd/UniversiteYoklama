@@ -16,7 +16,7 @@ export default function StatsGrid({ statistics }: Readonly<StatsGridProps>) {
   const getAttendanceVariant = (rate: number) => {
     if (rate >= 80) return 'turquoise' as const;
     if (rate >= 60) return 'gold' as const;
-    return 'orange' as const;
+    return 'danger' as const;
   };
 
   const stats = [
@@ -39,14 +39,14 @@ export default function StatsGrid({ statistics }: Readonly<StatsGridProps>) {
       value: statistics.coursesAtRisk.toString(),
       subtitle: statistics.coursesAtRisk > 0 ? 'Dikkat gerekli!' : 'Sorun yok',
       icon: AlertTriangle,
-      variant: statistics.coursesAtRisk > 0 ? 'orange' as const : 'turquoise' as const,
+      variant: statistics.coursesAtRisk > 0 ? ('danger' as const) : ('success' as const),
     },
     {
       title: 'Bugünkü Dersler',
       value: statistics.todayScheduleCount.toString(),
       subtitle: 'programda ders var',
       icon: CalendarCheck,
-      variant: 'gold' as const,
+      variant: statistics.todayScheduleCount > 0 ? ('gold' as const) : ('default' as const),
     },
   ];
 

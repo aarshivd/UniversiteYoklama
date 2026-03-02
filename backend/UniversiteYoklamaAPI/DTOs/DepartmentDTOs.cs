@@ -197,6 +197,26 @@ public class StudentRiskDto
     public int RemainingAbsences { get; set; }
 }
 
+// Fakülte risk öğrenci detay DTO — SuperAdmin endpoint için
+// Frontend StudentAtRiskDetail tipiyle eşleşir
+public class FacultyStudentRiskDetailDto
+{
+    public int StudentId { get; set; }
+    public required string StudentName { get; set; }
+    public required string StudentNumber { get; set; }
+    public required string DepartmentName { get; set; }
+    public int CourseId { get; set; }
+    public required string CourseName { get; set; }
+    public required string CourseCode { get; set; }
+    public required string SessionType { get; set; } // "Theoretical" | "Practical"
+    public int TotalSessions { get; set; }
+    public int AttendedSessions { get; set; }
+    public int AbsenceLimit { get; set; }
+    public int RemainingAbsences { get; set; }
+    public double AttendanceRate { get; set; }
+    public required string RiskLevel { get; set; } // "Warning" | "Critical" | "Exceeded"
+}
+
 // ✅ Task 3: Absence Limit Calculation DTOs
 
 /// <summary>

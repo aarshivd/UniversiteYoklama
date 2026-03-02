@@ -5,7 +5,14 @@ import { CalendarDays, MapPin, Users, Clock } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Skeleton } from '@/components/atoms/Skeleton';
+import { cn } from '@/utils/cn';
 import type { TeacherUpcomingCourse } from '@/types/dashboard.types';
+
+const dayColorCycle = [
+  { badge: 'primary' as const, border: 'border-l-mtu-turquoise-400', bg: 'bg-mtu-turquoise-50/30 dark:bg-mtu-turquoise-500/5' },
+  { badge: 'warning' as const, border: 'border-l-mtu-gold-400', bg: 'bg-mtu-gold-50/30 dark:bg-mtu-gold-500/5' },
+  { badge: 'secondary' as const, border: 'border-l-mtu-navy-400', bg: 'bg-mtu-navy-50/30 dark:bg-mtu-navy-500/5' },
+];
 
 interface UpcomingCoursesProps {
   readonly courses: readonly TeacherUpcomingCourse[];
@@ -73,16 +80,18 @@ export default function UpcomingCourses({
             >
               {/* Day header */}
               <div className="flex items-center gap-2 mb-2">
-                <Badge variant="primary" size="xs">{dayName}</Badge>
+                <Badge variant={dayColorCycle[dayIndex % dayColorCycle.length].badge} size="xs">{dayName}</Badge>
                 <div className="flex-1 h-px bg-mtu-navy-200/30 dark:bg-white/10" />
               </div>
 
               {/* Day's courses */}
               <div className="space-y-2">
-                {dayCourses.map((course) => (
+                {dayCourses.map((course) => {
+                  const colors = dayColorCycle[dayIndex % dayColorCycle.length];
+                  return (
                   <div
                     key={`${course.courseId}-${course.dayOfWeek}-${course.startTime}`}
-                    className="p-3 rounded-xl glass-inner border-l-3 border-l-mtu-turquoise-400 bg-mtu-turquoise-50/30 dark:bg-mtu-turquoise-500/5"
+                    className={cn("p-3 rounded-xl glass-inner border-l-3", colors.border, colors.bg)}
                   >
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-2 min-w-0">
@@ -93,7 +102,7 @@ export default function UpcomingCourses({
                     <div className="flex items-center gap-4 text-xs text-mtu-gray-600 dark:text-mtu-gray-500">
                       <span className="flex items-center gap-1">
                         <Clock className="w-3 h-3 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" aria-hidden="true" />
-                        {course.startTime} - {course.endTime}
+                        {course.startTime.slice(0, 5)} - {course.endTime.slice(0, 5)}
                       </span>
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3 h-3 text-mtu-orange-500 dark:text-mtu-orange-400" aria-hidden="true" />
@@ -105,7 +114,8 @@ export default function UpcomingCourses({
                       </span>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </motion.div>
           ))}

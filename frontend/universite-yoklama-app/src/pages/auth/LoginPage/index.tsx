@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Mail, Lock, LogIn, AlertCircle, Fingerprint, Loader2, Smartphone, ArrowRight } from 'lucide-react';
+import { Mail, Lock, LogIn, AlertCircle, Fingerprint, Loader2, Smartphone, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 // Mevcut Atom Components
 import { Button } from '@/components/atoms/Button';
@@ -64,12 +64,33 @@ function serializeAssertionResponse(credential: PublicKeyCredential): string {
 // COMPONENT
 // ============================================================================
 
+interface LoginLocationState {
+  registrationSuccess?: boolean;
+  passwordResetSuccess?: boolean;
+}
+
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login, setAuthFromExternal, isLoading: authLoading } = useAuth();
 
   // Accessibility
   const reducedMotion = usePrefersReducedMotion();
+
+  // Success message from registration or password reset redirect
+  const locationState = location.state as LoginLocationState | null;
+  const [successMessage, setSuccessMessage] = useState<string | null>(() => {
+    if (locationState?.registrationSuccess) return 'Kayıt başarılı! Lütfen giriş yaparak cihazınızı kaydedin.';
+    if (locationState?.passwordResetSuccess) return 'Şifreniz başarıyla değiştirildi. Yeni şifrenizle giriş yapabilirsiniz.';
+    return null;
+  });
+
+  // Clear location state so message doesn't reappear on refresh
+  useEffect(() => {
+    if (locationState?.registrationSuccess || locationState?.passwordResetSuccess) {
+      window.history.replaceState({}, '');
+    }
+  }, [locationState]);
 
   // Form
   const {
@@ -161,6 +182,7 @@ export default function LoginPage() {
   // Form submit handler
   const onSubmit = async (data: LoginFormData) => {
     setRootError(null);
+    setSuccessMessage(null);
     setWebAuthnStep(false);
 
     try {
@@ -215,6 +237,23 @@ export default function LoginPage() {
         <h2 className="text-xl font-bold text-mtu-navy-800">Giriş Yap</h2>
         <p className="text-mtu-navy-400 text-sm mt-1">Hesabınıza giriş yapın</p>
       </div>
+
+      {/* Success Message (from registration or password reset) */}
+      {successMessage && (
+        <motion.div
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.3 }}
+          className="p-3 rounded-xl bg-emerald-50 border border-emerald-200"
+          role="status"
+          aria-live="polite"
+        >
+          <p className="text-emerald-600 text-sm text-center flex items-center justify-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            {successMessage}
+          </p>
+        </motion.div>
+      )}
 
       {/* WebAuthn Step Indicator */}
       {webAuthnStep && (

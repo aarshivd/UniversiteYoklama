@@ -242,18 +242,42 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Fakültedeki risk altındaki öğrencileri listeler
         /// </summary>
         [HttpGet("reports/students-at-risk")]
-        public async Task<ActionResult<ApiResponseDto<List<StudentRiskDto>>>> GetStudentsAtRisk([FromQuery] int? departmentId = null)
+        public async Task<ActionResult<ApiResponseDto<List<FacultyStudentRiskDetailDto>>>> GetStudentsAtRisk([FromQuery] int? departmentId = null)
         {
             try
             {
                 var facultyId = GetCurrentUserFacultyId();
                 var students = await _superAdminService.GetFacultyStudentsAtRiskAsync(facultyId, departmentId);
-                return Ok(ApiResponseDto<List<StudentRiskDto>>.SuccessResult(students));
+                return Ok(ApiResponseDto<List<FacultyStudentRiskDetailDto>>.SuccessResult(students));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Risk altındaki öğrenciler listelenirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<List<StudentRiskDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<FacultyStudentRiskDetailDto>>.ErrorResult("Sunucu hatası", ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// Fakülte tam kapsamlı rapor verisi (PDF/Excel export için)
+        /// Hiyerarşi: Fakülte → Bölümler → Dersler → Oturumlar
+        /// </summary>
+        [HttpGet("reports/complete")]
+        public async Task<ActionResult<ApiResponseDto<FacultyCompleteReportDto>>> GetCompleteReport()
+        {
+            try
+            {
+                var facultyId = GetCurrentUserFacultyId();
+                var report = await _superAdminService.GetFacultyCompleteReportAsync(facultyId);
+                return Ok(ApiResponseDto<FacultyCompleteReportDto>.SuccessResult(report));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponseDto<FacultyCompleteReportDto>.ErrorResult(ex.Message));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Tam kapsamlı rapor alınırken hata oluştu");
+                return StatusCode(500, ApiResponseDto<FacultyCompleteReportDto>.ErrorResult("Sunucu hatası", ex.Message));
             }
         }
 

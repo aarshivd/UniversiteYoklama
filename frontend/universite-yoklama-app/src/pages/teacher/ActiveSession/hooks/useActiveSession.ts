@@ -208,13 +208,16 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
 
     try {
       setIsRefreshingQR(true);
-      const result = await attendanceApi.refreshQrCode(sessionId);
+      const result = await attendanceApi.refreshQrSimple(sessionId);
 
-      setSession(prev => prev ? {
-        ...prev,
-        qrCodeData: result.qrCodeData,
-        qrCodeExpiry: result.qrCodeExpiry,
-      } : null);
+      if (result.success && result.newQrCodeData) {
+        setSession(prev => prev ? {
+          ...prev,
+          qrCodeData: result.newQrCodeData!,
+          qrCodeExpiry: result.expiresAt ?? prev.qrCodeExpiry,
+          sessionCode: result.newSessionCode ?? prev.sessionCode,
+        } : null);
+      }
 
       toast.success('QR kod yenilendi');
     } catch (err: unknown) {

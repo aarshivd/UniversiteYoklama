@@ -97,8 +97,10 @@ export default function ResetPasswordPage() {
 
       if (!response.success) {
         setApiError(response.message || 'Şifre değiştirilemedi.');
+      } else {
+        // Redirect to login page — user must login manually
+        navigate('/login', { state: { passwordResetSuccess: true }, replace: true });
       }
-      // Success - AuthContext handles redirect to dashboard
     } catch (error: unknown) {
       const message = handleApiError(error, {
         showToast: false,

@@ -23,7 +23,7 @@ interface UseAttendanceHistoryResult {
 
 /**
  * Backend status string'ini local type'a map'le
- * Backend: "Katıldı", "Katılmadı", "Geç Kaldı", "Mazeretli"
+ * Backend: "Katıldı", "Katılmadı", "Mazeretli"
  */
 function mapBackendStatus(status: string): AttendanceStatus {
   const statusMap: Record<string, AttendanceStatus> = {
@@ -31,8 +31,6 @@ function mapBackendStatus(status: string): AttendanceStatus {
     'Present': 'Present',
     'Katılmadı': 'Absent',
     'Absent': 'Absent',
-    'Geç Kaldı': 'Late',
-    'Late': 'Late',
     'Mazeretli': 'Excused',
     'Excused': 'Excused',
   };
@@ -115,18 +113,16 @@ export function useAttendanceHistory(
     const totalSessions = records.length;
     const presentCount = records.filter((r) => r.status === 'Present').length;
     const absentCount = records.filter((r) => r.status === 'Absent').length;
-    const lateCount = records.filter((r) => r.status === 'Late').length;
     const excusedCount = records.filter((r) => r.status === 'Excused').length;
     const attendanceRate =
       totalSessions > 0
-        ? ((presentCount + lateCount + excusedCount) / totalSessions) * 100
+        ? ((presentCount + excusedCount) / totalSessions) * 100
         : 0;
 
     return {
       totalSessions,
       presentCount,
       absentCount,
-      lateCount,
       excusedCount,
       attendanceRate,
     };

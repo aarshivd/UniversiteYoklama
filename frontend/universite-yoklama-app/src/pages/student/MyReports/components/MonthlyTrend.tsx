@@ -21,14 +21,14 @@ interface MonthlyTrendProps {
 }
 
 const COLORS = {
-  present: '#10b981',  // emerald-500
-  absent: '#ef4444',   // red-500
+  present: '#12A7CD',  // MTU turquoise
+  absent: '#EF7F1A',   // MTU orange
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  'Güvenli': '#10b981',
-  'Risk': '#f59e0b',
-  'Devamsız': '#ef4444',
+  'Güvenli': '#12A7CD',  // MTU turquoise
+  'Risk': '#B99C71',     // MTU gold
+  'Devamsız': '#EF7F1A', // MTU orange
 };
 
 const CustomTooltip = ({ active, payload }: Readonly<ChartTooltipProps>) => {
@@ -118,7 +118,7 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
 
   if (isLoading) {
     return (
-      <GlassCard variant="light" padding="md">
+      <GlassCard variant="default" padding="md">
         <div className="animate-pulse">
           <div className="h-6 w-48 bg-white/10 rounded mb-4" />
           <div className="h-64 bg-white/10 rounded" />
@@ -129,9 +129,9 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
 
   if (courseReports.length === 0) {
     return (
-      <GlassCard variant="light" padding="md">
-        <h3 className="text-lg font-semibold text-white mb-4">
-          Devam Dağılımı
+      <GlassCard variant="default" padding="md">
+        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
+          {'Devam Dağılımı'}
         </h3>
         <div className="h-64 flex items-center justify-center text-mtu-gray-400">
           Gösterilecek veri yok
@@ -141,17 +141,18 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
   }
 
   const healthyCount = statusDistribution.find(r => r.name === 'Güvenli')?.value || 0;
-  const riskyCount = courseReports.length - healthyCount;
+  const riskCount = statusDistribution.find(r => r.name === 'Risk')?.value || 0;
+  const failedCount = statusDistribution.find(r => r.name === 'Devamsız')?.value || 0;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Attendance Distribution */}
-      <GlassCard variant="light" padding="md">
-        <h3 className="text-lg font-semibold text-white mb-2">
-          Genel Devam Dağılımı
+      <GlassCard variant="colored" padding="md">
+        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
+          {'Genel Devam Dağılımı'}
         </h3>
-        <p className="text-sm text-mtu-gray-400 mb-4">
-          Tüm derslerdeki toplam oturum katılımı
+        <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">
+          {'Tüm derslerdeki toplam oturum katılımı'}
         </p>
 
         <div className="h-52">
@@ -181,21 +182,21 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
         </div>
 
         {/* Overall Rate Display */}
-        <div className="mt-4 pt-4 border-t border-white/10 text-center">
-          <div className="text-3xl font-bold text-mtu-turquoise-400">
+        <div className="mt-4 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10 text-center">
+          <div className="text-3xl font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
             %{overallRate.toFixed(1)}
           </div>
-          <div className="text-xs text-mtu-gray-400">Genel Devam Oranı</div>
+          <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{'Genel Devam Oranı'}</div>
         </div>
       </GlassCard>
 
       {/* Status Distribution */}
-      <GlassCard variant="light" padding="md">
-        <h3 className="text-lg font-semibold text-white mb-2">
-          Durum Dağılımı
+      <GlassCard variant="default" padding="md" className="border-l-4 border-l-mtu-gold-400">
+        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
+          {'Durum Dağılımı'}
         </h3>
-        <p className="text-sm text-mtu-gray-400 mb-4">
-          Derslerin durum seviyelerine göre dağılımı
+        <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">
+          {'Derslerin durum seviyelerine göre dağılımı'}
         </p>
 
         <div className="h-52">
@@ -225,19 +226,25 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
         </div>
 
         {/* Status Summary */}
-        <div className="mt-4 pt-4 border-t border-white/10">
-          <div className="grid grid-cols-2 gap-3 text-center">
+        <div className="mt-4 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
+          <div className="grid grid-cols-3 gap-3 text-center">
             <div>
-              <div className="text-2xl font-bold text-emerald-400">
+              <div className="text-2xl font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
                 {healthyCount}
               </div>
-              <div className="text-xs text-mtu-gray-400">Sağlıklı</div>
+              <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Başarılı</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-red-400">
-                {riskyCount}
+              <div className="text-2xl font-bold text-mtu-gold-600 dark:text-mtu-gold-400">
+                {riskCount}
               </div>
-              <div className="text-xs text-mtu-gray-400">Riskli</div>
+              <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Riskli</div>
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-red-600 dark:text-red-400">
+                {failedCount}
+              </div>
+              <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Kaldı</div>
             </div>
           </div>
         </div>

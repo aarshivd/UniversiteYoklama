@@ -216,6 +216,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public int TotalSessions { get; set; }
         public double OverallAttendanceRate { get; set; }
         public int TotalStudentsAtRisk { get; set; }
+        public int TotalStudentsExceeded { get; set; }
         public List<FacultyAttendanceSummaryDto> FacultySummaries { get; set; } = new();
     }
 
@@ -235,6 +236,8 @@ namespace UniversiteYoklamaAPI.DTOs
         public int TotalSessions { get; set; }
         public double AttendanceRate { get; set; }
         public int StudentsAtRisk { get; set; }
+        public int StudentsExceeded { get; set; }
+        public int StudentsContinuing { get; set; }
     }
 
     /// <summary>

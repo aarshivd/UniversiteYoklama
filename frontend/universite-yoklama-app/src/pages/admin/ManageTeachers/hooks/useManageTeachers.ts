@@ -8,7 +8,7 @@ interface UseManageTeachersOptions extends TeacherFilters {
 }
 
 export function useManageTeachers(options: UseManageTeachersOptions = { search: '' }) {
-  const { search, isActive } = options;
+  const { search } = options;
 
   // Fetch teachers
   const {
@@ -17,7 +17,7 @@ export function useManageTeachers(options: UseManageTeachersOptions = { search: 
     error: teachersError,
     refetch,
   } = useQuery({
-    queryKey: ['admin-teachers', { search, isActive }],
+    queryKey: ['admin-teachers', { search }],
     queryFn: () => usersApi.getTeachers(),
     staleTime: 30000,
   });
@@ -32,11 +32,6 @@ export function useManageTeachers(options: UseManageTeachersOptions = { search: 
         teacher.lastName?.toLowerCase().includes(searchLower) ||
         teacher.email?.toLowerCase().includes(searchLower);
       if (!matchesSearch) return false;
-    }
-
-    // Status filter
-    if (isActive !== undefined && teacher.isActive !== isActive) {
-      return false;
     }
 
     return true;

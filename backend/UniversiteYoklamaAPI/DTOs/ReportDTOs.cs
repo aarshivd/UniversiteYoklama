@@ -192,6 +192,12 @@ namespace UniversiteYoklamaAPI.DTOs
         // Risk durumu - YENİ
         public bool IsAtRisk { get; set; }
         public string? RiskType { get; set; } // "Theoretical", "Practical", "Both"
+
+        // Devamsızlık limitleri ve kalan haklar
+        public int TheoreticalAbsenceLimit { get; set; }
+        public int PracticalAbsenceLimit { get; set; }
+        public int TheoreticalRemainingAbsences { get; set; }
+        public int PracticalRemainingAbsences { get; set; }
     }
 
     // ============================================
@@ -421,25 +427,29 @@ namespace UniversiteYoklamaAPI.DTOs
         public List<RiskStudentDto> RiskStudents { get; set; } = [];
     }
 
-    // Risk altındaki öğrenci detayı - GÜNCELLENMİŞ
+    // Risk altındaki öğrenci detayı — ders/oturum tipi bazlı satırlar
     public class StudentAtRiskDetailDto
     {
         public int StudentId { get; set; }
+        public required string StudentName { get; set; }
         public required string StudentNumber { get; set; }
-        public required string FirstName { get; set; }
-        public required string LastName { get; set; }
-        public required string RiskStatus { get; set; } // "Kritik", "Uyarı"
-        public required string RiskType { get; set; } // "Teorik", "Uygulamalı", "Her İkisi"
+        public required string DepartmentName { get; set; }
 
-        // Teorik devamsızlıklar
-        public int CurrentTheoreticalAbsences { get; set; }
-        public int? TheoreticalAbsenceLimit { get; set; }
-        public int RemainingTheoreticalAbsences { get; set; }
+        // Ders bilgisi
+        public int CourseId { get; set; }
+        public required string CourseName { get; set; }
+        public required string CourseCode { get; set; }
+        public required string SessionType { get; set; } // "Theoretical" veya "Practical"
 
-        // Pratik devamsızlıklar
-        public int CurrentPracticalAbsences { get; set; }
-        public int? PracticalAbsenceLimit { get; set; }
-        public int RemainingPracticalAbsences { get; set; }
+        // Katılım bilgileri
+        public int TotalSessions { get; set; }
+        public int AttendedSessions { get; set; }
+        public int AbsenceLimit { get; set; }
+        public int RemainingAbsences { get; set; }
+        public double AttendanceRate { get; set; }
+
+        // Risk seviyesi: "Critical", "High", "Medium", "Low"
+        public required string RiskLevel { get; set; }
     }
 
     // Öğretmen risk özeti
@@ -660,6 +670,7 @@ namespace UniversiteYoklamaAPI.DTOs
     /// </summary>
     public class SessionStudentAttendanceDetailDto
     {
+        public int RecordId { get; set; }
         public int StudentId { get; set; }
         public string StudentNumber { get; set; } = string.Empty;
         public string StudentName { get; set; } = string.Empty;
@@ -817,5 +828,77 @@ namespace UniversiteYoklamaAPI.DTOs
         public List<CourseStatDto> CourseStats { get; set; } = new List<CourseStatDto>();
         public List<DailyAttendanceDto> DailyAttendance { get; set; } = new List<DailyAttendanceDto>();
         public List<DepartmentStatisticDto> ClassroomStatistics { get; set; } = new List<DepartmentStatisticDto>();
+    }
+
+    // ============================================
+    // FAKÜLTE TAM KAPSAMLI RAPOR (SuperAdmin PDF/Excel Export)
+    // ============================================
+
+    /// <summary>
+    /// Oturum özet bilgisi (PDF/Excel rapor için)
+    /// </summary>
+    public class CourseSessionSummaryForReportDto
+    {
+        public int SessionId { get; set; }
+        public DateTime SessionDate { get; set; }
+        public string StartTime { get; set; } = string.Empty;
+        public string EndTime { get; set; } = string.Empty;
+        public string SessionType { get; set; } = string.Empty;
+        public string ClassroomName { get; set; } = string.Empty;
+        public int EnrolledStudents { get; set; }
+        public int AttendedStudents { get; set; }
+        public double AttendanceRate { get; set; }
+    }
+
+    /// <summary>
+    /// Fakülte tam kapsamlı rapor DTO'su
+    /// Hiyerarşi: Fakülte → Bölümler → Dersler → Oturumlar
+    /// </summary>
+    public class FacultyCompleteReportDto
+    {
+        public string FacultyName { get; set; } = string.Empty;
+        public int TotalDepartments { get; set; }
+        public int TotalCourses { get; set; }
+        public int TotalStudents { get; set; }
+        public int TotalTeachers { get; set; }
+        public int TotalSessions { get; set; }
+        public double OverallAttendanceRate { get; set; }
+        public int TotalStudentsAtRisk { get; set; }
+        public List<DepartmentCompleteReportDto> Departments { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Bölüm tam kapsamlı rapor DTO'su
+    /// </summary>
+    public class DepartmentCompleteReportDto
+    {
+        public int DepartmentId { get; set; }
+        public string DepartmentName { get; set; } = string.Empty;
+        public string DepartmentCode { get; set; } = string.Empty;
+        public int CourseCount { get; set; }
+        public int StudentCount { get; set; }
+        public int TeacherCount { get; set; }
+        public int TotalSessions { get; set; }
+        public double AttendanceRate { get; set; }
+        public int StudentsAtRisk { get; set; }
+        public List<CourseCompleteReportDto> Courses { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Ders tam kapsamlı rapor DTO'su
+    /// </summary>
+    public class CourseCompleteReportDto
+    {
+        public int CourseId { get; set; }
+        public string CourseCode { get; set; } = string.Empty;
+        public string CourseName { get; set; } = string.Empty;
+        public string CourseType { get; set; } = string.Empty;
+        public string TeacherName { get; set; } = string.Empty;
+        public int StudentCount { get; set; }
+        public int TotalSessions { get; set; }
+        public double AttendanceRate { get; set; }
+        public int StudentsAtRisk { get; set; }
+        public DateTime? LastSessionDate { get; set; }
+        public List<CourseSessionSummaryForReportDto> Sessions { get; set; } = new();
     }
 }

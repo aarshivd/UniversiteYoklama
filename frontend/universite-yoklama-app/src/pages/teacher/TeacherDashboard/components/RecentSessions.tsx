@@ -70,7 +70,7 @@ export default function RecentSessions({
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => navigate('/teacher/session-history')}
+          onClick={() => navigate('/teacher/sessions')}
           className="text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white"
         >
           Tümü

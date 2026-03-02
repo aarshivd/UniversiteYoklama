@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, Users, TrendingUp, Clock, Download, Eye } from 'lucide-react';
+import * as XLSX from 'xlsx-js-style';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
@@ -11,7 +12,7 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
 import { DataTable, type Column } from '@/components/organisms/DataTable';
 import { reportsApi } from '@/services/api';
-import { downloadFile } from '@/utils/formatters';
+import { createStyledSheet } from '@/utils/excelExport';
 import type { CourseSessionSummary } from '@/types/report.types';
 import { CHART_COLORS } from '../types';
 
@@ -177,32 +178,37 @@ export default function CourseDetailModal({
     },
   ];
 
-  const handleExportCSV = () => {
+  const handleExportExcel = () => {
     if (!sessions) return;
     const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
-    const headers = ['Tarih', 'Saat', 'Tip', 'Sınıf', 'Bina', 'Katılan', 'Kayıtlı', 'Katılım %', 'Durum'];
-    const rows = sessions.map(s => {
+    const headers = ['#', 'Tarih', 'Saat', 'Tip', 'Sınıf', 'Bina', 'Katılan', 'Kayıtlı', 'Katılım (%)', 'Durum'];
+    const data = sessions.map((s, i) => {
       const rate = s.enrolledStudentsCount > 0
-        ? ((s.attendedStudentsCount / s.enrolledStudentsCount) * 100).toFixed(1)
-        : '0';
+        ? parseFloat(((s.attendedStudentsCount / s.enrolledStudentsCount) * 100).toFixed(1))
+        : 0;
       return [
+        i + 1,
         new Date(s.sessionDate).toLocaleDateString('tr-TR'),
         `${s.startTime}-${s.endTime}`,
         s.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama',
         s.classroomName,
-        s.buildingName,
-        s.attendedStudentsCount.toString(),
-        s.enrolledStudentsCount.toString(),
-        `${rate}%`,
+        s.buildingName || '-',
+        s.attendedStudentsCount,
+        s.enrolledStudentsCount,
+        rate,
         s.isCompleted ? 'Tamamlandı' : 'Aktif',
-      ];
+      ] as (string | number)[];
     });
-
-    const csv = [
-      headers.join(','),
-      ...rows.map(r => r.map(c => `"${c}"`).join(',')),
-    ].join('\n');
-    downloadFile(csv, `${courseCode}_Oturumlar_${dateStr}.csv`, 'text/csv;charset=utf-8');
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, createStyledSheet({
+      title: `${courseCode} — Oturum Detayları`,
+      subtitle: courseName,
+      headers,
+      data,
+      percentCols: [8],
+      attendanceCol: 8,
+    }), 'Oturumlar');
+    XLSX.writeFile(wb, `${courseCode}_Oturumlar_${dateStr}.xlsx`);
   };
 
   return (
@@ -271,11 +277,11 @@ export default function CourseDetailModal({
               type="button"
               variant="secondary"
               size="sm"
-              onClick={handleExportCSV}
+              onClick={handleExportExcel}
               disabled={!sessions?.length}
             >
               <Download className="w-4 h-4 mr-2" />
-              CSV İndir
+              Excel İndir
             </Button>
           </div>
         </div>

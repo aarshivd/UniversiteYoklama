@@ -104,17 +104,46 @@ export function useDnDSchedule() {
   const { user } = useAuth();
 
   // ─── STATE ───────────────────────────────────────────────────────────────
+  const [isEditMode, setIsEditMode] = useState(() => {
+    try {
+      const stored = localStorage.getItem(getStorageKey(user?.id));
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        return !!parsed.isEditMode;
+      }
+    } catch { /* ignore */ }
+    return false;
+  });
+
   const [state, setState] = useState<DnDPlannerState>(() => {
     try {
       const stored = localStorage.getItem(getStorageKey(user?.id));
       if (stored) {
         const parsed = JSON.parse(stored);
+        // Edit modda bırakılmış draft varsa geri yükle
+        if (parsed.isEditMode && parsed.courses?.length > 0) {
+          return {
+            targetSemesterId: parsed.targetSemesterId || null,
+            courses: parsed.courses || [],
+            unscheduledSessions: parsed.unscheduledSessions || [],
+            scheduledSessions: parsed.scheduledSessions || [],
+            conflicts: parsed.conflicts || [],
+            validationResult: null,
+            isValidating: false,
+            isApplying: false,
+            isDirty: parsed.isDirty || false,
+          };
+        }
         return {
-          ...parsed,
-          conflicts: detectConflictsFromSessions(parsed.scheduledSessions || []),
+          targetSemesterId: parsed.targetSemesterId || null,
+          courses: [],
+          unscheduledSessions: [],
+          scheduledSessions: [],
+          conflicts: [],
           validationResult: null,
           isValidating: false,
           isApplying: false,
+          isDirty: false,
         };
       }
     } catch {
@@ -133,15 +162,25 @@ export function useDnDSchedule() {
     };
   });
 
-  // ─── PERSIST TO LOCAL STORAGE ────────────────────────────────────────────
+  // ─── PERSIST TO LOCAL STORAGE ──────────────────────────────────────────
   useEffect(() => {
-    const { conflicts, validationResult, isValidating, isApplying, ...persistable } = state;
     try {
-      localStorage.setItem(getStorageKey(user?.id), JSON.stringify(persistable));
+      if (!state.targetSemesterId) {
+        localStorage.removeItem(getStorageKey(user?.id));
+        return;
+      }
+      if (isEditMode) {
+        // Edit mode: save full draft
+        const { validationResult, isValidating, isApplying, ...persistable } = state;
+        localStorage.setItem(getStorageKey(user?.id), JSON.stringify({ ...persistable, isEditMode: true }));
+      } else {
+        // View mode: save only semester ID
+        localStorage.setItem(getStorageKey(user?.id), JSON.stringify({ targetSemesterId: state.targetSemesterId }));
+      }
     } catch {
       // ignore
     }
-  }, [state, user?.id]);
+  }, [state, isEditMode, user?.id]);
 
   // ─── SEMESTERS ───────────────────────────────────────────────────────────
   const { data: semesters = [] } = useQuery({
@@ -166,25 +205,13 @@ export function useDnDSchedule() {
 
   // ─── AUTO-LOAD EXISTING COURSES ON SEMESTER CHANGE ─────────────────────
   const [isLoadingExisting, setIsLoadingExisting] = useState(false);
-  const initialLoadSkipped = useRef(false);
 
-  useEffect(() => {
-    // İlk render'da localStorage'dan gelen veriler varsa atla
-    if (!initialLoadSkipped.current) {
-      initialLoadSkipped.current = true;
-      if (state.courses.length > 0) return;
-    }
-
-    const semesterId = state.targetSemesterId;
-    if (!semesterId || state.courses.length > 0 || state.isDirty) return;
-
-    let cancelled = false;
+  const loadCoursesFromApi = useCallback((semesterId: number, showToast: boolean) => {
     setIsLoadingExisting(true);
 
-    semestersApi
+    return semestersApi
       .getCourseTemplates(semesterId)
       .then((result) => {
-        if (cancelled) return;
         if (!result.courses || result.courses.length === 0) {
           setIsLoadingExisting(false);
           return;
@@ -220,7 +247,6 @@ export function useDnDSchedule() {
             isLocked: true,
           });
 
-          // Teorik oturumlar
           theoreticalTemplates.forEach((st, idx) => {
             newScheduledSessions.push({
               tempId: `existing-st-${st.originalTemplateId}`,
@@ -242,7 +268,6 @@ export function useDnDSchedule() {
             });
           });
 
-          // Uygulama oturumlar
           practicalTemplates.forEach((st, idx) => {
             newScheduledSessions.push({
               tempId: `existing-st-${st.originalTemplateId}`,
@@ -275,22 +300,34 @@ export function useDnDSchedule() {
           validationResult: null,
         }));
 
-        toast.success(`${newCourses.length} mevcut ders yüklendi`);
+        if (showToast) {
+          toast.success(`${newCourses.length} mevcut ders yüklendi`);
+        }
       })
       .catch((error: unknown) => {
-        if (cancelled) return;
         const message =
           error instanceof Error ? error.message : 'Mevcut dersler yüklenemedi';
         toast.error(message);
       })
       .finally(() => {
-        if (!cancelled) setIsLoadingExisting(false);
+        setIsLoadingExisting(false);
       });
+  }, []);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [state.targetSemesterId, state.courses.length, state.isDirty]);
+  useEffect(() => {
+    const semesterId = state.targetSemesterId;
+    if (!semesterId) return;
+    // Edit modda ve zaten kurslar varsa (draft geri yüklendi) API'den yükleme
+    if (isEditMode && state.courses.length > 0) return;
+
+    let cancelled = false;
+    // View modda toast gösterme
+    loadCoursesFromApi(semesterId, false).then(() => {
+      if (cancelled) return;
+    });
+
+    return () => { cancelled = true; };
+  }, [state.targetSemesterId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── LOCKED COURSE IDS (computed) ────────────────────────────────────────
   const lockedCourseIds = useMemo(
@@ -373,6 +410,32 @@ export function useDnDSchedule() {
         scheduledSessions: newScheduled,
         conflicts: detectConflictsFromSessions(newScheduled,
           new Set(prev.courses.filter((c) => c.isLocked && c.tempId !== tempId).map((c) => c.tempId))
+        ),
+        isDirty: true,
+        validationResult: null,
+      };
+    });
+  }, []);
+
+  const removeSession = useCallback((courseTempId: string, sessionTempId: string) => {
+    setState((prev) => {
+      const course = prev.courses.find((c) => c.tempId === courseTempId);
+      if (course?.isLocked) return prev;
+
+      const newUnscheduled = prev.unscheduledSessions.filter(
+        (s) => s.tempId !== sessionTempId
+      );
+      const newScheduled = prev.scheduledSessions.filter(
+        (s) => s.tempId !== sessionTempId
+      );
+
+      return {
+        ...prev,
+        unscheduledSessions: newUnscheduled,
+        scheduledSessions: newScheduled,
+        conflicts: detectConflictsFromSessions(
+          newScheduled,
+          new Set(prev.courses.filter((c) => c.isLocked).map((c) => c.tempId))
         ),
         isDirty: true,
         validationResult: null,
@@ -716,7 +779,34 @@ export function useDnDSchedule() {
     }
   }, [buildBatchRequest, user?.id]);
 
-  // ─── CLEAR ALL ───────────────────────────────────────────────────────────
+  // ─── EDIT MODE ──────────────────────────────────────────────────────────
+  const enterEditMode = useCallback(() => {
+    setIsEditMode(true);
+    toast.info('Düzenleme modu aktif');
+  }, []);
+
+  const exitEditMode = useCallback((discard: boolean) => {
+    setIsEditMode(false);
+    if (discard) {
+      // Discard changes — reload from API
+      const semesterId = state.targetSemesterId;
+      setState((prev) => ({
+        ...prev,
+        courses: [],
+        unscheduledSessions: [],
+        scheduledSessions: [],
+        conflicts: [],
+        validationResult: null,
+        isDirty: false,
+      }));
+      if (semesterId) {
+        loadCoursesFromApi(semesterId, false);
+      }
+      toast.info('Değişiklikler iptal edildi');
+    }
+  }, [state.targetSemesterId, loadCoursesFromApi]);
+
+  // ─── CLEAR ALL / UNLOCKED ─────────────────────────────────────────────
   const clearAll = useCallback(() => {
     setState({
       targetSemesterId: null,
@@ -729,12 +819,29 @@ export function useDnDSchedule() {
       isApplying: false,
       isDirty: false,
     });
+    setIsEditMode(false);
     try {
       localStorage.removeItem(getStorageKey(user?.id));
     } catch {
       // ignore
     }
   }, [user?.id]);
+
+  const clearUnlocked = useCallback(() => {
+    setState((prev) => {
+      const lockedIds = new Set(prev.courses.filter(c => c.isLocked).map(c => c.tempId));
+      const newScheduled = prev.scheduledSessions.filter(s => lockedIds.has(s.courseTempId));
+      return {
+        ...prev,
+        courses: prev.courses.filter(c => c.isLocked),
+        unscheduledSessions: prev.unscheduledSessions.filter(s => lockedIds.has(s.courseTempId)),
+        scheduledSessions: newScheduled,
+        conflicts: detectConflictsFromSessions(newScheduled, lockedIds),
+        isDirty: true,
+        validationResult: null,
+      };
+    });
+  }, []);
 
   // ─── COMPUTED ────────────────────────────────────────────────────────────
   const totalCourses = state.courses.length;
@@ -783,11 +890,16 @@ export function useDnDSchedule() {
     state,
     semesters,
     isLoadingExisting,
+    isEditMode,
     // Semester
     setTargetSemester,
+    // Edit mode
+    enterEditMode,
+    exitEditMode,
     // CRUD
     addCourse,
     removeCourse,
+    removeSession,
     toggleCourseLock,
     lockedCourseIds,
     // Session scheduling
@@ -802,6 +914,7 @@ export function useDnDSchedule() {
     applyBatch,
     // Reset
     clearAll,
+    clearUnlocked,
     // Computed
     totalCourses,
     totalSessions,

@@ -103,7 +103,6 @@ export interface Teacher {
  */
 export interface TeacherFilters {
   search: string;
-  isActive?: boolean;
 }
 
 /**
@@ -117,15 +116,3 @@ export interface AssignedCourse {
   sessionCount: number;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CONSTANTS
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * Durum seçenekleri
- */
-export const STATUS_OPTIONS = [
-  { value: 'all', label: 'Tümü' },
-  { value: 'active', label: 'Aktif' },
-  { value: 'inactive', label: 'Pasif' },
-];

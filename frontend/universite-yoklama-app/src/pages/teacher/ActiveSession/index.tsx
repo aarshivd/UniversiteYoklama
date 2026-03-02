@@ -187,10 +187,10 @@ export default function ActiveSession() {
         aria-live="polite"
       >
         <div className="text-center">
-          <h2 className="text-xl font-bold text-white mb-2">
+          <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
             Oturum Bulunamadı
           </h2>
-          <p className="text-mtu-gray-400 mb-4">
+          <p className="text-mtu-gray-600 dark:text-mtu-gray-400 mb-4">
             Bu oturum mevcut değil veya sonlandırılmış olabilir.
           </p>
           <Button variant="turquoise" onClick={() => navigate('/teacher/courses')} aria-label="Derslerim sayfasına dön">
@@ -242,7 +242,7 @@ export default function ActiveSession() {
         <div className="flex items-start gap-4">
           <button
             onClick={() => navigate('/teacher/courses')}
-            className="p-2 rounded-lg hover:bg-white/10 transition-colors mt-1"
+            className="p-2 rounded-lg hover:bg-mtu-navy-100/50 dark:hover:bg-white/10 transition-colors mt-1"
             aria-label="Derslerim sayfasına dön"
           >
             <ArrowLeft className="w-6 h-6 text-mtu-gray-400" aria-hidden="true" />
@@ -274,10 +274,10 @@ export default function ActiveSession() {
                 Aktif
               </Badge>
             </div>
-            <h1 className="text-2xl font-bold text-white">
+            <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">
               {session.courseName}
             </h1>
-            <div className="flex items-center gap-2 mt-1 text-mtu-gray-400">
+            <div className="flex items-center gap-2 mt-1 text-mtu-gray-600 dark:text-mtu-gray-400">
               <Building className="w-4 h-4" aria-hidden="true" />
               <span>{session.classroomName}</span>
             </div>

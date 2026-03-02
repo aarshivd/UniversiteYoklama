@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { FileText, Plus, RefreshCw, Clock, CheckCircle, XCircle } from 'lucide-react';
+import { FileText, Plus, RefreshCw, Clock, CheckCircle, XCircle, BarChart3 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
+import { ChartStatCard as StatCard, StatCardGrid } from '@/components/organisms/Charts';
 
 // Local components
 import ExcuseList from './components/ExcuseList';
@@ -31,11 +31,11 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
-const filterOptions: { value: FilterStatus; label: string; icon: typeof Clock }[] = [
-  { value: 'all', label: 'T\u00fcm\u00fc', icon: FileText },
-  { value: 'Pending', label: 'Beklemede', icon: Clock },
-  { value: 'Approved', label: 'Onayl\u0131', icon: CheckCircle },
-  { value: 'Rejected', label: 'Reddedilen', icon: XCircle },
+const filterOptions: { value: FilterStatus; label: string; icon: typeof Clock; activeClass: string; badgeVariant: 'info' | 'warning' | 'success' | 'error' }[] = [
+  { value: 'all', label: 'Tümü', icon: FileText, activeClass: 'bg-mtu-navy-100 dark:bg-mtu-navy-500/20 text-mtu-navy-700 dark:text-mtu-navy-200 border-mtu-navy-300 dark:border-mtu-navy-500/30', badgeVariant: 'info' },
+  { value: 'Pending', label: 'Beklemede', icon: Clock, activeClass: 'bg-mtu-gold-100 dark:bg-mtu-gold-500/20 text-mtu-gold-700 dark:text-mtu-gold-400 border-mtu-gold-300 dark:border-mtu-gold-500/30', badgeVariant: 'warning' },
+  { value: 'Approved', label: 'Onaylı', icon: CheckCircle, activeClass: 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-700 dark:text-mtu-turquoise-400 border-mtu-turquoise-300 dark:border-mtu-turquoise-500/30', badgeVariant: 'success' },
+  { value: 'Rejected', label: 'Reddedilen', icon: XCircle, activeClass: 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-700 dark:text-mtu-orange-400 border-mtu-orange-300 dark:border-mtu-orange-500/30', badgeVariant: 'error' },
 ];
 
 export default function MyExcuses() {
@@ -60,7 +60,7 @@ export default function MyExcuses() {
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-            Mazeretler y\u00fckleniyor...
+            {'Mazeretler yükleniyor...'}
           </p>
         </div>
       </div>
@@ -72,11 +72,11 @@ export default function MyExcuses() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <RefreshCw className="w-8 h-8 text-red-500" />
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-orange-100 dark:bg-mtu-orange-500/10 flex items-center justify-center">
+            <RefreshCw className="w-8 h-8 text-mtu-orange-600 dark:text-mtu-orange-400" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
-            Bir Hata Olu\u015ftu
+            {'Bir Hata Oluştu'}
           </h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="turquoise" onClick={() => refetch()}>
@@ -102,7 +102,7 @@ export default function MyExcuses() {
             Mazeretlerim
           </h1>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-            {stats.total} mazeret kayd\u0131
+            {stats.total}{' mazeret kaydı'}
           </p>
         </div>
 
@@ -117,24 +117,40 @@ export default function MyExcuses() {
 
       {/* Stats */}
       <motion.div variants={itemVariants}>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <GlassCard variant="light" padding="sm" className="text-center">
-            <div className="text-2xl font-bold text-mtu-turquoise-400">{stats.total}</div>
-            <div className="text-xs text-mtu-gray-400">Toplam</div>
-          </GlassCard>
-          <GlassCard variant="light" padding="sm" className="text-center bg-amber-500/10">
-            <div className="text-2xl font-bold text-amber-400">{stats.pending}</div>
-            <div className="text-xs text-mtu-gray-400">Beklemede</div>
-          </GlassCard>
-          <GlassCard variant="light" padding="sm" className="text-center bg-emerald-500/10">
-            <div className="text-2xl font-bold text-emerald-400">{stats.approved}</div>
-            <div className="text-xs text-mtu-gray-400">Onayl\u0131</div>
-          </GlassCard>
-          <GlassCard variant="light" padding="sm" className="text-center bg-red-500/10">
-            <div className="text-2xl font-bold text-red-400">{stats.rejected}</div>
-            <div className="text-xs text-mtu-gray-400">Reddedilen</div>
-          </GlassCard>
-        </div>
+        <StatCardGrid columns={4}>
+          <StatCard
+            title="Toplam"
+            value={stats.total}
+            icon={BarChart3}
+            iconColor="text-mtu-navy-600 dark:text-mtu-navy-300"
+            iconBgColor="bg-mtu-navy-100 dark:bg-mtu-navy-500/20"
+            size="sm"
+          />
+          <StatCard
+            title="Beklemede"
+            value={stats.pending}
+            icon={Clock}
+            iconColor="text-mtu-gold-600 dark:text-mtu-gold-400"
+            iconBgColor="bg-mtu-gold-100 dark:bg-mtu-gold-500/20"
+            size="sm"
+          />
+          <StatCard
+            title="Onaylı"
+            value={stats.approved}
+            icon={CheckCircle}
+            iconColor="text-mtu-turquoise-600 dark:text-mtu-turquoise-400"
+            iconBgColor="bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20"
+            size="sm"
+          />
+          <StatCard
+            title="Reddedilen"
+            value={stats.rejected}
+            icon={XCircle}
+            iconColor="text-mtu-orange-600 dark:text-mtu-orange-400"
+            iconBgColor="bg-mtu-orange-100 dark:bg-mtu-orange-500/20"
+            size="sm"
+          />
+        </StatCardGrid>
       </motion.div>
 
       {/* Filters */}
@@ -156,17 +172,17 @@ export default function MyExcuses() {
                 whileTap={{ scale: 0.98 }}
                 className={`
                   px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200
-                  flex items-center gap-2
+                  flex items-center gap-2 border
                   ${isActive
-                    ? 'bg-mtu-turquoise-500/20 text-mtu-turquoise-400 border border-mtu-turquoise-500/30'
-                    : 'bg-white/5 text-mtu-gray-400 border border-white/10 hover:bg-white/10'
+                    ? option.activeClass
+                    : 'bg-white/60 dark:bg-white/5 text-mtu-gray-600 dark:text-mtu-gray-400 border-mtu-gray-200 dark:border-white/10 hover:bg-mtu-gray-50 dark:hover:bg-white/10'
                   }
                 `}
               >
                 <Icon className="w-4 h-4" />
                 {option.label}
                 {count > 0 && (
-                  <Badge variant={isActive ? 'info' : 'default'} size="xs">
+                  <Badge variant={isActive ? option.badgeVariant : 'default'} size="xs">
                     {count}
                   </Badge>
                 )}
@@ -199,7 +215,7 @@ export default function MyExcuses() {
           className="fixed bottom-4 right-4 px-4 py-2 rounded-full bg-mtu-turquoise-500 text-white text-sm flex items-center gap-2 shadow-lg"
         >
           <RefreshCw className="w-4 h-4 animate-spin" />
-          G\u00fcncelleniyor...
+          {'Güncelleniyor...'}
         </motion.div>
       )}
     </motion.div>

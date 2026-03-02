@@ -8,7 +8,6 @@ import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
-import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { cn } from '@/utils/cn';
 
 // Components
@@ -106,21 +105,15 @@ export default function TeacherDashboard() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Welcome Banner — tam genişlik */}
+      {/* Welcome Banner — semester selector dahil */}
       <motion.div variants={itemVariants}>
         <WelcomeBanner
           userName={userName}
           departmentName={departmentName}
           reducedMotion={reducedMotion}
-        />
-      </motion.div>
-
-      {/* Semester Selector — sağ hizalı */}
-      <motion.div variants={itemVariants} className="flex justify-end">
-        <SemesterSelector
-          value={selectedSemesterId}
-          onChange={setSelectedSemesterId}
-          showCurrentBadge
+          selectedSemesterId={selectedSemesterId}
+          setSelectedSemesterId={setSelectedSemesterId}
+          hasSemesters={hasSemesters}
         />
       </motion.div>
 
@@ -260,22 +253,6 @@ export default function TeacherDashboard() {
         </motion.div>
       )}
 
-      {/* Refresh indicator */}
-      {isLoading && data && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="fixed bottom-4 right-4 px-4 py-2 rounded-full bg-mtu-turquoise-500 text-white text-sm flex items-center gap-2 shadow-lg"
-          role="status"
-          aria-live="polite"
-        >
-          <RefreshCw
-            className={cn('w-4 h-4', !reducedMotion && 'animate-spin')}
-            aria-hidden="true"
-          />
-          Güncelleniyor...
-        </motion.div>
-      )}
     </motion.div>
   );
 }

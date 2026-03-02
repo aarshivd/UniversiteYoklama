@@ -52,7 +52,6 @@ export default function ManageStudents() {
   // Filters state
   const [filters, setFilters] = useState<FilterType>({
     search: '',
-    isActive: undefined,
   });
   const [page, setPage] = useState(1);
   const pageSize = 10;

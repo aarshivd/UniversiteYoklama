@@ -89,8 +89,8 @@ export default function FileUpload({
 
   return (
     <div className="space-y-3">
-      <label id="file-upload-label" className="block text-sm font-medium text-mtu-gray-300">
-        Belge Ekle <span className="text-mtu-gray-500">(opsiyonel)</span>
+      <label id="file-upload-label" className="block text-sm font-medium text-mtu-gray-600 dark:text-mtu-gray-400">
+        {'Belge Ekle'} <span className="text-mtu-gray-500">{'(opsiyonel)'}</span>
       </label>
 
       <AnimatePresence mode="wait">
@@ -110,10 +110,10 @@ export default function FileUpload({
             onKeyDown={handleKeyDown}
             className={cn(
               'relative p-8 rounded-xl border-2 border-dashed transition-all duration-200',
-              'focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50 focus:ring-offset-2 focus:ring-offset-mtu-navy-900',
+              'focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-mtu-navy-900',
               disabled
-                ? 'bg-white/5 border-white/10 cursor-not-allowed opacity-50'
-                : 'bg-white/5 border-white/20 hover:border-mtu-turquoise-500/50 hover:bg-white/10 cursor-pointer'
+                ? 'bg-mtu-gray-50 dark:bg-white/5 border-mtu-gray-200 dark:border-white/10 cursor-not-allowed opacity-50'
+                : 'bg-mtu-navy-50/30 dark:bg-white/5 border-mtu-navy-200 dark:border-white/20 hover:border-mtu-turquoise-500/50 hover:bg-mtu-navy-50/60 dark:hover:bg-white/10 cursor-pointer'
             )}
           >
             <input
@@ -129,16 +129,16 @@ export default function FileUpload({
 
             <div className="flex flex-col items-center text-center">
               <div
-                className="w-14 h-14 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center mb-4"
+                className="w-14 h-14 rounded-full bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 flex items-center justify-center mb-4"
                 aria-hidden="true"
               >
-                <Upload className="w-7 h-7 text-mtu-turquoise-400" />
+                <Upload className="w-7 h-7 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
               </div>
-              <p className="text-sm font-medium text-white mb-1">
-                Belge yüklemek için tıklayın veya sürükleyin
+              <p className="text-sm font-medium text-mtu-navy-900 dark:text-white mb-1">
+                {'Belge yüklemek için tıklayın veya sürükleyin'}
               </p>
-              <p id="file-upload-hint" className="text-xs text-mtu-gray-400">
-                JPG, PNG, PDF, DOC, DOCX • Maksimum {EXCUSE_FILE_CONFIG.maxSizeMB}MB
+              <p id="file-upload-hint" className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
+                {'JPG, PNG, PDF, DOC, DOCX • Maksimum '}{EXCUSE_FILE_CONFIG.maxSizeMB}{'MB'}
               </p>
             </div>
           </motion.div>
@@ -162,10 +162,10 @@ export default function FileUpload({
             className={cn(
               'p-4 rounded-xl border transition-colors duration-200',
               uploadedFile.status === 'error'
-                ? 'bg-red-500/10 border-red-500/30'
+                ? 'bg-mtu-orange-50 dark:bg-mtu-orange-500/10 border-mtu-orange-300 dark:border-mtu-orange-500/30'
                 : uploadedFile.status === 'success'
-                  ? 'bg-emerald-500/10 border-emerald-500/30'
-                  : 'bg-white/5 border-white/10'
+                  ? 'bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10 border-mtu-turquoise-300 dark:border-mtu-turquoise-500/30'
+                  : 'bg-mtu-navy-50/30 dark:bg-white/5 border-mtu-navy-200 dark:border-white/10'
             )}
           >
             <div className="flex items-center gap-3">
@@ -174,40 +174,40 @@ export default function FileUpload({
                 className={cn(
                   'w-12 h-12 rounded-xl flex items-center justify-center shrink-0',
                   uploadedFile.status === 'error'
-                    ? 'bg-red-500/20'
+                    ? 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20'
                     : uploadedFile.status === 'success'
-                      ? 'bg-emerald-500/20'
-                      : 'bg-mtu-turquoise-500/20'
+                      ? 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20'
+                      : 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20'
                 )}
                 aria-hidden="true"
               >
                 {uploadedFile.status === 'uploading' ? (
                   <Loader2
-                    className={cn('w-6 h-6 text-mtu-turquoise-400', !reducedMotion && 'animate-spin')}
+                    className={cn('w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-400', !reducedMotion && 'animate-spin')}
                   />
                 ) : uploadedFile.status === 'error' ? (
-                  <AlertCircle className="w-6 h-6 text-red-400" />
+                  <AlertCircle className="w-6 h-6 text-mtu-orange-600 dark:text-mtu-orange-400" />
                 ) : uploadedFile.status === 'success' ? (
-                  <CheckCircle className="w-6 h-6 text-emerald-400" />
+                  <CheckCircle className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
                 ) : (
                   (() => {
                     const FileIcon = getFileIcon(uploadedFile.file.type);
-                    return <FileIcon className="w-6 h-6 text-mtu-turquoise-400" />;
+                    return <FileIcon className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />;
                   })()
                 )}
               </div>
 
               {/* File Info */}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-white truncate">{uploadedFile.fileName}</p>
+                <p className="text-sm font-medium text-mtu-navy-900 dark:text-white truncate">{uploadedFile.fileName}</p>
                 <p
                   className={cn(
                     'text-xs',
                     uploadedFile.status === 'error'
-                      ? 'text-red-400'
+                      ? 'text-mtu-orange-600 dark:text-mtu-orange-400'
                       : uploadedFile.status === 'success'
-                        ? 'text-emerald-400'
-                        : 'text-mtu-gray-400'
+                        ? 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
+                        : 'text-mtu-gray-500 dark:text-mtu-gray-400'
                   )}
                 >
                   {uploadedFile.status === 'uploading' && 'Yükleniyor...'}
@@ -229,7 +229,7 @@ export default function FileUpload({
                   }}
                   disabled={disabled}
                   aria-label={`${uploadedFile.fileName} dosyasını kaldır`}
-                  className="text-mtu-gray-400 hover:text-white shrink-0"
+                  className="text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </Button>
@@ -239,8 +239,8 @@ export default function FileUpload({
         )}
       </AnimatePresence>
 
-      <p className="text-xs text-mtu-gray-500">
-        Mazeret belgesi (sağlık raporu, izin belgesi vb.) yükleyerek başvurunuzu destekleyebilirsiniz.
+      <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
+        {'Mazeret belgesi (sağlık raporu, izin belgesi vb.) yükleyerek başvurunuzu destekleyebilirsiniz.'}
       </p>
     </div>
   );

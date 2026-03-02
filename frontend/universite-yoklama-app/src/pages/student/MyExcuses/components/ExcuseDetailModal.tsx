@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
-import { GlassCard } from '@/components/molecules/GlassCard';
 import type { StudentExcuse, ExcuseStatus } from '../types';
 
 interface ExcuseDetailModalProps {
@@ -25,10 +24,46 @@ interface ExcuseDetailModalProps {
   onClose: () => void;
 }
 
-const statusConfig: Record<ExcuseStatus, { label: string; variant: 'warning' | 'success' | 'error'; icon: typeof Clock; bgClass: string }> = {
-  Pending: { label: 'Beklemede', variant: 'warning', icon: Clock, bgClass: 'bg-amber-500/20' },
-  Approved: { label: 'Onayland\u0131', variant: 'success', icon: CheckCircle, bgClass: 'bg-emerald-500/20' },
-  Rejected: { label: 'Reddedildi', variant: 'error', icon: XCircle, bgClass: 'bg-red-500/20' },
+const statusConfig: Record<ExcuseStatus, {
+  label: string;
+  variant: 'warning' | 'success' | 'error';
+  icon: typeof Clock;
+  bgClass: string;
+  lightBgClass: string;
+  iconColor: string;
+  borderClass: string;
+  headerGradient: string;
+}> = {
+  Pending: {
+    label: 'Beklemede',
+    variant: 'warning',
+    icon: Clock,
+    bgClass: 'bg-mtu-gold-100 dark:bg-mtu-gold-500/20',
+    lightBgClass: 'bg-mtu-gold-50 dark:bg-mtu-gold-500/10',
+    iconColor: 'text-mtu-gold-600 dark:text-mtu-gold-400',
+    borderClass: 'border-mtu-gold-300 dark:border-mtu-gold-500/30',
+    headerGradient: 'bg-gradient-to-r from-mtu-gold-50 via-mtu-gold-100/50 to-mtu-gold-50 dark:from-mtu-gold-500/10 dark:via-mtu-gold-500/5 dark:to-transparent',
+  },
+  Approved: {
+    label: 'Onaylandı',
+    variant: 'success',
+    icon: CheckCircle,
+    bgClass: 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20',
+    lightBgClass: 'bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10',
+    iconColor: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+    borderClass: 'border-mtu-turquoise-300 dark:border-mtu-turquoise-500/30',
+    headerGradient: 'bg-gradient-to-r from-mtu-turquoise-50 via-mtu-turquoise-100/50 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/10 dark:via-mtu-turquoise-500/5 dark:to-transparent',
+  },
+  Rejected: {
+    label: 'Reddedildi',
+    variant: 'error',
+    icon: XCircle,
+    bgClass: 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20',
+    lightBgClass: 'bg-mtu-orange-50 dark:bg-mtu-orange-500/10',
+    iconColor: 'text-mtu-orange-600 dark:text-mtu-orange-400',
+    borderClass: 'border-mtu-orange-300 dark:border-mtu-orange-500/30',
+    headerGradient: 'bg-gradient-to-r from-mtu-orange-50 via-mtu-orange-100/50 to-mtu-orange-50 dark:from-mtu-orange-500/10 dark:via-mtu-orange-500/5 dark:to-transparent',
+  },
 };
 
 export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDetailModalProps>) {
@@ -68,9 +103,9 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
           onClick={(e) => e.stopPropagation()}
           className="w-full max-w-lg max-h-[90vh] overflow-y-auto"
         >
-          <GlassCard variant="strong" padding="none" className="relative">
+          <div className="relative bg-white dark:bg-mtu-navy-900 border border-mtu-navy-100/50 dark:border-white/10 rounded-2xl shadow-xl backdrop-blur-xl">
             {/* Header */}
-            <div className="sticky top-0 z-10 p-6 pb-4 border-b border-white/10 bg-inherit backdrop-blur-xl">
+            <div className={`sticky top-0 z-10 p-6 pb-4 border-b border-mtu-navy-100/50 dark:border-white/10 rounded-t-2xl ${config.headerGradient}`}>
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-2">
@@ -82,7 +117,7 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
                       {config.label}
                     </Badge>
                   </div>
-                  <h2 id="excuse-detail-title" className="text-xl font-bold text-white truncate">
+                  <h2 id="excuse-detail-title" className="text-xl font-bold text-mtu-navy-900 dark:text-white truncate">
                     {excuse.courseName}
                   </h2>
                 </div>
@@ -91,7 +126,7 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
                   size="sm"
                   onClick={onClose}
                   aria-label="Modalı kapat"
-                  className="text-mtu-gray-400 hover:text-white shrink-0"
+                  className="text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </Button>
@@ -101,25 +136,21 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
             {/* Content */}
             <div className="p-6 space-y-6">
               {/* Status Banner */}
-              <div className={`p-4 rounded-xl ${config.bgClass} border border-white/10`}>
+              <div className={`p-4 rounded-xl ${config.lightBgClass} border ${config.borderClass}`}>
                 <div className="flex items-center gap-3">
                   <div className={`w-10 h-10 rounded-full ${config.bgClass} flex items-center justify-center`}>
-                    <StatusIcon className={`w-5 h-5 ${
-                      excuse.status === 'Pending' ? 'text-amber-400' :
-                      excuse.status === 'Approved' ? 'text-emerald-400' :
-                      'text-red-400'
-                    }`} />
+                    <StatusIcon className={`w-5 h-5 ${config.iconColor}`} />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-white">
-                      {excuse.status === 'Pending' && '\u0130nceleme bekleniyor'}
-                      {excuse.status === 'Approved' && 'Mazeret onayland\u0131'}
+                    <p className="text-sm font-medium text-mtu-navy-900 dark:text-white">
+                      {excuse.status === 'Pending' && 'İnceleme bekleniyor'}
+                      {excuse.status === 'Approved' && 'Mazeret onaylandı'}
                       {excuse.status === 'Rejected' && 'Mazeret reddedildi'}
                     </p>
-                    <p className="text-xs text-mtu-gray-400">
+                    <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
                       {excuse.reviewedAt
                         ? `${format(new Date(excuse.reviewedAt), 'd MMMM yyyy HH:mm', { locale: tr })}`
-                        : 'Hen\u00fcz incelenmedi'
+                        : 'Henüz incelenmedi'
                       }
                     </p>
                   </div>
@@ -128,12 +159,12 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
 
               {/* Session Date */}
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-mtu-turquoise-500/20 flex items-center justify-center">
-                  <Calendar className="w-5 h-5 text-mtu-turquoise-400" />
+                <div className={`w-10 h-10 rounded-xl ${config.bgClass} flex items-center justify-center`}>
+                  <Calendar className={`w-5 h-5 ${config.iconColor}`} />
                 </div>
                 <div>
-                  <p className="text-xs text-mtu-gray-400">Oturum Tarihi</p>
-                  <p className="text-sm font-medium text-white">
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{'Oturum Tarihi'}</p>
+                  <p className="text-sm font-medium text-mtu-navy-900 dark:text-white">
                     {format(new Date(excuse.sessionDate), 'd MMMM yyyy, EEEE', { locale: tr })}
                   </p>
                 </div>
@@ -142,11 +173,11 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
               {/* Reason */}
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <MessageSquare className="w-4 h-4 text-mtu-gray-400" />
-                  <span className="text-sm font-medium text-mtu-gray-400">Mazeret A\u00e7\u0131klamas\u0131</span>
+                  <MessageSquare className="w-4 h-4 text-mtu-gray-500 dark:text-mtu-gray-400" />
+                  <span className="text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">{'Mazeret Açıklaması'}</span>
                 </div>
-                <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                  <p className="text-sm text-white whitespace-pre-wrap">{excuse.reason}</p>
+                <div className="p-4 rounded-xl bg-mtu-navy-50/60 dark:bg-white/5 border border-mtu-navy-100/50 dark:border-white/10">
+                  <p className="text-sm text-mtu-navy-900 dark:text-white whitespace-pre-wrap">{excuse.reason}</p>
                 </div>
               </div>
 
@@ -154,17 +185,17 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
               {excuse.documentPath && (
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <FileText className="w-4 h-4 text-mtu-gray-400" />
-                    <span className="text-sm font-medium text-mtu-gray-400">Ekli Belge</span>
+                    <FileText className="w-4 h-4 text-mtu-gray-500 dark:text-mtu-gray-400" />
+                    <span className="text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">{'Ekli Belge'}</span>
                   </div>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full border-mtu-turquoise-500/30 text-mtu-turquoise-400"
+                    className="w-full border-mtu-turquoise-300 dark:border-mtu-turquoise-500/30 text-mtu-turquoise-600 dark:text-mtu-turquoise-400"
                     onClick={() => window.open(excuse.documentPath!, '_blank')}
                   >
                     <FileText className="w-4 h-4 mr-2" />
-                    Belgeyi G\u00f6r\u00fcnt\u00fcle
+                    {'Belgeyi Görüntüle'}
                     <ExternalLink className="w-3 h-3 ml-2" />
                   </Button>
                 </div>
@@ -174,37 +205,26 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
               {excuse.status === 'Rejected' && excuse.rejectionReason && (
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <XCircle className="w-4 h-4 text-red-400" />
-                    <span className="text-sm font-medium text-red-400">Red Gerek\u00e7esi</span>
+                    <XCircle className="w-4 h-4 text-mtu-orange-600 dark:text-mtu-orange-400" />
+                    <span className="text-sm font-medium text-mtu-orange-600 dark:text-mtu-orange-400">{'Red Gerekçesi'}</span>
                   </div>
-                  <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30">
-                    <p className="text-sm text-red-300">{excuse.rejectionReason}</p>
+                  <div className="p-4 rounded-xl bg-mtu-orange-50 dark:bg-mtu-orange-500/10 border border-mtu-orange-300 dark:border-mtu-orange-500/30">
+                    <p className="text-sm text-mtu-orange-700 dark:text-mtu-orange-300">{excuse.rejectionReason}</p>
                   </div>
                 </div>
               )}
 
               {/* Reviewer */}
               {excuse.reviewedBy && (
-                <div className="flex items-center gap-3 pt-4 border-t border-white/10">
-                  <User className="w-4 h-4 text-mtu-gray-400" />
-                  <span className="text-xs text-mtu-gray-400">
-                    \u0130nceleyen: <span className="text-white">{excuse.reviewedBy}</span>
+                <div className="flex items-center gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
+                  <User className="w-4 h-4 text-mtu-gray-500 dark:text-mtu-gray-400" />
+                  <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
+                    {'İnceleyen: '}<span className="text-mtu-navy-900 dark:text-white">{excuse.reviewedBy}</span>
                   </span>
                 </div>
               )}
             </div>
-
-            {/* Footer */}
-            <div className="p-6 pt-4 border-t border-white/10">
-              <Button
-                variant="outline"
-                onClick={onClose}
-                className="w-full border-white/20 text-white hover:bg-white/10"
-              >
-                Kapat
-              </Button>
-            </div>
-          </GlassCard>
+          </div>
         </motion.div>
       </motion.div>
     </AnimatePresence>

@@ -14,6 +14,10 @@ import {
   AlertTriangle,
   GripVertical,
   Lock,
+  Pencil,
+  X,
+  ChevronDown,
+  Unlock,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
@@ -50,8 +54,9 @@ export default function DnDScheduleView({
 
   // Modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [showClearConfirm, setShowClearConfirm] = useState<'all' | 'unlocked' | null>(null);
   const [showConflictModal, setShowConflictModal] = useState(false);
+  const [showClearDropdown, setShowClearDropdown] = useState(false);
 
   // DnD states
   const [activeSession, setActiveSession] = useState<UnscheduledSession | ScheduledSession | null>(null);
@@ -250,60 +255,110 @@ export default function DnDScheduleView({
             >
               <div className="flex flex-wrap items-center gap-4">
                 {/* Actions */}
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={handleValidate}
-                    disabled={dnd.state.isValidating || !hasActionableCourses}
-                  >
-                    {dnd.state.isValidating ? (
-                      <>
-                        <Spinner size="xs" variant="white" />
-                        Doğrulanıyor...
-                      </>
-                    ) : (
-                      <>
-                        <FileCheck className="w-4 h-4" />
-                        Kontrol Et
-                      </>
-                    )}
-                  </Button>
+                {!dnd.isEditMode ? (
+                  /* ── VIEW MODE ── */
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={dnd.enterEditMode}
+                    >
+                      <Pencil className="w-4 h-4" />
+                      Düzenle
+                    </Button>
+                  </div>
+                ) : (
+                  /* ── EDIT MODE ── */
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleValidate}
+                      disabled={dnd.state.isValidating || !hasActionableCourses}
+                    >
+                      {dnd.state.isValidating ? (
+                        <>
+                          <Spinner size="xs" variant="white" />
+                          Doğrulanıyor...
+                        </>
+                      ) : (
+                        <>
+                          <FileCheck className="w-4 h-4" />
+                          Kontrol Et
+                        </>
+                      )}
+                    </Button>
 
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={handleApply}
-                    disabled={
-                      dnd.state.isApplying ||
-                      dnd.state.validationResult?.isValid !== true ||
-                      !hasActionableCourses
-                    }
-                  >
-                    {dnd.state.isApplying ? (
-                      <>
-                        <Spinner size="xs" variant="white" />
-                        Uygulanıyor...
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 className="w-4 h-4" />
-                        Onayla
-                      </>
-                    )}
-                  </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={handleApply}
+                      disabled={
+                        dnd.state.isApplying ||
+                        dnd.state.validationResult?.isValid !== true ||
+                        !hasActionableCourses
+                      }
+                    >
+                      {dnd.state.isApplying ? (
+                        <>
+                          <Spinner size="xs" variant="white" />
+                          Uygulanıyor...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 className="w-4 h-4" />
+                          Onayla
+                        </>
+                      )}
+                    </Button>
 
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowClearConfirm(true)}
-                    disabled={dnd.totalCourses === 0}
-                    className="text-mtu-orange-500 hover:text-mtu-orange-600 hover:bg-mtu-orange-50/50 dark:hover:bg-mtu-orange-500/10"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    Temizle
-                  </Button>
-                </div>
+                    {/* Clear dropdown */}
+                    <div className="relative">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShowClearDropdown(!showClearDropdown)}
+                        disabled={dnd.totalCourses === 0}
+                        className="text-mtu-orange-500 hover:text-mtu-orange-600 hover:bg-mtu-orange-50/50 dark:hover:bg-mtu-orange-500/10"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        Temizle
+                        <ChevronDown className="w-3 h-3 ml-1" />
+                      </Button>
+                      {showClearDropdown && (
+                        <>
+                          <div className="fixed inset-0 z-10" onClick={() => setShowClearDropdown(false)} />
+                          <div className="absolute top-full left-0 mt-1 z-20 w-52 py-1 rounded-lg bg-white dark:bg-mtu-navy-800 border border-mtu-navy-200/50 dark:border-white/10 shadow-lg">
+                            <button
+                              className="w-full px-4 py-2 text-left text-sm text-mtu-navy-700 dark:text-mtu-gray-300 hover:bg-mtu-navy-50 dark:hover:bg-white/5 flex items-center gap-2"
+                              onClick={() => { setShowClearDropdown(false); setShowClearConfirm('unlocked'); }}
+                            >
+                              <Unlock className="w-3.5 h-3.5" />
+                              Kilitli Olmayanları Kaldır
+                            </button>
+                            <button
+                              className="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center gap-2"
+                              onClick={() => { setShowClearDropdown(false); setShowClearConfirm('all'); }}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Tümünü Temizle
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => dnd.exitEditMode(true)}
+                      className="text-mtu-gray-500 hover:text-mtu-gray-700 dark:hover:text-mtu-gray-300"
+                    >
+                      <X className="w-4 h-4" />
+                      İptal
+                    </Button>
+                  </div>
+                )}
 
                 <div className="h-6 w-px bg-mtu-navy-200/30 dark:bg-white/10" />
 
@@ -326,6 +381,12 @@ export default function DnDScheduleView({
                   {draftCount > 0 && (
                     <Badge variant="info" size="sm">
                       {draftCount} Taslak
+                    </Badge>
+                  )}
+                  {dnd.isEditMode && (
+                    <Badge variant="info" size="sm">
+                      <Pencil className="w-3 h-3" />
+                      Düzenleme Modu
                     </Badge>
                   )}
 
@@ -366,6 +427,7 @@ export default function DnDScheduleView({
                   courseGroups={dnd.courseSessionGroups}
                   onAddCourse={() => setShowCreateModal(true)}
                   onRemoveCourse={dnd.removeCourse}
+                  onRemoveSession={dnd.removeSession}
                   onToggleLock={dnd.toggleCourseLock}
                   totalScheduled={dnd.scheduledCount}
                   totalUnscheduled={dnd.unscheduledCount}
@@ -477,17 +539,31 @@ export default function DnDScheduleView({
       )}
 
       <ConfirmModal
-        isOpen={showClearConfirm}
-        onClose={() => setShowClearConfirm(false)}
+        isOpen={showClearConfirm === 'all'}
+        onClose={() => setShowClearConfirm(null)}
         onConfirm={() => {
           dnd.clearAll();
-          setShowClearConfirm(false);
+          setShowClearConfirm(null);
         }}
         title="Tüm Taslakları Temizle"
         description={`${dnd.totalCourses} ders ve ${dnd.totalSessions} oturum taslağı silinecek. Bu işlem geri alınamaz.`}
         confirmText="Temizle"
         cancelText="İptal"
         variant="danger"
+      />
+
+      <ConfirmModal
+        isOpen={showClearConfirm === 'unlocked'}
+        onClose={() => setShowClearConfirm(null)}
+        onConfirm={() => {
+          dnd.clearUnlocked();
+          setShowClearConfirm(null);
+        }}
+        title="Kilitli Olmayanları Kaldır"
+        description="Kilidi açılmış ve yeni eklenen dersler kaldırılacak. Kilitli mevcut dersler korunacak."
+        confirmText="Kaldır"
+        cancelText="İptal"
+        variant="warning"
       />
     </DndContext>
   );

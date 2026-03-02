@@ -27,11 +27,27 @@ const getRiskColor = (riskCount: number, total: number): 'success' | 'warning' |
 };
 
 const getRiskBorderColor = (riskCount: number, total: number): string => {
-  if (total === 0 || riskCount === 0) return 'border-l-mtu-turquoise-400 bg-mtu-turquoise-50/20 dark:bg-mtu-turquoise-500/5';
+  if (total === 0 || riskCount === 0) return 'border-l-mtu-turquoise-400 bg-mtu-turquoise-100/40 dark:bg-mtu-turquoise-500/8';
   const ratio = riskCount / total;
-  if (ratio >= 0.15) return 'border-l-mtu-orange-500 bg-mtu-orange-50/20 dark:bg-mtu-orange-500/5';
-  if (ratio >= 0.05) return 'border-l-mtu-gold-500 bg-mtu-gold-50/20 dark:bg-mtu-gold-500/5';
-  return 'border-l-mtu-turquoise-400 bg-mtu-turquoise-50/20 dark:bg-mtu-turquoise-500/5';
+  if (ratio >= 0.15) return 'border-l-mtu-orange-500 bg-mtu-orange-100/40 dark:bg-mtu-orange-500/8';
+  if (ratio >= 0.05) return 'border-l-mtu-gold-500 bg-mtu-gold-100/40 dark:bg-mtu-gold-500/8';
+  return 'border-l-mtu-turquoise-400 bg-mtu-turquoise-100/40 dark:bg-mtu-turquoise-500/8';
+};
+
+const getRiskNumberColor = (riskCount: number, total: number): string => {
+  if (total === 0 || riskCount === 0) return 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400';
+  const ratio = riskCount / total;
+  if (ratio >= 0.15) return 'text-mtu-orange-600 dark:text-mtu-orange-400';
+  if (ratio >= 0.05) return 'text-mtu-gold-600 dark:text-mtu-gold-400';
+  return 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400';
+};
+
+const getRiskBadge = (riskCount: number, total: number) => {
+  if (total === 0 || riskCount === 0) return { variant: 'success' as const, label: 'Temiz' };
+  const ratio = riskCount / total;
+  if (ratio >= 0.15) return { variant: 'error' as const, label: 'Kritik' };
+  if (ratio >= 0.05) return { variant: 'warning' as const, label: 'Uyarı' };
+  return { variant: 'success' as const, label: 'Temiz' };
 };
 
 export default function UniversityRiskPanel({
@@ -65,9 +81,9 @@ export default function UniversityRiskPanel({
             <AlertTriangle className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" />
           </div>
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Risk Analizi</h3>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Devamsızlık Durumu</h3>
             <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-              Fakülte bazlı risk dağılımı
+              Fakülte bazlı devamsızlık dağılımı
             </p>
           </div>
         </div>
@@ -75,7 +91,7 @@ export default function UniversityRiskPanel({
           {totalRisk > 0 ? (
             <Badge variant="error" size="sm">
               <AlertTriangle className="w-3 h-3 mr-1" />
-              {totalRisk} riskli öğrenci
+              {totalRisk} devamsız öğrenci
             </Badge>
           ) : (
             <Badge variant="success" size="sm">
@@ -102,14 +118,20 @@ export default function UniversityRiskPanel({
                 transition={{ delay: index * 0.05 }}
                 className={`p-4 rounded-xl border-l-4 border border-mtu-navy-100/30 dark:border-white/10 ${getRiskBorderColor(faculty.riskCount, faculty.totalStudents)}`}
               >
-                <div className="flex items-center gap-1.5 mb-3">
-                  <Building2 className="w-3.5 h-3.5 text-mtu-navy-500 dark:text-mtu-gray-400 flex-shrink-0" />
-                  <span className="text-xs text-mtu-navy-700 dark:text-mtu-gray-300 font-medium truncate">
-                    {faculty.facultyName}
-                  </span>
+                <div className="flex items-center justify-between gap-1.5 mb-2">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                    <Building2 className="w-3.5 h-3.5 text-mtu-navy-500 dark:text-mtu-gray-400 flex-shrink-0" />
+                    <span className="text-xs text-mtu-navy-700 dark:text-mtu-gray-300 font-medium truncate">
+                      {faculty.facultyName}
+                    </span>
+                  </div>
+                  {(() => {
+                    const badge = getRiskBadge(faculty.riskCount, faculty.totalStudents);
+                    return <Badge variant={badge.variant} size="xs">{badge.label}</Badge>;
+                  })()}
                 </div>
                 <div className="flex items-end justify-between mb-3">
-                  <span className="text-2xl font-bold text-mtu-navy-900 dark:text-white">
+                  <span className={`text-2xl font-bold ${getRiskNumberColor(faculty.riskCount, faculty.totalStudents)}`}>
                     {faculty.riskCount}
                   </span>
                   <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">

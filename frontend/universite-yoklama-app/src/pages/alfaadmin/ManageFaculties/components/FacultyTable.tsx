@@ -107,7 +107,7 @@ export default function FacultyTable({
                       <Building className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-mtu-navy-900 dark:text-white font-medium truncate">{faculty.name}</p>
+                      <p className="text-mtu-navy-900 dark:text-white font-medium truncate">{faculty.name || faculty.code || 'İsimsiz Fakülte'}</p>
                       {faculty.code && (
                         <Badge variant="secondary" size="sm">{faculty.code}</Badge>
                       )}

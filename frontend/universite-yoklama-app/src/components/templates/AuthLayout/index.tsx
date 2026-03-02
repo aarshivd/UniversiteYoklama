@@ -29,7 +29,7 @@ export function AuthLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-auth-gradient relative overflow-hidden">
+    <div className="min-h-screen bg-auth-gradient relative overflow-x-hidden overflow-y-auto">
       {/* Auth Navigation Bridge */}
       <AuthNavigationBridge />
 

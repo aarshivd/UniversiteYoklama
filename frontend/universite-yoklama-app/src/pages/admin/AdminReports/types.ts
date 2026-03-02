@@ -34,12 +34,8 @@ export interface DepartmentComparisonData {
 }
 
 export interface ExportConfig {
-  format: 'excel' | 'pdf' | 'csv';
+  format: 'excel' | 'pdf';
   reportType: 'general' | 'courses' | 'students' | 'risk' | 'sessions';
-  dateRange: {
-    startDate?: string;
-    endDate?: string;
-  };
   includeCharts: boolean;
 }
 
@@ -56,17 +52,16 @@ export const DATE_RANGE_OPTIONS = [
 ] as const;
 
 export const EXPORT_FORMATS = [
-  { value: 'excel', label: 'Excel (.xlsx)', icon: 'FileSpreadsheet' },
   { value: 'pdf', label: 'PDF (.pdf)', icon: 'FileText' },
-  { value: 'csv', label: 'CSV (.csv)', icon: 'FileCode' },
+  { value: 'excel', label: 'Excel (.xlsx)', icon: 'FileSpreadsheet' },
 ] as const;
 
 export const REPORT_TYPES = [
-  { value: 'general', label: 'Genel Rapor', description: 'Tüm istatistikler' },
-  { value: 'courses', label: 'Ders Raporu', description: 'Ders bazlı detaylar' },
-  { value: 'students', label: 'Öğrenci Raporu', description: 'Öğrenci listesi' },
-  { value: 'risk', label: 'Risk Raporu', description: 'Riskli öğrenciler' },
-  { value: 'sessions', label: 'Oturum Raporu', description: 'Oturum detayları' },
+  { value: 'general', label: 'Genel Rapor', description: 'Tüm istatistikler, dersler ve risk özeti' },
+  { value: 'courses', label: 'Ders Raporu', description: 'Her ders detaylı tablo (tip, katılım, risk)' },
+  { value: 'students', label: 'Öğrenci Raporu', description: 'Tüm öğrencilerin ders bazlı katılım durumu' },
+  { value: 'risk', label: 'Risk Raporu', description: 'Risk analizi ve devamsız öğrenci detayları' },
+  { value: 'sessions', label: 'Oturum Raporu', description: 'Her dersin tüm oturum detayları' },
 ] as const;
 
 export const RISK_COLORS: Record<RiskLevel, string> = {

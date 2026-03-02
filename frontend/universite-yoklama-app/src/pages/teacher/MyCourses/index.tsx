@@ -15,6 +15,7 @@ import { cn } from '@/utils/cn';
 import CourseFilters from './components/CourseFilters';
 import TeacherCourseAccordionItem from './components/TeacherCourseAccordionItem';
 import TeacherWeeklyCalendar from './components/TeacherWeeklyCalendar';
+import TeacherCalendarSessionModal from './components/TeacherCalendarSessionModal';
 import CourseSessionsModal from './components/CourseSessionsModal';
 
 // Hooks
@@ -28,6 +29,7 @@ export default function MyCourses() {
   const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [selectedCourse, setSelectedCourse] = useState<TeacherCourse | null>(null);
+  const [selectedCalendarSession, setSelectedCalendarSession] = useState<TeacherCalendarSession | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const {
@@ -36,7 +38,6 @@ export default function MyCourses() {
     summary,
     filters,
     setSearchQuery,
-    setStatusFilter,
     setFilters,
     isLoading,
     error,
@@ -48,8 +49,7 @@ export default function MyCourses() {
   };
 
   const handleCalendarSessionClick = (session: TeacherCalendarSession) => {
-    setViewMode('list');
-    setExpandedCourseId(session.courseId);
+    setSelectedCalendarSession(session);
   };
 
   const handleClearFilters = () => {
@@ -171,7 +171,6 @@ export default function MyCourses() {
                 filters={filters}
                 summary={summary}
                 onSearchChange={setSearchQuery}
-                onStatusChange={setStatusFilter}
                 onClearFilters={handleClearFilters}
               />
             </GlassCard>
@@ -182,12 +181,12 @@ export default function MyCourses() {
                 icon={BookOpen}
                 title="Ders Bulunamadı"
                 description={
-                  filters.search || filters.status !== 'all'
+                  filters.search
                     ? 'Arama kriterlerinize uygun ders bulunamadı.'
                     : 'Henüz kayıtlı dersiniz bulunmuyor.'
                 }
                 action={
-                  filters.search || filters.status !== 'all'
+                  filters.search
                     ? {
                         label: 'Filtreleri Temizle',
                         onClick: handleClearFilters,
@@ -237,6 +236,12 @@ export default function MyCourses() {
           Güncelleniyor...
         </motion.div>
       )}
+
+      {/* Calendar Session Detail Modal */}
+      <TeacherCalendarSessionModal
+        session={selectedCalendarSession}
+        onClose={() => setSelectedCalendarSession(null)}
+      />
 
       {/* Course Sessions Modal */}
       <CourseSessionsModal

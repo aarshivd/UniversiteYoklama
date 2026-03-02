@@ -107,6 +107,7 @@ export interface UnifiedStatItem {
   icon: React.ComponentType<{ className?: string }>;
   iconBg: string;
   iconColor: string;
+  cardBg?: string;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -394,7 +394,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// </summary>
         [HttpGet("Admin/students-at-risk")]
         [Authorize(Roles = "Admin")]
-        public async Task<ActionResult<ApiResponseDto<List<StudentSummaryDto>>>> GetStudentsAtRisk(
+        public async Task<ActionResult<ApiResponseDto<List<StudentAtRiskDetailDto>>>> GetStudentsAtRisk(
             [FromQuery] double minAttendancePercentage = 70.0)
         {
             try
@@ -406,11 +406,11 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 var students = await _reportService.GetStudentsAtRiskAsync(minAttendancePercentage, departmentId);
-                return Ok(ApiResponseDto<List<StudentSummaryDto>>.SuccessResult(students));
+                return Ok(ApiResponseDto<List<StudentAtRiskDetailDto>>.SuccessResult(students));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<List<StudentSummaryDto>>.ErrorResult(
+                return StatusCode(500, ApiResponseDto<List<StudentAtRiskDetailDto>>.ErrorResult(
                     "Risk raporu alınırken hata oluştu", ex.Message));
             }
         }

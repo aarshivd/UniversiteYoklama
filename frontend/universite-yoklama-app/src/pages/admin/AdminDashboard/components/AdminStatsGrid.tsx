@@ -85,13 +85,22 @@ export default function AdminStatsGrid({ statistics }: AdminStatsGridProps) {
   );
 }
 
+const skeletonColors = [
+  'bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/5 border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10',
+  'bg-mtu-gold-50/40 dark:bg-mtu-gold-500/5 border-mtu-gold-200/30 dark:border-mtu-gold-500/10',
+  'bg-mtu-navy-50/40 dark:bg-mtu-navy-500/5 border-mtu-navy-200/30 dark:border-mtu-navy-500/10',
+  'bg-mtu-orange-50/40 dark:bg-mtu-orange-500/5 border-mtu-orange-200/30 dark:border-mtu-orange-500/10',
+  'bg-mtu-turquoise-50/30 dark:bg-mtu-turquoise-500/5 border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10',
+  'bg-mtu-navy-50/30 dark:bg-mtu-navy-500/5 border-mtu-navy-200/20 dark:border-mtu-navy-500/10',
+];
+
 function StatsGridSkeleton() {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-3 lg:gap-4">
-      {[...Array(6)].map((_, i) => (
+      {skeletonColors.map((color, i) => (
         <div
           key={i}
-          className="h-32 rounded-xl bg-white/40 dark:bg-white/5 animate-pulse border border-white/50 dark:border-white/10 backdrop-blur-sm"
+          className={`h-32 rounded-2xl animate-pulse border backdrop-blur-sm ${color}`}
         />
       ))}
     </div>

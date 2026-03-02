@@ -29,9 +29,11 @@ import type { DnDDraftCourse, UnscheduledSession, ScheduledSession } from '../ty
 function DraggableSessionCard({
   session,
   isLocked,
+  onRemove,
 }: {
   session: UnscheduledSession;
   isLocked: boolean;
+  onRemove?: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `unscheduled-${session.tempId}`,
@@ -78,9 +80,21 @@ function DraggableSessionCard({
       >
         {isTheoretical ? 'T' : 'U'}
       </Badge>
-      <span className="text-xs font-medium text-mtu-navy-800 dark:text-mtu-gray-200 truncate">
+      <span className="text-xs font-medium text-mtu-navy-800 dark:text-mtu-gray-200 truncate flex-1">
         {isTheoretical ? 'Teorik' : 'Uygulama'} {session.sessionIndex}
       </span>
+      {!isLocked && onRemove && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove();
+          }}
+          className="p-0.5 rounded hover:bg-red-50/50 dark:hover:bg-red-500/10 text-mtu-gray-400 hover:text-red-500 transition-colors shrink-0"
+          title="Oturumu Sil"
+        >
+          <Trash2 className="w-3 h-3" />
+        </button>
+      )}
     </div>
   );
 }
@@ -99,6 +113,7 @@ interface SessionPaletteProps {
   courseGroups: CourseGroup[];
   onAddCourse: () => void;
   onRemoveCourse: (tempId: string) => void;
+  onRemoveSession: (courseTempId: string, sessionTempId: string) => void;
   onToggleLock: (tempId: string) => void;
   totalScheduled: number;
   totalUnscheduled: number;
@@ -108,6 +123,7 @@ export default function SessionPalette({
   courseGroups,
   onAddCourse,
   onRemoveCourse,
+  onRemoveSession,
   onToggleLock,
   totalScheduled,
   totalUnscheduled,
@@ -299,6 +315,7 @@ export default function SessionPalette({
                             key={session.tempId}
                             session={session}
                             isLocked={isLocked}
+                            onRemove={() => onRemoveSession(course.tempId, session.tempId)}
                           />
                         ))}
 
@@ -338,6 +355,18 @@ export default function SessionPalette({
                               </span>
                               {isOutOfRange && (
                                 <AlertTriangle className="w-3 h-3 text-mtu-orange-500 shrink-0" title="Saat aralığı dışında (08:00-20:00)" />
+                              )}
+                              {!isLocked && (
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onRemoveSession(course.tempId, session.tempId);
+                                  }}
+                                  className="p-0.5 rounded hover:bg-red-50/50 dark:hover:bg-red-500/10 text-mtu-gray-400 hover:text-red-500 transition-colors shrink-0"
+                                  title="Oturumu Sil"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
                               )}
                             </div>
                           );

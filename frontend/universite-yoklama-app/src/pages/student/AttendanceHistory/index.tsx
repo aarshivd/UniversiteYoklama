@@ -3,8 +3,8 @@
 import { motion } from 'framer-motion';
 import { History, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { Button } from '@/components/atoms/Button';
 
 // Local components
 import AttendanceStats from './components/AttendanceStats';
@@ -47,7 +47,7 @@ export default function AttendanceHistory() {
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-            Yoklama ge\u00e7mi\u015fi y\u00fckleniyor...
+            {'Yoklama geçmişi yükleniyor...'}
           </p>
         </div>
       </div>
@@ -59,11 +59,11 @@ export default function AttendanceHistory() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <RefreshCw className="w-8 h-8 text-red-500" />
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-orange-100 dark:bg-mtu-orange-500/10 flex items-center justify-center">
+            <RefreshCw className="w-8 h-8 text-mtu-orange-600 dark:text-mtu-orange-400" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
-            Bir Hata Olu\u015ftu
+            {'Bir Hata Oluştu'}
           </h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="turquoise" onClick={() => refetch()}>
@@ -90,19 +90,9 @@ export default function AttendanceHistory() {
             Yoklama Geçmişi
           </h1>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-            T\u00fcm yoklama kay\u0131tlar\u0131n\u0131z
+            {'Tüm yoklama kayıtlarınız'}
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => refetch()}
-          disabled={isLoading}
-          className="border-white/20 text-mtu-gray-400 hover:text-white"
-        >
-          <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-          Yenile
-        </Button>
       </motion.div>
 
       {/* Stats */}
@@ -132,7 +122,7 @@ export default function AttendanceHistory() {
           className="fixed bottom-4 right-4 px-4 py-2 rounded-full bg-mtu-turquoise-500 text-white text-sm flex items-center gap-2 shadow-lg"
         >
           <RefreshCw className="w-4 h-4 animate-spin" />
-          G\u00fcncelleniyor...
+          {'Güncelleniyor...'}
         </motion.div>
       )}
     </motion.div>

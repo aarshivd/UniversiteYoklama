@@ -20,11 +20,25 @@ interface TodayScheduleProps {
 }
 
 const getSessionStatus = (startTime: string, endTime: string, hasActiveSession: boolean, status: TodayScheduleItem['status']) => {
+  // Time-based canStart check — 30 minutes before session start
+  const computeCanStart = (statusVal: string): boolean => {
+    if (statusVal === 'InProgress') return true;
+    if (statusVal !== 'Upcoming') return false;
+    try {
+      const now = new Date();
+      const start = parse(startTime, 'HH:mm:ss', now);
+      const minutesUntilStart = (start.getTime() - now.getTime()) / 60000;
+      return minutesUntilStart <= 30;
+    } catch {
+      return false;
+    }
+  };
+
   // If status is provided from API, use it
   if (status && sessionStatusConfig[status]) {
     return {
       ...sessionStatusConfig[status],
-      canStart: status === 'Upcoming' || status === 'InProgress',
+      canStart: computeCanStart(status),
     };
   }
 
@@ -38,7 +52,8 @@ const getSessionStatus = (startTime: string, endTime: string, hasActiveSession: 
       return { ...sessionStatusConfig.Active, canStart: false };
     }
     if (isBefore(now, start)) {
-      return { ...sessionStatusConfig.Upcoming, canStart: false };
+      const minutesUntilStart = (start.getTime() - now.getTime()) / 60000;
+      return { ...sessionStatusConfig.Upcoming, canStart: minutesUntilStart <= 30 };
     }
     if (isWithinInterval(now, { start, end })) {
       return { ...sessionStatusConfig.InProgress, canStart: true };
@@ -130,8 +145,11 @@ export default function TodaySchedule({
                         >
                           {status.label}
                         </Badge>
-                        <Badge variant="secondary" size="xs">
-                          {item.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama'}
+                        <Badge
+                          variant={item.sessionType === 'Theoretical' ? 'primary' : item.sessionType === 'Extra' ? 'warning' : 'error'}
+                          size="xs"
+                        >
+                          {item.sessionType === 'Theoretical' ? 'Teorik' : item.sessionType === 'Extra' ? 'Ek Ders' : 'Uygulama'}
                         </Badge>
                       </div>
 

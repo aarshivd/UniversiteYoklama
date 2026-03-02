@@ -29,6 +29,7 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
       bgColor: 'bg-mtu-orange-100/80 dark:bg-mtu-orange-500/20',
       textColor: 'text-mtu-orange-600 dark:text-mtu-orange-400',
       borderLeft: 'border-l-mtu-orange-500!',
+      activeBg: 'bg-mtu-orange-50/30 dark:bg-mtu-orange-500/5',
       badgeVariant: 'warning' as const,
       path: '/admin/excuses?status=Pending',
     },
@@ -39,6 +40,7 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
       bgColor: 'bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/20',
       textColor: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
       borderLeft: 'border-l-mtu-turquoise-500!',
+      activeBg: 'bg-mtu-turquoise-50/30 dark:bg-mtu-turquoise-500/5',
       badgeVariant: 'primary' as const,
       path: '/admin/device-requests?status=Pending',
     },
@@ -49,6 +51,7 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
       bgColor: 'bg-mtu-gold-100/80 dark:bg-mtu-gold-500/20',
       textColor: 'text-mtu-gold-600 dark:text-mtu-gold-400',
       borderLeft: 'border-l-mtu-gold-500!',
+      activeBg: 'bg-mtu-gold-50/30 dark:bg-mtu-gold-500/5',
       badgeVariant: 'warning' as const,
       path: '/admin/schedule?showConflicts=true',
     },
@@ -89,8 +92,8 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
               p-4 rounded-xl transition-all duration-300
               ${
                 item.count > 0
-                  ? `glass-inner border-l-3 ${item.borderLeft} hover:shadow-[0_4px_20px_rgba(38,47,89,0.08)] hover:-translate-y-0.5 dark:hover:border-mtu-turquoise-500/15 cursor-pointer`
-                  : 'bg-mtu-gray-50/40 dark:bg-white/2 border border-mtu-gray-200/30 dark:border-white/5 rounded-xl opacity-60'
+                  ? `glass-inner border-l-3 ${item.borderLeft} ${item.activeBg} hover:shadow-[0_4px_20px_rgba(38,47,89,0.08)] hover:-translate-y-0.5 dark:hover:border-mtu-turquoise-500/15 cursor-pointer`
+                  : 'glass-inner border border-mtu-gray-200/20 dark:border-white/5 opacity-50'
               }
             `}
           >

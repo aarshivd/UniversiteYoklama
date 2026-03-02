@@ -27,8 +27,9 @@ export default function QRCodeDisplay({
       try {
         const QRCode = (await import('qrcode')).default;
         await QRCode.toCanvas(canvasRef.current, qrCodeData, {
-          width: 200,
+          width: 280,
           margin: 2,
+          errorCorrectionLevel: 'M',
           color: {
             dark: '#1e293b',
             light: '#ffffff',
@@ -77,8 +78,8 @@ export default function QRCodeDisplay({
       >
         <canvas
           ref={canvasRef}
-          width={200}
-          height={200}
+          width={280}
+          height={280}
           className="block"
           aria-label={`Yoklama QR kodu. Oturum kodu: ${sessionCode}`}
         />
@@ -103,11 +104,11 @@ export default function QRCodeDisplay({
 
       {/* Session Code */}
       <div className="mt-4 text-center">
-        <p className="text-xs text-mtu-gray-400 mb-1" id="session-code-label">
+        <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1" id="session-code-label">
           Oturum Kodu
         </p>
         <p
-          className="text-2xl font-mono font-bold text-white tracking-widest"
+          className="text-2xl font-mono font-bold text-mtu-navy-900 dark:text-white tracking-widest"
           aria-labelledby="session-code-label"
         >
           {sessionCode}
@@ -134,7 +135,7 @@ export default function QRCodeDisplay({
           size="sm"
           onClick={onRefresh}
           disabled={isRefreshing}
-          className="border-white/20 text-white hover:bg-white/10"
+          className="border-mtu-navy-200/30 text-mtu-navy-700 hover:bg-mtu-navy-50 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
           aria-label={isRefreshing ? 'QR kod yenileniyor' : 'QR kodu yenile'}
           aria-busy={isRefreshing}
         >
@@ -148,7 +149,7 @@ export default function QRCodeDisplay({
           variant="outline"
           size="sm"
           onClick={onFullScreen}
-          className="border-white/20 text-white hover:bg-white/10"
+          className="border-mtu-navy-200/30 text-mtu-navy-700 hover:bg-mtu-navy-50 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
           aria-label="QR kodu tam ekran görüntüle"
         >
           <Maximize2 className="w-4 h-4 mr-2" aria-hidden="true" />
@@ -157,7 +158,7 @@ export default function QRCodeDisplay({
       </div>
 
       {/* Instruction */}
-      <p className="mt-4 text-xs text-mtu-gray-500 text-center max-w-xs">
+      <p className="mt-4 text-xs text-mtu-gray-600 dark:text-mtu-gray-500 text-center max-w-xs">
         Öğrenciler bu QR kodu tarayarak veya oturum kodunu girerek katılım yapabilir
       </p>
     </section>

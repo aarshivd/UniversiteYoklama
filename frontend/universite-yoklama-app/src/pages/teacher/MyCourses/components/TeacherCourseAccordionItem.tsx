@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ChevronDown, Clock, MapPin, Calendar, Zap, BookOpen, Users, AlertTriangle, Beaker,
+  ChevronDown, Clock, MapPin, Calendar, Zap, BookOpen, Users, Beaker,
 } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { cn } from '@/utils/cn';
@@ -124,14 +124,6 @@ export default function TeacherCourseAccordionItem({
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-mtu-turquoise-500" />
               </span>
               <span className="text-[11px] font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400 hidden sm:inline">Aktif</span>
-            </div>
-          )}
-
-          {/* Risk indicator */}
-          {course.riskStudentsCount > 0 && (
-            <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-mtu-orange-500/10 dark:bg-mtu-orange-500/15 border border-mtu-orange-300/40 dark:border-mtu-orange-500/25">
-              <AlertTriangle className="w-3 h-3 text-mtu-orange-500" />
-              <span className="text-[11px] font-bold text-mtu-orange-600 dark:text-mtu-orange-400">{course.riskStudentsCount}</span>
             </div>
           )}
 

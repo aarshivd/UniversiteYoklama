@@ -87,7 +87,7 @@ export const GLOBAL_REPORT_TYPES = [
   { value: 'general', label: 'Genel Özet', description: 'Üniversite geneli yoklama özeti' },
   { value: 'faculties', label: 'Fakülte Raporu', description: 'Fakülte bazlı katılım detayları' },
   { value: 'courses', label: 'Ders Raporu', description: 'Tüm derslerin katılım verileri' },
-  { value: 'risk', label: 'Fakülte Risk Özeti', description: 'Fakülte bazlı risk dağılımı' },
+  { value: 'risk', label: 'Fakülte Devamsızlık Özeti', description: 'Fakülte bazlı devamsızlık dağılımı' },
 ] as const;
 
 // ─────────────────────────────────────────────────────────────────────────────

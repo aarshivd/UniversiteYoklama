@@ -42,7 +42,7 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
     queryFn: () => excusesApi.getExcusableSessions(),
     enabled: !!studentId,
     staleTime: 30000,
-    select: (data) => data.filter((session) => !session.hasExcuse && !session.isExpired),
+    select: (data) => data.filter((session) => !session.hasExcuse),
   });
 
   // Convert query error to string message

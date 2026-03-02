@@ -11,12 +11,12 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { cn } from '@/utils/cn';
 import type { DepartmentChartData } from '../types';
 
-// Attendance-based bar colors using university and warning semantics
-const getBarColor = (rate: number): string => {
-  if (rate >= 80) return '#22c55e';  // emerald — good
-  if (rate >= 60) return '#12A7CD';  // turquoise — acceptable
-  if (rate >= 40) return '#f59e0b';  // amber — warning
-  return '#ef4444';                   // red — critical
+// Attendance-based bar gradient using MTU corporate colors
+const getBarGradient = (rate: number): string => {
+  if (rate >= 80) return 'linear-gradient(to right, #12A7CD, #0e86a4)';   // turquoise
+  if (rate >= 60) return 'linear-gradient(to right, #B99C71, #9a7d52)';   // gold
+  if (rate >= 40) return 'linear-gradient(to right, #EF7F1A, #c66514)';   // orange
+  return 'linear-gradient(to right, #ef4444, #dc2626)';                    // red
 };
 
 interface DepartmentComparisonChartProps {
@@ -90,7 +90,7 @@ export default function DepartmentComparisonChart({
         {data.map((item, index) => {
           // Normalize width relative to max value for better visualization
           const normalizedWidth = maxValue > 0 ? (item.attendanceRate / maxValue) * 100 : 0;
-          const color = getBarColor(item.attendanceRate);
+          const gradient = getBarGradient(item.attendanceRate);
 
           return (
             <motion.div
@@ -121,7 +121,7 @@ export default function DepartmentComparisonChart({
               <div className="relative h-8 bg-mtu-navy-100/30 dark:bg-white/5 rounded-lg overflow-hidden ml-8">
                 <motion.div
                   className="absolute inset-y-0 left-0 rounded-lg"
-                  style={{ backgroundColor: color }}
+                  style={{ background: gradient }}
                   initial={{ width: 0 }}
                   animate={{ width: `${normalizedWidth}%` }}
                   transition={{ duration: 0.5, delay: index * 0.05 }}
@@ -144,7 +144,7 @@ export default function DepartmentComparisonChart({
       <div className="mt-6 pt-4 border-t border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center justify-between text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
           <span>Düşük Katılım</span>
-          <div className="flex-1 mx-4 h-2 rounded-full bg-gradient-to-r from-red-500 via-yellow-500 to-green-500" />
+          <div className="flex-1 mx-4 h-2 rounded-full bg-gradient-to-r from-[#ef4444] via-[#EF7F1A] via-40% via-[#B99C71] via-70% to-[#12A7CD]" />
           <span>Yüksek Katılım</span>
         </div>
       </div>

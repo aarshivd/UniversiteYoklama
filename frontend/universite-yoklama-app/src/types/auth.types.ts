@@ -142,7 +142,7 @@ export interface SendCodeResponse {
  */
 export interface ForgotPasswordData {
   email: string;
-  userType: string;
+  userType?: string;
   studentNumber?: string;
 }
 

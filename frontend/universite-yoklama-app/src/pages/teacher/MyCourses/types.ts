@@ -3,7 +3,7 @@
 import type { Course, SessionTemplate, CourseType } from '@/types/course.types';
 export type { TeacherCourseStatus } from '@/types/attendance.types';
 
-export type FilterStatus = 'all' | 'active' | 'risk';
+export type FilterStatus = 'all';
 export type SortBy = 'name' | 'code' | 'students' | 'attendance';
 export type ViewMode = 'list' | 'schedule';
 
@@ -138,18 +138,6 @@ export const filterStatusConfig = {
     color: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
     activeBg: 'bg-mtu-turquoise-500/15 dark:bg-mtu-turquoise-500/20',
     activeBorder: 'border-mtu-turquoise-400/40 dark:border-mtu-turquoise-500/30',
-  },
-  active: {
-    label: 'Aktif',
-    color: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
-    activeBg: 'bg-mtu-turquoise-500/15 dark:bg-mtu-turquoise-500/20',
-    activeBorder: 'border-mtu-turquoise-400/40 dark:border-mtu-turquoise-500/30',
-  },
-  risk: {
-    label: 'Riskli',
-    color: 'text-mtu-orange-600 dark:text-mtu-orange-400',
-    activeBg: 'bg-mtu-orange-500/15 dark:bg-mtu-orange-500/20',
-    activeBorder: 'border-mtu-orange-400/40 dark:border-mtu-orange-500/30',
   },
 } as const;
 

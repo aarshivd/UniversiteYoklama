@@ -5,17 +5,24 @@ import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { Calendar, Sparkles } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 
 interface WelcomeBannerProps {
   readonly userName: string;
   readonly departmentName?: string;
   readonly reducedMotion?: boolean;
+  readonly selectedSemesterId?: number | null;
+  readonly setSelectedSemesterId?: (id: number | null) => void;
+  readonly hasSemesters?: boolean;
 }
 
 export default function WelcomeBanner({
   userName,
   departmentName,
   reducedMotion = false,
+  selectedSemesterId,
+  setSelectedSemesterId,
+  hasSemesters,
 }: Readonly<WelcomeBannerProps>) {
   const today = new Date();
   const formattedDate = format(today, "d MMMM yyyy, EEEE", { locale: tr });
@@ -74,12 +81,25 @@ export default function WelcomeBanner({
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
             animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
             transition={reducedMotion ? { duration: 0 } : { delay: 0.2 }}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10"
+            className="flex flex-wrap items-center gap-3"
           >
-            <Calendar className="w-5 h-5 text-mtu-turquoise-400" aria-hidden="true" />
-            <span className="text-sm text-mtu-gray-200">
-              {formattedDate}
-            </span>
+            {/* Date display */}
+            <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10">
+              <Calendar className="w-5 h-5 text-mtu-turquoise-400" aria-hidden="true" />
+              <span className="text-sm text-mtu-gray-200">
+                {formattedDate}
+              </span>
+            </div>
+
+            {/* Semester selector */}
+            {hasSemesters !== false && setSelectedSemesterId && (
+              <SemesterSelector
+                value={selectedSemesterId ?? null}
+                onChange={setSelectedSemesterId}
+                showCurrentBadge
+                compact
+              />
+            )}
           </motion.div>
         </div>
       </div>

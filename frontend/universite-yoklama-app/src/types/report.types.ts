@@ -75,7 +75,7 @@ export interface StudentSessionDetail {
 }
 
 /**
- * Riskli öğrenci detayı
+ * Riskli öğrenci detayı — ders/oturum tipi bazlı satırlar
  * Backend: StudentAtRiskDetailDto
  */
 export interface StudentAtRiskDetail {
@@ -86,7 +86,7 @@ export interface StudentAtRiskDetail {
   courseId: number;
   courseName: string;
   courseCode: string;
-  sessionType: SessionType;
+  sessionType: string;
   totalSessions: number;
   attendedSessions: number;
   absenceLimit: number;
@@ -120,6 +120,34 @@ export interface CourseAttendanceReport {
   practicalAttendanceRate: number;
   studentsAtRisk: number;
   sessionReports?: SessionReport[];
+  studentSummaries?: StudentSummary[];
+}
+
+/**
+ * Öğrenci özet bilgisi
+ * Backend: StudentSummaryDto
+ */
+export interface StudentSummary {
+  studentId: number;
+  studentName: string;
+  studentNumber: string;
+  attendedSessions: number;
+  totalSessions: number;
+  attendancePercentage: number;
+  attendedTheoreticalSessions: number;
+  totalTheoreticalSessions: number;
+  theoreticalAttendancePercentage: number;
+  attendedPracticalSessions: number;
+  totalPracticalSessions: number;
+  practicalAttendancePercentage: number;
+  status: string;
+  lastAttendance?: string;
+  isAtRisk: boolean;
+  riskType?: string;
+  theoreticalAbsenceLimit?: number;
+  practicalAbsenceLimit?: number;
+  theoreticalRemainingAbsences?: number;
+  practicalRemainingAbsences?: number;
 }
 
 /**
@@ -351,6 +379,7 @@ export interface SessionAttendanceReport {
  * Backend: SessionStudentAttendanceDetailDto
  */
 export interface SessionStudentAttendanceItem {
+  recordId: number;
   studentId: number;
   studentNumber: string;
   studentName: string;
@@ -415,6 +444,78 @@ export interface SessionStudentAttendance {
   notAttendedReason?: string;
   isAtRiskInCourse: boolean;
   totalAbsencesInCourse: number;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FACULTY COMPLETE REPORT (SuperAdmin PDF/Excel Export)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Fakülte tam kapsamlı rapor
+ * Backend: FacultyCompleteReportDto
+ * GET /superadmin/reports/complete
+ */
+export interface FacultyCompleteReport {
+  facultyName: string;
+  totalDepartments: number;
+  totalCourses: number;
+  totalStudents: number;
+  totalTeachers: number;
+  totalSessions: number;
+  overallAttendanceRate: number;
+  totalStudentsAtRisk: number;
+  departments: DepartmentCompleteReport[];
+}
+
+/**
+ * Bölüm tam kapsamlı rapor
+ * Backend: DepartmentCompleteReportDto
+ */
+export interface DepartmentCompleteReport {
+  departmentId: number;
+  departmentName: string;
+  departmentCode: string;
+  courseCount: number;
+  studentCount: number;
+  teacherCount: number;
+  totalSessions: number;
+  attendanceRate: number;
+  studentsAtRisk: number;
+  courses: CourseCompleteReport[];
+}
+
+/**
+ * Ders tam kapsamlı rapor
+ * Backend: CourseCompleteReportDto
+ */
+export interface CourseCompleteReport {
+  courseId: number;
+  courseCode: string;
+  courseName: string;
+  courseType: string;
+  teacherName: string;
+  studentCount: number;
+  totalSessions: number;
+  attendanceRate: number;
+  studentsAtRisk: number;
+  lastSessionDate?: string;
+  sessions: SessionSummaryReport[];
+}
+
+/**
+ * Oturum özet rapor
+ * Backend: CourseSessionSummaryForReportDto
+ */
+export interface SessionSummaryReport {
+  sessionId: number;
+  sessionDate: string;
+  startTime: string;
+  endTime: string;
+  sessionType: string;
+  classroomName: string;
+  enrolledStudents: number;
+  attendedStudents: number;
+  attendanceRate: number;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

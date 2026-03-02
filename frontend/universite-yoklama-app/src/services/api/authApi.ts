@@ -155,14 +155,14 @@ export const authApi = {
   },
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // GET DEPARTMENTS - GET /api/departments?facultyId={id}
+  // GET DEPARTMENTS - GET /api/faculties/{facultyId}/departments (AllowAnonymous)
   // ─────────────────────────────────────────────────────────────────────────────
   /**
    * Get departments by faculty ID for registration
    */
   async getDepartments(facultyId: number): Promise<Department[]> {
     const { data } = await apiClient.get<{ data: Department[] }>(
-      `/departments?facultyId=${facultyId}`
+      `/faculties/${facultyId}/departments`
     );
     return data.data || [];
   },

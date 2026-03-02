@@ -9,8 +9,6 @@ import {
   Building2,
   Calendar,
   BookOpen,
-  CheckCircle,
-  XCircle,
   Edit2,
   Trash2,
   Users,
@@ -100,23 +98,6 @@ export default function TeacherDetailDrawer({
                     {teacher.firstName} {teacher.lastName}
                   </h2>
                   <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Öğretmen</p>
-                  <Badge
-                    variant={teacher.isActive ? 'success' : 'error'}
-                    size="sm"
-                    className="mt-1"
-                  >
-                    {teacher.isActive ? (
-                      <>
-                        <CheckCircle className="w-3 h-3 mr-1" />
-                        Aktif
-                      </>
-                    ) : (
-                      <>
-                        <XCircle className="w-3 h-3 mr-1" />
-                        Pasif
-                      </>
-                    )}
-                  </Badge>
                 </div>
               </div>
               <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Detay drawer'ını kapat">

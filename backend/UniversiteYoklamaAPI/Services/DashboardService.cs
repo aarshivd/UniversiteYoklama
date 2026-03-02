@@ -395,7 +395,7 @@ namespace UniversiteYoklamaAPI.Services
                 foreach (var session in courseSessions)
                 {
                     totalPossible += course.StudentCourses.Count;
-                    totalActual += session.AttendanceRecords.Count(ar => ar.IsLocationValid);
+                    totalActual += session.AttendanceRecords.Count(ar => ar.IsPresent || ar.IsExcused);
                 }
             }
 
@@ -409,7 +409,7 @@ namespace UniversiteYoklamaAPI.Services
                 if (courseSessions.Count == 0) continue;
 
                 var coursePossible = courseSessions.Count * course.StudentCourses.Count;
-                var courseActual = courseSessions.Sum(s => s.AttendanceRecords.Count(ar => ar.IsLocationValid));
+                var courseActual = courseSessions.Sum(s => s.AttendanceRecords.Count(ar => ar.IsPresent || ar.IsExcused));
                 var courseRate = coursePossible > 0 ? (double)courseActual / coursePossible * 100 : 0;
 
                 if (courseRate < 70) lowAttendanceCourses++;
@@ -431,7 +431,7 @@ namespace UniversiteYoklamaAPI.Services
             {
                 var courseSessions = course.AttendanceSessions.Where(s => s.StartTime >= thisMonthStart).ToList();
                 var coursePossible = courseSessions.Count * course.StudentCourses.Count;
-                var courseActual = courseSessions.Sum(s => s.AttendanceRecords.Count(ar => ar.IsLocationValid));
+                var courseActual = courseSessions.Sum(s => s.AttendanceRecords.Count(ar => ar.IsPresent || ar.IsExcused));
                 var courseRate = coursePossible > 0 ? (double)courseActual / coursePossible * 100 : 0;
 
                 // İlk SessionTemplate'den bilgi al (bir ders birden fazla oturuma sahip olabilir)
@@ -457,6 +457,9 @@ namespace UniversiteYoklamaAPI.Services
             // Bugünkü program için oturum bazlı yaklaşım
             var todaySchedule = new List<TodayTeacherScheduleDto>();
 
+            // Admin panelinden ayarlanan zaman dilimi offset'i (SystemSettings)
+            var utcOffset = _timeService.GetUtcOffset();
+
             foreach (var course in courses)
             {
                 // 1. SessionTemplate'lardan bugünkü oturumları bul
@@ -466,13 +469,23 @@ namespace UniversiteYoklamaAPI.Services
 
                 foreach (var template in todayTemplates)
                 {
+                    // Template saatlerini UTC'ye çevir (session.StartTime UTC olarak saklanıyor)
+                    var templateStartUtc = today.Add(template.StartTime).Add(-utcOffset);
+                    var templateEndUtc = today.Add(template.EndTime).Add(-utcOffset);
+
                     // Bu oturum için aktif AttendanceSession var mı?
                     var activeSession = course.AttendanceSessions
-                        .FirstOrDefault(s => 
-                            s.StartTime.Date == today && 
+                        .FirstOrDefault(s =>
                             s.IsActive &&
-                            s.StartTime.TimeOfDay >= template.StartTime.Add(TimeSpan.FromMinutes(-30)) &&
-                            s.StartTime.TimeOfDay <= template.EndTime);
+                            s.StartTime >= templateStartUtc.AddMinutes(-30) &&
+                            s.StartTime <= templateEndUtc);
+
+                    // Tamamlanmış (aktif olmayan) oturum var mı?
+                    var completedSession = course.AttendanceSessions
+                        .FirstOrDefault(s =>
+                            !s.IsActive &&
+                            s.StartTime >= templateStartUtc.AddMinutes(-30) &&
+                            s.StartTime <= templateEndUtc);
 
                     var sessionStart = today.Add(template.StartTime);
                     var sessionEnd = today.Add(template.EndTime);
@@ -484,6 +497,10 @@ namespace UniversiteYoklamaAPI.Services
                     if (activeSession != null)
                     {
                         status = "Active";
+                    }
+                    else if (completedSession != null)
+                    {
+                        status = "Completed";
                     }
                     else if (currentTime >= templateStartTime && currentTime <= templateEndTime)
                     {
@@ -524,9 +541,17 @@ namespace UniversiteYoklamaAPI.Services
                 foreach (var single in todaySingleSessions)
                 {
                     var activeSession = course.AttendanceSessions
-                        .FirstOrDefault(s => 
-                            s.StartTime.Date == today && 
+                        .FirstOrDefault(s =>
+                            s.StartTime.Date == today &&
                             s.IsActive &&
+                            s.StartTime >= single.StartDateTime.AddMinutes(-30) &&
+                            s.StartTime <= single.EndDateTime);
+
+                    // Tamamlanmış (aktif olmayan) oturum var mı?
+                    var completedSession = course.AttendanceSessions
+                        .FirstOrDefault(s =>
+                            s.StartTime.Date == today &&
+                            !s.IsActive &&
                             s.StartTime >= single.StartDateTime.AddMinutes(-30) &&
                             s.StartTime <= single.EndDateTime);
 
@@ -538,6 +563,10 @@ namespace UniversiteYoklamaAPI.Services
                     if (activeSession != null)
                     {
                         status = "Active";
+                    }
+                    else if (completedSession != null)
+                    {
+                        status = "Completed";
                     }
                     else if (currentTime >= singleStartTime && currentTime <= singleEndTime)
                     {
@@ -589,9 +618,9 @@ namespace UniversiteYoklamaAPI.Services
                     StartTime = _timeService.ToLocalTime(s.StartTime),
                     EndTime = _timeService.ToLocalTime(s.EndTime),
                     TotalStudents = s.Course?.StudentCourses.Count ?? 0,
-                    AttendedStudents = s.AttendanceRecords.Count(ar => ar.IsLocationValid),
+                    AttendedStudents = s.AttendanceRecords.Count(ar => ar.IsPresent || ar.IsExcused),
                     AttendanceRate = (s.Course?.StudentCourses.Count ?? 0) > 0
-                        ? Math.Round((double)s.AttendanceRecords.Count(ar => ar.IsLocationValid) /
+                        ? Math.Round((double)s.AttendanceRecords.Count(ar => ar.IsPresent || ar.IsExcused) /
                                    s.Course!.StudentCourses.Count * 100, 2)
                         : 0,
                     IsActive = s.IsActive
@@ -611,7 +640,7 @@ namespace UniversiteYoklamaAPI.Services
             {
                 var course = courses.First(c => c.Id == session.CourseId);
                 lastMonthPossible += course.StudentCourses.Count;
-                lastMonthActual += session.AttendanceRecords.Count(ar => ar.IsLocationValid);
+                lastMonthActual += session.AttendanceRecords.Count(ar => ar.IsPresent || ar.IsExcused);
             }
 
             var lastMonthRate = lastMonthPossible > 0 ? (double)lastMonthActual / lastMonthPossible * 100 : 0;
@@ -779,6 +808,9 @@ namespace UniversiteYoklamaAPI.Services
             // Bugünkü program için oturum bazlı yaklaşım
             var todaySchedule = new List<TodayStudentScheduleDto>();
 
+            // Admin panelinden ayarlanan zaman dilimi offset'i (SystemSettings)
+            var utcOffset = _timeService.GetUtcOffset();
+
             foreach (var course in courses)
             {
                 // 1. SessionTemplate'lardan bugünkü oturumları bul
@@ -788,13 +820,16 @@ namespace UniversiteYoklamaAPI.Services
 
                 foreach (var template in todayTemplates)
                 {
+                    // Template saatlerini UTC'ye çevir (session.StartTime UTC olarak saklanıyor)
+                    var templateStartUtc = today.Add(template.StartTime).Add(-utcOffset);
+                    var templateEndUtc = today.Add(template.EndTime).Add(-utcOffset);
+
                     // Bu oturum için aktif AttendanceSession var mı?
                     var activeSession = course.AttendanceSessions
-                        .FirstOrDefault(s => 
-                            s.StartTime.Date == today && 
+                        .FirstOrDefault(s =>
                             s.IsActive &&
-                            s.StartTime.TimeOfDay >= template.StartTime.Add(TimeSpan.FromMinutes(-30)) &&
-                            s.StartTime.TimeOfDay <= template.EndTime);
+                            s.StartTime >= templateStartUtc.AddMinutes(-30) &&
+                            s.StartTime <= templateEndUtc);
 
                     var alreadyAttended = activeSession != null &&
                         activeSession.AttendanceRecords.Any(ar => ar.StudentId == studentId);

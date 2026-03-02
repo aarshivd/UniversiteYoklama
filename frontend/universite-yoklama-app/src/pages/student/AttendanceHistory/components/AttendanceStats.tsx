@@ -15,37 +15,34 @@ export default function AttendanceStats({ stats }: Readonly<AttendanceStatsProps
   const attendanceVariant: 'turquoise' | 'orange' =
     getAttendanceColorKey(stats.attendanceRate) === 'success' ? 'turquoise' : 'orange';
 
-  const absentVariant: 'orange' | 'default' =
-    stats.absentCount > 0 ? 'orange' : 'default';
-
   const items: StatCardProps[] = [
     {
-      title: 'Kat\u0131l\u0131m Oran\u0131',
+      title: 'Katılım Oranı',
       value: `%${stats.attendanceRate.toFixed(1)}`,
       subtitle: `${stats.totalSessions} toplam oturum`,
       icon: CheckCircle,
       variant: attendanceVariant,
     },
     {
-      title: 'Kat\u0131l\u0131nan',
+      title: 'Katılınan',
       value: stats.presentCount.toString(),
       subtitle: 'oturum',
       icon: CheckCircle,
-      variant: 'default',
+      variant: 'turquoise',
     },
     {
-      title: 'Ka\u00e7\u0131r\u0131lan',
+      title: 'Kaçırılan',
       value: stats.absentCount.toString(),
       subtitle: 'oturum',
       icon: XCircle,
-      variant: absentVariant,
+      variant: 'orange',
     },
     {
       title: 'Mazeretli',
       value: stats.excusedCount.toString(),
       subtitle: 'oturum',
       icon: FileText,
-      variant: 'default',
+      variant: 'gold',
     },
   ];
 

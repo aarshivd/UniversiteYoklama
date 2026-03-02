@@ -90,9 +90,9 @@ namespace UniversiteYoklamaAPI.Services
             ReportFilterDto? filter = null, int? departmentId = null);
 
         /// <summary>
-        /// Risk altındaki öğrencileri getirir
+        /// Risk altındaki öğrencileri ders/oturum tipi bazlı detaylı getirir
         /// </summary>
-        Task<List<StudentSummaryDto>> GetStudentsAtRiskAsync(
+        Task<List<StudentAtRiskDetailDto>> GetStudentsAtRiskAsync(
             double minAttendancePercentage = 70.0, int? departmentId = null);
 
         /// <summary>

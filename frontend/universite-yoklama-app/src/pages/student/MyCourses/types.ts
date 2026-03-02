@@ -61,6 +61,6 @@ export const TIME_SLOTS = Array.from({ length: 13 }, (_, i) => ({
 }));
 
 export const SESSION_TYPE_COLORS: Record<string, { bg: string; border: string; text: string }> = {
-  Theoretical: { bg: 'bg-blue-500/20', border: 'border-blue-500/50', text: 'text-blue-400' },
-  Practical: { bg: 'bg-orange-500/20', border: 'border-orange-500/50', text: 'text-orange-400' },
+  Theoretical: { bg: 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20', border: 'border-mtu-turquoise-300 dark:border-mtu-turquoise-500/40', text: 'text-mtu-turquoise-700 dark:text-mtu-turquoise-400' },
+  Practical: { bg: 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20', border: 'border-mtu-orange-300 dark:border-mtu-orange-500/40', text: 'text-mtu-orange-700 dark:text-mtu-orange-400' },
 };

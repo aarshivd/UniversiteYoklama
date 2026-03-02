@@ -1117,12 +1117,6 @@ namespace UniversiteYoklamaAPI.Services
                         s.StartTime >= templateStartUtc.AddMinutes(-30) &&
                         s.StartTime <= templateEndUtc);
 
-                    // Sadece 30 dakika içinde başlayacak veya şu an devam eden oturumları göster
-                    if (minutesUntilStart > 30) continue;
-
-                    // Oturum süresi geçmişse VE aktif yoklama yoksa VE sonuçlandırılmamışsa gösterme
-                    if (currentTime > templateEndTime && activeSession == null && finalizedSession == null) continue;
-
                     // Yoklama başlatılabilir mi? (Sonuçlandırılmış ise başlatılamaz)
                     var canStart = currentTime >= earliestStart &&
                                    currentTime <= templateEndTime &&
@@ -1177,9 +1171,6 @@ namespace UniversiteYoklamaAPI.Services
                         s.ClassroomId == single.ClassroomId &&
                         s.StartTime >= singleStartUtc.AddMinutes(-30) &&
                         s.StartTime <= singleEndUtc);
-
-                    if (minutesUntilStart > 30) continue;
-                    if (currentTime > singleEndTime && activeSession == null && finalizedSession == null) continue;
 
                     var canStart = currentTime >= earliestStart &&
                                    currentTime <= singleEndTime &&
@@ -1415,7 +1406,13 @@ namespace UniversiteYoklamaAPI.Services
                 StudentNumber = ar.Student?.StudentNumber ?? "",
                 FullName = $"{ar.Student?.FirstName} {ar.Student?.LastName}".Trim(),
                 AttendanceTime = _timeService.ToLocalTime(ar.Timestamp),
-                Status = ar.Status.ToString(),
+                Status = ar.Status switch
+                {
+                    AttendanceStatus.PresentOnTime or AttendanceStatus.PresentLate
+                        or AttendanceStatus.PresentTooLate or AttendanceStatus.PresentInvalidLocation => "Present",
+                    AttendanceStatus.Excused => "Excused",
+                    _ => "Absent"
+                },
                 DistanceFromClassroom = ar.DistanceFromClassroom,
                 IsLocationValid = ar.IsLocationValid,
             }).ToList();
@@ -1597,6 +1594,154 @@ namespace UniversiteYoklamaAPI.Services
                 RejectedCount = rejectedCount,
                 AbsentCount = absentCount
             };
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // ADMIN ATTENDANCE MANAGEMENT
+        // ═══════════════════════════════════════════════════════════════════════════
+
+        /// <inheritdoc />
+        public async Task<AdminAttendanceUpdateResultDto> AdminBulkUpdateAttendanceAsync(
+            AdminBulkUpdateAttendanceDto dto, int adminId)
+        {
+            var result = new AdminAttendanceUpdateResultDto();
+
+            // 1. Oturumu ve ilişkili verileri yükle
+            var session = await _context.AttendanceSessions
+                .Include(s => s.Course)
+                .Include(s => s.AttendanceRecords)
+                    .ThenInclude(ar => ar.Excuse)
+                .FirstOrDefaultAsync(s => s.Id == dto.SessionId);
+
+            if (session == null)
+                throw new KeyNotFoundException("Oturum bulunamadı.");
+
+            // 2. Admin departman yetkisi kontrolü
+            var admin = await _context.Users.FindAsync(adminId);
+            if (admin == null)
+                throw new UnauthorizedAccessException("Admin bulunamadı.");
+
+            if (session.Course?.DepartmentId != null && admin.DepartmentId != session.Course.DepartmentId)
+                throw new UnauthorizedAccessException("Bu oturum sizin bölümünüze ait değil.");
+
+            // 3. Dönem kontrolü — sadece aktif dönemde değişiklik yapılabilir
+            if (session.SemesterId.HasValue)
+            {
+                var currentSemester = await _context.Semesters
+                    .FirstOrDefaultAsync(s => s.IsCurrent);
+
+                if (currentSemester == null || session.SemesterId.Value != currentSemester.Id)
+                    throw new InvalidOperationException("Sadece aktif dönemdeki oturumların yoklaması değiştirilebilir.");
+            }
+
+            // 4. Record'ları ID bazlı map'e al
+            var recordMap = session.AttendanceRecords.ToDictionary(r => r.Id);
+
+            // 5. Her güncellemeyi işle
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                foreach (var update in dto.Updates)
+                {
+                    if (!recordMap.TryGetValue(update.RecordId, out var record))
+                    {
+                        result.Errors.Add($"Kayıt {update.RecordId} bulunamadı.");
+                        result.FailedCount++;
+                        continue;
+                    }
+
+                    // Aynı durum ise atla
+                    if (record.Status == update.NewStatus)
+                        continue;
+
+                    var oldStatus = record.Status;
+
+                    // Durum geçiş mantığı
+                    switch (update.NewStatus)
+                    {
+                        case AttendanceStatus.PresentOnTime:
+                            record.IsPresent = true;
+                            record.IsLocationValid = true;
+                            record.IsExcused = false;
+                            record.Status = AttendanceStatus.PresentOnTime;
+                            break;
+
+                        case AttendanceStatus.PresentLate:
+                            record.IsPresent = true;
+                            record.IsLocationValid = true;
+                            record.IsExcused = false;
+                            record.Status = AttendanceStatus.PresentLate;
+                            break;
+
+                        case AttendanceStatus.PresentTooLate:
+                            record.IsPresent = true;
+                            record.IsLocationValid = true;
+                            record.IsExcused = false;
+                            record.Status = AttendanceStatus.PresentTooLate;
+                            break;
+
+                        case AttendanceStatus.PresentInvalidLocation:
+                            record.IsPresent = true;
+                            record.IsLocationValid = false;
+                            record.IsExcused = false;
+                            record.Status = AttendanceStatus.PresentInvalidLocation;
+                            break;
+
+                        case AttendanceStatus.Absent:
+                            record.IsPresent = false;
+                            record.IsLocationValid = false;
+                            record.IsExcused = false;
+                            record.Status = AttendanceStatus.Absent;
+                            break;
+
+                        case AttendanceStatus.Excused:
+                            record.IsPresent = true;
+                            record.IsLocationValid = true;
+                            record.IsExcused = true;
+                            record.Status = AttendanceStatus.Excused;
+                            break;
+
+                        default:
+                            result.Errors.Add($"Kayıt {update.RecordId}: Geçersiz durum değeri.");
+                            result.FailedCount++;
+                            continue;
+                    }
+
+                    // İlişkili Excuse cascade: Excused'dan çıkılıyorsa onaylı excuse'u iptal et
+                    if (oldStatus == AttendanceStatus.Excused && update.NewStatus != AttendanceStatus.Excused)
+                    {
+                        if (record.Excuse != null && record.Excuse.Status == ExcuseStatus.Approved)
+                        {
+                            record.Excuse.Status = ExcuseStatus.Rejected;
+                            record.Excuse.AdminResponse = $"Admin tarafından yoklama durumu değiştirildi: {update.Reason ?? "Belirtilmedi"}";
+                            record.Excuse.ReviewedBy = adminId;
+                            record.Excuse.ReviewedAt = DateTime.UtcNow;
+                        }
+                    }
+
+                    _context.AttendanceRecords.Update(record);
+                    result.UpdatedCount++;
+
+                    _logger.LogInformation(
+                        "Admin {AdminId} yoklama durumunu güncelledi: RecordId={RecordId}, {OldStatus} → {NewStatus}, Reason={Reason}",
+                        adminId, record.Id, oldStatus, update.NewStatus, update.Reason ?? "-");
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                _logger.LogInformation(
+                    "Admin {AdminId} toplu yoklama güncelledi: SessionId={SessionId}, Updated={Updated}, Failed={Failed}",
+                    adminId, dto.SessionId, result.UpdatedCount, result.FailedCount);
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                _logger.LogError(ex, "Admin {AdminId} toplu yoklama güncelleme hatası: SessionId={SessionId}", adminId, dto.SessionId);
+                throw;
+            }
+
+            return result;
         }
     }
 }

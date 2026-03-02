@@ -31,10 +31,10 @@ const getStatusVariant = (status: string): 'success' | 'error' | 'warning' | 'in
 // Helper function for tab button classes
 const getTabButtonClasses = (isActive: boolean, variant: 'success' | 'error') => {
   const activeClasses = variant === 'success'
-    ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-    : 'bg-red-500/20 text-red-400 border-red-500/30';
+    ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30 dark:bg-emerald-500/20 dark:text-emerald-400'
+    : 'bg-red-500/10 text-red-600 border-red-500/30 dark:bg-red-500/20 dark:text-red-400';
 
-  const inactiveClasses = 'text-mtu-gray-400 hover:text-white hover:bg-white/5 border-transparent';
+  const inactiveClasses = 'text-mtu-gray-500 hover:text-mtu-navy-700 hover:bg-mtu-navy-50/50 dark:text-mtu-gray-400 dark:hover:text-white dark:hover:bg-white/5 border-transparent';
 
   return `
     flex-1 inline-flex items-center justify-center gap-2 h-9 px-3 text-sm
@@ -100,10 +100,10 @@ function AttendedStudentItem({
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <p className="font-medium text-white truncate">{student.fullName}</p>
+          <p className="font-medium text-mtu-navy-900 dark:text-white truncate">{student.fullName}</p>
           {isNew && <Badge variant="success" size="xs">Yeni</Badge>}
         </div>
-        <p className="text-xs text-mtu-gray-400">{student.studentNumber}</p>
+        <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">{student.studentNumber}</p>
       </div>
 
       <div className="text-right shrink-0">
@@ -141,15 +141,15 @@ function NotAttendedStudentItem({ student, prefersReducedMotion }: NotAttendedSt
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
-      className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10"
+      className="flex items-center gap-3 p-3 rounded-xl bg-mtu-navy-50/40 dark:bg-white/5 border border-mtu-navy-200/20 dark:border-white/10"
     >
       <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center shrink-0">
         <User className="w-5 h-5 text-red-400" aria-hidden="true" />
       </div>
 
       <div className="flex-1 min-w-0">
-        <p className="font-medium text-white truncate">{student.fullName}</p>
-        <p className="text-xs text-mtu-gray-400">{student.studentNumber}</p>
+        <p className="font-medium text-mtu-navy-900 dark:text-white truncate">{student.fullName}</p>
+        <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">{student.studentNumber}</p>
       </div>
 
       <Badge variant="error" size="xs">
@@ -235,7 +235,7 @@ export default function LiveAttendanceList({
     <div className="h-full flex flex-col" role="region" aria-label="Katılım listesi">
       {/* Tabs */}
       <div
-        className="flex gap-2 p-1 bg-white/5 rounded-xl mb-4"
+        className="flex gap-2 p-1 bg-mtu-navy-100/50 dark:bg-white/5 rounded-xl mb-4"
         role="tablist"
         aria-label="Katılım durumu filtreleri"
       >
@@ -280,7 +280,7 @@ export default function LiveAttendanceList({
       {/* Select all / deselect all (only on present tab) */}
       {activeTab === 'present' && attendedStudents.length > 0 && (
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-mtu-gray-400">
+          <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">
             {verifiedIds.size} / {attendedStudents.length} seçili
           </span>
           <Button variant="ghost" size="sm" onClick={onToggleAll} className="text-xs">
@@ -301,7 +301,7 @@ export default function LiveAttendanceList({
           placeholder="İsim veya numara ile ara..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-10 bg-white/5 border-white/10 text-white placeholder:text-mtu-gray-500 h-10"
+          className="pl-10 bg-mtu-navy-50/40 border-mtu-navy-200/20 text-mtu-navy-900 placeholder:text-mtu-gray-400 dark:bg-white/5 dark:border-white/10 dark:text-white dark:placeholder:text-mtu-gray-500 h-10"
           aria-label="Öğrenci ara"
           aria-describedby="search-hint"
         />
@@ -359,7 +359,7 @@ export default function LiveAttendanceList({
       </div>
 
       {/* Finalize button at the bottom */}
-      <div className="pt-4 mt-4 border-t border-white/10">
+      <div className="pt-4 mt-4 border-t border-mtu-navy-200/20 dark:border-white/10">
         <Button
           variant="primary"
           size="lg"

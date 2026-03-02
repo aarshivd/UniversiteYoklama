@@ -9,8 +9,6 @@ import {
   Edit2,
   Trash2,
   BookOpen,
-  CheckCircle,
-  XCircle,
 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
@@ -74,9 +72,6 @@ export default function TeacherTable({
             <th className="text-left py-4 px-6 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
               Dersler
             </th>
-            <th className="text-left py-4 px-6 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
-              Durum
-            </th>
             <th className="text-right py-4 px-6 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
               İşlemler
             </th>
@@ -127,26 +122,6 @@ export default function TeacherTable({
                 <Badge variant="warning" size="sm">
                   <BookOpen className="w-3 h-3 mr-1" />
                   {teacher.courseCount ?? 0} ders
-                </Badge>
-              </td>
-
-              {/* Status */}
-              <td className="py-4 px-6">
-                <Badge
-                  variant={teacher.isActive ? 'success' : 'error'}
-                  size="sm"
-                >
-                  {teacher.isActive ? (
-                    <>
-                      <CheckCircle className="w-3 h-3 mr-1" />
-                      Aktif
-                    </>
-                  ) : (
-                    <>
-                      <XCircle className="w-3 h-3 mr-1" />
-                      Pasif
-                    </>
-                  )}
                 </Badge>
               </td>
 

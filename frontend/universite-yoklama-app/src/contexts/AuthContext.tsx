@@ -537,23 +537,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       try {
         const response = await authApi.verifyEmailAndRegister(data);
-
-        if (response.success && response.token && response.user) {
-          const expiresAt = Date.now() + TOKEN_CONFIG.EXPIRY_SECONDS * 1000;
-          const tokens: AuthTokens = {
-            accessToken: response.token,
-            expiresIn: TOKEN_CONFIG.EXPIRY_SECONDS,
-            expiresAt,
-          };
-
-          saveToStorage(response.user, tokens);
-          dispatch({ type: 'AUTH_SUCCESS', payload: { user: response.user, tokens } });
-
-          // Role-based redirect
-          const dashboardPath = getDashboardPath(response.user.userType);
-          navigateTo(dashboardPath);
-        }
-
+        dispatch({ type: 'CLEAR_ERROR' });
+        // Not auto-logging in — user must login manually for WebAuthn device registration
         return response;
       } catch (error: unknown) {
         const message = getErrorMessage(error, 'Doğrulama başarısız');
@@ -561,7 +546,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         throw error;
       }
     },
-    [navigateTo]
+    []
   );
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -603,23 +588,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       try {
         const response = await authApi.setNewPassword(data);
-
-        if (response.success && response.token && response.user) {
-          const expiresAt = Date.now() + TOKEN_CONFIG.EXPIRY_SECONDS * 1000;
-          const tokens: AuthTokens = {
-            accessToken: response.token,
-            expiresIn: TOKEN_CONFIG.EXPIRY_SECONDS,
-            expiresAt,
-          };
-
-          saveToStorage(response.user, tokens);
-          dispatch({ type: 'AUTH_SUCCESS', payload: { user: response.user, tokens } });
-
-          // Role-based redirect
-          const dashboardPath = getDashboardPath(response.user.userType);
-          navigateTo(dashboardPath);
-        }
-
+        dispatch({ type: 'CLEAR_ERROR' });
+        // Not auto-logging in — user must login manually
         return response;
       } catch (error: unknown) {
         const message = getErrorMessage(error, 'Şifre sıfırlama başarısız');
@@ -627,7 +597,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         throw error;
       }
     },
-    [navigateTo]
+    []
   );
 
   // ──────────────────────────────────────────────────────────────────────────

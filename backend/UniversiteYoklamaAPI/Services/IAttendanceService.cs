@@ -45,5 +45,12 @@ namespace UniversiteYoklamaAPI.Services
         /// Öğretmen yoklamayı doğrular: onaylanan öğrencileri korur, diğerlerini siler
         /// </summary>
         Task<FinalizeAttendanceResultDto> FinalizeAttendanceAsync(int sessionId, int teacherId, FinalizeAttendanceDto dto);
+
+        /// <summary>
+        /// Admin yoklama durumlarını toplu günceller.
+        /// Sadece aktif dönemdeki oturumlarda değişiklik yapılabilir.
+        /// İlişkili Excuse kayıtları otomatik güncellenir.
+        /// </summary>
+        Task<AdminAttendanceUpdateResultDto> AdminBulkUpdateAttendanceAsync(AdminBulkUpdateAttendanceDto dto, int adminId);
     }
 }

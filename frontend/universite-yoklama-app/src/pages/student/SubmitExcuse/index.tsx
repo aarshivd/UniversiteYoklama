@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { FileText, ArrowLeft, CheckCircle, XCircle, RefreshCw, AlertTriangle } from 'lucide-react';
-import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
@@ -65,7 +64,7 @@ export default function SubmitExcuse() {
 
   // Handle going back or continuing after success
   const handleGoBack = () => {
-    navigate('/student/excuse-status');
+    navigate('/student/excuses');
   };
 
   const handleNewExcuse = () => {
@@ -83,38 +82,38 @@ export default function SubmitExcuse() {
           animate={{ opacity: 1, scale: 1 }}
           className="flex items-center justify-center min-h-[60vh]"
         >
-          <GlassCard variant="strong" padding="lg" className="max-w-md w-full text-center">
+          <div className="max-w-md w-full text-center bg-white dark:bg-mtu-navy-900 border border-mtu-navy-100/50 dark:border-white/10 rounded-2xl shadow-lg p-8">
             <motion.div
               initial={reducedMotion ? undefined : { scale: 0 }}
               animate={{ scale: 1 }}
               transition={reducedMotion ? undefined : { type: 'spring', stiffness: 200, damping: 15 }}
-              className="w-20 h-20 mx-auto mb-6 rounded-full bg-emerald-500/20 flex items-center justify-center"
+              className="w-20 h-20 mx-auto mb-6 rounded-full bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 flex items-center justify-center"
               aria-hidden="true"
             >
-              <CheckCircle className="w-10 h-10 text-emerald-400" />
+              <CheckCircle className="w-10 h-10 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
             </motion.div>
 
             <div role="status" aria-live="polite">
-              <h1 className="text-2xl font-bold text-white mb-3">Mazeret Gönderildi!</h1>
-              <p className="text-mtu-gray-400 mb-6">
-                Mazeret başvurunuz başarıyla oluşturuldu. Durumunu "Mazeretlerim" sayfasından takip edebilirsiniz.
+              <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white mb-3">{'Mazeret Gönderildi!'}</h1>
+              <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-6">
+                {'Mazeret başvurunuz başarıyla oluşturuldu. Durumunu "Mazeretlerim" sayfasından takip edebilirsiniz.'}
               </p>
             </div>
 
             <div className="space-y-3">
               <Button variant="turquoise" onClick={handleGoBack} className="w-full">
                 <FileText className="w-4 h-4 mr-2" aria-hidden="true" />
-                Mazeretlerime Git
+                {'Mazeretlerime Git'}
               </Button>
               <Button
                 variant="outline"
                 onClick={handleNewExcuse}
-                className="w-full border-white/20 text-white hover:bg-white/10"
+                className="w-full border-mtu-navy-200 dark:border-white/20 text-mtu-navy-700 dark:text-white hover:bg-mtu-navy-50 dark:hover:bg-white/10"
               >
-                Yeni Mazeret Oluştur
+                {'Yeni Mazeret Oluştur'}
               </Button>
             </div>
-          </GlassCard>
+          </div>
         </motion.div>
       </main>
     );
@@ -129,36 +128,26 @@ export default function SubmitExcuse() {
           animate={{ opacity: 1 }}
           className="flex items-center justify-center min-h-[60vh]"
         >
-          <GlassCard variant="strong" padding="lg" className="max-w-md w-full text-center">
+          <div className="max-w-md w-full text-center bg-white dark:bg-mtu-navy-900 border border-mtu-navy-100/50 dark:border-white/10 rounded-2xl shadow-lg p-8">
             <div
-              className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/20 flex items-center justify-center"
+              className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-orange-100 dark:bg-mtu-orange-500/20 flex items-center justify-center"
               aria-hidden="true"
             >
-              <XCircle className="w-8 h-8 text-red-400" />
+              <XCircle className="w-8 h-8 text-mtu-orange-600 dark:text-mtu-orange-400" />
             </div>
 
             <div role="alert" aria-live="assertive">
-              <h1 className="text-xl font-bold text-white mb-2">Bir Hata Oluştu</h1>
-              <p className="text-mtu-gray-400 mb-4">
+              <h1 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">{'Bir Hata Oluştu'}</h1>
+              <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">
                 {submitState.error || 'Mazeret gönderilirken beklenmeyen bir hata oluştu.'}
               </p>
             </div>
 
-            <div className="space-y-3">
-              <Button variant="turquoise" onClick={() => resetSubmitState()} className="w-full">
-                <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
-                Tekrar Dene
-              </Button>
-              <Button
-                variant="outline"
-                onClick={handleGoBack}
-                className="w-full border-white/20 text-white hover:bg-white/10"
-              >
-                <ArrowLeft className="w-4 h-4 mr-2" aria-hidden="true" />
-                Geri Dön
-              </Button>
-            </div>
-          </GlassCard>
+            <Button variant="turquoise" onClick={() => resetSubmitState()} className="w-full">
+              <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
+              {'Tekrar Dene'}
+            </Button>
+          </div>
         </motion.div>
       </main>
     );
@@ -179,29 +168,29 @@ export default function SubmitExcuse() {
             size="sm"
             onClick={() => navigate(-1)}
             aria-label="Geri dön"
-            className="text-mtu-gray-400 hover:text-white"
+            className="text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </Button>
           <div>
-            <h1 className="text-2xl font-bold text-white">Mazeret Bildir</h1>
-            <p className="text-mtu-gray-400 text-sm">Devamsızlığınız için mazeret bildirin</p>
+            <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{'Mazeret Bildir'}</h1>
+            <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-sm">{'Devamsızlığınız için mazeret bildirin'}</p>
           </div>
         </motion.header>
 
         {/* Info Alert */}
         <motion.section variants={itemVariants} aria-labelledby="info-heading">
-          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30" role="note">
+          <div className="p-4 rounded-xl bg-mtu-gold-50 dark:bg-mtu-gold-500/10 border border-mtu-gold-300 dark:border-mtu-gold-500/30" role="note">
             <div className="flex gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <AlertTriangle className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <h2 id="info-heading" className="text-sm font-medium text-amber-400 mb-1">
-                  Mazeret Bildirimi Hakkında
+                <h2 id="info-heading" className="text-sm font-medium text-mtu-gold-700 dark:text-mtu-gold-400 mb-1">
+                  {'Mazeret Bildirimi Hakkında'}
                 </h2>
-                <ul className="text-xs text-mtu-gray-400 space-y-1" aria-label="Bilgilendirme listesi">
-                  <li>• Mazeret bildirimi, devamsızlığınızın ardından belirli bir süre içinde yapılmalıdır.</li>
-                  <li>• Sağlık raporu veya resmi belge eklemek başvurunuzun onaylanma ihtimalini artırır.</li>
-                  <li>• Yöneticiniz mazeret başvurunuzu değerlendirdikten sonra bilgilendirileceksiniz.</li>
+                <ul className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 space-y-1" aria-label="Bilgilendirme listesi">
+                  <li>{'• Mazeret bildirimi, devamsızlığınızın ardından belirli bir süre içinde yapılmalıdır.'}</li>
+                  <li>{'• Sağlık raporu veya resmi belge eklemek başvurunuzun onaylanma ihtimalini artırır.'}</li>
+                  <li>{'• Yöneticiniz mazeret başvurunuzu değerlendirdikten sonra bilgilendirileceksiniz.'}</li>
                 </ul>
               </div>
             </div>

@@ -90,7 +90,13 @@ export default function RecentActivities({
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.05 }}
-                className="p-4 hover:bg-mtu-turquoise-50/20 dark:hover:bg-white/5 transition-colors"
+                className={`p-4 transition-colors ${
+                  index % 2 === 1 ? 'bg-mtu-turquoise-50/15 dark:bg-white/[0.02]' : ''
+                } hover:bg-mtu-turquoise-50/30 dark:hover:bg-white/5 ${
+                  isTheoretical
+                    ? 'border-l-2 border-l-mtu-navy-400/50'
+                    : 'border-l-2 border-l-mtu-turquoise-400/50'
+                }`}
               >
                 <div className="flex items-start gap-3">
                   {/* Row number — attendance-color-coded */}
@@ -126,7 +132,7 @@ export default function RecentActivities({
                         </p>
                       </div>
                       <span
-                        className={`text-sm font-bold flex-shrink-0 ml-2 ${getRiskTextClass(course.attendanceRate)}`}
+                        className={`text-base font-bold flex-shrink-0 ml-2 ${getRiskTextClass(course.attendanceRate)}`}
                       >
                         %{course.attendanceRate.toFixed(0)}
                       </span>

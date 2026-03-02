@@ -79,11 +79,21 @@ export default function DepartmentOverview({
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: index * 0.03 }}
-            className="p-4 hover:bg-mtu-navy-50/50 dark:hover:bg-mtu-navy-700/20 transition-colors"
+            className={`p-4 transition-colors ${
+              index % 2 === 0
+                ? 'bg-transparent hover:bg-mtu-navy-50/50 dark:hover:bg-mtu-navy-700/20'
+                : 'bg-mtu-navy-50/30 dark:bg-white/[0.02] hover:bg-mtu-navy-50/60 dark:hover:bg-mtu-navy-700/20'
+            } ${
+              dept.attendanceRate >= 70
+                ? 'border-l-2 border-l-emerald-400/50'
+                : dept.attendanceRate >= 50
+                  ? 'border-l-2 border-l-amber-400/50'
+                  : 'border-l-2 border-l-red-400/50'
+            }`}
           >
             <div className="flex items-center justify-between gap-3">
               {/* Row number — color-coded by attendance */}
-              <span className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 ${getRowNumberClass(dept.attendanceRate)}`}>
+              <span className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-sm ${getRowNumberClass(dept.attendanceRate)}`}>
                 {index + 1}
               </span>
 

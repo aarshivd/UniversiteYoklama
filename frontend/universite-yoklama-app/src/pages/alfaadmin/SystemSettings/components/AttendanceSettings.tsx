@@ -28,18 +28,22 @@ export default function AttendanceSettings() {
   };
 
   return (
-    <GlassCard variant="light" padding="lg">
+    <GlassCard variant="default" padding="lg">
+      {/* Section Header */}
       <div className="flex items-center gap-3 mb-6">
-        <div className="p-2 rounded-lg bg-blue-500/20">
-          <Clock className="w-5 h-5 text-blue-400" />
+        <div className="p-2.5 rounded-xl bg-mtu-navy-100 dark:bg-mtu-navy-500/20 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
+          <Clock className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-300" />
         </div>
         <div>
-          <h3 className="text-white font-semibold">Yoklama Ayarları</h3>
-          <p className="text-sm text-mtu-gray-400">Devamsızlık limitleri ve oturum ayarları</p>
+          <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Yoklama Ayarları</h3>
+          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Devamsızlık limitleri ve oturum ayarları</p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      {/* Navy divider */}
+      <div className="h-px bg-linear-to-r from-mtu-navy-200 via-mtu-navy-100 to-transparent dark:from-mtu-navy-500/30 dark:via-mtu-navy-500/10 dark:to-transparent mb-6" />
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FormField label="Teorik Ders Devamsızlık Limiti (%)" error={errors.theoreticalAbsenceLimit?.message} required>
             <Input
@@ -82,22 +86,23 @@ export default function AttendanceSettings() {
           </FormField>
         </div>
 
-        <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
+        {/* Warning box with gold accent */}
+        <div className="p-4 rounded-xl bg-mtu-gold-50 dark:bg-mtu-gold-500/10 border border-mtu-gold-200 dark:border-mtu-gold-500/20">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
+            <AlertTriangle className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-yellow-500 font-medium text-sm mb-1">Uyarı</p>
-              <p className="text-mtu-gray-300 text-sm">
+              <p className="text-mtu-gold-700 dark:text-mtu-gold-400 font-medium text-sm mb-1">Uyarı</p>
+              <p className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm">
                 Bu değişiklikler tüm mevcut dersleri etkileyecektir.
               </p>
             </div>
           </div>
         </div>
 
-        <div className="mt-6 pt-4 border-t border-white/10 flex justify-end gap-3">
+        <div className="mt-6 pt-4 border-t border-mtu-navy-100 dark:border-white/10 flex justify-end gap-3">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             onClick={() => reset()}
             disabled={!isDirty || isSavingAttendance}
           >

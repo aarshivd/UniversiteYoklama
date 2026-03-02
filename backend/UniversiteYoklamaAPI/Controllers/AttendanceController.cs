@@ -210,6 +210,13 @@ namespace UniversiteYoklamaAPI.Controllers
                     return NotFound(ApiResponseDto<AttendanceResponseDto>.ErrorResult("Geçersiz oturum."));
                 }
 
+                _logger.LogInformation("[QR] Session={Id}, Student={StudentId}, StartTime={StartTime:O}, EndTime={EndTime:O}, UtcNow={Now:O}, Classroom={Cls}, ClassroomLat={Lat}, ClassroomLon={Lon}, Tolerance={Tol}",
+                    session.Id, studentId, session.StartTime, session.EndTime, DateTime.UtcNow,
+                    session.Classroom?.Name ?? "NULL",
+                    session.Classroom?.Latitude ?? 0,
+                    session.Classroom?.Longitude ?? 0,
+                    session.Classroom?.Tolerance ?? 0);
+
                 // Oturum kodu kontrolü
                 if (session.SessionCode != dto.SessionCode)
                 {
@@ -249,7 +256,10 @@ namespace UniversiteYoklamaAPI.Controllers
                 decimal? distanceFromClassroom = null;
                 string failureReason = null;
 
-                if (session.Classroom != null && dto.Latitude.HasValue && dto.Longitude.HasValue)
+                // Sadece sınıf koordinatları geçerliyse (0,0 değilse) ve tolerans > 0 ise mesafe kontrolü yap
+                if (session.Classroom != null && dto.Latitude.HasValue && dto.Longitude.HasValue
+                    && session.Classroom.Latitude != 0 && session.Classroom.Longitude != 0
+                    && session.Classroom.Tolerance > 0)
                 {
                     // Mesafe hesapla (metre cinsinden)
                     var distance = _locationService.CalculateDistance(
@@ -263,24 +273,27 @@ namespace UniversiteYoklamaAPI.Controllers
 
                     // Tolerans kontrolü
                     isLocationValid = distance <= (double)session.Classroom.Tolerance;
-                    
+
                     if (!isLocationValid)
                     {
                         failureReason = $"Sınıf dışında - {distanceFromClassroom:F0}m uzaklıkta";
                     }
                 }
 
-                // Mevcut yoklama kaydını kontrol et
+                // Mevcut yoklama kaydını kontrol et (session.Id kullan, dto.SessionId 0 olabilir)
                 var existingRecord = await _context.AttendanceRecords
-                    .FirstOrDefaultAsync(ar => 
-                        ar.SessionId == dto.SessionId && 
+                    .FirstOrDefaultAsync(ar =>
+                        ar.SessionId == session.Id &&
                         ar.StudentId == studentId);
+
+                var attendanceStatus = isLocationValid ? AttendanceStatus.PresentOnTime : AttendanceStatus.PresentInvalidLocation;
 
                 if (existingRecord != null)
                 {
                     // Mevcut kaydı güncelle
                     existingRecord.Timestamp = now;
                     existingRecord.IsPresent = false;  // Öğretmen onayı ile true olur
+                    existingRecord.Status = attendanceStatus;
                     existingRecord.LocationLatitude = dto.Latitude;
                     existingRecord.LocationLongitude = dto.Longitude;
                     existingRecord.DistanceFromClassroom = distanceFromClassroom;
@@ -293,10 +306,11 @@ namespace UniversiteYoklamaAPI.Controllers
                     // Yeni kayıt oluştur
                     var attendanceRecord = new AttendanceRecord
                     {
-                        SessionId = dto.SessionId,
+                        SessionId = session.Id,
                         StudentId = studentId,
                         Timestamp = now,
                         IsPresent = false,  // Öğretmen onayı ile true olur
+                        Status = attendanceStatus,
                         LocationLatitude = dto.Latitude,
                         LocationLongitude = dto.Longitude,
                         DistanceFromClassroom = distanceFromClassroom,
@@ -308,19 +322,19 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 // Her yoklama denemesi için kayıt oluştur (başarılı veya başarısız)
-                await CreateAttendanceAttempt(dto.SessionId, studentId, dto.Latitude, dto.Longitude, 
+                await CreateAttendanceAttempt(session.Id, studentId, dto.Latitude, dto.Longitude,
                     isLocationValid, failureReason, distanceFromClassroom);
 
                 await _context.SaveChangesAsync();
 
-                // Yanıt hazırla
+                // Yanıt hazırla — yoklama kaydedildiyse Success her zaman true
                 var response = new AttendanceResponseDto
                 {
-                    Success = isLocationValid,
-                    Message = isLocationValid ? 
-                        "Yoklama başarıyla kaydedildi." : 
+                    Success = true,
+                    Message = isLocationValid ?
+                        "Yoklama başarıyla kaydedildi." :
                         $"Yoklama kaydedildi ancak konumunuz sınıf dışında ({distanceFromClassroom:F0}m uzaklıkta).",
-                    SessionId = dto.SessionId,
+                    SessionId = session.Id,
                     IsLocationValid = isLocationValid,
                     DistanceFromClassroom = distanceFromClassroom
                 };
@@ -397,15 +411,18 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 // Mevcut yoklama kaydını kontrol et (güncelleme için)
                 var existingRecord = await _context.AttendanceRecords
-                    .FirstOrDefaultAsync(ar => 
-                        ar.SessionId == dto.SessionId && 
+                    .FirstOrDefaultAsync(ar =>
+                        ar.SessionId == dto.SessionId &&
                         ar.StudentId == dto.StudentId);
+
+                var attendanceStatus = isLocationValid ? AttendanceStatus.PresentOnTime : AttendanceStatus.PresentInvalidLocation;
 
                 if (existingRecord != null)
                 {
                     // Mevcut kaydı güncelle
                     existingRecord.Timestamp = now;
                     existingRecord.IsPresent = false;  // Öğretmen onayı ile true olur
+                    existingRecord.Status = attendanceStatus;
                     existingRecord.LocationLatitude = dto.Latitude;
                     existingRecord.LocationLongitude = dto.Longitude;
                     existingRecord.DistanceFromClassroom = distanceFromClassroom;
@@ -422,6 +439,7 @@ namespace UniversiteYoklamaAPI.Controllers
                         StudentId = dto.StudentId,
                         Timestamp = now,
                         IsPresent = false,  // Öğretmen onayı ile true olur
+                        Status = attendanceStatus,
                         LocationLatitude = dto.Latitude,
                         LocationLongitude = dto.Longitude,
                         DistanceFromClassroom = distanceFromClassroom,
@@ -450,12 +468,12 @@ namespace UniversiteYoklamaAPI.Controllers
                 _context.AttendanceAttempts.Add(attemptRecord);
                 await _context.SaveChangesAsync();
 
-                // Yanıt hazırla
+                // Yanıt hazırla — yoklama kaydedildiyse Success her zaman true
                 var response = new AttendanceResponseDto
                 {
-                    Success = isLocationValid,
-                    Message = isLocationValid ? 
-                        "Yoklama başarıyla kaydedildi." : 
+                    Success = true,
+                    Message = isLocationValid ?
+                        "Yoklama başarıyla kaydedildi." :
                         $"Yoklama kaydedildi ancak konumunuz sınıf dışında ({distanceFromClassroom:F0}m uzaklıkta).",
                     IsLocationValid = isLocationValid,
                     DistanceFromClassroom = distanceFromClassroom,
@@ -967,6 +985,53 @@ namespace UniversiteYoklamaAPI.Controllers
                 return $"Sınıf Dışında ({ar.DistanceFromClassroom:F0}m)";
             
             return "Katıldı";
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // ADMIN ATTENDANCE MANAGEMENT
+        // ═══════════════════════════════════════════════════════════════════════════
+
+        /// <summary>
+        /// Admin: Yoklama durumlarını toplu güncelle
+        /// Sadece aktif dönemdeki oturumlarda değişiklik yapılabilir
+        /// </summary>
+        [HttpPut("admin/bulk-update-status")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> AdminBulkUpdateStatus([FromBody] AdminBulkUpdateAttendanceDto dto)
+        {
+            try
+            {
+                var adminId = GetCurrentUserId();
+                var result = await _attendanceService.AdminBulkUpdateAttendanceAsync(dto, adminId);
+
+                // Audit log
+                await _auditLogService.LogAsync(
+                    AuditActions.AttendanceStatusUpdatedByAdmin,
+                    adminId,
+                    $"SessionId={dto.SessionId}, Updated={result.UpdatedCount}, Failed={result.FailedCount}",
+                    HttpContext,
+                    entityType: "AttendanceSession",
+                    entityId: dto.SessionId);
+
+                return Ok(new { success = true, data = result, message = $"{result.UpdatedCount} yoklama kaydı güncellendi." });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { success = false, message = ex.Message });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(403, new { success = false, message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { success = false, message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Admin yoklama güncelleme hatası");
+                return StatusCode(500, new { success = false, message = "Yoklama güncelleme sırasında bir hata oluştu." });
+            }
         }
     }
 }

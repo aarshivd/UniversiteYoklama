@@ -59,7 +59,7 @@ namespace UniversiteYoklamaAPI.Services
         /// <summary>
         /// Fakültedeki risk altındaki öğrencileri listeler
         /// </summary>
-        Task<List<StudentRiskDto>> GetFacultyStudentsAtRiskAsync(int facultyId, int? departmentId = null);
+        Task<List<FacultyStudentRiskDetailDto>> GetFacultyStudentsAtRiskAsync(int facultyId, int? departmentId = null);
 
         // ============================================
         // KULLANICI YÖNETİMİ
@@ -84,5 +84,15 @@ namespace UniversiteYoklamaAPI.Services
         /// Bölüm danışmanını kaldırır (admin'i öğretmen yapar)
         /// </summary>
         Task<RoleChangeResultDto> RemoveDepartmentAdvisorAsync(int adminId, int superAdminId, int facultyId);
+
+        // ============================================
+        // TAM KAPSAMLI RAPOR
+        // ============================================
+
+        /// <summary>
+        /// Fakültenin tam kapsamlı raporunu getirir (PDF/Excel export için)
+        /// Hiyerarşi: Fakülte → Bölümler → Dersler → Oturumlar
+        /// </summary>
+        Task<FacultyCompleteReportDto> GetFacultyCompleteReportAsync(int facultyId);
     }
 }

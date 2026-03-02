@@ -14,12 +14,24 @@ import {
   Check,
   Loader2,
 } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import * as XLSX from 'xlsx-js-style';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Checkbox } from '@/components/atoms/Checkbox';
 import { toast } from '@/components/molecules/Toast';
-import { exportDashboardSummaryPDF, exportGlobalCompletePDF } from '@/utils/pdfExport';
+import {
+  exportGlobalCompletePDF,
+  exportGlobalGeneralPDF,
+  exportGlobalFacultyPDF,
+  exportGlobalCoursePDF,
+  exportGlobalRiskPDF,
+} from '@/utils/pdfExport';
+import {
+  createStyledSheet,
+  safeFacultyName,
+  translateRiskLevel,
+  translateSessionType,
+} from '@/utils/excelExport';
 import type { FacultyAttendanceSummary, FacultyCourseAttendance } from '@/types/admin.types';
 import type { StudentAtRiskDetail } from '@/types/report.types';
 import type { AttendanceSummaryStats, GlobalExportConfig } from '../types';
@@ -73,33 +85,6 @@ const reportTypeColors: Record<string, { selected: string; check: string }> = {
   },
 };
 
-// ── Excel helper: sayısal hücreleri düzgün formatlama ──────────────────────
-function applyNumberFormats(ws: XLSX.WorkSheet, data: (string | number)[][], percentCols: number[]): void {
-  for (let r = 1; r < data.length; r++) {
-    for (let c = 0; c < data[r].length; c++) {
-      const addr = XLSX.utils.encode_cell({ r, c });
-      const cell = ws[addr];
-      if (!cell) continue;
-
-      const val = data[r][c];
-      if (typeof val === 'number') {
-        cell.t = 'n';
-        cell.v = val;
-        if (percentCols.includes(c)) {
-          cell.z = '0.0"%"';
-        }
-      }
-    }
-  }
-}
-
-// ── Excel helper: auto column widths ───────────────────────────────────────
-function autoColWidths(ws: XLSX.WorkSheet, data: (string | number)[][]): void {
-  ws['!cols'] = data[0].map((_, i) => ({
-    wch: Math.max(...data.map(row => String(row[i] ?? '').length), 10) + 2,
-  }));
-}
-
 export default function ExportCenterModal({
   isOpen,
   onClose,
@@ -119,195 +104,183 @@ export default function ExportCenterModal({
 
   // ── PDF Export ──────────────────────────────────────────────────────────
   const exportToPDF = async (): Promise<void> => {
-    const reportType = GLOBAL_REPORT_TYPES.find(r => r.value === config.reportType);
-
     if (config.reportType === 'complete') {
-      await exportGlobalCompletePDF({
-        summaryStats,
-        faculties,
-        coursesReport,
-        studentsAtRisk,
-      });
+      await exportGlobalCompletePDF({ summaryStats, faculties, coursesReport, studentsAtRisk });
     } else if (config.reportType === 'general') {
-      await exportDashboardSummaryPDF({
-        title: 'Üniversite Yoklama Raporu',
-        subtitle: reportType?.description,
-        generatedBy: 'Rektör',
-        stats: [
-          { label: 'Toplam Oturum', value: summaryStats.totalSessions },
-          { label: 'Yoklama Kaydı', value: summaryStats.totalAttendanceRecords },
-          { label: 'Katılım Oranı', value: `%${summaryStats.overallAttendanceRate.toFixed(1)}` },
-          { label: 'Riskli Öğrenci', value: summaryStats.totalStudentsAtRisk },
-          { label: 'Aktif Ders', value: summaryStats.totalCourses },
-          { label: 'Fakülte Sayısı', value: summaryStats.totalFaculties },
-        ],
-        courses: coursesReport.slice(0, 20).map(c => ({
-          courseName: c.courseName,
-          courseCode: c.courseCode,
-          attendanceRate: c.attendanceRate,
-          totalStudents: c.studentCount,
-        })),
-      });
+      await exportGlobalGeneralPDF({ summaryStats, faculties, coursesReport });
     } else if (config.reportType === 'faculties') {
-      await exportDashboardSummaryPDF({
-        title: 'Fakülte Katılım Raporu',
-        subtitle: `${faculties.length} fakülte`,
-        generatedBy: 'Rektör',
-        stats: faculties.map(f => ({
-          label: f.facultyName,
-          value: `%${f.attendanceRate.toFixed(1)}`,
-        })),
-      });
+      await exportGlobalFacultyPDF({ faculties });
     } else if (config.reportType === 'courses') {
-      await exportDashboardSummaryPDF({
-        title: 'Ders Katılım Raporu',
-        subtitle: `${coursesReport.length} ders`,
-        generatedBy: 'Rektör',
-        stats: [
-          { label: 'Toplam Ders', value: coursesReport.length },
-          { label: 'Katılım Oranı', value: `%${summaryStats.overallAttendanceRate.toFixed(1)}` },
-        ],
-        courses: coursesReport.map(c => ({
-          courseName: c.courseName,
-          courseCode: c.courseCode,
-          attendanceRate: c.attendanceRate,
-          totalStudents: c.studentCount,
-        })),
-      });
+      await exportGlobalCoursePDF({ summaryStats, coursesReport });
     } else if (config.reportType === 'risk') {
-      await exportDashboardSummaryPDF({
-        title: 'Fakülte Risk Özeti',
-        subtitle: `${studentsAtRisk.length} riskli öğrenci`,
-        generatedBy: 'Rektör',
-        stats: faculties.map(f => ({
-          label: f.facultyName,
-          value: `${f.studentsAtRisk} riskli / ${f.studentCount} öğrenci`,
-        })),
-      });
+      await exportGlobalRiskPDF({ faculties, studentsAtRisk });
     }
   };
 
-  // ── Excel Export (gerçek .xlsx — sayılar düzgün hizalanmış) ─────────────
+  // ── Excel Export (stilli .xlsx) ────────────────────────────────────────
   const exportToExcel = (): void => {
-    if (config.reportType === 'complete') {
-      // Multi-sheet tam rapor
-      const wb = XLSX.utils.book_new();
+    const wb = XLSX.utils.book_new();
 
-      // Sheet 1: Özet
-      const ozetData: (string | number)[][] = [
-        ['İstatistik', 'Değer'],
-        ['Toplam Oturum', summaryStats.totalSessions],
-        ['Yoklama Kaydı', summaryStats.totalAttendanceRecords],
-        ['Katılım Oranı (%)', summaryStats.overallAttendanceRate],
-        ['Riskli Öğrenci', summaryStats.totalStudentsAtRisk],
-        ['Aktif Ders', summaryStats.totalCourses],
-        ['Fakülte Sayısı', summaryStats.totalFaculties],
-      ];
-      const ws1 = XLSX.utils.aoa_to_sheet(ozetData);
-      applyNumberFormats(ws1, ozetData, []);
-      autoColWidths(ws1, ozetData);
-      XLSX.utils.book_append_sheet(wb, ws1, 'Özet');
+    if (config.reportType === 'complete') {
+      // Sheet 1: Özet + Fakülte Tablosu
+      const ozetHeaders = ['#', 'Fakülte', 'Dekan', 'Bölüm', 'Ders', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Devamsız', 'Aşan', 'Devam Eden'];
+      const ozetRows = faculties.map((f, i) => [
+        i + 1, safeFacultyName(f), f.deanName || '-', f.departmentCount,
+        f.courseCount, f.teacherCount, f.studentCount, f.totalSessions,
+        f.attendanceRate, f.studentsAtRisk, f.studentsExceeded, f.studentsContinuing,
+      ] as (string | number)[]);
+      XLSX.utils.book_append_sheet(wb, createStyledSheet({
+        title: 'Üniversite Yoklama — Genel Özet',
+        subtitle: `${summaryStats.totalFaculties} Fakülte · ${summaryStats.totalCourses} Ders · ${summaryStats.totalSessions} Oturum`,
+        headers: ozetHeaders,
+        data: ozetRows,
+        percentCols: [8],
+        attendanceCol: 8,
+        riskCols: [9, 10],
+      }), 'Özet');
 
       // Sheet 2: Fakülteler
-      const fakData: (string | number)[][] = [
-        ['Fakülte', 'Bölüm', 'Ders', 'Oturum', 'Öğrenci', 'Katılım (%)', 'Riskli'],
-        ...faculties.map(f => [
-          f.facultyName, f.departmentCount, f.courseCount,
-          f.totalSessions, f.studentCount, f.attendanceRate, f.studentsAtRisk,
-        ] as (string | number)[]),
-      ];
-      const ws2 = XLSX.utils.aoa_to_sheet(fakData);
-      applyNumberFormats(ws2, fakData, [5]); // Katılım (%) col index 5
-      autoColWidths(ws2, fakData);
-      XLSX.utils.book_append_sheet(wb, ws2, 'Fakülteler');
+      const fakHeaders = ['#', 'Fakülte', 'Kod', 'Dekan', 'Bölüm', 'Ders', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Devamsız', 'Aşan', 'Devam Eden'];
+      const fakRows = faculties.map((f, i) => [
+        i + 1, safeFacultyName(f), f.facultyCode || '-', f.deanName || '-',
+        f.departmentCount, f.courseCount, f.teacherCount, f.studentCount,
+        f.totalSessions, f.attendanceRate, f.studentsAtRisk, f.studentsExceeded, f.studentsContinuing,
+      ] as (string | number)[]);
+      XLSX.utils.book_append_sheet(wb, createStyledSheet({
+        title: 'Fakülte Raporu',
+        headers: fakHeaders,
+        data: fakRows,
+        percentCols: [9],
+        attendanceCol: 9,
+        riskCols: [10, 11],
+      }), 'Fakülteler');
 
       // Sheet 3: Dersler
-      const dersData: (string | number)[][] = [
-        ['Ders Kodu', 'Ders Adı', 'Öğretmen', 'Bölüm', 'Oturum', 'Öğrenci', 'Katılım (%)', 'Riskli'],
-        ...coursesReport.map(c => [
-          c.courseCode, c.courseName, c.teacherName,
-          c.departmentName, c.totalSessions, c.studentCount,
-          c.attendanceRate, c.studentsAtRisk,
-        ] as (string | number)[]),
-      ];
-      const ws3 = XLSX.utils.aoa_to_sheet(dersData);
-      applyNumberFormats(ws3, dersData, [6]); // Katılım (%) col index 6
-      autoColWidths(ws3, dersData);
-      XLSX.utils.book_append_sheet(wb, ws3, 'Dersler');
+      const dersHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Tür', 'Öğretmen', 'Bölüm', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Devamsız', 'Son Oturum'];
+      const dersRows = coursesReport.map((c, i) => [
+        i + 1, c.courseCode, c.courseName, translateSessionType(c.courseType),
+        c.teacherName, c.departmentName, c.studentCount, c.totalSessions,
+        c.attendanceRate, c.studentsAtRisk,
+        c.lastSessionDate ? new Date(c.lastSessionDate).toLocaleDateString('tr-TR') : '-',
+      ] as (string | number)[]);
+      XLSX.utils.book_append_sheet(wb, createStyledSheet({
+        title: 'Ders Katılım Raporu',
+        headers: dersHeaders,
+        data: dersRows,
+        percentCols: [8],
+        attendanceCol: 8,
+        riskCols: [9],
+      }), 'Dersler');
 
-      // Sheet 4: Risk
-      const riskData: (string | number)[][] = [
-        ['Fakülte', 'Riskli Öğrenci', 'Toplam Öğrenci', 'Risk Oranı (%)'],
-        ...faculties.map(f => [
-          f.facultyName, f.studentsAtRisk, f.studentCount,
-          f.studentCount > 0 ? parseFloat(((f.studentsAtRisk / f.studentCount) * 100).toFixed(1)) : 0,
-        ] as (string | number)[]),
-      ];
-      const ws4 = XLSX.utils.aoa_to_sheet(riskData);
-      applyNumberFormats(ws4, riskData, [3]); // Risk Oranı (%) col index 3
-      autoColWidths(ws4, riskData);
-      XLSX.utils.book_append_sheet(wb, ws4, 'Risk Analizi');
+      // Sheet 4: Devamsızlık
+      const riskHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Bölüm', 'Ders Kodu', 'Ders Adı', 'Oturum Türü', 'Toplam', 'Katıldığı', 'Kalan Hak', 'Katılım (%)', 'Seviye'];
+      const riskRows = studentsAtRisk.map((s, i) => [
+        i + 1, s.studentNumber, s.studentName, s.departmentName,
+        s.courseCode, s.courseName, translateSessionType(s.sessionType),
+        s.totalSessions, s.attendedSessions, s.remainingAbsences,
+        s.attendanceRate, translateRiskLevel(s.riskLevel),
+      ] as (string | number)[]);
+      XLSX.utils.book_append_sheet(wb, createStyledSheet({
+        title: 'Devamsızlık Durumu',
+        subtitle: `${studentsAtRisk.length} devamsız öğrenci`,
+        headers: riskHeaders,
+        data: riskRows,
+        percentCols: [10],
+        attendanceCol: 10,
+        riskCols: [9],
+      }), 'Devamsızlık');
 
       XLSX.writeFile(wb, `MTU_Tam_Rapor_${dateStr}.xlsx`);
       return;
     }
 
-    // Tekil rapor türleri
-    let worksheetData: (string | number)[][] = [];
-    let fileName = '';
-    let percentCols: number[] = [];
-
     if (config.reportType === 'general') {
-      worksheetData = [
-        ['İstatistik', 'Değer'],
-        ['Toplam Oturum', summaryStats.totalSessions],
-        ['Yoklama Kaydı', summaryStats.totalAttendanceRecords],
-        ['Katılım Oranı (%)', summaryStats.overallAttendanceRate],
-        ['Riskli Öğrenci', summaryStats.totalStudentsAtRisk],
-        ['Aktif Ders', summaryStats.totalCourses],
-        ['Fakülte Sayısı', summaryStats.totalFaculties],
-      ];
-      fileName = `Universite_Ozet_${dateStr}.xlsx`;
+      const headers = ['#', 'Fakülte', 'Dekan', 'Bölüm', 'Ders', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Devamsız'];
+      const rows = faculties.map((f, i) => [
+        i + 1, safeFacultyName(f), f.deanName || '-', f.departmentCount,
+        f.courseCount, f.teacherCount, f.studentCount, f.totalSessions,
+        f.attendanceRate, f.studentsAtRisk,
+      ] as (string | number)[]);
+      XLSX.utils.book_append_sheet(wb, createStyledSheet({
+        title: 'Üniversite Yoklama — Genel Özet',
+        subtitle: `${summaryStats.totalFaculties} Fakülte · ${summaryStats.totalCourses} Ders`,
+        headers,
+        data: rows,
+        percentCols: [8],
+        attendanceCol: 8,
+        riskCols: [9],
+      }), 'Genel Özet');
+      XLSX.writeFile(wb, `Universite_Ozet_${dateStr}.xlsx`);
     } else if (config.reportType === 'faculties') {
-      worksheetData = [
-        ['Fakülte', 'Bölüm', 'Ders', 'Oturum', 'Öğrenci', 'Katılım (%)', 'Riskli'],
-        ...faculties.map(f => [
-          f.facultyName, f.departmentCount, f.courseCount,
-          f.totalSessions, f.studentCount, f.attendanceRate, f.studentsAtRisk,
-        ] as (string | number)[]),
-      ];
-      percentCols = [5];
-      fileName = `Fakulte_Raporu_${dateStr}.xlsx`;
+      const headers = ['#', 'Fakülte', 'Kod', 'Dekan', 'Bölüm', 'Ders', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Devamsız', 'Aşan', 'Devam Eden'];
+      const rows = faculties.map((f, i) => [
+        i + 1, safeFacultyName(f), f.facultyCode || '-', f.deanName || '-',
+        f.departmentCount, f.courseCount, f.teacherCount, f.studentCount,
+        f.totalSessions, f.attendanceRate, f.studentsAtRisk, f.studentsExceeded, f.studentsContinuing,
+      ] as (string | number)[]);
+      XLSX.utils.book_append_sheet(wb, createStyledSheet({
+        title: 'Fakülte Katılım Raporu',
+        subtitle: `${faculties.length} fakülte`,
+        headers,
+        data: rows,
+        percentCols: [9],
+        attendanceCol: 9,
+        riskCols: [10, 11],
+      }), 'Fakülteler');
+      XLSX.writeFile(wb, `Fakulte_Raporu_${dateStr}.xlsx`);
     } else if (config.reportType === 'courses') {
-      worksheetData = [
-        ['Ders Kodu', 'Ders Adı', 'Öğretmen', 'Bölüm', 'Oturum', 'Öğrenci', 'Katılım (%)', 'Riskli'],
-        ...coursesReport.map(c => [
-          c.courseCode, c.courseName, c.teacherName,
-          c.departmentName, c.totalSessions, c.studentCount,
-          c.attendanceRate, c.studentsAtRisk,
-        ] as (string | number)[]),
-      ];
-      percentCols = [6];
-      fileName = `Ders_Raporu_${dateStr}.xlsx`;
+      const headers = ['#', 'Ders Kodu', 'Ders Adı', 'Tür', 'Öğretmen', 'Bölüm', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Devamsız', 'Son Oturum'];
+      const rows = coursesReport.map((c, i) => [
+        i + 1, c.courseCode, c.courseName, translateSessionType(c.courseType),
+        c.teacherName, c.departmentName, c.studentCount, c.totalSessions,
+        c.attendanceRate, c.studentsAtRisk,
+        c.lastSessionDate ? new Date(c.lastSessionDate).toLocaleDateString('tr-TR') : '-',
+      ] as (string | number)[]);
+      XLSX.utils.book_append_sheet(wb, createStyledSheet({
+        title: 'Ders Katılım Raporu',
+        subtitle: `${coursesReport.length} ders`,
+        headers,
+        data: rows,
+        percentCols: [8],
+        attendanceCol: 8,
+        riskCols: [9],
+      }), 'Dersler');
+      XLSX.writeFile(wb, `Ders_Raporu_${dateStr}.xlsx`);
     } else if (config.reportType === 'risk') {
-      worksheetData = [
-        ['Fakülte', 'Riskli Öğrenci', 'Toplam Öğrenci', 'Risk Oranı (%)'],
-        ...faculties.map(f => [
-          f.facultyName, f.studentsAtRisk, f.studentCount,
-          f.studentCount > 0 ? parseFloat(((f.studentsAtRisk / f.studentCount) * 100).toFixed(1)) : 0,
-        ] as (string | number)[]),
-      ];
-      percentCols = [3];
-      fileName = `Fakulte_Risk_Ozeti_${dateStr}.xlsx`;
-    }
+      // Sheet 1: Fakülte devamsızlık özet
+      const fakHeaders = ['#', 'Fakülte', 'Dekan', 'Toplam Öğrenci', 'Devamsız', 'Aşan', 'Devam Eden', 'Devamsızlık (%)'];
+      const fakRows = faculties.map((f, i) => [
+        i + 1, safeFacultyName(f), f.deanName || '-', f.studentCount,
+        f.studentsAtRisk, f.studentsExceeded, f.studentsContinuing,
+        f.studentCount > 0 ? parseFloat(((f.studentsAtRisk / f.studentCount) * 100).toFixed(1)) : 0,
+      ] as (string | number)[]);
+      XLSX.utils.book_append_sheet(wb, createStyledSheet({
+        title: 'Fakülte Devamsızlık Özeti',
+        headers: fakHeaders,
+        data: fakRows,
+        percentCols: [7],
+        riskCols: [4, 5],
+      }), 'Fakülte Özet');
 
-    if (worksheetData.length > 0 && fileName) {
-      const ws = XLSX.utils.aoa_to_sheet(worksheetData);
-      applyNumberFormats(ws, worksheetData, percentCols);
-      autoColWidths(ws, worksheetData);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Rapor');
-      XLSX.writeFile(wb, fileName);
+      // Sheet 2: Öğrenci detay
+      const stuHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Bölüm', 'Ders Kodu', 'Ders Adı', 'Oturum Türü', 'Toplam', 'Katıldığı', 'Kalan Hak', 'Katılım (%)', 'Seviye'];
+      const stuRows = studentsAtRisk.map((s, i) => [
+        i + 1, s.studentNumber, s.studentName, s.departmentName,
+        s.courseCode, s.courseName, translateSessionType(s.sessionType),
+        s.totalSessions, s.attendedSessions, s.remainingAbsences,
+        s.attendanceRate, translateRiskLevel(s.riskLevel),
+      ] as (string | number)[]);
+      XLSX.utils.book_append_sheet(wb, createStyledSheet({
+        title: 'Devamsız Öğrenci Detay',
+        subtitle: `${studentsAtRisk.length} devamsız öğrenci`,
+        headers: stuHeaders,
+        data: stuRows,
+        percentCols: [10],
+        attendanceCol: 10,
+        riskCols: [9],
+      }), 'Öğrenci Detay');
+
+      XLSX.writeFile(wb, `Fakulte_Devamsizlik_Ozeti_${dateStr}.xlsx`);
     }
   };
 
@@ -450,9 +423,6 @@ export default function ExportCenterModal({
 
             {/* Actions */}
             <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
-              <Button variant="ghost" onClick={onClose} disabled={isExporting}>
-                İptal
-              </Button>
               <Button variant="secondary" onClick={handleExport} disabled={isExporting}>
                 {isExporting ? (
                   <>

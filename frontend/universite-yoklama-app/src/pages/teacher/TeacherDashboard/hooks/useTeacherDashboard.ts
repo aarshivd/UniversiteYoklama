@@ -92,7 +92,7 @@ export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDa
     if (!rawData?.todaySchedule) return [];
 
     return rawData.todaySchedule
-      .filter(item => item.hasActiveSession || item.status === 'Active' || item.status === 'InProgress')
+      .filter(item => item.hasActiveSession)
       .map(item => ({
         sessionId: item.activeSessionId ?? 0,
         courseId: item.courseId,

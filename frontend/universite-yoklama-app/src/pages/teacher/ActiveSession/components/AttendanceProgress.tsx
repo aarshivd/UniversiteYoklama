@@ -30,7 +30,7 @@ export default function AttendanceProgress({ stats }: AttendanceProgressProps) {
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             <TrendingUp className={`w-5 h-5 ${getTextColor()}`} aria-hidden="true" />
-            <span className="font-medium text-white">Katılım Oranı</span>
+            <span className="font-medium text-mtu-navy-900 dark:text-white">Katılım Oranı</span>
           </div>
           <span
             className={`text-2xl font-bold ${getTextColor()}`}
@@ -42,7 +42,7 @@ export default function AttendanceProgress({ stats }: AttendanceProgressProps) {
 
         {/* Progress bar */}
         <div
-          className="h-3 bg-white/10 rounded-full overflow-hidden"
+          className="h-3 bg-mtu-navy-100/50 dark:bg-white/10 rounded-full overflow-hidden"
           role="progressbar"
           aria-label={`Katılım oranı: Yüzde ${attendanceRate.toFixed(0)}`}
           {...{
@@ -68,11 +68,11 @@ export default function AttendanceProgress({ stats }: AttendanceProgressProps) {
       {/* Stats grid */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Öğrenci sayıları">
         {/* Total */}
-        <div className="p-2 sm:p-3 rounded-xl bg-white/5 border border-white/10 text-center">
+        <div className="p-2 sm:p-3 rounded-xl bg-mtu-navy-50/40 dark:bg-white/5 border border-mtu-navy-200/20 dark:border-white/10 text-center">
           <div className="flex items-center justify-center mb-1">
-            <Users className="w-4 h-4 text-mtu-gray-400" aria-hidden="true" />
+            <Users className="w-4 h-4 text-mtu-gray-500 dark:text-mtu-gray-400" aria-hidden="true" />
           </div>
-          <p className="text-lg sm:text-xl font-bold text-white">{totalStudents}</p>
+          <p className="text-lg sm:text-xl font-bold text-mtu-navy-900 dark:text-white">{totalStudents}</p>
           <p className="text-xs text-mtu-gray-500">Toplam</p>
         </div>
 

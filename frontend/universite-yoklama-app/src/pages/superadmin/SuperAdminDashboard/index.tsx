@@ -6,17 +6,17 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   LayoutDashboard,
-  RefreshCw,
   Building2,
   Shield,
   Calendar,
   AlertCircle,
+  AlertTriangle,
 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
@@ -192,7 +192,8 @@ export default function SuperAdminDashboard() {
                   </Badge>
                 )}
                 {hasAttentionNeeded && (
-                  <Badge variant="info" size="md">
+                  <Badge variant="warning" size="md">
+                    <AlertTriangle className="w-3 h-3 mr-1" />
                     {departmentsNeedingAttention?.length} bölüm dikkat gerektiriyor
                   </Badge>
                 )}
@@ -233,22 +234,6 @@ export default function SuperAdminDashboard() {
         </motion.div>
       </div>
 
-      {/* Background refresh indicator */}
-      <AnimatePresence>
-        {isLoading && overview && (
-          <motion.div
-            className="fixed bottom-6 right-6 z-50"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-          >
-            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-mtu-navy-900/90 backdrop-blur-sm border border-white/10 shadow-lg">
-              <RefreshCw className="w-4 h-4 text-mtu-turquoise-400 animate-spin" />
-              <span className="text-sm text-white">Güncelleniyor...</span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </motion.div>
   );
 }

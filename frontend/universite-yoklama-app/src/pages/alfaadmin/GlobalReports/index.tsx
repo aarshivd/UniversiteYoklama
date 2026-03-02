@@ -62,7 +62,7 @@ export default function GlobalReports() {
 
   const facultySelectOptions = (facultyOptions || []).map((f) => ({
     value: f.id,
-    label: f.name,
+    label: f.name || f.code || 'İsimsiz Fakülte',
   }));
 
   // ── Error State ─────────────────────────────────────────────────────────
@@ -110,6 +110,7 @@ export default function GlobalReports() {
           <div className="relative overflow-hidden">
             <div className="absolute -top-10 -right-10 w-40 h-40 bg-mtu-turquoise-400/20 rounded-full blur-3xl" />
             <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-mtu-gold-400/15 rounded-full blur-3xl" />
+            <div className="absolute top-1/2 right-1/4 w-28 h-28 bg-mtu-orange-500/15 rounded-full blur-3xl -translate-y-1/2" />
 
             <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div className="flex items-center gap-4">
@@ -149,7 +150,7 @@ export default function GlobalReports() {
 
       {/* ── 3. Filters ─────────────────────────────────────────────────── */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="light" padding="md">
+        <GlassCard variant="default" padding="md">
           <div className="flex items-center gap-2 mb-4">
             <div className="p-1.5 rounded-lg bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10">
               <Filter className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />

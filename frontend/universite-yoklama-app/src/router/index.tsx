@@ -77,6 +77,7 @@ const AdminExcuses = Loadable(lazy(() => import('@/pages/admin/ExcuseManagement'
 const AdminReports = Loadable(lazy(() => import('@/pages/admin/AdminReports')));
 const AdminAuditLogs = Loadable(lazy(() => import('@/pages/admin/AuditLogs')));
 const AdminSchedulePlanner = Loadable(lazy(() => import('@/pages/admin/SchedulePlanner')));
+const AdminAttendanceManagement = Loadable(lazy(() => import('@/pages/admin/AttendanceManagement')));
 // SuperAdmin Pages
 const SuperAdminDashboard = Loadable(lazy(() => import('@/pages/superadmin/SuperAdminDashboard')));
 const SuperAdminFacultyOverview = Loadable(lazy(() => import('@/pages/superadmin/FacultyOverview')));
@@ -184,7 +185,9 @@ export const router = createBrowserRouter([
       { path: 'device-management', element: <AdminDeviceManagement /> },
       { path: 'excuses', element: <AdminExcuses /> },
       { path: 'reports', element: <AdminReports /> },
+      { path: 'attendance-management', element: <AdminAttendanceManagement /> },
       { path: 'audit-logs', element: <AdminAuditLogs /> },
+      { path: 'settings', element: <AlfaAdminSettings /> },
     ],
   },
 
@@ -223,7 +226,6 @@ export const router = createBrowserRouter([
       { path: 'university-overview', element: <AlfaAdminUniversityOverview /> },
       { path: 'faculties', element: <AlfaAdminFaculties /> },
       { path: 'superadmins', element: <AlfaAdminSuperAdmins /> },
-      { path: 'settings', element: <AlfaAdminSettings /> },
       { path: 'reports', element: <AlfaAdminReports /> },
     ],
   },

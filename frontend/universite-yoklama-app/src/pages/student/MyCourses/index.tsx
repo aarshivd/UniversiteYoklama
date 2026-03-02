@@ -10,6 +10,7 @@ import { cn } from '@/utils/cn';
 
 import CourseAccordionItem from './components/CourseAccordionItem';
 import StudentWeeklyCalendar from './components/StudentWeeklyCalendar';
+import CalendarSessionModal from './components/CalendarSessionModal';
 import { useStudentCourses } from './hooks/useStudentCourses';
 import type { ViewMode, StudentCalendarSession } from './types';
 
@@ -31,15 +32,15 @@ export default function MyCourses() {
   const { courses, calendarSessions, isLoading, error, refetch } = useStudentCourses(user?.id);
   const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [selectedCalendarSession, setSelectedCalendarSession] = useState<StudentCalendarSession | null>(null);
 
   const toggleCourse = (courseId: number) => {
     setExpandedCourseId(prev => prev === courseId ? null : courseId);
   };
 
-  // When clicking a session in the calendar, switch to list view and expand that course
+  // When clicking a session in the calendar, show detail modal
   const handleCalendarSessionClick = (session: StudentCalendarSession) => {
-    setViewMode('list');
-    setExpandedCourseId(session.courseId);
+    setSelectedCalendarSession(session);
   };
 
   // Loading state
@@ -61,8 +62,8 @@ export default function MyCourses() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <RefreshCw className="w-8 h-8 text-red-500" />
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-orange-100 dark:bg-mtu-orange-500/10 flex items-center justify-center">
+            <RefreshCw className="w-8 h-8 text-mtu-orange-600 dark:text-mtu-orange-400" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
             Bir Hata Oluştu
@@ -137,8 +138,8 @@ export default function MyCourses() {
           // Accordion List View
           courses.length === 0 ? (
             <div className="text-center py-16">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-navy-50/50 dark:bg-white/5 flex items-center justify-center">
-                <BookOpen className="w-8 h-8 text-mtu-gray-400" />
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-turquoise-100/60 dark:bg-mtu-turquoise-500/10 flex items-center justify-center">
+                <BookOpen className="w-8 h-8 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
               </div>
               <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">
                 Ders bulunamadı
@@ -164,8 +165,8 @@ export default function MyCourses() {
           // Schedule View - Weekly Calendar
           calendarSessions.length === 0 ? (
             <div className="text-center py-16">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-navy-50/50 dark:bg-white/5 flex items-center justify-center">
-                <CalendarDays className="w-8 h-8 text-mtu-gray-400" />
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-navy-100/60 dark:bg-mtu-navy-500/10 flex items-center justify-center">
+                <CalendarDays className="w-8 h-8 text-mtu-navy-500 dark:text-mtu-navy-300" />
               </div>
               <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">
                 Program bulunamadı
@@ -182,6 +183,12 @@ export default function MyCourses() {
           )
         )}
       </motion.div>
+
+      {/* Calendar Session Detail Modal */}
+      <CalendarSessionModal
+        session={selectedCalendarSession}
+        onClose={() => setSelectedCalendarSession(null)}
+      />
 
       {/* Loading overlay for refetch */}
       {isLoading && courses.length > 0 && (

@@ -39,18 +39,20 @@ export default function StudentWeeklyCalendar({
   return (
     <div className="rounded-xl border border-mtu-navy-100/50 dark:border-white/10 bg-white dark:bg-mtu-navy-900 overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-mtu-navy-100/50 dark:border-white/10 flex items-center gap-3">
-        <Calendar className="w-5 h-5 text-mtu-turquoise-500" />
-        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Haftal\u0131k Program</h3>
+      <div className="p-4 border-b border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10 flex items-center gap-3 bg-gradient-to-r from-mtu-turquoise-50/60 via-mtu-turquoise-50/20 to-transparent dark:from-mtu-turquoise-500/10 dark:via-transparent dark:to-transparent">
+        <div className="p-2 rounded-xl bg-mtu-turquoise-500/15 border border-mtu-turquoise-400/20">
+          <Calendar className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+        </div>
+        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">{'Haftalık Program'}</h3>
       </div>
 
       {/* Calendar Grid */}
       <div className="overflow-x-auto">
         <div className="min-w-[800px]">
           {/* Days Header */}
-          <div className="grid grid-cols-8 border-b border-mtu-navy-100/50 dark:border-white/10">
+          <div className="grid grid-cols-8 border-b border-mtu-navy-100/50 dark:border-white/10 bg-mtu-navy-50/40 dark:bg-mtu-navy-800/30">
             <div className="p-3 border-r border-mtu-navy-100/50 dark:border-white/10">
-              <span className="text-xs text-mtu-gray-500">Saat</span>
+              <span className="text-xs font-medium text-mtu-navy-500 dark:text-mtu-gray-400">Saat</span>
             </div>
             {DAYS_OF_WEEK.map((day) => (
               <div
@@ -89,15 +91,15 @@ export default function StudentWeeklyCalendar({
       {/* Legend */}
       <div className="p-4 border-t border-mtu-navy-100/50 dark:border-white/10 flex items-center gap-6 flex-wrap">
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-blue-500/50" />
+          <div className="w-3 h-3 rounded-full bg-mtu-turquoise-500/60" />
           <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Teorik</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-orange-500/50" />
+          <div className="w-3 h-3 rounded-full bg-mtu-orange-500/60" />
           <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Uygulama</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-amber-500/50" />
+          <div className="w-3 h-3 rounded-full bg-mtu-gold-500/60" />
           <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Tek Seferlik</span>
         </div>
         <div className="ml-auto text-xs text-mtu-gray-500">

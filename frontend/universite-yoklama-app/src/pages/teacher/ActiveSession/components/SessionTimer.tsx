@@ -78,7 +78,7 @@ export default function SessionTimer({
 
   return (
     <section
-      className={`p-4 rounded-xl ${getBgColor()} border border-white/10`}
+      className={`p-4 rounded-xl ${getBgColor()} border border-mtu-navy-200/20 dark:border-white/10`}
       aria-label="Oturum zamanlayıcısı"
     >
       <div className="flex items-center justify-between">
@@ -96,7 +96,7 @@ export default function SessionTimer({
               cy={size / 2}
               r={radius}
               fill="none"
-              stroke="rgba(255,255,255,0.1)"
+              className="stroke-mtu-navy-200/30 dark:stroke-white/10"
               strokeWidth={strokeWidth}
             />
             {/* Progress circle */}
@@ -125,7 +125,7 @@ export default function SessionTimer({
 
         {/* Info */}
         <div className="flex-1 ml-4">
-          <h4 className="text-sm font-medium text-mtu-gray-300">Kalan Süre</h4>
+          <h4 className="text-sm font-medium text-mtu-gray-600 dark:text-mtu-gray-300">Kalan Süre</h4>
           <p className="text-xs text-mtu-gray-500 mt-1">
             {validityDuration} dakikalık oturum
           </p>

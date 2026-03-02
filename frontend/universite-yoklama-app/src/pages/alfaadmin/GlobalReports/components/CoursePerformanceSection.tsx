@@ -18,8 +18,8 @@ interface CoursePerformanceSectionProps {
 }
 
 const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
-  if (rate >= 70) return 'success';
-  if (rate >= 50) return 'warning';
+  if (rate >= 80) return 'success';
+  if (rate >= 60) return 'warning';
   return 'error';
 };
 
@@ -141,7 +141,7 @@ export default function CoursePerformanceSection({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Top Performers */}
-      <GlassCard variant="light" padding="md">
+      <GlassCard variant="colored" padding="md">
         <div className="flex items-center gap-3 mb-4">
           <div className="p-2 rounded-lg bg-gradient-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
             <TrendingUp className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
@@ -155,7 +155,7 @@ export default function CoursePerformanceSection({
       </GlassCard>
 
       {/* Bottom Performers */}
-      <GlassCard variant="light" padding="md">
+      <GlassCard variant="default" padding="md" className="border-l-4 border-l-mtu-orange-400">
         <div className="flex items-center gap-3 mb-4">
           <div className="p-2 rounded-lg bg-gradient-to-br from-mtu-orange-100 to-mtu-orange-50 dark:from-mtu-orange-500/20 dark:to-mtu-orange-400/10 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20">
             <TrendingDown className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" />

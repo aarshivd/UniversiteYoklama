@@ -25,14 +25,8 @@ const ROLE_OPTIONS = [
   { value: 'Teacher', label: 'Öğretmen' },
 ];
 
-const STATUS_OPTIONS = [
-  { value: '', label: 'Tümü' },
-  { value: 'true', label: 'Aktif' },
-  { value: 'false', label: 'Pasif' },
-];
-
 export default function UserFilters({ filters, onChange, faculties }: Readonly<UserFiltersProps>) {
-  const hasFilters = filters.role !== undefined || filters.facultyId !== undefined || filters.isActive !== undefined;
+  const hasFilters = filters.role !== undefined || filters.facultyId !== undefined;
 
   const clearFilters = () => onChange({ ...defaultFilters, search: filters.search });
 
@@ -40,7 +34,7 @@ export default function UserFilters({ filters, onChange, faculties }: Readonly<U
     { value: '', label: 'Tüm Fakülteler' },
     ...faculties.map((f) => ({
       value: f.id.toString(),
-      label: f.name,
+      label: f.name || f.code || 'İsimsiz Fakülte',
     })),
   ];
 
@@ -64,7 +58,7 @@ export default function UserFilters({ filters, onChange, faculties }: Readonly<U
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Search */}
         <div>
           <label className="text-xs font-medium text-mtu-navy-700 dark:text-mtu-gray-400 mb-1 block">Ara</label>
@@ -99,15 +93,6 @@ export default function UserFilters({ filters, onChange, faculties }: Readonly<U
           />
         </div>
 
-        {/* Status Filter */}
-        <div>
-          <label className="text-xs font-medium text-mtu-navy-700 dark:text-mtu-gray-400 mb-1 block">Durum</label>
-          <Select
-            value={filters.isActive === undefined ? '' : filters.isActive.toString()}
-            onChange={(val) => onChange({ ...filters, isActive: val === '' ? undefined : val === 'true' })}
-            options={STATUS_OPTIONS}
-          />
-        </div>
       </div>
     </GlassCard>
   );

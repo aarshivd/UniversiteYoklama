@@ -18,7 +18,6 @@ const statusOptions = [
   { value: 'all', label: 'Tüm Durumlar' },
   { value: 'Present', label: 'Katıldı' },
   { value: 'Absent', label: 'Katılmadı' },
-  { value: 'Late', label: 'Geç Kaldı' },
   { value: 'Excused', label: 'Mazeretli' },
 ];
 
@@ -53,17 +52,20 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
   const hasActiveFilters = filter.courseCode || filter.status !== 'all' || filter.startDate || filter.endDate;
 
   return (
-    <GlassCard variant="light" padding="md">
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-2 text-mtu-gray-400">
-          <Filter className="w-4 h-4" />
-          <span className="text-sm font-medium">Filtreler</span>
+    <GlassCard variant="default" padding="none" className="overflow-hidden border border-mtu-navy-100/50 dark:border-white/10">
+      {/* Header */}
+      <div className="px-5 py-3 border-b border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10 flex items-center gap-3 bg-gradient-to-r from-mtu-turquoise-50/60 via-mtu-turquoise-50/20 to-transparent dark:from-mtu-turquoise-500/10 dark:via-transparent dark:to-transparent">
+        <div className="p-1.5 rounded-lg bg-mtu-turquoise-500/15 border border-mtu-turquoise-400/20">
+          <Filter className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
         </div>
+        <span className="text-sm font-semibold text-mtu-navy-900 dark:text-white">Filtreler</span>
+      </div>
 
+      <div className="p-5 flex flex-col gap-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Course Filter */}
           <div>
-            <label htmlFor="course-filter" className="block text-xs text-mtu-gray-400 mb-1.5">Ders</label>
+            <label htmlFor="course-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">Ders</label>
             <Select
               id="course-filter"
               value={filter.courseCode || ''}
@@ -75,7 +77,7 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
 
           {/* Status Filter */}
           <div>
-            <label htmlFor="status-filter" className="block text-xs text-mtu-gray-400 mb-1.5">Durum</label>
+            <label htmlFor="status-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">Durum</label>
             <Select
               id="status-filter"
               value={filter.status || 'all'}
@@ -87,7 +89,7 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
 
           {/* Start Date */}
           <div>
-            <label htmlFor="start-date-filter" className="block text-xs text-mtu-gray-400 mb-1.5">Başlangıç Tarihi</label>
+            <label htmlFor="start-date-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">{'Başlangıç Tarihi'}</label>
             <DatePicker
               id="start-date-filter"
               value={filter.startDate ? new Date(filter.startDate) : undefined}
@@ -99,7 +101,7 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
 
           {/* End Date */}
           <div>
-            <label htmlFor="end-date-filter" className="block text-xs text-mtu-gray-400 mb-1.5">Bitiş Tarihi</label>
+            <label htmlFor="end-date-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">{'Bitiş Tarihi'}</label>
             <DatePicker
               id="end-date-filter"
               value={filter.endDate ? new Date(filter.endDate) : undefined}

@@ -15,6 +15,7 @@ import type {
 } from '../types';
 import { CHART_COLORS } from '../types';
 import type { FacultyCourseAttendance } from '@/types/admin.types';
+import { ATTENDANCE_THRESHOLDS } from '@/utils/chartHelpers';
 
 export function useGlobalReports({ filters }: { filters: ReportFilters }) {
   // ── Overview ──────────────────────────────────────────────────────────────
@@ -128,22 +129,25 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
       }));
   }, [filteredFaculties]);
 
-  // ── Top & Bottom Courses ──────────────────────────────────────────────────
-  const sortedCourses = useMemo(() => {
+  // ── Top & Bottom Courses (threshold-based: WARNING=60%) ──────────────────
+  const activeCourses = useMemo(() => {
     if (!coursesReport?.length) return [];
-    return [...coursesReport]
-      .filter((c) => c.totalSessions > 0)
-      .sort((a, b) => b.attendanceRate - a.attendanceRate);
+    return [...coursesReport].filter((c) => c.totalSessions > 0);
   }, [coursesReport]);
 
   const topCourses = useMemo<FacultyCourseAttendance[]>(() => {
-    return sortedCourses.slice(0, 5);
-  }, [sortedCourses]);
+    return activeCourses
+      .filter((c) => c.attendanceRate >= ATTENDANCE_THRESHOLDS.WARNING)
+      .sort((a, b) => b.attendanceRate - a.attendanceRate)
+      .slice(0, 5);
+  }, [activeCourses]);
 
   const bottomCourses = useMemo<FacultyCourseAttendance[]>(() => {
-    if (sortedCourses.length <= 5) return [];
-    return [...sortedCourses].reverse().slice(0, 5);
-  }, [sortedCourses]);
+    return activeCourses
+      .filter((c) => c.attendanceRate < ATTENDANCE_THRESHOLDS.WARNING)
+      .sort((a, b) => a.attendanceRate - b.attendanceRate)
+      .slice(0, 5);
+  }, [activeCourses]);
 
   // ── Faculty Risk Data ─────────────────────────────────────────────────────
   const riskByFaculty = useMemo<FacultyRiskData[]>(() => {

@@ -83,7 +83,7 @@ export default function StatsGrid({
       value: statistics.activeSessionsCount.toString(),
       subtitle: statistics.activeSessionsCount > 0 ? 'Şu anda aktif' : 'Aktif oturum yok',
       icon: Activity,
-      variant: statistics.activeSessionsCount > 0 ? 'turquoise' as const : 'default' as const,
+      variant: statistics.activeSessionsCount > 0 ? 'orange' as const : 'navy' as const,
     },
   ];
 

@@ -100,7 +100,7 @@ namespace UniversiteYoklamaAPI.Services
         }
 
         /// <summary>
-        /// Devamsızlık sayısına göre risk durumunu belirler
+        /// Devamsızlık sayısına göre risk durumunu belirler (Türkçe — geriye uyumluluk)
         /// </summary>
         private string GetRiskStatus(int missedCount, int? absenceLimit)
         {
@@ -113,6 +113,18 @@ namespace UniversiteYoklamaAPI.Services
                 return "Risk";
             else
                 return "Güvenli";
+        }
+
+        /// <summary>
+        /// Devamsızlık sayısına göre AbsenceRiskLevel seviyesi hesaplar
+        /// </summary>
+        private static string ToAbsenceRiskLevel(int missedCount, int? absenceLimit)
+        {
+            if (!absenceLimit.HasValue) return AbsenceRiskLevel.Safe;
+            if (missedCount > absenceLimit.Value) return AbsenceRiskLevel.Exceeded;
+            if (missedCount >= absenceLimit.Value) return AbsenceRiskLevel.Critical;
+            if (missedCount >= absenceLimit.Value - 1) return AbsenceRiskLevel.Warning;
+            return AbsenceRiskLevel.Safe;
         }
 
         /// <summary>
@@ -192,18 +204,24 @@ namespace UniversiteYoklamaAPI.Services
                 var missedPractical = practicalSessions.Count -
                     studentRecords.Count(ar => practicalSessions.Any(s => s.Id == ar.SessionId));
 
-                var theoreticalStatus = GetRiskStatus(missedTheoretical, course.TheoreticalAbsenceLimit);
-                var practicalStatus = GetRiskStatus(missedPractical, course.PracticalAbsenceLimit);
+                // Compute AbsenceRiskLevel directly from missed counts
+                var theoLevel = ToAbsenceRiskLevel(missedTheoretical, course.TheoreticalAbsenceLimit);
+                var pracLevel = ToAbsenceRiskLevel(missedPractical, course.PracticalAbsenceLimit);
 
-                var isAtRisk = theoreticalStatus != "Güvenli" || practicalStatus != "Güvenli";
-                var isCritical = theoreticalStatus == "Kritik" || practicalStatus == "Kritik";
+                var isAtRisk = theoLevel != AbsenceRiskLevel.Safe || pracLevel != AbsenceRiskLevel.Safe;
+                var isCritical = theoLevel == AbsenceRiskLevel.Critical || theoLevel == AbsenceRiskLevel.Exceeded
+                              || pracLevel == AbsenceRiskLevel.Critical || pracLevel == AbsenceRiskLevel.Exceeded;
 
                 if (isAtRisk)
                 {
                     studentsAtRisk++;
                     if (isCritical) studentsAtCriticalRisk++;
 
-                    var overallRisk = isCritical ? "Kritik" : "Risk";
+                    // Overall = worst of the two
+                    var overallRisk = isCritical
+                        ? (theoLevel == AbsenceRiskLevel.Exceeded || pracLevel == AbsenceRiskLevel.Exceeded
+                            ? AbsenceRiskLevel.Exceeded : AbsenceRiskLevel.Critical)
+                        : AbsenceRiskLevel.Warning;
                     var lastAttendance = studentRecords
                         .OrderByDescending(ar => ar.Timestamp)
                         .FirstOrDefault()?.Timestamp;
@@ -219,8 +237,8 @@ namespace UniversiteYoklamaAPI.Services
                         PracticalAbsences = missedPractical,
                         TheoreticalLimit = course.TheoreticalAbsenceLimit,
                         PracticalLimit = course.PracticalAbsenceLimit,
-                        TheoreticalRiskLevel = theoreticalStatus,
-                        PracticalRiskLevel = practicalStatus,
+                        TheoreticalRiskLevel = theoLevel,
+                        PracticalRiskLevel = pracLevel,
                         OverallRiskLevel = overallRisk,
                         LastAttendanceDate = lastAttendance
                     });

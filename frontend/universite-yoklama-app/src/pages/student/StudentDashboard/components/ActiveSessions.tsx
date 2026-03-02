@@ -61,8 +61,8 @@ function CountdownTimer({ initialSeconds, onExpire }: Readonly<CountdownTimerPro
       className={cn(
         'font-mono text-lg font-bold',
         isUrgent
-          ? `text-mtu-orange-500 ${reducedMotion ? '' : 'animate-pulse'}`
-          : 'text-mtu-turquoise-400'
+          ? `text-mtu-orange-400 ${reducedMotion ? '' : 'animate-pulse'}`
+          : 'text-mtu-turquoise-300'
       )}
     >
       <span aria-hidden="true">{formatted}</span>
@@ -80,18 +80,18 @@ function SessionsSkeleton() {
       {[1, 2].map((i) => (
         <div
           key={i}
-          className="p-4 rounded-xl bg-white/10 border border-white/20 animate-pulse"
+          className="p-4 rounded-xl bg-mtu-gray-100/60 dark:bg-mtu-navy-700/50 border border-mtu-gray-200/50 dark:border-mtu-navy-600/30 animate-pulse"
           aria-hidden="true"
         >
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1 space-y-3">
-              <div className="h-4 w-16 rounded bg-white/20" />
-              <div className="h-5 w-40 rounded bg-white/20" />
-              <div className="h-4 w-24 rounded bg-white/20" />
+              <div className="h-4 w-16 rounded bg-mtu-gray-200 dark:bg-mtu-navy-600" />
+              <div className="h-5 w-40 rounded bg-mtu-gray-200 dark:bg-mtu-navy-600" />
+              <div className="h-4 w-24 rounded bg-mtu-gray-200 dark:bg-mtu-navy-600" />
             </div>
             <div className="space-y-2">
-              <div className="h-6 w-16 rounded bg-white/20" />
-              <div className="h-9 w-24 rounded bg-white/20" />
+              <div className="h-6 w-16 rounded bg-mtu-gray-200 dark:bg-mtu-navy-600" />
+              <div className="h-9 w-24 rounded bg-mtu-gray-200 dark:bg-mtu-navy-600" />
             </div>
           </div>
         </div>
@@ -104,10 +104,10 @@ function EmptySessions() {
   return (
     <div className="text-center py-8" role="status" aria-live="polite">
       <div
-        className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-gray-100 dark:bg-mtu-navy-800 flex items-center justify-center"
+        className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-turquoise-100/60 dark:bg-mtu-navy-700/50 flex items-center justify-center"
         aria-hidden="true"
       >
-        <QrCode className="w-8 h-8 text-mtu-gray-400" />
+        <QrCode className="w-8 h-8 text-mtu-turquoise-400 dark:text-mtu-turquoise-400" />
       </div>
       <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
         Aktif Oturum Yok
@@ -129,21 +129,37 @@ export default function ActiveSessions({
 
   if (isLoading) {
     return (
-      <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white">
+      <GlassCard variant="default" padding="none" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/15 overflow-hidden">
+        {/* Colored header strip */}
+        <div className="px-6 py-4 bg-gradient-to-r from-mtu-navy-500/15 via-mtu-turquoise-500/10 to-transparent dark:from-mtu-navy-600/25 dark:via-mtu-turquoise-500/15 dark:to-transparent border-b border-mtu-navy-200/20 dark:border-mtu-navy-600/20">
+          <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
             Aktif Oturumlar
           </h2>
         </div>
-        <SessionsSkeleton />
+        <div className="p-6 bg-mtu-navy-50/30 dark:bg-transparent">
+          <SessionsSkeleton />
+        </div>
       </GlassCard>
     );
   }
 
   if (sessions.length === 0) {
     return (
-      <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10">
-        <EmptySessions />
+      <GlassCard variant="default" padding="none" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20 overflow-hidden">
+        {/* Colored header strip */}
+        <div className="px-6 py-4 bg-gradient-to-r from-mtu-navy-500/15 via-mtu-turquoise-500/10 to-transparent dark:from-mtu-navy-600/25 dark:via-mtu-turquoise-500/15 dark:to-transparent border-b border-mtu-navy-200/20 dark:border-mtu-navy-600/20">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-gradient-to-br from-mtu-navy-400/20 to-mtu-turquoise-500/15 border border-mtu-navy-300/20 dark:border-mtu-navy-600/20">
+              <QrCode className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-300" />
+            </div>
+            <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
+              Aktif Oturumlar
+            </h2>
+          </div>
+        </div>
+        <div className="p-6 bg-mtu-navy-50/40 dark:bg-transparent">
+          <EmptySessions />
+        </div>
       </GlassCard>
     );
   }
@@ -151,95 +167,101 @@ export default function ActiveSessions({
   return (
     <GlassCard
       variant="colored"
-      padding="lg"
-      className="bg-gradient-to-br from-mtu-navy-600 to-mtu-turquoise-600"
+      padding="none"
+      className="bg-gradient-to-br from-mtu-navy-700 via-mtu-navy-600 to-mtu-turquoise-700 border-0 shadow-xl shadow-mtu-navy-500/20 glow-turquoise overflow-hidden"
     >
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div
-            className={cn(
-              'w-3 h-3 rounded-full bg-mtu-turquoise-400',
-              !reducedMotion && 'animate-pulse'
-            )}
-            aria-hidden="true"
-          />
-          <h2 id="active-sessions-heading" className="text-xl font-bold text-white">
-            Aktif Oturumlar
-          </h2>
-          <span className="sr-only">(Canlı)</span>
+      {/* Header */}
+      <div className="px-6 py-4 border-b border-white/10">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div
+              className={cn(
+                'w-3 h-3 rounded-full bg-mtu-turquoise-400',
+                !reducedMotion && 'animate-pulse'
+              )}
+              aria-hidden="true"
+            />
+            <h2 id="active-sessions-heading" className="text-xl font-bold text-white">
+              Aktif Oturumlar
+            </h2>
+            <span className="sr-only">(Canlı)</span>
+          </div>
+          <Badge
+            variant="glass"
+            size="sm"
+            className="bg-white/20 text-white border-white/30"
+            aria-label={`${sessions.length} aktif oturum`}
+          >
+            {sessions.length} aktif
+          </Badge>
         </div>
-        <Badge
-          variant="glass"
-          size="sm"
-          className="bg-white/20 text-white border-white/30"
-          aria-label={`${sessions.length} aktif oturum`}
-        >
-          {sessions.length} aktif
-        </Badge>
       </div>
 
-      <div
-        className="space-y-4"
-        aria-labelledby="active-sessions-heading"
-        aria-live="polite"
-      >
-        <AnimatePresence>
-          {sessions.map((session, index) => (
-            <motion.article
-              key={session.sessionId}
-              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-              transition={reducedMotion ? { duration: 0 } : { delay: index * 0.1 }}
-              className="p-4 rounded-xl bg-white/10 border border-white/20
-                         hover:bg-white/15 transition-all duration-300"
-              aria-label={`${session.courseName}, ${session.classroomName}`}
-            >
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <Badge
-                    variant="outline"
-                    size="xs"
-                    className="mb-2 text-white/80 border-white/30"
-                  >
-                    {session.courseCode}
-                  </Badge>
-                  <p className="font-semibold text-white truncate m-0">
-                    {session.courseName}
-                  </p>
-                  <div className="flex items-center gap-2 mt-1 text-sm text-white/60">
-                    <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{session.classroomName}</span>
+      {/* Sessions list */}
+      <div className="p-6">
+        <div
+          className="space-y-4"
+          aria-labelledby="active-sessions-heading"
+          aria-live="polite"
+        >
+          <AnimatePresence>
+            {sessions.map((session, index) => (
+              <motion.article
+                key={session.sessionId}
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+                transition={reducedMotion ? { duration: 0 } : { delay: index * 0.1 }}
+                className="p-4 rounded-xl bg-gradient-to-r from-white/15 to-mtu-turquoise-400/10 border border-white/20 hover:from-white/20 hover:to-mtu-turquoise-400/15 transition-all duration-300"
+                aria-label={`${session.courseName}, ${session.classroomName}`}
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex-1 min-w-0">
+                    <Badge
+                      variant="outline"
+                      size="xs"
+                      className="mb-2 text-white/80 border-white/30"
+                    >
+                      {session.courseCode}
+                    </Badge>
+                    <p className="font-semibold text-white truncate m-0">
+                      {session.courseName}
+                    </p>
+                    <div className="flex items-center gap-2 mt-1 text-sm text-white/60">
+                      <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{session.classroomName}</span>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex flex-col items-end gap-2">
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-white/60" aria-hidden="true" />
-                    <CountdownTimer
-                      initialSeconds={session.remainingTime}
-                      onExpire={onRefetch}
-                    />
+                  <div className="flex flex-col items-end gap-2 shrink-0">
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-white/60" aria-hidden="true" />
+                      <CountdownTimer
+                        initialSeconds={session.remainingTime}
+                        onExpire={onRefetch}
+                      />
+                    </div>
+                    <Button
+                      variant="turquoise"
+                      size="sm"
+                      glow
+                      onClick={() =>
+                        navigate('/student/qr-scanner', {
+                          state: { sessionId: session.sessionId },
+                        })
+                      }
+                      className="shadow-lg shadow-mtu-turquoise-500/40"
+                      aria-label={`${session.courseName} yoklaması için QR kodu tara`}
+                    >
+                      <QrCode className="w-4 h-4 mr-1" aria-hidden="true" />
+                      QR Tara
+                    </Button>
                   </div>
-                  <Button
-                    variant="turquoise"
-                    size="sm"
-                    onClick={() =>
-                      navigate('/student/qr-scanner', {
-                        state: { sessionId: session.sessionId },
-                      })
-                    }
-                    className="shadow-lg shadow-mtu-turquoise-500/30"
-                    aria-label={`${session.courseName} yoklaması için QR kodu tara`}
-                  >
-                    <QrCode className="w-4 h-4 mr-1" aria-hidden="true" />
-                    QR Tara
-                  </Button>
                 </div>
-              </div>
-            </motion.article>
-          ))}
-        </AnimatePresence>
+              </motion.article>
+            ))}
+          </AnimatePresence>
+        </div>
       </div>
     </GlassCard>
   );

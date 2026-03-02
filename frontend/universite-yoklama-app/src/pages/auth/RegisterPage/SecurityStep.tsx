@@ -2,12 +2,10 @@
 
 import { motion } from 'framer-motion';
 import { Lock, ShieldCheck, AlertCircle, ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
 
 // Components
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
-import { Checkbox } from '@/components/atoms/Checkbox';
 import { PasswordStrength } from '@/components/atoms/PasswordStrength';
 
 // Hooks
@@ -97,36 +95,6 @@ export default function SecurityStep({
         error={errors.confirmPassword}
         aria-label="Şifre tekrarı"
       />
-
-      {/* Terms Checkbox */}
-      <div className="pt-2">
-        <Checkbox
-          variant="glass-light"
-          checked={data.acceptTerms}
-          onChange={(e) => onChange('acceptTerms', e.target.checked)}
-          label={
-            <span className="text-mtu-navy-600">
-              <Link
-                to="/terms"
-                className="text-mtu-turquoise-600 hover:text-mtu-turquoise-500 hover:underline"
-                target="_blank"
-              >
-                Kullanım şartlarını
-              </Link>{' '}
-              ve{' '}
-              <Link
-                to="/privacy"
-                className="text-mtu-turquoise-600 hover:text-mtu-turquoise-500 hover:underline"
-                target="_blank"
-              >
-                gizlilik politikasını
-              </Link>{' '}
-              kabul ediyorum
-            </span>
-          }
-          error={errors.acceptTerms}
-        />
-      </div>
 
       {/* Submit Button */}
       <Button

@@ -1,10 +1,10 @@
 'use client';
 
 import { useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { AlertTriangle, Calendar, Plus, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Calendar, Plus, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -81,12 +81,11 @@ export default function AdminDashboard() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <RefreshCw className="w-8 h-8 text-red-500" />
+            <AlertCircle className="w-8 h-8 text-red-500" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">Bir Hata Oluştu</h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="primary" onClick={() => refetch()}>
-            <RefreshCw className="w-4 h-4 mr-2" />
             Tekrar Dene
           </Button>
         </div>
@@ -207,22 +206,6 @@ export default function AdminDashboard() {
         </motion.div>
       </div>
 
-      {/* Refresh Indicator */}
-      <AnimatePresence>
-        {isLoading && statistics && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            className="fixed bottom-6 right-6 z-50"
-          >
-            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-mtu-navy-900/90 dark:bg-white/10 backdrop-blur-xl border border-white/10 shadow-lg">
-              <RefreshCw className="w-4 h-4 text-mtu-turquoise-400 animate-spin" />
-              <span className="text-sm text-white">Güncelleniyor...</span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </motion.div>
   );
 }

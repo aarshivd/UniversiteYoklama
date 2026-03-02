@@ -29,7 +29,6 @@ export interface Student {
  */
 export interface StudentFilters {
   search: string;
-  isActive?: boolean;
 }
 
 /**
@@ -147,15 +146,6 @@ export const updateStudentSchema = z.object({
 // ═══════════════════════════════════════════════════════════════════════════════
 // CONSTANTS
 // ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * Durum seçenekleri
- */
-export const STATUS_OPTIONS = [
-  { value: 'all', label: 'Tümü' },
-  { value: 'active', label: 'Aktif' },
-  { value: 'inactive', label: 'Pasif' },
-];
 
 /**
  * Excel şablon sütunları

@@ -15,7 +15,7 @@ import { Spinner } from '@/components/atoms/Spinner';
 import ReportSummary from './components/ReportSummary';
 import ReportFilters from './components/ReportFilters';
 import AttendanceTrendChart from './components/AttendanceTrendChart';
-import RiskAnalysisPanel from './components/RiskAnalysisPanel';
+import DepartmentInsightsPanel from './components/DepartmentInsightsPanel';
 import CoursePerformanceTable from './components/CoursePerformanceTable';
 import CourseDetailModal from './components/CourseDetailModal';
 import SessionDetailModal from './components/SessionDetailModal';
@@ -148,9 +148,10 @@ export default function AdminReports() {
         </motion.div>
 
         <motion.div variants={itemVariants}>
-          <RiskAnalysisPanel
-            riskBreakdown={riskBreakdown}
+          <DepartmentInsightsPanel
+            coursesOverview={coursesOverview}
             studentsAtRisk={studentsAtRisk}
+            summary={summary}
             isLoading={isLoading}
           />
         </motion.div>
@@ -172,6 +173,7 @@ export default function AdminReports() {
         summary={summary}
         coursesOverview={coursesOverview}
         studentsAtRisk={studentsAtRisk}
+        riskBreakdown={riskBreakdown}
       />
 
       {/* Course Detail Modal */}

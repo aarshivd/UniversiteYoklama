@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, MapPin, Clock, Download, CheckCircle, XCircle, AlertCircle, FileText } from 'lucide-react';
+import * as XLSX from 'xlsx-js-style';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
@@ -10,7 +11,7 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
 import { DataTable, type Column } from '@/components/organisms/DataTable';
 import { reportsApi } from '@/services/api';
-import { downloadFile } from '@/utils/formatters';
+import { createStyledSheet } from '@/utils/excelExport';
 import type { SessionStudentAttendanceItem } from '@/types/report.types';
 import { CHART_COLORS } from '../types';
 
@@ -148,27 +149,35 @@ export default function SessionDetailModal({
     },
   ];
 
-  const handleExportCSV = () => {
+  const handleExportExcel = () => {
     if (!report) return;
     const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
     const sessionDateStr = new Date(report.sessionDate).toLocaleDateString('tr-TR').replace(/\./g, '-');
-    const headers = ['Öğrenci No', 'Ad Soyad', 'Durum', 'Saat', 'Konum Geçerli', 'Mesafe (m)', 'Mazeretli', 'Mazeret Nedeni'];
-    const rows = report.studentAttendances.map(s => [
+    const headers = ['#', 'Öğrenci No', 'Ad Soyad', 'Durum', 'Katılım Saati', 'Konum', 'Mesafe (m)', 'Mazeretli', 'Mazeret Nedeni'];
+    const data = report.studentAttendances.map((s, i) => [
+      i + 1,
       s.studentNumber,
       s.studentName,
-      s.attendanceStatus,
-      s.attendanceTime ? new Date(s.attendanceTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '-',
-      s.isPresent ? (s.isLocationValid ? 'Evet' : 'Hayır') : '-',
-      s.distanceFromClassroom != null ? Math.round(s.distanceFromClassroom).toString() : '-',
+      s.isPresent && s.isLocationValid ? 'Katıldı' :
+        s.isPresent && !s.isLocationValid ? 'Sınıf Dışı' :
+        s.isExcused ? 'Mazeretli' : 'Katılmadı',
+      s.attendanceTime
+        ? new Date(s.attendanceTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+        : '-',
+      s.isPresent ? (s.isLocationValid ? 'Geçerli' : 'Geçersiz') : '-',
+      s.distanceFromClassroom != null ? Math.round(s.distanceFromClassroom) : '-',
       s.isExcused ? 'Evet' : 'Hayır',
       s.excuseReason ?? '-',
-    ]);
-
-    const csv = [
-      headers.join(','),
-      ...rows.map(r => r.map(c => `"${c}"`).join(',')),
-    ].join('\n');
-    downloadFile(csv, `Oturum_${report.courseCode}_${sessionDateStr}_${dateStr}.csv`, 'text/csv;charset=utf-8');
+    ] as (string | number)[]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, createStyledSheet({
+      title: `${report.courseCode} — Oturum Yoklama Detayı`,
+      subtitle: `${new Date(report.sessionDate).toLocaleDateString('tr-TR')} | ${report.startTime}-${report.endTime}`,
+      headers,
+      data,
+      percentCols: [],
+    }), 'Öğrenciler');
+    XLSX.writeFile(wb, `Oturum_${report.courseCode}_${sessionDateStr}_${dateStr}.xlsx`);
   };
 
   const sessionDate = report ? new Date(report.sessionDate).toLocaleDateString('tr-TR', {
@@ -298,10 +307,10 @@ export default function SessionDetailModal({
               type="button"
               variant="secondary"
               size="sm"
-              onClick={handleExportCSV}
+              onClick={handleExportExcel}
             >
               <Download className="w-4 h-4 mr-2" />
-              CSV İndir
+              Excel İndir
             </Button>
           </div>
         </div>

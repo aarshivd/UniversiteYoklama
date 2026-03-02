@@ -54,7 +54,7 @@ export default function AttendanceChart({ data, isLoading }: Readonly<Attendance
 
   if (isLoading) {
     return (
-      <GlassCard variant="light" padding="md">
+      <GlassCard variant="default" padding="md">
         <div className="animate-pulse">
           <div className="h-6 w-48 bg-white/10 rounded mb-4" />
           <div className="h-64 bg-white/10 rounded" />
@@ -65,21 +65,21 @@ export default function AttendanceChart({ data, isLoading }: Readonly<Attendance
 
   if (data.length === 0) {
     return (
-      <GlassCard variant="light" padding="md">
-        <h3 className="text-lg font-semibold text-white mb-4">
-          Ders Karşılaştırması
+      <GlassCard variant="default" padding="md">
+        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
+          {'Ders Karşılaştırması'}
         </h3>
-        <div className="h-64 flex items-center justify-center text-mtu-gray-400">
-          Karşılaştırma için yeterli veri yok
+        <div className="h-64 flex items-center justify-center text-mtu-gray-500 dark:text-mtu-gray-400">
+          {'Karşılaştırma için yeterli veri yok'}
         </div>
       </GlassCard>
     );
   }
 
   return (
-    <GlassCard variant="light" padding="md">
-      <h3 className="text-lg font-semibold text-white mb-4">
-        Ders Devam Karşılaştırması
+    <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10">
+      <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
+        {'Ders Devam Karşılaştırması'}
       </h3>
 
       <div className="h-64">
@@ -109,33 +109,33 @@ export default function AttendanceChart({ data, isLoading }: Readonly<Attendance
             />
             <Bar
               dataKey="Teorik"
-              fill="#14b8a6"
+              fill="#12A7CD"
               radius={[4, 4, 0, 0]}
-              maxBarSize={40}
+              maxBarSize={48}
             />
             <Bar
               dataKey="Uygulama"
-              fill="#8b5cf6"
+              fill="#EF7F1A"
               radius={[4, 4, 0, 0]}
-              maxBarSize={40}
+              maxBarSize={48}
             />
           </BarChart>
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-4 pt-4 border-t border-white/10">
-        <div className="flex flex-wrap gap-4 text-xs text-mtu-gray-400">
+      <div className="mt-4 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
+        <div className="flex flex-wrap gap-4 text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded bg-emerald-500" />
-            <span>%80+: İyi</span>
+            <div className="w-3 h-3 rounded bg-mtu-turquoise-500" />
+            <span>{'%80+: İyi'}</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded bg-amber-500" />
-            <span>%60-80: Dikkat</span>
+            <div className="w-3 h-3 rounded bg-mtu-gold-500" />
+            <span>{'%60-80: Dikkat'}</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded bg-red-500" />
-            <span>%60-: Riskli</span>
+            <div className="w-3 h-3 rounded bg-mtu-orange-500" />
+            <span>{'%60-: Riskli'}</span>
           </div>
         </div>
       </div>

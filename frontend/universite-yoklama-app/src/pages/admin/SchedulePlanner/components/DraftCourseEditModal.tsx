@@ -6,10 +6,10 @@ import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
 import { Badge } from '@/components/atoms/Badge';
-import { Spinner } from '@/components/atoms/Spinner';
 import { FormField } from '@/components/molecules/FormField';
 import { TimePicker } from '@/components/atoms/TimePicker';
-import { Plus, Trash2, Clock } from 'lucide-react';
+import { Plus, Trash2, Hash, Percent, AlertCircle } from 'lucide-react';
+import { RadioGroup } from '@/components/atoms/RadioGroup';
 import { cn } from '@/utils/cn';
 import type { DraftCourse, DraftSessionTemplate, Teacher, Classroom } from '../types';
 import { DAYS_OF_WEEK, SESSION_TYPES } from '../types';
@@ -43,10 +43,18 @@ export default function DraftCourseEditModal({
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [absenceMode, setAbsenceMode] = useState<Record<string, 'count' | 'percentage'>>({
+    theoretical: 'count',
+    practical: 'count',
+  });
 
   useEffect(() => {
     if (course) {
       setFormData({ ...course });
+      setAbsenceMode({
+        theoretical: course.theoreticalAbsenceLimitPercentage != null ? 'percentage' : 'count',
+        practical: course.practicalAbsenceLimitPercentage != null ? 'percentage' : 'count',
+      });
     } else if (isNew) {
       setFormData({
         tempId: crypto.randomUUID(),
@@ -56,6 +64,7 @@ export default function DraftCourseEditModal({
         teacherName: '',
         sessionTemplates: [],
       });
+      setAbsenceMode({ theoretical: 'count', practical: 'count' });
     }
     setErrors({});
   }, [course, isNew, isOpen]);
@@ -208,69 +217,174 @@ export default function DraftCourseEditModal({
           />
         </FormField>
 
-        {/* Absence Limits */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <FormField label="Teorik Limit (Sayı)">
-            <Input
-              variant="glass-light"
-              type="number"
-              inputSize="sm"
-              value={formData.theoreticalAbsenceLimit?.toString() || ''}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  theoreticalAbsenceLimit: e.target.value ? parseInt(e.target.value) : null,
-                }))
-              }
-              placeholder="-"
-            />
-          </FormField>
-          <FormField label="Uygulama Limit (Sayı)">
-            <Input
-              variant="glass-light"
-              type="number"
-              inputSize="sm"
-              value={formData.practicalAbsenceLimit?.toString() || ''}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  practicalAbsenceLimit: e.target.value ? parseInt(e.target.value) : null,
-                }))
-              }
-              placeholder="-"
-            />
-          </FormField>
-          <FormField label="Teorik Limit (%)">
-            <Input
-              variant="glass-light"
-              type="number"
-              inputSize="sm"
-              value={formData.theoreticalAbsenceLimitPercentage?.toString() || ''}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  theoreticalAbsenceLimitPercentage: e.target.value ? parseInt(e.target.value) : null,
-                }))
-              }
-              placeholder="-"
-            />
-          </FormField>
-          <FormField label="Uygulama Limit (%)">
-            <Input
-              variant="glass-light"
-              type="number"
-              inputSize="sm"
-              value={formData.practicalAbsenceLimitPercentage?.toString() || ''}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  practicalAbsenceLimitPercentage: e.target.value ? parseInt(e.target.value) : null,
-                }))
-              }
-              placeholder="-"
-            />
-          </FormField>
-        </div>
+        {/* Absence Limits — Conditional by session type */}
+        {(() => {
+          const hasTheoretical = formData.sessionTemplates.some(s => s.sessionType === 'Theoretical');
+          const hasPractical = formData.sessionTemplates.some(s => s.sessionType === 'Practical');
+          const theoreticalCount = formData.sessionTemplates.filter(s => s.sessionType === 'Theoretical').length;
+          const practicalCount = formData.sessionTemplates.filter(s => s.sessionType === 'Practical').length;
+          const modeOptions = [
+            { value: 'count', label: 'Sayısal', icon: <Hash className="w-3.5 h-3.5" /> },
+            { value: 'percentage', label: 'Yüzdelik', icon: <Percent className="w-3.5 h-3.5" /> },
+          ];
+
+          if (!hasTheoretical && !hasPractical) {
+            return (
+              <div className="flex items-center gap-2 p-3 rounded-lg bg-mtu-gray-50/50 dark:bg-white/5 border border-mtu-navy-200/20 dark:border-white/5">
+                <AlertCircle className="w-4 h-4 text-mtu-gray-400 shrink-0" />
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
+                  Devamsızlık limiti belirlemek için önce oturum şablonu ekleyin.
+                </p>
+              </div>
+            );
+          }
+
+          return (
+            <div className="space-y-4">
+              {hasTheoretical && (
+                <div className="p-3 rounded-lg border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/15 bg-mtu-turquoise-50/20 dark:bg-mtu-turquoise-500/5 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <span className="text-sm font-medium text-mtu-navy-800 dark:text-white">
+                      Teorik Devamsızlık Limiti
+                    </span>
+                    <RadioGroup
+                      value={absenceMode.theoretical}
+                      onChange={(val) => {
+                        const mode = val as 'count' | 'percentage';
+                        setAbsenceMode(prev => ({ ...prev, theoretical: mode }));
+                        if (mode === 'count') {
+                          setFormData(prev => ({ ...prev, theoreticalAbsenceLimitPercentage: undefined }));
+                        } else {
+                          setFormData(prev => ({ ...prev, theoreticalAbsenceLimit: undefined }));
+                        }
+                      }}
+                      options={modeOptions}
+                      variant="glass-buttons"
+                      orientation="horizontal"
+                      size="sm"
+                      animated={false}
+                    />
+                  </div>
+                  {absenceMode.theoretical === 'count' ? (
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1">
+                        <Input
+                          variant="glass-light"
+                          type="number"
+                          inputSize="sm"
+                          min={0}
+                          value={formData.theoreticalAbsenceLimit?.toString() || ''}
+                          onChange={(e) =>
+                            setFormData(prev => ({
+                              ...prev,
+                              theoreticalAbsenceLimit: e.target.value ? parseInt(e.target.value) : undefined,
+                            }))
+                          }
+                          placeholder="Örn: 4"
+                        />
+                      </div>
+                      <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 whitespace-nowrap">
+                        / haftalık {theoreticalCount} oturum
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 flex items-center gap-2">
+                        <Input
+                          variant="glass-light"
+                          type="number"
+                          inputSize="sm"
+                          min={0}
+                          max={100}
+                          value={formData.theoreticalAbsenceLimitPercentage?.toString() || ''}
+                          onChange={(e) =>
+                            setFormData(prev => ({
+                              ...prev,
+                              theoreticalAbsenceLimitPercentage: e.target.value ? parseInt(e.target.value) : undefined,
+                            }))
+                          }
+                          placeholder="Örn: 30"
+                        />
+                        <span className="text-mtu-gray-600 dark:text-mtu-gray-300 text-lg font-medium">%</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {hasPractical && (
+                <div className="p-3 rounded-lg border border-mtu-orange-200/30 dark:border-mtu-orange-500/15 bg-mtu-orange-50/20 dark:bg-mtu-orange-500/5 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <span className="text-sm font-medium text-mtu-navy-800 dark:text-white">
+                      Uygulama Devamsızlık Limiti
+                    </span>
+                    <RadioGroup
+                      value={absenceMode.practical}
+                      onChange={(val) => {
+                        const mode = val as 'count' | 'percentage';
+                        setAbsenceMode(prev => ({ ...prev, practical: mode }));
+                        if (mode === 'count') {
+                          setFormData(prev => ({ ...prev, practicalAbsenceLimitPercentage: undefined }));
+                        } else {
+                          setFormData(prev => ({ ...prev, practicalAbsenceLimit: undefined }));
+                        }
+                      }}
+                      options={modeOptions}
+                      variant="glass-buttons"
+                      orientation="horizontal"
+                      size="sm"
+                      animated={false}
+                    />
+                  </div>
+                  {absenceMode.practical === 'count' ? (
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1">
+                        <Input
+                          variant="glass-light"
+                          type="number"
+                          inputSize="sm"
+                          min={0}
+                          value={formData.practicalAbsenceLimit?.toString() || ''}
+                          onChange={(e) =>
+                            setFormData(prev => ({
+                              ...prev,
+                              practicalAbsenceLimit: e.target.value ? parseInt(e.target.value) : undefined,
+                            }))
+                          }
+                          placeholder="Örn: 4"
+                        />
+                      </div>
+                      <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 whitespace-nowrap">
+                        / haftalık {practicalCount} oturum
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 flex items-center gap-2">
+                        <Input
+                          variant="glass-light"
+                          type="number"
+                          inputSize="sm"
+                          min={0}
+                          max={100}
+                          value={formData.practicalAbsenceLimitPercentage?.toString() || ''}
+                          onChange={(e) =>
+                            setFormData(prev => ({
+                              ...prev,
+                              practicalAbsenceLimitPercentage: e.target.value ? parseInt(e.target.value) : undefined,
+                            }))
+                          }
+                          placeholder="Örn: 30"
+                        />
+                        <span className="text-mtu-gray-600 dark:text-mtu-gray-300 text-lg font-medium">%</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Session Templates */}
         <div>

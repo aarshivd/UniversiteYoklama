@@ -5,32 +5,30 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import type { IDetectedBarcode } from '@yudiel/react-qr-scanner';
 
-// Lazy load Scanner component for better initial page load
 const Scanner = lazy(() =>
   import('@yudiel/react-qr-scanner').then(m => ({ default: m.Scanner }))
 );
 import {
   Camera,
   CameraOff,
-  Flashlight,
-  FlashlightOff,
   Loader2,
   QrCode,
-  AlertTriangle,
   CheckCircle2,
   XCircle,
+  Scan,
+  Shield,
+  Wifi,
+  MapPin,
 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { cn } from '@/utils/cn';
 
-// Local components
 import ScannerOverlay from './components/ScannerOverlay';
 import LocationStatusCard from './components/LocationStatusCard';
 import AttendanceResult from './components/AttendanceResult';
 
-// Local hook
 import { useQRScanner } from './hooks/useQRScanner';
 
 type CameraPermission = 'granted' | 'denied' | 'prompt';
@@ -42,12 +40,10 @@ export default function QRScannerPage() {
 
   const {
     scanState,
-    torchEnabled,
     result,
     startScanning,
     resetScanner,
     stopScanning,
-    toggleTorch,
     handleScan,
     position,
     locationLoading,
@@ -60,7 +56,6 @@ export default function QRScannerPage() {
     getCurrentPosition,
   } = useQRScanner();
 
-  // Check camera permission on mount
   useEffect(() => {
     const checkPermission = async () => {
       try {
@@ -74,7 +69,6 @@ export default function QRScannerPage() {
     checkPermission();
   }, []);
 
-  // Handle QR code detection
   const onScan = useCallback((detectedCodes: IDetectedBarcode[]) => {
     if (scanState !== 'scanning' || detectedCodes.length === 0) return;
     const firstCode = detectedCodes[0];
@@ -85,11 +79,10 @@ export default function QRScannerPage() {
     }
   }, [scanState, handleScan]);
 
-  // Get header location badge
   const getLocationBadge = () => {
     if (locationLoading) {
       return (
-        <Badge variant="secondary" size="sm" className="bg-mtu-turquoise-500/20 text-mtu-turquoise-500 dark:text-mtu-turquoise-400">
+        <Badge variant="secondary" size="sm" className="bg-mtu-turquoise-500/20 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 border-mtu-turquoise-500/30">
           <Loader2 className="w-3 h-3 mr-1 animate-spin" />
           Konum alınıyor
         </Badge>
@@ -104,8 +97,6 @@ export default function QRScannerPage() {
       );
     }
     if (locationHasPosition) {
-      // Location is available - show success badge
-      // Accuracy info is shown separately in LocationStatusCard
       return (
         <Badge variant={locationIsValid ? 'success' : 'warning'} size="sm">
           <CheckCircle2 className="w-3 h-3 mr-1" />
@@ -115,49 +106,80 @@ export default function QRScannerPage() {
     }
     return (
       <Badge variant="warning" size="sm">
-        <AlertTriangle className="w-3 h-3 mr-1" />
+        <MapPin className="w-3 h-3 mr-1" />
         Konum bekleniyor
       </Badge>
     );
   };
 
-  // Camera permission denied view
+  /* ─── Camera Denied ─── */
   if (cameraPermission === 'denied') {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-mtu-gray-50 to-mtu-gray-100 dark:from-mtu-navy-900 dark:to-mtu-navy-950 flex items-center justify-center p-4">
-        <GlassCard variant="light" padding="lg" className="max-w-md w-full text-center dark:bg-mtu-navy-800/60">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: 'spring', stiffness: 200, damping: 15 }}
-            className="w-20 h-20 mx-auto mb-6 rounded-full bg-red-500/20 flex items-center justify-center"
-          >
-            <CameraOff className="w-10 h-10 text-red-500" />
-          </motion.div>
-          <h2 className="text-2xl font-bold text-mtu-navy-900 dark:text-white mb-3">Kamera İzni Gerekli</h2>
-          <p className="text-mtu-gray-600 dark:text-mtu-gray-400 mb-6">
-            QR kod taramak için kamera erişimine izin vermeniz gerekmektedir.
-            Tarayıcı ayarlarından kamera iznini açın.
-          </p>
-          <div className="flex flex-col gap-3">
-            <Button variant="turquoise" onClick={() => globalThis.location.reload()}>
-              Tekrar Dene
-            </Button>
-            <Button variant="ghost" onClick={() => navigate('/student/dashboard')}>
-              Ana Sayfaya Dön
-            </Button>
-          </div>
-        </GlassCard>
+      <div className="min-h-screen bg-gradient-to-br from-mtu-navy-50 via-white to-mtu-turquoise-50 dark:from-mtu-navy-900 dark:via-mtu-navy-950 dark:to-mtu-navy-900 flex items-center justify-center p-4">
+        {/* Background blobs */}
+        <div className="fixed inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-1/4 -right-1/4 w-1/2 h-1/2 rounded-full bg-mtu-orange-500/10 blur-3xl" />
+          <div className="absolute -bottom-1/4 -left-1/4 w-1/2 h-1/2 rounded-full bg-mtu-navy-400/10 blur-3xl" />
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="relative z-10 max-w-md w-full"
+        >
+          <GlassCard variant="gradient" padding="lg" className="text-center ring-2 ring-mtu-orange-500/20">
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 200, damping: 15 }}
+              className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-mtu-orange-500/15 dark:bg-mtu-orange-500/20 flex items-center justify-center ring-2 ring-mtu-orange-500/20"
+            >
+              <CameraOff className="w-10 h-10 text-mtu-orange-500 dark:text-mtu-orange-400" />
+            </motion.div>
+            <h2 className="text-2xl font-bold text-mtu-navy-900 dark:text-white mb-3">Kamera İzni Gerekli</h2>
+            <p className="text-mtu-gray-600 dark:text-mtu-gray-400 mb-6 text-sm leading-relaxed">
+              QR kod taramak için kamera erişimine izin vermeniz gerekmektedir.
+              Tarayıcı ayarlarından kamera iznini açın.
+            </p>
+            <div className="flex flex-col gap-3">
+              <Button variant="turquoise" size="lg" onClick={() => globalThis.location.reload()} className="w-full">
+                <Camera className="w-5 h-5 mr-2" />
+                Tekrar Dene
+              </Button>
+              <Button variant="ghost" size="md" onClick={() => navigate('/student/dashboard')} className="text-mtu-gray-500 hover:text-mtu-navy-700 dark:hover:text-white">
+                Ana Sayfaya Dön
+              </Button>
+            </div>
+          </GlassCard>
+        </motion.div>
       </div>
     );
   }
 
+  /* ─── Main Layout ─── */
   return (
-    <div className="min-h-screen bg-gradient-to-br from-mtu-gray-50 via-white to-mtu-gray-100 dark:from-mtu-navy-900 dark:via-mtu-navy-950 dark:to-mtu-navy-900">
-      {/* Static Background */}
+    <div className="min-h-screen bg-gradient-to-br from-mtu-navy-50 via-white to-mtu-turquoise-50/80 dark:from-mtu-navy-900 dark:via-mtu-navy-950 dark:to-mtu-navy-900">
+      {/* Animated Background */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-1/4 -right-1/4 w-1/2 h-1/2 rounded-full bg-mtu-turquoise-500/10 dark:bg-mtu-turquoise-500/5 blur-3xl" />
-        <div className="absolute -bottom-1/4 -left-1/4 w-1/2 h-1/2 rounded-full bg-mtu-gold-500/10 dark:bg-mtu-gold-500/5 blur-3xl" />
+        <motion.div
+          className="absolute -top-1/4 -right-1/4 w-[60%] h-[60%] rounded-full bg-mtu-turquoise-500/12 dark:bg-mtu-turquoise-500/6 blur-[80px]"
+          animate={{ x: [0, 30, 0], y: [0, -20, 0] }}
+          transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className="absolute -bottom-1/4 -left-1/4 w-[55%] h-[55%] rounded-full bg-mtu-gold-500/10 dark:bg-mtu-gold-500/5 blur-[80px]"
+          animate={{ x: [0, -20, 0], y: [0, 25, 0] }}
+          transition={{ duration: 25, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <div className="absolute top-1/3 left-1/4 w-[30%] h-[30%] rounded-full bg-mtu-navy-400/8 dark:bg-mtu-navy-400/4 blur-[60px]" />
+        {/* Dot pattern */}
+        <div
+          className="absolute inset-0 opacity-[0.03] dark:opacity-[0.02]"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)',
+            backgroundSize: '32px 32px',
+          }}
+        />
       </div>
 
       {/* Header */}
@@ -165,58 +187,36 @@ export default function QRScannerPage() {
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="sticky top-0 z-30 bg-white/80 dark:bg-mtu-navy-900/80 backdrop-blur-lg border-b border-mtu-gray-200 dark:border-white/5"
+        className="sticky top-0 z-30 bg-white/70 dark:bg-mtu-navy-900/70 backdrop-blur-xl border-b border-mtu-gray-200/60 dark:border-white/5"
       >
         <div className="max-w-2xl mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
-            {/* Page Title in Header */}
-            <h1 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
-              QR Yoklama
-            </h1>
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-mtu-turquoise-500 to-mtu-turquoise-600 flex items-center justify-center shadow-lg shadow-mtu-turquoise-500/25">
+                <Scan className="w-4.5 h-4.5 text-white" />
+              </div>
+              <div>
+                <h1 className="text-base font-bold text-mtu-navy-900 dark:text-white leading-tight">
+                  QR Yoklama
+                </h1>
+                <p className="text-[11px] text-mtu-gray-500 dark:text-mtu-gray-400 leading-tight">
+                  Yoklama tarama sistemi
+                </p>
+              </div>
+            </div>
 
             {getLocationBadge()}
-
-            {/* Flash Button - Always usable */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={toggleTorch}
-              aria-label={torchEnabled ? 'Flaşı kapat' : 'Flaşı aç'}
-              className={cn(
-                'text-mtu-navy-700 dark:text-white hover:bg-mtu-navy-50/50 dark:hover:bg-white/8',
-                torchEnabled && 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
-              )}
-            >
-              {torchEnabled ? (
-                <FlashlightOff className="w-5 h-5" />
-              ) : (
-                <Flashlight className="w-5 h-5" />
-              )}
-            </Button>
           </div>
         </div>
       </motion.header>
 
       {/* Main Content */}
-      <main className="relative z-10 max-w-2xl mx-auto px-4 py-6 space-y-6">
-        {/* Page Title */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="text-center"
-        >
-          <h2 className="text-2xl font-bold text-mtu-navy-900 dark:text-white mb-1">QR Kod Yoklama</h2>
-          <p className="text-mtu-gray-600 dark:text-mtu-gray-400 text-sm">
-            Öğretmenin gösterdiği QR kodu tarayarak yoklamanızı alın
-          </p>
-        </motion.div>
-
+      <main className="relative z-10 max-w-2xl mx-auto px-4 py-5 space-y-5">
         {/* Location Status Card */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
+          transition={{ delay: 0.1 }}
         >
           <LocationStatusCard
             position={position}
@@ -234,239 +234,322 @@ export default function QRScannerPage() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
+          transition={{ delay: 0.2 }}
         >
-          <GlassCard
-            variant="light"
-            padding="none"
-            className="relative overflow-hidden aspect-square max-w-md mx-auto dark:bg-mtu-navy-800/80"
-          >
-            {/* Camera View */}
-            <AnimatePresence mode="wait">
-              {scanState === 'scanning' && (
-                <motion.div
-                  key="scanner"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="absolute inset-0"
-                >
-                  <Suspense
-                    fallback={
-                      <div className="flex items-center justify-center h-full bg-mtu-gray-100 dark:bg-mtu-navy-800">
-                        <Loader2 className="w-8 h-8 text-mtu-turquoise-500 animate-spin" />
-                      </div>
-                    }
-                  >
-                    <Scanner
-                      onScan={onScan}
-                      sound={false}
-                      constraints={{
-                        facingMode: 'environment',
-                      }}
-                      components={{
-                        finder: false,
-                      }}
-                      styles={{
-                        container: {
-                          width: '100%',
-                          height: '100%',
-                        },
-                        video: {
-                          objectFit: 'cover',
-                        },
-                      }}
-                    />
-                  </Suspense>
-                  <ScannerOverlay isScanning={true} />
-                </motion.div>
-              )}
-
-              {scanState === 'idle' && (
-                <motion.div
-                  key="idle"
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  className="absolute inset-0 flex flex-col items-center justify-center p-6 bg-mtu-gray-50 dark:bg-transparent"
-                >
+          <div className={cn(
+            'relative overflow-hidden rounded-2xl max-w-md mx-auto transition-all duration-500',
+            'ring-1 ring-mtu-gray-200/60 dark:ring-white/10',
+            scanState === 'scanning' && 'ring-2 ring-mtu-turquoise-500/40 shadow-xl shadow-mtu-turquoise-500/10',
+            scanState === 'processing' && 'ring-2 ring-mtu-gold-500/40 shadow-xl shadow-mtu-gold-500/10',
+          )}>
+            {/* Aspect ratio container */}
+            <div className="relative aspect-square bg-mtu-gray-100 dark:bg-mtu-navy-800/80">
+              <AnimatePresence mode="wait">
+                {/* ─── Scanning State ─── */}
+                {scanState === 'scanning' && (
                   <motion.div
-                    className={cn(
-                      'w-24 h-24 rounded-2xl flex items-center justify-center mb-6 transition-colors',
-                      canStartScanning
-                        ? 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20'
-                        : 'bg-mtu-gray-200 dark:bg-mtu-gray-500/20'
-                    )}
-                    animate={canStartScanning ? {
-                      scale: [1, 1.05, 1],
-                      boxShadow: [
-                        '0 0 0 0 rgba(18, 167, 205, 0)',
-                        '0 0 0 10px rgba(18, 167, 205, 0.1)',
-                        '0 0 0 0 rgba(18, 167, 205, 0)',
-                      ],
-                    } : {}}
-                    transition={{ duration: 2, repeat: Infinity }}
+                    key="scanner"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="absolute inset-0"
                   >
-                    <QrCode
-                      className={cn(
-                        'w-12 h-12 transition-colors',
-                        canStartScanning
-                          ? 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
-                          : 'text-mtu-gray-400 dark:text-mtu-gray-500'
-                      )}
-                    />
-                  </motion.div>
-
-                  <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2 text-center">
-                    {canStartScanning
-                      ? 'Taramaya Hazır'
-                      : locationLoading
-                        ? 'Konum Alınıyor...'
-                        : 'Konum Gerekli'
-                    }
-                  </h3>
-                  <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400 text-center max-w-xs">
-                    {canStartScanning
-                      ? 'Aşağıdaki butona tıklayarak QR kod taramasını başlatın'
-                      : locationLoading
-                        ? 'Konum bilgisi alınıyor, lütfen bekleyin...'
-                        : 'QR tarama için konum erişimi gereklidir'
-                    }
-                  </p>
-
-                  {!canStartScanning && !locationLoading && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="mt-4 flex items-center gap-2 text-red-500 dark:text-red-400 text-sm"
+                    <Suspense
+                      fallback={
+                        <div className="flex items-center justify-center h-full bg-mtu-gray-100 dark:bg-mtu-navy-800">
+                          <div className="text-center">
+                            <Loader2 className="w-8 h-8 text-mtu-turquoise-500 animate-spin mx-auto mb-2" />
+                            <p className="text-xs text-mtu-gray-500">Kamera başlatılıyor...</p>
+                          </div>
+                        </div>
+                      }
                     >
-                      <XCircle className="w-4 h-4" />
-                      <span>Konum alınamadı. Tarayıcı ayarlarını kontrol edin.</span>
-                    </motion.div>
-                  )}
-                </motion.div>
-              )}
-
-              {scanState === 'processing' && (
-                <motion.div
-                  key="processing"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="absolute inset-0 flex flex-col items-center justify-center bg-white/80 dark:bg-mtu-navy-900/80 backdrop-blur-sm"
-                >
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                  >
-                    <Loader2 className="w-12 h-12 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
+                      <Scanner
+                        onScan={onScan}
+                        onError={(error) => {
+                          console.error('[Scanner Error]:', error);
+                        }}
+                        formats={['qr_code']}
+                        scanDelay={500}
+                        sound={false}
+                        constraints={{ facingMode: 'environment' }}
+                        components={{ finder: false }}
+                        styles={{
+                          container: { width: '100%', height: '100%' },
+                          video: { objectFit: 'cover' },
+                        }}
+                      />
+                    </Suspense>
+                    <ScannerOverlay isScanning={true} />
                   </motion.div>
-                  <p className="text-mtu-navy-900 dark:text-white mt-4 font-medium">Yoklama kaydediliyor...</p>
-                  <p className="text-mtu-gray-600 dark:text-mtu-gray-400 text-sm mt-1">Lütfen bekleyin</p>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </GlassCard>
+                )}
+
+                {/* ─── Idle State ─── */}
+                {scanState === 'idle' && (
+                  <motion.div
+                    key="idle"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="absolute inset-0 flex flex-col items-center justify-center p-8"
+                  >
+                    {/* Decorative background inside idle */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-mtu-turquoise-50/80 via-white/50 to-mtu-gold-50/60 dark:from-mtu-navy-800/90 dark:via-mtu-navy-900/60 dark:to-mtu-turquoise-900/20" />
+                    <div className="absolute inset-0 overflow-hidden">
+                      <div className="absolute top-1/4 -right-8 w-32 h-32 rounded-full bg-mtu-turquoise-400/10 blur-2xl" />
+                      <div className="absolute bottom-1/4 -left-8 w-28 h-28 rounded-full bg-mtu-gold-400/10 blur-2xl" />
+                    </div>
+
+                    <div className="relative z-10 flex flex-col items-center">
+                      {/* Animated QR icon */}
+                      <motion.div
+                        className={cn(
+                          'w-28 h-28 rounded-3xl flex items-center justify-center mb-6 transition-all duration-500',
+                          canStartScanning
+                            ? 'bg-gradient-to-br from-mtu-turquoise-100 to-mtu-turquoise-200/60 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-600/10 ring-2 ring-mtu-turquoise-500/20'
+                            : 'bg-mtu-gray-200/80 dark:bg-mtu-gray-600/20 ring-2 ring-mtu-gray-300/30 dark:ring-mtu-gray-600/20'
+                        )}
+                        animate={canStartScanning ? {
+                          scale: [1, 1.04, 1],
+                          boxShadow: [
+                            '0 0 0 0 rgba(18, 167, 205, 0)',
+                            '0 0 20px 8px rgba(18, 167, 205, 0.12)',
+                            '0 0 0 0 rgba(18, 167, 205, 0)',
+                          ],
+                        } : {}}
+                        transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
+                      >
+                        <QrCode
+                          className={cn(
+                            'w-14 h-14 transition-colors duration-500',
+                            canStartScanning
+                              ? 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
+                              : 'text-mtu-gray-400 dark:text-mtu-gray-500'
+                          )}
+                        />
+                      </motion.div>
+
+                      <h3 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2 text-center">
+                        {canStartScanning
+                          ? 'Taramaya Hazır'
+                          : locationLoading
+                            ? 'Konum Alınıyor...'
+                            : 'Konum Gerekli'
+                        }
+                      </h3>
+                      <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 text-center max-w-[260px] leading-relaxed">
+                        {canStartScanning
+                          ? 'Aşağıdaki butona tıklayarak QR kod taramasını başlatın'
+                          : locationLoading
+                            ? 'Konum bilgisi alınıyor, lütfen bekleyin...'
+                            : 'QR tarama için konum erişimi gereklidir'
+                        }
+                      </p>
+
+                      {/* Feature pills */}
+                      {canStartScanning && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.3 }}
+                          className="flex items-center gap-2 mt-5"
+                        >
+                          <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-mtu-turquoise-100/60 dark:bg-mtu-turquoise-500/10 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 text-xs font-medium">
+                            <MapPin className="w-3 h-3" />
+                            GPS
+                          </span>
+                          <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-mtu-navy-100/60 dark:bg-mtu-navy-500/10 text-mtu-navy-600 dark:text-mtu-navy-300 text-xs font-medium">
+                            <Camera className="w-3 h-3" />
+                            Kamera
+                          </span>
+                          <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-mtu-gold-100/60 dark:bg-mtu-gold-500/10 text-mtu-gold-600 dark:text-mtu-gold-400 text-xs font-medium">
+                            <Shield className="w-3 h-3" />
+                            Güvenli
+                          </span>
+                        </motion.div>
+                      )}
+
+                      {!canStartScanning && !locationLoading && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="mt-5 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10 border border-mtu-orange-200/60 dark:border-mtu-orange-500/20"
+                        >
+                          <XCircle className="w-4 h-4 text-mtu-orange-500 shrink-0" />
+                          <span className="text-mtu-orange-700 dark:text-mtu-orange-300 text-xs">
+                            Konum alınamadı. Tarayıcı ayarlarından konum iznini açın.
+                          </span>
+                        </motion.div>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* ─── Processing State ─── */}
+                {scanState === 'processing' && (
+                  <motion.div
+                    key="processing"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="absolute inset-0 flex flex-col items-center justify-center bg-white/90 dark:bg-mtu-navy-900/90 backdrop-blur-md"
+                  >
+                    {/* Pulsing ring */}
+                    <div className="relative mb-6">
+                      <motion.div
+                        className="absolute inset-0 rounded-full bg-mtu-turquoise-500/20"
+                        animate={{ scale: [1, 1.6, 1.6], opacity: [0.6, 0, 0] }}
+                        transition={{ duration: 1.5, repeat: Infinity }}
+                        style={{ width: 64, height: 64, top: -8, left: -8 }}
+                      />
+                      <motion.div
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}
+                      >
+                        <Loader2 className="w-12 h-12 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
+                      </motion.div>
+                    </div>
+                    <p className="text-mtu-navy-900 dark:text-white font-semibold text-lg">Yoklama kaydediliyor</p>
+                    <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-sm mt-1">Lütfen bekleyin...</p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
         </motion.div>
 
         {/* Bottom Controls */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
+          transition={{ delay: 0.3 }}
         >
-          <GlassCard variant="light" padding="lg" className="dark:bg-mtu-navy-800/60">
-            <AnimatePresence mode="wait">
-              {scanState === 'idle' && (
-                <motion.div
-                  key="idle-controls"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="space-y-4"
-                >
-                  <Button
-                    variant="turquoise"
-                    size="lg"
-                    onClick={startScanning}
-                    disabled={!canStartScanning}
-                    className="w-full"
-                  >
-                    <Camera className="w-5 h-5 mr-2" />
-                    Taramayı Başlat
-                  </Button>
-
-                  {!canStartScanning && (
-                    <p className="text-center text-mtu-gray-500 dark:text-mtu-gray-500 text-sm">
-                      {locationLoading
-                        ? 'Konum alınıyor...'
-                        : 'Konum doğrulandığında tarama aktif olacak'
-                      }
-                    </p>
+          <AnimatePresence mode="wait">
+            {/* ─── Idle Controls ─── */}
+            {scanState === 'idle' && (
+              <motion.div
+                key="idle-controls"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="space-y-4"
+              >
+                <button
+                  onClick={startScanning}
+                  disabled={!canStartScanning}
+                  className={cn(
+                    'relative w-full py-4 rounded-2xl font-semibold text-base transition-all duration-300 overflow-hidden',
+                    canStartScanning
+                      ? 'bg-gradient-to-r from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-xl shadow-mtu-turquoise-500/30 hover:shadow-2xl hover:shadow-mtu-turquoise-500/40 hover:scale-[1.01] active:scale-[0.99]'
+                      : 'bg-mtu-gray-200 dark:bg-mtu-navy-700/50 text-mtu-gray-400 dark:text-mtu-gray-500 cursor-not-allowed'
                   )}
-                </motion.div>
-              )}
-
-              {scanState === 'scanning' && (
-                <motion.div
-                  key="scanning-controls"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="text-center"
                 >
-                  <div className="flex items-center justify-center gap-2 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 mb-3">
+                  {/* Shimmer effect */}
+                  {canStartScanning && (
                     <motion.div
-                      className="w-2 h-2 rounded-full bg-mtu-turquoise-500 dark:bg-mtu-turquoise-400"
-                      animate={{ opacity: [1, 0.3, 1] }}
-                      transition={{ duration: 1, repeat: Infinity }}
+                      className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                      animate={{ x: ['-100%', '200%'] }}
+                      transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut', repeatDelay: 2 }}
                     />
-                    <span className="text-sm font-medium">Taranıyor...</span>
+                  )}
+                  <span className="relative z-10 flex items-center justify-center gap-2">
+                    <Camera className="w-5 h-5" />
+                    Taramayı Başlat
+                  </span>
+                </button>
+
+                {!canStartScanning && (
+                  <p className="text-center text-mtu-gray-400 dark:text-mtu-gray-500 text-xs">
+                    {locationLoading
+                      ? 'Konum alınıyor...'
+                      : 'Konum doğrulandığında tarama aktif olacak'
+                    }
+                  </p>
+                )}
+              </motion.div>
+            )}
+
+            {/* ─── Scanning Controls ─── */}
+            {scanState === 'scanning' && (
+              <motion.div
+                key="scanning-controls"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+              >
+                <GlassCard variant="gradient" padding="md" className="ring-1 ring-mtu-turquoise-500/20">
+                  <div className="flex items-center justify-center gap-2.5 mb-3">
+                    <motion.div
+                      className="w-2.5 h-2.5 rounded-full bg-mtu-turquoise-500"
+                      animate={{ opacity: [1, 0.3, 1], scale: [1, 0.8, 1] }}
+                      transition={{ duration: 1.2, repeat: Infinity }}
+                    />
+                    <span className="text-sm font-semibold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
+                      Aktif Tarama
+                    </span>
+                    <motion.div
+                      className="flex gap-0.5"
+                      animate={{ opacity: [1, 0.4, 1] }}
+                      transition={{ duration: 1.5, repeat: Infinity }}
+                    >
+                      <Wifi className="w-3.5 h-3.5 text-mtu-turquoise-500/60" />
+                    </motion.div>
                   </div>
-                  <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 mb-4">
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 text-center mb-4">
                     QR kodu çerçevenin içine hizalayın
                   </p>
                   <Button
                     variant="outline"
                     size="md"
                     onClick={stopScanning}
-                    className="w-full border-mtu-gray-300 dark:border-white/20 text-mtu-navy-700 dark:text-white/80 hover:bg-mtu-navy-50/50 dark:hover:bg-white/8"
+                    className="w-full border-mtu-gray-300 dark:border-white/15 text-mtu-navy-700 dark:text-white/80 hover:bg-mtu-navy-50/50 dark:hover:bg-white/8"
                   >
                     İptal
                   </Button>
-                </motion.div>
-              )}
+                </GlassCard>
+              </motion.div>
+            )}
 
-              {scanState === 'processing' && (
-                <motion.div
-                  key="processing-controls"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="text-center py-2"
-                  role="status"
-                  aria-live="polite"
-                >
-                  <Loader2 className="w-8 h-8 text-mtu-turquoise-500 animate-spin mx-auto mb-3" />
-                  <p className="text-mtu-navy-900 dark:text-white font-medium">Yoklama kaydediliyor...</p>
-                  <p className="text-mtu-gray-600 dark:text-mtu-gray-400 text-sm mt-1">
-                    Bu işlem birkaç saniye sürebilir
-                  </p>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </GlassCard>
+            {/* ─── Processing Controls ─── */}
+            {scanState === 'processing' && (
+              <motion.div
+                key="processing-controls"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                role="status"
+                aria-live="polite"
+              >
+                <GlassCard variant="gradient" padding="md" className="ring-1 ring-mtu-gold-500/20">
+                  <div className="flex items-center justify-center gap-3 py-2">
+                    <Loader2 className="w-5 h-5 text-mtu-turquoise-500 animate-spin" />
+                    <div>
+                      <p className="text-mtu-navy-900 dark:text-white font-medium text-sm">Yoklama kaydediliyor...</p>
+                      <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-xs">Bu işlem birkaç saniye sürebilir</p>
+                    </div>
+                  </div>
+                </GlassCard>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.div>
 
-        {/* Info Text */}
+        {/* Info Footer */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
-          className="text-center text-xs text-mtu-gray-500 pb-6"
+          className="flex items-center justify-center gap-4 text-[11px] text-mtu-gray-400 dark:text-mtu-gray-500 pb-6"
         >
-          <p>Konum bilginiz yoklama kaydı için otomatik olarak gönderilir.</p>
-          <p className="mt-1">Sınıf dışındaysanız yoklamanız geçersiz sayılabilir.</p>
+          <span className="flex items-center gap-1">
+            <MapPin className="w-3 h-3" />
+            Konum otomatik gönderilir
+          </span>
+          <span className="w-1 h-1 rounded-full bg-mtu-gray-300 dark:bg-mtu-gray-600" />
+          <span className="flex items-center gap-1">
+            <Shield className="w-3 h-3" />
+            Güvenli bağlantı
+          </span>
         </motion.div>
       </main>
 

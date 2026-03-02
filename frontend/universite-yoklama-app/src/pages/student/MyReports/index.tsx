@@ -1,13 +1,13 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { BarChart3, RefreshCw, FileText, AlertTriangle } from 'lucide-react';
+import { BarChart3, FileText, AlertTriangle, XCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { SemesterSelector } from '@/components/molecules/SemesterSelector';
-import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { EmptyState } from '@/components/molecules/EmptyState';
+import { Button } from '@/components/atoms/Button';
 
 // Local components
 import ReportSummary from './components/ReportSummary';
@@ -64,21 +64,23 @@ export default function MyReports() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-            <RefreshCw className="w-8 h-8 text-red-500" />
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-orange-100 dark:bg-mtu-orange-500/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-mtu-orange-600 dark:text-mtu-orange-400" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
             Bir Hata Oluştu
           </h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="turquoise" onClick={() => refetch()}>
-            <RefreshCw className="w-4 h-4 mr-2" />
             Tekrar Dene
           </Button>
         </div>
       </div>
     );
   }
+
+  const failedCourses = summary?.failedCourses ?? 0;
+  const riskOnlyCourses = (summary?.riskCourses ?? 0) - failedCourses;
 
   return (
     <motion.div
@@ -88,34 +90,36 @@ export default function MyReports() {
       className="space-y-6"
     >
       {/* Header */}
-      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <BarChart3 className="w-7 h-7 text-mtu-turquoise-400" />
-            Devam Raporlarım
-          </h1>
-          <p className="text-mtu-gray-400">
-            {user?.firstName} {user?.lastName} - {user?.studentNumber}
-          </p>
-        </div>
+      <motion.div variants={itemVariants}>
+        <GlassCard variant="gradient" padding="lg" shadow="lg">
+          <div className="relative overflow-hidden">
+            <div className="absolute -top-10 -right-10 w-40 h-40 bg-mtu-turquoise-400/20 rounded-full blur-3xl" />
+            <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-mtu-gold-400/15 rounded-full blur-3xl" />
+            <div className="absolute top-1/2 right-1/4 w-28 h-28 bg-mtu-orange-500/15 rounded-full blur-3xl -translate-y-1/2" />
 
-        <div className="flex items-center gap-3">
-          <SemesterSelector
-            value={selectedSemesterId}
-            onChange={setSelectedSemesterId}
-            showCurrentBadge
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            disabled={isLoading}
-            className="border-white/20 text-white hover:bg-white/10"
-          >
-            <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-            Yenile
-          </Button>
-        </div>
+            <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="p-2.5 rounded-xl bg-gradient-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
+                  <BarChart3 className="w-7 h-7 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
+                </div>
+                <div>
+                  <h1 className="text-2xl font-bold text-white">
+                    Devam Raporlarım
+                  </h1>
+                  <p className="text-mtu-gray-300 dark:text-mtu-gray-400 mt-0.5">
+                    {user?.firstName} {user?.lastName} - {user?.studentNumber}
+                  </p>
+                </div>
+              </div>
+
+              <SemesterSelector
+                value={selectedSemesterId}
+                onChange={setSelectedSemesterId}
+                showCurrentBadge
+              />
+            </div>
+          </div>
+        </GlassCard>
       </motion.div>
 
       {/* Summary Stats */}
@@ -123,22 +127,45 @@ export default function MyReports() {
         <ReportSummary summary={summary} isLoading={isLoading} />
       </motion.div>
 
-      {/* Risk Alert */}
-      {(summary?.riskCourses ?? 0) > 0 && (
+      {/* Failed Courses Alert — Kırmızı banner */}
+      {failedCourses > 0 && (
+        <motion.div variants={itemVariants}>
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="p-4 rounded-xl bg-red-50/80 dark:bg-red-500/10 border border-red-300 dark:border-red-500/30"
+          >
+            <div className="flex gap-3">
+              <XCircle className="w-5 h-5 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-bold text-red-700 dark:text-red-400 mb-1">
+                  {failedCourses} Dersten Devamsızlıktan Kaldınız!
+                </p>
+                <p className="text-xs text-red-600/80 dark:text-red-400/70">
+                  Devamsızlık limitini aştığınız dersler bulunuyor. Lütfen danışmanınızla iletişime geçin.
+                </p>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* Risk Courses Alert — Gold banner */}
+      {riskOnlyCourses > 0 && (
         <motion.div variants={itemVariants}>
           <div
             role="alert"
             aria-live="polite"
-            className="p-4 rounded-xl bg-red-500/10 border border-red-500/30"
+            className="p-4 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-300 dark:border-mtu-gold-500/30"
           >
             <div className="flex gap-3">
-              <AlertTriangle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-mtu-gold-700 dark:text-mtu-gold-400 shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-medium text-red-400 mb-1">
-                  Dikkat: {summary?.riskCourses ?? 0} Riskli Ders
+                <p className="text-sm font-bold text-mtu-gold-700 dark:text-mtu-gold-400 mb-1">
+                  Dikkat: {riskOnlyCourses} Derste Sınıra Yaklaşıyorsunuz
                 </p>
-                <p className="text-xs text-mtu-gray-400">
-                  Devamsızlık sınırına yaklaştığınız dersler bulunuyor. Bu derslere düzenli katılım sağlamanız önerilir.
+                <p className="text-xs text-mtu-gold-600/80 dark:text-mtu-gold-400/70">
+                  Devamsızlık sınırına yaklaştığınız dersler bulunuyor. Bu derslere düzenli katılım sağlayın.
                 </p>
               </div>
             </div>
@@ -164,12 +191,12 @@ export default function MyReports() {
 
       {/* Course Reports Section */}
       <motion.div variants={itemVariants}>
-        <GlassCard variant="light" padding="md" className="mb-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-white">
+        <GlassCard variant="default" padding="none" className="mb-4 overflow-hidden border border-mtu-navy-100/50 dark:border-white/10">
+          <div className="px-5 py-3 flex items-center justify-between bg-gradient-to-r from-mtu-turquoise-50/60 via-mtu-turquoise-50/20 to-transparent dark:from-mtu-turquoise-500/10 dark:via-transparent dark:to-transparent border-b border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10">
+            <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
               Ders Detayları
             </h2>
-            <span className="text-sm text-mtu-gray-400">
+            <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
               {courseReports.length} ders
             </span>
           </div>
@@ -191,18 +218,6 @@ export default function MyReports() {
           </div>
         )}
       </motion.div>
-
-      {/* Loading overlay */}
-      {isLoading && courseReports.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="fixed bottom-4 right-4 px-4 py-2 rounded-full bg-mtu-turquoise-500 text-white text-sm flex items-center gap-2 shadow-lg"
-        >
-          <RefreshCw className="w-4 h-4 animate-spin" />
-          Güncelleniyor...
-        </motion.div>
-      )}
     </motion.div>
   );
 }

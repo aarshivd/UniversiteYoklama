@@ -507,8 +507,8 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Kullanıcı tipi kontrolü
-                if (user.UserType != dto.UserType)
+                // Kullanıcı tipi kontrolü (opsiyonel — geriye uyumluluk)
+                if (!string.IsNullOrEmpty(dto.UserType) && user.UserType != dto.UserType)
                 {
                     return new SendCodeResponseDto
                     {
@@ -517,8 +517,8 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Öğrenci numarası kontrolü (öğrenci ise)
-                if (dto.UserType == UserRoles.Student)
+                // Öğrenci numarası kontrolü (opsiyonel — geriye uyumluluk)
+                if (!string.IsNullOrEmpty(dto.UserType) && dto.UserType == UserRoles.Student)
                 {
                     if (string.IsNullOrEmpty(dto.StudentNumber) || user.StudentNumber != dto.StudentNumber)
                     {

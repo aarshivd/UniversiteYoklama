@@ -6,30 +6,35 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
-import { AlertTriangle, User, BookOpen, AlertCircle } from 'lucide-react';
+import { AlertTriangle, User, BookOpen, AlertCircle, XCircle } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import type { StudentAtRiskDetail } from '@/types/report.types';
 import { COURSE_TYPE_COLORS } from '../types';
 
-// Risk-based gradient icon container classes
+// Risk-based gradient icon container classes — 3-tier
 const getRiskIconContainerClass = (riskLevel: string): string => {
-  if (riskLevel === 'Critical') {
+  if (riskLevel === 'Exceeded') {
     return 'bg-linear-to-br from-red-100 to-red-50 dark:from-red-500/20 dark:to-red-400/10 border border-red-200/50 dark:border-red-500/20';
   }
-  return 'bg-linear-to-br from-mtu-orange-100 to-mtu-orange-50 dark:from-mtu-orange-500/20 dark:to-mtu-orange-400/10 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
+  if (riskLevel === 'Critical') {
+    return 'bg-linear-to-br from-mtu-orange-100 to-mtu-orange-50 dark:from-mtu-orange-500/20 dark:to-mtu-orange-400/10 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
+  }
+  return 'bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20';
 };
 
-// Risk-based icon color
+// Risk-based icon color — 3-tier
 const getRiskIconColor = (riskLevel: string): string => {
-  if (riskLevel === 'Critical') return 'text-red-600 dark:text-red-400';
-  return 'text-mtu-orange-600 dark:text-mtu-orange-400';
+  if (riskLevel === 'Exceeded') return 'text-red-600 dark:text-red-400';
+  if (riskLevel === 'Critical') return 'text-mtu-orange-600 dark:text-mtu-orange-400';
+  return 'text-mtu-gold-600 dark:text-mtu-gold-400';
 };
 
-// Risk-based number badge color
+// Risk-based number badge color — 3-tier
 const getRiskNumberClass = (riskLevel: string): string => {
-  if (riskLevel === 'Critical') return 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200/50 dark:border-red-500/20';
-  return 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
+  if (riskLevel === 'Exceeded') return 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200/50 dark:border-red-500/20';
+  if (riskLevel === 'Critical') return 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
+  return 'bg-mtu-gold-100 dark:bg-mtu-gold-500/20 text-mtu-gold-600 dark:text-mtu-gold-400 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20';
 };
 
 // Remaining absences box styling
@@ -62,13 +67,14 @@ export default function RiskStudentsWidget({
   }
 
   // Group by risk level
+  const exceededCount = students.filter((s) => s.riskLevel === 'Exceeded').length;
   const criticalCount = students.filter((s) => s.riskLevel === 'Critical').length;
-  const warningCount = students.filter((s) => s.riskLevel === 'High').length;
+  const warningCount = students.filter((s) => s.riskLevel === 'Warning').length;
 
   // Get top 5 most at risk students
   const topRiskStudents = [...students]
     .sort((a, b) => {
-      const riskOrder = { Critical: 0, Warning: 1, High: 2, Medium: 3, Low: 4 };
+      const riskOrder = { Exceeded: 0, Critical: 1, Warning: 2 };
       const aOrder = riskOrder[a.riskLevel as keyof typeof riskOrder] ?? 5;
       const bOrder = riskOrder[b.riskLevel as keyof typeof riskOrder] ?? 5;
       if (aOrder !== bOrder) return aOrder - bOrder;
@@ -88,11 +94,22 @@ export default function RiskStudentsWidget({
             <div>
               <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Risk Altındaki Öğrenciler</h3>
               <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">
-                {students.length} öğrenci risk altında
+                {exceededCount > 0 && <span className="text-red-600 dark:text-red-400 font-semibold">{exceededCount} dersten kaldı</span>}
+                {exceededCount > 0 && (criticalCount > 0 || warningCount > 0) && ', '}
+                {criticalCount > 0 && <span className="text-mtu-orange-600 dark:text-mtu-orange-400 font-semibold">{criticalCount} kritik</span>}
+                {criticalCount > 0 && warningCount > 0 && ', '}
+                {warningCount > 0 && <span className="text-mtu-gold-600 dark:text-mtu-gold-400 font-semibold">{warningCount} uyarı</span>}
+                {students.length === 0 && '0 öğrenci risk altında'}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {exceededCount > 0 && (
+              <Badge variant="error" size="sm">
+                <XCircle className="w-3 h-3 mr-1" />
+                {exceededCount} kaldı
+              </Badge>
+            )}
             {criticalCount > 0 && (
               <Badge variant="error" size="sm">
                 {criticalCount} kritik
@@ -131,9 +148,11 @@ export default function RiskStudentsWidget({
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.05 }}
                 className={`p-4 transition-colors ${
-                  student.riskLevel === 'Critical'
+                  student.riskLevel === 'Exceeded'
                     ? 'hover:bg-red-50/30 dark:hover:bg-red-500/5'
-                    : 'hover:bg-amber-50/30 dark:hover:bg-amber-500/5'
+                    : student.riskLevel === 'Critical'
+                      ? 'hover:bg-mtu-orange-50/30 dark:hover:bg-mtu-orange-500/5'
+                      : 'hover:bg-mtu-gold-50/30 dark:hover:bg-mtu-gold-500/5'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -166,7 +185,9 @@ export default function RiskStudentsWidget({
                       {/* Attendance progress bar */}
                       <div className="w-full h-1.5 rounded-full bg-mtu-gray-200/50 dark:bg-white/10 mt-2">
                         <div
-                          className={`h-full rounded-full transition-all ${student.riskLevel === 'Critical' ? 'bg-red-500' : 'bg-amber-500'}`}
+                          className={`h-full rounded-full transition-all ${
+                            student.riskLevel === 'Exceeded' ? 'bg-red-500' : student.riskLevel === 'Critical' ? 'bg-mtu-orange-500' : 'bg-mtu-gold-500'
+                          }`}
                           style={{ width: `${Math.min((student.attendedSessions / Math.max(student.totalSessions, 1)) * 100, 100)}%` }}
                         />
                       </div>
@@ -176,17 +197,19 @@ export default function RiskStudentsWidget({
                   {/* Right side: risk badge + remaining absences */}
                   <div className="text-right flex-shrink-0 space-y-1.5">
                     <Badge
-                      variant={student.riskLevel === 'Critical' ? 'error' : 'warning'}
+                      variant={student.riskLevel === 'Exceeded' || student.riskLevel === 'Critical' ? 'error' : 'warning'}
                       size="sm"
                     >
-                      {student.riskLevel === 'Critical' ? 'Kritik' : 'Uyarı'}
+                      {student.riskLevel === 'Exceeded' ? 'Kaldı' : student.riskLevel === 'Critical' ? 'Kritik' : 'Uyarı'}
                     </Badge>
                     {/* Prominent remaining absences box */}
                     <div className={`px-2 py-1 rounded-lg text-center ${absenceStyle.bg}`}>
                       <p className={`text-lg font-bold ${absenceStyle.text}`}>
-                        {student.remainingAbsences}
+                        {student.riskLevel === 'Exceeded' ? '!' : student.remainingAbsences}
                       </p>
-                      <p className="text-[10px] text-mtu-gray-500">hak</p>
+                      <p className="text-[10px] text-mtu-gray-500">
+                        {student.riskLevel === 'Exceeded' ? 'aşıldı' : 'hak'}
+                      </p>
                     </div>
                   </div>
                 </div>

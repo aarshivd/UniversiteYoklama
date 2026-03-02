@@ -13,7 +13,7 @@ import type {
   UpdateDepartmentDto,
 } from '@/types/faculty.types';
 import type { UserListItem, UserFilter } from '@/types/user.types';
-import type { StudentAtRiskDetail } from '@/types/report.types';
+import type { StudentAtRiskDetail, FacultyCompleteReport } from '@/types/report.types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // SUPERADMIN API - /api/superadmin endpoints (SuperAdminOnly Policy)
@@ -111,6 +111,17 @@ export const superAdminApi = {
   async getDepartmentReport(departmentId: number): Promise<DepartmentAttendanceSummary> {
     const { data } = await apiClient.get<ApiResponse<DepartmentAttendanceSummary>>(
       `/superadmin/reports/departments/${departmentId}`
+    );
+    return data.data!;
+  },
+
+  /**
+   * Fakülte tam kapsamlı rapor (PDF/Excel export için)
+   * GET /api/superadmin/reports/complete
+   */
+  async getCompleteReport(): Promise<FacultyCompleteReport> {
+    const { data } = await apiClient.get<ApiResponse<FacultyCompleteReport>>(
+      '/superadmin/reports/complete'
     );
     return data.data!;
   },

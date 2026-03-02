@@ -3,7 +3,7 @@
 import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 // Step Components
 import AccountTypeStep from './AccountTypeStep';
@@ -71,6 +71,7 @@ const getStepTitle = (step: number) => {
 // COMPONENT
 // ============================================================================
 export default function RegisterPage() {
+  const navigate = useNavigate();
   const { register, verifyEmail, isLoading } = useAuth();
 
   // Accessibility: Reduced motion preference
@@ -156,6 +157,8 @@ export default function RegisterPage() {
       newErrors.email = 'E-posta gereklidir';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       newErrors.email = 'Geçerli bir e-posta adresi giriniz';
+    } else if (!formData.email.toLowerCase().endsWith('@ozal.edu.tr')) {
+      newErrors.email = 'Sadece @ozal.edu.tr uzantılı e-posta adresleri ile kayıt olunabilir';
     }
 
     if (formData.userType === 'Student' && !formData.studentNumber.trim()) {
@@ -190,10 +193,6 @@ export default function RegisterPage() {
       newErrors.confirmPassword = 'Şifre tekrarı gereklidir';
     } else if (formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = 'Şifreler eşleşmiyor';
-    }
-
-    if (!formData.acceptTerms) {
-      newErrors.acceptTerms = 'Kullanım şartlarını kabul etmelisiniz';
     }
 
     setErrors(newErrors);
@@ -286,7 +285,8 @@ export default function RegisterPage() {
         return { success: false, message: response.message || 'Doğrulama başarısız oldu.' };
       }
 
-      // Success - AuthContext handles redirect
+      // Redirect to login page — user must login manually for WebAuthn device registration
+      navigate('/login', { state: { registrationSuccess: true }, replace: true });
       return { success: true };
     } catch (error: unknown) {
       const message = handleApiError(error, {

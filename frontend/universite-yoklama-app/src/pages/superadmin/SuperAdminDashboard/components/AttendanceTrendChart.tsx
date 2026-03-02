@@ -87,9 +87,11 @@ export default function AttendanceTrendChart({
         >
           {/* Gradient definition */}
           <defs>
-            <linearGradient id="areaGradientSuperAdmin" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor={MTU_CHART_COLORS.primary} stopOpacity="0.3" />
-              <stop offset="100%" stopColor={MTU_CHART_COLORS.primary} stopOpacity="0" />
+            <linearGradient id="areaGradientSuperAdmin" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#262F59" stopOpacity="0.4" />
+              <stop offset="35%" stopColor="#12A7CD" stopOpacity="0.3" />
+              <stop offset="65%" stopColor="#B99C71" stopOpacity="0.2" />
+              <stop offset="100%" stopColor="#EF7F1A" stopOpacity="0.1" />
             </linearGradient>
           </defs>
 
@@ -172,15 +174,15 @@ export default function AttendanceTrendChart({
               <circle
                 cx={point.x}
                 cy={point.y}
-                r="3"
+                r="3.5"
                 fill={getRiskColor(data[i]?.value ?? 0)}
-                opacity="0.2"
+                opacity="0.25"
               />
               {/* Main point */}
               <motion.circle
                 cx={point.x}
                 cy={point.y}
-                r="2"
+                r="2.5"
                 fill={getRiskColor(data[i]?.value ?? 0)}
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
@@ -204,7 +206,13 @@ export default function AttendanceTrendChart({
       {/* Legend — grid layout with pills */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4 pt-4 border-t border-mtu-gray-100 dark:border-white/10">
         {data.map((item, i) => (
-          <div key={i} className="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-mtu-gray-50/60 dark:bg-white/5">
+          <div key={i} className={`flex items-center gap-2 px-2 py-1.5 rounded-lg ${
+            item.value >= 70
+              ? 'bg-emerald-50/60 dark:bg-emerald-500/5'
+              : item.value >= 50
+                ? 'bg-amber-50/60 dark:bg-amber-500/5'
+                : 'bg-red-50/60 dark:bg-red-500/5'
+          }`}>
             <div
               className="w-3 h-3 rounded-full flex-shrink-0"
               style={{ backgroundColor: getRiskColor(item.value) }}

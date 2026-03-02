@@ -301,3 +301,29 @@ export interface TeacherCourseStatus {
   todaySessionCount: number;
   completedSessionCount: number;
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ADMIN ATTENDANCE MANAGEMENT
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export type AttendanceStatusType =
+  | 'PresentOnTime'
+  | 'Absent'
+  | 'Excused';
+
+export interface AdminUpdateAttendanceItem {
+  recordId: number;
+  newStatus: AttendanceStatusType;
+  reason?: string;
+}
+
+export interface AdminBulkUpdateAttendanceDto {
+  sessionId: number;
+  updates: AdminUpdateAttendanceItem[];
+}
+
+export interface AdminAttendanceUpdateResultDto {
+  updatedCount: number;
+  failedCount: number;
+  errors: string[];
+}

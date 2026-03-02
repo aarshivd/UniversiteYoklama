@@ -221,7 +221,7 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
     if (!sessionSummary) return null;
 
     const records: SessionRecord[] = (sessionDetailData.studentAttendances || []).map((r) => {
-      let attendanceStatus: 'Present' | 'Absent' | 'Late' | 'Excused' = 'Absent';
+      let attendanceStatus: 'Present' | 'Absent' | 'Excused' = 'Absent';
       if (r.isPresent) {
         attendanceStatus = 'Present';
       } else if (r.isExcused) {

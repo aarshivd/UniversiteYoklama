@@ -216,6 +216,8 @@ export interface FacultyAttendanceSummary {
   totalSessions: number;
   attendanceRate: number;
   studentsAtRisk: number;
+  studentsExceeded: number;
+  studentsContinuing: number;
 }
 
 /**

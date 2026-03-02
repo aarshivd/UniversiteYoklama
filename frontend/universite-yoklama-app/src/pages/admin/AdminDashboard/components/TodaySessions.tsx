@@ -1,7 +1,8 @@
 'use client';
 
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Calendar, Clock, User, Play, CheckCircle } from 'lucide-react';
+import { Calendar, Clock, User, Play, CheckCircle, Timer } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { EmptyState } from '@/components/molecules/EmptyState';
@@ -12,18 +13,71 @@ interface TodaySessionsProps {
   sessions: TodaySession[];
 }
 
+type SessionStatus = 'active' | 'completed' | 'upcoming';
+
+function getSessionStatus(session: TodaySession): SessionStatus {
+  if (session.isActive) return 'active';
+  // startTime/endTime are string times like "09:00" or full ISO dates
+  // If not active, determine based on time comparison
+  try {
+    const now = new Date();
+    const endParts = session.endTime.split(':');
+    if (endParts.length >= 2) {
+      const endHour = parseInt(endParts[0], 10);
+      const endMin = parseInt(endParts[1], 10);
+      const currentMinutes = now.getHours() * 60 + now.getMinutes();
+      const endMinutes = endHour * 60 + endMin;
+      if (currentMinutes < endMinutes) return 'upcoming';
+    }
+  } catch {
+    // fallback
+  }
+  return 'completed';
+}
+
+const statusConfig: Record<SessionStatus, {
+  borderClass: string;
+  bgClass: string;
+  shadowClass: string;
+  badge: { variant: 'primary' | 'success' | 'warning'; icon: typeof Play; label: string };
+}> = {
+  active: {
+    borderClass: 'border-l-3 border-l-mtu-turquoise-500!',
+    bgClass: 'bg-mtu-turquoise-50/30! dark:bg-mtu-turquoise-500/10!',
+    shadowClass: 'shadow-[0_0_20px_rgba(18,167,205,0.12)] dark:shadow-[0_0_20px_rgba(18,167,205,0.15)]',
+    badge: { variant: 'primary', icon: Play, label: 'Aktif' },
+  },
+  completed: {
+    borderClass: 'border-l-3 border-l-mtu-navy-400!',
+    bgClass: 'bg-mtu-navy-50/20 dark:bg-mtu-navy-500/5',
+    shadowClass: '',
+    badge: { variant: 'success', icon: CheckCircle, label: 'Tamamlandı' },
+  },
+  upcoming: {
+    borderClass: 'border-l-3 border-l-mtu-gold-500!',
+    bgClass: 'bg-mtu-gold-50/20 dark:bg-mtu-gold-500/5',
+    shadowClass: '',
+    badge: { variant: 'warning', icon: Timer, label: 'Bekliyor' },
+  },
+};
+
 export default function TodaySessions({ sessions }: TodaySessionsProps) {
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
 
   const activeCount = sessions.filter((s) => s.isActive).length;
 
-  // Sort sessions: active first, then by start time
-  const sortedSessions = [...sessions].sort((a, b) => {
-    if (a.isActive && !b.isActive) return -1;
-    if (!a.isActive && b.isActive) return 1;
-    return a.startTime.localeCompare(b.startTime);
-  });
+  const sortedSessions = useMemo(() => {
+    return [...sessions].sort((a, b) => {
+      // Active first, then upcoming, then completed
+      const statusOrder: Record<SessionStatus, number> = { active: 0, upcoming: 1, completed: 2 };
+      const statusA = getSessionStatus(a);
+      const statusB = getSessionStatus(b);
+      if (statusOrder[statusA] !== statusOrder[statusB]) {
+        return statusOrder[statusA] - statusOrder[statusB];
+      }
+      return a.startTime.localeCompare(b.startTime);
+    });
+  }, [sessions]);
 
   return (
     <GlassCard variant="light" padding="lg" shadow="sm" className="h-full">
@@ -54,58 +108,54 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
           size="sm"
         />
       ) : (
-        <div className="space-y-3 max-h-64 lg:max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
-          {sortedSessions.slice(0, 6).map((session, index) => (
-            <motion.div
-              key={`${session.courseName}-${session.startTime}-${index}`}
-              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
-              className={`
-                p-3 rounded-xl transition-all duration-300
-                ${
-                  session.isActive
-                    ? 'glass-inner border-l-3 border-l-mtu-turquoise-500! bg-mtu-turquoise-50/30! dark:bg-mtu-turquoise-500/10! shadow-[0_0_20px_rgba(18,167,205,0.12)] dark:shadow-[0_0_20px_rgba(18,167,205,0.15)]'
-                    : 'glass-inner hover:shadow-[0_4px_20px_rgba(38,47,89,0.08)] hover:-translate-y-0.5 dark:hover:border-mtu-turquoise-500/15'
-                }
-              `}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <p className="font-medium text-mtu-navy-900 dark:text-white truncate">
-                      {session.courseName}
-                    </p>
-                    {session.isActive ? (
-                      <Badge variant="primary" size="xs">
-                        <Play className="w-3 h-3 mr-1" />
-                        Aktif
+        <div className="space-y-3 max-h-72 lg:max-h-96 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
+          {sortedSessions.map((session, index) => {
+            const status = getSessionStatus(session);
+            const config = statusConfig[status];
+            const BadgeIcon = config.badge.icon;
+
+            return (
+              <motion.div
+                key={`${session.courseName}-${session.startTime}-${index}`}
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
+                className={`
+                  p-3 rounded-xl transition-all duration-300 glass-inner
+                  ${config.borderClass} ${config.bgClass} ${config.shadowClass}
+                  hover:shadow-[0_4px_20px_rgba(38,47,89,0.08)] hover:-translate-y-0.5
+                `}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <p className="font-medium text-mtu-navy-900 dark:text-white truncate">
+                        {session.courseName}
+                      </p>
+                      <Badge variant={config.badge.variant} size="xs">
+                        <BadgeIcon className="w-3 h-3 mr-1" />
+                        {config.badge.label}
                       </Badge>
-                    ) : (
-                      <Badge variant="default" size="xs">
-                        <CheckCircle className="w-3 h-3 mr-1" />
-                        Tamamlandı
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-4 text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                    <span className="flex items-center gap-1">
-                      <User className="w-3 h-3" />
-                      {session.teacherName}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {session.startTime} - {session.endTime}
-                    </span>
+                    </div>
+                    <div className="flex items-center gap-4 text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+                      <span className="flex items-center gap-1">
+                        <User className="w-3 h-3" />
+                        {session.teacherName}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {session.startTime} - {session.endTime}
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </motion.div>
-          ))}
+              </motion.div>
+            );
+          })}
 
-          {sessions.length > 6 && (
+          {sessions.length > 8 && (
             <p className="text-center text-sm text-mtu-gray-500 pt-2">
-              ve {sessions.length - 6} oturum daha...
+              Toplam {sessions.length} oturum
             </p>
           )}
         </div>

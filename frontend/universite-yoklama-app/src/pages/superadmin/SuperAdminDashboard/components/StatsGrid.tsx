@@ -46,6 +46,7 @@ export default function StatsGrid({ overview }: StatsGridProps) {
       icon: Building2,
       iconBg: 'bg-white/15',
       iconColor: 'text-white',
+      cardBg: 'bg-mtu-navy-500/25 border border-white/10',
     },
     {
       title: 'Toplam Ders',
@@ -53,6 +54,7 @@ export default function StatsGrid({ overview }: StatsGridProps) {
       icon: BookOpen,
       iconBg: 'bg-mtu-turquoise-400/30',
       iconColor: 'text-mtu-turquoise-300',
+      cardBg: 'bg-mtu-turquoise-500/20 border border-mtu-turquoise-400/15',
     },
     {
       title: 'Toplam Öğrenci',
@@ -60,6 +62,7 @@ export default function StatsGrid({ overview }: StatsGridProps) {
       icon: GraduationCap,
       iconBg: 'bg-mtu-gold-400/30',
       iconColor: 'text-mtu-gold-300',
+      cardBg: 'bg-mtu-gold-500/20 border border-mtu-gold-400/15',
     },
     {
       title: 'Toplam Öğretmen',
@@ -67,6 +70,7 @@ export default function StatsGrid({ overview }: StatsGridProps) {
       icon: Users,
       iconBg: 'bg-mtu-orange-400/30',
       iconColor: 'text-mtu-orange-300',
+      cardBg: 'bg-mtu-orange-500/20 border border-mtu-orange-400/15',
     },
     {
       title: 'Toplam Oturum',
@@ -74,6 +78,7 @@ export default function StatsGrid({ overview }: StatsGridProps) {
       icon: Calendar,
       iconBg: 'bg-emerald-400/30',
       iconColor: 'text-emerald-300',
+      cardBg: 'bg-emerald-500/20 border border-emerald-400/15',
     },
     {
       title: 'Katılım Oranı',
@@ -81,6 +86,7 @@ export default function StatsGrid({ overview }: StatsGridProps) {
       icon: TrendingUp,
       iconBg: 'bg-white/20',
       iconColor: getAttendanceTextClass(overview.overallAttendanceRate),
+      cardBg: 'bg-white/10 border border-white/15',
     },
   ];
 
@@ -125,7 +131,7 @@ export default function StatsGrid({ overview }: StatsGridProps) {
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={reducedMotion ? { duration: 0 } : { delay: index * 0.06 }}
-              className="text-center group"
+              className={`text-center group rounded-xl p-4 backdrop-blur-sm transition-transform hover:scale-105 ${stat.cardBg || ''}`}
             >
               {/* Colorful icon container */}
               <div className={`w-12 h-12 mx-auto mb-3 rounded-xl flex items-center justify-center ${stat.iconBg} backdrop-blur-sm transition-transform group-hover:scale-110`}>

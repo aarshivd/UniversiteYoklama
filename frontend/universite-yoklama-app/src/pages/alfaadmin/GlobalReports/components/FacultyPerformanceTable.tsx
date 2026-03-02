@@ -32,7 +32,7 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
             <Building2 className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
           </div>
           <div className="min-w-0">
-            <p className="text-mtu-navy-900 dark:text-white font-medium truncate">{row.facultyName}</p>
+            <p className="text-mtu-navy-900 dark:text-white font-medium truncate">{row.facultyName || row.facultyCode || 'İsimsiz Fakülte'}</p>
             {row.deanName && (
               <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 truncate">
                 Dekan: {row.deanName}
@@ -49,7 +49,7 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
       sortable: true,
       align: 'center',
       cell: (_value, row) => (
-        <Badge variant="glass" size="sm">{row.departmentCount}</Badge>
+        <Badge variant="info" size="sm">{row.departmentCount}</Badge>
       ),
     },
     {
@@ -59,7 +59,7 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
       sortable: true,
       align: 'center',
       cell: (_value, row) => (
-        <Badge variant="secondary" size="sm">{row.courseCount}</Badge>
+        <Badge variant="warning" size="sm">{row.courseCount}</Badge>
       ),
     },
     {
@@ -94,20 +94,20 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
     },
     {
       id: 'studentsAtRisk',
-      header: 'Risk',
+      header: 'Durum',
       accessor: 'studentsAtRisk',
       sortable: true,
       align: 'center',
       cell: (_value, row) => {
         if (row.studentsAtRisk === 0) {
-          return <Badge variant="success" size="sm">Temiz</Badge>;
+          return <Badge variant="success" size="sm">Sorunsuz</Badge>;
         }
         return (
           <Badge
             variant={row.studentsAtRisk > 5 ? 'error' : 'warning'}
             size="sm"
           >
-            {row.studentsAtRisk} riskli
+            {row.studentsAtRisk} devamsız
           </Badge>
         );
       },
@@ -115,7 +115,7 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
   ];
 
   return (
-    <GlassCard variant="light" padding="md">
+    <GlassCard variant="default" padding="md">
       <div className="flex items-center gap-3 mb-4">
         <div className="p-2 rounded-lg bg-gradient-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
           <Building2 className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-400" />

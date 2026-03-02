@@ -119,8 +119,7 @@ namespace UniversiteYoklamaAPI.DTOs
         [EmailAddress(ErrorMessage = "Geçerli bir email adresi giriniz.")]
         public required string Email { get; set; }
 
-        [Required(ErrorMessage = "Kullanıcı tipi gereklidir.")]
-        public required string UserType { get; set; }
+        public string? UserType { get; set; }
 
         public string? StudentNumber { get; set; }
     }

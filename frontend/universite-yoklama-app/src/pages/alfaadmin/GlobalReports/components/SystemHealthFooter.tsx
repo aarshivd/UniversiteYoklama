@@ -81,7 +81,7 @@ export default function SystemHealthFooter({ statistics, isLoading }: SystemHeal
   ];
 
   return (
-    <GlassCard variant="light" padding="md">
+    <GlassCard variant="strong" padding="md">
       <div className="flex items-center gap-2 mb-4">
         <div className="p-1.5 rounded-lg bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10">
           <Activity className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
@@ -99,7 +99,7 @@ export default function SystemHealthFooter({ statistics, isLoading }: SystemHeal
             </div>
             <div className="min-w-0">
               <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{metric.label}</p>
-              <p className="text-sm font-semibold text-mtu-navy-900 dark:text-white truncate">
+              <p className="text-base font-bold text-mtu-navy-900 dark:text-white truncate">
                 {metric.value}
               </p>
             </div>

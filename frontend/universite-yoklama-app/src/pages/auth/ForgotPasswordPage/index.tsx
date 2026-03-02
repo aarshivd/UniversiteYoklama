@@ -3,12 +3,11 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, ArrowLeft, AlertCircle, RefreshCw, Hash } from 'lucide-react';
+import { Mail, ArrowLeft, AlertCircle, RefreshCw } from 'lucide-react';
 
 // Components
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
-import { Select, type SelectOption } from '@/components/atoms/Select';
 import { OTPInput } from '@/components/auth/OTPInput';
 
 // Context
@@ -22,22 +21,9 @@ import { cn } from '@/utils/cn';
 import { handleApiError } from '@/utils/errorHandler';
 
 // ============================================================================
-// TYPES
-// ============================================================================
-type UserType = 'Student' | 'Teacher' | 'Admin' | 'SuperAdmin' | 'AlfaAdmin';
-
-// ============================================================================
 // CONSTANTS
 // ============================================================================
 const RESEND_COOLDOWN = 60;
-
-const userTypeOptions: SelectOption[] = [
-  { value: 'Student', label: 'Öğrenci' },
-  { value: 'Teacher', label: 'Öğretim Görevlisi' },
-  { value: 'Admin', label: 'Admin' },
-  { value: 'SuperAdmin', label: 'Süper Admin' },
-  { value: 'AlfaAdmin', label: 'Alfa Admin' },
-];
 
 // ============================================================================
 // COMPONENT
@@ -68,8 +54,6 @@ export default function ForgotPasswordPage() {
 
   // Form state
   const [email, setEmail] = useState('');
-  const [userType, setUserType] = useState<UserType | null>(null);
-  const [studentNumber, setStudentNumber] = useState('');
 
   // Error state
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -102,14 +86,8 @@ export default function ForgotPasswordPage() {
       newErrors.email = 'E-posta adresi gereklidir';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       newErrors.email = 'Geçerli bir e-posta adresi giriniz';
-    }
-
-    if (!userType) {
-      newErrors.userType = 'Kullanıcı tipi seçiniz';
-    }
-
-    if (userType === 'Student' && !studentNumber.trim()) {
-      newErrors.studentNumber = 'Öğrenci numarası gereklidir';
+    } else if (!email.toLowerCase().endsWith('@ozal.edu.tr')) {
+      newErrors.email = 'Sadece @ozal.edu.tr uzantılı e-posta adresleri kullanılabilir';
     }
 
     setErrors(newErrors);
@@ -124,11 +102,7 @@ export default function ForgotPasswordPage() {
     setIsSubmitting(true);
 
     try {
-      const response = await forgotPassword({
-        email,
-        userType: userType!,
-        studentNumber: userType === 'Student' ? studentNumber : undefined,
-      });
+      const response = await forgotPassword({ email });
 
       if (response.success) {
         setDirection(1);
@@ -187,11 +161,7 @@ export default function ForgotPasswordPage() {
     setIsResending(true);
 
     try {
-      const response = await forgotPassword({
-        email,
-        userType: userType!,
-        studentNumber: userType === 'Student' ? studentNumber : undefined,
-      });
+      const response = await forgotPassword({ email });
 
       if (response.success) {
         setCountdown(RESEND_COOLDOWN);
@@ -292,7 +262,7 @@ export default function ForgotPasswordPage() {
           </h2>
           <p className="text-mtu-navy-400 text-sm mt-1">
             {step === 1
-              ? 'Şifre sıfırlama bağlantısı için bilgilerinizi girin'
+              ? 'Şifre sıfırlama kodu için e-posta adresinizi girin'
               : 'E-postanıza gönderilen kodu girin'}
           </p>
         </div>
@@ -348,44 +318,6 @@ export default function ForgotPasswordPage() {
                 }}
                 error={errors.email}
               />
-
-              {/* User Type Select */}
-              <Select
-                variant="glass-light"
-                label="Kullanıcı Tipi"
-                options={userTypeOptions}
-                value={userType || undefined}
-                onChange={(value) => {
-                  setUserType(value as UserType);
-                  if (errors.userType) setErrors((prev) => ({ ...prev, userType: '' }));
-                }}
-                placeholder="Kullanıcı tipinizi seçin"
-                error={errors.userType}
-                aria-label="Kullanıcı tipi seçimi"
-              />
-
-              {/* Student Number - Only for Students */}
-              {userType === 'Student' && (
-                <motion.div
-                  initial={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                  animate={reducedMotion ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
-                  exit={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                  transition={{ duration: reducedMotion ? 0 : 0.2 }}
-                >
-                  <Input
-                    variant="glass-light"
-                    label="Öğrenci Numarası"
-                    leftIcon={Hash}
-                    placeholder="Öğrenci numaranız"
-                    value={studentNumber}
-                    onChange={(e) => {
-                      setStudentNumber(e.target.value);
-                      if (errors.studentNumber) setErrors((prev) => ({ ...prev, studentNumber: '' }));
-                    }}
-                    error={errors.studentNumber}
-                  />
-                </motion.div>
-              )}
 
               {/* Submit Button */}
               <Button

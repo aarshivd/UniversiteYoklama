@@ -8,7 +8,7 @@ interface UseManageStudentsOptions extends StudentFilters {
 }
 
 export function useManageStudents(options: UseManageStudentsOptions = { search: '' }) {
-  const { search, isActive } = options;
+  const { search } = options;
 
   // Fetch students
   const {
@@ -17,7 +17,7 @@ export function useManageStudents(options: UseManageStudentsOptions = { search: 
     error: studentsError,
     refetch,
   } = useQuery({
-    queryKey: ['admin-students', { search, isActive }],
+    queryKey: ['admin-students', { search }],
     queryFn: () => usersApi.getStudents(),
     staleTime: 30000,
   });
@@ -33,11 +33,6 @@ export function useManageStudents(options: UseManageStudentsOptions = { search: 
         student.studentNumber.toLowerCase().includes(searchLower) ||
         student.email.toLowerCase().includes(searchLower);
       if (!matchesSearch) return false;
-    }
-
-    // Status filter
-    if (isActive !== undefined && student.isActive !== isActive) {
-      return false;
     }
 
     return true;

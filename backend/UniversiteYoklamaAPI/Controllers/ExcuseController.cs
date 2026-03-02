@@ -86,7 +86,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         /// <summary>
         /// Öğrenci: Mazeret bildirilebilir oturumları getir
-        /// Yoklama süresi bitmiş ve başarısız olan oturumlar (son 7 gün içinde)
+        /// Yoklama süresi bitmiş ve başarısız olan oturumlar (son 30 gün, süresi dolmuşlar da gösterilir)
         /// </summary>
         [HttpGet("excusable-sessions")]
         [Authorize(Roles = "Student")]
@@ -98,8 +98,8 @@ namespace UniversiteYoklamaAPI.Controllers
                 // ✅ FIX: Use DateTime.UtcNow for timezone safety
                 var now = DateTime.UtcNow;
 
-                // Mazeret bildirilebilecek en eski tarih (7 gün öncesi)
-                var oldestExcusableDate = now.AddDays(-EXCUSE_DEADLINE_DAYS);
+                // Gösterilebilecek en eski tarih (30 gün öncesi - süresi dolmuş oturumlar da gösterilir)
+                var oldestVisibleDate = now.AddDays(-30);
                 
                 // Öğrencinin kayıtlı olduğu derslerin bitmiş oturumlarını al
                 var studentCourseIds = await _context.StudentCourses
@@ -111,10 +111,9 @@ namespace UniversiteYoklamaAPI.Controllers
                     .Include(s => s.Course)
                         .ThenInclude(c => c!.Teacher)
                     .Include(s => s.Classroom)
-                    .Where(s => studentCourseIds.Contains(s.CourseId) && 
+                    .Where(s => studentCourseIds.Contains(s.CourseId) &&
                                s.EndTime < now &&
-                               s.EndTime >= oldestExcusableDate && // Sadece son 7 gün
-                               s.IsActive)
+                               s.EndTime >= oldestVisibleDate) // Son 30 gün — IsActive kontrol edilmez çünkü SessionFinalizationService bitmiş oturumları otomatik devre dışı bırakır
                     .ToListAsync();
 
                 if (!finishedSessions.Any())
@@ -230,12 +229,6 @@ namespace UniversiteYoklamaAPI.Controllers
                         var excuseDeadline = GetExcuseDeadline(session.EndTime);
                         var remainingDays = GetRemainingDays(session.EndTime);
                         var isExpired = IsExcuseExpired(session.EndTime);
-
-                        // Süresi dolmuşsa listeye ekleme (bilgilendirme amaçlı dahil etmek isterseniz bu kontrolü kaldırın)
-                        if (isExpired)
-                        {
-                            continue;
-                        }
 
                         var dto = new ExcusableAttendanceDto
                         {

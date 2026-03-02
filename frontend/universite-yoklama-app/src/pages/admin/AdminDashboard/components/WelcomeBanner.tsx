@@ -32,8 +32,8 @@ export default function WelcomeBanner({
 
   const getGreeting = () => {
     const hour = today.getHours();
-    if (hour < 12) return 'Gunaydın';
-    if (hour < 18) return 'İyi gunler';
+    if (hour < 12) return 'Günaydın';
+    if (hour < 18) return 'İyi günler';
     return 'İyi akşamlar';
   };
 
@@ -43,6 +43,7 @@ export default function WelcomeBanner({
       <div className="absolute inset-0 opacity-15" aria-hidden="true">
         <div className="absolute top-0 right-0 w-64 h-64 bg-mtu-turquoise-500 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2" />
         <div className="absolute bottom-0 left-0 w-48 h-48 bg-mtu-gold-500 rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2" />
+        <div className="absolute top-1/2 right-1/4 w-32 h-32 bg-mtu-orange-500 rounded-full blur-3xl transform -translate-y-1/2" />
       </div>
 
       <div className="relative z-10">

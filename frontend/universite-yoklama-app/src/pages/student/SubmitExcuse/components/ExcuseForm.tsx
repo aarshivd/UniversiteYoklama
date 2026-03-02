@@ -96,7 +96,7 @@ export default function ExcuseForm({
       )}
 
       {/* Session Selector */}
-      <GlassCard variant="light" padding="md">
+      <GlassCard variant="default" padding="md">
         <Controller
           name="attendanceRecordId"
           control={control}
@@ -115,7 +115,7 @@ export default function ExcuseForm({
           <motion.p
             {...getAnimationProps()}
             role="alert"
-            className="mt-2 text-sm text-red-400 flex items-center gap-1"
+            className="mt-2 text-sm text-mtu-orange-500 dark:text-mtu-orange-400 flex items-center gap-1"
           >
             <AlertCircle className="w-4 h-4" aria-hidden="true" />
             {errors.attendanceRecordId.message}
@@ -124,7 +124,7 @@ export default function ExcuseForm({
       </GlassCard>
 
       {/* Reason Input */}
-      <GlassCard variant="light" padding="md">
+      <GlassCard variant="default" padding="md">
         <Controller
           name="reason"
           control={control}
@@ -133,7 +133,7 @@ export default function ExcuseForm({
               {...field}
               id="reason"
               label="Mazeret Açıklaması *"
-              variant="glass"
+              variant="default"
               rows={5}
               disabled={isSubmitting}
               placeholder="Devamsızlığınızın nedenini detaylı olarak açıklayınız..."
@@ -147,7 +147,7 @@ export default function ExcuseForm({
       </GlassCard>
 
       {/* File Upload */}
-      <GlassCard variant="light" padding="md">
+      <GlassCard variant="default" padding="md">
         <FileUpload
           uploadedFile={uploadedFile}
           onUpload={onUploadFile}
@@ -184,7 +184,7 @@ export default function ExcuseForm({
         </Button>
 
         {sessions.length === 0 && !isLoadingSessions && !sessionsError && (
-          <p id="submit-hint" className="mt-3 text-xs text-center text-mtu-gray-400" role="status">
+          <p id="submit-hint" className="mt-3 text-xs text-center text-mtu-gray-500 dark:text-mtu-gray-400" role="status">
             Mazeret bildirebileceğiniz devamsızlık olmadığı için form gönderilemez.
           </p>
         )}

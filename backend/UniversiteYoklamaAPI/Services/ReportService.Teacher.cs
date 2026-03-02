@@ -17,6 +17,7 @@ namespace UniversiteYoklamaAPI.Services
             var course = await _context.Courses
                 .Include(c => c.Teacher)
                 .Include(c => c.StudentCourses)
+                    .ThenInclude(sc => sc.Student)
                 .Include(c => c.SessionTemplates)
                 .Include(c => c.SingleSessions)
                 .FirstOrDefaultAsync(c => c.Id == courseId);
@@ -125,7 +126,7 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     var classroomSessions = group.ToList();
                     var avgAttendance = classroomSessions.Any()
-                        ? classroomSessions.Average(s => 
+                        ? classroomSessions.Average(s =>
                             s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid))
                         : 0;
 
@@ -142,6 +143,77 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
+            // Öğrenci bazlı özet bilgileri hesapla
+            var theoIds = theoreticalSessions.Select(s => s.Id).ToHashSet();
+            var pracIds = practicalSessions.Select(s => s.Id).ToHashSet();
+            var studentSummaries = new List<StudentSummaryDto>();
+
+            foreach (var sc in enrolledStudents)
+            {
+                var student = sc.Student;
+                if (student == null) continue;
+
+                var sRecords = allStudentRecords.Where(ar => ar.StudentId == sc.StudentId).ToList();
+                var attendedTheo = sRecords.Count(ar => theoIds.Contains(ar.SessionId));
+                var attendedPrac = sRecords.Count(ar => pracIds.Contains(ar.SessionId));
+                var totalAttended = sRecords.Count;
+
+                var theoRate = theoreticalSessions.Count > 0
+                    ? Math.Round((double)attendedTheo / theoreticalSessions.Count * 100, 2) : 0;
+                var pracRate = practicalSessions.Count > 0
+                    ? Math.Round((double)attendedPrac / practicalSessions.Count * 100, 2) : 0;
+                var overallRate = sessions.Count > 0
+                    ? Math.Round((double)totalAttended / sessions.Count * 100, 2) : 0;
+
+                var missedTheo = theoreticalSessions.Count - attendedTheo;
+                var missedPrac = practicalSessions.Count - attendedPrac;
+                var tRisk = GetRiskStatus(missedTheo, course.TheoreticalAbsenceLimit);
+                var pRisk = GetRiskStatus(missedPrac, course.PracticalAbsenceLimit);
+                var isAtRisk = tRisk != "Güvenli" || pRisk != "Güvenli";
+
+                string? riskType = null;
+                if (tRisk != "Güvenli" && pRisk != "Güvenli") riskType = "Both";
+                else if (tRisk != "Güvenli") riskType = "Theoretical";
+                else if (pRisk != "Güvenli") riskType = "Practical";
+
+                // Kalan devamsızlık haklarını hesapla
+                var theoRemaining = (course.TheoreticalAbsenceLimit ?? 99) - missedTheo;
+                var pracRemaining = (course.PracticalAbsenceLimit ?? 99) - missedPrac;
+
+                // En kötü durumu belirle (Kaldı > Riskli > Risk > Başarılı)
+                var worstRemaining = int.MaxValue;
+                if (theoreticalSessions.Count > 0 && course.TheoreticalAbsenceLimit.HasValue) worstRemaining = Math.Min(worstRemaining, theoRemaining);
+                if (practicalSessions.Count > 0 && course.PracticalAbsenceLimit.HasValue) worstRemaining = Math.Min(worstRemaining, pracRemaining);
+                if (worstRemaining == int.MaxValue) worstRemaining = 99;
+
+                var computedStatus = worstRemaining <= 0 ? "Kaldı"
+                    : worstRemaining <= 2 ? "Riskli"
+                    : isAtRisk ? "Risk" : "Başarılı";
+
+                studentSummaries.Add(new StudentSummaryDto
+                {
+                    StudentId = sc.StudentId,
+                    StudentName = $"{student.FirstName} {student.LastName}",
+                    StudentNumber = student.StudentNumber ?? "",
+                    AttendedSessions = totalAttended,
+                    TotalSessions = sessions.Count,
+                    AttendancePercentage = overallRate,
+                    AttendedTheoreticalSessions = attendedTheo,
+                    TotalTheoreticalSessions = theoreticalSessions.Count,
+                    TheoreticalAttendancePercentage = theoRate,
+                    AttendedPracticalSessions = attendedPrac,
+                    TotalPracticalSessions = practicalSessions.Count,
+                    PracticalAttendancePercentage = pracRate,
+                    Status = computedStatus,
+                    IsAtRisk = isAtRisk,
+                    RiskType = riskType,
+                    TheoreticalAbsenceLimit = course.TheoreticalAbsenceLimit ?? 0,
+                    PracticalAbsenceLimit = course.PracticalAbsenceLimit ?? 0,
+                    TheoreticalRemainingAbsences = theoRemaining,
+                    PracticalRemainingAbsences = pracRemaining,
+                });
+            }
+
             return new CourseAttendanceReportDto
             {
                 CourseId = courseId,
@@ -149,8 +221,8 @@ namespace UniversiteYoklamaAPI.Services
                 CourseCode = course.CourseCode,
                 CourseType = course.CourseType,
                 TeacherId = course.TeacherId,
-                TeacherName = course.Teacher != null 
-                    ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" 
+                TeacherName = course.Teacher != null
+                    ? $"{course.Teacher.FirstName} {course.Teacher.LastName}"
                     : "Bilinmiyor",
                 TotalSessions = sessions.Count,
                 TotalTheoreticalSessions = theoreticalSessions.Count,
@@ -166,7 +238,8 @@ namespace UniversiteYoklamaAPI.Services
                 PracticalRiskCount = practicalRiskCount,
                 TheoreticalAbsenceLimit = course.TheoreticalAbsenceLimit,
                 PracticalAbsenceLimit = course.PracticalAbsenceLimit,
-                ClassroomUsages = classroomUsages
+                ClassroomUsages = classroomUsages,
+                StudentSummaries = studentSummaries,
             };
         }
 

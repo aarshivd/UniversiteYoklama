@@ -201,8 +201,8 @@ export default function CourseDetailModal({
     });
 
     const csv = [
-      headers.join(','),
-      ...rows.map(r => r.map(c => `"${c}"`).join(',')),
+      headers.join(';'),
+      ...rows.map(r => r.map(c => `"${c}"`).join(';')),
     ].join('\n');
     downloadFile(csv, `${courseCode}_Oturumlar_${dateStr}.csv`, 'text/csv;charset=utf-8');
   };

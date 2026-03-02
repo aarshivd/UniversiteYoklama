@@ -107,7 +107,7 @@ export default function TeacherReports() {
   // Course options for Select component
   const courseSelectOptions = [
     { value: '', label: 'Tüm Dersler' },
-    ...courses.map(c => ({ value: c.id.toString(), label: c.courseCode })),
+    ...courses.map(c => ({ value: c.id.toString(), label: `${c.courseCode} - ${c.courseName}` })),
   ];
 
   // Find selected course info for modal
@@ -137,6 +137,7 @@ export default function TeacherReports() {
             value={selectedSemesterId}
             onChange={setSelectedSemesterId}
             showCurrentBadge
+            compact
           />
           {/* Period Filter */}
           <Select
@@ -146,7 +147,7 @@ export default function TeacherReports() {
             variant="glass-light"
             size="md"
             placeholder="Dönem Seç"
-            className="w-36"
+            className="w-40"
           />
         </div>
       </motion.div>
@@ -191,7 +192,7 @@ export default function TeacherReports() {
 
       {/* Course Reports */}
       <motion.div variants={itemVariants}>
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-4 mb-4">
           <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
             Ders Detayları
           </h3>
@@ -208,7 +209,7 @@ export default function TeacherReports() {
             placeholder="Ders Seç"
             clearable
             searchable
-            className="w-52"
+            className="w-64"
           />
         </div>
 

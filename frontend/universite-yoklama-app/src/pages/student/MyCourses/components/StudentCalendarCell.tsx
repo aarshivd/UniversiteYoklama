@@ -45,7 +45,7 @@ export default function StudentCalendarCell({ sessions, onSessionClick }: Readon
                   {session.courseCode}
                 </p>
                 {session.isOneTime && (
-                  <span className="shrink-0 px-1 py-0.5 text-[8px] font-semibold rounded bg-amber-500/30 text-amber-300 leading-none">
+                  <span className="shrink-0 px-1 py-0.5 text-[8px] font-semibold rounded bg-mtu-gold-500/30 text-mtu-gold-600 dark:text-mtu-gold-300 leading-none">
                     1x
                   </span>
                 )}

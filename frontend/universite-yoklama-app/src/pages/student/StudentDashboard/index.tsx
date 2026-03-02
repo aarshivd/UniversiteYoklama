@@ -107,32 +107,52 @@ export default function StudentDashboard() {
   const riskCourses = data?.riskCourses ?? [];
 
   return (
-    <main role="main" aria-label="Öğrenci Dashboard">
+    <main
+      role="main"
+      aria-label="Öğrenci Dashboard"
+      className="relative min-h-full"
+    >
+      {/* Soft page-level background gradient (light mode only) */}
+      <div
+        className="pointer-events-none fixed inset-0 -z-10 dark:hidden"
+        aria-hidden="true"
+      >
+        <div className="absolute inset-0 bg-gradient-to-br from-mtu-navy-50/70 via-white to-mtu-turquoise-50/50" />
+        <div className="absolute top-0 right-0 w-[600px] h-[400px] rounded-full bg-mtu-turquoise-100/30 blur-3xl" />
+        <div className="absolute bottom-0 left-0 w-[500px] h-[400px] rounded-full bg-mtu-navy-100/20 blur-3xl" />
+      </div>
+
       <motion.div
         variants={containerVariants}
         initial="hidden"
         animate="visible"
         className="space-y-6"
       >
-        {/* Welcome Banner - Full Width */}
+        {/* Welcome Banner - Full Width with semester selector inside */}
         <motion.header variants={itemVariants}>
-          <WelcomeBanner userName={userName} />
-        </motion.header>
-
-        {/* Semester Selector */}
-        <motion.div variants={itemVariants} className="flex justify-end">
-          <SemesterSelector
-            value={selectedSemesterId}
-            onChange={setSelectedSemesterId}
-            showCurrentBadge
-            compact
+          <WelcomeBanner
+            userName={userName}
+            rightSlot={
+              <div className="inline-flex items-center gap-2 px-1 py-1 rounded-xl bg-white/15 backdrop-blur-sm border border-white/15">
+                <SemesterSelector
+                  value={selectedSemesterId}
+                  onChange={setSelectedSemesterId}
+                  showCurrentBadge
+                  compact
+                />
+              </div>
+            }
           />
-        </motion.div>
+        </motion.header>
 
         {/* No Semester Warning */}
         {!isLoading && !hasSemesters && (
           <motion.div variants={itemVariants}>
-            <GlassCard variant="light" padding="sm" className="border border-mtu-orange-200/50 dark:border-mtu-orange-500/20">
+            <GlassCard
+              variant="colored"
+              padding="sm"
+              className="bg-gradient-to-r from-mtu-orange-500/10 to-mtu-gold-500/5 border border-mtu-orange-400/40 dark:border-mtu-orange-500/30"
+            >
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-lg bg-mtu-orange-100 dark:bg-mtu-orange-800/30 flex items-center justify-center shrink-0">
                   <Calendar className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" />
@@ -171,47 +191,47 @@ export default function StudentDashboard() {
         {/* Performance Summary */}
         {performance && (
           <motion.section variants={itemVariants} aria-label="Performans Özeti">
-            <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10">
+            <GlassCard variant="gradient" padding="md" className="border border-mtu-turquoise-400/20 dark:border-mtu-turquoise-500/20">
               <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                <div className="flex items-center gap-4 flex-1 flex-wrap">
+                <div className="flex items-center gap-3 flex-1 flex-wrap">
                   {performance.consecutiveAttendance > 0 && (
-                    <div className="flex items-center gap-2">
-                      <div className="w-10 h-10 rounded-lg bg-mtu-orange-100 dark:bg-mtu-orange-500/10 flex items-center justify-center">
-                        <Flame className="w-5 h-5 text-mtu-orange-500 dark:text-mtu-orange-400" aria-hidden="true" />
+                    <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/40 dark:bg-white/10 backdrop-blur-sm border border-mtu-orange-200/40 dark:border-white/10">
+                      <div className="w-9 h-9 rounded-lg bg-mtu-orange-500/20 dark:bg-mtu-orange-500/20 flex items-center justify-center">
+                        <Flame className="w-5 h-5 text-mtu-orange-500" aria-hidden="true" />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-mtu-navy-900 dark:text-white">
+                        <p className="text-sm font-bold text-white dark:text-white drop-shadow">
                           {performance.consecutiveAttendance} ardışık
                         </p>
-                        <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Seri katılım</p>
+                        <p className="text-xs text-white/70 dark:text-white/60">Seri katılım</p>
                       </div>
                     </div>
                   )}
                   {performance.bestCourseName !== 'Yok' && (
-                    <div className="flex items-center gap-2">
-                      <div className="w-10 h-10 rounded-lg bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/10 flex items-center justify-center">
-                        <Award className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
+                    <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/40 dark:bg-white/10 backdrop-blur-sm border border-mtu-turquoise-200/40 dark:border-white/10">
+                      <div className="w-9 h-9 rounded-lg bg-mtu-turquoise-500/20 flex items-center justify-center">
+                        <Award className="w-5 h-5 text-mtu-turquoise-300" aria-hidden="true" />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-mtu-navy-900 dark:text-white truncate max-w-[150px]">
+                        <p className="text-sm font-bold text-white dark:text-white drop-shadow truncate max-w-[130px]">
                           {performance.bestCourseName}
                         </p>
-                        <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
+                        <p className="text-xs text-white/70 dark:text-white/60">
                           En iyi: %{performance.bestCourseRate.toFixed(0)}
                         </p>
                       </div>
                     </div>
                   )}
                   {performance.worstCourseName !== 'Yok' && performance.worstCourseName !== performance.bestCourseName && (
-                    <div className="flex items-center gap-2">
-                      <div className="w-10 h-10 rounded-lg bg-mtu-gold-100 dark:bg-mtu-gold-500/10 flex items-center justify-center">
-                        <AlertTriangle className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400" aria-hidden="true" />
+                    <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/40 dark:bg-white/10 backdrop-blur-sm border border-mtu-gold-200/40 dark:border-white/10">
+                      <div className="w-9 h-9 rounded-lg bg-mtu-gold-500/20 flex items-center justify-center">
+                        <AlertTriangle className="w-5 h-5 text-mtu-gold-400" aria-hidden="true" />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-mtu-navy-900 dark:text-white truncate max-w-[150px]">
+                        <p className="text-sm font-bold text-white dark:text-white drop-shadow truncate max-w-[130px]">
                           {performance.worstCourseName}
                         </p>
-                        <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
+                        <p className="text-xs text-white/70 dark:text-white/60">
                           En düşük: %{performance.worstCourseRate.toFixed(0)}
                         </p>
                       </div>
@@ -219,7 +239,7 @@ export default function StudentDashboard() {
                   )}
                 </div>
                 {performance.thisWeekTotal > 0 && (
-                  <Badge variant="glass" size="sm">
+                  <Badge variant="glass" size="sm" className="bg-white/20 border-white/30 text-white shrink-0">
                     Bu hafta: {performance.thisWeekAttendance}/{performance.thisWeekTotal}
                   </Badge>
                 )}

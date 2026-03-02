@@ -10,15 +10,18 @@ namespace UniversiteYoklamaAPI.Services
         private readonly ApplicationDbContext _context;
         private readonly ILogger<AlfaAdminService> _logger;
         private readonly IRoleManagementService _roleManagementService;
+        private readonly IAbsenceLimitService _absenceLimitService;
 
         public AlfaAdminService(
-            ApplicationDbContext context, 
+            ApplicationDbContext context,
             ILogger<AlfaAdminService> logger,
-            IRoleManagementService roleManagementService)
+            IRoleManagementService roleManagementService,
+            IAbsenceLimitService absenceLimitService)
         {
             _context = context;
             _logger = logger;
             _roleManagementService = roleManagementService;
+            _absenceLimitService = absenceLimitService;
         }
 
         // ============================================
@@ -67,6 +70,26 @@ namespace UniversiteYoklamaAPI.Services
                     facultyRate = (double)facultyRecords.Count(ar => ar.IsPresent) / facultyRecords.Count * 100;
                 }
 
+                // Risk hesaplama: Her bölüm için devamsızlık limitini aşan öğrencileri bul
+                var allRiskLimits = new List<DTOs.StudentAbsenceLimitDto>();
+                foreach (var deptId in facultyDepts)
+                {
+                    try
+                    {
+                        var deptRisk = await _absenceLimitService.GetAtRiskStudentsAsync(deptId);
+                        allRiskLimits.AddRange(deptRisk);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Bölüm {DeptId} risk hesaplama hatası", deptId);
+                    }
+                }
+
+                var distinctAtRiskStudents = allRiskLimits.Select(r => r.StudentId).Distinct().Count();
+                var exceededStudents = allRiskLimits
+                    .Where(r => r.OverallRiskLevel == AbsenceRiskLevel.Exceeded)
+                    .Select(r => r.StudentId).Distinct().Count();
+
                 facultySummaries.Add(new FacultyAttendanceSummaryDto
                 {
                     FacultyId = faculty.Id,
@@ -79,7 +102,9 @@ namespace UniversiteYoklamaAPI.Services
                     TeacherCount = facultyTeachers,
                     TotalSessions = facultySessions,
                     AttendanceRate = Math.Round(facultyRate, 2),
-                    StudentsAtRisk = 0 // TODO: Risk hesaplama
+                    StudentsAtRisk = distinctAtRiskStudents,
+                    StudentsExceeded = exceededStudents,
+                    StudentsContinuing = facultyStudents - exceededStudents
                 });
             }
 
@@ -94,7 +119,8 @@ namespace UniversiteYoklamaAPI.Services
                 TotalSuperAdmins = users.Count(u => u.UserType == UserRoles.SuperAdmin),
                 TotalSessions = sessions.Count,
                 OverallAttendanceRate = Math.Round(overallAttendanceRate, 2),
-                TotalStudentsAtRisk = 0, // TODO: Risk hesaplama
+                TotalStudentsAtRisk = facultySummaries.Sum(f => f.StudentsAtRisk),
+                TotalStudentsExceeded = facultySummaries.Sum(f => f.StudentsExceeded),
                 FacultySummaries = facultySummaries.OrderBy(f => f.FacultyName).ToList()
             };
         }
@@ -142,6 +168,15 @@ namespace UniversiteYoklamaAPI.Services
 
                 double rate = records.Any() ? (double)records.Count(r => r.IsPresent) / records.Count * 100 : 0;
 
+                // Risk hesaplama
+                int deptRiskCount = 0;
+                try
+                {
+                    var deptRiskList = await _absenceLimitService.GetAtRiskStudentsAsync(dept.Id);
+                    deptRiskCount = deptRiskList.Select(r => r.StudentId).Distinct().Count();
+                }
+                catch { /* Hata durumunda 0 */ }
+
                 departmentSummaries.Add(new DepartmentAttendanceSummaryDto
                 {
                     DepartmentId = dept.Id,
@@ -152,7 +187,7 @@ namespace UniversiteYoklamaAPI.Services
                     TeacherCount = teacherCount,
                     TotalSessions = sessions,
                     AttendanceRate = Math.Round(rate, 2),
-                    StudentsAtRisk = 0,
+                    StudentsAtRisk = deptRiskCount,
                     AdminName = admin != null ? $"{admin.FirstName} {admin.LastName}" : null
                 });
             }
@@ -192,8 +227,41 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<List<StudentRiskDto>> GetUniversityStudentsAtRiskAsync(int? facultyId = null, int? departmentId = null)
         {
-            // TODO: Risk hesaplama implementasyonu
-            return new List<StudentRiskDto>();
+            var deptQuery = _context.Departments.Where(d => d.IsActive).AsQueryable();
+            if (facultyId.HasValue)
+                deptQuery = deptQuery.Where(d => d.FacultyId == facultyId.Value);
+            if (departmentId.HasValue)
+                deptQuery = deptQuery.Where(d => d.Id == departmentId.Value);
+
+            var deptIds = await deptQuery.Select(d => d.Id).ToListAsync();
+
+            var allRiskLimits = new List<DTOs.StudentAbsenceLimitDto>();
+            foreach (var deptId in deptIds)
+            {
+                try
+                {
+                    var deptRisk = await _absenceLimitService.GetAtRiskStudentsAsync(deptId);
+                    allRiskLimits.AddRange(deptRisk);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Risk hesaplama hatası: DeptId={DeptId}", deptId);
+                }
+            }
+
+            return allRiskLimits.Select(r => new StudentRiskDto
+            {
+                CourseId = r.CourseId,
+                CourseCode = r.CourseCode,
+                CourseName = r.CourseName,
+                RiskLevel = r.OverallRiskLevel,
+                RiskType = r.TheoreticalRiskLevel != AbsenceRiskLevel.Safe && r.PracticalRiskLevel != AbsenceRiskLevel.Safe
+                    ? "Both"
+                    : r.TheoreticalRiskLevel != AbsenceRiskLevel.Safe ? "Theoretical" : "Practical",
+                CurrentAbsences = r.TheoreticalAbsences + r.PracticalAbsences,
+                AbsenceLimit = (r.TheoreticalAbsenceLimit ?? 0) + (r.PracticalAbsenceLimit ?? 0),
+                RemainingAbsences = (r.TheoreticalRemainingAbsences ?? 0) + (r.PracticalRemainingAbsences ?? 0)
+            }).ToList();
         }
 
         public async Task<List<FacultyCourseAttendanceDto>> GetAllCoursesAttendanceAsync(int? facultyId = null, int? departmentId = null)
@@ -219,13 +287,23 @@ namespace UniversiteYoklamaAPI.Services
 
             var courses = await query.ToListAsync();
 
-            return courses.Select(c =>
+            var result = new List<FacultyCourseAttendanceDto>();
+            foreach (var c in courses)
             {
                 var totalRecords = c.AttendanceSessions.SelectMany(s => s.AttendanceRecords).Count();
                 var presentRecords = c.AttendanceSessions.SelectMany(s => s.AttendanceRecords).Count(ar => ar.IsPresent);
                 var attendanceRate = totalRecords > 0 ? (double)presentRecords / totalRecords * 100 : 0;
 
-                return new FacultyCourseAttendanceDto
+                // Gerçek risk hesaplama
+                int courseRisk = 0;
+                try
+                {
+                    var courseLimits = await _absenceLimitService.GetCourseAbsenceLimitsAsync(c.Id);
+                    courseRisk = courseLimits.Count(l => l.IsAtRisk);
+                }
+                catch { /* Hata durumunda 0 */}
+
+                result.Add(new FacultyCourseAttendanceDto
                 {
                     CourseId = c.Id,
                     CourseCode = c.CourseCode,
@@ -238,10 +316,11 @@ namespace UniversiteYoklamaAPI.Services
                     StudentCount = c.StudentCourses.Count,
                     TotalSessions = c.AttendanceSessions.Count,
                     AttendanceRate = Math.Round(attendanceRate, 2),
-                    StudentsAtRisk = 0,
+                    StudentsAtRisk = courseRisk,
                     LastSessionDate = c.AttendanceSessions.OrderByDescending(s => s.CreatedDate).FirstOrDefault()?.CreatedDate
-                };
-            }).OrderBy(c => c.DepartmentName).ThenBy(c => c.CourseName).ToList();
+                });
+            }
+            return result.OrderBy(c => c.DepartmentName).ThenBy(c => c.CourseName).ToList();
         }
 
         // ============================================

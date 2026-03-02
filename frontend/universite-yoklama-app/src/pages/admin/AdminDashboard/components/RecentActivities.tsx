@@ -23,6 +23,19 @@ import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { ActivityLog } from '../types';
 import { activityTypeColors, activityTypeBgColors } from '../types';
 
+// Subtle row background tints per activity type
+const activityRowBg: Record<string, string> = {
+  Create: 'bg-mtu-turquoise-50/15 dark:bg-mtu-turquoise-500/3',
+  Update: 'bg-mtu-navy-50/15 dark:bg-mtu-navy-500/3',
+  Delete: 'bg-mtu-orange-50/20 dark:bg-mtu-orange-500/3',
+  Login: 'bg-mtu-turquoise-50/10 dark:bg-mtu-turquoise-500/2',
+  Logout: '',
+  Approve: 'bg-mtu-gold-50/15 dark:bg-mtu-gold-500/3',
+  Reject: 'bg-mtu-orange-50/15 dark:bg-mtu-orange-500/3',
+  Start: 'bg-mtu-turquoise-50/10 dark:bg-mtu-turquoise-500/2',
+  End: 'bg-mtu-navy-50/10 dark:bg-mtu-navy-500/2',
+};
+
 interface RecentActivitiesProps {
   activities: ActivityLog[];
 }
@@ -73,7 +86,7 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
           size="sm"
         />
       ) : (
-        <div className="relative space-y-4 max-h-64 lg:max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
+        <div className="relative space-y-4 max-h-72 lg:max-h-96 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
           {/* Timeline line */}
           <div
             className="absolute left-4 top-0 bottom-0 w-0.5 bg-linear-to-b from-mtu-turquoise-400/60 via-mtu-navy-200/40 to-transparent dark:from-mtu-turquoise-500/30 dark:via-mtu-navy-600/15 shadow-[0_0_8px_rgba(18,167,205,0.15)]"
@@ -91,7 +104,7 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
                 initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
-                className="relative flex items-start gap-3 p-3 rounded-xl glass-inner hover:shadow-[0_4px_20px_rgba(38,47,89,0.08)] hover:-translate-y-0.5 dark:hover:border-mtu-turquoise-500/15 transition-all duration-300"
+                className={`relative flex items-start gap-3 p-3 rounded-xl glass-inner hover:shadow-[0_4px_20px_rgba(38,47,89,0.08)] hover:-translate-y-0.5 dark:hover:border-mtu-turquoise-500/15 transition-all duration-300 ${activityRowBg[activity.activityType] || ''}`}
               >
                 <div
                   className={`relative z-10 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm border border-white/50 dark:border-white/10 ${

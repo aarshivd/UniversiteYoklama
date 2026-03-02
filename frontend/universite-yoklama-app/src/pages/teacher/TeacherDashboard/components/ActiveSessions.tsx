@@ -38,23 +38,15 @@ export default function ActiveSessions({
     return (
       <GlassCard variant="light" padding="lg" shadow="sm" className="h-full">
         <div className="text-center py-8">
-          <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/20 flex items-center justify-center">
-            <Play className="w-10 h-10 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-navy-100/60 dark:bg-mtu-navy-700/30 flex items-center justify-center">
+            <Play className="w-8 h-8 text-mtu-gray-400 dark:text-mtu-gray-500" aria-hidden="true" />
           </div>
-          <h3 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
-            Yoklama Başlat
+          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">
+            Aktif Oturum Yok
           </h3>
-          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-6">
-            Şu anda aktif yoklama oturumunuz yok. Hızlıca başlamak için tıklayın.
+          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+            Şu anda devam eden yoklama oturumunuz bulunmuyor.
           </p>
-          <Button
-            variant="turquoise"
-            size="lg"
-            onClick={() => navigate('/teacher/start-session')}
-          >
-            <Play className="w-5 h-5 mr-2" aria-hidden="true" />
-            Yoklama Başlat
-          </Button>
         </div>
       </GlassCard>
     );
@@ -83,7 +75,7 @@ export default function ActiveSessions({
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
             animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
             transition={reducedMotion ? { duration: 0 } : { delay: index * 0.1 }}
-            className="p-4 rounded-xl bg-mtu-turquoise-50/50 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/30"
+            className="p-4 rounded-xl bg-mtu-turquoise-50/50 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/30 border-l-3 border-l-mtu-turquoise-500"
           >
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 min-w-0">

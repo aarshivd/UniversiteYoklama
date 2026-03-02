@@ -14,6 +14,31 @@ import type {
 } from '../types';
 import { defaultFilters } from '../types';
 
+/** Period seçimine göre tarih aralığı hesapla */
+function getDateRangeFromPeriod(period: ReportFilters['period']): { startDate?: string; endDate?: string } {
+  const now = new Date();
+  const fmt = (d: Date) => d.toISOString().split('T')[0];
+
+  switch (period) {
+    case 'week': {
+      const weekAgo = new Date(now);
+      weekAgo.setDate(weekAgo.getDate() - 7);
+      return { startDate: fmt(weekAgo), endDate: fmt(now) };
+    }
+    case 'month': {
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      return { startDate: fmt(monthStart), endDate: fmt(now) };
+    }
+    case 'year': {
+      const yearStart = new Date(now.getFullYear(), 0, 1);
+      return { startDate: fmt(yearStart), endDate: fmt(now) };
+    }
+    case 'semester':
+    default:
+      return {};
+  }
+}
+
 interface UseTeacherReportsResult {
   // Data
   readonly summary: ReportSummary;
@@ -46,10 +71,14 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
   // Dönem seçimi
   const { selectedSemesterId, setSelectedSemesterId } = useSelectedSemester();
 
-  // Build filter with semester
-  const reportFilter = useMemo(() => ({
-    semesterId: selectedSemesterId ?? undefined,
-  }), [selectedSemesterId]);
+  // Build filter with semester + period date range
+  const reportFilter = useMemo(() => {
+    const dateRange = getDateRangeFromPeriod(filters.period);
+    return {
+      semesterId: filters.period === 'semester' ? (selectedSemesterId ?? undefined) : undefined,
+      ...dateRange,
+    };
+  }, [selectedSemesterId, filters.period]);
 
   // Fetch courses report data with React Query
   const {
@@ -58,7 +87,7 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     error: reportsError,
     refetch: refetchReports,
   } = useQuery({
-    queryKey: ['teacher-all-courses-report', teacherId, selectedSemesterId],
+    queryKey: ['teacher-all-courses-report', teacherId, selectedSemesterId, filters.period],
     queryFn: () => reportsApi.getTeacherAllCoursesReport(teacherId!, reportFilter),
     enabled: !!teacherId,
     staleTime: 60000, // 1 minute
@@ -68,7 +97,7 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
   const {
     data: riskSummaryData,
   } = useQuery({
-    queryKey: ['teacher-risk-summary', teacherId, selectedSemesterId],
+    queryKey: ['teacher-risk-summary', teacherId, selectedSemesterId, filters.period],
     queryFn: () => reportsApi.getTeacherRiskSummary(teacherId!, reportFilter),
     enabled: !!teacherId,
     staleTime: 60000, // 1 minute

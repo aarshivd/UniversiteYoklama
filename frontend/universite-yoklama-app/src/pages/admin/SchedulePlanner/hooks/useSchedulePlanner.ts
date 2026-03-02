@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { semestersApi, scheduleApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
@@ -34,17 +34,41 @@ export function useSchedulePlanner() {
   // STATE
   // ─────────────────────────────────────────────────────────────────────────────
 
-  const [state, setState] = useState<PlannerState>(() => {
-    // localStorage'dan geri yükle
+  const [isEditMode, setIsEditMode] = useState(() => {
     try {
       const stored = localStorage.getItem(getStorageKey(user?.id));
       if (stored) {
         const parsed = JSON.parse(stored);
+        return !!parsed.isEditMode;
+      }
+    } catch { /* ignore */ }
+    return false;
+  });
+
+  const [state, setState] = useState<PlannerState>(() => {
+    try {
+      const stored = localStorage.getItem(getStorageKey(user?.id));
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed.isEditMode && parsed.courses?.length > 0) {
+          return {
+            targetSemesterId: parsed.targetSemesterId || null,
+            courses: parsed.courses || [],
+            conflictCheckEnabled: parsed.conflictCheckEnabled ?? true,
+            validationResult: null,
+            isValidating: false,
+            isApplying: false,
+            isDirty: parsed.isDirty || false,
+          };
+        }
         return {
-          ...parsed,
+          targetSemesterId: parsed.targetSemesterId || null,
+          courses: [],
+          conflictCheckEnabled: true,
           validationResult: null,
           isValidating: false,
           isApplying: false,
+          isDirty: false,
         };
       }
     } catch {
@@ -66,13 +90,21 @@ export function useSchedulePlanner() {
   // ─────────────────────────────────────────────────────────────────────────────
 
   useEffect(() => {
-    const { validationResult, isValidating, isApplying, ...persistable } = state;
     try {
-      localStorage.setItem(getStorageKey(user?.id), JSON.stringify(persistable));
+      if (!state.targetSemesterId) {
+        localStorage.removeItem(getStorageKey(user?.id));
+        return;
+      }
+      if (isEditMode) {
+        const { validationResult, isValidating, isApplying, ...persistable } = state;
+        localStorage.setItem(getStorageKey(user?.id), JSON.stringify({ ...persistable, isEditMode: true }));
+      } else {
+        localStorage.setItem(getStorageKey(user?.id), JSON.stringify({ targetSemesterId: state.targetSemesterId }));
+      }
     } catch {
       // ignore storage errors
     }
-  }, [state, user?.id]);
+  }, [state, isEditMode, user?.id]);
 
   // ─────────────────────────────────────────────────────────────────────────────
   // FETCH SEMESTERS
@@ -105,25 +137,13 @@ export function useSchedulePlanner() {
   // ─────────────────────────────────────────────────────────────────────────────
 
   const [isLoadingExisting, setIsLoadingExisting] = useState(false);
-  const initialLoadSkipped = useRef(false);
 
-  useEffect(() => {
-    // İlk render'da localStorage'dan gelen veriler varsa atla
-    if (!initialLoadSkipped.current) {
-      initialLoadSkipped.current = true;
-      if (state.courses.length > 0) return;
-    }
-
-    const semesterId = state.targetSemesterId;
-    if (!semesterId || state.courses.length > 0 || state.isDirty) return;
-
-    let cancelled = false;
+  const loadCoursesFromApi = useCallback((semesterId: number, showToast: boolean) => {
     setIsLoadingExisting(true);
 
-    semestersApi
+    return semestersApi
       .getCourseTemplates(semesterId)
       .then((result) => {
-        if (cancelled) return;
         if (!result.courses || result.courses.length === 0) {
           setIsLoadingExisting(false);
           return;
@@ -165,22 +185,28 @@ export function useSchedulePlanner() {
           validationResult: null,
         }));
 
-        toast.success(`${newDraftCourses.length} mevcut ders yüklendi`);
+        if (showToast) {
+          toast.success(`${newDraftCourses.length} mevcut ders yüklendi`);
+        }
       })
       .catch((error: unknown) => {
-        if (cancelled) return;
         const message =
           error instanceof Error ? error.message : 'Mevcut dersler yüklenemedi';
         toast.error(message);
       })
       .finally(() => {
-        if (!cancelled) setIsLoadingExisting(false);
+        setIsLoadingExisting(false);
       });
+  }, []);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [state.targetSemesterId, state.courses.length, state.isDirty]);
+  useEffect(() => {
+    const semesterId = state.targetSemesterId;
+    if (!semesterId) return;
+    // Edit modda ve zaten kurslar varsa (draft geri yüklendi) API'den yükleme
+    if (isEditMode && state.courses.length > 0) return;
+
+    loadCoursesFromApi(semesterId, false);
+  }, [state.targetSemesterId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─────────────────────────────────────────────────────────────────────────────
   // IMPORT FROM SEMESTER
@@ -540,7 +566,33 @@ export function useSchedulePlanner() {
   }, [buildBatchRequest, user?.id]);
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // CLEAR ALL
+  // EDIT MODE
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  const enterEditMode = useCallback(() => {
+    setIsEditMode(true);
+    toast.info('Düzenleme modu aktif');
+  }, []);
+
+  const exitEditMode = useCallback((discard: boolean) => {
+    setIsEditMode(false);
+    if (discard) {
+      const semesterId = state.targetSemesterId;
+      setState((prev) => ({
+        ...prev,
+        courses: [],
+        validationResult: null,
+        isDirty: false,
+      }));
+      if (semesterId) {
+        loadCoursesFromApi(semesterId, false);
+      }
+      toast.info('Değişiklikler iptal edildi');
+    }
+  }, [state.targetSemesterId, loadCoursesFromApi]);
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // CLEAR ALL / UNLOCKED
   // ─────────────────────────────────────────────────────────────────────────────
 
   const clearAll = useCallback(() => {
@@ -553,12 +605,22 @@ export function useSchedulePlanner() {
       isApplying: false,
       isDirty: false,
     });
+    setIsEditMode(false);
     try {
       localStorage.removeItem(getStorageKey(user?.id));
     } catch {
       // ignore
     }
   }, [user?.id]);
+
+  const clearUnlocked = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      courses: prev.courses.filter(c => c.isLocked),
+      isDirty: true,
+      validationResult: null,
+    }));
+  }, []);
 
   // ─────────────────────────────────────────────────────────────────────────────
   // COMPUTED VALUES
@@ -579,8 +641,12 @@ export function useSchedulePlanner() {
     semesters,
     isImporting,
     isLoadingExisting,
+    isEditMode,
     // Semester
     setTargetSemester,
+    // Edit mode
+    enterEditMode,
+    exitEditMode,
     // Import
     importFromSemester,
     // CRUD
@@ -598,6 +664,7 @@ export function useSchedulePlanner() {
     applyBatch,
     // Reset
     clearAll,
+    clearUnlocked,
     // Stats
     totalCourses,
     totalSessions,

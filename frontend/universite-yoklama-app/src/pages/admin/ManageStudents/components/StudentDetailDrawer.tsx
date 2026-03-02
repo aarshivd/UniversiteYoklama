@@ -10,8 +10,6 @@ import {
   Building2,
   Calendar,
   BookOpen,
-  CheckCircle,
-  XCircle,
   Edit2,
   Trash2,
 } from 'lucide-react';
@@ -92,23 +90,6 @@ export default function StudentDetailDrawer({
                     {student.firstName ?? '-'} {student.lastName ?? '-'}
                   </h2>
                   <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{student.studentNumber}</p>
-                  <Badge
-                    variant={student.isActive ? 'success' : 'error'}
-                    size="sm"
-                    className="mt-1"
-                  >
-                    {student.isActive ? (
-                      <>
-                        <CheckCircle className="w-3 h-3 mr-1" />
-                        Aktif
-                      </>
-                    ) : (
-                      <>
-                        <XCircle className="w-3 h-3 mr-1" />
-                        Pasif
-                      </>
-                    )}
-                  </Badge>
                 </div>
               </div>
               <Button variant="ghost" size="icon-sm" onClick={onClose}>

@@ -46,7 +46,7 @@ export interface DepartmentChartData {
 // EXPORT OPTIONS
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type ExportFormat = 'pdf' | 'excel' | 'csv';
+export type ExportFormat = 'pdf' | 'excel';
 
 export interface ExportOption {
   format: ExportFormat;
@@ -67,12 +67,6 @@ export const EXPORT_OPTIONS: ExportOption[] = [
     label: 'Excel',
     icon: 'Table',
     description: 'Tablo ve grafikler',
-  },
-  {
-    format: 'csv',
-    label: 'CSV',
-    icon: 'FileSpreadsheet',
-    description: 'Ham veri',
   },
 ];
 

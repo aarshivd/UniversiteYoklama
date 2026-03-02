@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { CheckCircle, XCircle, Clock, FileText, MapPin } from 'lucide-react';
+import { CheckCircle, XCircle, FileText, MapPin, BookOpen, Beaker } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { EmptyState } from '@/components/molecules/EmptyState';
@@ -13,11 +13,38 @@ interface AttendanceTableProps {
   isLoading?: boolean;
 }
 
-const statusConfig: Record<AttendanceStatus, { label: string; variant: 'success' | 'error' | 'warning' | 'info'; icon: typeof CheckCircle }> = {
-  Present: { label: 'Kat\u0131ld\u0131', variant: 'success', icon: CheckCircle },
-  Absent: { label: 'Kat\u0131lmad\u0131', variant: 'error', icon: XCircle },
-  Late: { label: 'Ge\u00e7 Kald\u0131', variant: 'warning', icon: Clock },
-  Excused: { label: 'Mazeretli', variant: 'info', icon: FileText },
+const statusConfig: Record<AttendanceStatus, {
+  label: string;
+  variant: 'success' | 'error' | 'warning' | 'info';
+  icon: typeof CheckCircle;
+  bgClass: string;
+  iconClass: string;
+  borderClass: string;
+}> = {
+  Present: {
+    label: 'Katıldı',
+    variant: 'success',
+    icon: CheckCircle,
+    bgClass: 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20',
+    iconClass: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+    borderClass: 'border-l-mtu-turquoise-400',
+  },
+  Absent: {
+    label: 'Katılmadı',
+    variant: 'error',
+    icon: XCircle,
+    bgClass: 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20',
+    iconClass: 'text-mtu-orange-600 dark:text-mtu-orange-400',
+    borderClass: 'border-l-mtu-orange-400',
+  },
+  Excused: {
+    label: 'Mazeretli',
+    variant: 'info',
+    icon: FileText,
+    bgClass: 'bg-mtu-navy-100 dark:bg-mtu-navy-500/20',
+    iconClass: 'text-mtu-navy-600 dark:text-mtu-navy-300',
+    borderClass: 'border-l-mtu-navy-400',
+  },
 };
 
 export default function AttendanceTable({ records }: Readonly<AttendanceTableProps>) {
@@ -25,8 +52,8 @@ export default function AttendanceTable({ records }: Readonly<AttendanceTablePro
     return (
       <EmptyState
         icon={CheckCircle}
-        title="Kay\u0131t Bulunamad\u0131"
-        description="Se\u00e7ilen kriterlere uygun yoklama kayd\u0131 bulunmuyor."
+        title="Kayıt Bulunamadı"
+        description="Seçilen kriterlere uygun yoklama kaydı bulunmuyor."
       />
     );
   }
@@ -57,16 +84,16 @@ export default function AttendanceTable({ records }: Readonly<AttendanceTablePro
             transition={{ delay: dateIndex * 0.05 }}
           >
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-xl bg-mtu-turquoise-500/20 flex items-center justify-center">
-                <span className="text-sm font-bold text-mtu-turquoise-400">
+              <div className="w-10 h-10 rounded-xl bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 flex items-center justify-center">
+                <span className="text-sm font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
                   {new Date(date).getDate()}
                 </span>
               </div>
               <div>
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-mtu-navy-900 dark:text-white">
                   {formatWeekday(date)}
                 </p>
-                <p className="text-xs text-mtu-gray-400">
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
                   {formatDateLong(date)}
                 </p>
               </div>
@@ -76,24 +103,8 @@ export default function AttendanceTable({ records }: Readonly<AttendanceTablePro
               {dateRecords.map((record, recordIndex) => {
               const config = statusConfig[record.status];
               const Icon = config.icon;
-
-              // Status-based styling
-              const getStatusBgClass = (status: AttendanceStatus): string => {
-                if (status === 'Present') return 'bg-emerald-500/20';
-                if (status === 'Absent') return 'bg-red-500/20';
-                if (status === 'Late') return 'bg-amber-500/20';
-                return 'bg-blue-500/20';
-              };
-
-              const getStatusIconClass = (status: AttendanceStatus): string => {
-                if (status === 'Present') return 'text-emerald-400';
-                if (status === 'Absent') return 'text-red-400';
-                if (status === 'Late') return 'text-amber-400';
-                return 'text-blue-400';
-              };
-
-              const bgClass = getStatusBgClass(record.status);
-              const iconClass = getStatusIconClass(record.status);
+              const isTheoretical = record.sessionType === 'Theoretical';
+              const TypeIcon = isTheoretical ? BookOpen : Beaker;
 
               return (
                 <motion.div
@@ -102,26 +113,32 @@ export default function AttendanceTable({ records }: Readonly<AttendanceTablePro
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: dateIndex * 0.05 + recordIndex * 0.02 }}
                 >
-                  <GlassCard variant="default" padding="sm" className="group">
+                  <GlassCard variant="default" padding="sm" className={`group border-l-3 ${config.borderClass}`}>
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${bgClass}`}>
-                          <Icon className={`w-4 h-4 ${iconClass}`} />
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${config.bgClass}`}>
+                          <Icon className={`w-4 h-4 ${config.iconClass}`} />
                         </div>
 
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-0.5">
-                            <Badge variant="outline" size="xs">
+                            <Badge variant="outline" size="xs" className="border-mtu-turquoise-400 text-mtu-turquoise-700 dark:text-mtu-turquoise-400">
                               {record.courseCode}
                             </Badge>
                             <Badge
-                              variant={record.sessionType === 'Theoretical' ? 'primary' : 'info'}
+                              variant="outline"
                               size="xs"
+                              className={`flex items-center gap-1 ${
+                                isTheoretical
+                                  ? 'border-mtu-turquoise-400 text-mtu-turquoise-700 dark:text-mtu-turquoise-400 bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10'
+                                  : 'border-mtu-orange-400 text-mtu-orange-700 dark:text-mtu-orange-400 bg-mtu-orange-50 dark:bg-mtu-orange-500/10'
+                              }`}
                             >
-                              {record.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama'}
+                              <TypeIcon className="w-3 h-3" />
+                              {isTheoretical ? 'Teorik' : 'Uygulama'}
                             </Badge>
                           </div>
-                          <p className="text-sm text-white truncate">
+                          <p className="text-sm text-mtu-navy-900 dark:text-white truncate">
                             {record.courseName}
                           </p>
                         </div>
@@ -129,7 +146,7 @@ export default function AttendanceTable({ records }: Readonly<AttendanceTablePro
 
                       <div className="flex items-center gap-3 shrink-0">
                         {record.distanceFromClassroom != null && (
-                          <div className="hidden sm:flex items-center gap-1 text-xs text-mtu-gray-400">
+                          <div className="hidden sm:flex items-center gap-1 text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
                             <MapPin className="w-3 h-3" />
                             <span>{record.distanceFromClassroom.toFixed(0)}m</span>
                           </div>

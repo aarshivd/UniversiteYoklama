@@ -25,12 +25,6 @@ const ROLE_OPTIONS = [
   { value: 'Teacher', label: 'Öğretmen' },
 ];
 
-const STATUS_OPTIONS = [
-  { value: '', label: 'Tüm Durumlar' },
-  { value: 'true', label: 'Aktif' },
-  { value: 'false', label: 'Pasif' },
-];
-
 export default function UserFilters({
   filters,
   onChange,
@@ -38,8 +32,7 @@ export default function UserFilters({
 }: UserFiltersProps) {
   const hasFilters =
     filters.departmentId !== undefined ||
-    filters.role !== undefined ||
-    filters.isActive !== undefined;
+    filters.role !== undefined;
 
   const departmentOptions = [
     { value: '', label: 'Tüm Bölümler' },
@@ -54,7 +47,6 @@ export default function UserFilters({
       search: filters.search,
       departmentId: undefined,
       role: undefined,
-      isActive: undefined,
     });
   };
 
@@ -100,21 +92,6 @@ export default function UserFilters({
               });
             }}
             options={ROLE_OPTIONS}
-          />
-        </div>
-
-        {/* Status */}
-        <div className="w-full sm:w-36">
-          <Select
-            value={filters.isActive === undefined ? '' : filters.isActive.toString()}
-            onChange={(val) => {
-              const stringValue = String(val);
-              onChange({
-                ...filters,
-                isActive: stringValue === '' ? undefined : stringValue === 'true',
-              });
-            }}
-            options={STATUS_OPTIONS}
           />
         </div>
 

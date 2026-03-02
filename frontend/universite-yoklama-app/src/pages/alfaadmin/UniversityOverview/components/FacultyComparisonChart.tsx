@@ -8,7 +8,7 @@ import { motion } from 'framer-motion';
 import { BarChart3 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
-import { getRiskColor } from '@/utils/chartHelpers';
+import { getAttendanceColor, ATTENDANCE_THRESHOLDS } from '@/utils/chartHelpers';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { FacultyAttendanceSummary } from '@/types/admin.types';
 
@@ -19,8 +19,8 @@ interface FacultyComparisonChartProps {
 
 // Row number color-coded by attendance rate (dual-theme)
 const getRowNumberClass = (rate: number): string => {
-  if (rate >= 70) return 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20';
-  if (rate >= 50) return 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
+  if (rate >= ATTENDANCE_THRESHOLDS.SAFE) return 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20';
+  if (rate >= ATTENDANCE_THRESHOLDS.WARNING) return 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
   return 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200/50 dark:border-red-500/20';
 };
 
@@ -57,7 +57,7 @@ export default function FacultyComparisonChart({
       <div className="p-4">
         <div className="space-y-3">
           {sortedFaculties.map((faculty, index) => {
-            const barColor = getRiskColor(faculty.attendanceRate);
+            const barColor = getAttendanceColor(faculty.attendanceRate);
 
             return (
               <motion.div
@@ -86,7 +86,7 @@ export default function FacultyComparisonChart({
                       {faculty.studentCount} öğrenci
                     </span>
                     <Badge
-                      variant={faculty.attendanceRate >= 70 ? 'success' : faculty.attendanceRate >= 50 ? 'warning' : 'error'}
+                      variant={faculty.attendanceRate >= ATTENDANCE_THRESHOLDS.SAFE ? 'success' : faculty.attendanceRate >= ATTENDANCE_THRESHOLDS.WARNING ? 'warning' : 'error'}
                       size="sm"
                     >
                       %{faculty.attendanceRate.toFixed(1)}
@@ -98,7 +98,7 @@ export default function FacultyComparisonChart({
                 <div className="relative h-5 bg-mtu-gray-100 dark:bg-white/5 rounded-lg overflow-hidden">
                   <motion.div
                     className="absolute inset-y-0 left-0 rounded-lg"
-                    style={{ backgroundColor: barColor }}
+                    style={{ background: `linear-gradient(90deg, ${barColor}CC, ${barColor})` }}
                     initial={{ width: 0 }}
                     animate={{ width: `${faculty.attendanceRate}%` }}
                     transition={{

@@ -43,12 +43,13 @@ export function useStudentReports(studentId: number | undefined): UseStudentRepo
   const summary = useMemo<ReportSummary>(() => {
     const totalCourses = courseReports.length;
     if (totalCourses === 0) {
-      return { totalCourses: 0, overallAttendanceRate: 0, riskCourses: 0, healthyCourses: 0 };
+      return { totalCourses: 0, overallAttendanceRate: 0, riskCourses: 0, healthyCourses: 0, failedCourses: 0 };
     }
 
     const overallAttendanceRate =
       courseReports.reduce((sum, c) => sum + c.attendancePercentage, 0) / totalCourses;
 
+    const failedCourses = courseReports.filter(c => c.status === 'Devamsız').length;
     const riskCourses = courseReports.filter(
       c => c.status === 'Risk' || c.status === 'Devamsız'
     ).length;
@@ -58,6 +59,7 @@ export function useStudentReports(studentId: number | undefined): UseStudentRepo
       overallAttendanceRate,
       riskCourses,
       healthyCourses: totalCourses - riskCourses,
+      failedCourses,
     };
   }, [courseReports]);
 

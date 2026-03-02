@@ -50,7 +50,7 @@ export function useQRScanner(): UseQRScannerResult {
     showToasts: false, // We handle toasts ourselves
   });
 
-  // Determine if scanning can start - only requires position to be available
+  // Determine if scanning can start - requires position to be available
   const canStartScanning = useMemo(() => {
     return locationHasPosition && !locationLoading;
   }, [locationHasPosition, locationLoading]);
@@ -111,17 +111,35 @@ export function useQRScanner(): UseQRScannerResult {
       try {
         // Try to parse as JSON first
         const qrData = JSON.parse(qrCode);
-        // Backend PascalCase veya camelCase döndürebilir
-        const parsedSessionId = qrData.sessionId ?? qrData.SessionId;
-        const parsedSessionCode = qrData.sessionCode ?? qrData.SessionCode;
-        if (parsedSessionId && parsedSessionCode) {
-          sessionId = parsedSessionId;
-          sessionCode = parsedSessionCode;
+
+        if (typeof qrData.payload === 'string' && typeof qrData.sig === 'string') {
+          // HMAC imzalı format: {payload: "<json-string>", sig: "<hmac>"}
+          // Inner payload'u parse ederek sessionId/sessionCode çıkar
+          const innerData = JSON.parse(qrData.payload);
+          const parsedSessionId = innerData.sessionId ?? innerData.SessionId;
+          const parsedSessionCode = innerData.sessionCode ?? innerData.SessionCode;
+          if (parsedSessionId && parsedSessionCode) {
+            sessionId = parsedSessionId;
+            sessionCode = parsedSessionCode;
+          }
+          console.log('[QR Debug] HMAC format parsed:', { sessionId: parsedSessionId, sessionCode: parsedSessionCode });
+        } else {
+          // Eski imzasız format — doğrudan dış objeden oku
+          const parsedSessionId = qrData.sessionId ?? qrData.SessionId;
+          const parsedSessionCode = qrData.sessionCode ?? qrData.SessionCode;
+          if (parsedSessionId && parsedSessionCode) {
+            sessionId = parsedSessionId;
+            sessionCode = parsedSessionCode;
+          }
+          console.log('[QR Debug] Legacy format parsed:', { sessionId: parsedSessionId, sessionCode: parsedSessionCode });
         }
       } catch {
-        // If not JSON, use as-is (backward compatibility)
+        // JSON değilse, düz string olarak kullan (geriye uyumluluk)
         sessionCode = qrCode;
+        console.log('[QR Debug] Raw string fallback, code:', qrCode.substring(0, 50));
       }
+
+      console.log('[QR Debug] Final values -> sessionId:', sessionId, 'sessionCode:', sessionCode);
 
       // Submit attendance with code and location
       const response = await attendanceApi.submitWithCode({
@@ -147,9 +165,14 @@ export function useQRScanner(): UseQRScannerResult {
         toast.error(response.message || 'Yoklama kaydedilemedi.');
       }
     } catch (error) {
+      // Detaylı hata mesajı çıkar
+      const axiosErr = error as any;
+      const serverMsg = axiosErr?.response?.data?.message || axiosErr?.response?.data?.error;
+      console.error('[QR Debug] API Error:', axiosErr?.response?.status, serverMsg, axiosErr?.response?.data);
+
       const errorMessage = handleApiError(error, {
         showToast: true,
-        defaultMessage: 'Yoklama kaydedilemedi. Lütfen tekrar deneyin.'
+        defaultMessage: serverMsg || 'Yoklama kaydedilemedi. Lütfen tekrar deneyin.'
       });
 
       setResult({

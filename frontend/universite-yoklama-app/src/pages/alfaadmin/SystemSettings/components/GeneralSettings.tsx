@@ -47,18 +47,22 @@ export default function GeneralSettings() {
   }, [timezones]);
 
   return (
-    <GlassCard variant="light" padding="lg">
+    <GlassCard variant="default" padding="lg">
+      {/* Section Header */}
       <div className="flex items-center gap-3 mb-6">
-        <div className="p-2 rounded-lg bg-mtu-turquoise-500/20">
-          <Settings className="w-5 h-5 text-mtu-turquoise-400" />
+        <div className="p-2.5 rounded-xl bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
+          <Settings className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
         </div>
         <div>
-          <h3 className="text-white font-semibold">Genel Ayarlar</h3>
-          <p className="text-sm text-mtu-gray-400">Üniversite temel bilgileri</p>
+          <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Genel Ayarlar</h3>
+          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Üniversite temel bilgileri</p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      {/* Turquoise divider */}
+      <div className="h-px bg-linear-to-r from-mtu-turquoise-200 via-mtu-turquoise-100 to-transparent dark:from-mtu-turquoise-500/30 dark:via-mtu-turquoise-500/10 dark:to-transparent mb-6" />
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <FormField label="Üniversite Adı" error={errors.universityName?.message} required>
           <Input
             {...register('universityName')}
@@ -94,10 +98,10 @@ export default function GeneralSettings() {
           />
         </FormField>
 
-        <div className="mt-6 pt-4 border-t border-white/10 flex justify-end gap-3">
+        <div className="mt-6 pt-4 border-t border-mtu-turquoise-100 dark:border-white/10 flex justify-end gap-3">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             onClick={() => reset()}
             disabled={!isDirty || isSavingGeneral}
           >
@@ -105,7 +109,7 @@ export default function GeneralSettings() {
           </Button>
           <Button
             type="submit"
-            variant="primary"
+            variant="secondary"
             disabled={!isDirty || isSavingGeneral}
           >
             {isSavingGeneral ? 'Kaydediliyor...' : 'Kaydet'}

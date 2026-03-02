@@ -11,6 +11,7 @@ import { Badge } from '@/components/atoms/Badge';
 import { Input } from '@/components/atoms/Input';
 import { Spinner } from '@/components/atoms/Spinner';
 import { cn } from '@/utils/cn';
+import { downloadFile } from '@/utils/formatters';
 import type { SessionDetail, AttendanceStatus } from '../types';
 import { sessionStatusConfig, sessionTypeConfig, getAttendanceColor, attendanceStatusConfig } from '../types';
 
@@ -23,10 +24,9 @@ interface SessionDetailModalProps {
 }
 
 // Badge variant mapping for attendance status
-const attendanceBadgeVariant: Record<AttendanceStatus, 'primary' | 'error' | 'warning' | 'secondary'> = {
+const attendanceBadgeVariant: Record<string, 'primary' | 'error' | 'warning' | 'secondary'> = {
   Present: 'primary',
   Absent: 'error',
-  Late: 'warning',
   Excused: 'secondary',
 };
 
@@ -95,24 +95,29 @@ export default function SessionDetailModal({
   const exportToCSV = () => {
     if (!session) return;
 
-    const headers = ['Öğrenci No', 'Ad Soyad', 'Durum', 'Katılım Zamanı'];
+    const sessionDate = formatDate(session.startTime);
+    const sessionTime = `${formatTime(session.startTime)}${session.endTime ? ` - ${formatTime(session.endTime)}` : ''}`;
+
+    const headers = ['Öğrenci No', 'Ad Soyad', 'Durum', 'Katılım Zamanı', 'Ders Kodu', 'Ders Adı', 'Sınıf', 'Tarih', 'Saat'];
     const rows = session.records.map(r => [
       r.studentNumber,
       r.fullName,
       attendanceStatusConfig[r.status]?.label ?? r.status,
       r.attendanceTime ? formatTime(r.attendanceTime) : '-',
+      session.courseCode,
+      session.courseName,
+      session.classroomName,
+      sessionDate,
+      sessionTime,
     ]);
 
     const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.map(cell => `"${cell}"`).join(',')),
+      headers.join(';'),
+      ...rows.map(row => row.map(cell => `"${cell}"`).join(';')),
     ].join('\n');
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `${session.courseCode}_${formatDate(session.startTime)}_yoklama.csv`;
-    link.click();
+    const filename = `${session.courseCode}_${sessionDate}_yoklama.csv`;
+    downloadFile(csvContent, filename, 'text/csv;charset=utf-8');
   };
 
   // Early return if nothing to show
@@ -258,7 +263,7 @@ export default function SessionDetailModal({
 
           {/* Status filter tabs */}
           <div className="flex gap-1 p-1 bg-mtu-navy-50/50 dark:bg-white/5 rounded-lg">
-            {(['all', 'Present', 'Absent', 'Late', 'Excused'] as const).map((status) => {
+            {(['all', 'Present', 'Absent', 'Excused'] as const).map((status) => {
               const isSelected = filterStatus === status;
               return (
                 <button
@@ -302,7 +307,7 @@ export default function SessionDetailModal({
                     'w-8 h-8 rounded-full flex items-center justify-center',
                     recConfig.bgColor
                   )}>
-                    {record.status === 'Present' || record.status === 'Late' ? (
+                    {record.status === 'Present' ? (
                       <UserCheck className={cn('w-4 h-4', recConfig.color)} aria-hidden="true" />
                     ) : (
                       <UserX className={cn('w-4 h-4', recConfig.color)} aria-hidden="true" />

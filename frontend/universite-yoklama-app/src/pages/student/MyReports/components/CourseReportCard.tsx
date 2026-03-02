@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { AlertTriangle, BookOpen, Beaker } from 'lucide-react';
+import { AlertTriangle, XCircle, CheckCircle, BookOpen, Beaker } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import type { StudentCourseReport } from '../types';
@@ -12,7 +12,7 @@ interface CourseReportCardProps {
 }
 
 const ProgressBar = ({ value, color }: { value: number; color: string }) => (
-  <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+  <div className="h-2.5 bg-mtu-navy-100/60 dark:bg-white/10 rounded-full overflow-hidden">
     <motion.div
       initial={{ width: 0 }}
       animate={{ width: `${Math.min(value, 100)}%` }}
@@ -23,46 +23,77 @@ const ProgressBar = ({ value, color }: { value: number; color: string }) => (
 );
 
 const getProgressColor = (rate: number): string => {
-  if (rate >= 80) return 'bg-emerald-500';
-  if (rate >= 60) return 'bg-amber-500';
-  return 'bg-red-500';
+  if (rate >= 80) return 'bg-mtu-turquoise-500';
+  if (rate >= 60) return 'bg-mtu-gold-500';
+  return 'bg-mtu-orange-500';
 };
 
 const getRateColor = (rate: number): string => {
-  if (rate >= 80) return 'text-emerald-400';
-  if (rate >= 60) return 'text-amber-400';
-  return 'text-red-400';
+  if (rate >= 80) return 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400';
+  if (rate >= 60) return 'text-mtu-gold-600 dark:text-mtu-gold-400';
+  return 'text-mtu-orange-600 dark:text-mtu-orange-400';
+};
+
+const getRemainingBg = (remaining: number): string => {
+  if (remaining <= 0) return 'bg-red-100/80 dark:bg-red-500/15 px-2 py-0.5 rounded-md';
+  if (remaining <= 2) return 'bg-mtu-orange-100/80 dark:bg-mtu-orange-500/15 px-2 py-0.5 rounded-md';
+  return '';
+};
+
+const getRemainingColor = (remaining: number): string => {
+  if (remaining <= 0) return 'text-red-600 dark:text-red-400 font-bold';
+  if (remaining <= 2) return 'text-mtu-orange-600 dark:text-mtu-orange-400 font-semibold';
+  return 'text-mtu-gray-500 dark:text-mtu-gray-400';
+};
+
+const getCourseTypeBadge = (courseType: string) => {
+  switch (courseType) {
+    case 'Theoretical':
+      return { variant: 'primary' as const, label: 'Teorik', icon: BookOpen };
+    case 'Practical':
+      return { variant: 'warning' as const, label: 'Uygulama', icon: Beaker };
+    default:
+      return { variant: 'info' as const, label: 'Ek Ders', icon: BookOpen };
+  }
 };
 
 export default function CourseReportCard({ course }: Readonly<CourseReportCardProps>) {
   const statusCfg = getStatusConfig(course.status);
-  const isAtRisk = course.status === 'Risk' || course.status === 'Devamsız';
+  const courseTypeBadge = getCourseTypeBadge(course.courseType);
+  const CourseTypeIcon = courseTypeBadge.icon;
 
   return (
     <motion.div
       whileHover={{ scale: 1.01 }}
       transition={{ type: 'spring', stiffness: 300, damping: 20 }}
     >
-      <GlassCard variant="default" padding="none" hover="glow">
+      <GlassCard variant="default" padding="none" hover="glow" className={`border-l-4 ${statusCfg.cardBorderColor}`}>
         <div className="p-5">
           {/* Header */}
           <div className="flex items-start justify-between gap-3 mb-4">
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-2">
-                <Badge variant="outline" size="xs">
+              <div className="flex items-center gap-2 mb-2 flex-wrap">
+                <Badge variant={courseTypeBadge.variant} size="xs" className="flex items-center gap-1">
+                  <CourseTypeIcon className="w-3 h-3" />
                   {course.courseCode}
                 </Badge>
-                {isAtRisk && (
-                  <Badge variant="error" size="xs" className="flex items-center gap-1">
+                {course.status === 'Risk' && (
+                  <Badge variant="warning" size="xs" className="flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3" />
-                    Riskli
+                    Dikkat
+                  </Badge>
+                )}
+                {course.status === 'Devamsız' && (
+                  <Badge variant="error" size="xs" className="flex items-center gap-1">
+                    <XCircle className="w-3 h-3" />
+                    Kaldı
                   </Badge>
                 )}
               </div>
-              <h3 className="text-base font-semibold text-white truncate">
+              <h3 className="text-base font-semibold text-mtu-navy-900 dark:text-white truncate">
                 {course.courseName}
               </h3>
-              <p className="text-xs text-mtu-gray-400 truncate">
+              <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 truncate">
                 {course.teacherName}
               </p>
             </div>
@@ -82,8 +113,8 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
           <div className="space-y-4">
             {/* Theoretical */}
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <div className="flex items-center gap-2 text-xs text-mtu-gray-400">
+              <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center gap-2 text-xs font-medium text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
                   <BookOpen className="w-3.5 h-3.5" />
                   <span>Teorik</span>
                 </div>
@@ -95,11 +126,11 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
                 value={course.theoreticalAttendancePercentage}
                 color={getProgressColor(course.theoreticalAttendancePercentage)}
               />
-              {course.theoreticalAbsenceLimit && (
-                <div className="flex justify-between mt-1 text-xs">
-                  <span className="text-mtu-gray-500">Kalan hak:</span>
-                  <span className={course.remainingTheoreticalAbsences <= 2 ? 'text-red-400' : 'text-mtu-gray-400'}>
-                    {course.remainingTheoreticalAbsences} devamsızlık
+              {course.theoreticalAbsenceLimit != null && (
+                <div className="flex justify-between items-center mt-1.5 text-xs">
+                  <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Kalan hak:</span>
+                  <span className={`${getRemainingBg(course.remainingTheoreticalAbsences)} ${getRemainingColor(course.remainingTheoreticalAbsences)}`}>
+                    {course.remainingTheoreticalAbsences <= 0 ? 'Hak kalmadı!' : `${course.remainingTheoreticalAbsences} devamsızlık`}
                   </span>
                 </div>
               )}
@@ -108,8 +139,8 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
             {/* Practical */}
             {course.totalPracticalSessions > 0 && (
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center gap-2 text-xs text-mtu-gray-400">
+                <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center gap-2 text-xs font-medium text-mtu-orange-600 dark:text-mtu-orange-400">
                     <Beaker className="w-3.5 h-3.5" />
                     <span>Uygulama</span>
                   </div>
@@ -121,11 +152,11 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
                   value={course.practicalAttendancePercentage}
                   color={getProgressColor(course.practicalAttendancePercentage)}
                 />
-                {course.practicalAbsenceLimit && (
-                  <div className="flex justify-between mt-1 text-xs">
-                    <span className="text-mtu-gray-500">Kalan hak:</span>
-                    <span className={course.remainingPracticalAbsences <= 2 ? 'text-red-400' : 'text-mtu-gray-400'}>
-                      {course.remainingPracticalAbsences} devamsızlık
+                {course.practicalAbsenceLimit != null && (
+                  <div className="flex justify-between items-center mt-1.5 text-xs">
+                    <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Kalan hak:</span>
+                    <span className={`${getRemainingBg(course.remainingPracticalAbsences)} ${getRemainingColor(course.remainingPracticalAbsences)}`}>
+                      {course.remainingPracticalAbsences <= 0 ? 'Hak kalmadı!' : `${course.remainingPracticalAbsences} devamsızlık`}
                     </span>
                   </div>
                 )}
@@ -133,14 +164,40 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
             )}
           </div>
 
-          {/* Status Badge */}
-          <div className="mt-4 pt-4 border-t border-white/10">
-            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg ${statusCfg.bgColor} ${statusCfg.borderColor} border`}>
-              <div className={`w-2 h-2 rounded-full ${statusCfg.color.replace('text-', 'bg-')}`} />
-              <span className={`text-xs font-medium ${statusCfg.color}`}>
-                {statusCfg.label}
-              </span>
-            </div>
+          {/* Status Banner */}
+          <div className="mt-4 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
+            {course.status === 'Devamsız' ? (
+              <div className={`flex items-start gap-2.5 p-3 rounded-xl ${statusCfg.bgColor} ${statusCfg.borderColor} border`}>
+                <XCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-bold text-red-700 dark:text-red-400">
+                    {statusCfg.label}: Devamsızlıktan Kaldınız
+                  </p>
+                  <p className="text-xs text-red-600/80 dark:text-red-400/70 mt-0.5">
+                    {statusCfg.description}
+                  </p>
+                </div>
+              </div>
+            ) : course.status === 'Risk' ? (
+              <div className={`flex items-start gap-2.5 p-3 rounded-xl ${statusCfg.bgColor} ${statusCfg.borderColor} border`}>
+                <AlertTriangle className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-bold text-mtu-gold-700 dark:text-mtu-gold-400">
+                    {statusCfg.label} {statusCfg.description}
+                  </p>
+                  <p className="text-xs text-mtu-gold-600/80 dark:text-mtu-gold-400/70 mt-0.5">
+                    Derslere düzenli katılım sağlayın.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className={`flex items-center gap-2 px-3 py-2 rounded-xl ${statusCfg.bgColor} ${statusCfg.borderColor} border`}>
+                <CheckCircle className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+                <span className={`text-xs font-medium ${statusCfg.color}`}>
+                  {statusCfg.label} — {statusCfg.description}
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </GlassCard>

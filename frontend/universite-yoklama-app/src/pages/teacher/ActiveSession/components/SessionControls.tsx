@@ -131,7 +131,7 @@ export default function SessionControls({
           size="md"
           onClick={onRefreshQR}
           disabled={isRefreshing}
-          className="border-white/20 text-white hover:bg-white/10"
+          className="border-mtu-navy-200/30 text-mtu-navy-700 hover:bg-mtu-navy-50 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
           aria-label={isRefreshing ? 'QR kod yenileniyor' : 'QR kodu yenile'}
           aria-busy={isRefreshing}
         >
@@ -146,7 +146,7 @@ export default function SessionControls({
           variant="outline"
           size="md"
           onClick={handlePrint}
-          className="border-white/20 text-white hover:bg-white/10"
+          className="border-mtu-navy-200/30 text-mtu-navy-700 hover:bg-mtu-navy-50 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
           aria-label="QR kodu yazdır"
         >
           <Printer className="w-4 h-4 mr-1.5" aria-hidden="true" />
@@ -157,7 +157,7 @@ export default function SessionControls({
           variant="outline"
           size="md"
           onClick={copySessionCode}
-          className="border-white/20 text-white hover:bg-white/10"
+          className="border-mtu-navy-200/30 text-mtu-navy-700 hover:bg-mtu-navy-50 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
           aria-label={`Oturum kodunu kopyala: ${sessionCode}`}
         >
           <Share2 className="w-4 h-4 mr-1.5" aria-hidden="true" />

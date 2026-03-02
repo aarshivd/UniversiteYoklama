@@ -195,6 +195,13 @@ const adminNavigation: NavSection[] = [
         roles: [USER_ROLES.ADMIN],
       },
       {
+        id: 'admin-attendance-management',
+        label: 'Yoklama Yönetimi',
+        href: '/admin/attendance-management',
+        icon: ClipboardList,
+        roles: [USER_ROLES.ADMIN],
+      },
+      {
         id: 'admin-students',
         label: 'Öğrenci Yönetimi',
         href: '/admin/students',
@@ -280,6 +287,19 @@ const adminNavigation: NavSection[] = [
         label: 'Denetim Kayıtları',
         href: '/admin/audit-logs',
         icon: ScrollText,
+        roles: [USER_ROLES.ADMIN],
+      },
+    ],
+  },
+  {
+    id: 'system',
+    title: 'Sistem',
+    items: [
+      {
+        id: 'admin-settings',
+        label: 'Sistem Ayarları',
+        href: '/admin/settings',
+        icon: Settings,
         roles: [USER_ROLES.ADMIN],
       },
     ],
@@ -405,13 +425,6 @@ const alfaAdminNavigation: NavSection[] = [
     title: 'Sistem',
     items: [
       {
-        id: 'alfaadmin-settings',
-        label: 'Sistem Ayarları',
-        href: '/alfaadmin/settings',
-        icon: Settings,
-        roles: [USER_ROLES.ALFA_ADMIN],
-      },
-      {
         id: 'alfaadmin-reports',
         label: 'Üniversite Yoklama Raporu',
         href: '/alfaadmin/reports',
@@ -454,7 +467,7 @@ export const getMobileBottomNav = (role: UserRole): NavItem[] => {
     [USER_ROLES.ALFA_ADMIN]: [
       { id: 'home', label: 'Ana Sayfa', href: '/alfaadmin/dashboard', icon: LayoutDashboard, roles: [USER_ROLES.ALFA_ADMIN] },
       { id: 'faculties', label: 'Fakülteler', href: '/alfaadmin/faculties', icon: School, roles: [USER_ROLES.ALFA_ADMIN] },
-      { id: 'settings', label: 'Ayarlar', href: '/alfaadmin/settings', icon: Settings, roles: [USER_ROLES.ALFA_ADMIN] },
+      { id: 'university', label: 'Üniversite', href: '/alfaadmin/university-overview', icon: Globe, roles: [USER_ROLES.ALFA_ADMIN] },
       { id: 'reports', label: 'Raporlar', href: '/alfaadmin/reports', icon: BarChart3, roles: [USER_ROLES.ALFA_ADMIN] },
     ],
   };

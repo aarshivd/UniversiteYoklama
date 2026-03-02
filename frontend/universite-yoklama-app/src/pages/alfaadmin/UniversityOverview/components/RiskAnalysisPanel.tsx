@@ -9,7 +9,7 @@ import { AlertTriangle, Building, Users, TrendingDown, TrendingUp } from 'lucide
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
-import { getRiskColor } from '@/utils/chartHelpers';
+import { getAttendanceColor, ATTENDANCE_THRESHOLDS } from '@/utils/chartHelpers';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { FacultyAttendanceSummary } from '@/types/admin.types';
 import type { StudentAtRiskDetail } from '@/types/report.types';
@@ -22,8 +22,8 @@ interface RiskAnalysisPanelProps {
 
 // Row number color-coded by attendance rate (dual-theme)
 const getRowNumberClass = (rate: number): string => {
-  if (rate >= 70) return 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20';
-  if (rate >= 50) return 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
+  if (rate >= ATTENDANCE_THRESHOLDS.SAFE) return 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20';
+  if (rate >= ATTENDANCE_THRESHOLDS.WARNING) return 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
   return 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200/50 dark:border-red-500/20';
 };
 
@@ -39,7 +39,7 @@ export default function RiskAnalysisPanel({
   }
 
   // Faculties with low attendance
-  const lowAttendanceFaculties = faculties.filter((f) => f.attendanceRate < 70);
+  const lowAttendanceFaculties = faculties.filter((f) => f.attendanceRate < ATTENDANCE_THRESHOLDS.SAFE);
 
   // Use studentsAtRisk data if available, otherwise calculate from faculties
   const totalRiskStudents = studentsAtRisk.length > 0
@@ -47,9 +47,9 @@ export default function RiskAnalysisPanel({
     : faculties.reduce((sum, f) => sum + f.studentsAtRisk, 0);
 
   // Risk levels
-  const criticalFaculties = faculties.filter((f) => f.attendanceRate < 50);
+  const criticalFaculties = faculties.filter((f) => f.attendanceRate < ATTENDANCE_THRESHOLDS.WARNING);
   const warningFaculties = faculties.filter(
-    (f) => f.attendanceRate >= 50 && f.attendanceRate < 70
+    (f) => f.attendanceRate >= ATTENDANCE_THRESHOLDS.WARNING && f.attendanceRate < ATTENDANCE_THRESHOLDS.SAFE
   );
 
   return (
@@ -61,8 +61,8 @@ export default function RiskAnalysisPanel({
             <AlertTriangle className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" />
           </div>
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Risk Analizi</h3>
-            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">Dikkat gerektiren alanlar</p>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Devamsızlık Durumu</h3>
+            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">Fakülte bazlı devamsızlık durumu</p>
           </div>
         </div>
       </div>
@@ -86,7 +86,7 @@ export default function RiskAnalysisPanel({
           <div className="p-3 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20 text-center">
             <Users className="w-5 h-5 text-mtu-gold-500 dark:text-mtu-gold-400 mx-auto mb-1.5" />
             <p className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{totalRiskStudents}</p>
-            <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">Riskli Öğrenci</p>
+            <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">Devamsız Öğrenci</p>
           </div>
         </div>
 
@@ -116,15 +116,15 @@ export default function RiskAnalysisPanel({
                     <Building className="w-4 h-4 text-mtu-orange-500 dark:text-mtu-orange-400" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm text-mtu-navy-900 dark:text-white font-medium truncate">{faculty.facultyName}</p>
+                    <p className="text-sm text-mtu-navy-900 dark:text-white font-medium truncate">{faculty.facultyName || faculty.facultyCode || 'İsimsiz Fakülte'}</p>
                     <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
-                      {faculty.studentsAtRisk} riskli öğrenci
+                      {faculty.studentsAtRisk} devamsız öğrenci
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0 ml-2">
                   <Badge
-                    variant={faculty.attendanceRate < 50 ? 'error' : 'warning'}
+                    variant={faculty.attendanceRate < ATTENDANCE_THRESHOLDS.WARNING ? 'error' : 'warning'}
                     size="sm"
                   >
                     %{faculty.attendanceRate.toFixed(1)}
@@ -133,7 +133,7 @@ export default function RiskAnalysisPanel({
                     value={faculty.attendanceRate}
                     size={36}
                     strokeWidth={3}
-                    color={getRiskColor(faculty.attendanceRate)}
+                    color={getAttendanceColor(faculty.attendanceRate)}
                     showValue={false}
                   />
                 </div>
