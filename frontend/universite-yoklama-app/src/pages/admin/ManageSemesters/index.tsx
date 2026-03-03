@@ -218,14 +218,6 @@ export default function ManageSemesters() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Button
-                variant="glass"
-                size="sm"
-                onClick={() => refetch()}
-                title="Yenile"
-              >
-                <RefreshCw className="w-4 h-4" />
-              </Button>
               <Button variant="primary" onClick={() => handleOpenForm()}>
                 <Plus className="w-4 h-4 mr-2" />
                 Yeni Dönem

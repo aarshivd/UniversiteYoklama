@@ -75,8 +75,8 @@ export default function CoursePerformanceTable({
       cell: (_val, row) => {
         const typeLabel = row.courseType === 'Theoretical' ? 'Teorik' :
                          row.courseType === 'Practical' ? 'Uygulama' : 'Karma';
-        const typeVariant = row.courseType === 'Theoretical' ? 'info' as const :
-                           row.courseType === 'Practical' ? 'warning' as const : 'secondary' as const;
+        const typeVariant = row.courseType === 'Theoretical' ? 'navy' as const :
+                           row.courseType === 'Practical' ? 'orange' as const : 'gold' as const;
         return (
           <Badge variant={typeVariant} size="sm">
             {typeLabel}

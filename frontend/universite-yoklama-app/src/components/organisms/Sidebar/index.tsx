@@ -50,16 +50,17 @@ export function Sidebar() {
           transition={{ type: 'spring', damping: 25, stiffness: 200 }}
           className={cn(
             'fixed left-0 top-0 bottom-0 w-[280px] z-56',
-            'bg-white/85 backdrop-blur-2xl dark:bg-mtu-navy-900/90 dark:backdrop-blur-2xl',
-            'border-r border-white/60 dark:border-white/10',
-            'shadow-[8px_0_32px_rgba(38,47,89,0.08)] dark:shadow-[8px_0_32px_rgba(0,0,0,0.3)]',
+            'bg-white/80 backdrop-blur-2xl saturate-150',
+            'dark:bg-mtu-navy-900/95 dark:backdrop-blur-2xl dark:saturate-100',
+            'border-r border-mtu-navy-200/40 dark:border-mtu-turquoise-400/10',
+            'shadow-[8px_0_32px_rgba(38,47,89,0.08)] dark:shadow-[8px_0_32px_rgba(0,0,0,0.3),inset_-1px_0_0_rgba(18,167,205,0.08)]',
             'flex flex-col lg:hidden'
           )}
         >
           {/* Close Button */}
           <button
             onClick={() => setMobileOpen(false)}
-            className="absolute top-4 right-4 p-2 rounded-lg bg-mtu-gray-100 dark:bg-white/10 text-mtu-navy-900 dark:text-white hover:bg-mtu-gray-200 dark:hover:bg-white/20 transition-colors"
+            className="absolute top-4 right-4 p-2 rounded-lg bg-mtu-navy-100/60 text-mtu-navy-500 hover:bg-mtu-navy-200/60 dark:bg-mtu-gray-500/20 dark:text-mtu-gray-200 dark:hover:bg-mtu-gray-500/30 dark:hover:text-white transition-colors"
             aria-label="Menüyü kapat"
           >
             <X className="h-5 w-5" />
@@ -82,9 +83,10 @@ export function Sidebar() {
       onMouseLeave={() => setHovered(false)}
       className={cn(
         'fixed left-0 top-0 h-screen z-40',
-        'bg-white/70 backdrop-blur-xl dark:bg-mtu-navy-900/80 dark:backdrop-blur-xl',
-        'border-r border-white/60 dark:border-white/10',
-        'shadow-[4px_0_24px_rgba(38,47,89,0.04)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.2)]',
+        'bg-white/80 backdrop-blur-2xl saturate-150',
+        'dark:bg-mtu-navy-900/95 dark:backdrop-blur-2xl dark:saturate-100',
+        'border-r border-mtu-navy-200/40 dark:border-mtu-turquoise-400/10',
+        'shadow-[4px_0_24px_rgba(38,47,89,0.08)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.2),inset_-1px_0_0_rgba(18,167,205,0.08)]',
         'flex flex-col',
         'hidden lg:flex'
       )}
@@ -98,9 +100,9 @@ export function Sidebar() {
         className={cn(
           'absolute -right-3 top-20',
           'w-6 h-6 rounded-full',
-          'bg-white/90 backdrop-blur-sm dark:bg-mtu-navy-800/90 border border-white/80 dark:border-white/20',
+          'bg-white border border-mtu-navy-200/50 dark:bg-mtu-navy-800 dark:border-white/20',
           'flex items-center justify-center',
-          'text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-700',
+          'text-mtu-navy-500 hover:bg-mtu-turquoise-50 hover:text-mtu-turquoise-600 dark:text-white/60 dark:hover:bg-mtu-turquoise-500/20 dark:hover:text-white',
           'transition-colors shadow-lg'
         )}
         aria-label={isCollapsed ? 'Menüyü genişlet' : 'Menüyü daralt'}

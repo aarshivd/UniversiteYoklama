@@ -28,8 +28,8 @@ export function HeaderProfile() {
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
           'flex items-center gap-3 p-2 rounded-xl transition-colors',
-          'hover:bg-mtu-gray-100 dark:hover:bg-white/10',
-          isOpen && 'bg-mtu-gray-100 dark:bg-white/10'
+          'hover:bg-mtu-navy-100/60 dark:hover:bg-white/10',
+          isOpen && 'bg-mtu-navy-100/60 dark:bg-white/10'
         )}
         aria-label="Profil menüsü"
       >
@@ -39,14 +39,14 @@ export function HeaderProfile() {
           <p className="text-sm font-medium text-mtu-navy-900 dark:text-white">
             {fullName}
           </p>
-          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
+          <p className="text-xs text-mtu-turquoise-600 dark:text-mtu-gray-400">
             {getRoleLabel(user.userType)}
           </p>
         </div>
 
         <ChevronDown
           className={cn(
-            'h-4 w-4 text-mtu-gray-400 transition-transform hidden md:block',
+            'h-4 w-4 text-mtu-navy-400 dark:text-mtu-gray-400 transition-transform hidden md:block',
             isOpen && 'rotate-180'
           )}
         />
@@ -62,13 +62,13 @@ export function HeaderProfile() {
             transition={{ duration: 0.15 }}
             className={cn(
               'absolute right-0 top-full mt-2 w-64 z-60',
-              'bg-white dark:bg-mtu-navy-800',
-              'border border-mtu-gray-200 dark:border-white/10',
-              'rounded-2xl shadow-xl overflow-hidden'
+              'bg-white/95 backdrop-blur-xl dark:bg-mtu-navy-800/95 dark:backdrop-blur-xl',
+              'border border-mtu-navy-100/60 dark:border-white/10',
+              'rounded-2xl shadow-[0_20px_40px_rgba(38,47,89,0.12)] dark:shadow-[0_20px_40px_rgba(0,0,0,0.3)] overflow-hidden'
             )}
           >
             {/* User Info Header */}
-            <div className="p-4 border-b border-mtu-gray-200 dark:border-white/10">
+            <div className="p-4 border-b border-mtu-navy-100/50 dark:border-white/10">
               <div className="flex items-center gap-3">
                 <Avatar name={fullName} size="md" />
                 <div className="flex-1 min-w-0">
@@ -107,13 +107,13 @@ export function HeaderProfile() {
               <Link
                 to="/settings"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-mtu-gray-700 dark:text-mtu-gray-300 hover:bg-mtu-gray-100 dark:hover:bg-white/10 transition-colors"
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-mtu-navy-600 dark:text-mtu-gray-300 hover:bg-mtu-turquoise-50 hover:text-mtu-turquoise-700 dark:hover:bg-white/10 transition-colors"
               >
                 <Settings className="h-4 w-4" />
                 <span className="text-sm font-medium">Ayarlar</span>
               </Link>
 
-              <hr className="my-2 border-mtu-gray-200 dark:border-white/10" />
+              <hr className="my-2 border-mtu-navy-100/50 dark:border-white/10" />
 
               <button
                 type="button"

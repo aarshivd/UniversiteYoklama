@@ -23,9 +23,9 @@ export function Header() {
     <header
       className={cn(
         'fixed top-0 right-0 h-16 z-50',
-        'bg-white/70 dark:bg-mtu-navy-900/75',
-        'backdrop-blur-xl saturate-150 border-b border-white/60 dark:border-white/10',
-        'shadow-[0_1px_12px_rgba(38,47,89,0.04)] dark:shadow-[0_1px_12px_rgba(0,0,0,0.2)]',
+        'bg-gradient-to-r from-white/90 via-mtu-gold-50/20 to-mtu-navy-50/60 dark:from-mtu-navy-900/90 dark:via-mtu-navy-900/90 dark:to-mtu-navy-950/90',
+        'backdrop-blur-2xl saturate-150 border-b border-mtu-gold-200/25 dark:border-white/10',
+        'shadow-[0_2px_16px_rgba(38,47,89,0.08)] dark:shadow-[0_2px_16px_rgba(0,0,0,0.2)]',
         'transition-all duration-300',
         // Dynamic left margin based on sidebar state (use showMobileMenu for lg breakpoint alignment)
         showMobileMenu ? 'left-0' : isCollapsed ? 'left-20' : 'left-[280px]'
@@ -41,8 +41,8 @@ export function Header() {
               onClick={() => setMobileOpen(true)}
               className={cn(
                 'p-2 rounded-xl',
-                'text-mtu-gray-600 dark:text-mtu-gray-300',
-                'hover:bg-mtu-gray-100 dark:hover:bg-white/10',
+                'text-mtu-navy-600 dark:text-mtu-gray-300',
+                'hover:bg-mtu-turquoise-50 hover:text-mtu-turquoise-600 dark:hover:bg-white/10',
                 'transition-colors'
               )}
               aria-label="Menüyü aç"
@@ -97,8 +97,8 @@ export function Header() {
             onClick={toggleTheme}
             className={cn(
               'p-2 rounded-xl',
-              'text-mtu-gray-600 dark:text-mtu-gray-300',
-              'hover:bg-mtu-gray-100 dark:hover:bg-white/10',
+              'text-mtu-navy-600 dark:text-mtu-gray-300',
+              'hover:bg-mtu-navy-50 hover:text-mtu-navy-700 dark:hover:bg-white/10',
               'transition-colors'
             )}
             aria-label={resolvedTheme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}

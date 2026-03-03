@@ -58,12 +58,12 @@ export function HeaderNotifications() {
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
           'relative p-2 rounded-xl transition-colors',
-          'hover:bg-mtu-gray-100 dark:hover:bg-white/10',
-          isOpen && 'bg-mtu-gray-100 dark:bg-white/10'
+          'hover:bg-mtu-navy-100/60 dark:hover:bg-white/10',
+          isOpen && 'bg-mtu-navy-100/60 dark:bg-white/10'
         )}
         aria-label="Bildirimler"
       >
-        <Bell className="h-5 w-5 text-mtu-gray-600 dark:text-mtu-gray-300" />
+        <Bell className="h-5 w-5 text-mtu-navy-500 dark:text-mtu-gray-300" />
 
         {/* Unread Badge */}
         {unreadCount > 0 && (
@@ -83,13 +83,13 @@ export function HeaderNotifications() {
             transition={{ duration: 0.15 }}
             className={cn(
               'absolute right-0 top-full mt-2 w-96 z-60',
-              'bg-white dark:bg-mtu-navy-800',
-              'border border-mtu-gray-200 dark:border-white/10',
-              'rounded-2xl shadow-xl overflow-hidden'
+              'bg-white/95 backdrop-blur-xl dark:bg-mtu-navy-800/95 dark:backdrop-blur-xl',
+              'border border-mtu-navy-100/60 dark:border-white/10',
+              'rounded-2xl shadow-[0_20px_40px_rgba(38,47,89,0.12)] dark:shadow-[0_20px_40px_rgba(0,0,0,0.3)] overflow-hidden'
             )}
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-mtu-gray-200 dark:border-white/10">
+            <div className="flex items-center justify-between p-4 border-b border-mtu-navy-100/50 dark:border-white/10">
               <h3 className="font-semibold text-mtu-navy-900 dark:text-white">
                 Bildirimler
                 {unreadCount > 0 && (
@@ -151,7 +151,7 @@ export function HeaderNotifications() {
 
             {/* Footer */}
             {notifications.length > 0 && (
-              <div className="p-3 border-t border-mtu-gray-200 dark:border-white/10">
+              <div className="p-3 border-t border-mtu-navy-100/50 dark:border-white/10">
                 <Link
                   to="/notifications"
                   onClick={() => setIsOpen(false)}

@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Download, Maximize2, RefreshCw } from 'lucide-react';
+import { Download, Maximize2 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { ChartSkeleton } from './ChartSkeleton';
 import { ChartError } from './ChartEmptyState';
@@ -66,29 +66,6 @@ export function ChartWrapper({
           {/* Actions */}
           <div className="flex items-center gap-2">
             {headerActions}
-
-            {onRefresh && (
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={onRefresh}
-                disabled={loading}
-                className={cn(
-                  'p-2 rounded-lg transition-colors',
-                  'hover:bg-gray-100 dark:hover:bg-gray-800',
-                  'disabled:opacity-50 disabled:cursor-not-allowed'
-                )}
-                aria-label="Yenile"
-                title="Yenile"
-              >
-                <RefreshCw
-                  className={cn(
-                    'w-4 h-4 text-gray-500 dark:text-gray-400',
-                    loading && 'animate-spin'
-                  )}
-                />
-              </motion.button>
-            )}
 
             {onExport && (
               <motion.button

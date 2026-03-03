@@ -139,7 +139,7 @@ export function HeaderSearch() {
     <div ref={containerRef} className="relative flex-1 max-w-md">
       {/* Search Input */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-mtu-gray-400" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-mtu-navy-400 dark:text-mtu-gray-400" />
         <input
           ref={inputRef}
           type="text"
@@ -154,8 +154,8 @@ export function HeaderSearch() {
           placeholder="Ara... (Ctrl+K)"
           className={cn(
             'w-full h-10 pl-10 pr-10 rounded-xl',
-            'bg-white/50 backdrop-blur-sm dark:bg-white/5 dark:backdrop-blur-sm',
-            'border border-white/60 dark:border-white/10',
+            'bg-white/70 backdrop-blur-sm dark:bg-white/5 dark:backdrop-blur-sm',
+            'border border-mtu-navy-200/50 dark:border-white/10',
             'focus:border-mtu-turquoise-500 focus:ring-2 focus:ring-mtu-turquoise-500/20',
             'text-sm text-mtu-navy-900 dark:text-white',
             'placeholder:text-mtu-gray-400',
@@ -188,9 +188,9 @@ export function HeaderSearch() {
             transition={{ duration: 0.15 }}
             className={cn(
               'absolute top-full left-0 right-0 mt-2 z-50',
-              'bg-white/90 backdrop-blur-xl dark:bg-mtu-navy-800/90 dark:backdrop-blur-xl',
-              'border border-white/60 dark:border-white/10',
-              'rounded-xl shadow-[0_20px_40px_rgba(38,47,89,0.1)] dark:shadow-[0_20px_40px_rgba(0,0,0,0.3)] overflow-hidden'
+              'bg-white/95 backdrop-blur-xl dark:bg-mtu-navy-800/95 dark:backdrop-blur-xl',
+              'border border-mtu-navy-200/40 dark:border-white/10',
+              'rounded-xl shadow-[0_20px_40px_rgba(38,47,89,0.12)] dark:shadow-[0_20px_40px_rgba(0,0,0,0.3)] overflow-hidden'
             )}
           >
             {isLoading ? (

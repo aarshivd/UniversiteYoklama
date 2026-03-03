@@ -75,7 +75,7 @@ function MobileNavItemComponent({ item, isActive }: MobileNavItemProps) {
       {isActive && (
         <motion.div
           layoutId="mobileActiveTab"
-          className="absolute inset-0 bg-mtu-turquoise-500/10 dark:bg-mtu-turquoise-500/20 rounded-xl"
+          className="absolute inset-0 bg-mtu-turquoise-500/15 dark:bg-mtu-turquoise-500/20 rounded-xl"
           transition={{
             type: 'spring',
             stiffness: 500,
@@ -91,7 +91,7 @@ function MobileNavItemComponent({ item, isActive }: MobileNavItemProps) {
             'h-5 w-5 transition-colors',
             isActive
               ? 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
-              : 'text-mtu-gray-500 dark:text-mtu-gray-400'
+              : 'text-mtu-navy-400 dark:text-mtu-gray-400'
           )}
         />
       </div>
@@ -102,7 +102,7 @@ function MobileNavItemComponent({ item, isActive }: MobileNavItemProps) {
           'relative z-10 text-xs font-medium transition-colors truncate max-w-full',
           isActive
             ? 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
-            : 'text-mtu-gray-600 dark:text-mtu-gray-400'
+            : 'text-mtu-navy-400 dark:text-mtu-gray-400'
         )}
       >
         {item.label}
@@ -127,9 +127,9 @@ export function MobileNav() {
     <nav
       className={cn(
         'fixed bottom-0 left-0 right-0 z-40',
-        'bg-white/70 dark:bg-mtu-navy-900/75',
-        'backdrop-blur-xl saturate-150 border-t border-white/60 dark:border-white/10',
-        'shadow-[0_-4px_24px_rgba(38,47,89,0.04)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.2)]',
+        'bg-white/85 dark:bg-mtu-navy-900/85',
+        'backdrop-blur-2xl saturate-150 border-t border-mtu-navy-100/30 dark:border-white/10',
+        'shadow-[0_-4px_24px_rgba(38,47,89,0.06)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.2)]',
         'lg:hidden' // Hide on desktop
       )}
     >

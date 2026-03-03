@@ -22,11 +22,11 @@ interface RiskAnalysisPanelProps {
   isLoading?: boolean;
 }
 
-const riskBorderMap: Record<RiskLevel, string> = {
-  Critical: 'border border-mtu-orange-200/30 dark:border-mtu-orange-500/20',
-  High: 'border border-mtu-orange-200/30 dark:border-mtu-orange-500/20',
-  Medium: 'border border-mtu-gold-200/30 dark:border-mtu-gold-500/20',
-  Low: 'border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20',
+const riskBgMap: Record<RiskLevel, string> = {
+  Critical: 'bg-red-50/80 border border-red-200/40 dark:bg-red-500/10 dark:border-red-500/20',
+  High: 'bg-mtu-orange-50/80 border border-mtu-orange-200/40 dark:bg-mtu-orange-500/10 dark:border-mtu-orange-500/20',
+  Medium: 'bg-mtu-gold-50/80 border border-mtu-gold-200/40 dark:bg-mtu-gold-500/10 dark:border-mtu-gold-500/20',
+  Low: 'bg-emerald-50/80 border border-emerald-200/40 dark:bg-emerald-500/10 dark:border-emerald-500/20',
 };
 
 const riskConfig: { level: RiskLevel; icon: typeof AlertTriangle; label: string; color: string }[] = [
@@ -127,7 +127,7 @@ export default function RiskAnalysisPanel({
             <motion.div
               key={level}
               whileHover={{ scale: 1.02 }}
-              className={`p-4 rounded-xl bg-mtu-navy-50/50 dark:bg-white/5 ${riskBorderMap[level]}`}
+              className={`p-4 rounded-xl ${riskBgMap[level]}`}
             >
               <div className="flex items-center gap-2 mb-2">
                 <Icon className="w-4 h-4" style={{ color }} />

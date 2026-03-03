@@ -249,20 +249,6 @@ export function ChartContainer({
 
           <div className="flex items-center gap-2 shrink-0">
             {actions}
-            {onRefresh && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={onRefresh}
-                disabled={isLoading}
-                aria-label="Yenile"
-              >
-                <RefreshCw
-                  className={cn('w-4 h-4', isLoading && 'animate-spin')}
-                  aria-hidden="true"
-                />
-              </Button>
-            )}
           </div>
         </div>
       )}

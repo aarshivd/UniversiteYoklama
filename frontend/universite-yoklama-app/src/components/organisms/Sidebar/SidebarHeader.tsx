@@ -8,7 +8,7 @@ interface SidebarHeaderProps {
 
 export function SidebarHeader({ isCollapsed }: SidebarHeaderProps) {
   return (
-    <div className="h-16 flex items-center justify-center border-b border-mtu-gray-200 dark:border-white/10 px-4 flex-shrink-0">
+    <div className="h-16 flex items-center justify-center border-b border-mtu-gold-300/30 dark:border-mtu-gold-500/15 px-4 flex-shrink-0">
       <AnimatePresence mode="wait">
         {isCollapsed ? (
           <motion.div
@@ -32,7 +32,7 @@ export function SidebarHeader({ isCollapsed }: SidebarHeaderProps) {
                 }
               }}
             />
-            <span className="hidden text-xl font-bold text-mtu-turquoise-400">MTÜ</span>
+            <span className="hidden text-xl font-bold text-mtu-navy-900 dark:text-white">MTÜ</span>
           </motion.div>
         ) : (
           <motion.div
@@ -57,11 +57,11 @@ export function SidebarHeader({ isCollapsed }: SidebarHeaderProps) {
             />
             <div className="hidden flex-col">
               <span className="text-lg font-bold text-mtu-navy-900 dark:text-white">MTÜ</span>
-              <span className="text-xs text-mtu-turquoise-500 dark:text-mtu-turquoise-400">Yoklama</span>
+              <span className="text-xs text-mtu-turquoise-600 dark:text-mtu-turquoise-400">Yoklama</span>
             </div>
             <div className="flex flex-col">
-              <span className="text-lg font-bold text-mtu-navy-500 dark:text-white">Yoklama Sistemi</span>
-              <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400"></span>
+              <span className="text-lg font-bold text-mtu-navy-900 dark:text-white">Yoklama Sistemi</span>
+              <span className="text-xs text-mtu-gold-600 dark:text-mtu-gold-300/80">Malatya Turgut Özal Üniversitesi</span>
             </div>
           </motion.div>
         )}

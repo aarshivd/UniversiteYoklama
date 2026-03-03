@@ -15,7 +15,7 @@ interface SidebarNavProps {
 
 export function SidebarNav({ sections, isCollapsed }: SidebarNavProps) {
   return (
-    <nav className="flex-1 overflow-y-auto py-4 px-3 scrollbar-thin scrollbar-thumb-white/10">
+    <nav className="flex-1 overflow-y-auto py-4 px-3 scrollbar-thin scrollbar-thumb-mtu-navy-300/20 dark:scrollbar-thumb-mtu-gray-500/20">
       {sections.map((section) => (
         <div key={section.id} className="mb-4">
           {/* Section Title */}
@@ -23,7 +23,7 @@ export function SidebarNav({ sections, isCollapsed }: SidebarNavProps) {
             <motion.h3
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400"
+              className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-mtu-turquoise-700/70 dark:text-mtu-turquoise-400/50"
             >
               {section.title}
             </motion.h3>
@@ -68,10 +68,10 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
           className={cn(
             'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl',
             'transition-all duration-200',
-            'hover:bg-mtu-navy-50/50 dark:hover:bg-white/8',
+            'hover:bg-mtu-navy-100/60 dark:hover:bg-white/10',
             isActive
-              ? 'bg-mtu-turquoise-100/70 backdrop-blur-sm dark:bg-mtu-turquoise-500/15 text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
-              : 'text-mtu-gray-600 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white'
+              ? 'bg-mtu-turquoise-100/80 text-mtu-turquoise-700 border border-mtu-turquoise-300/50 shadow-[0_0_12px_rgba(18,167,205,0.1)] dark:bg-mtu-turquoise-500/20 dark:text-mtu-turquoise-300 dark:border-mtu-turquoise-400/25 dark:shadow-[0_0_12px_rgba(18,167,205,0.12)]'
+              : 'text-mtu-navy-500 hover:text-mtu-navy-900 dark:text-mtu-gray-300 dark:hover:text-white'
           )}
         >
           <Icon className="h-5 w-5 flex-shrink-0" />
@@ -105,7 +105,7 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="mt-1 ml-4 pl-4 border-l border-mtu-gray-200 dark:border-white/10 space-y-1"
+              className="mt-1 ml-4 pl-4 border-l border-mtu-turquoise-300/40 dark:border-mtu-turquoise-500/20 space-y-1"
             >
               {item.children?.map((child) => (
                 <SidebarNavItem
@@ -129,11 +129,11 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
         cn(
           'flex items-center gap-3 px-3 py-2.5 rounded-xl',
           'transition-all duration-200',
-          'hover:bg-mtu-navy-50/50 dark:hover:bg-white/8',
+          'hover:bg-mtu-navy-100/60 dark:hover:bg-white/10',
           'group relative',
           active
-            ? 'bg-mtu-turquoise-100/70 backdrop-blur-sm dark:bg-mtu-turquoise-500/15 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-300 dark:border-mtu-turquoise-500/30'
-            : 'text-mtu-gray-600 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white'
+            ? 'bg-mtu-turquoise-100/80 text-mtu-turquoise-700 border border-mtu-turquoise-300/50 shadow-[0_0_12px_rgba(18,167,205,0.1)] dark:bg-mtu-turquoise-500/20 dark:text-mtu-turquoise-300 dark:border-mtu-turquoise-400/25 dark:shadow-[0_0_12px_rgba(18,167,205,0.12)]'
+            : 'text-mtu-navy-500 hover:text-mtu-navy-900 dark:text-mtu-gray-300 dark:hover:text-white'
         )
       }
     >
@@ -141,7 +141,7 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
       {isActive && (
         <motion.div
           layoutId="activeIndicator"
-          className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-mtu-turquoise-500 rounded-r-full"
+          className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-mtu-turquoise-500 dark:bg-mtu-turquoise-400 rounded-r-full"
         />
       )}
 
