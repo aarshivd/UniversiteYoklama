@@ -1,0 +1,28 @@
+# .NET Build outputs
+bin/
+obj/
+
+# Logs
+**/Logs/*.log
+
+# User-specific files
+*.user
+*.suo
+.vs/
+
+# NuGet
+*.nupkg
+packages/
+
+# Node
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+
+# macOS
+.DS_Store
+
+# Uploads (user files)
+**/Uploads/
