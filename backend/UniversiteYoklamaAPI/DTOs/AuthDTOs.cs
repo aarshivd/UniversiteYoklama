@@ -174,4 +174,21 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? Message { get; set; }
         public string? Token { get; set; }
     }
+
+    /// <summary>
+    /// Oturum açık kullanıcının şifre değiştirme isteği (ForcePasswordChange dahil)
+    /// </summary>
+    public class ChangePasswordDto
+    {
+        [Required(ErrorMessage = "Mevcut şifre gereklidir.")]
+        public required string CurrentPassword { get; set; }
+
+        [Required(ErrorMessage = "Yeni şifre gereklidir.")]
+        [MinLength(8, ErrorMessage = "Şifre en az 8 karakter olmalıdır.")]
+        public required string NewPassword { get; set; }
+
+        [Required(ErrorMessage = "Şifre tekrarı gereklidir.")]
+        [Compare(nameof(NewPassword), ErrorMessage = "Şifreler eşleşmiyor.")]
+        public required string ConfirmNewPassword { get; set; }
+    }
 }

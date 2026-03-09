@@ -31,6 +31,7 @@ export default function MyCourses() {
   const [selectedCourse, setSelectedCourse] = useState<TeacherCourse | null>(null);
   const [selectedCalendarSession, setSelectedCalendarSession] = useState<TeacherCalendarSession | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [weekOffset, setWeekOffset] = useState(0);
 
   const {
     filteredCourses,
@@ -220,6 +221,8 @@ export default function MyCourses() {
             <TeacherWeeklyCalendar
               sessions={calendarSessions as TeacherCalendarSession[]}
               onSessionClick={handleCalendarSessionClick}
+              weekOffset={weekOffset}
+              onWeekChange={setWeekOffset}
             />
           )
         )}

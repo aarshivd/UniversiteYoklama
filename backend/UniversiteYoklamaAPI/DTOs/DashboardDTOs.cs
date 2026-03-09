@@ -154,6 +154,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool HasActiveSession { get; set; }
         public int? ActiveSessionId { get; set; }
         public bool AlreadyAttended { get; set; }
+        public string Status { get; set; } = ""; // "Attended", "Active", "Upcoming", "InProgress", "Completed"
     }
 
     public class AdminDepartmentDashboardDto

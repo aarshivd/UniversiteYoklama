@@ -14,8 +14,9 @@ export const EXCUSE_FILE_CONFIG = {
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   ] as const,
   allowedExtensions: '.jpg,.jpeg,.png,.pdf,.doc,.docx',
-  maxSizeBytes: 10 * 1024 * 1024,
-  maxSizeMB: 10,
+  maxSizeBytes: 20 * 1024 * 1024,
+  maxSizeMB: 20,
+  maxFiles: 5,
 } as const;
 
 // Upload states
@@ -23,7 +24,7 @@ export type UploadStatus = 'idle' | 'uploading' | 'success' | 'error';
 
 export interface UploadedFile {
   readonly file: File;
-  readonly filePath: string;
+  readonly fileId: number;
   readonly fileName: string;
   readonly fileSize: number;
   readonly status: UploadStatus;

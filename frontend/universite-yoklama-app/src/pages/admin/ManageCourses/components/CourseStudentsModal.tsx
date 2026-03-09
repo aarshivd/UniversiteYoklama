@@ -15,6 +15,7 @@ import {
   CheckSquare,
   AlertTriangle,
   FileSpreadsheet,
+  Info,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -25,6 +26,8 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { Checkbox } from '@/components/atoms/Checkbox';
 import { coursesApi, usersApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import * as XLSX from 'xlsx-js-style';
+import { createStyledSheet } from '@/utils/excelExport';
 import type { Course } from '../types';
 import type { BulkAssignResult } from '@/types/course.types';
 
@@ -57,11 +60,12 @@ export default function CourseStudentsModal({
   });
 
   // Fetch all students for adding
-  const { data: allStudents = [], isLoading: loadingAll } = useQuery({
-    queryKey: ['all-students'],
-    queryFn: () => usersApi.getStudents(),
+  const { data: allStudentsPage, isLoading: loadingAll } = useQuery({
+    queryKey: ['all-students', { pageSize: 1000 }],
+    queryFn: () => usersApi.getStudents({ pageSize: 1000 }),
     enabled: showAddPanel,
   });
+  const allStudents = allStudentsPage?.items ?? [];
 
   // Available students (not enrolled)
   const availableStudents = allStudents.filter(
@@ -110,6 +114,17 @@ export default function CourseStudentsModal({
     onError: () => toast.error('Toplu kayıt başarısız'),
   });
 
+  // Remove student mutation
+  const removeStudentMutation = useMutation({
+    mutationFn: (studentId: number) =>
+      coursesApi.removeStudent(course.id, studentId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['course-students', course.id] });
+      toast.success('Öğrenci dersten çıkarıldı');
+    },
+    onError: () => toast.error('Öğrenci çıkarılamadı'),
+  });
+
   // Excel import mutation
   const importMutation = useMutation({
     mutationFn: (file: File) =>
@@ -117,8 +132,10 @@ export default function CourseStudentsModal({
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['course-students', course.id] });
       setImportResult(result);
-      const message = `${result.successCount} öğrenci başarıyla eklendi${result.failCount > 0 ? `, ${result.failCount} başarısız` : ''}`;
-      if (result.failCount > 0) {
+      const successCount = result.successCount || (result.assigned + result.reactivated);
+      const failCount = result.failCount || result.failedRows?.length || 0;
+      const message = `${successCount} öğrenci başarıyla eklendi${failCount > 0 ? `, ${failCount} başarısız` : ''}`;
+      if (failCount > 0) {
         toast.warning(message);
       } else {
         toast.success(message);
@@ -152,27 +169,49 @@ export default function CourseStudentsModal({
     }
   };
 
-  // CSV Export handler
+  // Excel Template Download — MTÜ kurumsal stil
+  const handleTemplateDownload = () => {
+    const wb = XLSX.utils.book_new();
+    const ws = createStyledSheet({
+      title: 'Toplu Öğrenci Kayıt Şablonu — Malatya Turgut Özal Üniversitesi',
+      subtitle: `${course.courseCode} — ${course.courseName}`,
+      headers: ['OgrenciNo', 'Ad', 'Soyad', 'Email'],
+      data: [
+        ['20210001', 'Ahmet', 'Yılmaz', 'ornek@ogrenci.edu.tr'],
+        ['20210002', 'Ayşe', 'Kaya', 'ornek2@ogrenci.edu.tr'],
+      ],
+      percentCols: [],
+      colWidths: [18, 18, 18, 35],
+    });
+    XLSX.utils.book_append_sheet(wb, ws, 'Şablon');
+    XLSX.writeFile(wb, 'toplu_kayit_sablon.xlsx');
+    toast.success('Şablon dosyası indirildi');
+  };
+
+  // XLSX Export handler — kayıtlı öğrenciler
   const handleExportCSV = () => {
     if (enrolledStudents.length === 0) {
       toast.warning('Dışa aktarılacak öğrenci yok');
       return;
     }
 
-    const BOM = '\uFEFF';
-    const header = 'OgrenciNo,Ad,Soyad,Email';
-    const rows = enrolledStudents.map((s) =>
-      `${s.studentNumber || ''},${s.firstName},${s.lastName},${s.email || ''}`
-    );
-    const csv = BOM + [header, ...rows].join('\n');
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${course.courseCode}_ogrenciler.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const wb = XLSX.utils.book_new();
+    const ws = createStyledSheet({
+      title: `${course.courseName} — Kayıtlı Öğrenciler`,
+      subtitle: `Ders Kodu: ${course.courseCode}`,
+      headers: ['#', 'Öğrenci No', 'Ad', 'Soyad', 'E-posta'],
+      data: enrolledStudents.map((s, i) => [
+        i + 1,
+        s.studentNumber || '-',
+        s.firstName,
+        s.lastName,
+        s.email || '-',
+      ]),
+      percentCols: [],
+      colWidths: [5, 18, 18, 18, 32],
+    });
+    XLSX.utils.book_append_sheet(wb, ws, 'Öğrenciler');
+    XLSX.writeFile(wb, `${course.courseCode}_ogrenciler.xlsx`);
     toast.success('Öğrenci listesi indirildi');
   };
 
@@ -208,11 +247,11 @@ export default function CourseStudentsModal({
       isOpen={true}
       onClose={onClose}
       title={`${course.courseName} - Öğrenci Yönetimi`}
-      size="3xl"
+      size="4xl"
     >
       <div className="space-y-4">
         {/* Header Stats */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-4">
             <Badge variant="secondary" size="md">
               <Users className="w-4 h-4 mr-1" />
@@ -224,7 +263,7 @@ export default function CourseStudentsModal({
               </Badge>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             {/* Hidden file input for Excel import */}
             <input
               ref={fileInputRef}
@@ -237,21 +276,33 @@ export default function CourseStudentsModal({
               variant="secondary"
               size="sm"
               onClick={handleExportCSV}
-              title="Öğrenci Listesini CSV Olarak İndir"
+              title="Kayıtlı Öğrenci Listesini CSV Olarak İndir"
             >
               <Download className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleTemplateDownload}
+              title="Excel İçe Aktarma Şablonunu İndir"
+            >
+              <FileSpreadsheet className="w-4 h-4 mr-1" />
+              Şablon
             </Button>
             <Button
               variant="action"
               size="sm"
               onClick={() => fileInputRef.current?.click()}
               disabled={importMutation.isPending}
-              title="Excel'den Toplu Öğrenci Ekle (.xlsx)"
+              title="Excel dosyasından toplu öğrenci ekle (.xlsx veya .xls)"
             >
               {importMutation.isPending ? (
                 <Spinner size="xs" />
               ) : (
-                <Upload className="w-4 h-4" />
+                <>
+                  <Upload className="w-4 h-4 mr-1" />
+                  Excel ile Kayıt
+                </>
               )}
             </Button>
             <Button
@@ -259,10 +310,20 @@ export default function CourseStudentsModal({
               size="sm"
               onClick={() => setShowAddPanel(!showAddPanel)}
             >
-            
+
               {showAddPanel ? 'Listeye Dön' : 'Öğrenci Ekle'}
             </Button>
           </div>
+        </div>
+
+        {/* Excel Format Info */}
+        <div className="flex items-start gap-2 p-3 rounded-lg bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/5 border border-mtu-turquoise-200 dark:border-mtu-turquoise-500/20">
+          <Info className="w-4 h-4 text-mtu-turquoise-500 mt-0.5 flex-shrink-0" />
+          <p className="text-xs text-mtu-turquoise-700 dark:text-mtu-turquoise-300">
+            <strong>Excel ile toplu kayıt:</strong> Şablon dosyasını indirip öğrenci bilgilerini doldurun.
+            Sütunlar: <code className="px-1 py-0.5 rounded bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-800 dark:text-mtu-turquoise-200">StudentNumber</code>, <code className="px-1 py-0.5 rounded bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-800 dark:text-mtu-turquoise-200">Email</code>, <code className="px-1 py-0.5 rounded bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-800 dark:text-mtu-turquoise-200">Ad</code>, <code className="px-1 py-0.5 rounded bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-800 dark:text-mtu-turquoise-200">Soyad</code>.
+            En az öğrenci numarası veya email zorunludur.
+          </p>
         </div>
 
         {/* Search */}
@@ -298,38 +359,42 @@ export default function CourseStudentsModal({
                 <XCircle className="w-4 h-4 text-mtu-gray-400" />
               </Button>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-3">
               <div className="text-center p-2 rounded-lg bg-white/5">
-                <p className="text-lg font-bold text-white">{importResult.totalRows}</p>
+                <p className="text-lg font-bold text-mtu-navy-800 dark:text-white">{importResult.totalRows}</p>
                 <p className="text-xs text-mtu-gray-400">Toplam</p>
               </div>
               <div className="text-center p-2 rounded-lg bg-mtu-turquoise-500/10">
-                <p className="text-lg font-bold text-mtu-turquoise-400">{importResult.assigned}</p>
+                <p className="text-lg font-bold text-mtu-turquoise-500 dark:text-mtu-turquoise-400">{importResult.assigned}</p>
                 <p className="text-xs text-mtu-gray-400">Eklenen</p>
               </div>
               <div className="text-center p-2 rounded-lg bg-mtu-gold-500/10">
-                <p className="text-lg font-bold text-mtu-gold-400">{importResult.reactivated}</p>
+                <p className="text-lg font-bold text-mtu-gold-500 dark:text-mtu-gold-400">{importResult.reactivated}</p>
                 <p className="text-xs text-mtu-gray-400">Yeniden Aktif</p>
               </div>
+              <div className="text-center p-2 rounded-lg bg-blue-500/10">
+                <p className="text-lg font-bold text-blue-500 dark:text-blue-400">{importResult.alreadyAssigned}</p>
+                <p className="text-xs text-mtu-gray-400">Zaten Kayıtlı</p>
+              </div>
               <div className="text-center p-2 rounded-lg bg-mtu-orange-500/10">
-                <p className="text-lg font-bold text-mtu-orange-400">{importResult.failCount}</p>
+                <p className="text-lg font-bold text-mtu-orange-500 dark:text-mtu-orange-400">{importResult.failCount || importResult.failedRows?.length || 0}</p>
                 <p className="text-xs text-mtu-gray-400">Başarısız</p>
               </div>
             </div>
             {/* Failed rows details */}
-            {importResult.failedRows.length > 0 && (
+            {importResult.failedRows && importResult.failedRows.length > 0 && (
               <div className="mt-2">
-                <p className="text-sm text-mtu-orange-400 font-medium mb-2 flex items-center gap-1">
+                <p className="text-sm text-mtu-orange-500 dark:text-mtu-orange-400 font-medium mb-2 flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5" />
                   Başarısız Satırlar
                 </p>
                 <div className="max-h-32 overflow-y-auto space-y-1">
                   {importResult.failedRows.map((row, i) => (
-                    <div key={i} className="text-xs text-mtu-gray-300 flex gap-2 p-1.5 rounded bg-mtu-orange-500/5">
-                      <span className="text-mtu-orange-400 font-medium">Satır {row.row}:</span>
+                    <div key={i} className="text-xs text-mtu-gray-600 dark:text-mtu-gray-300 flex gap-2 p-1.5 rounded bg-mtu-orange-500/5">
+                      <span className="text-mtu-orange-500 dark:text-mtu-orange-400 font-medium">Satır {row.row}:</span>
                       <span>{row.studentNumber || row.email || '-'}</span>
-                      <span className="text-mtu-gray-500">-</span>
-                      <span className="text-mtu-orange-300">{row.reason}</span>
+                      <span className="text-mtu-gray-400">—</span>
+                      <span className="text-mtu-orange-400 dark:text-mtu-orange-300">{row.reason}</span>
                     </div>
                   ))}
                 </div>
@@ -406,6 +471,7 @@ export default function CourseStudentsModal({
                   <div className="text-center py-8 text-mtu-gray-400">
                     <XCircle className="w-12 h-12 mx-auto mb-2 opacity-50" />
                     <p>Eklenebilir öğrenci bulunamadı</p>
+                    <p className="text-xs mt-1">Tüm öğrenciler zaten kayıtlı veya Excel ile toplu ekleme yapabilirsiniz</p>
                   </div>
                 ) : (
                   <div className="max-h-80 overflow-y-auto space-y-2">
@@ -516,7 +582,8 @@ export default function CourseStudentsModal({
                             variant="ghost"
                             size="icon-sm"
                             className="text-mtu-orange-500 hover:text-mtu-orange-400 hover:bg-mtu-orange-500/10"
-                            onClick={() => toast.info('Öğrenci çıkarma özelliği yakında eklenecek')}
+                            onClick={() => removeStudentMutation.mutate(student.id)}
+                            disabled={removeStudentMutation.isPending}
                             title="Dersten Çıkar"
                           >
                             <Trash2 className="w-4 h-4" />

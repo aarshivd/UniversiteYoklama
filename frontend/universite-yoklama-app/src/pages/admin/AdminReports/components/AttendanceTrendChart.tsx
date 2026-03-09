@@ -57,7 +57,7 @@ export default function AttendanceTrendChart({
         {
           dataKey: 'rate',
           name: 'Katılım Oranı (%)',
-          color: MTU_CHART_COLORS.secondary,
+          color: MTU_CHART_COLORS.primary,
         },
       ]}
       xAxisKey="date"

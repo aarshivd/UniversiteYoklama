@@ -41,11 +41,9 @@ namespace UniversiteYoklamaAPI.Models
         public string Reason { get; set; } = string.Empty;
 
         /// <summary>
-        /// Yüklenen belge yolu (opsiyonel)
-        /// Örnek: "Uploads/Excuses/guid-filename.pdf"
+        /// Yüklenen belgeler (opsiyonel, max 5)
         /// </summary>
-        [StringLength(500)]
-        public string? FilePath { get; set; }
+        public virtual ICollection<ExcuseFile> Files { get; set; } = new List<ExcuseFile>();
 
         /// <summary>
         /// Mazeret durumu: Pending, Approved, Rejected

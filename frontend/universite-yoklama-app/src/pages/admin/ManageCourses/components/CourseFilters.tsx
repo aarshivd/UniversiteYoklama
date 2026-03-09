@@ -23,7 +23,6 @@ export default function CourseFilters({
     filters.search,
     filters.teacherId,
     filters.courseType,
-    filters.isActive !== null,
   ].filter(Boolean).length;
 
   const clearFilters = () => {
@@ -31,7 +30,6 @@ export default function CourseFilters({
       search: '',
       teacherId: null,
       courseType: null,
-      isActive: null,
     });
   };
 
@@ -46,12 +44,6 @@ export default function CourseFilters({
   const courseTypeOptions = [
     { value: '', label: 'Tüm Tipler' },
     ...COURSE_TYPES.map((t) => ({ value: t.value, label: t.label })),
-  ];
-
-  const statusOptions = [
-    { value: '', label: 'Tüm Durumlar' },
-    { value: 'true', label: 'Aktif' },
-    { value: 'false', label: 'Pasif' },
   ];
 
   return (
@@ -91,21 +83,6 @@ export default function CourseFilters({
             onChange({ ...filters, courseType: (val as CourseType) || null })
           }
           options={courseTypeOptions}
-        />
-      </div>
-
-      {/* Status Filter */}
-      <div className="w-full lg:w-36">
-        <Select
-          variant="glass-light"
-          value={filters.isActive === null ? '' : filters.isActive.toString()}
-          onChange={(val) =>
-            onChange({
-              ...filters,
-              isActive: val === '' ? null : val === 'true',
-            })
-          }
-          options={statusOptions}
         />
       </div>
 

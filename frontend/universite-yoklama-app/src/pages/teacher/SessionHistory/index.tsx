@@ -81,7 +81,6 @@ export default function SessionHistory() {
           </h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="turquoise" onClick={() => refetch()}>
-            <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
             Tekrar Dene
           </Button>
         </div>

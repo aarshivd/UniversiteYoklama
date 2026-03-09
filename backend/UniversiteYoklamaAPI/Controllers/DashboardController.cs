@@ -60,7 +60,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [HttpGet("admin")]
         [Authorize(Roles = "Admin")]
-        public async Task<ActionResult<ApiResponseDto<AdminDepartmentDashboardDto>>> GetAdminDepartmentDashboard()
+        public async Task<ActionResult<ApiResponseDto<AdminDepartmentDashboardDto>>> GetAdminDepartmentDashboard([FromQuery] int? semesterId = null)
         {
             try
             {
@@ -72,13 +72,13 @@ namespace UniversiteYoklamaAPI.Controllers
                     return BadRequest(ApiResponseDto<AdminDepartmentDashboardDto>.ErrorResult("Danışman bölüm bilgisi bulunamadı."));
                 }
 
-                var dashboard = await _dashboardService.GetAdminDepartmentDashboardAsync(userId, departmentId.Value);
+                var dashboard = await _dashboardService.GetAdminDepartmentDashboardAsync(userId, departmentId.Value, semesterId);
                 return Ok(ApiResponseDto<AdminDepartmentDashboardDto>.SuccessResult(dashboard));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error fetching admin dashboard");
-                return StatusCode(500, ApiResponseDto<AdminDepartmentDashboardDto>.ErrorResult("Dashboard yüklenirken hata oluştu", ex.Message));
+                return StatusCode(500, ApiResponseDto<AdminDepartmentDashboardDto>.ErrorResult("Dashboard yüklenirken hata oluştu"));
             }
         }
 
@@ -102,7 +102,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error fetching admin today sessions");
-                return StatusCode(500, ApiResponseDto<List<TodaySessionDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<TodaySessionDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -111,8 +111,8 @@ namespace UniversiteYoklamaAPI.Controllers
         // ============================================
 
         [HttpGet("teacher/{teacherId}")]
-        [Authorize(Roles = "Teacher,Admin")]
-        public async Task<ActionResult<ApiResponseDto<TeacherDashboardDto>>> GetTeacherDashboard(int teacherId)
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<ActionResult<ApiResponseDto<TeacherDashboardDto>>> GetTeacherDashboard(int teacherId, [FromQuery] int? semesterId = null)
         {
             try
             {
@@ -137,13 +137,13 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
                 }
 
-                var dashboard = await _dashboardService.GetTeacherDashboardAsync(teacherId);
+                var dashboard = await _dashboardService.GetTeacherDashboardAsync(teacherId, semesterId);
                 return Ok(ApiResponseDto<TeacherDashboardDto>.SuccessResult(dashboard));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error fetching teacher dashboard for ID: {teacherId}");
-                return StatusCode(500, ApiResponseDto<TeacherDashboardDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<TeacherDashboardDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -152,8 +152,8 @@ namespace UniversiteYoklamaAPI.Controllers
         // ============================================
 
         [HttpGet("student/{studentId}")]
-        [Authorize(Roles = "Student,Teacher,Admin")]
-        public async Task<ActionResult<ApiResponseDto<StudentDashboardDto>>> GetStudentDashboard(int studentId)
+        [Authorize(Roles = "Student,Teacher,Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<ActionResult<ApiResponseDto<StudentDashboardDto>>> GetStudentDashboard(int studentId, [FromQuery] int? semesterId = null)
         {
             try
             {
@@ -178,13 +178,13 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
                 }
 
-                var dashboard = await _dashboardService.GetStudentDashboardAsync(studentId);
+                var dashboard = await _dashboardService.GetStudentDashboardAsync(studentId, semesterId);
                 return Ok(ApiResponseDto<StudentDashboardDto>.SuccessResult(dashboard));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error fetching student dashboard for ID: {studentId}");
-                return StatusCode(500, ApiResponseDto<StudentDashboardDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<StudentDashboardDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -230,7 +230,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error fetching department stats for ID: {departmentId}");
-                return StatusCode(500, ApiResponseDto<DepartmentStatsDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<DepartmentStatsDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -268,7 +268,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error fetching attendance stats for ID: {departmentId}");
-                return StatusCode(500, ApiResponseDto<AttendanceStatsDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<AttendanceStatsDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -319,7 +319,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error fetching recent activities");
-                return StatusCode(500, ApiResponseDto<List<ActivityLogDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<ActivityLogDto>>.ErrorResult("Sunucu hatası"));
             }
         }
     }

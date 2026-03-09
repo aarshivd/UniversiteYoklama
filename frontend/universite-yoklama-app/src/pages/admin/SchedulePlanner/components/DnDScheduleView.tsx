@@ -24,6 +24,7 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
+import { ActionMenu, ActionMenuTrigger, ActionMenuContent, ActionMenuItem } from '@/components/atoms/ActionMenu';
 import { ConfirmModal } from '@/components/organisms/Modal';
 import { cn } from '@/utils/cn';
 
@@ -36,10 +37,11 @@ import DnDWeeklyGrid from './DnDWeeklyGrid';
 import TimeAssignModal from './TimeAssignModal';
 import ConflictPanel from './ConflictPanel';
 import SimpleCourseCreateModal from './SimpleCourseCreateModal';
+import DnDCourseEditModal from './DnDCourseEditModal';
 import ConflictReportModal from './ConflictReportModal';
 
 // Types
-import type { Teacher, Classroom, UnscheduledSession, ScheduledSession } from '../types';
+import type { Teacher, Classroom, DnDDraftCourse, UnscheduledSession, ScheduledSession } from '../types';
 
 interface DnDScheduleViewProps {
   teachers: Teacher[];
@@ -56,7 +58,7 @@ export default function DnDScheduleView({
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState<'all' | 'unlocked' | null>(null);
   const [showConflictModal, setShowConflictModal] = useState(false);
-  const [showClearDropdown, setShowClearDropdown] = useState(false);
+  const [editingDnDCourse, setEditingDnDCourse] = useState<DnDDraftCourse | null>(null);
 
   // DnD states
   const [activeSession, setActiveSession] = useState<UnscheduledSession | ScheduledSession | null>(null);
@@ -211,7 +213,7 @@ export default function DnDScheduleView({
     >
       <div className="space-y-5">
         {/* Semester Selection */}
-        <GlassCard variant="default" padding="md" shadow="sm">
+        <GlassCard variant="gradient" padding="md" shadow="sm">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             <div className="flex-1">
               <label className="block text-sm font-semibold text-mtu-navy-900 dark:text-white mb-1.5">
@@ -251,9 +253,9 @@ export default function DnDScheduleView({
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-xl p-4 bg-white/60 dark:bg-white/5 backdrop-blur-md border border-mtu-navy-200/30 dark:border-white/10"
+              className="rounded-xl p-4 glass-light bg-gradient-to-r from-mtu-navy-50/70 to-mtu-turquoise-50/30 dark:from-mtu-navy-800/50 dark:to-mtu-turquoise-900/20 border border-mtu-navy-200/40 dark:border-mtu-turquoise-500/15 shadow-sm"
             >
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-3 sm:gap-4">
                 {/* Actions */}
                 {!dnd.isEditMode ? (
                   /* ── VIEW MODE ── */
@@ -263,7 +265,6 @@ export default function DnDScheduleView({
                       size="sm"
                       onClick={dnd.enterEditMode}
                     >
-                      <Pencil className="w-4 h-4" />
                       Düzenle
                     </Button>
                   </div>
@@ -283,7 +284,6 @@ export default function DnDScheduleView({
                         </>
                       ) : (
                         <>
-                          <FileCheck className="w-4 h-4" />
                           Kontrol Et
                         </>
                       )}
@@ -306,87 +306,74 @@ export default function DnDScheduleView({
                         </>
                       ) : (
                         <>
-                          <CheckCircle2 className="w-4 h-4" />
                           Onayla
                         </>
                       )}
                     </Button>
 
                     {/* Clear dropdown */}
-                    <div className="relative">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setShowClearDropdown(!showClearDropdown)}
-                        disabled={dnd.totalCourses === 0}
-                        className="text-mtu-orange-500 hover:text-mtu-orange-600 hover:bg-mtu-orange-50/50 dark:hover:bg-mtu-orange-500/10"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                        Temizle
-                        <ChevronDown className="w-3 h-3 ml-1" />
-                      </Button>
-                      {showClearDropdown && (
-                        <>
-                          <div className="fixed inset-0 z-10" onClick={() => setShowClearDropdown(false)} />
-                          <div className="absolute top-full left-0 mt-1 z-20 w-52 py-1 rounded-lg bg-white dark:bg-mtu-navy-800 border border-mtu-navy-200/50 dark:border-white/10 shadow-lg">
-                            <button
-                              className="w-full px-4 py-2 text-left text-sm text-mtu-navy-700 dark:text-mtu-gray-300 hover:bg-mtu-navy-50 dark:hover:bg-white/5 flex items-center gap-2"
-                              onClick={() => { setShowClearDropdown(false); setShowClearConfirm('unlocked'); }}
-                            >
-                              <Unlock className="w-3.5 h-3.5" />
-                              Kilitli Olmayanları Kaldır
-                            </button>
-                            <button
-                              className="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center gap-2"
-                              onClick={() => { setShowClearDropdown(false); setShowClearConfirm('all'); }}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              Tümünü Temizle
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </div>
+                    <ActionMenu>
+                      <ActionMenuTrigger asChild>
+                        <Button variant="action" size="sm" disabled={dnd.totalCourses === 0}>
+                          Temizle
+                          <ChevronDown className="w-3 h-3 ml-1" />
+                        </Button>
+                      </ActionMenuTrigger>
+                      <ActionMenuContent align="start">
+                        <ActionMenuItem onClick={() => setShowClearConfirm('unlocked')}>
+                          Kilitli Olmayanları Kaldır
+                        </ActionMenuItem>
+                        <ActionMenuItem variant="danger" onClick={() => setShowClearConfirm('all')}>
+                          Tümünü Temizle
+                        </ActionMenuItem>
+                      </ActionMenuContent>
+                    </ActionMenu>
 
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       onClick={() => dnd.exitEditMode(true)}
-                      className="text-mtu-gray-500 hover:text-mtu-gray-700 dark:hover:text-mtu-gray-300"
+                      className="border-mtu-navy-300 dark:border-mtu-navy-500/40 text-mtu-navy-600 dark:text-mtu-navy-300 bg-mtu-navy-50/40 dark:bg-mtu-navy-700/20 hover:bg-mtu-navy-100/60 dark:hover:bg-mtu-navy-600/30"
                     >
-                      <X className="w-4 h-4" />
                       İptal
                     </Button>
                   </div>
                 )}
 
-                <div className="h-6 w-px bg-mtu-navy-200/30 dark:bg-white/10" />
+                <div className="hidden sm:block h-6 w-px bg-mtu-navy-200/30 dark:bg-white/10" />
 
                 {/* Stats */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Badge variant="primary" size="sm">
+                  <Badge variant="navy" size="sm">
                     <BookOpen className="w-3 h-3" />
                     {dnd.totalCourses} Ders
                   </Badge>
-                  <Badge variant="secondary" size="sm">
+                  <Badge variant="primary" size="sm">
                     <Clock className="w-3 h-3" />
                     {dnd.scheduledCount}/{dnd.totalSessions} Yerleşti
                   </Badge>
                   {existingCount > 0 && (
-                    <Badge variant="warning" size="sm">
+                    <Badge variant="gold" size="sm">
                       <Lock className="w-3 h-3" />
                       {lockedCount}/{existingCount} Kilitli
                     </Badge>
                   )}
                   {draftCount > 0 && (
-                    <Badge variant="info" size="sm">
+                    <Badge variant="primary" size="sm">
                       {draftCount} Taslak
                     </Badge>
                   )}
                   {dnd.isEditMode && (
-                    <Badge variant="info" size="sm">
+                    <Badge variant="orange" size="sm">
                       <Pencil className="w-3 h-3" />
                       Düzenleme Modu
+                    </Badge>
+                  )}
+
+                  {!dnd.state.validationResult && dnd.state.isDirty && dnd.totalSessions > 0 && (
+                    <Badge variant="orange" size="sm">
+                      <AlertTriangle className="w-3 h-3" />
+                      Doğrulama Bekleniyor
                     </Badge>
                   )}
 
@@ -416,19 +403,40 @@ export default function DnDScheduleView({
               </div>
             </motion.div>
 
+            {/* Edit Mode Banner */}
+            {dnd.isEditMode && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-gradient-to-r from-mtu-turquoise-50/80 to-mtu-gold-50/40 dark:from-mtu-turquoise-500/10 dark:to-mtu-gold-500/5 border border-mtu-turquoise-300/40 dark:border-mtu-turquoise-500/20"
+              >
+                <div className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-mtu-turquoise-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-mtu-turquoise-500" />
+                </div>
+                <span className="text-xs font-medium text-mtu-navy-700 dark:text-mtu-turquoise-300">
+                  Düzenleme modu aktif — değişikliklerinizi kaydetmek için <strong>Onayla</strong> butonuna basın veya <strong>İptal</strong> ile çıkın.
+                </span>
+              </motion.div>
+            )}
+
             {/* Conflict Panel */}
             <ConflictPanel conflicts={dnd.state.conflicts} />
 
             {/* Main Layout: Palette + Calendar */}
-            <div className="flex gap-5" style={{ minHeight: '600px' }}>
+            <div className={cn("flex flex-col lg:flex-row gap-5", dnd.isEditMode && "ring-2 ring-mtu-turquoise-400/20 dark:ring-mtu-turquoise-500/10 rounded-2xl p-1")} style={{ minHeight: '600px' }}>
               {/* Left: Session Palette */}
               <GlassCard variant="light" padding="none" className="overflow-hidden">
                 <SessionPalette
                   courseGroups={dnd.courseSessionGroups}
+                  isEditMode={dnd.isEditMode}
                   onAddCourse={() => setShowCreateModal(true)}
                   onRemoveCourse={dnd.removeCourse}
                   onRemoveSession={dnd.removeSession}
+                  onAddSession={dnd.addSessionToCourse}
                   onToggleLock={dnd.toggleCourseLock}
+                  onEditCourse={(course) => setEditingDnDCourse(course)}
                   totalScheduled={dnd.scheduledCount}
                   totalUnscheduled={dnd.unscheduledCount}
                 />
@@ -443,6 +451,7 @@ export default function DnDScheduleView({
                     onUnschedule={dnd.unscheduleSession}
                     activeOverCellId={activeOverCellId}
                     lockedCourseIds={dnd.lockedCourseIds}
+                    isEditMode={dnd.isEditMode}
                   />
                 ) : (
                   <div
@@ -514,7 +523,19 @@ export default function DnDScheduleView({
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         teachers={teachers}
+        classrooms={classrooms}
         onSave={dnd.addCourse}
+      />
+
+      <DnDCourseEditModal
+        isOpen={!!editingDnDCourse}
+        onClose={() => setEditingDnDCourse(null)}
+        course={editingDnDCourse}
+        teachers={teachers}
+        classrooms={classrooms}
+        onSave={(courseTempId, updates) => {
+          dnd.updateCourse(courseTempId, updates);
+        }}
       />
 
       <TimeAssignModal
@@ -523,7 +544,6 @@ export default function DnDScheduleView({
         session={timeAssignData?.session ?? null}
         dayOfWeek={timeAssignData?.dayOfWeek ?? 1}
         timeSlot={timeAssignData?.timeSlot ?? '09:00'}
-        classrooms={classrooms}
         onConfirm={handleTimeAssignConfirm}
         checkConflicts={dnd.checkDropConflicts}
         getDefaultClassroom={dnd.getDefaultClassroom}

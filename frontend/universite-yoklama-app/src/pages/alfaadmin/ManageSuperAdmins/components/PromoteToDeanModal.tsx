@@ -11,7 +11,6 @@ import { UserPlus, Building, AlertTriangle, Mail, UserCog } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { FormField } from '@/components/molecules/FormField';
 import { Select } from '@/components/atoms/Select';
-import { Textarea } from '@/components/atoms/Textarea';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { alfaAdminApi } from '@/services/api';
@@ -31,7 +30,6 @@ export default function PromoteToDeanModal({ user, facultiesWithoutDean, onClose
   const queryClient = useQueryClient();
 
   const {
-    register,
     handleSubmit,
     reset,
     setValue,
@@ -105,7 +103,7 @@ export default function PromoteToDeanModal({ user, facultiesWithoutDean, onClose
           <div className="flex items-start gap-3">
             <UserPlus className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 flex-shrink-0 mt-0.5" />
             <p className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm">
-              Bu admin seçilen fakülteye <strong className="text-mtu-navy-900 dark:text-white">Dekan (SuperAdmin)</strong> olarak atanacaktır.
+              Bu admin seçilen fakülteye <strong className="text-mtu-navy-900 dark:text-white">Dekan</strong> olarak atanacaktır.
               Dekan, fakültedeki tüm bölümleri ve kullanıcıları yönetme yetkisine sahip olacaktır.
             </p>
           </div>
@@ -123,6 +121,7 @@ export default function PromoteToDeanModal({ user, facultiesWithoutDean, onClose
               }}
               options={facultyOptions}
               className="pl-10"
+              searchable
             />
           </div>
         </FormField>
@@ -142,15 +141,6 @@ export default function PromoteToDeanModal({ user, facultiesWithoutDean, onClose
             </div>
           </div>
         )}
-
-        {/* Optional Note */}
-        <FormField label="Not (Opsiyonel)" error={errors.note?.message}>
-          <Textarea
-            {...register('note')}
-            placeholder="Atama ile ilgili not ekleyebilirsiniz..."
-            rows={3}
-          />
-        </FormField>
 
         {/* Footer */}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200/50 dark:border-white/10">

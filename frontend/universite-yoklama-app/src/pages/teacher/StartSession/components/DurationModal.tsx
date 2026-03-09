@@ -50,12 +50,25 @@ export default function DurationModal({
   const typeConfig = sessionTypeConfig[session.sessionType as keyof typeof sessionTypeConfig] || sessionTypeConfig.Theoretical;
   const customDurationNum = parseInt(customDuration, 10) || 0;
 
-  const effectiveDuration =
+  // Ders bitiş saatine kalan süreyi hesapla
+  const parseTimeToMinutes = (time: string) => {
+    const [h, m] = time.split(':').map(Number);
+    return h * 60 + m;
+  };
+  const sessionEndMinutes = session.endTime ? parseTimeToMinutes(session.endTime) : Infinity;
+  const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+  const remainingSessionMinutes = Math.max(1, sessionEndMinutes - nowMinutes);
+
+  const rawDuration =
     durationType === 'lesson' ? lessonDuration :
     durationType === 'preset' ? presetDuration :
     customDurationNum;
 
-  const isValid = effectiveDuration >= 5 && effectiveDuration <= 120;
+  // Seçilen süreyi ders bitiş saatine göre sınırla
+  const effectiveDuration = Math.min(rawDuration, remainingSessionMinutes);
+  const isDurationCapped = effectiveDuration < rawDuration;
+
+  const isValid = effectiveDuration >= 1 && effectiveDuration <= 120;
 
   const handleConfirm = () => {
     if (isValid) {
@@ -122,7 +135,6 @@ export default function DurationModal({
                 </>
               ) : (
                 <>
-                  <Play className="w-4 h-4 mr-1.5" aria-hidden="true" />
                   Başlat
                 </>
               )}
@@ -319,6 +331,16 @@ export default function DurationModal({
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Süre kısıtlama uyarısı */}
+        {isDurationCapped && (
+          <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20">
+            <Clock className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />
+            <p className="text-xs text-amber-700 dark:text-amber-400">
+              Ders bitimine <strong>{remainingSessionMinutes} dk</strong> kaldığı için süre kısıtlandı
+            </p>
+          </div>
+        )}
       </div>
     </Modal>
   );

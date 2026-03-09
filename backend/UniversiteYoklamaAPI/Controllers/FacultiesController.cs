@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using System.Security.Claims;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
@@ -11,15 +12,19 @@ namespace UniversiteYoklamaAPI.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class FacultiesController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
         private readonly IAuditLogService _auditLogService;
+        private readonly IMemoryCache _cache;
+        private const string CacheKey = "faculties_all";
 
-        public FacultiesController(ApplicationDbContext context, IAuditLogService auditLogService)
+        public FacultiesController(ApplicationDbContext context, IAuditLogService auditLogService, IMemoryCache cache)
         {
             _context = context;
             _auditLogService = auditLogService;
+            _cache = cache;
         }
 
         private int GetCurrentUserId()
@@ -32,33 +37,37 @@ namespace UniversiteYoklamaAPI.Controllers
             return userId;
         }
 
-        // Tüm fakülteleri getir
+        // Tüm fakülteleri getir (1 saatlik sunucu tarafı önbellek)
         [HttpGet]
         [AllowAnonymous]
         public async Task<ActionResult<ApiResponseDto<List<FacultyDto>>>> GetFaculties()
         {
             try
             {
-                var faculties = await _context.Faculties
-                    .Include(f => f.Departments)
-                    .Where(f => f.IsActive)
-                    .OrderBy(f => f.Name)
-                    .Select(f => new FacultyDto
-                    {
-                        Id = f.Id,
-                        Name = f.Name,
-                        Code = f.Code,
-                        IsActive = f.IsActive,
-                        CreatedDate = f.CreatedDate,
-                        DepartmentCount = f.Departments.Count(d => d.IsActive)
-                    })
-                    .ToListAsync();
+                var faculties = await _cache.GetOrCreateAsync(CacheKey, async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1);
+                    return await _context.Faculties
+                        .Include(f => f.Departments)
+                        .Where(f => f.IsActive)
+                        .OrderBy(f => f.Name)
+                        .Select(f => new FacultyDto
+                        {
+                            Id = f.Id,
+                            Name = f.Name,
+                            Code = f.Code,
+                            IsActive = f.IsActive,
+                            CreatedDate = f.CreatedDate,
+                            DepartmentCount = f.Departments.Count(d => d.IsActive)
+                        })
+                        .ToListAsync();
+                });
 
-                return Ok(ApiResponseDto<List<FacultyDto>>.SuccessResult(faculties));
+                return Ok(ApiResponseDto<List<FacultyDto>>.SuccessResult(faculties ?? []));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<List<FacultyDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<FacultyDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -99,7 +108,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<FacultyWithDepartmentsDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<FacultyWithDepartmentsDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -128,7 +137,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<List<DepartmentDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<DepartmentDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -156,6 +165,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 _context.Faculties.Add(faculty);
                 await _context.SaveChangesAsync();
+                _cache.Remove(CacheKey);
 
                 var userId = GetCurrentUserId();
                 await _auditLogService.LogAsync(AuditActions.FacultyCreated, userId,
@@ -176,7 +186,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<FacultyDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<FacultyDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -200,6 +210,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 faculty.Code = updateDto.Code;
 
                 await _context.SaveChangesAsync();
+                _cache.Remove(CacheKey);
 
                 var userId = GetCurrentUserId();
                 await _auditLogService.LogAsync(AuditActions.FacultyUpdated, userId,
@@ -220,7 +231,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<FacultyDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<FacultyDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -248,6 +259,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 faculty.IsActive = false;
                 await _context.SaveChangesAsync();
+                _cache.Remove(CacheKey);
 
                 var userId = GetCurrentUserId();
                 await _auditLogService.LogAsync(AuditActions.FacultyDeleted, userId,
@@ -258,7 +270,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
             }
         }
     }

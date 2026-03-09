@@ -8,12 +8,13 @@ import { getDay, parseISO, addDays, isWithinInterval, format } from 'date-fns';
 export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?: Date) {
   const { courseId, teacherId, classroomId, sessionType } = filters;
 
-  // Fetch courses for filter and form
-  const { data: courses = [], isLoading: loadingCourses, error: coursesError, refetch: refetchCourses } = useQuery({
+  // Fetch courses for filter and form (paginated — tum dersleri al)
+  const { data: coursesPage, isLoading: loadingCourses, error: coursesError, refetch: refetchCourses } = useQuery({
     queryKey: ['all-courses-schedule'],
-    queryFn: () => coursesApi.getAll(),
+    queryFn: () => coursesApi.getAll({ pageSize: 1000 }),
     staleTime: 60000,
   });
+  const courses = coursesPage?.items ?? [];
 
   // Fetch classrooms for filter and form
   const { data: classrooms = [], isLoading: loadingClassrooms, error: classroomsError } = useQuery({
@@ -25,7 +26,10 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
   // Fetch teachers for filter
   const { data: teachers = [], isLoading: loadingTeachers, error: teachersError } = useQuery({
     queryKey: ['all-teachers-schedule'],
-    queryFn: () => usersApi.getTeachers(),
+    queryFn: async () => {
+      const res = await usersApi.getTeachers({ pageSize: 1000 });
+      return res.items;
+    },
     staleTime: 60000,
   });
 

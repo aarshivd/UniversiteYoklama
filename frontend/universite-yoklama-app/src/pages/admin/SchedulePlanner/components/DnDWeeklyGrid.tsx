@@ -6,6 +6,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { X, AlertTriangle, MapPin, Clock, User, Lock } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
+import { Tooltip } from '@/components/atoms/Tooltip';
 import { cn } from '@/utils/cn';
 import type { ScheduledSession, LocalConflict } from '../types';
 import { DND_TIME_SLOTS, DND_DAYS } from '../types';
@@ -55,25 +56,30 @@ function DroppableCell({
 function PlacedSessionBlock({
   session,
   hasConflict,
+  conflictMessages,
   topSlotIndex,
   spanSlots,
   onUnschedule,
   isLocked,
+  isEditMode,
 }: {
   session: ScheduledSession;
   hasConflict: boolean;
+  conflictMessages?: string[];
   topSlotIndex: number;
   spanSlots: number;
   onUnschedule: (id: string) => void;
   isLocked: boolean;
+  isEditMode: boolean;
 }) {
+  const disabled = isLocked || !isEditMode;
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `scheduled-${session.tempId}`,
     data: {
       type: 'scheduled-session',
       session,
     },
-    disabled: isLocked,
+    disabled,
   });
 
   const style: React.CSSProperties = {
@@ -87,40 +93,41 @@ function PlacedSessionBlock({
   };
 
   const isTheoretical = session.sessionType === 'Theoretical';
+  const isCompact = spanSlots <= 1;
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      {...(isLocked ? {} : listeners)}
-      {...(isLocked ? {} : attributes)}
+      {...(disabled ? {} : listeners)}
+      {...(disabled ? {} : attributes)}
       className={cn(
-        'rounded-lg px-2 py-1.5',
-        'border shadow-sm overflow-hidden',
+        'rounded-lg overflow-hidden',
+        'border shadow-sm',
         'select-none touch-none',
         'transition-shadow duration-150',
+        isCompact ? 'px-1.5 py-0.5' : 'px-2 py-1.5',
         isLocked
           ? cn(
               'cursor-default',
               isTheoretical
-                ? 'bg-mtu-turquoise-50/50 dark:bg-mtu-turquoise-500/8 border-mtu-gray-200/50 dark:border-white/8'
-                : 'bg-mtu-orange-50/50 dark:bg-mtu-orange-500/8 border-mtu-gray-200/50 dark:border-white/8',
-              'opacity-60'
+                ? 'bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/8 border-mtu-gold-300/50 dark:border-mtu-gold-500/20'
+                : 'bg-mtu-orange-50/40 dark:bg-mtu-orange-500/8 border-mtu-gold-300/50 dark:border-mtu-gold-500/20',
+              'opacity-70'
             )
           : cn(
-              'cursor-grab active:cursor-grabbing',
-              'hover:shadow-md',
+              isEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-default',
               isTheoretical
-                ? 'bg-mtu-turquoise-100/90 dark:bg-mtu-turquoise-500/20 border-mtu-turquoise-300/70 dark:border-mtu-turquoise-500/40'
-                : 'bg-mtu-orange-100/90 dark:bg-mtu-orange-500/20 border-mtu-orange-300/70 dark:border-mtu-orange-500/40'
+                ? 'bg-mtu-turquoise-100/90 dark:bg-mtu-turquoise-500/20 border-mtu-turquoise-300/70 dark:border-mtu-turquoise-500/40 hover:shadow-md hover:shadow-mtu-turquoise-500/15'
+                : 'bg-mtu-orange-100/90 dark:bg-mtu-orange-500/20 border-mtu-orange-300/70 dark:border-mtu-orange-500/40 hover:shadow-md hover:shadow-mtu-orange-500/15'
             ),
         hasConflict &&
-          'ring-2 ring-red-400/60 dark:ring-red-500/50 border-red-300 dark:border-red-500/50',
+          'ring-2 ring-red-400/60 dark:ring-red-500/50 border-red-300 dark:border-red-500/50 shadow-md shadow-red-500/20 animate-pulse',
         isDragging && 'opacity-40 scale-95'
       )}
     >
-      {/* Remove button — only for unlocked */}
-      {!isLocked && (
+      {/* Remove button — only for unlocked in edit mode */}
+      {isEditMode && !isLocked && (
         <button
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
@@ -142,16 +149,23 @@ function PlacedSessionBlock({
 
       {/* Conflict indicator */}
       {hasConflict && (
-        <div className="absolute top-1 left-1 z-20">
-          <AlertTriangle className="w-3.5 h-3.5 text-red-500" />
+        <div className="absolute top-1 left-1 z-20 pointer-events-auto">
+          <Tooltip
+            variant="error"
+            content={conflictMessages?.join(' | ') || 'Çakışma tespit edildi'}
+            position="right"
+          >
+            <AlertTriangle className="w-3.5 h-3.5 text-red-500 cursor-help" />
+          </Tooltip>
         </div>
       )}
 
-      {/* Content */}
-      <div className="flex flex-col gap-0.5 pr-5">
+      {/* Content — adaptive sizing based on span */}
+      <div className={cn('flex flex-col overflow-hidden', isCompact ? 'gap-0 pr-4' : 'gap-0.5 pr-5')}>
         <div className="flex items-center gap-1">
           <span className={cn(
-            'text-[11px] font-bold truncate',
+            'font-bold truncate',
+            isCompact ? 'text-[9px]' : 'text-[11px]',
             isLocked ? 'text-mtu-gray-500 dark:text-mtu-gray-400' : 'text-mtu-navy-900 dark:text-white'
           )}>
             {session.courseCode}
@@ -159,38 +173,40 @@ function PlacedSessionBlock({
           <Badge
             variant={isTheoretical ? 'primary' : 'warning'}
             size="xs"
-            className="!text-[9px] !px-1 !py-0"
+            className={cn(isCompact ? '!text-[7px] !px-0.5 !py-0' : '!text-[9px] !px-1 !py-0')}
           >
             {isTheoretical ? 'T' : 'U'}
           </Badge>
         </div>
 
         {spanSlots >= 2 && (
-          <>
-            <div className={cn(
-              'flex items-center gap-1 text-[10px]',
-              isLocked ? 'text-mtu-gray-400' : 'text-mtu-gray-600 dark:text-mtu-gray-400'
-            )}>
-              <Clock className="w-2.5 h-2.5 shrink-0" />
-              {session.startTime}-{session.endTime}
-            </div>
-            <div className={cn(
-              'flex items-center gap-1 text-[10px]',
-              isLocked ? 'text-mtu-gray-400' : 'text-mtu-gray-500 dark:text-mtu-gray-500'
-            )}>
-              <User className="w-2.5 h-2.5 shrink-0" />
-              <span className="truncate">{session.teacherName}</span>
-            </div>
-            {spanSlots >= 3 && session.classroomName && (
-              <div className={cn(
-                'flex items-center gap-1 text-[10px]',
-                isLocked ? 'text-mtu-gray-400' : 'text-mtu-gray-500 dark:text-mtu-gray-500'
-              )}>
-                <MapPin className="w-2.5 h-2.5 shrink-0" />
-                <span className="truncate">{session.classroomName}</span>
-              </div>
-            )}
-          </>
+          <div className={cn(
+            'flex items-center gap-1 text-[10px]',
+            isLocked ? 'text-mtu-gray-400' : 'text-mtu-gray-600 dark:text-mtu-gray-400'
+          )}>
+            <Clock className="w-2.5 h-2.5 shrink-0" />
+            {session.startTime}-{session.endTime}
+          </div>
+        )}
+
+        {spanSlots >= 3 && (
+          <div className={cn(
+            'flex items-center gap-1 text-[10px]',
+            isLocked ? 'text-mtu-gray-400' : 'text-mtu-gray-500 dark:text-mtu-gray-500'
+          )}>
+            <User className="w-2.5 h-2.5 shrink-0" />
+            <span className="truncate">{session.teacherName}</span>
+          </div>
+        )}
+
+        {spanSlots >= 4 && session.classroomName && (
+          <div className={cn(
+            'flex items-center gap-1 text-[10px]',
+            isLocked ? 'text-mtu-gray-400' : 'text-mtu-gray-500 dark:text-mtu-gray-500'
+          )}>
+            <MapPin className="w-2.5 h-2.5 shrink-0" />
+            <span className="truncate">{session.classroomName}</span>
+          </div>
         )}
       </div>
     </div>
@@ -207,6 +223,7 @@ interface DnDWeeklyGridProps {
   onUnschedule: (sessionTempId: string) => void;
   activeOverCellId?: string | null;
   lockedCourseIds: Set<string>;
+  isEditMode: boolean;
 }
 
 export default function DnDWeeklyGrid({
@@ -215,8 +232,9 @@ export default function DnDWeeklyGrid({
   onUnschedule,
   activeOverCellId,
   lockedCourseIds,
+  isEditMode,
 }: DnDWeeklyGridProps) {
-  // Çakışmalı oturum ID'leri
+  // Çakışmalı oturum ID'leri ve mesajları
   const conflictSessionIds = useMemo(() => {
     const ids = new Set<string>();
     for (const c of conflicts) {
@@ -224,6 +242,17 @@ export default function DnDWeeklyGrid({
       ids.add(c.session2Id);
     }
     return ids;
+  }, [conflicts]);
+
+  const conflictMessagesBySessionId = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const c of conflicts) {
+      for (const sid of [c.session1Id, c.session2Id]) {
+        if (!map.has(sid)) map.set(sid, []);
+        map.get(sid)!.push(c.message);
+      }
+    }
+    return map;
   }, [conflicts]);
 
   // Her gün için oturumları grupla
@@ -248,19 +277,19 @@ export default function DnDWeeklyGrid({
   };
 
   return (
-    <div className="rounded-xl border border-mtu-navy-200/30 dark:border-white/10 bg-white/60 dark:bg-white/5 backdrop-blur-md overflow-hidden">
+    <div className="rounded-xl border border-mtu-navy-200/40 dark:border-mtu-turquoise-500/15 glass-light bg-gradient-to-br from-white/70 to-mtu-navy-50/30 dark:from-mtu-navy-800/40 dark:to-mtu-navy-900/30 shadow-sm overflow-hidden">
       {/* Scrollable container */}
       <div className="overflow-x-auto">
         <div className="min-w-[800px]">
           {/* Header Row */}
           <div className="grid grid-cols-[64px_repeat(6,1fr)] border-b border-mtu-navy-200/40 dark:border-white/10">
-            <div className="p-2 text-center text-xs font-semibold text-mtu-gray-500 dark:text-mtu-gray-400 bg-mtu-navy-50/50 dark:bg-mtu-navy-800/50">
+            <div className="p-2.5 text-center text-xs font-bold text-mtu-navy-600 dark:text-mtu-turquoise-300 bg-gradient-to-b from-mtu-navy-100/60 to-mtu-navy-50/30 dark:from-mtu-navy-800/60 dark:to-mtu-navy-800/30">
               Saat
             </div>
             {DND_DAYS.map((day) => (
               <div
                 key={day.value}
-                className="p-2 text-center text-xs font-semibold text-mtu-navy-800 dark:text-mtu-gray-200 bg-gradient-to-b from-mtu-turquoise-50/60 to-transparent dark:from-mtu-turquoise-500/10 dark:to-transparent border-l border-mtu-navy-100/20 dark:border-white/5"
+                className="p-2.5 text-center text-xs font-bold text-mtu-turquoise-700 dark:text-mtu-turquoise-300 bg-gradient-to-b from-mtu-turquoise-100/50 to-mtu-turquoise-50/20 dark:from-mtu-turquoise-500/15 dark:to-mtu-turquoise-500/5 border-l border-mtu-navy-100/20 dark:border-white/5"
               >
                 {day.label}
               </div>
@@ -274,7 +303,7 @@ export default function DnDWeeklyGrid({
               {DND_TIME_SLOTS.map((slot) => (
                 <div
                   key={slot}
-                  className="h-8 flex items-center justify-end pr-2 text-[10px] text-mtu-gray-400 dark:text-mtu-gray-500 border-b border-r border-mtu-navy-100/20 dark:border-white/5 bg-mtu-navy-50/30 dark:bg-mtu-navy-800/30"
+                  className="h-8 flex items-center justify-end pr-2 text-[10px] font-medium text-mtu-navy-500 dark:text-mtu-turquoise-400/70 border-b border-r border-mtu-navy-100/20 dark:border-white/5 bg-mtu-navy-50/40 dark:bg-mtu-navy-800/40"
                 >
                   {slot}
                 </div>
@@ -316,10 +345,12 @@ export default function DnDWeeklyGrid({
                         key={session.tempId}
                         session={session}
                         hasConflict={conflictSessionIds.has(session.tempId)}
+                        conflictMessages={conflictMessagesBySessionId.get(session.tempId)}
                         topSlotIndex={topIdx}
                         spanSlots={spanSlots}
                         onUnschedule={onUnschedule}
                         isLocked={lockedCourseIds.has(session.courseTempId)}
+                        isEditMode={isEditMode}
                       />
                     );
                   })}

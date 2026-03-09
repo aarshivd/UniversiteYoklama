@@ -1,10 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using System;
-using System.IO;
-using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
+using UniversiteYoklamaAPI.Models;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -13,21 +12,48 @@ namespace UniversiteYoklamaAPI.Controllers
     [ApiController]
     public class FileUploadController : ControllerBase
     {
-        private readonly string _uploadFolder;
+        private readonly ApplicationDbContext _context;
 
-        public FileUploadController(IWebHostEnvironment environment)
+        // Magic bytes for MIME type validation
+        private static readonly Dictionary<string, byte[]> _allowedSignatures = new()
         {
-            _uploadFolder = Path.Combine(environment.ContentRootPath, "Uploads", "Excuses");
+            { ".pdf",  new byte[] { 0x25, 0x50, 0x44, 0x46 } },       // %PDF
+            { ".jpg",  new byte[] { 0xFF, 0xD8, 0xFF } },              // JPEG
+            { ".jpeg", new byte[] { 0xFF, 0xD8, 0xFF } },              // JPEG
+            { ".png",  new byte[] { 0x89, 0x50, 0x4E, 0x47 } },        // PNG
+            { ".doc",  new byte[] { 0xD0, 0xCF, 0x11, 0xE0 } },        // OLE2 (DOC)
+            { ".docx", new byte[] { 0x50, 0x4B, 0x03, 0x04 } },        // ZIP/DOCX
+        };
 
-            // Klasör yoksa oluştur
-            if (!Directory.Exists(_uploadFolder))
-            {
-                Directory.CreateDirectory(_uploadFolder);
-            }
+        private static readonly Dictionary<string, string> _contentTypes = new()
+        {
+            { ".pdf", "application/pdf" },
+            { ".jpg", "image/jpeg" },
+            { ".jpeg", "image/jpeg" },
+            { ".png", "image/png" },
+            { ".doc", "application/msword" },
+            { ".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
+        };
+
+        private static bool ValidateFileSignature(IFormFile file, string extension)
+        {
+            if (!_allowedSignatures.TryGetValue(extension, out var expectedBytes))
+                return false;
+
+            using var reader = new BinaryReader(file.OpenReadStream());
+            var headerBytes = reader.ReadBytes(expectedBytes.Length);
+            return headerBytes.SequenceEqual(expectedBytes);
+        }
+
+        public FileUploadController(ApplicationDbContext context)
+        {
+            _context = context;
         }
 
         [HttpPost("excuse")]
-        public async Task<ActionResult<ApiResponseDto<FileUploadResponseDto>>> UploadExcuseFile([FromForm] IFormFile file)
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(21 * 1024 * 1024)] // 20 MB + overhead
+        public async Task<ActionResult<ApiResponseDto<FileUploadResponseDto>>> UploadExcuseFile(IFormFile file)
         {
             try
             {
@@ -36,11 +62,11 @@ namespace UniversiteYoklamaAPI.Controllers
                     return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya seçilmedi."));
                 }
 
-                // Dosya boyutu kontrolü (10 MB)
-                const long maxFileSize = 10 * 1024 * 1024;
+                // Dosya boyutu kontrolü (20 MB)
+                const long maxFileSize = 20 * 1024 * 1024;
                 if (file.Length > maxFileSize)
                 {
-                    return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya boyutu 10 MB'dan büyük olamaz."));
+                    return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya boyutu 20 MB'dan büyük olamaz."));
                 }
 
                 // İzin verilen dosya türleri
@@ -53,79 +79,80 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Geçersiz dosya türü. İzin verilen: jpg, jpeg, png, pdf, doc, docx"));
                 }
 
-                // Benzersiz dosya adı oluştur
-                var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";
-                var filePath = Path.Combine(_uploadFolder, uniqueFileName);
-
-                // Dosyayı kaydet
-                using (var stream = new FileStream(filePath, FileMode.Create))
+                // Magic bytes dogrulama
+                if (!ValidateFileSignature(file, fileExtension))
                 {
-                    await file.CopyToAsync(stream);
+                    return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult(
+                        "Dosya içeriği uzantısıyla uyuşmuyor. Geçersiz dosya."));
                 }
+
+                // Dosya içeriğini byte[] olarak oku
+                byte[] fileContent;
+                using (var memoryStream = new MemoryStream())
+                {
+                    await file.CopyToAsync(memoryStream);
+                    fileContent = memoryStream.ToArray();
+                }
+
+                var contentType = _contentTypes.GetValueOrDefault(fileExtension, "application/octet-stream");
+
+                // DB'ye kaydet (ExcuseId=null — henüz excuse'a bağlanmadı)
+                var excuseFile = new ExcuseFile
+                {
+                    ExcuseId = null,
+                    FileContent = fileContent,
+                    ContentType = contentType,
+                    OriginalFileName = file.FileName,
+                    FileSize = file.Length,
+                    UploadedAt = DateTime.UtcNow,
+                };
+
+                _context.ExcuseFiles.Add(excuseFile);
+                await _context.SaveChangesAsync();
 
                 var response = new FileUploadResponseDto
                 {
-                    FilePath = $"Uploads/Excuses/{uniqueFileName}",
+                    FileId = excuseFile.Id,
                     FileName = file.FileName,
                     FileSize = file.Length
                 };
 
                 return Ok(ApiResponseDto<FileUploadResponseDto>.SuccessResult(response, "Dosya başarıyla yüklendi."));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                return StatusCode(500, ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya yükleme hatası.", ex.Message));
+                return StatusCode(500, ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya yükleme hatası."));
             }
         }
 
-        [HttpGet("excuse/{fileName}")]
-        public IActionResult DownloadExcuseFile(string fileName)
+        [HttpGet("excuse/{fileId:int}")]
+        public async Task<IActionResult> DownloadExcuseFile(int fileId)
         {
             try
             {
-                // Path Traversal saldırılarına karşı güvenlik kontrolü
-                var safeFileName = Path.GetFileName(fileName); // Sadece dosya adını al, path karakterlerini temizle
+                var excuseFile = await _context.ExcuseFiles
+                    .FirstOrDefaultAsync(f => f.Id == fileId);
 
-                // Geçersiz karakterler kontrolü
-                if (string.IsNullOrWhiteSpace(safeFileName) ||
-                    safeFileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
-                    safeFileName.Contains("..") ||
-                    safeFileName.Contains("/") ||
-                    safeFileName.Contains("\\"))
-                {
-                    return BadRequest(ApiResponseDto<string>.ErrorResult("Geçersiz dosya adı."));
-                }
-
-                var filePath = Path.Combine(_uploadFolder, safeFileName);
-
-                // Dosya yolunun güvenli klasör içinde olduğunu doğrula
-                var fullPath = Path.GetFullPath(filePath);
-                var uploadFolderPath = Path.GetFullPath(_uploadFolder);
-
-                if (!fullPath.StartsWith(uploadFolderPath, StringComparison.OrdinalIgnoreCase))
-                {
-                    return BadRequest(ApiResponseDto<string>.ErrorResult("Geçersiz dosya yolu."));
-                }
-
-                if (!System.IO.File.Exists(fullPath))
+                if (excuseFile == null)
                 {
                     return NotFound(ApiResponseDto<string>.ErrorResult("Dosya bulunamadı."));
                 }
 
-                var fileBytes = System.IO.File.ReadAllBytes(fullPath);
-                var fileExtension = Path.GetExtension(safeFileName).ToLowerInvariant();
-
-                var contentType = fileExtension switch
+                // DB'de binary içerik varsa doğrudan döndür
+                if (excuseFile.FileContent != null && excuseFile.FileContent.Length > 0)
                 {
-                    ".pdf" => "application/pdf",
-                    ".jpg" or ".jpeg" => "image/jpeg",
-                    ".png" => "image/png",
-                    ".doc" => "application/msword",
-                    ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                    _ => "application/octet-stream"
-                };
+                    return File(excuseFile.FileContent, excuseFile.ContentType, excuseFile.OriginalFileName);
+                }
 
-                return File(fileBytes, contentType, safeFileName);
+                // Fallback: Eski kayıtlar disk'te saklanmış olabilir
+                var uploadsPath = Path.Combine(Directory.GetCurrentDirectory(), "Uploads", "Excuses", excuseFile.OriginalFileName);
+                if (System.IO.File.Exists(uploadsPath))
+                {
+                    var fileBytes = await System.IO.File.ReadAllBytesAsync(uploadsPath);
+                    return File(fileBytes, excuseFile.ContentType, excuseFile.OriginalFileName);
+                }
+
+                return NotFound(ApiResponseDto<string>.ErrorResult("Dosya içeriği bulunamadı."));
             }
             catch (Exception)
             {

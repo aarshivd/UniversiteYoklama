@@ -40,7 +40,7 @@ export default function SchedulePlanner() {
         usersApi.getTeachers(),
         classroomsApi.getAll(),
       ]);
-      setTeachers(teachersData);
+      setTeachers(teachersData.items);
       setClassrooms(classroomsData);
     } catch (err) {
       console.error('SchedulePlanner fetch error:', err);
@@ -78,25 +78,25 @@ export default function SchedulePlanner() {
       >
         <div>
           <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
+            <div className="p-2.5 rounded-xl glass-card bg-gradient-to-br from-mtu-turquoise-100/80 to-mtu-navy-100/40 dark:from-mtu-turquoise-500/20 dark:to-mtu-navy-500/10 border border-mtu-turquoise-300/50 dark:border-mtu-turquoise-500/30 shadow-md shadow-mtu-turquoise-500/10">
               <CalendarDays className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
             </div>
             Program Planlama
           </h1>
-          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
+          <p className="text-mtu-navy-600 dark:text-mtu-gray-400 mt-1">
             Dönem için toplu ders programı oluşturun
           </p>
         </div>
 
         {/* View Mode Toggle */}
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-white/60 dark:bg-white/5 backdrop-blur-md border border-mtu-navy-200/30 dark:border-white/10">
+        <div className="flex items-center gap-1 p-1.5 rounded-xl glass-light bg-mtu-navy-50/60 dark:bg-mtu-navy-800/40 border border-mtu-navy-200/40 dark:border-mtu-navy-600/30 shadow-sm">
           <button
             onClick={() => setViewMode('list')}
             className={cn(
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200',
+              'flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200',
               viewMode === 'list'
-                ? 'bg-mtu-turquoise-500 text-white shadow-sm'
-                : 'text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-700 dark:hover:text-white hover:bg-mtu-navy-50/50 dark:hover:bg-white/5'
+                ? 'bg-gradient-to-r from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-md shadow-mtu-turquoise-500/30'
+                : 'text-mtu-navy-600 dark:text-mtu-gray-400 hover:text-mtu-navy-800 dark:hover:text-white hover:bg-mtu-turquoise-50/50 dark:hover:bg-mtu-turquoise-500/10'
             )}
           >
             <List className="w-4 h-4" />
@@ -105,10 +105,10 @@ export default function SchedulePlanner() {
           <button
             onClick={() => setViewMode('dnd')}
             className={cn(
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200',
+              'flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200',
               viewMode === 'dnd'
-                ? 'bg-mtu-turquoise-500 text-white shadow-sm'
-                : 'text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-700 dark:hover:text-white hover:bg-mtu-navy-50/50 dark:hover:bg-white/5'
+                ? 'bg-gradient-to-r from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-md shadow-mtu-turquoise-500/30'
+                : 'text-mtu-navy-600 dark:text-mtu-gray-400 hover:text-mtu-navy-800 dark:hover:text-white hover:bg-mtu-turquoise-50/50 dark:hover:bg-mtu-turquoise-500/10'
             )}
           >
             <GripVertical className="w-4 h-4" />

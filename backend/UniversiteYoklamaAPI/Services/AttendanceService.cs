@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
@@ -5,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
+using UniversiteYoklamaAPI.Hubs;
 using UniversiteYoklamaAPI.Models;
 
 namespace UniversiteYoklamaAPI.Services
@@ -16,6 +18,8 @@ namespace UniversiteYoklamaAPI.Services
         private readonly ILocationService _locationService;
         private readonly IScheduleConflictService _conflictService;
         private readonly ISystemTimeService _timeService;
+        private readonly IHubContext<AttendanceHub> _hubContext;
+        private readonly INotificationService _notificationService;
         private readonly byte[] _qrHmacKey;
 
         public AttendanceService(
@@ -24,6 +28,8 @@ namespace UniversiteYoklamaAPI.Services
             ILocationService locationService,
             IScheduleConflictService conflictService,
             ISystemTimeService timeService,
+            IHubContext<AttendanceHub> hubContext,
+            INotificationService notificationService,
             IConfiguration configuration)
         {
             _context = context;
@@ -31,10 +37,23 @@ namespace UniversiteYoklamaAPI.Services
             _locationService = locationService;
             _conflictService = conflictService;
             _timeService = timeService;
+            _hubContext = hubContext;
+            _notificationService = notificationService;
 
-            // QR HMAC secret'ı yükle
-            var hmacSecret = configuration["AttendanceSettings:QrHmacSecret"]
-                ?? throw new InvalidOperationException("AttendanceSettings:QrHmacSecret ayarı eksik.");
+            // QR HMAC secret'ı yükle — env var öncelikli, dev'de config fallback
+            var hmacSecret = Environment.GetEnvironmentVariable("QR_HMAC_SECRET");
+            if (string.IsNullOrEmpty(hmacSecret))
+            {
+                var env = configuration["ASPNETCORE_ENVIRONMENT"] ?? "Production";
+                if (env == "Development")
+                {
+                    hmacSecret = configuration["AttendanceSettings:QrHmacSecret"];
+                    if (!string.IsNullOrEmpty(hmacSecret))
+                        logger.LogWarning("QR HMAC secret appsettings.json'dan okunuyor (yalnızca geliştirme ortamı).");
+                }
+            }
+            if (string.IsNullOrEmpty(hmacSecret))
+                throw new InvalidOperationException("QR HMAC secret yapılandırılmadı. QR_HMAC_SECRET ortam değişkenini veya appsettings.json'u (yalnızca geliştirme) ayarlayın.");
             _qrHmacKey = Encoding.UTF8.GetBytes(hmacSecret);
         }
 
@@ -119,12 +138,14 @@ namespace UniversiteYoklamaAPI.Services
             var currentTime = TimeOnly.FromDateTime(localNow);
 
             // ŞU ANDA HANGİ OTURUM AKTİF OLMALI?
-            Console.WriteLine($"[StartSession Debug] Searching for session - DayOfWeek: {currentDayOfWeek}, ClassroomId: {classroomId}, CurrentTime(Local): {currentTime:HH:mm}");
-            Console.WriteLine($"[StartSession Debug] Available Templates Count: {course.SessionTemplates.Count}");
+            _logger.LogDebug("[StartSession] Searching for session - DayOfWeek: {DayOfWeek}, ClassroomId: {ClassroomId}, CurrentTime(Local): {CurrentTime:HH:mm}",
+                currentDayOfWeek, classroomId, currentTime);
+            _logger.LogDebug("[StartSession] Available Templates Count: {Count}", course.SessionTemplates.Count);
 
             foreach (var template in course.SessionTemplates)
             {
-                Console.WriteLine($"[StartSession Debug] Template - Id: {template.Id}, DayOfWeek: {template.DayOfWeek}, ClassroomId: {template.ClassroomId}, StartTime: {template.StartTime}, EndTime: {template.EndTime}, IsActive: {template.IsActive}");
+                _logger.LogDebug("[StartSession] Template - Id: {Id}, DayOfWeek: {DayOfWeek}, ClassroomId: {ClassroomId}, StartTime: {StartTime}, EndTime: {EndTime}, IsActive: {IsActive}",
+                    template.Id, template.DayOfWeek, template.ClassroomId, template.StartTime, template.EndTime, template.IsActive);
             }
 
             // 1. SessionTemplate'lardan kontrol et - ŞU ANKİ SAATE EN YAKIN OTURUMU BUL
@@ -186,23 +207,23 @@ namespace UniversiteYoklamaAPI.Services
                 var templateStartTime = TimeOnly.FromTimeSpan(matchingTemplate.StartTime);
                 var templateEndTime = TimeOnly.FromTimeSpan(matchingTemplate.EndTime);
 
-                // 15 dakika önceden başlatılabilir
-                var earliestStart = templateStartTime.AddMinutes(-15);
-                var latestStart = templateEndTime;
+                // 30 dakika önceden başlatılabilir, ders saati geçtikten sonra da başlatılabilir
+                var earliestStart = templateStartTime.AddMinutes(-30);
 
-                canStart = currentTime >= earliestStart && currentTime <= latestStart;
+                canStart = currentTime >= earliestStart;
                 sessionStart = today.Add(matchingTemplate.StartTime);
                 sessionEnd = today.Add(matchingTemplate.EndTime);
                 sessionType = matchingTemplate.SessionType;
 
-                Console.WriteLine($"[StartSession Debug] Template Found - StartTime: {templateStartTime:HH:mm}, EndTime: {templateEndTime:HH:mm}, EarliestStart: {earliestStart:HH:mm}, CurrentTime: {currentTime:HH:mm}, CanStart: {canStart}");
+                _logger.LogDebug("[StartSession] Template Found - StartTime: {StartTime:HH:mm}, EndTime: {EndTime:HH:mm}, EarliestStart: {EarliestStart:HH:mm}, CurrentTime: {CurrentTime:HH:mm}, CanStart: {CanStart}",
+                    templateStartTime, templateEndTime, earliestStart, currentTime, canStart);
 
                 if (!canStart)
                 {
                     throw new InvalidOperationException(
                         $"Bu oturum için yoklama henüz başlatılamaz. " +
                         $"Oturum saati: {templateStartTime:HH\\:mm} - {templateEndTime:HH\\:mm}. " +
-                        $"Yoklama oturumu başlamadan 15 dakika önce veya oturum süresince başlatılabilir. " +
+                        $"Yoklama oturumu başlamadan 30 dakika önce başlatılabilir. " +
                         $"Şu anki saat: {currentTime:HH\\:mm}");
                 }
             }
@@ -212,10 +233,9 @@ namespace UniversiteYoklamaAPI.Services
                 var singleStartTime = TimeOnly.FromDateTime(matchingSingle.StartDateTime);
                 var singleEndTime = TimeOnly.FromDateTime(matchingSingle.EndDateTime);
 
-                var earliestStart = singleStartTime.AddMinutes(-15);
-                var latestStart = singleEndTime;
+                var earliestStart = singleStartTime.AddMinutes(-30);
 
-                canStart = currentTime >= earliestStart && currentTime <= latestStart;
+                canStart = currentTime >= earliestStart;
                 sessionStart = matchingSingle.StartDateTime;
                 sessionEnd = matchingSingle.EndDateTime;
                 sessionType = matchingSingle.SessionType;
@@ -225,7 +245,7 @@ namespace UniversiteYoklamaAPI.Services
                     throw new InvalidOperationException(
                         $"Bu oturum için yoklama henüz başlatılamaz. " +
                         $"Oturum saati: {singleStartTime:HH\\:mm} - {singleEndTime:HH\\:mm}. " +
-                        $"Yoklama oturumu başlamadan 15 dakika önce veya oturum süresince başlatılabilir. " +
+                        $"Yoklama oturumu başlamadan 30 dakika önce başlatılabilir. " +
                         $"Şu anki saat: {currentTime:HH\\:mm}");
                 }
             }
@@ -305,6 +325,9 @@ namespace UniversiteYoklamaAPI.Services
 
             await _context.SaveChangesAsync();
 
+            // Notify enrolled students that session started (fire-and-forget)
+            _ = NotifyEnrolledStudentsSessionStartedAsync(courseId, course.CourseName, course.CourseCode);
+
             return new AttendanceSessionDto
             {
                 Id = attendanceSession.Id,
@@ -324,6 +347,31 @@ namespace UniversiteYoklamaAPI.Services
                 SessionType = sessionType,
                 CanStartAttendance = false
             };
+        }
+
+        private async Task NotifyEnrolledStudentsSessionStartedAsync(int courseId, string courseName, string courseCode)
+        {
+            try
+            {
+                var studentIds = await _context.StudentCourses
+                    .Where(sc => sc.CourseId == courseId && sc.IsActive)
+                    .Select(sc => sc.StudentId)
+                    .ToListAsync();
+
+                var tasks = studentIds.Select(studentId =>
+                    _notificationService.CreateAsync(
+                        studentId,
+                        "SessionStarted",
+                        "Yoklama Başlatıldı",
+                        $"{courseCode} - {courseName} dersi için yoklama başlatıldı.",
+                        "/attendance"));
+
+                await Task.WhenAll(tasks);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to notify students for session start, courseId={CourseId}", courseId);
+            }
         }
 
         // Yardımcı metodlar - Kriptografik olarak güvenli rastgele kod üretimi
@@ -370,19 +418,12 @@ namespace UniversiteYoklamaAPI.Services
 
         private string GenerateQRData(int sessionId, int courseId, string sessionCode, DateTime endTime)
         {
-            // Cryptographically secure random token
-            using var rng = RandomNumberGenerator.Create();
-            var tokenBytes = new byte[16];
-            rng.GetBytes(tokenBytes);
-
+            // Minimal payload — sadece öğrenci tarafında gereken alanlar
+            // Daha az veri = daha az yoğun QR = telefon kamerasıyla daha kolay okunur
             var data = new
             {
                 SessionId = sessionId,
-                CourseId = courseId,
-                SessionCode = sessionCode,
-                GeneratedAt = DateTime.UtcNow,
-                ExpiresAt = endTime,
-                Token = Convert.ToBase64String(tokenBytes)
+                SessionCode = sessionCode
             };
 
             var jsonOptions = new System.Text.Json.JsonSerializerOptions
@@ -552,40 +593,8 @@ namespace UniversiteYoklamaAPI.Services
                     $"Tolerans: {session.Classroom.Tolerance} metre.");
             }
 
-            // ✅ LATE ARRIVAL TRACKING: Geç kalma durumunu hesapla
-            var minutesLate = (now - session.StartTime).TotalMinutes;
-
-            // Configurable tolerances (TODO: Move to SystemSettings in Task 10)
-            const int LATE_TOLERANCE_MINUTES = 15;
-            const int TOO_LATE_THRESHOLD_MINUTES = 30;
-
-            AttendanceStatus status;
-            if (!isValidLocation)
-            {
-                status = AttendanceStatus.PresentInvalidLocation;
-            }
-            else if (minutesLate <= 0)
-            {
-                // Zamanında veya erken geldi
-                status = AttendanceStatus.PresentOnTime;
-            }
-            else if (minutesLate <= LATE_TOLERANCE_MINUTES)
-            {
-                // Geç kaldı ama tolerans içinde
-                status = AttendanceStatus.PresentLate;
-            }
-            else if (minutesLate <= TOO_LATE_THRESHOLD_MINUTES)
-            {
-                // Çok geç kaldı
-                status = AttendanceStatus.PresentTooLate;
-            }
-            else
-            {
-                // Aşırı geç (30 dakikadan fazla)
-                status = AttendanceStatus.PresentTooLate;
-            }
-
-            // ✅ FIX: Use DateTime.UtcNow for timestamp
+            // Pending olarak kaydet — öğretmen sonuçlandırdığında final status hesaplanacak
+            // Zamanlama bilgileri (Timestamp, StartTime farkı) finalizasyon sırasında kullanılır
             var attendanceRecord = new AttendanceRecord
             {
                 SessionId = session.Id,
@@ -595,12 +604,63 @@ namespace UniversiteYoklamaAPI.Services
                 LocationLongitude = submitDto.LocationLongitude,
                 DistanceFromClassroom = (decimal?)distance,
                 IsLocationValid = isValidLocation,
-                IsPresent = isValidLocation,  // Konum geçerli ise present kabul et, öğretmen finalize'da değiştirebilir
-                Status = status  // ✅ NEW: Late arrival status
+                IsPresent = false,  // Pending — öğretmen onayı bekleniyor
+                Status = AttendanceStatus.Pending
             };
 
             _context.AttendanceRecords.Add(attendanceRecord);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
+            {
+                // Eş zamanlı insert — yoklama zaten kaydedildi
+                var existing = await _context.AttendanceRecords
+                    .FirstOrDefaultAsync(ar => ar.SessionId == session.Id && ar.StudentId == studentId);
+                if (existing != null)
+                {
+                    _logger.LogInformation("Concurrent QR scan detected for StudentId={StudentId}, SessionId={SessionId} — already recorded.", studentId, session.Id);
+                    return new AttendanceRecordDto
+                    {
+                        Id = existing.Id, SessionId = session.Id, StudentId = studentId,
+                        Timestamp = existing.Timestamp, DistanceFromClassroom = existing.DistanceFromClassroom,
+                        IsLocationValid = existing.IsLocationValid, CourseName = session.Course.CourseName
+                    };
+                }
+                throw;
+            }
+            catch (Microsoft.EntityFrameworkCore.DbUpdateException ex)
+                when (ex.InnerException?.Message.Contains("UNIQUE") == true ||
+                      ex.InnerException?.Message.Contains("duplicate key") == true)
+            {
+                // DB UNIQUE constraint ihlali — duplicate scan girişimi
+                var existing = await _context.AttendanceRecords
+                    .FirstOrDefaultAsync(ar => ar.SessionId == session.Id && ar.StudentId == studentId);
+                if (existing != null)
+                {
+                    _logger.LogInformation("Duplicate QR scan blocked for StudentId={StudentId}, SessionId={SessionId}.", studentId, session.Id);
+                    return new AttendanceRecordDto
+                    {
+                        Id = existing.Id, SessionId = session.Id, StudentId = studentId,
+                        Timestamp = existing.Timestamp, DistanceFromClassroom = existing.DistanceFromClassroom,
+                        IsLocationValid = existing.IsLocationValid, CourseName = session.Course.CourseName
+                    };
+                }
+                throw;
+            }
+
+            // SignalR: öğretmenin aktif oturum sayfasına canlı güncelleme gönder (fire-and-forget)
+            _ = _hubContext.Clients
+                .Group($"session-{session.Id}")
+                .SendAsync("AttendanceRecorded", new
+                {
+                    studentId,
+                    sessionId = session.Id,
+                    status = attendanceRecord.Status.ToString(),
+                    isLocationValid = attendanceRecord.IsLocationValid,
+                    timestamp = attendanceRecord.Timestamp,
+                });
 
             return new AttendanceRecordDto
             {
@@ -1123,6 +1183,10 @@ namespace UniversiteYoklamaAPI.Services
                                    activeSession == null &&
                                    finalizedSession == null;
 
+                    // Süresi dolmuş ve hiç işlem yapılmamış oturumları atla
+                    if (currentTime > templateEndTime && activeSession == null && finalizedSession == null)
+                        continue;
+
                     result.Add(new UpcomingSessionDto
                     {
                         SessionTemplateId = template.Id,
@@ -1176,6 +1240,10 @@ namespace UniversiteYoklamaAPI.Services
                                    currentTime <= singleEndTime &&
                                    activeSession == null &&
                                    finalizedSession == null;
+
+                    // Süresi dolmuş ve hiç işlem yapılmamış oturumları atla
+                    if (currentTime > singleEndTime && activeSession == null && finalizedSession == null)
+                        continue;
 
                     result.Add(new UpcomingSessionDto
                     {
@@ -1538,13 +1606,30 @@ namespace UniversiteYoklamaAPI.Services
             int rejectedCount = 0;
             int absentCount = 0;
 
-            // Mevcut attendance record'ları işle
+            // Geç kalma toleransları
+            const int LATE_TOLERANCE_MINUTES = 15;
+            const int TOO_LATE_THRESHOLD_MINUTES = 30;
+
+            // Mevcut attendance record'ları işle — Pending durumundan final statüye geçir
             foreach (var record in session.AttendanceRecords)
             {
                 if (verifiedSet.Contains(record.StudentId))
                 {
-                    // Öğretmen onayladı → yoklamayı onayla
+                    // Öğretmen onayladı → zamanlama bilgisinden final status hesapla
                     record.IsPresent = true;
+                    var minutesLate = (record.Timestamp - session.StartTime).TotalMinutes;
+
+                    if (!record.IsLocationValid)
+                        record.Status = AttendanceStatus.PresentInvalidLocation;
+                    else if (minutesLate <= 0)
+                        record.Status = AttendanceStatus.PresentOnTime;
+                    else if (minutesLate <= LATE_TOLERANCE_MINUTES)
+                        record.Status = AttendanceStatus.PresentLate;
+                    else if (minutesLate <= TOO_LATE_THRESHOLD_MINUTES)
+                        record.Status = AttendanceStatus.PresentTooLate;
+                    else
+                        record.Status = AttendanceStatus.PresentTooLate;
+
                     verifiedCount++;
                 }
                 else
@@ -1638,7 +1723,6 @@ namespace UniversiteYoklamaAPI.Services
             var recordMap = session.AttendanceRecords.ToDictionary(r => r.Id);
 
             // 5. Her güncellemeyi işle
-            using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 foreach (var update in dto.Updates)
@@ -1699,6 +1783,14 @@ namespace UniversiteYoklamaAPI.Services
                             record.IsLocationValid = true;
                             record.IsExcused = true;
                             record.Status = AttendanceStatus.Excused;
+                            // Pending mazeret başvurusu varsa otomatik onayla
+                            if (record.Excuse != null && record.Excuse.Status == ExcuseStatus.Pending)
+                            {
+                                record.Excuse.Status = ExcuseStatus.Approved;
+                                record.Excuse.ReviewedBy = adminId;
+                                record.Excuse.ReviewedAt = DateTime.UtcNow;
+                                record.Excuse.AdminResponse = "Yoklama yönetimi üzerinden otomatik onaylandı.";
+                            }
                             break;
 
                         default:
@@ -1728,7 +1820,6 @@ namespace UniversiteYoklamaAPI.Services
                 }
 
                 await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
 
                 _logger.LogInformation(
                     "Admin {AdminId} toplu yoklama güncelledi: SessionId={SessionId}, Updated={Updated}, Failed={Failed}",
@@ -1736,7 +1827,6 @@ namespace UniversiteYoklamaAPI.Services
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
                 _logger.LogError(ex, "Admin {AdminId} toplu yoklama güncelleme hatası: SessionId={SessionId}", adminId, dto.SessionId);
                 throw;
             }

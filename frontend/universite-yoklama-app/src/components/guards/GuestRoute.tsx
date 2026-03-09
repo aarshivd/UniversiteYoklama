@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { getDashboardPath } from '@/utils/formatters';
+import { isDualRole } from '@/utils/constants';
 import { Spinner } from '@/components/atoms/Spinner';
 
 interface GuestRouteProps {
@@ -17,7 +18,7 @@ interface LocationState {
 }
 
 export function GuestRoute({ children }: GuestRouteProps) {
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAuthenticated, isLoading, user, activeInterface } = useAuth();
   const location = useLocation();
 
   // İlk auth kontrolünün tamamlanıp tamamlanmadığını takip et
@@ -45,7 +46,25 @@ export function GuestRoute({ children }: GuestRouteProps) {
 
   // Authenticated - redirect to dashboard
   if (isAuthenticated && user) {
-    const dashboardPath = getDashboardPath(user.userType);
+    // Dual-role kullanıcı henüz arayüz seçmemişse
+    if (isDualRole(user.userType) && !sessionStorage.getItem('mtu_active_interface')) {
+      // Otomatik tercih varsa direkt ilgili arayüze geç
+      const autoInterface = localStorage.getItem('mtu_auto_interface') as 'primary' | 'teacher' | null;
+      if (autoInterface) {
+        sessionStorage.setItem('mtu_active_interface', autoInterface);
+        const autoPath = autoInterface === 'teacher'
+          ? '/teacher/dashboard'
+          : getDashboardPath(user.userType);
+        return <Navigate to={autoPath} replace />;
+      }
+      return <Navigate to="/select-interface" replace />;
+    }
+
+    // Aktif arayüze göre doğru dashboard'a yönlendir
+    const dashboardPath = activeInterface === 'teacher'
+      ? '/teacher/dashboard'
+      : getDashboardPath(user.userType);
+
     const state = location.state as LocationState | null;
     const from = state?.from?.pathname;
 

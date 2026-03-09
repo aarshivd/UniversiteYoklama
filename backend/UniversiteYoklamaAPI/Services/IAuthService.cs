@@ -26,6 +26,9 @@ namespace UniversiteYoklamaAPI.Services
         Task<SendCodeResponseDto> VerifyResetCodeAsync(VerifyResetCodeDto dto);
         Task<AuthResponseDto> SetNewPasswordAsync(SetNewPasswordDto dto);
 
+        // Oturum açık kullanıcı şifre değiştirme (ForcePasswordChange sıfırlama dahil)
+        Task<AuthResponseDto> ChangePasswordAsync(int userId, ChangePasswordDto dto);
+
         // Eski metodlar (geriye uyumluluk için)
         Task<ForgotPasswordResponseDto> ForgotPasswordAsync(ForgotPasswordDto forgotPasswordDto);
         Task<AuthResponseDto> ResetPasswordAsync(ResetPasswordDto resetPasswordDto);

@@ -183,13 +183,17 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<DeviceChangeRequest> CreateChangeRequestAsync(
             int userId, 
-            string newFingerprint, 
+            string? newFingerprint, 
             string? newDeviceName, 
             string reason,
             string? ipAddress,
             string? userAgent)
         {
-            var newDeviceHash = HashFingerprint(newFingerprint);
+            // WebAuthn mimarisinde fingerprint opsiyoneldir:
+            // Yeni cihaz, onay sonrası biyometrik kayıt ile kaydedilir
+            var newDeviceHash = !string.IsNullOrWhiteSpace(newFingerprint) 
+                ? HashFingerprint(newFingerprint) 
+                : null;
             var activeDevice = await GetActiveDeviceAsync(userId);
 
             if (activeDevice == null)
@@ -250,6 +254,45 @@ namespace UniversiteYoklamaAPI.Services
             return request;
         }
 
+        public async Task<List<DeviceChangeRequestDto>> GetUserRequestHistoryAsync(int userId, int page = 1, int pageSize = 10)
+        {
+            return await _context.DeviceChangeRequests
+                .Include(r => r.User)
+                    .ThenInclude(u => u!.Department)
+                .Include(r => r.User)
+                    .ThenInclude(u => u!.Faculty)
+                .Include(r => r.Processor)
+                .Where(r => r.UserId == userId)
+                .OrderByDescending(r => r.RequestedAt)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(r => new DeviceChangeRequestDto
+                {
+                    Id = r.Id,
+                    UserId = r.UserId,
+                    StudentName = r.User != null ? $"{r.User.FirstName} {r.User.LastName}" : null,
+                    StudentNumber = r.User != null ? r.User.StudentNumber : null,
+                    StudentEmail = r.User != null ? r.User.Email : null,
+                    DepartmentId = r.User != null ? r.User.DepartmentId : null,
+                    DepartmentName = r.User != null && r.User.Department != null ? r.User.Department.Name : null,
+                    FacultyId = r.User != null ? r.User.FacultyId : null,
+                    FacultyName = r.User != null && r.User.Faculty != null ? r.User.Faculty.Name : null,
+                    StudentDepartmentId = r.User != null ? r.User.DepartmentId : null,
+                    StudentFacultyId = r.User != null ? r.User.FacultyId : null,
+                    OldDeviceHashSuffix = r.OldDeviceHash != null && r.OldDeviceHash.Length > 8 ? r.OldDeviceHash.Substring(r.OldDeviceHash.Length - 8) : r.OldDeviceHash ?? "",
+                    NewDeviceHashSuffix = r.NewDeviceHash != null && r.NewDeviceHash.Length > 8 ? r.NewDeviceHash.Substring(r.NewDeviceHash.Length - 8) : r.NewDeviceHash ?? "",
+                    NewDeviceName = r.NewDeviceName,
+                    Reason = r.Reason,
+                    RequestedAt = r.RequestedAt,
+                    Status = r.Status,
+                    ProcessedAt = r.ProcessedAt,
+                    ProcessedByName = r.Processor != null ? $"{r.Processor.FirstName} {r.Processor.LastName}" : null,
+                    AdminNotes = r.AdminNotes,
+                    RequestedFromIp = r.RequestedFromIp
+                })
+                .ToListAsync();
+        }
+
         public async Task<DeviceChangeRequest?> GetPendingChangeRequestAsync(int userId)
         {
             return await _context.DeviceChangeRequests
@@ -258,7 +301,6 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<bool> ApproveChangeRequestAsync(int requestId, int adminId, string? adminNotes, string? ipAddress = null, string? userAgent = null)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 var request = await _context.DeviceChangeRequests
@@ -315,8 +357,6 @@ namespace UniversiteYoklamaAPI.Services
                     null,
                     request.NewDeviceHash);
 
-                await transaction.CommitAsync();
-
                 // Öğrenciye email gönder
                 if (request.User != null)
                 {
@@ -328,7 +368,6 @@ namespace UniversiteYoklamaAPI.Services
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
                 _logger.LogError(ex, "Error approving device change request {RequestId}", requestId);
                 throw;
             }

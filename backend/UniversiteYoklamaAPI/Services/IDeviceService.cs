@@ -48,13 +48,19 @@ namespace UniversiteYoklamaAPI.Services
         
         /// <summary>
         /// Yeni cihaz değişiklik talebi oluşturur
+        /// WebAuthn mimarisinde fingerprint opsiyoneldir (onay sonrası biyometrik kayıt yapılır)
         /// </summary>
-        Task<DeviceChangeRequest> CreateChangeRequestAsync(int userId, string newFingerprint, string? newDeviceName, string reason, string? ipAddress, string? userAgent);
+        Task<DeviceChangeRequest> CreateChangeRequestAsync(int userId, string? newFingerprint, string? newDeviceName, string reason, string? ipAddress, string? userAgent);
         
         /// <summary>
         /// Öğrencinin bekleyen talebini getirir
         /// </summary>
         Task<DeviceChangeRequest?> GetPendingChangeRequestAsync(int userId);
+
+        /// <summary>
+        /// Öğrencinin tüm cihaz değişiklik taleplerini getirir (geçmiş dahil)
+        /// </summary>
+        Task<List<DeviceChangeRequestDto>> GetUserRequestHistoryAsync(int userId, int page = 1, int pageSize = 10);
         
         /// <summary>
         /// Cihaz değişiklik talebini onaylar

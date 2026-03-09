@@ -19,7 +19,7 @@ export default function StudentDeviceDetailModal({ student, onClose, onReset, on
       isOpen={true}
       onClose={onClose}
       title="Cihaz Detayı"
-      size="lg"
+      size="xl"
     >
       <div className="space-y-5">
         {/* Öğrenci Bilgileri — Avatar + Bilgi */}

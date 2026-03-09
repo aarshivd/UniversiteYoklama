@@ -211,7 +211,6 @@ export default function LocationPicker({
             </>
           ) : (
             <>
-              <Crosshair className="w-4 h-4 mr-2" />
               Mevcut Konumu Kullan
             </>
           )}

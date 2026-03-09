@@ -34,12 +34,13 @@ export default function EnrollCoursesModal({
   const [showAddPanel, setShowAddPanel] = useState(false);
   const queryClient = useQueryClient();
 
-  // Fetch all courses
-  const { data: allCourses = [], isLoading: loadingCourses } = useQuery({
-    queryKey: ['all-courses'],
-    queryFn: () => coursesApi.getAll(),
+  // Fetch all courses (large page for dropdown)
+  const { data: allCoursesPage, isLoading: loadingCourses } = useQuery({
+    queryKey: ['all-courses', { pageSize: 1000 }],
+    queryFn: () => coursesApi.getAll({ pageSize: 1000 }),
     staleTime: 30000,
   });
+  const allCourses = allCoursesPage?.items ?? [];
 
   // Fetch enrolled courses for this student
   const { data: enrolledCoursesData = [], isLoading: loadingEnrolled } = useQuery({
@@ -94,7 +95,7 @@ export default function EnrollCoursesModal({
       isOpen={true}
       onClose={onClose}
       title={`${student.firstName} ${student.lastName} - Ders Kayıtları`}
-      size="xl"
+      size="3xl"
     >
       <div className="space-y-4">
         {/* Header Stats */}
@@ -219,7 +220,6 @@ export default function EnrollCoursesModal({
                       className="mt-4"
                       onClick={() => setShowAddPanel(true)}
                     >
-                      <Plus className="w-4 h-4 mr-2" />
                       Ders Ekle
                     </Button>
                   </div>

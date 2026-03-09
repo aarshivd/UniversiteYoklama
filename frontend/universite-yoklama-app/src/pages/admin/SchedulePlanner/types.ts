@@ -40,7 +40,6 @@ export interface DraftCourse {
 export interface PlannerState {
   targetSemesterId: number | null;
   courses: DraftCourse[];
-  conflictCheckEnabled: boolean;
   validationResult: BatchValidationResult | null;
   isValidating: boolean;
   isApplying: boolean;
@@ -164,6 +163,12 @@ export interface DnDDraftCourse {
   practicalAbsenceLimit?: number | null;
   theoreticalAbsenceLimitPercentage?: number | null;
   practicalAbsenceLimitPercentage?: number | null;
+  theoreticalClassroomId?: number;
+  theoreticalClassroomName?: string;
+  theoreticalBuildingName?: string;
+  practicalClassroomId?: number;
+  practicalClassroomName?: string;
+  practicalBuildingName?: string;
   isExisting: boolean;
   originalCourseId?: number;
   isLocked: boolean;

@@ -5,7 +5,6 @@ import {
   FileText,
   BookOpen,
   Clock,
-  MoreVertical,
   Eye,
   CheckCircle,
   XCircle,
@@ -13,20 +12,12 @@ import {
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
-import {
-  ActionMenu,
-  ActionMenuContent,
-  ActionMenuItem,
-  ActionMenuTrigger,
-} from '@/components/atoms/ActionMenu';
 import type { Excuse } from '../types';
 import { STATUS_LABELS } from '../types';
 
 interface ExcuseTableProps {
   excuses: Excuse[];
   isLoading: boolean;
-  selectedIds: number[];
-  onSelectionChange: (ids: number[]) => void;
   onView: (excuse: Excuse) => void;
   onApprove: (excuse: Excuse) => void;
   onReject: (excuse: Excuse) => void;
@@ -35,8 +26,6 @@ interface ExcuseTableProps {
 export default function ExcuseTable({
   excuses,
   isLoading,
-  selectedIds,
-  onSelectionChange,
   onView,
   onApprove,
   onReject,
@@ -47,26 +36,6 @@ export default function ExcuseTable({
       month: 'short',
       year: 'numeric',
     });
-  };
-
-  const toggleSelection = (id: number) => {
-    if (selectedIds.includes(id)) {
-      onSelectionChange(selectedIds.filter((i) => i !== id));
-    } else {
-      onSelectionChange([...selectedIds, id]);
-    }
-  };
-
-  const toggleAll = () => {
-    const pendingIds = excuses
-      .filter((e) => e.status === 'Pending')
-      .map((e) => e.id);
-
-    if (selectedIds.length === pendingIds.length) {
-      onSelectionChange([]);
-    } else {
-      onSelectionChange(pendingIds);
-    }
   };
 
   if (isLoading) {
@@ -91,24 +60,11 @@ export default function ExcuseTable({
     );
   }
 
-  const pendingExcuses = excuses.filter((e) => e.status === 'Pending');
-
   return (
     <div className="overflow-x-auto">
       <table className="w-full">
         <thead>
           <tr className="border-b border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10 bg-mtu-turquoise-50/30 dark:bg-mtu-turquoise-900/10">
-            <th className="py-4 px-4 text-left">
-              {pendingExcuses.length > 0 && (
-                <input
-                  type="checkbox"
-                  checked={selectedIds.length === pendingExcuses.length && pendingExcuses.length > 0}
-                  onChange={toggleAll}
-                  className="rounded border-white/20 bg-white/5 text-mtu-turquoise-500 focus:ring-mtu-turquoise-500"
-                  aria-label="Tüm bekleyen mazeretleri seç"
-                />
-              )}
-            </th>
             <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-400">
               Öğrenci
             </th>
@@ -133,24 +89,9 @@ export default function ExcuseTable({
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.02 }}
-              className={`border-b border-mtu-navy-100/30 dark:border-white/5 hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/5 transition-all duration-300 cursor-pointer border-l-2 border-l-transparent hover:border-l-mtu-turquoise-400/50 ${
-                selectedIds.includes(excuse.id) ? 'bg-mtu-turquoise-500/10' : ''
-              }`}
+              className="border-b border-mtu-navy-100/30 dark:border-white/5 hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/5 transition-all duration-300 cursor-pointer border-l-2 border-l-transparent hover:border-l-mtu-turquoise-400/50"
               onClick={() => onView(excuse)}
             >
-              {/* Checkbox */}
-              <td className="py-4 px-4" onClick={(e) => e.stopPropagation()}>
-                {excuse.status === 'Pending' && (
-                  <input
-                    type="checkbox"
-                    checked={selectedIds.includes(excuse.id)}
-                    onChange={() => toggleSelection(excuse.id)}
-                    className="rounded border-white/20 bg-white/5 text-mtu-turquoise-500 focus:ring-mtu-turquoise-500"
-                    aria-label={`${excuse.studentName || 'Öğrenci'} - ${excuse.courseName} mazeretini seç`}
-                  />
-                )}
-              </td>
-
               {/* Student Info */}
               <td className="py-4 px-4">
                 <div className="flex items-center gap-3">
@@ -208,39 +149,36 @@ export default function ExcuseTable({
               </td>
 
               {/* Actions */}
-              <td className="py-4 px-4 text-right">
-                <ActionMenu>
-                  <ActionMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <MoreVertical className="w-4 h-4" />
-                    </Button>
-                  </ActionMenuTrigger>
-                  <ActionMenuContent align="end">
-                    <ActionMenuItem onClick={() => onView(excuse)}>
-                      <Eye className="w-4 h-4 mr-2" />
-                      Detay Görüntüle
-                    </ActionMenuItem>
-                    {excuse.status === 'Pending' && (
-                      <>
-                        <ActionMenuItem onClick={() => onApprove(excuse)}>
-                          <CheckCircle className="w-4 h-4 mr-2 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
-                          Onayla
-                        </ActionMenuItem>
-                        <ActionMenuItem
-                          onClick={() => onReject(excuse)}
-                          variant="danger"
-                        >
-                          <XCircle className="w-4 h-4 mr-2" />
-                          Reddet
-                        </ActionMenuItem>
-                      </>
-                    )}
-                  </ActionMenuContent>
-                </ActionMenu>
+              <td className="py-4 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center gap-2 justify-end">
+                  {excuse.status === 'Pending' && (
+                    <>
+                      <Button
+                        variant="success"
+                        size="sm"
+                        onClick={() => onApprove(excuse)}
+                      >
+                        <CheckCircle className="w-3.5 h-3.5 mr-1" />
+                        Onayla
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => onReject(excuse)}
+                      >
+                        <XCircle className="w-3.5 h-3.5 mr-1" />
+                        Reddet
+                      </Button>
+                    </>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => onView(excuse)}
+                  >
+                    <Eye className="w-4 h-4" />
+                  </Button>
+                </div>
               </td>
             </motion.tr>
           ))}

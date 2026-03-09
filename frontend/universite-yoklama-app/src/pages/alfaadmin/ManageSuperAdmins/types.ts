@@ -105,7 +105,6 @@ export const promoteToDeanSchema = z.object({
   facultyId: z.number({
     message: 'Fakülte seçimi zorunludur',
   }).min(1, 'Fakülte seçimi zorunludur'),
-  note: z.string().max(500, 'Not en fazla 500 karakter olabilir').optional(),
 });
 
 export type PromoteToDeanFormData = z.infer<typeof promoteToDeanSchema>;

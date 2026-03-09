@@ -1,5 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Services;
@@ -56,7 +58,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Login error");
-                return StatusCode(500, ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -92,7 +94,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "VerifyWebAuthn error for {Email}", dto.Email);
-                return StatusCode(500, ApiResponseDto<WebAuthnResultDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<WebAuthnResultDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -129,7 +131,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "RegisterDevice error for {Email}", dto.Email);
-                return StatusCode(500, ApiResponseDto<WebAuthnResultDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<WebAuthnResultDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -153,7 +155,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "SendRegistrationCode error");
-                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -177,7 +179,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "VerifyEmailAndRegister error");
-                return StatusCode(500, ApiResponseDto<AuthResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<AuthResponseDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -201,7 +203,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "ForgotPassword error");
-                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -225,7 +227,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "VerifyResetCode error");
-                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -249,7 +251,42 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "ResetPassword error");
-                return StatusCode(500, ApiResponseDto<AuthResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<AuthResponseDto>.ErrorResult("Sunucu hatası"));
+            }
+        }
+
+        /// <summary>
+        /// Oturum açık kullanıcı için şifre değiştirme.
+        /// ForcePasswordChange=true olan kullanıcılar bu endpoint'i kullanarak zorunlu şifre değişimini tamamlar.
+        /// POST /api/auth/change-password
+        /// </summary>
+        [Authorize]
+        [HttpPost("change-password")]
+        public async Task<ActionResult<ApiResponseDto<object>>> ChangePassword([FromBody] ChangePasswordDto dto)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
+                return BadRequest(ApiResponseDto<object>.ErrorResult(string.Join("; ", errors)));
+            }
+
+            try
+            {
+                var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                    ?? User.FindFirst("sub")?.Value;
+                if (!int.TryParse(userIdClaim, out var userId))
+                    return Unauthorized(ApiResponseDto<object>.ErrorResult("Geçersiz token."));
+
+                var result = await _authService.ChangePasswordAsync(userId, dto);
+                if (!result.Success)
+                    return BadRequest(ApiResponseDto<object>.ErrorResult(result.Message ?? "Şifre değiştirilemedi."));
+
+                return Ok(ApiResponseDto<object>.SuccessResult(null, result.Message ?? "Şifre başarıyla değiştirildi."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "ChangePassword error for user");
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -282,7 +319,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "SendDeviceChangeCode error for {Email}", dto.Email);
-                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -313,7 +350,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "VerifyDeviceChangeCode error for {Email}", dto.Email);
-                return StatusCode(500, ApiResponseDto<DeviceChangeVerifyResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<DeviceChangeVerifyResponseDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -356,6 +393,13 @@ namespace UniversiteYoklamaAPI.Controllers
                             "Desteklenmeyen dosya formatı. İzin verilen: JPG, PNG, PDF, DOC, DOCX"));
                     }
 
+                    // Magic bytes dogrulama — uzanti degistirilerek yuklenen zarali dosyalari engeller
+                    if (!ValidateFileSignature(document, ext))
+                    {
+                        return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult(
+                            "Dosya içeriği uzantısıyla uyuşmuyor. Geçersiz dosya."));
+                    }
+
                     // Dosyayı kaydet
                     var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "Uploads", "DeviceChangeDocuments");
                     Directory.CreateDirectory(uploadsDir);
@@ -382,7 +426,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "SubmitDeviceChangeRequest error for {Email}", dto.Email);
-                return StatusCode(500, ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -417,6 +461,24 @@ namespace UniversiteYoklamaAPI.Controllers
         #endregion
 
         #region Helper Methods
+
+        private static readonly Dictionary<string, byte[]> _mimeSignatures = new()
+        {
+            { ".pdf",  new byte[] { 0x25, 0x50, 0x44, 0x46 } },
+            { ".jpg",  new byte[] { 0xFF, 0xD8, 0xFF } },
+            { ".jpeg", new byte[] { 0xFF, 0xD8, 0xFF } },
+            { ".png",  new byte[] { 0x89, 0x50, 0x4E, 0x47 } },
+            { ".doc",  new byte[] { 0xD0, 0xCF, 0x11, 0xE0 } },
+            { ".docx", new byte[] { 0x50, 0x4B, 0x03, 0x04 } },
+        };
+
+        private static bool ValidateFileSignature(IFormFile file, string extension)
+        {
+            if (!_mimeSignatures.TryGetValue(extension, out var expected)) return false;
+            using var reader = new BinaryReader(file.OpenReadStream());
+            var header = reader.ReadBytes(expected.Length);
+            return header.SequenceEqual(expected);
+        }
 
         private string? GetClientIpAddress()
         {

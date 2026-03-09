@@ -103,7 +103,6 @@ export default function ClassroomDetailModal({
               size="sm"
               onClick={openInMaps}
             >
-              <ExternalLink className="w-4 h-4 mr-1" />
               Haritada Aç
             </Button>
           </div>
@@ -164,11 +163,9 @@ export default function ClassroomDetailModal({
             variant="danger"
             onClick={onDelete}
           >
-            <Trash2 className="w-4 h-4 mr-2" />
             Sil
           </Button>
           <Button variant="secondary" onClick={onEdit}>
-            <Edit2 className="w-4 h-4 mr-2" />
             Düzenle
           </Button>
         </div>

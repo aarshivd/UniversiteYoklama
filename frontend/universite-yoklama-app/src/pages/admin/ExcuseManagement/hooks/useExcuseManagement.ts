@@ -5,9 +5,9 @@ import type { ExcuseFilters, Excuse } from '../types';
 export function useExcuseManagement(filters: ExcuseFilters = { search: '' }) {
   const { search, status, courseId, startDate, endDate } = filters;
 
-  // Fetch excuses
+  // Fetch excuses (paginated response)
   const {
-    data: allExcuses = [],
+    data: excuseData,
     isLoading: loadingExcuses,
     error: excusesError,
     refetch,
@@ -16,13 +16,15 @@ export function useExcuseManagement(filters: ExcuseFilters = { search: '' }) {
     queryFn: () => excusesApi.getAll({ status, courseId, startDate, endDate }),
     staleTime: 30000,
   });
+  const allExcuses = excuseData?.items ?? [];
 
-  // Fetch courses for filter
-  const { data: courses = [], isLoading: loadingCourses } = useQuery({
+  // Fetch courses for filter (paginated — tum dersleri al)
+  const { data: coursesPage, isLoading: loadingCourses } = useQuery({
     queryKey: ['all-courses-excuse'],
-    queryFn: () => coursesApi.getAll(),
+    queryFn: () => coursesApi.getAll({ pageSize: 1000 }),
     staleTime: 60000,
   });
+  const courses = coursesPage?.items ?? [];
 
   // Fetch summary from backend
   const {

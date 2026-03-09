@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using System.Security.Claims;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
@@ -22,17 +23,28 @@ namespace UniversiteYoklamaAPI.Controllers
         private readonly ILogger<SemestersController> _logger;
         private readonly IAuditLogService _auditLogService;
         private readonly ISchedulePlannerService _schedulePlannerService;
+        private readonly IMemoryCache _cache;
+        private const string CacheKeyAll = "semesters_all";
+        private const string CacheKeyCurrent = "semesters_current";
 
         public SemestersController(
             ApplicationDbContext context,
             ILogger<SemestersController> logger,
             IAuditLogService auditLogService,
-            ISchedulePlannerService schedulePlannerService)
+            ISchedulePlannerService schedulePlannerService,
+            IMemoryCache cache)
         {
             _context = context;
             _logger = logger;
             _auditLogService = auditLogService;
             _schedulePlannerService = schedulePlannerService;
+            _cache = cache;
+        }
+
+        private void InvalidateSemesterCache()
+        {
+            _cache.Remove(CacheKeyAll);
+            _cache.Remove(CacheKeyCurrent);
         }
 
         private int GetCurrentUserId()
@@ -151,33 +163,37 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
-                var semesters = await _context.Semesters
-                    .Include(s => s.CourseSemesters)
-                    .Where(s => s.IsActive)
-                    .OrderByDescending(s => s.StartDate)
-                    .Select(s => new SemesterDto
-                    {
-                        Id = s.Id,
-                        SemesterCode = s.SemesterCode,
-                        Name = s.Name,
-                        StartDate = s.StartDate,
-                        EndDate = s.EndDate,
-                        IsCurrent = s.IsCurrent,
-                        AcademicYear = s.AcademicYear,
-                        IsActive = s.IsActive,
-                        CourseCount = s.CourseSemesters.Count(cs => cs.IsActive),
-                        TotalWeeks = (int)Math.Ceiling((s.EndDate - s.StartDate).TotalDays / 7.0),
-                        Status = s.Status,
-                        CreatedDate = s.CreatedDate
-                    })
-                    .ToListAsync();
+                var semesters = await _cache.GetOrCreateAsync(CacheKeyAll, async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+                    return await _context.Semesters
+                        .Include(s => s.CourseSemesters)
+                        .Where(s => s.IsActive)
+                        .OrderByDescending(s => s.StartDate)
+                        .Select(s => new SemesterDto
+                        {
+                            Id = s.Id,
+                            SemesterCode = s.SemesterCode,
+                            Name = s.Name,
+                            StartDate = s.StartDate,
+                            EndDate = s.EndDate,
+                            IsCurrent = s.IsCurrent,
+                            AcademicYear = s.AcademicYear,
+                            IsActive = s.IsActive,
+                            CourseCount = s.CourseSemesters.Count(cs => cs.IsActive),
+                            TotalWeeks = (int)Math.Ceiling((s.EndDate - s.StartDate).TotalDays / 7.0),
+                            Status = s.Status,
+                            CreatedDate = s.CreatedDate
+                        })
+                        .ToListAsync();
+                });
 
-                return Ok(ApiResponseDto<List<SemesterDto>>.SuccessResult(semesters));
+                return Ok(ApiResponseDto<List<SemesterDto>>.SuccessResult(semesters ?? []));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Dönemler listelenirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<List<SemesterDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<SemesterDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -189,25 +205,29 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
-                var semester = await _context.Semesters
-                    .Include(s => s.CourseSemesters)
-                    .Where(s => s.IsCurrent && s.IsActive)
-                    .Select(s => new SemesterDto
-                    {
-                        Id = s.Id,
-                        SemesterCode = s.SemesterCode,
-                        Name = s.Name,
-                        StartDate = s.StartDate,
-                        EndDate = s.EndDate,
-                        IsCurrent = s.IsCurrent,
-                        AcademicYear = s.AcademicYear,
-                        IsActive = s.IsActive,
-                        CourseCount = s.CourseSemesters.Count(cs => cs.IsActive),
-                        TotalWeeks = (int)Math.Ceiling((s.EndDate - s.StartDate).TotalDays / 7.0),
-                        Status = s.Status,
-                        CreatedDate = s.CreatedDate
-                    })
-                    .FirstOrDefaultAsync();
+                var semester = await _cache.GetOrCreateAsync(CacheKeyCurrent, async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+                    return await _context.Semesters
+                        .Include(s => s.CourseSemesters)
+                        .Where(s => s.IsCurrent && s.IsActive)
+                        .Select(s => new SemesterDto
+                        {
+                            Id = s.Id,
+                            SemesterCode = s.SemesterCode,
+                            Name = s.Name,
+                            StartDate = s.StartDate,
+                            EndDate = s.EndDate,
+                            IsCurrent = s.IsCurrent,
+                            AcademicYear = s.AcademicYear,
+                            IsActive = s.IsActive,
+                            CourseCount = s.CourseSemesters.Count(cs => cs.IsActive),
+                            TotalWeeks = (int)Math.Ceiling((s.EndDate - s.StartDate).TotalDays / 7.0),
+                            Status = s.Status,
+                            CreatedDate = s.CreatedDate
+                        })
+                        .FirstOrDefaultAsync();
+                });
 
                 if (semester == null)
                 {
@@ -219,7 +239,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Aktif dönem getirilirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -261,7 +281,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Dönem getirilirken hata oluştu. Id: {SemesterId}", id);
-                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -310,7 +330,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Dönem dersleri listelenirken hata oluştu. SemesterId: {SemesterId}", id);
-                return StatusCode(500, ApiResponseDto<List<SemesterCourseDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<SemesterCourseDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -398,6 +418,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 _context.Semesters.Add(semester);
                 await _context.SaveChangesAsync();
+                InvalidateSemesterCache();
 
                 // Aktif olarak oluşturulduysa, bölümdeki dersleri otomatik ata
                 if (createDto.IsCurrent)
@@ -433,7 +454,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Dönem oluşturulurken hata oluştu");
-                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -489,6 +510,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 semester.AcademicYear = academicYear;
 
                 await _context.SaveChangesAsync();
+                InvalidateSemesterCache();
 
                 var userId = GetCurrentUserId();
                 await _auditLogService.LogAsync(AuditActions.SemesterUpdated, userId,
@@ -517,7 +539,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Dönem güncellenirken hata oluştu. Id: {SemesterId}", id);
-                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -564,6 +586,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 await _context.SaveChangesAsync();
+                InvalidateSemesterCache();
 
                 var userId = GetCurrentUserId();
                 await _auditLogService.LogAsync(AuditActions.SemesterDeleted, userId,
@@ -576,7 +599,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Dönem silinirken hata oluştu. Id: {SemesterId}", id);
-                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -617,6 +640,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 await AutoAssignCoursesToSemester(id);
 
                 await _context.SaveChangesAsync();
+                InvalidateSemesterCache();
 
                 var userId = GetCurrentUserId();
                 await _auditLogService.LogAsync(AuditActions.SemesterSetCurrent, userId,
@@ -645,7 +669,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Aktif dönem ayarlanırken hata oluştu. Id: {SemesterId}", id);
-                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -671,7 +695,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Dönem ders şablonları getirilirken hata oluştu. SemesterId: {SemesterId}", id);
-                return StatusCode(500, ApiResponseDto<SemesterCourseTemplatesDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<SemesterCourseTemplatesDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -769,7 +793,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Dersler döneme atanırken hata oluştu");
-                return StatusCode(500, ApiResponseDto<SemesterAssignmentResultDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<SemesterAssignmentResultDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -802,7 +826,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Ders dönemden çıkarılırken hata oluştu");
-                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
             }
         }
 

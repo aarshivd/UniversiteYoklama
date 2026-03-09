@@ -57,7 +57,7 @@ export default function EditFacultyModal({ isOpen, onClose, faculty, onSuccess }
   if (!faculty) return null;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Fakülte Düzenle" size="md">
+    <Modal isOpen={isOpen} onClose={onClose} title="Fakülte Düzenle" size="xl">
       <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
         <div className="flex items-center gap-3 p-4 rounded-xl bg-mtu-navy-50/80 dark:bg-mtu-navy-500/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
           <div className="p-2 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">

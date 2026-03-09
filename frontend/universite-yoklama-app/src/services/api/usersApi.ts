@@ -1,5 +1,5 @@
 import apiClient from './apiClient';
-import type { ApiResponse } from '@/types/api.types';
+import type { ApiResponse, PaginatedResponse } from '@/types/api.types';
 import type {
   UserListItem,
   UpdateUserDto,
@@ -51,21 +51,21 @@ export const usersApi = {
   },
 
   /**
-   * Tüm öğretmenleri getir (Admin/Teacher)
-   * GET /api/users/teachers
+   * Tüm öğretmenleri getir — sayfalı (Admin/Teacher)
+   * GET /api/users/teachers?page=1&pageSize=20&search=...
    */
-  async getTeachers(): Promise<Teacher[]> {
-    const { data } = await apiClient.get<ApiResponse<Teacher[]>>('/users/teachers');
-    return data.data || [];
+  async getTeachers(params?: { page?: number; pageSize?: number; search?: string }): Promise<PaginatedResponse<Teacher>> {
+    const { data } = await apiClient.get<ApiResponse<PaginatedResponse<Teacher>>>('/users/teachers', { params });
+    return data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 20, totalPages: 0 };
   },
 
   /**
-   * Tüm öğrencileri getir (Admin/Teacher)
-   * GET /api/users/students
+   * Tüm öğrencileri getir — sayfalı (Admin/Teacher)
+   * GET /api/users/students?page=1&pageSize=20&search=...
    */
-  async getStudents(): Promise<Student[]> {
-    const { data } = await apiClient.get<ApiResponse<Student[]>>('/users/students');
-    return data.data || [];
+  async getStudents(params?: { page?: number; pageSize?: number; search?: string }): Promise<PaginatedResponse<Student>> {
+    const { data } = await apiClient.get<ApiResponse<PaginatedResponse<Student>>>('/users/students', { params });
+    return data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 20, totalPages: 0 };
   },
 
   /**
@@ -103,6 +103,17 @@ export const usersApi = {
    */
   async delete(id: number): Promise<void> {
     await apiClient.delete(`/users/${id}`);
+  },
+
+  /**
+   * KVKK Madde 11 — Kisisel verileri JSON olarak indir
+   * GET /api/data-export/my-data
+   */
+  async downloadMyData(): Promise<Blob> {
+    const { data } = await apiClient.get('/data-export/my-data', {
+      responseType: 'blob',
+    });
+    return data;
   },
 };
 

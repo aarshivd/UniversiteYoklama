@@ -446,12 +446,13 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
             <AnimatePresence>
               {isOpen && dropdownPosition && (
                 <>
-                  {/* Backdrop - does NOT close, only Tamam button closes */}
+                  {/* Backdrop - closes on click */}
                   <motion.div
                     className="fixed inset-0 z-9990"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
+                    onClick={() => setIsOpen(false)}
                   />
 
                   {/* Time Picker Panel */}

@@ -231,7 +231,7 @@ export interface SheetConfig {
   subtitle?: string;
   headers: string[];
   data: (string | number)[][];
-  percentCols: number[];
+  percentCols?: number[];
   attendanceCol?: number;
   riskCols?: number[];
   colWidths?: number[];
@@ -242,7 +242,7 @@ export interface SheetConfig {
  * tam stilli bir worksheet oluşturur.
  */
 export function createStyledSheet(config: SheetConfig): XLSX.WorkSheet {
-  const { title, subtitle, headers, data, percentCols, attendanceCol, riskCols, colWidths } = config;
+  const { title, subtitle, headers, data, percentCols = [], attendanceCol, riskCols, colWidths } = config;
   const colCount = headers.length;
 
   // Boş worksheet oluştur
@@ -307,6 +307,7 @@ export function createStyledSheet(config: SheetConfig): XLSX.WorkSheet {
 
 export function translateRiskLevel(level: string): string {
   switch (level) {
+    case 'Exceeded': return 'Aştı';
     case 'Critical': return 'Kritik';
     case 'High': return 'Yüksek';
     case 'Medium': return 'Orta';

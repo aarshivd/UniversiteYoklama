@@ -60,6 +60,12 @@ namespace UniversiteYoklamaAPI.DTOs
 
         /// <summary>WebAuthn registration options JSON (credential yoksa)</summary>
         public string? RegistrationOptionsJson { get; set; }
+
+        /// <summary>
+        /// İlk giriş şifre değişim zorunluluğu.
+        /// true ise frontend kullanıcıyı şifre değiştirme sayfasına yönlendirmeli.
+        /// </summary>
+        public bool ForcePasswordChange { get; set; } = false;
     }
 
     /// <summary>
@@ -113,10 +119,10 @@ namespace UniversiteYoklamaAPI.DTOs
     public class CreateDeviceChangeRequestDto
     {
         /// <summary>
-        /// Yeni cihazın fingerprint'i
+        /// Yeni cihazın fingerprint'i (opsiyonel — WebAuthn mimarisinde
+        /// yeni cihaz onay sonrası biyometrik kayıt ile kaydedilir)
         /// </summary>
-        [Required(ErrorMessage = "Yeni cihaz bilgisi gereklidir.")]
-        public required string NewDeviceFingerprint { get; set; }
+        public string? NewDeviceFingerprint { get; set; }
 
         /// <summary>
         /// Yeni cihaza verilecek isim (opsiyonel)

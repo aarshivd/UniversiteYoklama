@@ -195,13 +195,35 @@ export default function CourseDetailDrawer({
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-3 glass-inner text-center">
                   <p className="text-2xl font-bold text-mtu-navy-800 dark:text-white">
-                    {course.theoreticalAbsenceLimit ?? '-'}
+                    {course.theoreticalAbsenceLimit != null
+                      ? course.theoreticalAbsenceLimit
+                      : course.theoreticalAbsenceLimitPercentage != null
+                        ? (
+                          <>
+                            <span>%{course.theoreticalAbsenceLimitPercentage}</span>
+                            <span className="block text-sm font-normal text-mtu-gray-500 dark:text-mtu-gray-400">
+                              ≈ {Math.ceil(course.theoreticalSessionCount * 14 * course.theoreticalAbsenceLimitPercentage / 100)} oturum
+                            </span>
+                          </>
+                        )
+                        : '-'}
                   </p>
                   <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Teorik</p>
                 </div>
                 <div className="p-3 glass-inner text-center">
                   <p className="text-2xl font-bold text-mtu-navy-800 dark:text-white">
-                    {course.practicalAbsenceLimit ?? '-'}
+                    {course.practicalAbsenceLimit != null
+                      ? course.practicalAbsenceLimit
+                      : course.practicalAbsenceLimitPercentage != null
+                        ? (
+                          <>
+                            <span>%{course.practicalAbsenceLimitPercentage}</span>
+                            <span className="block text-sm font-normal text-mtu-gray-500 dark:text-mtu-gray-400">
+                              ≈ {Math.ceil(course.practicalSessionCount * 14 * course.practicalAbsenceLimitPercentage / 100)} oturum
+                            </span>
+                          </>
+                        )
+                        : '-'}
                   </p>
                   <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Uygulama</p>
                 </div>
@@ -215,19 +237,17 @@ export default function CourseDetailDrawer({
                 className="w-full"
                 onClick={onManageStudents}
               >
-                <Users className="w-4 h-4 mr-2" />
+
                 Öğrencileri Yönet
               </Button>
               <div className="grid grid-cols-2 gap-3">
                 <Button variant="outline" onClick={onEdit}>
-                  <Edit2 className="w-4 h-4 mr-2" />
                   Düzenle
                 </Button>
                 <Button
                   variant="danger"
                   onClick={onDelete}
                 >
-                  <Trash2 className="w-4 h-4 mr-2" />
                   Sil
                 </Button>
               </div>

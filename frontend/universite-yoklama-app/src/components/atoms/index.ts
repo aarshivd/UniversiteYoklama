@@ -62,6 +62,7 @@ export {
 } from './MultiSelect';
 
 export * from './NumberInput';
+export * from './Pagination';
 export * from './PasswordStrength';
 export * from './ProgressBar';
 export * from './RadioGroup';

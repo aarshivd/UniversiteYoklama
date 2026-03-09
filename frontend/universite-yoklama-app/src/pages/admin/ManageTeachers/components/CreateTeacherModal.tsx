@@ -185,7 +185,6 @@ export default function CreateTeacherModal({
               </>
             ) : (
               <>
-                <Check className="w-4 h-4 mr-2" />
                 Öğretmen Oluştur
               </>
             )}

@@ -1,15 +1,12 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { CheckCircle2, XCircle, AlertTriangle, BookOpen, Clock, FileCheck, Trash2 } from 'lucide-react';
+import { AlertTriangle, BookOpen, Clock } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
-import { Checkbox } from '@/components/atoms/Checkbox';
 import { Spinner } from '@/components/atoms/Spinner';
 
 interface PlannerToolbarProps {
-  conflictCheckEnabled: boolean;
-  onToggleConflictCheck: () => void;
   onValidate: () => void;
   onApply: () => void;
   onClear: () => void;
@@ -20,11 +17,12 @@ interface PlannerToolbarProps {
   isValid: boolean | null;
   conflictCount: number;
   isDirty: boolean;
+  isConflictCheckActive: boolean;
+  localConflictCount: number;
+  onToggleConflictCheck: () => void;
 }
 
 export default function PlannerToolbar({
-  conflictCheckEnabled,
-  onToggleConflictCheck,
   onValidate,
   onApply,
   onClear,
@@ -35,24 +33,41 @@ export default function PlannerToolbar({
   isValid,
   conflictCount,
   isDirty,
+  isConflictCheckActive,
+  localConflictCount,
+  onToggleConflictCheck,
 }: PlannerToolbarProps) {
   return (
     <motion.div
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-xl p-4 mb-4 bg-white/60 dark:bg-white/5 backdrop-blur-md border border-mtu-navy-200/30 dark:border-white/10"
+      className="rounded-xl p-4 mb-4 glass-light bg-gradient-to-r from-mtu-navy-50/70 to-mtu-turquoise-50/30 dark:from-mtu-navy-800/50 dark:to-mtu-turquoise-900/20 border border-mtu-navy-200/40 dark:border-mtu-turquoise-500/15 shadow-sm"
     >
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-3 sm:gap-4">
         {/* Conflict Check Toggle */}
-        <Checkbox
-          checked={conflictCheckEnabled}
-          onChange={onToggleConflictCheck}
-          label="Çakışma Kontrolü"
+        <Button
+          variant={isConflictCheckActive ? 'secondary' : 'ghost'}
           size="sm"
-        />
+          onClick={onToggleConflictCheck}
+          title={isConflictCheckActive ? 'Çakışma kontrolünü kapat' : 'Çakışma kontrolünü aç'}
+          className="gap-1.5"
+        >
+          {isConflictCheckActive ? (
+            <>
+              Çakışma Kontrolü
+              {localConflictCount > 0 && (
+                <Badge variant="warning" size="xs" className="ml-1">
+                  {localConflictCount}
+                </Badge>
+              )}
+            </>
+          ) : (
+            'Çakışma Kapalı'
+          )}
+        </Button>
 
         {/* Divider */}
-        <div className="h-6 w-px bg-mtu-navy-200/30 dark:bg-white/10" />
+        <div className="hidden sm:block h-6 w-px bg-mtu-navy-200/30 dark:bg-white/10" />
 
         {/* Actions */}
         <div className="flex items-center gap-2">
@@ -69,7 +84,6 @@ export default function PlannerToolbar({
               </>
             ) : (
               <>
-                <FileCheck className="w-4 h-4" />
                 Doğrula
               </>
             )}
@@ -88,35 +102,32 @@ export default function PlannerToolbar({
               </>
             ) : (
               <>
-                <CheckCircle2 className="w-4 h-4" />
                 Programı Uygula
               </>
             )}
           </Button>
 
           <Button
-            variant="ghost"
+            variant="action"
             size="sm"
             onClick={onClear}
             disabled={totalCourses === 0 || isValidating || isApplying}
-            className="text-mtu-orange-500 hover:text-mtu-orange-600 hover:bg-mtu-orange-50/50 dark:hover:bg-mtu-orange-500/10"
           >
-            <Trash2 className="w-4 h-4" />
             Temizle
           </Button>
         </div>
 
         {/* Divider */}
-        <div className="h-6 w-px bg-mtu-navy-200/30 dark:bg-white/10" />
+        <div className="hidden sm:block h-6 w-px bg-mtu-navy-200/30 dark:bg-white/10" />
 
         {/* Stats */}
         <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant="primary" size="sm">
+          <Badge variant="navy" size="sm">
             <BookOpen className="w-3 h-3" />
             {totalCourses} Ders
           </Badge>
 
-          <Badge variant="secondary" size="sm">
+          <Badge variant="primary" size="sm">
             <Clock className="w-3 h-3" />
             {totalSessions} Oturum
           </Badge>
@@ -134,8 +145,15 @@ export default function PlannerToolbar({
             </Badge>
           )}
 
+          {isValid === null && isDirty && totalSessions > 0 && (
+            <Badge variant="orange" size="sm">
+              <AlertTriangle className="w-3 h-3" />
+              Doğrulama Bekleniyor
+            </Badge>
+          )}
+
           {/* Conflict Count */}
-          {conflictCount > 0 && (
+          {isConflictCheckActive && conflictCount > 0 && (
             <Badge variant="warning" size="sm">
               <AlertTriangle className="w-3 h-3" />
               {conflictCount} Çakışma

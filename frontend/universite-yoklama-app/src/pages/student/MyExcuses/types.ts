@@ -11,7 +11,7 @@ export interface StudentExcuse {
   sessionDate: string;
   sessionType: string;
   reason: string;
-  documentPath: string | null;
+  files: import('@/types/excuse.types').ExcuseFile[];
   status: ExcuseStatus;
   submittedAt: string;
   reviewedAt: string | null;

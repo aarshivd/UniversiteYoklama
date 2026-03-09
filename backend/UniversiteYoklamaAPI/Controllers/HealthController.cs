@@ -35,8 +35,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 Status = "Healthy",
                 Timestamp = DateTime.UtcNow,
-                Version = GetType().Assembly.GetName().Version?.ToString() ?? "1.0.0",
-                Environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production"
+                Version = GetType().Assembly.GetName().Version?.ToString() ?? "1.0.0"
             };
 
             try
@@ -59,7 +58,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 _logger.LogError(ex, "Health check failed");
                 health.Status = "Unhealthy";
                 health.Database = "Error";
-                health.Error = ex.Message;
+                health.Error = "Service unavailable";
                 return StatusCode(503, health);
             }
         }

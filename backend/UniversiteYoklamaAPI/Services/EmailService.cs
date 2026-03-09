@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Mail;
 using System.Net.Mime;
+using Polly;
+using Polly.Retry;
 
 namespace UniversiteYoklamaAPI.Services
 {
@@ -11,11 +13,34 @@ namespace UniversiteYoklamaAPI.Services
         private readonly IWebHostEnvironment _env;
         private readonly string? _logoBase64;
 
+        // Polly v8 ResiliencePipeline — gecici SMTP hatalarinda 3 deneme, exponential backoff
+        private static readonly ResiliencePipeline _smtpRetryPipeline = new ResiliencePipelineBuilder()
+            .AddRetry(new RetryStrategyOptions
+            {
+                ShouldHandle = new PredicateBuilder().Handle<SmtpException>().Handle<InvalidOperationException>(),
+                MaxRetryAttempts = 3,
+                BackoffType = DelayBackoffType.Exponential,
+                Delay = TimeSpan.FromSeconds(2)
+            })
+            .Build();
+
         public EmailService(IConfiguration configuration, ILogger<EmailService> logger, IWebHostEnvironment env)
         {
             _configuration = configuration;
             _logger = logger;
             _env = env;
+
+            // Production'da SMTP kimlik bilgileri eksikse kritik uyarı ver
+            if (env.IsProduction())
+            {
+                var smtpUser = Environment.GetEnvironmentVariable("SMTP_USER")
+                    ?? configuration.GetSection("EmailSettings")["SmtpUser"];
+                var smtpPassword = Environment.GetEnvironmentVariable("SMTP_PASSWORD")
+                    ?? configuration.GetSection("EmailSettings")["SmtpPassword"];
+
+                if (string.IsNullOrEmpty(smtpUser) || string.IsNullOrEmpty(smtpPassword))
+                    logger.LogCritical("SMTP kimlik bilgileri yapılandırılmamış. E-posta gönderimleri başarısız olacak. SMTP_USER ve SMTP_PASSWORD env var ayarlayın.");
+            }
 
             // Logo dosyasını başlangıçta oku ve base64'e çevir
             var logoPath = Path.Combine(env.ContentRootPath, "wwwroot", "images", "mtu-logo.png");
@@ -33,8 +58,9 @@ namespace UniversiteYoklamaAPI.Services
                 var emailSettings = _configuration.GetSection("EmailSettings");
                 var smtpHost = emailSettings["SmtpHost"] ?? "smtp.ozal.edu.tr";
                 var smtpPort = int.Parse(emailSettings["SmtpPort"] ?? "587");
-                var smtpUser = emailSettings["SmtpUser"];
-                var smtpPassword = emailSettings["SmtpPassword"];
+                // Env var öncelikli, dev'de config fallback
+                var smtpUser = Environment.GetEnvironmentVariable("SMTP_USER") ?? emailSettings["SmtpUser"];
+                var smtpPassword = Environment.GetEnvironmentVariable("SMTP_PASSWORD") ?? emailSettings["SmtpPassword"];
                 var fromEmail = emailSettings["FromEmail"] ?? "yoklama@ozal.edu.tr";
                 var fromName = emailSettings["FromName"] ?? "Malatya Turgut Özal Üniversitesi Yoklama Sistemi";
 
@@ -73,7 +99,8 @@ namespace UniversiteYoklamaAPI.Services
                     mailMessage.IsBodyHtml = true;
                 }
 
-                await client.SendMailAsync(mailMessage);
+                await _smtpRetryPipeline.ExecuteAsync(async ct =>
+                    await client.SendMailAsync(mailMessage, ct));
                 _logger.LogInformation("Email sent successfully to {ToEmail}", toEmail);
                 return true;
             }

@@ -6,6 +6,7 @@ using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
 using UniversiteYoklamaAPI.Services;
 using System.Security.Claims;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -16,11 +17,13 @@ namespace UniversiteYoklamaAPI.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly ISystemTimeService _timeService;
+        private readonly IMemoryCache _cache;
 
-        public SystemSettingsController(ApplicationDbContext context, ISystemTimeService timeService)
+        public SystemSettingsController(ApplicationDbContext context, ISystemTimeService timeService, IMemoryCache cache)
         {
             _context = context;
             _timeService = timeService;
+            _cache = cache;
         }
 
         /// <summary>
@@ -29,8 +32,12 @@ namespace UniversiteYoklamaAPI.Controllers
         [HttpGet]
         public async Task<ActionResult<ApiResponseDto<Dictionary<string, string>>>> GetAll()
         {
-            var settings = await _context.SystemSettings
-                .ToDictionaryAsync(s => s.SettingKey, s => s.SettingValue);
+            var settings = await _cache.GetOrCreateAsync("SystemSettings_All", async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+                return await _context.SystemSettings
+                    .ToDictionaryAsync(s => s.SettingKey, s => s.SettingValue);
+            });
 
             return Ok(new ApiResponseDto<Dictionary<string, string>>
             {
@@ -45,13 +52,18 @@ namespace UniversiteYoklamaAPI.Controllers
         [HttpGet("{key}")]
         public async Task<ActionResult<ApiResponseDto<string>>> GetByKey(string key)
         {
-            var setting = await _context.SystemSettings
-                .FirstOrDefaultAsync(s => s.SettingKey == key);
+            var value = await _cache.GetOrCreateAsync($"SystemSettings_{key}", async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+                var setting = await _context.SystemSettings
+                    .FirstOrDefaultAsync(s => s.SettingKey == key);
+                return setting?.SettingValue;
+            });
 
-            if (setting == null)
+            if (value == null)
                 return NotFound(new ApiResponseDto<string> { Success = false, Message = "Ayar bulunamadı" });
 
-            return Ok(new ApiResponseDto<string> { Success = true, Data = setting.SettingValue });
+            return Ok(new ApiResponseDto<string> { Success = true, Data = value });
         }
 
         /// <summary>
@@ -60,7 +72,9 @@ namespace UniversiteYoklamaAPI.Controllers
         [HttpPut]
         public async Task<ActionResult<ApiResponseDto<object>>> UpdateSettings([FromBody] Dictionary<string, string> settings)
         {
-            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+                return Unauthorized(ApiResponseDto<object>.ErrorResult("Gecersiz kullanici kimlik bilgisi."));
+
             var now = DateTime.UtcNow;
             var timezoneChanged = false;
 
@@ -90,6 +104,13 @@ namespace UniversiteYoklamaAPI.Controllers
             }
 
             await _context.SaveChangesAsync();
+
+            // Clear caches after update
+            _cache.Remove("SystemSettings_All");
+            foreach (var key in settings.Keys)
+            {
+                _cache.Remove($"SystemSettings_{key}");
+            }
 
             // Timezone değiştiyse service'i güncelle
             if (timezoneChanged)

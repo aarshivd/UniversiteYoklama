@@ -122,18 +122,6 @@ export const attendanceApi = {
   },
 
   /**
-   * Oturum katılımcılarını getir (Teacher/Admin)
-   * GET /api/attendance/session/{sessionId}/records
-   */
-  async getSessionRecords(sessionId: number): Promise<AttendanceRecord[]> {
-    // Note: This might be under a different endpoint, adjust if needed
-    const { data } = await apiClient.get<ApiResponse<AttendanceRecord[]>>(
-      `/attendance/session/${sessionId}/records`
-    );
-    return data.data || [];
-  },
-
-  /**
    * Yoklamayı doğrula ve oturumu sonlandır (Teacher/Admin)
    * POST /api/attendance/session/{sessionId}/finalize
    */

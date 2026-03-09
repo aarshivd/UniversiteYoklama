@@ -11,7 +11,8 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
 import { DataTable, type Column } from '@/components/organisms/DataTable';
 import { reportsApi } from '@/services/api';
-import { downloadFile } from '@/utils/formatters';
+import { createStyledSheet } from '@/utils/excelExport';
+import XLSX from 'xlsx-js-style';
 import type { SessionStudentAttendance } from '@/types/report.types';
 import { CHART_COLORS } from '../types';
 
@@ -166,33 +167,40 @@ export default function SessionDetailModal({
     },
   ];
 
-  const handleExportCSV = () => {
-    if (!report) return;
-    const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
-    const sessionDateStr = new Date(report.sessionDate).toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const handleExportExcel = () => {
+    if (!report?.studentsAttendance || report.studentsAttendance.length === 0) return;
     const statusMap: Record<string, string> = {
       Attended: 'Katıldı',
       NotAttended: 'Katılmadı',
       Excused: 'Mazeretli',
     };
     const headers = ['Öğrenci No', 'Ad Soyad', 'Durum', 'Saat', 'Konum Geçerli', 'Mesafe (m)', 'Devamsızlık Sayısı', 'Risk Durumu', 'Neden'];
-    const rows = report.studentsAttendance.map(s => [
-      s.studentNumber,
-      s.studentName,
-      statusMap[s.attendanceStatus] ?? s.attendanceStatus,
+    const data = report.studentsAttendance.map((s: any) => [
+      s.studentNumber || '-',
+      s.studentName || s.fullName || '-',
+      statusMap[s.attendanceStatus] ?? s.attendanceStatus ?? '-',
       s.checkinTime ? formatTime(s.checkinTime) : '-',
       s.isPresent ? (s.isValidLocation ? 'Evet' : 'Hayır') : '-',
       s.distanceFromClassroom != null ? Math.round(s.distanceFromClassroom).toString() : '-',
-      s.totalAbsencesInCourse?.toString() ?? '-',
+      (s.totalAbsencesInCourse ?? 0).toString(),
       s.isAtRiskInCourse ? 'Riskli' : 'Normal',
       s.notAttendedReason ?? '-',
     ]);
-
-    const csv = [
-      headers.join(';'),
-      ...rows.map(r => r.map(c => `"${c}"`).join(';')),
-    ].join('\n');
-    downloadFile(csv, `Oturum_${report.courseCode}_${sessionDateStr}_${dateStr}.csv`, 'text/csv;charset=utf-8');
+    const wb = XLSX.utils.book_new();
+    const ws = createStyledSheet({
+      title: 'Yoklama Detayı',
+      headers,
+      data,
+      percentCols: [],
+    });
+    // Öğrenci No sütununu text formatla (bilimsel gösterim önleme)
+    const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
+    for (let r = range.s.r + 1; r <= range.e.r; r++) {
+      const cell = ws[XLSX.utils.encode_cell({r, c: 0})];
+      if (cell) { cell.t = 's'; cell.z = '@'; }
+    }
+    XLSX.utils.book_append_sheet(wb, ws, 'Yoklama');
+    XLSX.writeFile(wb, `Yoklama_Detay_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
   const sessionDate = report ? new Date(report.sessionDate).toLocaleDateString('tr-TR', {
@@ -321,10 +329,9 @@ export default function SessionDetailModal({
               type="button"
               variant="secondary"
               size="sm"
-              onClick={handleExportCSV}
+              onClick={handleExportExcel}
             >
-              <Download className="w-4 h-4 mr-2" />
-              CSV İndir
+              Excel İndir
             </Button>
           </div>
         </div>

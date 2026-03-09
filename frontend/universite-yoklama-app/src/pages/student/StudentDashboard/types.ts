@@ -36,6 +36,7 @@ export interface TodayScheduleItem {
   readonly hasActiveSession: boolean;
   readonly activeSessionId?: number;
   readonly alreadyAttended?: boolean;
+  readonly status: string;
 }
 
 /**

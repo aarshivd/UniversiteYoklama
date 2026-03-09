@@ -89,7 +89,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public required string CourseName { get; set; }
         public required string CourseCode { get; set; }
         public required string CourseType { get; set; } // YENİ - "Theoretical", "Practical", "Both"
-        public int TeacherId { get; set; }
+        public int? TeacherId { get; set; }
         public required string TeacherName { get; set; }
 
         // Oturum sayıları
@@ -281,7 +281,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public required string CourseCode { get; set; }
         public required string CourseName { get; set; }
         public required string CourseType { get; set; } // YENİ
-        public int TeacherId { get; set; }
+        public int? TeacherId { get; set; }
         public required string TeacherName { get; set; }
 
         // Limit bilgileri - YENİ

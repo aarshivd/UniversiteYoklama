@@ -37,13 +37,13 @@ namespace UniversiteYoklamaAPI.Services
 
             // Dönemin derslerini oturum şablonları ile birlikte çek
             var query = _context.CourseSemesters
-                .Where(cs => cs.SemesterId == semesterId)
+                .Where(cs => cs.SemesterId == semesterId && cs.IsActive && cs.Course.IsActive)
                 .Include(cs => cs.Course)
                     .ThenInclude(c => c.Teacher)
                 .Include(cs => cs.Course)
                     .ThenInclude(c => c.SessionTemplates.Where(st => st.IsActive))
                         .ThenInclude(st => st.Classroom)
-                .AsQueryable(); // IsActive filtresi kaldırıldı - eski dönem dersleri şablon olarak erişilebilir
+                .AsQueryable();
 
             // Bölüm filtresi
             if (departmentId.HasValue)
@@ -69,11 +69,16 @@ namespace UniversiteYoklamaAPI.Services
 
                 var unlinkedCourses = await unlinkedQuery.ToListAsync();
 
+                // Batch check — avoid N+1 loop with per-item AnyAsync
+                var unlinkedCourseIds = unlinkedCourses.Select(uc => uc.Id).ToList();
+                var existingCourseIds = await _context.CourseSemesters
+                    .Where(cs => cs.SemesterId == semesterId && unlinkedCourseIds.Contains(cs.CourseId))
+                    .Select(cs => cs.CourseId)
+                    .ToHashSetAsync();
+
                 foreach (var uc in unlinkedCourses)
                 {
-                    var alreadyExists = await _context.CourseSemesters
-                        .AnyAsync(cs => cs.CourseId == uc.Id && cs.SemesterId == semesterId);
-                    if (!alreadyExists)
+                    if (!existingCourseIds.Contains(uc.Id))
                     {
                         _context.CourseSemesters.Add(new CourseSemester
                         {
@@ -373,8 +378,22 @@ namespace UniversiteYoklamaAPI.Services
                 };
             }
 
-            // Transaction ile toplu kayıt
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            // Saat aralığı doğrulaması (06:00–22:00)
+            var minTime = new TimeSpan(6, 0, 0);
+            var maxTime = new TimeSpan(22, 0, 0);
+            foreach (var draftCourse in request.Courses)
+            {
+                foreach (var st in draftCourse.SessionTemplates)
+                {
+                    if (!TimeSpan.TryParse(st.StartTime, out var start) || !TimeSpan.TryParse(st.EndTime, out var end))
+                        return new BatchApplyResultDto { Success = false, ErrorMessage = $"Geçersiz saat formatı: {st.StartTime} - {st.EndTime}" };
+                    if (start >= end)
+                        return new BatchApplyResultDto { Success = false, ErrorMessage = $"Başlangıç saati bitiş saatinden önce olmalıdır: {st.StartTime} - {st.EndTime}" };
+                    if (start < minTime || end > maxTime)
+                        return new BatchApplyResultDto { Success = false, ErrorMessage = $"Oturum saatleri 06:00-22:00 aralığında olmalıdır: {st.StartTime} - {st.EndTime}" };
+                }
+            }
+
             try
             {
                 int coursesCreated = 0;
@@ -405,6 +424,10 @@ namespace UniversiteYoklamaAPI.Services
                                 draftCourse.OriginalCourseId.Value);
                             goto createNew;
                         }
+
+                        // Soft-deleted dersi yeniden aktif et
+                        if (!existingCourse.IsActive)
+                            existingCourse.IsActive = true;
 
                         // Ders bilgilerini güncelle
                         existingCourse.TeacherId = draftCourse.TeacherId;
@@ -440,6 +463,20 @@ namespace UniversiteYoklamaAPI.Services
                             sessionsCreated++;
                         }
 
+                        // Dönem ataması yoksa oluştur
+                        var csExists = await _context.CourseSemesters
+                            .AnyAsync(cs => cs.CourseId == existingCourse.Id && cs.SemesterId == request.TargetSemesterId);
+                        if (!csExists)
+                        {
+                            _context.CourseSemesters.Add(new CourseSemester
+                            {
+                                CourseId = existingCourse.Id,
+                                SemesterId = request.TargetSemesterId,
+                                IsActive = true,
+                                AssignedDate = DateTime.UtcNow
+                            });
+                        }
+
                         coursesUpdated++;
                         continue;
                     }
@@ -463,7 +500,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
 
                     _context.Courses.Add(course);
-                    await _context.SaveChangesAsync();
                     coursesCreated++;
 
                     // Oturum şablonları oluştur
@@ -471,7 +507,7 @@ namespace UniversiteYoklamaAPI.Services
                     {
                         var template = new SessionTemplate
                         {
-                            CourseId = course.Id,
+                            Course = course,
                             ClassroomId = draftTemplate.ClassroomId,
                             SessionType = draftTemplate.SessionType,
                             DayOfWeek = draftTemplate.DayOfWeek,
@@ -489,7 +525,7 @@ namespace UniversiteYoklamaAPI.Services
                     // Dönem ataması oluştur
                     var courseSemester = new CourseSemester
                     {
-                        CourseId = course.Id,
+                        Course = course,
                         SemesterId = request.TargetSemesterId,
                         IsActive = true,
                         AssignedDate = DateTime.UtcNow
@@ -500,7 +536,6 @@ namespace UniversiteYoklamaAPI.Services
                 }
 
                 await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
 
                 _logger.LogInformation(
                     "Toplu program uygulama başarılı: {CoursesCreated} yeni, {CoursesUpdated} güncellenen, {SessionsCreated} oturum, Dönem: {SemesterId}",
@@ -525,7 +560,6 @@ namespace UniversiteYoklamaAPI.Services
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
                 _logger.LogError(ex, "Toplu program uygulama hatası");
 
                 return new BatchApplyResultDto

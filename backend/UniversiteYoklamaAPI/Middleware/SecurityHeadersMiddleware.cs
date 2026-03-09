@@ -11,10 +11,12 @@ namespace UniversiteYoklamaAPI.Middleware
     public class SecurityHeadersMiddleware
     {
         private readonly RequestDelegate _next;
+        private readonly IWebHostEnvironment _env;
 
-        public SecurityHeadersMiddleware(RequestDelegate next)
+        public SecurityHeadersMiddleware(RequestDelegate next, IWebHostEnvironment env)
         {
             _next = next;
+            _env = env;
         }
 
         public async Task InvokeAsync(HttpContext context)
@@ -36,14 +38,19 @@ namespace UniversiteYoklamaAPI.Middleware
             }
 
             // Content-Security-Policy: Restricts resource loading to prevent XSS
-            // Adjust this based on your frontend needs
+            // script-src: 'unsafe-inline' ve 'unsafe-eval' kaldırıldı (Vite build'i gerektirmez)
+            // style-src: 'unsafe-inline' CSS-in-JS için gerekli
+            var connectSrc = _env.IsDevelopment()
+                ? "connect-src 'self' http://localhost:* https://localhost:* ws://localhost:* wss://localhost:*; "
+                : "connect-src 'self'; ";
+
             context.Response.Headers.Append("Content-Security-Policy",
                 "default-src 'self'; " +
-                "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
+                "script-src 'self'; " +
                 "style-src 'self' 'unsafe-inline'; " +
-                "img-src 'self' data: https:; " +
+                "img-src 'self' data: blob: https:; " +
                 "font-src 'self' data:; " +
-                "connect-src 'self'; " +
+                connectSrc +
                 "frame-ancestors 'none'; " +
                 "base-uri 'self'; " +
                 "form-action 'self'");

@@ -138,12 +138,12 @@ export default function AuditLogTable({
       {/* Header */}
       <div className="p-4 border-b border-mtu-navy-100/50 dark:border-white/10">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
-            <Activity className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+          <div className="p-2 rounded-xl bg-gradient-to-br from-mtu-navy-600 to-mtu-turquoise-600 shadow-lg shadow-mtu-turquoise-500/20">
+            <Activity className="w-5 h-5 text-white" />
           </div>
           <div>
             <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Denetim Kayıtları</h3>
-            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{pagination.totalCount} kayıt</p>
+            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{pagination.totalCount.toLocaleString('tr-TR')} kayıt</p>
           </div>
         </div>
       </div>
@@ -152,24 +152,27 @@ export default function AuditLogTable({
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b-2 border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20 bg-mtu-turquoise-50/50 dark:bg-mtu-turquoise-900/10">
-              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400">
+            <tr className="border-b-2 border-mtu-gold-300/40 dark:border-mtu-gold-500/20 bg-mtu-navy-50/60 dark:bg-mtu-navy-800/30">
+              <th className="text-center py-3 px-3 text-xs font-semibold uppercase tracking-wider text-mtu-navy-600 dark:text-mtu-navy-300 w-12">
+                #
+              </th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-navy-600 dark:text-mtu-navy-300">
                 Zaman
               </th>
-              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400">
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-navy-600 dark:text-mtu-navy-300">
                 Kullanıcı
               </th>
-              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400">
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-navy-600 dark:text-mtu-navy-300">
                 İşlem
               </th>
-              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400">
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-navy-600 dark:text-mtu-navy-300">
                 Durum
               </th>
-              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400">
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-navy-600 dark:text-mtu-navy-300">
                 IP Adresi
               </th>
-              <th className="text-right py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400">
-                İşlemler
+              <th className="text-right py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-navy-600 dark:text-mtu-navy-300">
+                Detay
               </th>
             </tr>
           </thead>
@@ -180,6 +183,7 @@ export default function AuditLogTable({
               const destructive = isDestructiveAction(log.action);
               const Icon = iconMap[config.icon] || Activity;
               const { date, time } = formatTimestamp(log.createdAt);
+              const rowNumber = (pagination.page - 1) * pagination.pageSize + index + 1;
 
               const iconBgClass = destructive
                 ? 'bg-mtu-orange-100/80 dark:bg-mtu-orange-500/20 border-mtu-orange-200/50 dark:border-mtu-orange-500/30'
@@ -193,7 +197,7 @@ export default function AuditLogTable({
                   key={log.id}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.02 }}
+                  transition={{ delay: index * 0.015 }}
                   className={cn(
                     'border-b border-mtu-navy-100/50 dark:border-white/10 transition-all duration-300 border-l-2 align-middle',
                     log.isSuccess
@@ -201,6 +205,11 @@ export default function AuditLogTable({
                       : 'bg-mtu-orange-50/30 dark:bg-mtu-orange-500/5 border-l-mtu-orange-400 hover:bg-mtu-orange-50/60 dark:hover:bg-mtu-orange-500/10'
                   )}
                 >
+                  {/* Row Number */}
+                  <td className="py-4 px-3 text-center align-middle">
+                    <span className="text-xs font-mono text-mtu-gray-400 dark:text-mtu-gray-500">{rowNumber}</span>
+                  </td>
+
                   {/* Timestamp */}
                   <td className="py-4 px-4 align-middle">
                     <div className="flex items-center gap-2">
@@ -287,6 +296,7 @@ export default function AuditLogTable({
             options={PAGE_SIZE_OPTIONS}
             value={String(pagination.pageSize)}
             onChange={(val) => onPageSizeChange(Number(val))}
+            variant="glass-light"
             size="sm"
             maxHeight="160px"
             className="w-28"

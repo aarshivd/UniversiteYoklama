@@ -83,141 +83,150 @@ export default function MyReports() {
   const riskOnlyCourses = (summary?.riskCourses ?? 0) - failedCourses;
 
   return (
-    <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-      className="space-y-6"
-    >
-      {/* Header */}
-      <motion.div variants={itemVariants}>
-        <GlassCard variant="gradient" padding="lg" shadow="lg">
-          <div className="relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 w-40 h-40 bg-mtu-turquoise-400/20 rounded-full blur-3xl" />
-            <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-mtu-gold-400/15 rounded-full blur-3xl" />
-            <div className="absolute top-1/2 right-1/4 w-28 h-28 bg-mtu-orange-500/15 rounded-full blur-3xl -translate-y-1/2" />
+    <div className="relative min-h-full">
+      {/* Soft page-level background gradient */}
+      <div className="pointer-events-none fixed inset-0 -z-10 dark:hidden" aria-hidden="true">
+        <div className="absolute inset-0 bg-gradient-to-br from-mtu-navy-50/70 via-white to-mtu-turquoise-50/50" />
+        <div className="absolute top-0 right-0 w-[500px] h-[350px] rounded-full bg-mtu-turquoise-100/25 blur-3xl" />
+        <div className="absolute bottom-0 left-0 w-[400px] h-[300px] rounded-full bg-mtu-navy-100/20 blur-3xl" />
+      </div>
 
-            <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="p-2.5 rounded-xl bg-gradient-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
-                  <BarChart3 className="w-7 h-7 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
+      <motion.div
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+        className="space-y-6"
+      >
+        {/* Header */}
+        <motion.div variants={itemVariants}>
+          <GlassCard variant="gradient" padding="lg" shadow="lg">
+            <div className="relative overflow-hidden">
+              <div className="absolute -top-10 -right-10 w-40 h-40 bg-mtu-turquoise-400/20 rounded-full blur-3xl" />
+              <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-mtu-gold-400/15 rounded-full blur-3xl" />
+              <div className="absolute top-1/2 right-1/4 w-28 h-28 bg-mtu-orange-500/15 rounded-full blur-3xl -translate-y-1/2" />
+
+              <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="p-2.5 rounded-xl bg-gradient-to-br from-mtu-navy-600 to-mtu-turquoise-600 shadow-lg shadow-mtu-turquoise-500/20">
+                    <BarChart3 className="w-7 h-7 text-white" />
+                  </div>
+                  <div>
+                    <h1 className="text-2xl font-bold text-white">
+                      Devam Raporlarım
+                    </h1>
+                    <p className="text-mtu-gray-300 dark:text-mtu-gray-400 mt-0.5">
+                      {user?.firstName} {user?.lastName} - {user?.studentNumber}
+                    </p>
+                  </div>
                 </div>
+
+                <SemesterSelector
+                  value={selectedSemesterId}
+                  onChange={setSelectedSemesterId}
+                  showCurrentBadge
+                />
+              </div>
+            </div>
+          </GlassCard>
+        </motion.div>
+
+        {/* Summary Stats */}
+        <motion.div variants={itemVariants}>
+          <ReportSummary summary={summary} isLoading={isLoading} />
+        </motion.div>
+
+        {/* Failed Courses Alert — Kırmızı banner */}
+        {failedCourses > 0 && (
+          <motion.div variants={itemVariants}>
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="p-4 rounded-xl bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10 border border-mtu-orange-300 dark:border-mtu-orange-500/30"
+            >
+              <div className="flex gap-3">
+                <XCircle className="w-5 h-5 text-mtu-orange-700 dark:text-mtu-orange-400 shrink-0 mt-0.5" />
                 <div>
-                  <h1 className="text-2xl font-bold text-white">
-                    Devam Raporlarım
-                  </h1>
-                  <p className="text-mtu-gray-300 dark:text-mtu-gray-400 mt-0.5">
-                    {user?.firstName} {user?.lastName} - {user?.studentNumber}
+                  <p className="text-sm font-bold text-mtu-orange-700 dark:text-mtu-orange-400 mb-1">
+                    {failedCourses} Dersten Devamsızlıktan Kaldınız!
+                  </p>
+                  <p className="text-xs text-mtu-orange-600/80 dark:text-mtu-orange-400/70">
+                    Devamsızlık limitini aştığınız dersler bulunuyor. Lütfen danışmanınızla iletişime geçin.
                   </p>
                 </div>
               </div>
-
-              <SemesterSelector
-                value={selectedSemesterId}
-                onChange={setSelectedSemesterId}
-                showCurrentBadge
-              />
             </div>
-          </div>
-        </GlassCard>
-      </motion.div>
-
-      {/* Summary Stats */}
-      <motion.div variants={itemVariants}>
-        <ReportSummary summary={summary} isLoading={isLoading} />
-      </motion.div>
-
-      {/* Failed Courses Alert — Kırmızı banner */}
-      {failedCourses > 0 && (
-        <motion.div variants={itemVariants}>
-          <div
-            role="alert"
-            aria-live="assertive"
-            className="p-4 rounded-xl bg-red-50/80 dark:bg-red-500/10 border border-red-300 dark:border-red-500/30"
-          >
-            <div className="flex gap-3">
-              <XCircle className="w-5 h-5 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-bold text-red-700 dark:text-red-400 mb-1">
-                  {failedCourses} Dersten Devamsızlıktan Kaldınız!
-                </p>
-                <p className="text-xs text-red-600/80 dark:text-red-400/70">
-                  Devamsızlık limitini aştığınız dersler bulunuyor. Lütfen danışmanınızla iletişime geçin.
-                </p>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-      )}
-
-      {/* Risk Courses Alert — Gold banner */}
-      {riskOnlyCourses > 0 && (
-        <motion.div variants={itemVariants}>
-          <div
-            role="alert"
-            aria-live="polite"
-            className="p-4 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-300 dark:border-mtu-gold-500/30"
-          >
-            <div className="flex gap-3">
-              <AlertTriangle className="w-5 h-5 text-mtu-gold-700 dark:text-mtu-gold-400 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-bold text-mtu-gold-700 dark:text-mtu-gold-400 mb-1">
-                  Dikkat: {riskOnlyCourses} Derste Sınıra Yaklaşıyorsunuz
-                </p>
-                <p className="text-xs text-mtu-gold-600/80 dark:text-mtu-gold-400/70">
-                  Devamsızlık sınırına yaklaştığınız dersler bulunuyor. Bu derslere düzenli katılım sağlayın.
-                </p>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-      )}
-
-      {/* Charts Section */}
-      <motion.div variants={itemVariants}>
-        <MonthlyTrend
-          courseReports={courseReports}
-          overallRate={summary?.overallAttendanceRate ?? 0}
-          isLoading={isLoading}
-        />
-      </motion.div>
-
-      {/* Course Comparison Chart */}
-      {comparisonData.length > 0 && (
-        <motion.div variants={itemVariants}>
-          <AttendanceChart data={comparisonData} isLoading={isLoading} />
-        </motion.div>
-      )}
-
-      {/* Course Reports Section */}
-      <motion.div variants={itemVariants}>
-        <GlassCard variant="default" padding="none" className="mb-4 overflow-hidden border border-mtu-navy-100/50 dark:border-white/10">
-          <div className="px-5 py-3 flex items-center justify-between bg-gradient-to-r from-mtu-turquoise-50/60 via-mtu-turquoise-50/20 to-transparent dark:from-mtu-turquoise-500/10 dark:via-transparent dark:to-transparent border-b border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10">
-            <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
-              Ders Detayları
-            </h2>
-            <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-              {courseReports.length} ders
-            </span>
-          </div>
-        </GlassCard>
-
-        {courseReports.length === 0 ? (
-          <EmptyState
-            icon={FileText}
-            title="Ders Raporu Bulunamadı"
-            description="Henüz görüntülenecek ders raporu bulunmuyor."
-          />
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {courseReports.map((course) => (
-              <motion.div key={course.courseId} variants={itemVariants}>
-                <CourseReportCard course={course} />
-              </motion.div>
-            ))}
-          </div>
+          </motion.div>
         )}
+
+        {/* Risk Courses Alert — Gold banner */}
+        {riskOnlyCourses > 0 && (
+          <motion.div variants={itemVariants}>
+            <div
+              role="alert"
+              aria-live="polite"
+              className="p-4 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-300 dark:border-mtu-gold-500/30"
+            >
+              <div className="flex gap-3">
+                <AlertTriangle className="w-5 h-5 text-mtu-gold-700 dark:text-mtu-gold-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-bold text-mtu-gold-700 dark:text-mtu-gold-400 mb-1">
+                    Dikkat: {riskOnlyCourses} Derste Sınıra Yaklaşıyorsunuz
+                  </p>
+                  <p className="text-xs text-mtu-gold-600/80 dark:text-mtu-gold-400/70">
+                    Devamsızlık sınırına yaklaştığınız dersler bulunuyor. Bu derslere düzenli katılım sağlayın.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Charts Section */}
+        <motion.div variants={itemVariants}>
+          <MonthlyTrend
+            courseReports={courseReports}
+            overallRate={summary?.overallAttendanceRate ?? 0}
+            isLoading={isLoading}
+          />
+        </motion.div>
+
+        {/* Course Comparison Chart */}
+        {comparisonData.length > 0 && (
+          <motion.div variants={itemVariants}>
+            <AttendanceChart data={comparisonData} isLoading={isLoading} />
+          </motion.div>
+        )}
+
+        {/* Course Reports Section */}
+        <motion.div variants={itemVariants}>
+          <GlassCard variant="default" padding="none" className="mb-4 overflow-hidden border border-mtu-navy-100/50 dark:border-white/10">
+            <div className="px-5 py-3 flex items-center justify-between bg-gradient-to-r from-mtu-turquoise-50/60 via-mtu-turquoise-50/20 to-transparent dark:from-mtu-turquoise-500/10 dark:via-transparent dark:to-transparent border-b border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10">
+              <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
+                Ders Detayları
+              </h2>
+              <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+                {courseReports.length} ders
+              </span>
+            </div>
+          </GlassCard>
+
+          {courseReports.length === 0 ? (
+            <EmptyState
+              icon={FileText}
+              title="Ders Raporu Bulunamadı"
+              description="Henüz görüntülenecek ders raporu bulunmuyor."
+            />
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {courseReports.map((course) => (
+                <motion.div key={course.courseId} variants={itemVariants}>
+                  <CourseReportCard course={course} />
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </motion.div>
       </motion.div>
-    </motion.div>
+    </div>
   );
 }

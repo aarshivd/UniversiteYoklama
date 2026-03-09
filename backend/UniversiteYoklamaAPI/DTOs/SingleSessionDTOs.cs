@@ -73,8 +73,6 @@ namespace UniversiteYoklamaAPI.DTOs
     /// </summary>
     public class SingleSessionDto
     {
-        internal static Func<DateTime> LocalNow = () => DateTime.Now;
-
         public int Id { get; set; }
         public int CourseId { get; set; }
         public string CourseName { get; set; } = string.Empty;
@@ -111,10 +109,10 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool IsOneTime { get; set; }
         public bool IsActive { get; set; }
         
-        // Durum bilgileri
-        public bool IsPast => EndDateTime < LocalNow();
-        public bool IsCurrentlyActive => StartDateTime <= LocalNow() && EndDateTime >= LocalNow();
-        public bool IsUpcoming => StartDateTime > LocalNow();
+        // Durum bilgileri (set by controller using ISystemTimeService)
+        public bool IsPast { get; set; }
+        public bool IsCurrentlyActive { get; set; }
+        public bool IsUpcoming { get; set; }
 
         private string GetDayOfWeekName()
         {

@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import * as signalR from '@microsoft/signalr';
 import { attendanceApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import { STORAGE_KEYS } from '@/utils/constants';
 import type {
   LiveSessionDto,
   SessionStats,
@@ -39,7 +41,9 @@ interface UseActiveSessionResult {
   clearNewAttendees: () => void;
 }
 
-const POLLING_INTERVAL = 5000; // 5 seconds
+// Polling as fallback when SignalR is not connected (30s instead of 5s)
+const POLLING_INTERVAL = 30000;
+const SIGNALR_POLLING_INTERVAL = 5000; // Keep 5s while SignalR is connecting
 const MAX_CONSECUTIVE_FAILURES = 3;
 
 export function useActiveSession(sessionId: number | undefined): UseActiveSessionResult {
@@ -55,6 +59,7 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
   // Connection tracking
   const [consecutiveFailures, setConsecutiveFailures] = useState(0);
   const [isPollingPaused, setIsPollingPaused] = useState(false);
+  const [isSignalRConnected, setIsSignalRConnected] = useState(false);
 
   // Modal states
   const [isFullScreenQROpen, setIsFullScreenQROpen] = useState(false);
@@ -63,13 +68,10 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
   const [newAttendees, setNewAttendees] = useState<number[]>([]);
   const previousAttendeeIds = useRef<Set<number>>(new Set());
 
-  // Polling ref
+  // Refs
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Ref to track if initial load is done (fixes memory leak)
+  const hubConnectionRef = useRef<signalR.HubConnection | null>(null);
   const isInitialLoadDone = useRef(false);
-
-  // Ref to hold latest fetchSession (fixes dependency array issue)
   const fetchSessionRef = useRef<((isInitialLoad?: boolean) => Promise<void>) | null>(null);
 
   // Fetch session data
@@ -101,7 +103,6 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
 
         if (newIds.length > 0 && previousAttendeeIds.current.size > 0) {
           setNewAttendees(newIds);
-          // Show toast for new attendees
           if (newIds.length === 1) {
             const student = result.attendedStudents.find((s: AttendedStudent) => s.studentId === newIds[0]);
             if (student) {
@@ -121,10 +122,8 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
       console.error('Error fetching session:', err);
 
       if (isInitialLoad) {
-        // Initial load error - show error state
         setError('Oturum verileri alınamadı');
       } else {
-        // Polling error - track consecutive failures
         setConsecutiveFailures(prev => {
           const newCount = prev + 1;
           if (newCount >= MAX_CONSECUTIVE_FAILURES && !isPollingPaused) {
@@ -139,28 +138,81 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
     }
   }, [sessionId, consecutiveFailures, isPollingPaused]);
 
-  // Keep ref updated with latest fetchSession
   fetchSessionRef.current = fetchSession;
 
-  // Start polling
+  // SignalR connection — real-time attendance push
+  useEffect(() => {
+    if (!sessionId) return;
+
+    const connection = new signalR.HubConnectionBuilder()
+      .withUrl('/hubs/attendance', {
+        accessTokenFactory: () => localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN) ?? '',
+        transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.LongPolling,
+      })
+      .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
+      .configureLogging(signalR.LogLevel.Warning)
+      .build();
+
+    // On reconnect, re-join the session group and refresh data
+    connection.onreconnected(async () => {
+      setIsSignalRConnected(true);
+      try {
+        await connection.invoke('JoinSession', sessionId.toString());
+        await fetchSessionRef.current?.(false);
+      } catch { /* ignore */ }
+    });
+
+    connection.onclose(() => {
+      setIsSignalRConnected(false);
+    });
+
+    // Handle attendance recorded event — immediately refresh session data
+    connection.on('AttendanceRecorded', () => {
+      fetchSessionRef.current?.(false);
+    });
+
+    hubConnectionRef.current = connection;
+
+    // Start connection
+    connection.start()
+      .then(async () => {
+        setIsSignalRConnected(true);
+        await connection.invoke('JoinSession', sessionId.toString());
+      })
+      .catch((err) => {
+        console.warn('SignalR connection failed, falling back to polling:', err);
+        setIsSignalRConnected(false);
+      });
+
+    return () => {
+      connection.off('AttendanceRecorded');
+      connection.stop().catch(() => { /* ignore */ });
+      hubConnectionRef.current = null;
+      setIsSignalRConnected(false);
+    };
+  }, [sessionId]);
+
+  // Polling — 5s while SignalR connecting, 30s as background fallback once connected
   useEffect(() => {
     if (!isInitialLoadDone.current) {
       fetchSessionRef.current?.(true);
       isInitialLoadDone.current = true;
     }
 
+    const interval = isSignalRConnected ? POLLING_INTERVAL : SIGNALR_POLLING_INTERVAL;
+
     pollingRef.current = setInterval(() => {
       if (!isPollingPaused) {
         fetchSessionRef.current?.(false);
       }
-    }, POLLING_INTERVAL);
+    }, interval);
 
     return () => {
       if (pollingRef.current) {
         clearInterval(pollingRef.current);
       }
     };
-  }, [sessionId, isPollingPaused]);
+  }, [sessionId, isPollingPaused, isSignalRConnected]);
 
   // Retry connection
   const retryConnection = useCallback(async () => {
@@ -168,6 +220,11 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
     setIsPollingPaused(false);
     setIsLoading(true);
     await fetchSession(false);
+
+    // Also try to reconnect SignalR
+    if (hubConnectionRef.current?.state === signalR.HubConnectionState.Disconnected) {
+      hubConnectionRef.current.start().catch(() => { /* ignore */ });
+    }
   }, [fetchSession]);
 
   // Calculate stats
@@ -235,6 +292,11 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
     try {
       setIsEnding(true);
 
+      // Leave SignalR group before finalizing
+      if (hubConnectionRef.current?.state === signalR.HubConnectionState.Connected) {
+        await hubConnectionRef.current.invoke('LeaveSession', sessionId.toString()).catch(() => { /* ignore */ });
+      }
+
       const result = await attendanceApi.finalizeSession(sessionId, { verifiedStudentIds });
 
       // Stop polling
@@ -246,7 +308,6 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
         `Yoklama sonuçlandırıldı. ${result?.verifiedCount ?? 0} katılım onaylandı.`
       );
 
-      // Navigate to session history
       navigate('/teacher/sessions');
     } catch (err: unknown) {
       console.error('Error finalizing attendance:', err);

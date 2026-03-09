@@ -1,273 +1,98 @@
 'use client';
 
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Smartphone, Send, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { Smartphone, ArrowRight, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { Modal } from '@/components/organisms/Modal';
 import { Button } from '@/components/atoms/Button';
-import { useDeviceFingerprint } from '@/hooks/useDeviceFingerprint';
-import { authApi } from '@/services/api/authApi';
-import { handleApiError } from '@/utils/errorHandler';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
 // ════════════════════════════════════════════════════════════════════════════
-// VALIDATION SCHEMA
-// ════════════════════════════════════════════════════════════════════════════
-
-const deviceChangeSchema = z.object({
-  newDeviceName: z
-    .string()
-    .max(200, 'Cihaz adı en fazla 200 karakter olabilir')
-    .optional(),
-  reason: z
-    .string()
-    .min(10, 'Sebep en az 10 karakter olmalıdır')
-    .max(500, 'Sebep en fazla 500 karakter olabilir'),
-});
-
-type DeviceChangeFormData = z.infer<typeof deviceChangeSchema>;
-
-// ════════════════════════════════════════════════════════════════════════════
-// COMPONENT
+// DEVICE CHANGE MODAL
+// Oturum açık öğrenci için cihaz değişiklik talebi yönlendirme modal'ı.
+// Talep oluşturma işlemi /device-change-request sayfasında 3 adımlı
+// OTP doğrulamalı güvenli akış ile yapılır.
 // ════════════════════════════════════════════════════════════════════════════
 
 interface DeviceChangeModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Kullanıcı email'i — talep sayfasına pre-fill için */
+  email?: string;
 }
 
-export function DeviceChangeModal({ isOpen, onClose }: DeviceChangeModalProps) {
+export function DeviceChangeModal({ isOpen, onClose, email }: DeviceChangeModalProps) {
+  const navigate = useNavigate();
   const reducedMotion = usePrefersReducedMotion();
-  const queryClient = useQueryClient();
-  const { fingerprint, isLoading: fingerprintLoading } = useDeviceFingerprint();
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [apiError, setApiError] = useState<string | null>(null);
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<DeviceChangeFormData>({
-    resolver: zodResolver(deviceChangeSchema),
-    defaultValues: {
-      newDeviceName: '',
-      reason: '',
-    },
-  });
-
-  const handleClose = () => {
-    reset();
-    setIsSuccess(false);
-    setApiError(null);
+  const handleNavigateToRequest = () => {
     onClose();
+    navigate('/device-change-request', { state: { email } });
   };
 
-  const onSubmit = async (data: DeviceChangeFormData) => {
-    if (!fingerprint) {
-      setApiError('Cihaz parmak izi alınamadı. Sayfayı yenileyip tekrar deneyin.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    setApiError(null);
-
-    try {
-      const response = await authApi.requestDeviceChange({
-        newDeviceFingerprint: fingerprint,
-        newDeviceName: data.newDeviceName || `${navigator.userAgent.slice(0, 50)}...`,
-        reason: data.reason,
-      });
-
-      if (response.success) {
-        setIsSuccess(true);
-        // Refresh pending request query
-        queryClient.invalidateQueries({ queryKey: ['pending-device-request'] });
-      } else {
-        setApiError(response.message || 'Talep gönderilemedi. Lütfen tekrar deneyin.');
-      }
-    } catch (error: unknown) {
-      const errorMessage = handleApiError(error, {
-        showToast: false,
-        defaultMessage: 'Bir hata oluştu. Lütfen tekrar deneyin.',
-      });
-      setApiError(errorMessage);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // Success state
-  if (isSuccess) {
-    return (
-      <Modal isOpen={isOpen} onClose={handleClose} size="sm">
-        <div className="text-center py-6">
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} size="sm">
+      <div className="py-2">
+        {/* Icon */}
+        <div className="flex justify-center mb-4">
           <motion.div
             initial={reducedMotion ? { opacity: 0 } : { scale: 0 }}
             animate={reducedMotion ? { opacity: 1 } : { scale: 1 }}
-            transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 200, damping: 15 }}
-            className="w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto mb-4"
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { type: 'spring', stiffness: 200, damping: 15 }
+            }
+            className="w-16 h-16 rounded-full bg-amber-500/20 flex items-center justify-center"
           >
-            <CheckCircle2 className="w-8 h-8 text-emerald-500" />
+            <Smartphone className="w-8 h-8 text-amber-500" aria-hidden="true" />
           </motion.div>
+        </div>
+
+        {/* Content */}
+        <div className="text-center mb-6">
           <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
-            Talep Gönderildi!
+            Cihaz Değişiklik Talebi
           </h3>
-          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mb-6">
-            Cihaz değişiklik talebiniz başarıyla gönderildi.
-            Yöneticiniz onayladığında e-posta ile bilgilendirileceksiniz.
+          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 leading-relaxed">
+            Farklı bir cihazdan giriş yapabilmek için cihaz değişiklik talebi
+            oluşturmanız gerekmektedir. Güvenliğiniz için e-posta doğrulaması
+            yapılacaktır.
           </p>
-          <Button variant="primary" onClick={handleClose} className="w-full">
-            Tamam
-          </Button>
         </div>
-      </Modal>
-    );
-  }
 
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={handleClose}
-      title="Cihaz Değişiklik Talebi"
-      description="Yeni cihazınızı kullanabilmek için talep oluşturun"
-      size="md"
-    >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        {/* API Error */}
-        <AnimatePresence>
-          {apiError && (
-            <motion.div
-              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
-              animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
-              className="p-4 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20"
-            >
-              <p className="text-red-600 dark:text-red-400 text-sm flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                {apiError}
-              </p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Device Name */}
-        <div>
-          <label className="block text-sm font-medium text-mtu-navy-900 dark:text-white mb-2">
-            Cihaz Adı (Opsiyonel)
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Smartphone className="h-5 w-5 text-mtu-gray-400" />
-            </div>
-            <input
-              type="text"
-              {...register('newDeviceName')}
-              disabled={isSubmitting}
-              placeholder="Örn: Chrome - Windows 11"
-              className={`
-                w-full pl-10 pr-4 py-3 rounded-xl
-                bg-mtu-gray-50 dark:bg-mtu-navy-800
-                border text-mtu-navy-900 dark:text-white
-                placeholder:text-mtu-gray-400
-                focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500 focus:border-transparent
-                disabled:opacity-50 disabled:cursor-not-allowed
-                transition-all duration-200
-                ${errors.newDeviceName ? 'border-red-400' : 'border-mtu-gray-200 dark:border-mtu-navy-700'}
-              `}
-            />
+        {/* Info */}
+        <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 mb-6">
+          <div className="flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" aria-hidden="true" />
+            <p className="text-amber-700 dark:text-amber-300 text-xs leading-relaxed">
+              Talep onaylandıktan sonra yeni cihazınızdan giriş yaparak biyometrik
+              kaydınızı (parmak izi veya yüz tanıma) yeniden oluşturabilirsiniz.
+            </p>
           </div>
-          {errors.newDeviceName && (
-            <p className="mt-1.5 text-red-500 text-xs flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5" />
-              {errors.newDeviceName.message}
-            </p>
-          )}
-        </div>
-
-        {/* Reason */}
-        <div>
-          <label className="block text-sm font-medium text-mtu-navy-900 dark:text-white mb-2">
-            Değişiklik Sebebi <span className="text-red-500">*</span>
-          </label>
-          <textarea
-            {...register('reason')}
-            rows={4}
-            placeholder="Neden cihaz değiştirmeniz gerekiyor? (En az 10 karakter)"
-            disabled={isSubmitting}
-            className={`
-              w-full px-4 py-3 rounded-xl resize-none
-              bg-mtu-gray-50 dark:bg-mtu-navy-800
-              border text-mtu-navy-900 dark:text-white
-              placeholder:text-mtu-gray-400
-              focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500 focus:border-transparent
-              disabled:opacity-50 disabled:cursor-not-allowed
-              transition-all duration-200
-              ${errors.reason ? 'border-red-400' : 'border-mtu-gray-200 dark:border-mtu-navy-700'}
-            `}
-          />
-          {errors.reason && (
-            <p className="mt-1.5 text-red-500 text-xs flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5" />
-              {errors.reason.message}
-            </p>
-          )}
-        </div>
-
-        {/* Fingerprint Status */}
-        <div className="p-4 rounded-xl bg-mtu-gray-50 dark:bg-mtu-navy-800 border border-mtu-gray-200 dark:border-mtu-navy-700">
-          <div className="flex items-center gap-3">
-            {(() => {
-              const pulseClass = !fingerprint && !reducedMotion ? 'animate-pulse' : '';
-              const bgClass = fingerprint ? 'bg-emerald-500' : `bg-amber-500 ${pulseClass}`;
-              return (
-                <div
-                  className={`w-3 h-3 rounded-full transition-all duration-300 ${bgClass}`}
-                />
-              );
-            })()}
-            <span className="text-mtu-gray-600 dark:text-mtu-gray-400 text-sm">
-              {fingerprintLoading ? (
-                <span className="flex items-center gap-2">
-                  <Loader2 className={`w-4 h-4 ${reducedMotion ? '' : 'animate-spin'}`} />
-                  Cihaz parmak izi alınıyor...
-                </span>
-              ) : fingerprint ? (
-                'Cihaz parmak izi hazır'
-              ) : (
-                'Parmak izi alınamadı - Sayfayı yenileyin'
-              )}
-            </span>
-          </div>
-          {fingerprint && (
-            <p className="mt-2 text-mtu-gray-400 dark:text-mtu-gray-500 text-xs font-mono truncate">
-              ID: {fingerprint.slice(0, 16)}...
-            </p>
-          )}
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-3 pt-4">
-          <Button type="button" variant="ghost" onClick={handleClose} disabled={isSubmitting}>
-            İptal
+        <div className="space-y-3">
+          <Button
+            type="button"
+            variant="primary"
+            fullWidth
+            onClick={handleNavigateToRequest}
+            rightIcon={ArrowRight}
+          >
+            Talep Oluştur
           </Button>
           <Button
-            type="submit"
-            variant="primary"
-            isLoading={isSubmitting}
-            disabled={!fingerprint || fingerprintLoading}
-            rightIcon={Send}
+            type="button"
+            variant="ghost"
+            fullWidth
+            onClick={onClose}
           >
-            Talep Gönder
+            İptal
           </Button>
         </div>
-      </form>
+      </div>
     </Modal>
   );
 }

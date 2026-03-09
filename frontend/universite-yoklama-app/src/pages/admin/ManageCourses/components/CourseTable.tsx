@@ -94,9 +94,6 @@ export default function CourseTable({
             <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
               Program
             </th>
-            <th className="text-left py-4 px-4 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
-              Durum
-            </th>
             <th className="text-right py-4 px-4 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
               <div className="flex items-center justify-end gap-1">
                 <MoreVertical className="w-4 h-4" />
@@ -158,16 +155,6 @@ export default function CourseTable({
                     <Calendar className="w-4 h-4" />
                     <span className="truncate max-w-32">{formatSchedule(course)}</span>
                   </div>
-                </td>
-
-                {/* Status */}
-                <td className="py-4 px-4">
-                  <Badge
-                    variant={course.isActive ? 'success' : 'default'}
-                    size="xs"
-                  >
-                    {course.isActive ? 'Aktif' : 'Pasif'}
-                  </Badge>
                 </td>
 
                 {/* Actions */}

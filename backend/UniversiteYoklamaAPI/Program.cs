@@ -1,30 +1,82 @@
-using AspNetCoreRateLimit;
+﻿using AspNetCoreRateLimit;
 using BCrypt.Net; // SeedData iÃ§in eklendi
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Serilog;
 using System.Text;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
+using UniversiteYoklamaAPI.Filters;
+using UniversiteYoklamaAPI.Hubs;
+using UniversiteYoklamaAPI.Jobs;
 using UniversiteYoklamaAPI.Logging;
 using UniversiteYoklamaAPI.Middleware;
 using UniversiteYoklamaAPI.Models; // SeedData iÃ§in eklendi
 using UniversiteYoklamaAPI.Services;
 using OfficeOpenXml;
 using Fido2NetLib;
+using Quartz;
 
 ExcelPackage.License.SetNonCommercialOrganization("Malatya Turgut Ozal Universitesi");
 
+// ─── Serilog: configure before WebApplication.CreateBuilder so startup errors are also logged ───
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Information()
+    .MinimumLevel.Override("Microsoft", Serilog.Events.LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.EntityFrameworkCore", Serilog.Events.LogEventLevel.Warning)
+    .Enrich.FromLogContext()
+    .WriteTo.Console(
+        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+    .WriteTo.File(
+        path: "Logs/backend-.log",
+        rollingInterval: RollingInterval.Day,
+        retainedFileCountLimit: 30,
+        outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}")
+    .CreateLogger();
+
 var builder = WebApplication.CreateBuilder(args);
 
+// Replace default logging with Serilog
+builder.Host.UseSerilog();
+
 // Add services to the container.
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add<ValidateModelStateFilter>();
+})
+.AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.Converters.Add(
+        new System.Text.Json.Serialization.JsonStringEnumConverter());
+});
+
+// Use our ValidateModelStateFilter instead of default 400 auto-response
+builder.Services.Configure<Microsoft.AspNetCore.Mvc.ApiBehaviorOptions>(options =>
+{
+    options.SuppressModelStateInvalidFilter = true;
+});
 
 // Database
+var dbConnectionString = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING")
+    ?? builder.Configuration.GetConnectionString("DefaultConnection")!;
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+{
+    options.UseSqlServer(dbConnectionString, sqlOptions =>
+    {
+        sqlOptions.CommandTimeout(60);
+        sqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 3,
+            maxRetryDelay: TimeSpan.FromSeconds(5),
+            errorNumbersToAdd: null);
+    });
+    if (!builder.Environment.IsProduction())
+        options.EnableSensitiveDataLogging();
+});
 
 // âœ… SECURITY FIX #7: Rate limiting configuration
 builder.Services.AddMemoryCache();
@@ -148,7 +200,7 @@ if (string.IsNullOrEmpty(secret))
         secret = jwtSettings["Secret"];
         if (!string.IsNullOrEmpty(secret))
         {
-            Console.WriteLine("âš ï¸  WARNING: Using JWT secret from appsettings.json (Development only)");
+            Log.Warning("JWT secret appsettings.json{0}dan okunuyor (yalnizca gelistirme ortami).", String.Empty);
         }
     }
 }
@@ -264,6 +316,10 @@ var configuredOrigins = corsSettings.GetSection("AllowedOrigins").Get<string[]>(
     new[] {
         "http://localhost:3000",
         "https://localhost:3000",
+        "http://localhost:5173",
+        "https://localhost:5173",
+        "http://localhost:5174",
+        "https://localhost:5174",
         "https://yoklama.ozal.edu.tr",
         "https://www.yoklama.ozal.edu.tr"
     };
@@ -282,12 +338,12 @@ if (builder.Environment.IsProduction())
             "No HTTPS origins configured for production. Production requires HTTPS origins only.");
     }
 
-    Console.WriteLine($"âœ… Production CORS: {allowedOrigins.Length} HTTPS origins allowed");
+    Log.Information("Production CORS: {Count} HTTPS origin izin veriliyor", allowedOrigins.Length);
 }
 else
 {
     allowedOrigins = configuredOrigins;
-    Console.WriteLine($"âš ï¸  Development CORS: {allowedOrigins.Length} origins allowed (including HTTP)");
+    Log.Warning("Development CORS: {Count} origin izin veriliyor (HTTP dahil)", allowedOrigins.Length);
 }
 
 builder.Services.AddCors(options =>
@@ -305,9 +361,10 @@ builder.Services.AddCors(options =>
     {
         options.AddPolicy("AllowAll", policyBuilder =>
         {
-            policyBuilder.AllowAnyOrigin()
+            policyBuilder.SetIsOriginAllowed(_ => true)
                         .AllowAnyMethod()
-                        .AllowAnyHeader();
+                        .AllowAnyHeader()
+                        .AllowCredentials();
         });
     }
 });
@@ -334,6 +391,57 @@ builder.Services.AddScoped<IDeviceService, DeviceService>();
 builder.Services.AddScoped<IAbsenceLimitService, AbsenceLimitService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<ISchedulePlannerService, SchedulePlannerService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<DataAnonymizationService>();
+
+// API Versioning — Header tabanlı okuma (X-API-Version), URL segment eklenmez
+// Ilk asama icin v1.0 varsayilan; breaking change oldugunda v2.0 eklenir
+builder.Services.AddApiVersioning(options =>
+{
+    options.DefaultApiVersion = new Asp.Versioning.ApiVersion(1, 0);
+    options.AssumeDefaultVersionWhenUnspecified = true;
+    options.ReportApiVersions = true;
+    options.ApiVersionReader = new Asp.Versioning.HeaderApiVersionReader("X-API-Version");
+});
+
+// Quartz — Scheduled Jobs
+builder.Services.AddQuartz(q =>
+{
+    q.UseMicrosoftDependencyInjectionJobFactory();
+
+    var jobKey = new JobKey("AuditLogArchiveJob");
+    q.AddJob<AuditLogArchiveJob>(opts => opts.WithIdentity(jobKey));
+
+    q.AddTrigger(opts => opts
+        .ForJob(jobKey)
+        .WithIdentity("AuditLogArchiveJob-Trigger")
+        // Her gece saat 02:00 (UTC) — Türkiye UTC+3 için 23:00 TR saati
+        .WithCronSchedule("0 0 23 * * ?", x => x.InTimeZone(TimeZoneInfo.Utc)));
+
+    // AutoCloseSessionsJob — her 5 dakikada bir calisir
+    var autoCloseKey = new JobKey("AutoCloseSessionsJob");
+    q.AddJob<AutoCloseSessionsJob>(opts => opts.WithIdentity(autoCloseKey));
+    q.AddTrigger(opts => opts
+        .ForJob(autoCloseKey)
+        .WithIdentity("AutoCloseSessionsJob-Trigger")
+        .WithCronSchedule("0 0/5 * * * ?"));
+
+    // DataRetentionJob — her ayin 1'inde 03:00 UTC
+    var retentionKey = new JobKey("DataRetentionJob");
+    q.AddJob<DataRetentionJob>(opts => opts.WithIdentity(retentionKey));
+    q.AddTrigger(opts => opts
+        .ForJob(retentionKey)
+        .WithIdentity("DataRetentionJob-Trigger")
+        .WithCronSchedule("0 0 3 1 * ?", x => x.InTimeZone(TimeZoneInfo.Utc)));
+});
+builder.Services.AddQuartzHostedService(q => q.WaitForJobsToComplete = true);
+
+// SignalR — real-time attendance updates for teacher's active session page
+builder.Services.AddSignalR(options =>
+{
+    options.MaximumReceiveMessageSize = 32 * 1024; // 32 KB
+    options.EnableDetailedErrors = builder.Environment.IsDevelopment();
+});
 
 // WebAuthn/FIDO2 Configuration
 builder.Services.AddFido2(options =>
@@ -356,9 +464,9 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
     {
-        Title = "Ãœniversite Yoklama API",
+        Title = "Üniversite Yoklama API",
         Version = "v1",
-        Description = "Malatya Turgut Ã–zal Ãœniversitesi Yoklama Otomasyonu API"
+        Description = "Malatya Turgut Özal Üniversitesi Yoklama Otomasyonu API"
     });
 
     var securityScheme = new OpenApiSecurityScheme
@@ -398,43 +506,93 @@ var app = builder.Build();
 // Semester modeline dinamik zaman sağlayıcı ata
 var timeService = app.Services.GetRequiredService<ISystemTimeService>();
 Semester.CurrentTimeProvider = () => timeService.GetNow();
-SingleSessionDto.LocalNow = () => timeService.GetNow();
-ExpandedSessionDto.LocalNow = () => timeService.GetNow();
+
 
 // Configure the HTTP request pipeline.
 
-// âœ… SECURITY FIX #8: Add security headers (should be early in pipeline)
-app.UseMiddleware<SecurityHeadersMiddleware>();
+// CORS Preflight: Tüm OPTIONS isteklerini pipeline'ın en başında handle et
+// Bu handler diğer tüm middleware'lerden ÖNCE çalışır — rate limiter, security headers vb. bypass edilir
+var originsSet = new HashSet<string>(allowedOrigins, StringComparer.OrdinalIgnoreCase);
+app.Use(async (context, next) =>
+{
+    if (context.Request.Method == "OPTIONS")
+    {
+        var origin = context.Request.Headers.Origin.ToString();
+        var isAllowed = app.Environment.IsDevelopment() || originsSet.Contains(origin);
 
+        if (!string.IsNullOrEmpty(origin) && isAllowed)
+        {
+            context.Response.StatusCode = 204;
+            context.Response.Headers.Append("Access-Control-Allow-Origin", origin);
+            context.Response.Headers.Append("Access-Control-Allow-Methods",
+                "GET, POST, PUT, DELETE, PATCH, OPTIONS");
+            context.Response.Headers.Append("Access-Control-Allow-Headers",
+                "Content-Type, Authorization, DPoP, X-Correlation-Id, X-API-Version");
+            context.Response.Headers.Append("Access-Control-Allow-Credentials", "true");
+            context.Response.Headers.Append("Access-Control-Max-Age", "86400");
+            return;
+        }
+    }
+    await next();
+});
+
+// Global exception handler — catches unhandled exceptions and returns a consistent JSON error response
+app.UseExceptionHandler(appBuilder =>
+{
+    appBuilder.Run(async context =>
+    {
+        context.Response.StatusCode = 500;
+        context.Response.ContentType = "application/json";
+
+        var exceptionFeature = context.Features.Get<IExceptionHandlerFeature>();
+        if (exceptionFeature?.Error is not null)
+        {
+            Log.Error(exceptionFeature.Error, "Unhandled exception at {Path}", context.Request.Path);
+        }
+
+        var isDev = app.Environment.IsDevelopment();
+        var message = isDev
+            ? (exceptionFeature?.Error?.Message ?? "Sunucu hatası oluştu.")
+            : "Sunucu hatası oluştu.";
+
+        await context.Response.WriteAsJsonAsync(
+            ApiResponseDto<object>.ErrorResult(message));
+    });
+});
+
+// Correlation ID — pipeline'in en basina eklenir (her log satirina CorrelationId scope'u ekler)
+app.UseMiddleware<CorrelationIdMiddleware>();
+
+// Routing (EXPLICIT — CORS'tan önce olmalı, Microsoft önerisi)
+app.UseRouting();
+
+// CORS — UseRouting'den sonra, UseAuthentication'dan önce (Microsoft önerisi)
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI(c =>
-    {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "ï¿½niversite Yoklama API V1");
-        c.RoutePrefix = string.Empty; // Swagger UI'yi root'ta gï¿½ster
-    });
-
-    // Development'ta AllowAll CORS politikasï¿½nï¿½ kullan
     app.UseCors("AllowAll");
 }
 else
 {
-    // Production'da DefaultPolicy kullan (ï¿½lk versiyondan)
     app.UseCors("DefaultPolicy");
 }
 
-app.UseHttpsRedirection();
+// SECURITY FIX #8: Add security headers (should be after CORS, so CORS headers can be set on OPTIONS)
+app.UseMiddleware<SecurityHeadersMiddleware>();
 
-// âœ… SECURITY FIX #7: Enable rate limiting middleware
+// HTTPS redirect — sadece production'da (development'ta HTTP kullanılır)
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
+// SECURITY FIX #7: Enable rate limiting middleware
 app.UseIpRateLimiting();
 
-// Statik dosya servisi iï¿½in yapï¿½landï¿½rma (ï¿½lk versiyondan)
+// Statik dosya servisi
 var provider = new FileExtensionContentTypeProvider();
 provider.Mappings[".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 provider.Mappings[".doc"] = "application/msword";
 
-// Uploads klasï¿½rï¿½nï¿½ kontrol et ve yoksa oluï¿½tur (ï¿½lk versiyondan)
 var uploadsPath = Path.Combine(builder.Environment.ContentRootPath, "Uploads");
 if (!Directory.Exists(uploadsPath))
 {
@@ -451,7 +609,18 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.UseStaticFiles();
-app.UseSpaStaticFiles(); // SPA iï¿½in eklendi (ï¿½lk versiyondan)
+app.UseSpaStaticFiles();
+
+// Swagger — sadece development
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Universite Yoklama API V1");
+        c.RoutePrefix = string.Empty;
+    });
+}
 
 // Authentication & Authorization
 app.UseAuthentication();
@@ -468,22 +637,46 @@ app.UseAuthorization();
 // Controllers
 app.MapControllers();
 
-// Gï¿½NCELLENDï¿½ (ï¿½kinci versiyondan SeedData mantï¿½ï¿½ï¿½ eklendi)
+// SignalR Hub endpoint
+app.MapHub<AttendanceHub>("/hubs/attendance");
+
 using (var scope = app.Services.CreateScope())
 {
-    var services = scope.ServiceProvider; // ServiceProvider'ï¿½ al
+    var services = scope.ServiceProvider;
     var context = services.GetRequiredService<ApplicationDbContext>();
+    var startupLogger = services.GetRequiredService<ILogger<Program>>();
     try
     {
-        context.Database.Migrate();
+        // Existing DB adoption: if __EFMigrationsHistory doesn't exist yet but tables do,
+        // stamp InitialCreate as applied so Migrate() doesn't try to re-create tables.
+        try
+        {
+            context.Database.ExecuteSqlRaw(@"
+                IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = '__EFMigrationsHistory')
+                BEGIN
+                    CREATE TABLE [__EFMigrationsHistory](
+                        [MigrationId] nvarchar(150) NOT NULL,
+                        [ProductVersion] nvarchar(32) NOT NULL,
+                        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY CLUSTERED ([MigrationId] ASC)
+                    );
+                    IF EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Users')
+                    BEGIN
+                        INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+                        VALUES ('20260304085714_InitialCreate', '10.0.1');
+                    END
+                END");
+        }
+        catch (Exception stampEx)
+        {
+            startupLogger.LogWarning(stampEx, "Migration history stamp step failed (non-critical).");
+        }
 
-        // SeedData metodunu ï¿½aï¿½ï¿½r (ï¿½kinci versiyondan)
+        context.Database.Migrate();
         SeedData(context);
     }
     catch (Exception ex)
     {
-        var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Veritabanï¿½ migration VEYA seeding uygulanï¿½rken hata oluï¿½tu.");
+        startupLogger.LogError(ex, "Veritabanı migration veya seeding sırasında hata oluştu.");
     }
 }
 
@@ -491,9 +684,22 @@ app.MapFallbackToFile("index.html"); // SPA Fallback (ï¿½lk versiyondan)
 
 app.Run();
 
-// EKLENDï¿½ (ï¿½kinci versiyondan SeedData metodu)
+// SeedData metodu
 void SeedData(ApplicationDbContext context)
 {
+    // Seed şifreleri environment variable'dan oku; production'da varsayılan kullanılırsa uyar
+    var adminSeedPassword = Environment.GetEnvironmentVariable("ADMIN_SEED_PASSWORD") ?? "Admin123";
+    var alfaAdminSeedPassword = Environment.GetEnvironmentVariable("ALFAADMIN_SEED_PASSWORD") ?? "Rektor123";
+
+    var isProduction = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Production";
+    if (isProduction)
+    {
+        if (Environment.GetEnvironmentVariable("ADMIN_SEED_PASSWORD") == null)
+            Log.Warning("GUVENLIK: ADMIN_SEED_PASSWORD env var ayarlanmamis. Varsayilan sifre kullaniliyor!");
+        if (Environment.GetEnvironmentVariable("ALFAADMIN_SEED_PASSWORD") == null)
+            Log.Warning("GUVENLIK: ALFAADMIN_SEED_PASSWORD env var ayarlanmamis. Varsayilan sifre kullaniliyor!");
+    }
+
     // Ensure a default Admin user exists
     if (!context.Users.Any(u => u.UserType == "Admin"))
     {
@@ -501,14 +707,15 @@ void SeedData(ApplicationDbContext context)
         var admin = new User
         {
             Email = "admin@ozal.edu.tr",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123"),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminSeedPassword),
             FirstName = "Admin",
             LastName = "Danisman",
             UserType = "Admin",
-            FacultyId = 1, // MÃ¼hendislik FakÃ¼ltesi
-            DepartmentId = 1, // Bilgisayar MÃ¼hendisliÄŸi
+            FacultyId = 1,
+            DepartmentId = 1,
             IsActive = true,
             IsEmailVerified = true,
+            ForcePasswordChange = true, // İlk girişte şifre değişimi zorunlu
             CreatedDate = DateTime.UtcNow,
             UpdatedDate = DateTime.UtcNow
         };
@@ -523,14 +730,15 @@ void SeedData(ApplicationDbContext context)
         var alfaAdmin = new User
         {
             Email = "rektor@ozal.edu.tr",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Rektor123"),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(alfaAdminSeedPassword),
             FirstName = "Sistem",
-            LastName = "RektÃ¶r",
+            LastName = "Rektör",
             UserType = "AlfaAdmin",
-            FacultyId = null, // AlfaAdmin tÃ¼m fakÃ¼ltelere eriÅŸir
-            DepartmentId = null, // AlfaAdmin bÃ¶lÃ¼mlerle sÄ±nÄ±rlÄ± deÄŸil
+            FacultyId = null,
+            DepartmentId = null,
             IsActive = true,
             IsEmailVerified = true,
+            ForcePasswordChange = true, // İlk girişte şifre değişimi zorunlu
             CreatedDate = DateTime.UtcNow,
             UpdatedDate = DateTime.UtcNow
         };

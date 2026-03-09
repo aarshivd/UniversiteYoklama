@@ -110,7 +110,6 @@ export default function MyExcuses() {
           variant="turquoise"
           onClick={() => navigate('/student/submit-excuse')}
         >
-          <Plus className="w-4 h-4 mr-2" />
           Yeni Mazeret
         </Button>
       </motion.div>

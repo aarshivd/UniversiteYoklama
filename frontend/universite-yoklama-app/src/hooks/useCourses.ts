@@ -55,7 +55,7 @@ export const useCourses = (): UseCoursesReturn => {
     switch (user.userType) {
       case 'Admin':
         // Admin tüm dersleri görebilir
-        return coursesApi.getAll();
+        return coursesApi.getAll({ pageSize: 1000 }).then(r => r.items);
       case 'Teacher':
         // Öğretmen sadece kendi derslerini görebilir
         return coursesApi.getByTeacher(user.id);

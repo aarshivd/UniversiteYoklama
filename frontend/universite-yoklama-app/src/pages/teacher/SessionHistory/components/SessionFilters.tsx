@@ -59,7 +59,6 @@ export default function SessionFilters({
             className="text-mtu-gray-400 hover:text-mtu-orange-500 dark:hover:text-mtu-orange-400"
             aria-label="Filtreleri temizle"
           >
-            <X className="w-4 h-4 mr-1" aria-hidden="true" />
             Temizle
           </Button>
         )}

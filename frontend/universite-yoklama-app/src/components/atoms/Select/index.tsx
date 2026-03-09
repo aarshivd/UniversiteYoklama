@@ -459,6 +459,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                             'text-mtu-navy-900 dark:text-white'
                           )}
                           onClick={(e) => e.stopPropagation()}
+                          ref={(el) => el?.focus()}
                         />
                       </div>
                     </div>
@@ -814,7 +815,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
                               'text-mtu-navy-900 dark:text-white'
                             )}
                             onClick={(e) => e.stopPropagation()}
-                            autoFocus
+                            ref={(el) => el?.focus()}
                           />
                         </div>
                       </div>

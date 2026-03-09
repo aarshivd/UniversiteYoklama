@@ -428,7 +428,6 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
                 className="w-full"
                 aria-label="Oturum detayları ve öğrenci listesi"
               >
-                <ExternalLink className="w-4 h-4 mr-2" aria-hidden="true" />
                 Oturum Detayları / Öğrenci Listesi
               </Button>
             </div>

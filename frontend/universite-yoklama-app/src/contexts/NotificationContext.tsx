@@ -13,6 +13,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { X, CheckCircle2, XCircle, AlertCircle, Info } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { STORAGE_KEYS } from '@/utils/constants';
+import notificationsApi from '@/services/api/notificationsApi';
+import type { BackendNotification } from '@/services/api/notificationsApi';
 
 // ============================================================================
 // TYPES
@@ -79,6 +81,37 @@ export interface NotificationContextValue {
 
   // Combined helper - shows toast AND adds persistent notification
   showToastAndPersist: (notification: Omit<Notification, 'id' | 'timestamp' | 'read'>) => void;
+}
+
+// ============================================================================
+// BACKEND SYNC HELPERS
+// ============================================================================
+
+const SERVER_PREFIX = 'server-';
+
+function toServerNotificationId(id: string): number | null {
+  if (!id.startsWith(SERVER_PREFIX)) return null;
+  const parsed = parseInt(id.slice(SERVER_PREFIX.length), 10);
+  return isNaN(parsed) ? null : parsed;
+}
+
+function mapBackendNotification(n: BackendNotification): Notification {
+  const typeMap: Record<string, NotificationType> = {
+    ExcuseApproved: 'excuse',
+    ExcuseRejected: 'excuse',
+    SessionStarted: 'attendance',
+    DeviceRequestApproved: 'success',
+    DeviceRequestRejected: 'error',
+  };
+  return {
+    id: `${SERVER_PREFIX}${n.id}`,
+    type: (typeMap[n.type] as NotificationType) ?? 'info',
+    title: n.title,
+    message: n.message,
+    timestamp: n.createdAt,
+    read: n.isRead,
+    href: n.actionUrl,
+  };
 }
 
 // ============================================================================
@@ -244,16 +277,33 @@ export function NotificationProvider({
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
-  // Load persistent notifications from localStorage on mount
+  // Load persistent notifications — backend first, localStorage fallback
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
-      if (stored) {
-        setNotifications(JSON.parse(stored));
-      }
-    } catch (error) {
-      console.error('Error loading notifications:', error);
+    const hasToken = !!localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
+    if (!hasToken) {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
+        if (stored) setNotifications(JSON.parse(stored));
+      } catch { /* ignore */ }
+      return;
     }
+
+    notificationsApi.getAll(1, 50)
+      .then((backendItems) => {
+        const serverNotifications = backendItems.map(mapBackendNotification);
+        setNotifications((prev) => {
+          // Keep local-only notifications (not server-prefixed), merge with server ones
+          const localOnly = prev.filter((n) => !n.id.startsWith(SERVER_PREFIX));
+          return [...serverNotifications, ...localOnly].slice(0, 50);
+        });
+      })
+      .catch(() => {
+        // Backend unavailable — fall back to localStorage
+        try {
+          const stored = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
+          if (stored) setNotifications(JSON.parse(stored));
+        } catch { /* ignore */ }
+      });
   }, []);
 
   // Save persistent notifications to localStorage
@@ -384,18 +434,28 @@ export function NotificationProvider({
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n))
     );
+    const serverId = toServerNotificationId(id);
+    if (serverId !== null) {
+      notificationsApi.markAsRead(serverId).catch(() => { /* ignore */ });
+    }
   }, []);
 
   const markAllAsRead = useCallback(() => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    notificationsApi.markAllAsRead().catch(() => { /* ignore */ });
   }, []);
 
   const removeNotification = useCallback((id: string) => {
     setNotifications((prev) => prev.filter((n) => n.id !== id));
+    const serverId = toServerNotificationId(id);
+    if (serverId !== null) {
+      notificationsApi.delete(serverId).catch(() => { /* ignore */ });
+    }
   }, []);
 
   const clearAll = useCallback(() => {
     setNotifications([]);
+    notificationsApi.deleteAll().catch(() => { /* ignore */ });
   }, []);
 
   // Combined helper - shows toast AND adds persistent notification

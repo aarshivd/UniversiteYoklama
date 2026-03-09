@@ -143,7 +143,7 @@ export default function ImportSemesterModal({
               </p>
               <div className="flex gap-2">
                 <Button
-                  variant="ghost"
+                  variant="outline-turquoise"
                   size="sm"
                   onClick={toggleAll}
                   className="text-xs"
@@ -164,7 +164,7 @@ export default function ImportSemesterModal({
                   className={cn(
                     'p-3 rounded-lg border cursor-pointer transition-all duration-200',
                     selectedCourseIds.has(course.originalCourseId)
-                      ? 'border-mtu-turquoise-400 bg-mtu-turquoise-50/50 dark:bg-mtu-turquoise-500/10 dark:border-mtu-turquoise-500/40'
+                      ? 'border-mtu-turquoise-400 bg-mtu-turquoise-50/50 dark:bg-mtu-turquoise-500/10 dark:border-mtu-turquoise-500/40 shadow-sm shadow-mtu-turquoise-500/10 ring-1 ring-mtu-turquoise-300/30 dark:ring-mtu-turquoise-500/20'
                       : 'border-mtu-navy-200/30 dark:border-white/10 hover:border-mtu-turquoise-300/50 dark:hover:border-mtu-turquoise-500/20 bg-white/50 dark:bg-white/5'
                   )}
                   onClick={() => toggleCourse(course.originalCourseId)}
@@ -191,8 +191,12 @@ export default function ImportSemesterModal({
                       </p>
                       <div className="flex flex-wrap gap-1 mt-1.5">
                         {course.sessionTemplates.map((st, idx) => (
-                          <Badge key={idx} variant="secondary" size="xs">
-                            {getDayLabel(st.dayOfWeek)} {st.startTime}-{st.endTime}
+                          <Badge
+                            key={idx}
+                            variant={st.sessionType === 'Theoretical' ? 'primary' : 'orange'}
+                            size="xs"
+                          >
+                            {st.sessionType === 'Theoretical' ? 'T' : 'U'} {getDayLabel(st.dayOfWeek)} {st.startTime}-{st.endTime}
                           </Badge>
                         ))}
                       </div>

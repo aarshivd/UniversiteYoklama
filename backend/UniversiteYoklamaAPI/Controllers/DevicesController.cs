@@ -112,7 +112,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(ApiResponseDto<DeviceChangeRequestDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<DeviceChangeRequestDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
@@ -160,21 +160,13 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
+                if (pageSize < 1 || pageSize > 100) pageSize = 10;
+
                 var userId = GetCurrentUserId();
                 if (userId == null)
                     return Unauthorized(ApiResponseDto<List<DeviceChangeRequestDto>>.ErrorResult("Oturum geçersiz"));
 
-                // Bu özel bir metod gerektiriyor - basit implementation
-                // Normalde DeviceService'e ayrı bir metod eklenebilir
-                var requests = new List<DeviceChangeRequestDto>();
-                
-                // Bekleyen talebi kontrol et
-                var pending = await _deviceService.GetPendingChangeRequestAsync(userId.Value);
-                if (pending != null)
-                {
-                    var pendingDto = await _deviceService.GetChangeRequestByIdAsync(pending.Id);
-                    if (pendingDto != null) requests.Add(pendingDto);
-                }
+                var requests = await _deviceService.GetUserRequestHistoryAsync(userId.Value, page, pageSize);
 
                 return Ok(ApiResponseDto<List<DeviceChangeRequestDto>>.SuccessResult(requests, "Talepler"));
             }

@@ -276,8 +276,7 @@ export default function ManageSchedule() {
             variant="primary"
             onClick={() => setShowSingleSessionModal(true)}
           >
-            <Calendar className="w-4 h-4 mr-2" />
-            Tek Seferlik Oturum
+            Ek Ders
           </Button>
         </div>
       </motion.div>

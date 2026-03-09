@@ -39,7 +39,7 @@ public class SessionOverridesController : ControllerBase
     /// Tüm haftalık oturum istisnalarını getir
     /// </summary>
     [HttpGet]
-    [Authorize(Roles = "Admin,Dean,Teacher")]
+    [Authorize(Roles = "Admin,Dean,Teacher,SuperAdmin,AlfaAdmin")]
     public async Task<ActionResult<ApiResponseDto<List<SessionOverrideListItemDto>>>> GetAll(
         [FromQuery] int? sessionTemplateId = null,
         [FromQuery] int? courseId = null,
@@ -120,7 +120,7 @@ public class SessionOverridesController : ControllerBase
     /// Belirli bir haftalık istisna detayını getir
     /// </summary>
     [HttpGet("{id}")]
-    [Authorize(Roles = "Admin,Dean,Teacher")]
+    [Authorize(Roles = "Admin,Dean,Teacher,SuperAdmin,AlfaAdmin")]
     public async Task<ActionResult<ApiResponseDto<SessionOverrideDto>>> GetById(int id)
     {
         try
@@ -190,7 +190,7 @@ public class SessionOverridesController : ControllerBase
     /// Yeni haftalık istisna oluştur
     /// </summary>
     [HttpPost]
-    [Authorize(Roles = "Admin,Dean,Teacher")]
+    [Authorize(Roles = "Admin,Dean,Teacher,SuperAdmin,AlfaAdmin")]
     public async Task<ActionResult<ApiResponseDto<SessionOverrideDto>>> Create([FromBody] CreateSessionOverrideDto createDto)
     {
         try
@@ -292,7 +292,7 @@ public class SessionOverridesController : ControllerBase
                 var effectiveStartTime = overrideStartTime ?? template.StartTime;
                 var effectiveEndTime = overrideEndTime ?? template.EndTime;
                 var effectiveClassroomId = createDto.OverrideClassroomId ?? template.ClassroomId;
-                var teacherId = createDto.OverrideTeacherId ?? template.Course.TeacherId;
+                var teacherId = (createDto.OverrideTeacherId ?? template.Course.TeacherId) ?? 0;
 
                 var overrideStartDateTime = overrideDate.Date.Add(effectiveStartTime);
                 var overrideEndDateTime = overrideDate.Date.Add(effectiveEndTime);
@@ -410,7 +410,7 @@ public class SessionOverridesController : ControllerBase
     /// Haftalık istisnayı güncelle
     /// </summary>
     [HttpPut("{id}")]
-    [Authorize(Roles = "Admin,Dean,Teacher")]
+    [Authorize(Roles = "Admin,Dean,Teacher,SuperAdmin,AlfaAdmin")]
     public async Task<ActionResult<ApiResponseDto<SessionOverrideDto>>> Update(int id, [FromBody] UpdateSessionOverrideDto updateDto)
     {
         try
@@ -546,7 +546,7 @@ public class SessionOverridesController : ControllerBase
     /// Haftalık istisnayı sil (soft delete)
     /// </summary>
     [HttpDelete("{id}")]
-    [Authorize(Roles = "Admin,Dean,Teacher")]
+    [Authorize(Roles = "Admin,Dean,Teacher,SuperAdmin,AlfaAdmin")]
     public async Task<ActionResult<ApiResponseDto<object>>> Delete(int id)
     {
         try

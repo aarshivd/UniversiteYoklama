@@ -13,10 +13,12 @@ import {
   Calendar,
   User,
   MessageSquare,
-  ExternalLink,
+  Download,
+  FileImage,
 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
+import { fileUploadApi } from '@/services/api/fileUploadApi';
 import type { StudentExcuse, ExcuseStatus } from '../types';
 
 interface ExcuseDetailModalProps {
@@ -181,25 +183,68 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
                 </div>
               </div>
 
-              {/* Document */}
-              {excuse.documentPath && (
-                <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <FileText className="w-4 h-4 text-mtu-gray-500 dark:text-mtu-gray-400" />
-                    <span className="text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">{'Ekli Belge'}</span>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full border-mtu-turquoise-300 dark:border-mtu-turquoise-500/30 text-mtu-turquoise-600 dark:text-mtu-turquoise-400"
-                    onClick={() => window.open(excuse.documentPath!, '_blank')}
-                  >
-                    <FileText className="w-4 h-4 mr-2" />
-                    {'Belgeyi Görüntüle'}
-                    <ExternalLink className="w-3 h-3 ml-2" />
-                  </Button>
+              {/* Documents */}
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <FileText className="w-4 h-4 text-mtu-gray-500 dark:text-mtu-gray-400" />
+                  <span className="text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">{'Ekli Belgeler'}</span>
                 </div>
-              )}
+                {excuse.files && excuse.files.length > 0 ? (
+                  <div className="space-y-2">
+                    {excuse.files.map((file) => {
+                      const isPreviewable = file.contentType?.startsWith('image/') || file.contentType === 'application/pdf';
+                      const handleOpen = async () => {
+                        try {
+                          const blob = await fileUploadApi.downloadExcuseFile(file.id);
+
+                          // Blob içeriğinin gerçekten dosya olduğunu doğrula
+                          if (blob.type === 'application/json' || blob.type === 'application/problem+json' || blob.size < 50) {
+                            console.error('[ExcuseDetail] Dosya indirme başarısız — sunucu hata döndü');
+                            alert('Dosya indirilemedi. Lütfen tekrar deneyin.');
+                            return;
+                          }
+
+                          const url = URL.createObjectURL(blob);
+                          if (isPreviewable) {
+                            window.open(url, '_blank');
+                          } else {
+                            const link = document.createElement('a');
+                            link.href = url;
+                            link.download = file.originalFileName;
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                            URL.revokeObjectURL(url);
+                          }
+                        } catch (err) {
+                          console.error('[ExcuseDetail] Dosya açılırken hata:', err);
+                          alert('Dosya açılırken hata oluştu.');
+                        }
+                      };
+                      return (
+                        <Button
+                          key={file.id}
+                          variant="outline"
+                          size="sm"
+                          className="w-full border-mtu-turquoise-300 dark:border-mtu-turquoise-500/30 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 justify-between"
+                          onClick={handleOpen}
+                        >
+                          <span className="truncate">{file.originalFileName}</span>
+                          {isPreviewable ? (
+                            <FileImage className="w-3.5 h-3.5 ml-2 shrink-0" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5 ml-2 shrink-0" />
+                          )}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-mtu-navy-50/60 dark:bg-white/5 border border-mtu-navy-100/50 dark:border-white/10">
+                    <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{'Ek belge eklenmemiş'}</p>
+                  </div>
+                )}
+              </div>
 
               {/* Rejection Reason */}
               {excuse.status === 'Rejected' && excuse.rejectionReason && (

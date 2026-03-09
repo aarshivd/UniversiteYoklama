@@ -112,10 +112,10 @@ export default function ExcuseCard({ excuse, index, onClick }: Readonly<ExcuseCa
               </p>
 
               {/* Document indicator */}
-              {excuse.documentPath && (
+              {excuse.files && excuse.files.length > 0 && (
                 <div className="flex items-center gap-1 mt-2 text-xs text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
                   <FileText className="w-3 h-3" />
-                  {'Belge ekli'}
+                  {excuse.files.length === 1 ? 'Belge ekli' : `${excuse.files.length} belge ekli`}
                 </div>
               )}
             </div>

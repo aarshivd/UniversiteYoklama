@@ -42,7 +42,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Audit logları getirme hatası");
                 return StatusCode(500, ApiResponseDto<object>.ErrorResult(
-                    "Sunucu hatası", ex.Message));
+                    "Sunucu hatası"));
             }
         }
 
@@ -64,7 +64,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Audit log özeti getirme hatası");
                 return StatusCode(500, ApiResponseDto<AuditLogSummaryDto>.ErrorResult(
-                    "Sunucu hatası", ex.Message));
+                    "Sunucu hatası"));
             }
         }
 
@@ -76,13 +76,13 @@ namespace UniversiteYoklamaAPI.Controllers
         private int? GetCurrentDepartmentId()
         {
             var claim = User.FindFirst("DepartmentId")?.Value;
-            return string.IsNullOrEmpty(claim) ? null : int.Parse(claim);
+            return int.TryParse(claim, out var id) ? id : null;
         }
 
         private int? GetCurrentFacultyId()
         {
             var claim = User.FindFirst("FacultyId")?.Value;
-            return string.IsNullOrEmpty(claim) ? null : int.Parse(claim);
+            return int.TryParse(claim, out var id) ? id : null;
         }
 
         private void ApplyRoleBasedFilter(AuditLogFilterDto filter)

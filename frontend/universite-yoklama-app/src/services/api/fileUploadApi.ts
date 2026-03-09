@@ -30,21 +30,12 @@ export const fileUploadApi = {
   },
 
   /**
-   * Mazeret dosyası URL'si oluştur
-   * GET /api/fileupload/excuse/{fileName}
-   */
-  getExcuseFileUrl(fileName: string): string {
-    const baseUrl = apiClient.defaults.baseURL || '';
-    return `${baseUrl}/fileupload/excuse/${encodeURIComponent(fileName)}`;
-  },
-
-  /**
    * Mazeret dosyasını indir
-   * GET /api/fileupload/excuse/{fileName}
+   * GET /api/fileupload/excuse/{fileId}
    */
-  async downloadExcuseFile(fileName: string): Promise<Blob> {
+  async downloadExcuseFile(fileId: number): Promise<Blob> {
     const { data } = await apiClient.get<Blob>(
-      `/fileupload/excuse/${encodeURIComponent(fileName)}`,
+      `/fileupload/excuse/${fileId}`,
       {
         responseType: 'blob',
       }

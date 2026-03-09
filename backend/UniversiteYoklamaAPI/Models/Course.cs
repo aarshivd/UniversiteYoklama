@@ -24,8 +24,7 @@ namespace UniversiteYoklamaAPI.Models
         /// <summary>
         /// Dersin sorumlu öğretmeni
         /// </summary>
-        [Required]
-        public int TeacherId { get; set; }
+        public int? TeacherId { get; set; }
         
         /// <summary>
         /// Dersin bağlı olduğu bölüm

@@ -180,7 +180,6 @@ export default function TodaySchedule({
                           variant="success"
                           size="sm"
                         >
-                          <CheckCircle className="w-4 h-4 mr-1" aria-hidden="true" />
                           Aktif
                         </Button>
                       ) : status.canStart ? (
@@ -189,7 +188,6 @@ export default function TodaySchedule({
                           size="sm"
                           onClick={() => onStartSession(item.courseId)}
                         >
-                          <Play className="w-4 h-4 mr-1" aria-hidden="true" />
                           Başlat
                         </Button>
                       ) : null}

@@ -7,6 +7,7 @@ import type {
   DraftCourse,
   DraftSessionTemplate,
   PlannerState,
+  LocalConflict,
   BatchValidationResult,
   BatchValidationRequest,
   BatchDraftCourse,
@@ -14,7 +15,13 @@ import type {
   BatchApplyResult,
   CourseTemplate,
 } from '../types';
-import { DAYS_OF_WEEK } from '../types';
+import { detectConflictsFromTemplates } from '../utils/conflictDetection';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONFLICT CHECK STORAGE KEY
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const CONFLICT_CHECK_KEY = 'schedule-planner-conflict-check';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // LOCAL STORAGE KEY
@@ -45,6 +52,13 @@ export function useSchedulePlanner() {
     return false;
   });
 
+  const [isConflictCheckActive, setIsConflictCheckActive] = useState(() => {
+    try {
+      const stored = localStorage.getItem(CONFLICT_CHECK_KEY);
+      return stored !== 'false'; // default true
+    } catch { return true; }
+  });
+
   const [state, setState] = useState<PlannerState>(() => {
     try {
       const stored = localStorage.getItem(getStorageKey(user?.id));
@@ -54,7 +68,6 @@ export function useSchedulePlanner() {
           return {
             targetSemesterId: parsed.targetSemesterId || null,
             courses: parsed.courses || [],
-            conflictCheckEnabled: parsed.conflictCheckEnabled ?? true,
             validationResult: null,
             isValidating: false,
             isApplying: false,
@@ -64,7 +77,6 @@ export function useSchedulePlanner() {
         return {
           targetSemesterId: parsed.targetSemesterId || null,
           courses: [],
-          conflictCheckEnabled: true,
           validationResult: null,
           isValidating: false,
           isApplying: false,
@@ -77,7 +89,6 @@ export function useSchedulePlanner() {
     return {
       targetSemesterId: null,
       courses: [],
-      conflictCheckEnabled: true,
       validationResult: null,
       isValidating: false,
       isApplying: false,
@@ -124,7 +135,6 @@ export function useSchedulePlanner() {
     setState({
       targetSemesterId: id,
       courses: [],
-      conflictCheckEnabled: true,
       validationResult: null,
       isValidating: false,
       isApplying: false,
@@ -416,17 +426,6 @@ export function useSchedulePlanner() {
   );
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // CONFLICT CHECK TOGGLE
-  // ─────────────────────────────────────────────────────────────────────────────
-
-  const toggleConflictCheck = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      conflictCheckEnabled: !prev.conflictCheckEnabled,
-    }));
-  }, []);
-
-  // ─────────────────────────────────────────────────────────────────────────────
   // BATCH VALIDATION
   // ─────────────────────────────────────────────────────────────────────────────
 
@@ -437,6 +436,13 @@ export function useSchedulePlanner() {
     const actionableCourses = state.courses.filter((c) => !c.isLocked);
     if (actionableCourses.length === 0) return null;
 
+    // Öğretmen atanmamış dersleri kontrol et
+    const noTeacher = actionableCourses.find((c) => !c.teacherId);
+    if (noTeacher) {
+      toast.error(`"${noTeacher.courseCode}" dersine öğretmen atanmamış. Lütfen önce öğretmen atayın.`);
+      return null;
+    }
+
     const excludeTemplateIds: number[] = [];
 
     const batchCourses = actionableCourses.map(
@@ -444,7 +450,7 @@ export function useSchedulePlanner() {
         tempId: c.tempId,
         courseName: c.courseName,
         courseCode: c.courseCode,
-        teacherId: c.teacherId,
+        teacherId: c.teacherId || 0,
         originalCourseId: c.originalCourseId,
         theoreticalAbsenceLimit: c.theoreticalAbsenceLimit,
         practicalAbsenceLimit: c.practicalAbsenceLimit,
@@ -536,7 +542,6 @@ export function useSchedulePlanner() {
         setState({
           targetSemesterId: null,
           courses: [],
-          conflictCheckEnabled: true,
           validationResult: null,
           isValidating: false,
           isApplying: false,
@@ -599,7 +604,6 @@ export function useSchedulePlanner() {
     setState({
       targetSemesterId: null,
       courses: [],
-      conflictCheckEnabled: true,
       validationResult: null,
       isValidating: false,
       isApplying: false,
@@ -620,6 +624,36 @@ export function useSchedulePlanner() {
       isDirty: true,
       validationResult: null,
     }));
+  }, []);
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // CLIENT-SIDE CONFLICT DETECTION (LIST VIEW)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  const localConflicts = useMemo((): LocalConflict[] => {
+    if (!isConflictCheckActive) return [];
+    if (state.courses.length === 0) return [];
+    const lockedIds = new Set(
+      state.courses.filter((c) => c.isLocked).map((c) => c.tempId)
+    );
+    return detectConflictsFromTemplates(state.courses, lockedIds);
+  }, [state.courses, isConflictCheckActive]);
+
+  const conflictSessionIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const c of localConflicts) {
+      ids.add(c.session1Id);
+      ids.add(c.session2Id);
+    }
+    return ids;
+  }, [localConflicts]);
+
+  const toggleConflictCheck = useCallback(() => {
+    setIsConflictCheckActive((prev) => {
+      const next = !prev;
+      try { localStorage.setItem(CONFLICT_CHECK_KEY, String(next)); } catch { /* ignore */ }
+      return next;
+    });
   }, []);
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -657,8 +691,6 @@ export function useSchedulePlanner() {
     addSessionTemplate,
     updateSessionTemplate,
     removeSessionTemplate,
-    // Control
-    toggleConflictCheck,
     // Validation & Apply
     validateBatch,
     applyBatch,
@@ -668,6 +700,11 @@ export function useSchedulePlanner() {
     // Stats
     totalCourses,
     totalSessions,
+    // Client-side conflict check
+    localConflicts,
+    conflictSessionIds,
+    isConflictCheckActive,
+    toggleConflictCheck,
   };
 }
 

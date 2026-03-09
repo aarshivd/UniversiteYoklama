@@ -373,10 +373,16 @@ export const submitExcuseSchema = z.object({
   }).positive('Yoklama kaydı seçimi gereklidir'),
   reason: z
     .string()
-    .min(10, 'Mazeret açıklaması en az 10 karakter olmalıdır')
-    .max(2000, 'Mazeret açıklaması en fazla 2000 karakter olabilir'),
-  filePath: z.string().optional(),
-});
+    .max(2000, 'Mazeret açıklaması en fazla 2000 karakter olabilir')
+    .optional(),
+  fileIds: z.array(z.number()).optional(),
+}).refine(
+  (data) => (data.reason && data.reason.length >= 10) || (data.fileIds && data.fileIds.length > 0),
+  {
+    message: 'Mazeret açıklaması (en az 10 karakter) veya en az bir belge gereklidir',
+    path: ['reason'],
+  }
+);
 
 /**
  * Review Excuse Schema (Admin/Teacher)

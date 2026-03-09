@@ -8,38 +8,28 @@ interface UseManageStudentsOptions extends StudentFilters {
 }
 
 export function useManageStudents(options: UseManageStudentsOptions = { search: '' }) {
-  const { search } = options;
+  const { search, page = 1, pageSize = 20 } = options;
 
-  // Fetch students
   const {
-    data: allStudents = [],
+    data,
     isLoading,
     error: studentsError,
     refetch,
   } = useQuery({
-    queryKey: ['admin-students', { search }],
-    queryFn: () => usersApi.getStudents(),
+    queryKey: ['admin-students', { search, page, pageSize }],
+    queryFn: () => usersApi.getStudents({ page, pageSize, search: search || undefined }),
     staleTime: 30000,
+    placeholderData: (prev) => prev,
   });
 
-  // Client-side filtering
-  const students: Student[] = allStudents.filter((student) => {
-    // Search filter
-    if (search) {
-      const searchLower = search.toLowerCase();
-      const matchesSearch =
-        student.firstName?.toLowerCase().includes(searchLower) ||
-        student.lastName?.toLowerCase().includes(searchLower) ||
-        student.studentNumber.toLowerCase().includes(searchLower) ||
-        student.email.toLowerCase().includes(searchLower);
-      if (!matchesSearch) return false;
-    }
-
-    return true;
-  });
+  const students: Student[] = data?.items ?? [];
+  const totalCount = data?.totalCount ?? 0;
+  const totalPages = data?.totalPages ?? 0;
 
   return {
     students,
+    totalCount,
+    totalPages,
     isLoading,
     error: studentsError ? 'Öğrenciler yüklenirken bir hata oluştu' : null,
     refetch,

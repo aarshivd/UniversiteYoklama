@@ -164,12 +164,10 @@ namespace UniversiteYoklamaAPI.Controllers
                 // Yeni kayıtları ÖNCE veritabanına kaydet (ID'lerin oluşması için)
                 if (newAttendanceRecords.Any())
                 {
-                    using var transaction = await _context.Database.BeginTransactionAsync();
                     try
                     {
                         _context.AttendanceRecords.AddRange(newAttendanceRecords);
                         await _context.SaveChangesAsync();
-                        await transaction.CommitAsync();
 
                         // Yeni oluşturulan kayıtları dictionary'e ekle
                         foreach (var newRecord in newAttendanceRecords)
@@ -181,7 +179,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
                     catch (Exception ex)
                     {
-                        await transaction.RollbackAsync();
                         _logger.LogError(ex, "Error creating attendance records for excusable sessions");
                         return StatusCode(500, ApiResponseDto<List<ExcusableAttendanceDto>>.ErrorResult(
                             "Yoklama kayıtları oluşturulurken hata oluştu.", ex.Message));
@@ -283,12 +280,19 @@ namespace UniversiteYoklamaAPI.Controllers
         [Authorize(Roles = "Student")]
         public async Task<ActionResult<ApiResponseDto<ExcuseDto>>> CreateExcuse([FromBody] CreateExcuseDto dto)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
-            
             try
             {
                 // StudentId JWT'den alınıyor (güvenlik)
                 var studentId = GetCurrentUserId();
+
+                // En az metin (min 10 karakter) veya belge zorunlu
+                var hasReason = !string.IsNullOrWhiteSpace(dto.Reason) && dto.Reason.Length >= 10;
+                var hasFiles = dto.FileIds?.Count > 0;
+                if (!hasReason && !hasFiles)
+                {
+                    return BadRequest(ApiResponseDto<ExcuseDto>.ErrorResult(
+                        "Mazeret açıklaması (en az 10 karakter) veya en az bir belge gereklidir."));
+                }
 
                 // Yoklama kaydını kontrol et
                 var attendanceRecord = await _context.AttendanceRecords
@@ -361,8 +365,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 {
                     StudentId = studentId, // JWT'den alınan ID
                     AttendanceRecordId = dto.AttendanceRecordId,
-                    Reason = dto.Reason,
-                    FilePath = dto.FilePath,
+                    Reason = dto.Reason ?? string.Empty,
                     Status = ExcuseStatus.Pending,
                     SubmittedAt = DateTime.UtcNow,
                     AttendanceFailureReason = failureReason
@@ -370,7 +373,21 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 _context.Excuses.Add(excuse);
                 await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
+
+                // Yüklenen dosyaları excuse'a bağla (max 5)
+                if (dto.FileIds?.Count > 0)
+                {
+                    var fileIdsToLink = dto.FileIds.Take(5).ToList();
+                    var orphanFiles = await _context.ExcuseFiles
+                        .Where(f => fileIdsToLink.Contains(f.Id) && f.ExcuseId == null)
+                        .ToListAsync();
+
+                    foreach (var file in orphanFiles)
+                    {
+                        file.ExcuseId = excuse.Id;
+                    }
+                    await _context.SaveChangesAsync();
+                }
 
                 await _auditLogService.LogAsync(AuditActions.ExcuseSubmitted, studentId,
                     $"{attendanceRecord.Session?.Course?.CourseCode} dersi için mazeret bildirildi",
@@ -382,7 +399,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
                 _logger.LogError(ex, "Error creating excuse");
                 return StatusCode(500, ApiResponseDto<ExcuseDto>.ErrorResult(
                     "Mazeret bildirimi oluşturulurken hata oluştu.", ex.Message));
@@ -408,6 +424,7 @@ namespace UniversiteYoklamaAPI.Controllers
                                 .ThenInclude(c => c!.Teacher)
                     .Include(e => e.AttendanceRecord!.Session!.Classroom)
                     .Include(e => e.Reviewer)
+                    .Include(e => e.Files)
                     .Where(e => e.StudentId == studentId)
                     .OrderByDescending(e => e.SubmittedAt)
                     .ToListAsync();
@@ -442,6 +459,7 @@ namespace UniversiteYoklamaAPI.Controllers
                                 .ThenInclude(c => c!.Teacher)
                     .Include(e => e.AttendanceRecord!.Session!.Classroom)
                     .Include(e => e.Reviewer)
+                    .Include(e => e.Files)
                     .FirstOrDefaultAsync(e => e.Id == excuseId && e.StudentId == studentId);
 
                 if (excuse == null)
@@ -491,6 +509,7 @@ namespace UniversiteYoklamaAPI.Controllers
                                 .ThenInclude(c => c!.Teacher)
                     .Include(e => e.AttendanceRecord!.Session!.Classroom)
                     .Include(e => e.Reviewer)
+                    .Include(e => e.Files)
                     .Where(e => e.AttendanceRecord!.Session!.Course!.DepartmentId == departmentId.Value)
                     .AsQueryable();
 
@@ -556,6 +575,7 @@ namespace UniversiteYoklamaAPI.Controllers
                             .ThenInclude(s => s!.Course)
                                 .ThenInclude(c => c!.Teacher)
                     .Include(e => e.AttendanceRecord!.Session!.Classroom)
+                    .Include(e => e.Files)
                     .Where(e => e.Status == ExcuseStatus.Pending)
                     .Where(e => e.AttendanceRecord!.Session!.Course!.DepartmentId == departmentId.Value)
                     .OrderBy(e => e.SubmittedAt) // En eski bekleyen önce
@@ -621,8 +641,6 @@ namespace UniversiteYoklamaAPI.Controllers
             int excuseId, 
             [FromBody] ReviewExcuseDto dto)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
-            
             try
             {
                 var departmentId = GetCurrentUserDepartmentId();
@@ -690,7 +708,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 _context.Excuses.Update(excuse);
                 await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
 
                 if (dto.IsApproved)
                 {
@@ -714,7 +731,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
                 _logger.LogError(ex, $"Error reviewing excuse {excuseId}");
                 return StatusCode(500, ApiResponseDto<ExcuseDto>.ErrorResult(
                     "Mazeret durumu güncellenirken hata oluştu.", ex.Message));
@@ -729,8 +745,6 @@ namespace UniversiteYoklamaAPI.Controllers
         public async Task<ActionResult<ApiResponseDto<object>>> BulkApproveExcuses(
             [FromBody] BulkExcuseActionDto dto)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
-
             try
             {
                 var departmentId = GetCurrentUserDepartmentId();
@@ -791,7 +805,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
 
                 return Ok(ApiResponseDto<object>.SuccessResult(
                     new { approvedCount, errorCount = errors.Count, errors },
@@ -799,7 +812,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
                 _logger.LogError(ex, "Error bulk approving excuses");
                 return StatusCode(500, ApiResponseDto<object>.ErrorResult(
                     "Toplu onaylama sırasında hata oluştu.", ex.Message));
@@ -814,8 +826,6 @@ namespace UniversiteYoklamaAPI.Controllers
         public async Task<ActionResult<ApiResponseDto<object>>> BulkRejectExcuses(
             [FromBody] BulkExcuseActionDto dto)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
-
             try
             {
                 var departmentId = GetCurrentUserDepartmentId();
@@ -868,7 +878,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
 
                 return Ok(ApiResponseDto<object>.SuccessResult(
                     new { rejectedCount, errorCount = errors.Count, errors },
@@ -876,7 +885,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
                 _logger.LogError(ex, "Error bulk rejecting excuses");
                 return StatusCode(500, ApiResponseDto<object>.ErrorResult(
                     "Toplu red sırasında hata oluştu.", ex.Message));
@@ -944,7 +952,14 @@ namespace UniversiteYoklamaAPI.Controllers
                 AttendanceStatus = attendanceStatus,
                 AttendanceFailureReason = excuse.AttendanceFailureReason ?? attendanceStatus,
                 Reason = excuse.Reason,
-                FilePath = excuse.FilePath,
+                Files = excuse.Files.Select(f => new ExcuseFileDto
+                {
+                    Id = f.Id,
+                    OriginalFileName = f.OriginalFileName,
+                    FileSize = f.FileSize,
+                    ContentType = f.ContentType,
+                    UploadedAt = f.UploadedAt,
+                }).ToList(),
                 Status = excuse.Status.ToString(),
                 AdminResponse = excuse.AdminResponse,
                 SubmittedAt = excuse.SubmittedAt,
@@ -970,6 +985,7 @@ namespace UniversiteYoklamaAPI.Controllers
                             .ThenInclude(c => c!.Teacher)
                 .Include(e => e.AttendanceRecord!.Session!.Classroom)
                 .Include(e => e.Reviewer)
+                .Include(e => e.Files)
                 .FirstOrDefaultAsync(e => e.Id == excuseId);
 
             return MapToExcuseDto(excuse!);

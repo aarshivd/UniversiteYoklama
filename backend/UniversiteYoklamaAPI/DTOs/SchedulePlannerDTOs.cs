@@ -26,7 +26,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public int OriginalCourseId { get; set; }
         public string CourseName { get; set; } = string.Empty;
         public string CourseCode { get; set; } = string.Empty;
-        public int TeacherId { get; set; }
+        public int? TeacherId { get; set; }
         public string TeacherName { get; set; } = string.Empty;
         public string CourseType { get; set; } = string.Empty;
         public int? TheoreticalAbsenceLimit { get; set; }

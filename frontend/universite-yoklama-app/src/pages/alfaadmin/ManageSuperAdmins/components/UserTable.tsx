@@ -14,8 +14,6 @@ import {
   Eye,
   UserPlus,
   UserMinus,
-  CheckCircle,
-  XCircle,
   UserCog,
   Shield,
 } from 'lucide-react';
@@ -25,7 +23,7 @@ import { Button } from '@/components/atoms/Button';
 import { getInitials } from '@/utils/formatters';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { AlfaUnifiedUser } from '../types';
-import { ROLE_CONFIG, STATUS_CONFIG } from '../types';
+import { ROLE_CONFIG } from '../types';
 
 interface UserTableProps {
   users: AlfaUnifiedUser[];
@@ -123,15 +121,12 @@ export default function UserTable({
               <th className="text-left py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">Kullanıcı</th>
               <th className="text-center py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider hidden md:table-cell">Rol</th>
               <th className="text-left py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider hidden lg:table-cell">Fakülte / Bölüm</th>
-              <th className="text-center py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider hidden md:table-cell">Durum</th>
               <th className="text-right py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">İşlemler</th>
             </tr>
           </thead>
           <tbody>
             {users.map((user, index) => {
               const roleConfig = ROLE_CONFIG[user.role];
-              const statusConfig = user.isActive ? STATUS_CONFIG.active : STATUS_CONFIG.inactive;
-
               return (
                 <motion.tr
                   key={`${user.role}-${user.id}`}
@@ -170,9 +165,6 @@ export default function UserTable({
                         <div className="flex items-center gap-2 mt-1 md:hidden">
                           <Badge variant={roleConfig.variant} size="xs">
                             {roleConfig.label}
-                          </Badge>
-                          <Badge variant={statusConfig.variant} size="xs">
-                            {statusConfig.label}
                           </Badge>
                         </div>
                       </div>
@@ -214,20 +206,6 @@ export default function UserTable({
                     ) : (
                       <span className="text-mtu-gray-400 dark:text-mtu-gray-500 italic text-sm">Atanmamış</span>
                     )}
-                  </td>
-
-                  {/* Status */}
-                  <td className="py-4 px-4 text-center hidden md:table-cell">
-                    <div className="flex items-center justify-center gap-1.5">
-                      {user.isActive ? (
-                        <CheckCircle className="w-4 h-4 text-emerald-500" />
-                      ) : (
-                        <XCircle className="w-4 h-4 text-red-500" />
-                      )}
-                      <Badge variant={statusConfig.variant} size="sm">
-                        {statusConfig.label}
-                      </Badge>
-                    </div>
                   </td>
 
                   {/* Actions */}

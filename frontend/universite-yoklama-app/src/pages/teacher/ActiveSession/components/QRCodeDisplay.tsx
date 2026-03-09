@@ -27,11 +27,11 @@ export default function QRCodeDisplay({
       try {
         const QRCode = (await import('qrcode')).default;
         await QRCode.toCanvas(canvasRef.current, qrCodeData, {
-          width: 280,
+          width: 420,
           margin: 2,
           errorCorrectionLevel: 'M',
           color: {
-            dark: '#1e293b',
+            dark: '#000000',
             light: '#ffffff',
           },
         });
@@ -78,8 +78,8 @@ export default function QRCodeDisplay({
       >
         <canvas
           ref={canvasRef}
-          width={280}
-          height={280}
+          width={420}
+          height={420}
           className="block"
           aria-label={`Yoklama QR kodu. Oturum kodu: ${sessionCode}`}
         />

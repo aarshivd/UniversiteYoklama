@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, Eye } from 'lucide-react';
+import { BookOpen, Eye, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
@@ -35,24 +35,29 @@ export default function CoursePerformanceTable({
 }: CoursePerformanceTableProps) {
   const columns: Column<AdminCourseOverview>[] = [
     {
-      id: 'courseCode',
-      header: 'Ders Kodu',
+      id: 'course',
+      header: 'Ders',
       accessor: 'courseCode',
       sortable: true,
-      width: '100px',
       cell: (_val, row) => (
-        <span className="text-mtu-turquoise-400 font-mono text-sm font-medium">
-          {row.courseCode}
-        </span>
-      ),
-    },
-    {
-      id: 'courseName',
-      header: 'Ders Adı',
-      accessor: 'courseName',
-      sortable: true,
-      cell: (_val, row) => (
-        <p className="text-mtu-navy-900 dark:text-white font-medium truncate">{row.courseName}</p>
+        <div className="flex items-center gap-3 py-1">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-mtu-turquoise-500 dark:text-mtu-turquoise-400 font-mono text-xs font-semibold shrink-0">
+                {row.courseCode}
+              </span>
+              <Badge
+                variant={row.courseType === 'Theoretical' ? 'navy' : row.courseType === 'Practical' ? 'orange' : 'gold'}
+                size="xs"
+              >
+                {row.courseType === 'Theoretical' ? 'Teorik' : row.courseType === 'Practical' ? 'Uygulama' : 'Karma'}
+              </Badge>
+            </div>
+            <p className="text-mtu-navy-900 dark:text-white font-medium text-sm truncate mt-0.5">
+              {row.courseName}
+            </p>
+          </div>
+        </div>
       ),
     },
     {
@@ -60,61 +65,43 @@ export default function CoursePerformanceTable({
       header: 'Öğretmen',
       accessor: 'teacherName',
       sortable: true,
-      width: '150px',
+      width: '160px',
       cell: (_val, row) => (
         <p className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm truncate">{row.teacherName}</p>
       ),
-    },
-    {
-      id: 'courseType',
-      header: 'Tip',
-      accessor: 'courseType',
-      sortable: true,
-      width: '90px',
-      align: 'center',
-      cell: (_val, row) => {
-        const typeLabel = row.courseType === 'Theoretical' ? 'Teorik' :
-                         row.courseType === 'Practical' ? 'Uygulama' : 'Karma';
-        const typeVariant = row.courseType === 'Theoretical' ? 'navy' as const :
-                           row.courseType === 'Practical' ? 'orange' as const : 'gold' as const;
-        return (
-          <Badge variant={typeVariant} size="sm">
-            {typeLabel}
-          </Badge>
-        );
-      },
     },
     {
       id: 'enrolledStudentsCount',
       header: 'Öğrenci',
       accessor: 'enrolledStudentsCount',
       sortable: true,
-      width: '80px',
+      width: '90px',
       align: 'center',
       cell: (_val, row) => (
-        <span className="text-mtu-navy-900 dark:text-white font-medium">{row.enrolledStudentsCount}</span>
+        <span className="text-mtu-navy-900 dark:text-white font-semibold text-sm">{row.enrolledStudentsCount}</span>
       ),
     },
     {
-      id: 'totalSessionsCount',
+      id: 'sessions',
       header: 'Oturum',
       accessor: 'completedSessionsCount',
       sortable: true,
-      width: '100px',
+      width: '120px',
       align: 'center',
       cell: (_val, row) => {
         const completed = row.completedSessionsCount;
         const planned = row.plannedTotalSessionsCount || row.totalSessionsCount;
         const pct = planned > 0 ? Math.round((completed / planned) * 100) : 0;
         return (
-          <div className="text-center">
-            <div>
-              <span className="text-mtu-navy-900 dark:text-white font-semibold">{completed}</span>
-              <span className="text-mtu-gray-500">/{planned}</span>
+          <div className="flex flex-col items-center gap-1">
+            <div className="text-sm">
+              <span className="text-mtu-navy-900 dark:text-white font-bold">{completed}</span>
+              <span className="text-mtu-gray-400 dark:text-mtu-gray-500 mx-0.5">/</span>
+              <span className="text-mtu-gray-500 dark:text-mtu-gray-400">{planned}</span>
             </div>
-            <div className="w-full bg-mtu-navy-100/50 dark:bg-white/10 rounded-full h-1 mt-1">
+            <div className="w-16 bg-mtu-navy-100/50 dark:bg-white/10 rounded-full h-1.5">
               <div
-                className="bg-mtu-turquoise-500 h-1 rounded-full transition-all"
+                className="bg-gradient-to-r from-mtu-turquoise-400 to-mtu-turquoise-600 h-1.5 rounded-full transition-all"
                 style={{ width: `${Math.min(pct, 100)}%` }}
               />
             </div>
@@ -127,21 +114,21 @@ export default function CoursePerformanceTable({
       header: 'Katılım',
       accessor: 'attendanceRate',
       sortable: true,
-      width: '110px',
+      width: '120px',
       align: 'center',
       cell: (_val, row) => {
         const rate = row.attendanceRate ?? 0;
         return (
-          <div className="flex items-center justify-center gap-2">
+          <div className="flex items-center justify-center gap-2.5">
             <ProgressRing
               value={rate}
-              size={32}
+              size={36}
               strokeWidth={3}
               color={getAttendanceColor(rate)}
               showValue={false}
             />
             <span
-              className="text-sm font-semibold"
+              className="text-sm font-bold tabular-nums"
               style={{ color: getAttendanceColor(rate) }}
             >
               %{rate.toFixed(0)}
@@ -152,26 +139,32 @@ export default function CoursePerformanceTable({
     },
     {
       id: 'studentsAtRisk',
-      header: 'Risk',
+      header: 'Durum',
       accessor: 'studentsAtRisk',
       sortable: true,
-      width: '100px',
+      width: '130px',
       align: 'center',
       cell: (_val, row) => {
         if (row.studentsAtRisk > 0) {
+          const variant = row.studentsAtRisk > 5 ? 'error' as const
+            : row.studentsAtRisk > 2 ? 'warning' as const
+            : 'orange' as const;
           return (
-            <Badge
-              variant={row.studentsAtRisk > 5 ? 'error' : row.studentsAtRisk > 2 ? 'warning' : 'default'}
-              size="sm"
-            >
-              {row.studentsAtRisk} risk
-            </Badge>
+            <div className="flex items-center justify-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 text-mtu-orange-500 dark:text-mtu-orange-400 shrink-0" />
+              <Badge variant={variant} size="sm">
+                {row.studentsAtRisk} Riskli
+              </Badge>
+            </div>
           );
         }
         return (
-          <Badge variant="success" size="sm">
-            Yok
-          </Badge>
+          <div className="flex items-center justify-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
+            <Badge variant="success" size="sm">
+              Başarılı
+            </Badge>
+          </div>
         );
       },
     },
@@ -180,10 +173,10 @@ export default function CoursePerformanceTable({
       header: 'Son Oturum',
       accessor: 'lastSessionDate',
       sortable: true,
-      width: '100px',
+      width: '110px',
       align: 'center',
       cell: (_val, row) => (
-        <span className="text-sm text-mtu-gray-400">
+        <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
           {formatDate(row.lastSessionDate)}
         </span>
       ),
@@ -192,10 +185,12 @@ export default function CoursePerformanceTable({
       id: 'actions',
       header: '',
       accessor: () => null,
-      width: '40px',
+      width: '44px',
       align: 'center',
       cell: () => (
-        <Eye className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
+        <div className="p-1 rounded-md hover:bg-mtu-turquoise-50 dark:hover:bg-mtu-turquoise-500/10 transition-colors">
+          <Eye className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
+        </div>
       ),
     },
   ];
@@ -203,7 +198,7 @@ export default function CoursePerformanceTable({
   return (
     <GlassCard variant="strong" padding="none" className="overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-mtu-navy-100/50 dark:border-white/10">
+      <div className="px-5 py-4 border-b border-mtu-navy-100/50 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
             <BookOpen className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />

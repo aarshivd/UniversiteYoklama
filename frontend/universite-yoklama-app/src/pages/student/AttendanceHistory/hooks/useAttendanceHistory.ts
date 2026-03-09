@@ -25,16 +25,24 @@ interface UseAttendanceHistoryResult {
  * Backend status string'ini local type'a map'le
  * Backend: "Katıldı", "Katılmadı", "Mazeretli"
  */
-function mapBackendStatus(status: string): AttendanceStatus {
+function mapBackendStatus(record: StudentAttendance): AttendanceStatus {
+  // Primary: use boolean fields for reliable mapping
+  if (record.isExcused) return 'Excused';
+  if (record.isPresent) return 'Present';
+
+  // Fallback: use attendanceStatus text
   const statusMap: Record<string, AttendanceStatus> = {
     'Katıldı': 'Present',
     'Present': 'Present',
+    'Geçerli': 'Present',
+    'Konum Geçersiz': 'Present',
     'Katılmadı': 'Absent',
     'Absent': 'Absent',
+    'Devamsız': 'Absent',
     'Mazeretli': 'Excused',
     'Excused': 'Excused',
   };
-  return statusMap[status] || 'Absent';
+  return statusMap[record.attendanceStatus] || 'Absent';
 }
 
 export function useAttendanceHistory(
@@ -74,7 +82,7 @@ export function useAttendanceHistory(
       courseName: record.courseName,
       sessionDate: record.sessionDate,
       sessionType: record.sessionType,
-      status: mapBackendStatus(record.attendanceStatus), // Backend'den al
+      status: mapBackendStatus(record), // Boolean fields + text fallback
       timestamp: record.timestamp,
       distanceFromClassroom: record.distanceFromClassroom,
       isLocationValid: record.isLocationValid,

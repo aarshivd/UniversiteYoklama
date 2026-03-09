@@ -26,7 +26,10 @@ namespace UniversiteYoklamaAPI.Models
         Absent = 4,
 
         /// <summary>Mazeretli - Admin onayı ile</summary>
-        Excused = 5
+        Excused = 5,
+
+        /// <summary>Bekleniyor — öğrenci QR okumuş, öğretmen henüz sonuçlandırmamış</summary>
+        Pending = 6
     }
 
     /// <summary>
@@ -108,5 +111,11 @@ namespace UniversiteYoklamaAPI.Models
         /// Navigation property - sorguları kolaylaştırır
         /// </summary>
         public virtual Excuse? Excuse { get; set; }
+
+        /// <summary>
+        /// Optimistic concurrency token — eş zamanlı QR tarama race condition'ını önler
+        /// </summary>
+        [Timestamp]
+        public byte[] RowVersion { get; set; } = Array.Empty<byte>();
     }
 }

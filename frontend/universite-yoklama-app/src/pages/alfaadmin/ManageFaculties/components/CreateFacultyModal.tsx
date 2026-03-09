@@ -47,7 +47,7 @@ export default function CreateFacultyModal({ isOpen, onClose, onSuccess }: Creat
   });
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Yeni Fakülte" size="md">
+    <Modal isOpen={isOpen} onClose={onClose} title="Yeni Fakülte" size="xl">
       <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
         <div className="flex items-center gap-3 p-4 rounded-xl bg-mtu-turquoise-50/80 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
           <div className="p-2 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">

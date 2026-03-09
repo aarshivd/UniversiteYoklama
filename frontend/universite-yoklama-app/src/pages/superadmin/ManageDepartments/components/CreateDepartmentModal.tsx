@@ -87,7 +87,7 @@ export default function CreateDepartmentModal({
       isOpen={isOpen}
       onClose={handleClose}
       title="Yeni Bölüm Oluştur"
-      size="md"
+      size="xl"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Icon */}

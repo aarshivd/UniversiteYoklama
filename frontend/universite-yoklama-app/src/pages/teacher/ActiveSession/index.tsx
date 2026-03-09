@@ -111,18 +111,38 @@ export default function ActiveSession() {
 
   // Verified students state (inline checkboxes)
   const [verifiedIds, setVerifiedIds] = useState<Set<number>>(new Set());
+  const [manuallyRemoved, setManuallyRemoved] = useState<Set<number>>(new Set());
   const [isConfirmFinalizeOpen, setIsConfirmFinalizeOpen] = useState(false);
 
   // Sync verifiedIds when attendedStudents changes (new QR scans auto-checked)
+  // Preserves manual unchecks by tracking them in manuallyRemoved
   useEffect(() => {
-    const ids = (session?.attendedStudents || []).map(s => s.studentId);
-    setVerifiedIds(new Set(ids));
-  }, [session?.attendedStudents]);
+    const serverIds = (session?.attendedStudents || []).map(s => s.studentId);
+    setVerifiedIds(prev => {
+      const next = new Set(prev);
+      for (const id of serverIds) {
+        if (!manuallyRemoved.has(id)) {
+          next.add(id);
+        }
+      }
+      return next;
+    });
+  }, [session?.attendedStudents, manuallyRemoved]);
 
   const toggleStudent = (studentId: number) => {
     setVerifiedIds(prev => {
       const next = new Set(prev);
-      next.has(studentId) ? next.delete(studentId) : next.add(studentId);
+      if (next.has(studentId)) {
+        next.delete(studentId);
+        setManuallyRemoved(prev2 => new Set(prev2).add(studentId));
+      } else {
+        next.add(studentId);
+        setManuallyRemoved(prev2 => {
+          const next2 = new Set(prev2);
+          next2.delete(studentId);
+          return next2;
+        });
+      }
       return next;
     });
   };
@@ -131,8 +151,10 @@ export default function ActiveSession() {
     const allChecked = verifiedIds.size === (session?.attendedStudents?.length ?? 0);
     if (allChecked) {
       setVerifiedIds(new Set());
+      setManuallyRemoved(new Set((session?.attendedStudents || []).map(s => s.studentId)));
     } else {
       setVerifiedIds(new Set((session?.attendedStudents || []).map(s => s.studentId)));
+      setManuallyRemoved(new Set());
     }
   };
 
@@ -170,7 +192,6 @@ export default function ActiveSession() {
               Geri Dön
             </Button>
             <Button variant="turquoise" onClick={() => refetch()} aria-label="Oturumu tekrar yüklemeyi dene">
-              <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
               Tekrar Dene
             </Button>
           </div>
@@ -231,7 +252,6 @@ export default function ActiveSession() {
             className="text-white hover:bg-white/20"
             aria-label="Bağlantıyı yeniden kur"
           >
-            <RefreshCw className="w-4 h-4 mr-1" aria-hidden="true" />
             Yeniden Bağlan
           </Button>
         </motion.div>

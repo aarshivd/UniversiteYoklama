@@ -410,7 +410,7 @@ export default function SuperAdminManageSemesters() {
         isOpen={showFormModal}
         onClose={handleCloseForm}
         title={editingSemester ? 'Dönem Düzenle' : 'Yeni Dönem Oluştur'}
-        size="md"
+        size="xl"
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {/* Info box */}

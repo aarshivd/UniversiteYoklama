@@ -69,7 +69,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Kullanıcı detayları alınırken hata oluştu");
-                return StatusCode(500, ApiResponseDto<UserManagementDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<UserManagementDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -97,7 +97,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Kullanıcı durumu değiştirilirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<UserStatusResultDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<UserStatusResultDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -116,7 +116,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Rol dağılımı alınırken hata oluştu");
-                return StatusCode(500, ApiResponseDto<UserRoleDistributionDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<UserRoleDistributionDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -136,7 +136,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Terfi kontrolü yapılırken hata oluştu");
-                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -173,7 +173,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Öğretmen terfi edilirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -206,7 +206,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Admin tenzil edilirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -232,7 +232,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Fakülte öğretmenleri listelenirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<List<FacultyTeacherDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<FacultyTeacherDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -258,7 +258,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Fakülte adminleri listelenirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<List<FacultyAdminDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<FacultyAdminDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -288,7 +288,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Admin SuperAdmin'e terfi edilirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -314,7 +314,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "SuperAdmin tenzil edilirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -333,7 +333,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "SuperAdmin listesi alınırken hata oluştu");
-                return StatusCode(500, ApiResponseDto<List<SuperAdminListDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<SuperAdminListDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -352,7 +352,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Admin listesi alınırken hata oluştu");
-                return StatusCode(500, ApiResponseDto<List<UserManagementDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<UserManagementDto>>.ErrorResult("Sunucu hatası"));
             }
         }
     }

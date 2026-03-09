@@ -1,16 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
+using System.Linq;
 using System.Security.Claims;
+using System.Threading.Tasks;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
-using System.Linq;
-using System.Threading.Tasks;
 using UniversiteYoklamaAPI.Services;
-
-// ILogger kullanmak için bu using ifadesini ekleyelim (Claude'un önerdiği kod parçası hata kaydı içeriyordu)
-using Microsoft.Extensions.Logging;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -21,15 +20,18 @@ namespace UniversiteYoklamaAPI.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IAuditLogService _auditLogService;
-        // Eğer GetDepartments metodu içinde loglama yapılacaksa ILogger eklenmeli
-        // private readonly ILogger<DepartmentsController> _logger;
+        private readonly IMemoryCache _cache;
 
-        public DepartmentsController(ApplicationDbContext context, IAuditLogService auditLogService /*, ILogger<DepartmentsController> logger */)
+        public DepartmentsController(ApplicationDbContext context, IAuditLogService auditLogService, IMemoryCache cache)
         {
             _context = context;
             _auditLogService = auditLogService;
-            // _logger = logger;
+            _cache = cache;
         }
+
+        private const string DeptCacheKeyAll = "departments_all";
+
+        private void InvalidateDepartmentsCache() => _cache.Remove(DeptCacheKeyAll);
 
         private int GetCurrentUserId()
         {
@@ -52,53 +54,71 @@ namespace UniversiteYoklamaAPI.Controllers
                 var userRole = User.FindFirstValue(ClaimTypes.Role);
                 var currentUserId = GetCurrentUserId();
 
-                IQueryable<Department> query = _context.Departments
-                    .Include(d => d.Faculty) // Yeni eklenen Include
-                    .Include(d => d.Courses)
-                    .Where(d => d.IsActive);
-
-                // Admin sadece kendi bölümünü görebilir
+                // Admin sees only their own department — query is cheap, no cache needed
                 if (userRole == "Admin")
                 {
-                    // DepartmentId claim'ini doğrudan kullanmak yerine Claude'un istediği gibi User tablosundan çekelim
                     var admin = await _context.Users
                         .Where(u => u.Id == currentUserId)
                         .Select(u => new { u.DepartmentId })
                         .FirstOrDefaultAsync();
 
+                    var adminQuery = _context.Departments
+                        .Include(d => d.Faculty)
+                        .Include(d => d.Courses)
+                        .Where(d => d.IsActive);
+
                     if (admin?.DepartmentId != null)
-                    {
-                        query = query.Where(d => d.Id == admin.DepartmentId);
-                    }
+                        adminQuery = adminQuery.Where(d => d.Id == admin.DepartmentId);
                     else
-                    {
-                        // Admin'ın bölümü yoksa boş liste dönmeli, ancak bu Forbid() da olabilir. 
-                        // Mevcut yapıda boş liste döndürmeyi tercih edelim.
-                        query = query.Where(d => false); // Sonucu boşalt
-                    }
+                        adminQuery = adminQuery.Where(d => false);
+
+                    var adminDepts = await adminQuery
+                        .Select(d => new DepartmentDto
+                        {
+                            Id = d.Id,
+                            Name = d.Name,
+                            Code = d.Code,
+                            FacultyId = d.FacultyId,
+                            FacultyName = d.Faculty != null ? d.Faculty.Name : null,
+                            IsActive = d.IsActive,
+                            CreatedDate = d.CreatedDate,
+                            CourseCount = d.Courses.Count(c => c.IsActive)
+                        })
+                        .OrderBy(d => d.Name)
+                        .ToListAsync();
+
+                    return Ok(ApiResponseDto<List<DepartmentDto>>.SuccessResult(adminDepts));
                 }
 
-                var departments = await query
-                    .Select(d => new DepartmentDto
-                    {
-                        Id = d.Id,
-                        Name = d.Name,
-                        Code = d.Code,
-                        FacultyId = d.FacultyId,
-                        FacultyName = d.Faculty != null ? d.Faculty.Name : null,
-                        IsActive = d.IsActive,
-                        CreatedDate = d.CreatedDate,
-                        CourseCount = d.Courses.Count(c => c.IsActive)
-                    })
-                    .OrderBy(d => d.Name)
-                    .ToListAsync();
+                // SuperAdmin/Teacher see all departments — cache for 30 minutes
+                var departments = await _cache.GetOrCreateAsync(DeptCacheKeyAll, async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+                    return await _context.Departments
+                        .Include(d => d.Faculty)
+                        .Include(d => d.Courses)
+                        .Where(d => d.IsActive)
+                        .Select(d => new DepartmentDto
+                        {
+                            Id = d.Id,
+                            Name = d.Name,
+                            Code = d.Code,
+                            FacultyId = d.FacultyId,
+                            FacultyName = d.Faculty != null ? d.Faculty.Name : null,
+                            IsActive = d.IsActive,
+                            CreatedDate = d.CreatedDate,
+                            CourseCount = d.Courses.Count(c => c.IsActive)
+                        })
+                        .OrderBy(d => d.Name)
+                        .AsNoTracking()
+                        .ToListAsync();
+                });
 
-                return Ok(ApiResponseDto<List<DepartmentDto>>.SuccessResult(departments));
+                return Ok(ApiResponseDto<List<DepartmentDto>>.SuccessResult(departments ?? []));
             }
             catch (Exception ex)
             {
-                // _logger.LogError(ex, "Error fetching departments"); // Eğer ILogger kullanılıyorsa
-                return StatusCode(500, ApiResponseDto<List<DepartmentDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<DepartmentDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -132,7 +152,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<DepartmentDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<DepartmentDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -150,6 +170,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 _context.Departments.Add(department);
                 await _context.SaveChangesAsync();
+                InvalidateDepartmentsCache();
 
                 var userId = GetCurrentUserId();
                 await _auditLogService.LogAsync(AuditActions.DepartmentCreated, userId,
@@ -170,7 +191,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<DepartmentDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<DepartmentDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -192,6 +213,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 department.Code = updateDto.Code;
 
                 await _context.SaveChangesAsync();
+                InvalidateDepartmentsCache();
 
                 var userId = GetCurrentUserId();
                 await _auditLogService.LogAsync(AuditActions.DepartmentUpdated, userId,
@@ -212,7 +234,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<DepartmentDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<DepartmentDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -234,6 +256,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 // Soft delete
                 department.IsActive = false;
                 await _context.SaveChangesAsync();
+                InvalidateDepartmentsCache();
 
                 var userId = GetCurrentUserId();
                 await _auditLogService.LogAsync(AuditActions.DepartmentDeleted, userId,
@@ -244,7 +267,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
             }
         }
     }

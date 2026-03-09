@@ -137,18 +137,25 @@ namespace UniversiteYoklamaAPI.Services
                 });
             }
 
-            // Risk durumu belirleme
-            var theoreticalStatus = GetRiskStatus(missedTheoretical, course.TheoreticalAbsenceLimit);
-            var practicalStatus = GetRiskStatus(missedPractical, course.PracticalAbsenceLimit);
-            var overallStatus = (theoreticalStatus == "Kritik" || practicalStatus == "Kritik") ? "Devamsız" :
-                               (theoreticalStatus == "Risk" || practicalStatus == "Risk") ? "Risk" : "Başarılı";
+            // Efektif limit hesapla (sayısal veya yüzdelik) — AbsenceLimitService ile tutarlı
+            var theoreticalEffectiveLimit = GetEffectiveLimit(
+                course.TheoreticalAbsenceLimit, course.TheoreticalAbsenceLimitPercentage, totalTheoretical);
+            var practicalEffectiveLimit = GetEffectiveLimit(
+                course.PracticalAbsenceLimit, course.PracticalAbsenceLimitPercentage, totalPractical);
 
-            // Kalan haklar hesaplama
-            var remainingTheoretical = course.TheoreticalAbsenceLimit.HasValue
-                ? Math.Max(0, course.TheoreticalAbsenceLimit.Value - missedTheoretical)
+            // Risk durumu belirleme (efektif limit ile)
+            var theoreticalStatus = GetRiskStatus(missedTheoretical, theoreticalEffectiveLimit);
+            var practicalStatus = GetRiskStatus(missedPractical, practicalEffectiveLimit);
+            var overallStatus = (theoreticalStatus == "Aştı" || practicalStatus == "Aştı" ||
+                                theoreticalStatus == "Kritik" || practicalStatus == "Kritik") ? "Devamsız" :
+                               (theoreticalStatus == "Risk" || practicalStatus == "Risk") ? "Risk" : "Güvenli";
+
+            // Kalan haklar hesaplama (efektif limit ile)
+            var remainingTheoretical = theoreticalEffectiveLimit.HasValue
+                ? Math.Max(0, theoreticalEffectiveLimit.Value - missedTheoretical)
                 : int.MaxValue;
-            var remainingPractical = course.PracticalAbsenceLimit.HasValue
-                ? Math.Max(0, course.PracticalAbsenceLimit.Value - missedPractical)
+            var remainingPractical = practicalEffectiveLimit.HasValue
+                ? Math.Max(0, practicalEffectiveLimit.Value - missedPractical)
                 : int.MaxValue;
 
             return new StudentAttendanceReportDto
@@ -177,8 +184,8 @@ namespace UniversiteYoklamaAPI.Services
                 AttendancePercentage = Math.Round(attendancePercentage, 2),
                 TheoreticalAttendancePercentage = Math.Round(theoreticalPercentage, 2),
                 PracticalAttendancePercentage = Math.Round(practicalPercentage, 2),
-                TheoreticalAbsenceLimit = course.TheoreticalAbsenceLimit,
-                PracticalAbsenceLimit = course.PracticalAbsenceLimit,
+                TheoreticalAbsenceLimit = theoreticalEffectiveLimit,
+                PracticalAbsenceLimit = practicalEffectiveLimit,
                 RemainingTheoreticalAbsences = remainingTheoretical,
                 RemainingPracticalAbsences = remainingPractical,
                 Status = overallStatus,

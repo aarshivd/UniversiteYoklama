@@ -384,8 +384,10 @@ namespace UniversiteYoklamaAPI.Services
                     var missedPractical = practicalSessions.Count -
                         studentRecords.Count(ar => practicalSessions.Any(s => s.Id == ar.SessionId));
 
-                    var tStatus = GetRiskStatus(missedTheoretical, course.TheoreticalAbsenceLimit);
-                    var pStatus = GetRiskStatus(missedPractical, course.PracticalAbsenceLimit);
+                    var theoEff = GetEffectiveLimit(course.TheoreticalAbsenceLimit, course.TheoreticalAbsenceLimitPercentage, theoreticalSessions.Count);
+                    var pracEff = GetEffectiveLimit(course.PracticalAbsenceLimit, course.PracticalAbsenceLimitPercentage, practicalSessions.Count);
+                    var tStatus = GetRiskStatus(missedTheoretical, theoEff);
+                    var pStatus = GetRiskStatus(missedPractical, pracEff);
 
                     if (tStatus != "Güvenli" || pStatus != "Güvenli")
                         studentsAtRisk++;
@@ -499,8 +501,10 @@ namespace UniversiteYoklamaAPI.Services
                     var missedPractical = practicalSessions.Count -
                         studentRecords.Count(ar => practicalSessions.Any(s => s.Id == ar.SessionId));
 
-                    var tStatus = GetRiskStatus(missedTheoretical, course.TheoreticalAbsenceLimit);
-                    var pStatus = GetRiskStatus(missedPractical, course.PracticalAbsenceLimit);
+                    var theoEff = GetEffectiveLimit(course.TheoreticalAbsenceLimit, course.TheoreticalAbsenceLimitPercentage, theoreticalSessions.Count);
+                    var pracEff = GetEffectiveLimit(course.PracticalAbsenceLimit, course.PracticalAbsenceLimitPercentage, practicalSessions.Count);
+                    var tStatus = GetRiskStatus(missedTheoretical, theoEff);
+                    var pStatus = GetRiskStatus(missedPractical, pracEff);
 
                     if (tStatus != "Güvenli") theoreticalRisk++;
                     if (pStatus != "Güvenli") practicalRisk++;
@@ -622,8 +626,10 @@ namespace UniversiteYoklamaAPI.Services
                     var missedTheo = theoreticalSessions.Count - attendedTheo;
                     var missedPrac = practicalSessions.Count - attendedPrac;
 
-                    var tStatus = GetRiskStatus(missedTheo, course.TheoreticalAbsenceLimit);
-                    var pStatus = GetRiskStatus(missedPrac, course.PracticalAbsenceLimit);
+                    var theoEffective = GetEffectiveLimit(course.TheoreticalAbsenceLimit, course.TheoreticalAbsenceLimitPercentage, theoreticalSessions.Count);
+                    var pracEffective = GetEffectiveLimit(course.PracticalAbsenceLimit, course.PracticalAbsenceLimitPercentage, practicalSessions.Count);
+                    var tStatus = GetRiskStatus(missedTheo, theoEffective);
+                    var pStatus = GetRiskStatus(missedPrac, pracEffective);
 
                     var studentName = $"{student.FirstName} {student.LastName}";
                     var studentNumber = student.StudentNumber ?? "";
@@ -644,8 +650,8 @@ namespace UniversiteYoklamaAPI.Services
                             SessionType = "Theoretical",
                             TotalSessions = theoreticalSessions.Count,
                             AttendedSessions = attendedTheo,
-                            AbsenceLimit = course.TheoreticalAbsenceLimit ?? 0,
-                            RemainingAbsences = Math.Max(0, (course.TheoreticalAbsenceLimit ?? 0) - missedTheo),
+                            AbsenceLimit = theoEffective ?? 0,
+                            RemainingAbsences = Math.Max(0, (theoEffective ?? 0) - missedTheo),
                             AttendanceRate = theoRate,
                             RiskLevel = ToRiskLevel(tStatus),
                         });
@@ -667,8 +673,8 @@ namespace UniversiteYoklamaAPI.Services
                             SessionType = "Practical",
                             TotalSessions = practicalSessions.Count,
                             AttendedSessions = attendedPrac,
-                            AbsenceLimit = course.PracticalAbsenceLimit ?? 0,
-                            RemainingAbsences = Math.Max(0, (course.PracticalAbsenceLimit ?? 0) - missedPrac),
+                            AbsenceLimit = pracEffective ?? 0,
+                            RemainingAbsences = Math.Max(0, (pracEffective ?? 0) - missedPrac),
                             AttendanceRate = pracRate,
                             RiskLevel = ToRiskLevel(pStatus),
                         });
@@ -712,6 +718,7 @@ namespace UniversiteYoklamaAPI.Services
         /// <summary>Risk durumunu İngilizce seviye koduna çevirir</summary>
         private static string ToRiskLevel(string status) => status switch
         {
+            "Aştı" => "Exceeded",
             "Kritik" => "Critical",
             "Risk" => "High",
             _ => "Medium",

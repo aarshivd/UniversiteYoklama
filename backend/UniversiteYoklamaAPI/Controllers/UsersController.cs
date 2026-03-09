@@ -160,7 +160,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<UserDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<UserDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -215,23 +215,24 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<List<UserListDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<UserListDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
         // Öğretim görevlilerini getir
         [HttpGet("teachers")]
-        public async Task<ActionResult<ApiResponseDto<List<TeacherDto>>>> GetTeachers()
+        public async Task<ActionResult<ApiResponseDto<PaginatedResponseDto<TeacherDto>>>> GetTeachers(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20,
+            [FromQuery] string? search = null)
         {
             try
             {
+                if (page < 1) page = 1;
+                if (pageSize < 1 || pageSize > 100) pageSize = 20;
+
                 var currentUserRole = GetCurrentUserRole();
                 var currentUserDepartmentId = GetCurrentUserDepartmentId();
-
-                IQueryable<User> query = _context.Users
-                    .Include(u => u.Faculty)
-                    .Include(u => u.Department)
-                    .Where(u => u.UserType == "Teacher" && u.IsActive && u.IsEmailVerified);
 
                 // Sadece Admin ve Teacher rolü öğretmenleri görebilir
                 if (currentUserRole != "Admin" && currentUserRole != "Teacher")
@@ -239,11 +240,26 @@ namespace UniversiteYoklamaAPI.Controllers
                     return Forbid();
                 }
 
+                IQueryable<User> query = _context.Users
+                    .AsNoTracking()
+                    .Where(u => u.UserType == "Teacher" && u.IsActive && u.IsEmailVerified);
+
                 // Admin sadece kendi bölümündeki öğretmenleri görebilir
                 if (currentUserRole == "Admin" && currentUserDepartmentId.HasValue)
                 {
                     query = query.Where(u => u.DepartmentId == currentUserDepartmentId.Value);
                 }
+
+                if (!string.IsNullOrWhiteSpace(search))
+                {
+                    var s = search.Trim().ToLower();
+                    query = query.Where(u =>
+                        u.FirstName.ToLower().Contains(s) ||
+                        u.LastName.ToLower().Contains(s) ||
+                        u.Email.ToLower().Contains(s));
+                }
+
+                var totalCount = await query.CountAsync();
 
                 var teachers = await query
                     .Select(u => new TeacherDto
@@ -261,29 +277,40 @@ namespace UniversiteYoklamaAPI.Controllers
                         IsActive = u.IsActive
                     })
                     .OrderBy(u => u.FullName)
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
                     .ToListAsync();
 
-                return Ok(ApiResponseDto<List<TeacherDto>>.SuccessResult(teachers));
+                var result = new PaginatedResponseDto<TeacherDto>
+                {
+                    Items = teachers,
+                    TotalCount = totalCount,
+                    Page = page,
+                    PageSize = pageSize
+                };
+
+                return Ok(ApiResponseDto<PaginatedResponseDto<TeacherDto>>.SuccessResult(result));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<List<TeacherDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<PaginatedResponseDto<TeacherDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
         // Öğrencileri getir
         [HttpGet("students")]
-        public async Task<ActionResult<ApiResponseDto<List<StudentDto>>>> GetStudents()
+        public async Task<ActionResult<ApiResponseDto<PaginatedResponseDto<StudentDto>>>> GetStudents(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20,
+            [FromQuery] string? search = null)
         {
             try
             {
+                if (page < 1) page = 1;
+                if (pageSize < 1 || pageSize > 100) pageSize = 20;
+
                 var currentUserRole = GetCurrentUserRole();
                 var currentUserDepartmentId = GetCurrentUserDepartmentId();
-
-                IQueryable<User> query = _context.Users
-                    .Include(u => u.Faculty)
-                    .Include(u => u.Department)
-                    .Where(u => u.UserType == "Student" && u.IsActive && u.IsEmailVerified);
 
                 // Admin ve Teacher öğrencileri görebilir
                 if (currentUserRole != "Admin" && currentUserRole != "Teacher")
@@ -291,11 +318,27 @@ namespace UniversiteYoklamaAPI.Controllers
                     return Forbid();
                 }
 
+                IQueryable<User> query = _context.Users
+                    .AsNoTracking()
+                    .Where(u => u.UserType == "Student" && u.IsActive && u.IsEmailVerified);
+
                 // Kullanıcı kendi bölümündeki öğrencileri görebilir
                 if (currentUserDepartmentId.HasValue)
                 {
                     query = query.Where(u => u.DepartmentId == currentUserDepartmentId.Value);
                 }
+
+                if (!string.IsNullOrWhiteSpace(search))
+                {
+                    var s = search.Trim().ToLower();
+                    query = query.Where(u =>
+                        u.FirstName.ToLower().Contains(s) ||
+                        u.LastName.ToLower().Contains(s) ||
+                        u.Email.ToLower().Contains(s) ||
+                        (u.StudentNumber != null && u.StudentNumber.ToLower().Contains(s)));
+                }
+
+                var totalCount = await query.CountAsync();
 
                 var students = await query
                     .Select(u => new StudentDto
@@ -314,13 +357,23 @@ namespace UniversiteYoklamaAPI.Controllers
                         IsActive = u.IsActive
                     })
                     .OrderBy(u => u.StudentNumber)
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
                     .ToListAsync();
 
-                return Ok(ApiResponseDto<List<StudentDto>>.SuccessResult(students));
+                var result = new PaginatedResponseDto<StudentDto>
+                {
+                    Items = students,
+                    TotalCount = totalCount,
+                    Page = page,
+                    PageSize = pageSize
+                };
+
+                return Ok(ApiResponseDto<PaginatedResponseDto<StudentDto>>.SuccessResult(result));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<List<StudentDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<PaginatedResponseDto<StudentDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -355,7 +408,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<List<AdminDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<AdminDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -424,7 +477,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<DepartmentUsersDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<DepartmentUsersDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -514,7 +567,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<UserDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<UserDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -561,7 +614,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
             }
         }
     }

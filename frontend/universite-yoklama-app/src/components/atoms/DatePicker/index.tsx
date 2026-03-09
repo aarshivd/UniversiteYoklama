@@ -334,18 +334,26 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
 
             <div className="flex items-center gap-1 shrink-0">
               {clearable && hasValue && (
-                <motion.button
-                  type="button"
+                <motion.div
+                  role="button"
+                  tabIndex={0}
                   onClick={(e) => {
                     e.stopPropagation();
                     handleClear();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleClear();
+                    }
                   }}
                   className="p-1 text-mtu-gray-400 hover:text-mtu-red-500 transition-colors rounded-lg hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-800"
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
                 >
                   <X className="h-3 w-3" />
-                </motion.button>
+                </motion.div>
               )}
             </div>
           </motion.button>

@@ -147,22 +147,43 @@ namespace UniversiteYoklamaAPI.Services
         {
             try
             {
-                // Veritabanından en son kullanılmamış challenge'ı al
-                var storedChallenge = await _context.WebAuthnChallenges
+                // Challenge ID'sini al (sıralama ile en son)
+                var challengeId = await _context.WebAuthnChallenges
                     .Where(c => c.UserId == userId
                         && c.ChallengeType == "registration"
                         && !c.IsUsed
                         && c.ExpiresAt > DateTime.UtcNow)
                     .OrderByDescending(c => c.CreatedAt)
+                    .Select(c => c.Id)
                     .FirstOrDefaultAsync();
 
-                if (storedChallenge == null)
+                if (challengeId == 0)
                 {
                     return new WebAuthnResultDto
                     {
                         Success = false,
                         Message = "Kayıt oturumu bulunamadı veya süresi dolmuş. Lütfen tekrar deneyin."
                     };
+                }
+
+                // Atomik işaret: race condition engelleme — sadece IsUsed=false iken güncellenir
+                var markedCount = await _context.WebAuthnChallenges
+                    .Where(c => c.Id == challengeId && !c.IsUsed)
+                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsUsed, true));
+
+                if (markedCount == 0)
+                {
+                    return new WebAuthnResultDto
+                    {
+                        Success = false,
+                        Message = "Bu kayıt oturumu zaten kullanılmış. Lütfen tekrar deneyin."
+                    };
+                }
+
+                var storedChallenge = await _context.WebAuthnChallenges.FindAsync(challengeId);
+                if (storedChallenge == null)
+                {
+                    return new WebAuthnResultDto { Success = false, Message = "Kayıt oturumu bulunamadı." };
                 }
 
                 // Sadece öğrenciler için WebAuthn desteklenir
@@ -175,9 +196,6 @@ namespace UniversiteYoklamaAPI.Services
                         Message = "WebAuthn kaydı sadece öğrenciler için kullanılabilir."
                     };
                 }
-
-                // Challenge'ı kullanıldı olarak işaretle
-                storedChallenge.IsUsed = true;
 
                 // Original options'ı deserialize et
                 var originalOptions = CredentialCreateOptions.FromJson(storedChallenge.ChallengeJson);
@@ -529,25 +547,7 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Challenge'ı DB'den bul (UserId + ChallengeType="registration" + !IsUsed + !Expired)
-                var storedChallenge = await _context.WebAuthnChallenges
-                    .Where(c => c.UserId == user.Id
-                        && c.ChallengeType == "registration"
-                        && !c.IsUsed
-                        && c.ExpiresAt > DateTime.UtcNow)
-                    .OrderByDescending(c => c.CreatedAt)
-                    .FirstOrDefaultAsync();
-
-                if (storedChallenge == null)
-                {
-                    return new WebAuthnResultDto
-                    {
-                        Success = false,
-                        Message = "Kayıt oturumu bulunamadı veya süresi dolmuş. Lütfen tekrar giriş yapın."
-                    };
-                }
-
-                // Mevcut aktif credential varsa → hata (tek cihaz kısıtlaması)
+                // Mevcut aktif credential varsa → hata (tek cihaz kısıtlaması) — challenge markalamadan önce kontrol
                 var hasActiveCredential = await _context.WebAuthnCredentials
                     .AnyAsync(c => c.UserId == user.Id && c.IsActive);
 
@@ -558,6 +558,45 @@ namespace UniversiteYoklamaAPI.Services
                         Success = false,
                         Message = "Zaten kayıtlı bir cihazınız var. Cihaz değişikliği için yöneticinize başvurun."
                     };
+                }
+
+                // Challenge ID'sini al (sıralama ile en son)
+                var regChallengeId = await _context.WebAuthnChallenges
+                    .Where(c => c.UserId == user.Id
+                        && c.ChallengeType == "registration"
+                        && !c.IsUsed
+                        && c.ExpiresAt > DateTime.UtcNow)
+                    .OrderByDescending(c => c.CreatedAt)
+                    .Select(c => c.Id)
+                    .FirstOrDefaultAsync();
+
+                if (regChallengeId == 0)
+                {
+                    return new WebAuthnResultDto
+                    {
+                        Success = false,
+                        Message = "Kayıt oturumu bulunamadı veya süresi dolmuş. Lütfen tekrar giriş yapın."
+                    };
+                }
+
+                // Atomik işaret: race condition engelleme
+                var regMarkedCount = await _context.WebAuthnChallenges
+                    .Where(c => c.Id == regChallengeId && !c.IsUsed)
+                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsUsed, true));
+
+                if (regMarkedCount == 0)
+                {
+                    return new WebAuthnResultDto
+                    {
+                        Success = false,
+                        Message = "Bu kayıt oturumu zaten kullanılmış. Lütfen tekrar deneyin."
+                    };
+                }
+
+                var storedChallenge = await _context.WebAuthnChallenges.FindAsync(regChallengeId);
+                if (storedChallenge == null)
+                {
+                    return new WebAuthnResultDto { Success = false, Message = "Kayıt oturumu bulunamadı." };
                 }
 
                 // Original options'ı deserialize et
@@ -918,16 +957,17 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Veritabanından en son kullanılmamış challenge'ı al
-                var storedChallenge = await _context.WebAuthnChallenges
+                // Challenge ID'sini al (sıralama ile en son)
+                var authChallengeId = await _context.WebAuthnChallenges
                     .Where(c => c.UserId == user.Id
                         && c.ChallengeType == "authentication"
                         && !c.IsUsed
                         && c.ExpiresAt > DateTime.UtcNow)
                     .OrderByDescending(c => c.CreatedAt)
+                    .Select(c => c.Id)
                     .FirstOrDefaultAsync();
 
-                if (storedChallenge == null)
+                if (authChallengeId == 0)
                 {
                     return new WebAuthnResultDto
                     {
@@ -936,8 +976,25 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Challenge'ı kullanıldı olarak işaretle
-                storedChallenge.IsUsed = true;
+                // Atomik işaret: race condition engelleme
+                var authMarkedCount = await _context.WebAuthnChallenges
+                    .Where(c => c.Id == authChallengeId && !c.IsUsed)
+                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsUsed, true));
+
+                if (authMarkedCount == 0)
+                {
+                    return new WebAuthnResultDto
+                    {
+                        Success = false,
+                        Message = "Bu doğrulama oturumu zaten kullanılmış. Lütfen tekrar deneyin."
+                    };
+                }
+
+                var storedChallenge = await _context.WebAuthnChallenges.FindAsync(authChallengeId);
+                if (storedChallenge == null)
+                {
+                    return new WebAuthnResultDto { Success = false, Message = "Doğrulama oturumu bulunamadı." };
+                }
 
                 // Original options'ı deserialize et
                 var originalOptions = AssertionOptions.FromJson(storedChallenge.ChallengeJson);

@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, AlertCircle, Fingerprint, Loader2, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, AlertCircle, Fingerprint, Loader2, ShieldCheck, CheckCircle2, ShieldAlert, Lock, Info, RotateCcw } from 'lucide-react';
 
 // Components
 import { Button } from '@/components/atoms/Button';
@@ -24,6 +24,13 @@ import { getDashboardPath } from '@/utils/formatters';
 interface LocationState {
   email: string;
   registrationOptionsJson: string;
+}
+
+type DeviceErrorType = 'already-registered' | 'not-allowed' | 'security' | 'backend' | 'general';
+
+interface DeviceError {
+  type: DeviceErrorType;
+  message: string;
 }
 
 // ============================================================================
@@ -83,7 +90,7 @@ export default function DeviceBindingPage() {
   // Component state
   const [isRegistering, setIsRegistering] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<DeviceError | null>(null);
 
   // WebAuthn desteğini kontrol et
   const isWebAuthnSupported =
@@ -143,7 +150,7 @@ export default function DeviceBindingPage() {
       })) as PublicKeyCredential | null;
 
       if (!credential) {
-        setError('Biyometrik kayıt iptal edildi.');
+        setError({ type: 'not-allowed', message: 'Biyometrik kayıt iptal edildi.' });
         return;
       }
 
@@ -161,27 +168,26 @@ export default function DeviceBindingPage() {
         setAuthFromExternal(result.token, result.user);
         setIsComplete(true);
       } else {
-        setError(result.message || 'Cihaz kaydı başarısız.');
+        setError({ type: 'backend', message: result.message || 'Cihaz kaydı başarısız.' });
       }
     } catch (err) {
       if (err instanceof DOMException) {
         if (err.name === 'NotAllowedError') {
-          setError('Biyometrik doğrulama reddedildi veya zaman aşımına uğradı.');
+          setError({ type: 'not-allowed', message: 'Biyometrik doğrulama reddedildi veya zaman aşımına uğradı.' });
         } else if (err.name === 'SecurityError') {
-          setError('Güvenlik hatası: Bu işlem güvenli bir bağlantı (HTTPS) gerektirir.');
+          setError({ type: 'security', message: 'Güvenlik hatası: Bu işlem güvenli bir bağlantı (HTTPS) gerektirir.' });
         } else if (err.name === 'InvalidStateError') {
-          setError('Bu cihaz başka bir öğrenciye kayıtlı. Cihaz değişiklik talebi oluşturmanız gerekiyor.');
+          setError({ type: 'already-registered', message: 'Bu cihaz zaten kayıtlı. Farklı bir hesap ile kayıt yapmak istiyorsanız cihaz değişiklik talebi oluşturmanız gerekiyor.' });
         } else {
-          setError(`Biyometrik hata: ${err.message}`);
+          setError({ type: 'general', message: `Biyometrik hata: ${err.message}` });
         }
       } else if (err && typeof err === 'object' && 'response' in err) {
-        // Extract backend error message from Axios error response
         const axiosErr = err as { response?: { data?: { error?: string; data?: { message?: string } } } };
         const backendMsg = axiosErr.response?.data?.error
           || axiosErr.response?.data?.data?.message;
-        setError(backendMsg || 'Cihaz kaydı sırasında bir hata oluştu. Lütfen tekrar deneyin.');
+        setError({ type: 'backend', message: backendMsg || 'Cihaz kaydı sırasında bir hata oluştu. Lütfen tekrar deneyin.' });
       } else {
-        setError('Cihaz kaydı sırasında bir hata oluştu. Lütfen tekrar deneyin.');
+        setError({ type: 'general', message: 'Cihaz kaydı sırasında bir hata oluştu. Lütfen tekrar deneyin.' });
       }
       console.error('[DeviceBindingPage] Registration error:', err);
     } finally {
@@ -273,20 +279,96 @@ export default function DeviceBindingPage() {
             </div>
           )}
 
-          {/* Error */}
+          {/* Error Card */}
           {error && (
             <motion.div
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
               animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.2 }}
-              className="p-3 rounded-xl bg-red-50 border border-red-200"
               role="alert"
               aria-live="polite"
             >
-              <p className="text-red-600 text-sm text-center flex items-center justify-center gap-2">
-                <AlertCircle className="w-4 h-4" aria-hidden="true" />
-                {error}
-              </p>
+              {error.type === 'already-registered' ? (
+                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-3">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-amber-100">
+                      <ShieldAlert className="w-5 h-5 text-amber-600" aria-hidden="true" />
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="text-amber-800 font-semibold text-sm">Cihaz Zaten Kayıtlı</h3>
+                      <p className="text-amber-700 text-xs mt-1">{error.message}</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Link
+                      to="/login"
+                      className="flex-1 text-center px-3 py-2 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-700 text-xs font-medium transition-colors"
+                    >
+                      Giriş Sayfasına Dön
+                    </Link>
+                  </div>
+                </div>
+              ) : error.type === 'not-allowed' ? (
+                <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 space-y-3">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-blue-100">
+                      <Info className="w-5 h-5 text-blue-600" aria-hidden="true" />
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="text-blue-800 font-semibold text-sm">Doğrulama İptal Edildi</h3>
+                      <p className="text-blue-700 text-xs mt-1">{error.message}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setError(null); handleRegistration(); }}
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-700 text-xs font-medium transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Tekrar Dene
+                  </button>
+                </div>
+              ) : error.type === 'security' ? (
+                <div className="p-4 rounded-xl bg-red-50 border border-red-200 space-y-3">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-red-100">
+                      <Lock className="w-5 h-5 text-red-600" aria-hidden="true" />
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="text-red-800 font-semibold text-sm">Güvenlik Hatası</h3>
+                      <p className="text-red-700 text-xs mt-1">{error.message}</p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-4 rounded-xl bg-red-50 border border-red-200 space-y-3">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-red-100">
+                      <AlertCircle className="w-5 h-5 text-red-600" aria-hidden="true" />
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="text-red-800 font-semibold text-sm">Hata Oluştu</h3>
+                      <p className="text-red-700 text-xs mt-1">{error.message}</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setError(null); handleRegistration(); }}
+                      className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Tekrar Dene
+                    </button>
+                    <Link
+                      to="/login"
+                      className="flex-1 text-center px-3 py-2 rounded-lg bg-mtu-gray-100 hover:bg-mtu-gray-200 text-mtu-gray-600 text-xs font-medium transition-colors"
+                    >
+                      Giriş Sayfası
+                    </Link>
+                  </div>
+                </div>
+              )}
             </motion.div>
           )}
 

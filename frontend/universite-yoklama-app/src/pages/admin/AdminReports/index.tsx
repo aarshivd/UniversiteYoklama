@@ -119,7 +119,6 @@ export default function AdminReports() {
             variant="secondary"
             onClick={() => setShowExport(true)}
           >
-            <Download className="w-4 h-4 mr-2" />
             Dışa Aktar
           </Button>
         </div>
@@ -141,21 +140,19 @@ export default function AdminReports() {
         </GlassCard>
       </motion.div>
 
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <motion.div variants={itemVariants}>
-          <AttendanceTrendChart data={trendData} isLoading={isLoading} dateRange={filters.dateRange} />
-        </motion.div>
+      {/* Charts — Full Width Stacked */}
+      <motion.div variants={itemVariants}>
+        <AttendanceTrendChart data={trendData} isLoading={isLoading} dateRange={filters.dateRange} />
+      </motion.div>
 
-        <motion.div variants={itemVariants}>
-          <DepartmentInsightsPanel
-            coursesOverview={coursesOverview}
-            studentsAtRisk={studentsAtRisk}
-            summary={summary}
-            isLoading={isLoading}
-          />
-        </motion.div>
-      </div>
+      <motion.div variants={itemVariants}>
+        <DepartmentInsightsPanel
+          coursesOverview={coursesOverview}
+          studentsAtRisk={studentsAtRisk}
+          summary={summary}
+          isLoading={isLoading}
+        />
+      </motion.div>
 
       {/* Course Performance Table */}
       <motion.div variants={itemVariants}>

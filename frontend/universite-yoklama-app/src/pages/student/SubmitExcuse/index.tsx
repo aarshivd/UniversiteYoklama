@@ -1,9 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { FileText, ArrowLeft, CheckCircle, XCircle, RefreshCw, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, XCircle, RefreshCw, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
@@ -30,7 +29,6 @@ const getItemVariants = (reducedMotion: boolean) => ({
 export default function SubmitExcuse() {
   const navigate = useNavigate();
   const reducedMotion = usePrefersReducedMotion();
-  const [showSuccess, setShowSuccess] = useState(false);
 
   const containerVariants = getContainerVariants(reducedMotion);
   const itemVariants = getItemVariants(reducedMotion);
@@ -39,88 +37,29 @@ export default function SubmitExcuse() {
     excusableSessions,
     isLoadingSessions,
     sessionsError,
-    uploadedFile,
+    uploadedFiles,
     uploadFile,
     removeFile,
     submitExcuse,
     submitState,
     resetSubmitState,
-    resetForm,
-    refetchSessions,
   } = useSubmitExcuse();
 
   // Handle form submission
   const handleSubmit = async (data: ExcuseFormData) => {
     const success = await submitExcuse({
       attendanceRecordId: data.attendanceRecordId,
-      reason: data.reason,
-      filePath: data.filePath,
+      reason: data.reason ?? '',
+      fileIds: data.fileIds,
     });
 
     if (success) {
-      setShowSuccess(true);
+      navigate('/student/excuses');
     }
   };
 
-  // Handle going back or continuing after success
-  const handleGoBack = () => {
-    navigate('/student/excuses');
-  };
-
-  const handleNewExcuse = () => {
-    setShowSuccess(false);
-    resetForm();
-    refetchSessions();
-  };
-
-  // Success State
-  if (showSuccess && submitState.status === 'success') {
-    return (
-      <main role="main" aria-label="Mazeret başarıyla gönderildi">
-        <motion.div
-          initial={reducedMotion ? undefined : { opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="flex items-center justify-center min-h-[60vh]"
-        >
-          <div className="max-w-md w-full text-center bg-white dark:bg-mtu-navy-900 border border-mtu-navy-100/50 dark:border-white/10 rounded-2xl shadow-lg p-8">
-            <motion.div
-              initial={reducedMotion ? undefined : { scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={reducedMotion ? undefined : { type: 'spring', stiffness: 200, damping: 15 }}
-              className="w-20 h-20 mx-auto mb-6 rounded-full bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 flex items-center justify-center"
-              aria-hidden="true"
-            >
-              <CheckCircle className="w-10 h-10 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
-            </motion.div>
-
-            <div role="status" aria-live="polite">
-              <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white mb-3">{'Mazeret Gönderildi!'}</h1>
-              <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-6">
-                {'Mazeret başvurunuz başarıyla oluşturuldu. Durumunu "Mazeretlerim" sayfasından takip edebilirsiniz.'}
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              <Button variant="turquoise" onClick={handleGoBack} className="w-full">
-                <FileText className="w-4 h-4 mr-2" aria-hidden="true" />
-                {'Mazeretlerime Git'}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={handleNewExcuse}
-                className="w-full border-mtu-navy-200 dark:border-white/20 text-mtu-navy-700 dark:text-white hover:bg-mtu-navy-50 dark:hover:bg-white/10"
-              >
-                {'Yeni Mazeret Oluştur'}
-              </Button>
-            </div>
-          </div>
-        </motion.div>
-      </main>
-    );
-  }
-
   // Error State (critical error)
-  if (submitState.status === 'error' && !showSuccess) {
+  if (submitState.status === 'error') {
     return (
       <main role="main" aria-label="Mazeret gönderme hatası">
         <motion.div
@@ -159,7 +98,7 @@ export default function SubmitExcuse() {
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="space-y-6 max-w-2xl mx-auto"
+        className="space-y-6 max-w-5xl mx-auto"
       >
         {/* Header */}
         <motion.header variants={itemVariants} className="flex items-center gap-4">
@@ -203,7 +142,7 @@ export default function SubmitExcuse() {
             sessions={excusableSessions}
             isLoadingSessions={isLoadingSessions}
             sessionsError={sessionsError}
-            uploadedFile={uploadedFile}
+            uploadedFiles={uploadedFiles}
             onUploadFile={uploadFile}
             onRemoveFile={removeFile}
             onSubmit={handleSubmit}

@@ -7,6 +7,7 @@ import {
   BookOpen,
   Search,
   Plus,
+  Trash2,
   Users,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
@@ -37,11 +38,12 @@ export default function AssignCoursesModal({
   const reducedMotion = usePrefersReducedMotion();
 
   // Fetch all courses
-  const { data: allCourses = [], isLoading: loadingCourses } = useQuery({
-    queryKey: ['all-courses-for-assignment'],
-    queryFn: () => coursesApi.getAll(),
+  const { data: allCoursesPage, isLoading: loadingCourses } = useQuery({
+    queryKey: ['all-courses-for-assignment', { pageSize: 1000 }],
+    queryFn: () => coursesApi.getAll({ pageSize: 1000 }),
     staleTime: 30000,
   });
+  const allCourses = allCoursesPage?.items ?? [];
 
   // Filter courses
   const assignedCourses = allCourses.filter((c) => c.teacherId === teacher.id);
@@ -91,16 +93,23 @@ export default function AssignCoursesModal({
     onError: () => toast.error('Ders atanamadı'),
   });
 
-  // Note: Unassign functionality removed - backend requires full UpdateCourseDto
-  // To change teacher assignment, assign the course to a different teacher
-  // TODO: Backend should add PATCH /api/courses/{id}/teacher endpoint for partial updates
+  // Unassign mutation
+  const unassignMutation = useMutation({
+    mutationFn: (courseId: number) => coursesApi.unassignTeacher(courseId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-courses-for-assignment'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-teachers'] });
+      toast.success('Ders öğretmenden çıkarıldı');
+    },
+    onError: () => toast.error('Ders çıkarılamadı'),
+  });
 
   return (
     <Modal
       isOpen={true}
       onClose={onClose}
       title={`${teacher.firstName} ${teacher.lastName} - Ders Atamaları`}
-      size="xl"
+      size="3xl"
     >
       <div className="space-y-4">
         {/* Header Stats */}
@@ -222,7 +231,6 @@ export default function AssignCoursesModal({
                       className="mt-4"
                       onClick={() => setShowAddPanel(true)}
                     >
-                      <Plus className="w-4 h-4 mr-2" />
                       Ders Ata
                     </Button>
                   </div>
@@ -251,6 +259,15 @@ export default function AssignCoursesModal({
                             </p>
                           </div>
                         </div>
+                        <Button
+                          variant="danger"
+                          size="icon-sm"
+                          onClick={() => unassignMutation.mutate(course.id)}
+                          disabled={unassignMutation.isPending}
+                          title="Dersi çıkar"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
                       </motion.div>
                     ))}
                   </div>

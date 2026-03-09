@@ -45,6 +45,7 @@ const ForgotPasswordPage = Loadable(lazy(() => import('@/pages/auth/ForgotPasswo
 const ResetPasswordPage = Loadable(lazy(() => import('@/pages/auth/ResetPasswordPage')));
 const DeviceBindingPage = Loadable(lazy(() => import('@/pages/auth/DeviceBindingPage')));
 const DeviceChangeRequestPage = Loadable(lazy(() => import('@/pages/auth/DeviceChangeRequestPage')));
+const SelectInterfacePage = Loadable(lazy(() => import('@/pages/auth/SelectInterface')));
 
 // Student Pages
 const StudentDashboard = Loadable(lazy(() => import('@/pages/student/StudentDashboard')));
@@ -98,6 +99,7 @@ const AlfaAdminReports = Loadable(lazy(() => import('@/pages/alfaadmin/GlobalRep
 const ProfilePage = Loadable(lazy(() => import('@/pages/common/ProfilePage')));
 const SettingsPage = Loadable(lazy(() => import('@/pages/common/SettingsPage')));
 const HelpPage = Loadable(lazy(() => import('@/pages/common/HelpPage')));
+const ForceChangePasswordPage = Loadable(lazy(() => import('@/pages/common/ForceChangePasswordPage')));
 
 // Error Pages
 const NotFoundPage = Loadable(lazy(() => import('@/pages/errors/NotFoundPage')));
@@ -124,6 +126,16 @@ export const router = createBrowserRouter([
     ],
   },
 
+  // ========== INTERFACE SELECTION (dual-role users) ==========
+  {
+    path: '/select-interface',
+    element: (
+      <ProtectedRoute allowedRoles={[USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN, USER_ROLES.ALFA_ADMIN]}>
+        <SelectInterfacePage />
+      </ProtectedRoute>
+    ),
+  },
+
   // ========== STUDENT ROUTES ==========
   {
     path: '/student',
@@ -148,7 +160,7 @@ export const router = createBrowserRouter([
   {
     path: '/teacher',
     element: (
-      <ProtectedRoute allowedRoles={[USER_ROLES.TEACHER]}>
+      <ProtectedRoute allowedRoles={[USER_ROLES.TEACHER, USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN, USER_ROLES.ALFA_ADMIN]}>
         <DashboardLayout />
       </ProtectedRoute>
     ),
@@ -228,6 +240,16 @@ export const router = createBrowserRouter([
       { path: 'superadmins', element: <AlfaAdminSuperAdmins /> },
       { path: 'reports', element: <AlfaAdminReports /> },
     ],
+  },
+
+  // ========== FORCE CHANGE PASSWORD (no sidebar) ==========
+  {
+    path: '/force-change-password',
+    element: (
+      <ProtectedRoute>
+        <ForceChangePasswordPage />
+      </ProtectedRoute>
+    ),
   },
 
   // ========== COMMON ROUTES ==========

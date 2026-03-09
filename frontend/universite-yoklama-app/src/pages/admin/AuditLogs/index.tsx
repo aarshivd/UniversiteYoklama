@@ -111,15 +111,15 @@ export default function AuditLogs() {
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
       >
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20 shadow-sm">
-            <Activity className="w-7 h-7 text-mtu-navy-600 dark:text-mtu-navy-400" />
+          <div className="p-2.5 rounded-xl bg-gradient-to-br from-mtu-navy-600 to-mtu-turquoise-600 shadow-lg shadow-mtu-turquoise-500/20">
+            <Activity className="w-7 h-7 text-white" />
           </div>
           <div>
             <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">
               Denetim Kayıtları
             </h1>
             <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
-              Sistem aktivitelerini izleyin
+              Sistem aktivitelerini izleyin ve denetleyin
             </p>
           </div>
         </div>

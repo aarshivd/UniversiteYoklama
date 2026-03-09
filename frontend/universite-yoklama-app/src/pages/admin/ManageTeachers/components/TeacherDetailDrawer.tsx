@@ -9,7 +9,6 @@ import {
   Building2,
   Calendar,
   BookOpen,
-  Edit2,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -20,12 +19,10 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { coursesApi } from '@/services/api';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { Teacher } from '../types';
-import type { Course } from '@/types/course.types';
 
 interface TeacherDetailDrawerProps {
   teacher: Teacher;
   onClose: () => void;
-  onEdit: () => void;
   onDelete: () => void;
   onAssignCourses: () => void;
 }
@@ -33,7 +30,6 @@ interface TeacherDetailDrawerProps {
 export default function TeacherDetailDrawer({
   teacher,
   onClose,
-  onEdit,
   onDelete,
   onAssignCourses,
 }: TeacherDetailDrawerProps) {
@@ -43,11 +39,7 @@ export default function TeacherDetailDrawer({
   // Fetch assigned courses
   const { data: courses = [], isLoading: loadingCourses } = useQuery({
     queryKey: ['teacher-courses', teacher.id],
-    queryFn: async () => {
-      // Fetch courses where this teacher is assigned
-      const allCourses = await coursesApi.getAll();
-      return allCourses.filter((c: Course) => c.teacherId === teacher.id);
-    },
+    queryFn: () => coursesApi.getByTeacher(teacher.id),
   });
 
   const formatDate = (dateString?: string) => {
@@ -214,19 +206,11 @@ export default function TeacherDetailDrawer({
                 className="w-full"
                 onClick={onAssignCourses}
               >
-                <BookOpen className="w-4 h-4 mr-2" />
                 Ders Atamalarını Yönet
               </Button>
-              <div className="grid grid-cols-2 gap-3">
-                <Button variant="ghost" onClick={onEdit}>
-                  <Edit2 className="w-4 h-4 mr-2" />
-                  Düzenle
-                </Button>
-                <Button variant="danger" onClick={onDelete}>
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Sil
-                </Button>
-              </div>
+              <Button variant="danger" className="w-full" onClick={onDelete}>
+                Sil
+              </Button>
             </div>
           </div>
         </motion.div>

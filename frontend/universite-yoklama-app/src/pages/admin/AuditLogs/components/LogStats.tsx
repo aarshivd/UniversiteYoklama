@@ -39,7 +39,8 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
       <motion.div variants={itemVariants}>
         <StatCard
           title="Toplam Kayıt"
-          value={summary.totalLogs}
+          value={summary.totalLogs.toLocaleString('tr-TR')}
+          subtitle="Tüm zamanlar"
           icon={Activity}
           variant="navy"
         />
@@ -48,7 +49,8 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
       <motion.div variants={itemVariants}>
         <StatCard
           title="Bugün"
-          value={summary.todayLogs}
+          value={summary.todayLogs.toLocaleString('tr-TR')}
+          subtitle="Son 24 saat"
           icon={Calendar}
           variant="turquoise"
         />
@@ -57,7 +59,8 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
       <motion.div variants={itemVariants}>
         <StatCard
           title="Başarılı"
-          value={summary.successCount}
+          value={summary.successCount.toLocaleString('tr-TR')}
+          subtitle="Tamamlanan işlemler"
           icon={CheckCircle}
           variant="success"
         />
@@ -66,7 +69,8 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
       <motion.div variants={itemVariants}>
         <StatCard
           title="Başarısız"
-          value={summary.failureCount}
+          value={summary.failureCount.toLocaleString('tr-TR')}
+          subtitle="Hatalı işlemler"
           icon={XCircle}
           variant="danger"
         />
@@ -75,7 +79,8 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
       <motion.div variants={itemVariants}>
         <StatCard
           title="Ders İşlemleri"
-          value={summary.courseActions}
+          value={summary.courseActions.toLocaleString('tr-TR')}
+          subtitle="Ders yönetimi"
           icon={BookOpen}
           variant="gold"
         />
@@ -84,7 +89,8 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
       <motion.div variants={itemVariants}>
         <StatCard
           title="Yoklama İşlemleri"
-          value={summary.attendanceActions}
+          value={summary.attendanceActions.toLocaleString('tr-TR')}
+          subtitle="Oturum & yoklama"
           icon={ClipboardList}
           variant="orange"
         />

@@ -77,7 +77,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
             title="Toplam Öğrenci"
             value={summary.totalStudents}
             icon={GraduationCap}
-            variant="navy"
+            variant="turquoise"
           />
         </motion.div>
 
@@ -95,7 +95,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
             title="Toplam Ders"
             value={summary.totalCourses}
             icon={BookOpen}
-            variant="navy"
+            variant="gold"
           />
         </motion.div>
 
@@ -104,7 +104,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
             title="Toplam Oturum"
             value={summary.totalSessions}
             icon={Calendar}
-            variant="navy"
+            variant="orange"
           />
         </motion.div>
       </div>
@@ -116,7 +116,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
             title="Genel Katılım Oranı"
             value={`%${summary.attendanceRate.toFixed(1)}`}
             icon={TrendingUp}
-            variant={getAttendanceVariant(summary.attendanceRate)}
+            variant={summary.attendanceRate >= 80 ? 'gradient' : getAttendanceVariant(summary.attendanceRate)}
             subtitle={getAttendanceLabel(summary.attendanceRate)}
           />
         </motion.div>

@@ -18,9 +18,9 @@ interface ExcuseFormProps {
   readonly sessions: readonly ExcusableAttendance[];
   readonly isLoadingSessions: boolean;
   readonly sessionsError: string | null;
-  readonly uploadedFile: UploadedFile | null;
+  readonly uploadedFiles: UploadedFile[];
   readonly onUploadFile: (file: File) => void;
-  readonly onRemoveFile: () => void;
+  readonly onRemoveFile: (index: number) => void;
   readonly onSubmit: (data: ExcuseFormData) => void;
   readonly isSubmitting: boolean;
 }
@@ -29,7 +29,7 @@ export default function ExcuseForm({
   sessions,
   isLoadingSessions,
   sessionsError,
-  uploadedFile,
+  uploadedFiles,
   onUploadFile,
   onRemoveFile,
   onSubmit,
@@ -49,14 +49,13 @@ export default function ExcuseForm({
     },
   });
 
-  // Update filePath when file is uploaded
+  // Update fileIds when files change
   useEffect(() => {
-    if (uploadedFile?.status === 'success') {
-      setValue('filePath', uploadedFile.filePath);
-    } else {
-      setValue('filePath', undefined);
-    }
-  }, [uploadedFile, setValue]);
+    const successIds = uploadedFiles
+      .filter((f) => f.status === 'success' && f.fileId > 0)
+      .map((f) => f.fileId);
+    setValue('fileIds', successIds.length > 0 ? successIds : undefined);
+  }, [uploadedFiles, setValue]);
 
   // Collect error messages for screen reader announcement
   const errorMessages = useMemo(() => {
@@ -132,13 +131,13 @@ export default function ExcuseForm({
             <Textarea
               {...field}
               id="reason"
-              label="Mazeret Açıklaması *"
+              label="Mazeret Açıklaması"
               variant="default"
               rows={5}
               disabled={isSubmitting}
               placeholder="Devamsızlığınızın nedenini detaylı olarak açıklayınız..."
               error={errors.reason?.message}
-              hint="Minimum 10, maksimum 2000 karakter"
+              hint="Açıklama veya belge zorunludur (en az biri) • Maksimum 2000 karakter"
               showCharCount
               maxLength={2000}
             />
@@ -149,7 +148,7 @@ export default function ExcuseForm({
       {/* File Upload */}
       <GlassCard variant="default" padding="md">
         <FileUpload
-          uploadedFile={uploadedFile}
+          uploadedFiles={uploadedFiles}
           onUpload={onUploadFile}
           onRemove={onRemoveFile}
           disabled={isSubmitting}
@@ -177,7 +176,6 @@ export default function ExcuseForm({
             </>
           ) : (
             <>
-              <Send className="w-5 h-5 mr-2" aria-hidden="true" />
               Mazeret Gönder
             </>
           )}

@@ -60,7 +60,7 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
   ];
 
   return (
-    <Modal isOpen={true} onClose={onClose} title="Dekan Ata" size="md">
+    <Modal isOpen={true} onClose={onClose} title="Dekan Ata" size="xl">
       <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
         {/* Faculty Info */}
         <div className="p-4 rounded-xl bg-mtu-turquoise-50/50 dark:bg-white/5 border border-mtu-turquoise-200/50 dark:border-white/10">
@@ -80,7 +80,7 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
           <div className="flex items-start gap-3">
             <UserPlus className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400 flex-shrink-0 mt-0.5" />
             <p className="text-mtu-gray-700 dark:text-mtu-gray-300 text-sm">
-              Seçilen admin <strong className="text-mtu-navy-900 dark:text-white">SuperAdmin (Dekan)</strong> rolüne yükseltilecek ve bu fakültenin yöneticisi olacaktır.
+              Seçilen admin <strong className="text-mtu-navy-900 dark:text-white">Dekan</strong> rolüne yükseltilecek ve bu fakültenin yöneticisi olacaktır.
             </p>
           </div>
         </div>
@@ -97,6 +97,7 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
               }}
               options={adminOptions}
               className="pl-10"
+              searchable
             />
           </div>
         </FormField>

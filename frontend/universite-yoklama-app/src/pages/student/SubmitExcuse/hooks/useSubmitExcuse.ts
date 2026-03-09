@@ -13,9 +13,9 @@ interface UseSubmitExcuseResult {
   readonly excusableSessions: readonly ExcusableAttendance[];
   readonly isLoadingSessions: boolean;
   readonly sessionsError: string | null;
-  readonly uploadedFile: UploadedFile | null;
+  readonly uploadedFiles: UploadedFile[];
   readonly uploadFile: (file: File) => Promise<void>;
-  readonly removeFile: () => void;
+  readonly removeFile: (index: number) => void;
   readonly submitExcuse: (data: CreateExcuseDto) => Promise<boolean>;
   readonly submitState: SubmitState;
   readonly resetSubmitState: () => void;
@@ -28,7 +28,7 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
   const queryClient = useQueryClient();
   const studentId = user?.id;
 
-  const [uploadedFile, setUploadedFile] = useState<UploadedFile | null>(null);
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [submitState, setSubmitState] = useState<SubmitState>({ status: 'idle' });
 
   // Fetch excusable sessions with React Query
@@ -53,71 +53,79 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
       })
     : null;
 
-  // Upload file with validation
+  // Upload file with validation (appends to array, max 5)
   const uploadFile = useCallback(async (file: File) => {
-    // Validate file type (cast to readonly string[] for type-safe includes check)
+    // Check max file count
+    if (uploadedFiles.length >= EXCUSE_FILE_CONFIG.maxFiles) {
+      return;
+    }
+
+    // Validate file type
     if (!(EXCUSE_FILE_CONFIG.allowedTypes as readonly string[]).includes(file.type)) {
-      setUploadedFile({
+      const errorEntry: UploadedFile = {
         file,
-        filePath: '',
+        fileId: 0,
         fileName: file.name,
         fileSize: file.size,
         status: 'error',
         error: 'Desteklenmeyen dosya formatı. Lütfen JPG, PNG, PDF veya DOC dosyası yükleyin.',
-      });
+      };
+      setUploadedFiles((prev) => [...prev, errorEntry]);
       return;
     }
 
     // Validate file size
     if (file.size > EXCUSE_FILE_CONFIG.maxSizeBytes) {
-      setUploadedFile({
+      const errorEntry: UploadedFile = {
         file,
-        filePath: '',
+        fileId: 0,
         fileName: file.name,
         fileSize: file.size,
         status: 'error',
         error: `Dosya boyutu ${EXCUSE_FILE_CONFIG.maxSizeMB}MB'dan büyük olamaz.`,
-      });
+      };
+      setUploadedFiles((prev) => [...prev, errorEntry]);
       return;
     }
 
-    // Set uploading state
-    setUploadedFile({
+    // Add uploading entry to array
+    const uploadingEntry: UploadedFile = {
       file,
-      filePath: '',
+      fileId: 0,
       fileName: file.name,
       fileSize: file.size,
       status: 'uploading',
-    });
+    };
+    setUploadedFiles((prev) => [...prev, uploadingEntry]);
+    const insertIndex = uploadedFiles.length;
 
     try {
       const response = await fileUploadApi.uploadExcuseFile(file);
-      setUploadedFile({
-        file,
-        filePath: response.filePath,
-        fileName: response.fileName,
-        fileSize: response.fileSize,
-        status: 'success',
-      });
+      setUploadedFiles((prev) =>
+        prev.map((f, i) =>
+          i === insertIndex
+            ? { file, fileId: response.fileId, fileName: response.fileName, fileSize: response.fileSize, status: 'success' as const }
+            : f
+        )
+      );
     } catch (error) {
       const errorMessage = handleApiError(error, {
         showToast: false,
         defaultMessage: 'Dosya yüklenirken bir hata oluştu.',
       });
-      setUploadedFile({
-        file,
-        filePath: '',
-        fileName: file.name,
-        fileSize: file.size,
-        status: 'error',
-        error: errorMessage,
-      });
+      setUploadedFiles((prev) =>
+        prev.map((f, i) =>
+          i === insertIndex
+            ? { file, fileId: 0, fileName: file.name, fileSize: file.size, status: 'error' as const, error: errorMessage }
+            : f
+        )
+      );
     }
-  }, []);
+  }, [uploadedFiles]);
 
-  // Remove uploaded file
-  const removeFile = useCallback(() => {
-    setUploadedFile(null);
+  // Remove uploaded file by index
+  const removeFile = useCallback((index: number) => {
+    setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
   // Submit excuse
@@ -127,9 +135,9 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
         setSubmitState({ status: 'submitting' });
         await excusesApi.create(data);
 
-        // Invalidate related queries on success
-        queryClient.invalidateQueries({ queryKey: ['excusable-sessions'] });
-        queryClient.invalidateQueries({ queryKey: ['student-excuses'] });
+        // Invalidate related queries — await ensures cache is fresh before navigate
+        await queryClient.invalidateQueries({ queryKey: ['excusable-sessions'] });
+        await queryClient.invalidateQueries({ queryKey: ['student-excuses'] });
 
         setSubmitState({ status: 'success' });
         return true;
@@ -155,7 +163,7 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
 
   // Reset entire form state
   const resetForm = useCallback(() => {
-    setUploadedFile(null);
+    setUploadedFiles([]);
     setSubmitState({ status: 'idle' });
   }, []);
 
@@ -168,7 +176,7 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
     excusableSessions,
     isLoadingSessions,
     sessionsError,
-    uploadedFile,
+    uploadedFiles,
     uploadFile,
     removeFile,
     submitExcuse,

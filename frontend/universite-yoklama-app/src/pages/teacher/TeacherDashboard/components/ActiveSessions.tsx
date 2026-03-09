@@ -130,7 +130,6 @@ export default function ActiveSessions({
                 size="sm"
                 onClick={() => navigate(`/teacher/active-session/${session.sessionId}`)}
               >
-                <ExternalLink className="w-4 h-4 mr-1" aria-hidden="true" />
                 Yönet
               </Button>
             </div>

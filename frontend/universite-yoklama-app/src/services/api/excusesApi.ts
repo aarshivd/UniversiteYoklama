@@ -1,5 +1,5 @@
 import apiClient from './apiClient';
-import type { ApiResponse } from '@/types/api.types';
+import type { ApiResponse, PaginatedResponse } from '@/types/api.types';
 import type {
   CreateExcuseDto,
   ReviewExcuseDto,
@@ -71,7 +71,8 @@ export const excusesApi = {
       return data.data || [];
     } catch {
       // Backend endpoint yoksa pending mazeretleri getir
-      return this.getPending();
+      const result = await this.getPending();
+      return result.items;
     }
   },
 
@@ -80,29 +81,34 @@ export const excusesApi = {
   // ─────────────────────────────────────────────────────────────────────────────
 
   /**
-   * Tüm mazeretleri getir (Admin)
-   * GET /api/excuses
+   * Tüm mazeretleri getir (Admin) — sayfalı
+   * GET /api/excuses?page=1&pageSize=20&status=...
    */
-  async getAll(filter?: ExcuseFilter): Promise<Excuse[]> {
+  async getAll(filter?: ExcuseFilter & { page?: number; pageSize?: number }): Promise<PaginatedResponse<Excuse>> {
     const params = new URLSearchParams();
     if (filter?.status) params.append('status', filter.status);
     if (filter?.courseId) params.append('courseId', filter.courseId.toString());
     if (filter?.studentId) params.append('studentId', filter.studentId.toString());
     if (filter?.startDate) params.append('startDate', filter.startDate);
     if (filter?.endDate) params.append('endDate', filter.endDate);
+    if (filter?.page) params.append('page', filter.page.toString());
+    if (filter?.pageSize) params.append('pageSize', filter.pageSize.toString());
 
     const url = params.toString() ? `/excuses?${params.toString()}` : '/excuses';
     const { data } = await apiClient.get<ApiResponse<Excuse[]>>(url);
-    return data.data || [];
+    const items = data.data ?? [];
+    return { items, totalCount: items.length, page: 1, pageSize: items.length || 20, totalPages: 1 };
   },
 
   /**
-   * Bekleyen mazeretleri getir (Admin)
-   * GET /api/excuses/pending
+   * Bekleyen mazeretleri getir (Admin) — sayfalı
+   * GET /api/excuses/pending?page=1&pageSize=20
    */
-  async getPending(): Promise<Excuse[]> {
-    const { data } = await apiClient.get<ApiResponse<Excuse[]>>('/excuses/pending');
-    return data.data || [];
+  async getPending(page = 1, pageSize = 20): Promise<PaginatedResponse<Excuse>> {
+    const { data } = await apiClient.get<ApiResponse<PaginatedResponse<Excuse>>>(
+      `/excuses/pending?page=${page}&pageSize=${pageSize}`
+    );
+    return data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 20, totalPages: 0 };
   },
 
   /**

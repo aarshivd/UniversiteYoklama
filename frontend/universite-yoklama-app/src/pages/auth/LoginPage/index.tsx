@@ -22,7 +22,7 @@ import { authApi } from '@/services/api/authApi';
 // Utils
 import { loginSchema, type LoginFormData } from '@/utils/validators';
 import { handleApiError } from '@/utils/errorHandler';
-import { STORAGE_KEYS, TOKEN_CONFIG } from '@/utils/constants';
+import { STORAGE_KEYS, TOKEN_CONFIG, isDualRole } from '@/utils/constants';
 import { getDashboardPath } from '@/utils/formatters';
 
 // ============================================================================
@@ -152,10 +152,20 @@ export default function LoginPage() {
         const result = await authApi.verifyWebAuthn({ email, assertionResponseJson: assertionJson });
 
         if (result.success && result.token && result.user) {
-          // Auth state güncelle ve dashboard'a yönlendir
+          // Auth state güncelle ve yönlendir
           setAuthFromExternal(result.token, result.user);
-          const dashboardPath = getDashboardPath(result.user.userType);
-          navigate(dashboardPath, { replace: true });
+          if (isDualRole(result.user.userType)) {
+            const autoInterface = localStorage.getItem('mtu_auto_interface') as 'primary' | 'teacher' | null;
+            if (autoInterface) {
+              sessionStorage.setItem('mtu_active_interface', autoInterface);
+              navigate(autoInterface === 'teacher' ? '/teacher/dashboard' : getDashboardPath(result.user.userType), { replace: true });
+            } else {
+              sessionStorage.removeItem('mtu_active_interface');
+              navigate('/select-interface', { replace: true });
+            }
+          } else {
+            navigate(getDashboardPath(result.user.userType), { replace: true });
+          }
         } else {
           setRootError(result.message || 'Biyometrik doğrulama başarısız.');
         }
@@ -232,12 +242,6 @@ export default function LoginPage() {
       className="space-y-5"
       aria-label="Giriş formu"
     >
-      {/* Header */}
-      <div className="text-center mb-6">
-        <h2 className="text-xl font-bold text-mtu-navy-800">Giriş Yap</h2>
-        <p className="text-mtu-navy-400 text-sm mt-1">Hesabınıza giriş yapın</p>
-      </div>
-
       {/* Success Message (from registration or password reset) */}
       {successMessage && (
         <motion.div
@@ -347,7 +351,7 @@ export default function LoginPage() {
       {/* Password Input */}
       <Input
         variant="glass-light"
-        label="Şifre"
+        label="Parola"
         type="password"
         leftIcon={<Lock className="h-5 w-5 text-mtu-navy-400" />}
         placeholder="Şifrenizi girin"
@@ -402,7 +406,7 @@ export default function LoginPage() {
       <div className="mt-4">
         <Link
           to="/device-change-request"
-          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50/80 border border-amber-200/60 hover:bg-amber-100/80 hover:border-amber-300/60 transition-all duration-200 group"
+          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-300 hover:bg-amber-100 hover:border-amber-400 shadow-sm hover:shadow-amber-100 transition-all duration-200 group"
         >
           <Smartphone className="w-4 h-4 text-amber-500 group-hover:text-amber-600 transition-colors" aria-hidden="true" />
           <span className="text-amber-700 text-sm font-medium group-hover:text-amber-800 transition-colors">

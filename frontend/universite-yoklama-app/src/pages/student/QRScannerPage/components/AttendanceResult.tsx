@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { CheckCircle, XCircle, MapPin, ArrowRight, Home, AlertTriangle } from 'lucide-react';
+import { CheckCircle, XCircle, MapPin, ArrowRight, Home, AlertTriangle, Clock } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import type { AttendanceResponse } from '../types';
@@ -14,8 +14,8 @@ interface AttendanceResultProps {
 
 /**
  * 3 states:
- * - success + isLocationValid        → turquoise "Yoklama Kaydedildi"  (sınıf içinde)
- * - success + !isLocationValid       → gold      "Yoklama Alındı"      (dışarıdan)
+ * - success + isLocationValid        → turquoise "Yoklama Kaydedildi" (pending — öğretmen onayı bekleniyor)
+ * - success + !isLocationValid       → gold      "Yoklama Alındı"     (dışarıdan, pending)
  * - !success                         → orange    "Yoklama Başarısız"
  */
 const getResultConfig = (result: AttendanceResponse) => {
@@ -28,6 +28,7 @@ const getResultConfig = (result: AttendanceResponse) => {
       icon: CheckCircle,
       iconColor: 'text-mtu-turquoise-400 dark:text-mtu-turquoise-300',
       title: 'Yoklama Kaydedildi!',
+      subtitle: 'Öğretmen onayı bekleniyor',
       titleColor: 'text-mtu-turquoise-300',
       locationLabel: 'Sınıf İçinde',
       locationBadge: 'success' as const,
@@ -44,6 +45,7 @@ const getResultConfig = (result: AttendanceResponse) => {
       icon: AlertTriangle,
       iconColor: 'text-mtu-gold-400 dark:text-mtu-gold-300',
       title: 'Yoklama Alındı',
+      subtitle: 'Öğretmen onayı bekleniyor',
       titleColor: 'text-mtu-gold-300',
       locationLabel: 'Derslik Dışında',
       locationBadge: 'warning' as const,
@@ -59,10 +61,11 @@ const getResultConfig = (result: AttendanceResponse) => {
     icon: XCircle,
     iconColor: 'text-mtu-orange-400 dark:text-mtu-orange-300',
     title: 'Yoklama Başarısız',
+    subtitle: undefined,
     titleColor: 'text-mtu-orange-300',
-    locationLabel: 'Derslik Dışında',
+    locationLabel: 'Doğrulama Hatası',
     locationBadge: 'error' as const,
-    locationIcon: MapPin,
+    locationIcon: XCircle,
     primaryButton: 'turquoise' as const,
   };
 };
@@ -110,10 +113,23 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
-          className={`text-2xl font-bold mb-2 ${config.titleColor}`}
+          className={`text-2xl font-bold mb-1 ${config.titleColor}`}
         >
           {config.title}
         </motion.h2>
+
+        {/* Pending subtitle */}
+        {config.subtitle && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.45 }}
+            className="flex items-center justify-center gap-1.5 mb-2"
+          >
+            <Clock className="w-3.5 h-3.5 text-mtu-gold-400" aria-hidden="true" />
+            <span className="text-xs text-mtu-gold-400 font-medium">{config.subtitle}</span>
+          </motion.div>
+        )}
 
         {/* Message */}
         <motion.p

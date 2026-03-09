@@ -45,6 +45,24 @@ namespace UniversiteYoklamaAPI.Controllers
             return User.FindFirstValue(ClaimTypes.Role) ?? "";
         }
 
+        /// <summary>
+        /// Tarih aralığı filtresi doğrulaması — maksimum 1 yıl
+        /// </summary>
+        private BadRequestObjectResult? ValidateDateRange(ReportFilterDto? filter)
+        {
+            if (filter?.StartDate.HasValue == true && filter?.EndDate.HasValue == true)
+            {
+                if (filter.EndDate < filter.StartDate)
+                    return BadRequest(ApiResponseDto<object>.ErrorResult(
+                        "Bitiş tarihi başlangıç tarihinden önce olamaz."));
+
+                if ((filter.EndDate.Value - filter.StartDate.Value).TotalDays > 366)
+                    return BadRequest(ApiResponseDto<object>.ErrorResult(
+                        "Maksimum 1 yıllık rapor alınabilir."));
+            }
+            return null;
+        }
+
         // ============================================
         // ÖĞRENCİ RAPORLARI
         // ============================================
@@ -57,6 +75,9 @@ namespace UniversiteYoklamaAPI.Controllers
         public async Task<ActionResult<ApiResponseDto<StudentAttendanceReportDto>>> GetStudentCourseReport(
             int studentId, int courseId, [FromQuery] ReportFilterDto? filter = null)
         {
+            var dateError = ValidateDateRange(filter);
+            if (dateError != null) return dateError;
+
             try
             {
                 var currentUserId = GetCurrentUserId();
@@ -73,12 +94,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<StudentAttendanceReportDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<StudentAttendanceReportDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<StudentAttendanceReportDto>.ErrorResult(
-                    "Rapor alınırken hata oluştu", ex.Message));
+                    "Rapor alınırken hata oluştu"));
             }
         }
 
@@ -90,6 +111,9 @@ namespace UniversiteYoklamaAPI.Controllers
         public async Task<ActionResult<ApiResponseDto<List<StudentAttendanceReportDto>>>> GetStudentAllCoursesReport(
             int studentId, [FromQuery] ReportFilterDto? filter = null)
         {
+            var dateError = ValidateDateRange(filter);
+            if (dateError != null) return dateError;
+
             try
             {
                 var currentUserId = GetCurrentUserId();
@@ -107,7 +131,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<List<StudentAttendanceReportDto>>.ErrorResult(
-                    "Raporlar alınırken hata oluştu", ex.Message));
+                    "Raporlar alınırken hata oluştu"));
             }
         }
 
@@ -119,6 +143,9 @@ namespace UniversiteYoklamaAPI.Controllers
         public async Task<ActionResult<ApiResponseDto<List<StudentCourseDetailReportDto>>>> GetStudentCoursesDetailed(
             int studentId, [FromQuery] ReportFilterDto? filter = null)
         {
+            var dateError = ValidateDateRange(filter);
+            if (dateError != null) return dateError;
+
             try
             {
                 var currentUserId = GetCurrentUserId();
@@ -136,7 +163,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<List<StudentCourseDetailReportDto>>.ErrorResult(
-                    "Detaylı raporlar alınırken hata oluştu", ex.Message));
+                    "Detaylı raporlar alınırken hata oluştu"));
             }
         }
 
@@ -164,12 +191,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<List<StudentSessionDetailDto>>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<List<StudentSessionDetailDto>>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<List<StudentSessionDetailDto>>.ErrorResult(
-                    "Oturum detayları alınırken hata oluştu", ex.Message));
+                    "Oturum detayları alınırken hata oluştu"));
             }
         }
 
@@ -181,10 +208,13 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Dersin yoklama raporu
         /// </summary>
         [HttpGet("course/{courseId}")]
-        [Authorize(Roles = "Teacher,Admin")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<CourseAttendanceReportDto>>> GetCourseReport(
             int courseId, [FromQuery] ReportFilterDto? filter = null)
         {
+            var dateError = ValidateDateRange(filter);
+            if (dateError != null) return dateError;
+
             try
             {
                 var currentUserId = GetCurrentUserId();
@@ -202,12 +232,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<CourseAttendanceReportDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<CourseAttendanceReportDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<CourseAttendanceReportDto>.ErrorResult(
-                    "Rapor alınırken hata oluştu", ex.Message));
+                    "Rapor alınırken hata oluştu"));
             }
         }
 
@@ -215,10 +245,13 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Öğretmenin tüm dersleri raporu
         /// </summary>
         [HttpGet("teacher/{teacherId}/all-courses")]
-        [Authorize(Roles = "Teacher,Admin")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<CourseAttendanceReportDto>>>> GetTeacherCoursesReport(
             int teacherId, [FromQuery] ReportFilterDto? filter = null)
         {
+            var dateError = ValidateDateRange(filter);
+            if (dateError != null) return dateError;
+
             try
             {
                 var currentUserId = GetCurrentUserId();
@@ -236,7 +269,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<List<CourseAttendanceReportDto>>.ErrorResult(
-                    "Raporlar alınırken hata oluştu", ex.Message));
+                    "Raporlar alınırken hata oluştu"));
             }
         }
 
@@ -244,10 +277,13 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Öğretmenin detaylı ders raporları
         /// </summary>
         [HttpGet("teacher/{teacherId}/detailed-courses")]
-        [Authorize(Roles = "Teacher,Admin")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<DetailedCourseReportDto>>>> GetDetailedTeacherCoursesReport(
             int teacherId, [FromQuery] ReportFilterDto? filter = null)
         {
+            var dateError = ValidateDateRange(filter);
+            if (dateError != null) return dateError;
+
             try
             {
                 var currentUserId = GetCurrentUserId();
@@ -265,7 +301,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<List<DetailedCourseReportDto>>.ErrorResult(
-                    "Detaylı raporlar alınırken hata oluştu", ex.Message));
+                    "Detaylı raporlar alınırken hata oluştu"));
             }
         }
 
@@ -273,10 +309,13 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Öğretmenin risk özeti
         /// </summary>
         [HttpGet("teacher/{teacherId}/risk-summary")]
-        [Authorize(Roles = "Teacher,Admin")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<TeacherRiskSummaryDto>>> GetTeacherRiskSummary(
             int teacherId, [FromQuery] ReportFilterDto? filter = null)
         {
+            var dateError = ValidateDateRange(filter);
+            if (dateError != null) return dateError;
+
             try
             {
                 var currentUserId = GetCurrentUserId();
@@ -294,7 +333,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<TeacherRiskSummaryDto>.ErrorResult(
-                    "Risk özeti alınırken hata oluştu", ex.Message));
+                    "Risk özeti alınırken hata oluştu"));
             }
         }
 
@@ -311,6 +350,14 @@ namespace UniversiteYoklamaAPI.Controllers
             [FromQuery] DateTime? startDate,
             [FromQuery] DateTime? endDate)
         {
+            if (startDate.HasValue && endDate.HasValue)
+            {
+                if (endDate < startDate)
+                    return BadRequest(ApiResponseDto<object>.ErrorResult("Bitiş tarihi başlangıç tarihinden önce olamaz."));
+                if ((endDate.Value - startDate.Value).TotalDays > 366)
+                    return BadRequest(ApiResponseDto<object>.ErrorResult("Maksimum 1 yıllık rapor alınabilir."));
+            }
+
             try
             {
                 var departmentId = GetCurrentUserDepartmentId();
@@ -333,7 +380,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 // _logger'ı kullanmak için Controller'a ILogger'ı dahil etmelisiniz, ancak bu örnekte sadece ActionResult döndürüyorum.
                 // _logger.LogError(ex, "Error generating admin report"); 
                 return StatusCode(500, ApiResponseDto<AdminReportDto>.ErrorResult(
-                    "Rapor oluşturulurken hata oluştu", ex.Message));
+                    "Rapor oluşturulurken hata oluştu"));
             }
         }
 
@@ -345,6 +392,9 @@ namespace UniversiteYoklamaAPI.Controllers
         public async Task<ActionResult<ApiResponseDto<AdminAttendanceReportDto>>> GetAdminDashboardReport(
             [FromQuery] ReportFilterDto? filter = null)
         {
+            var dateError = ValidateDateRange(filter);
+            if (dateError != null) return dateError;
+
             try
             {
                 var departmentId = GetCurrentUserDepartmentId();
@@ -359,7 +409,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<AdminAttendanceReportDto>.ErrorResult(
-                    "Dashboard raporu alınırken hata oluştu", ex.Message));
+                    "Dashboard raporu alınırken hata oluştu"));
             }
         }
 
@@ -371,6 +421,9 @@ namespace UniversiteYoklamaAPI.Controllers
         public async Task<ActionResult<ApiResponseDto<List<DetailedCourseReportDto>>>> GetDetailedAdminCoursesReport(
             [FromQuery] ReportFilterDto? filter = null)
         {
+            var dateError = ValidateDateRange(filter);
+            if (dateError != null) return dateError;
+
             try
             {
                 var departmentId = GetCurrentUserDepartmentId();
@@ -385,7 +438,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<List<DetailedCourseReportDto>>.ErrorResult(
-                    "Detaylı raporlar alınırken hata oluştu", ex.Message));
+                    "Detaylı raporlar alınırken hata oluştu"));
             }
         }
 
@@ -411,7 +464,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<List<StudentAtRiskDetailDto>>.ErrorResult(
-                    "Risk raporu alınırken hata oluştu", ex.Message));
+                    "Risk raporu alınırken hata oluştu"));
             }
         }
 
@@ -423,6 +476,9 @@ namespace UniversiteYoklamaAPI.Controllers
         public async Task<ActionResult<ApiResponseDto<TeacherRiskSummaryDto>>> GetAdminRiskSummary(
             [FromQuery] ReportFilterDto? filter = null)
         {
+            var dateError = ValidateDateRange(filter);
+            if (dateError != null) return dateError;
+
             try
             {
                 var departmentId = GetCurrentUserDepartmentId();
@@ -437,7 +493,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<TeacherRiskSummaryDto>.ErrorResult(
-                    "Risk özeti alınırken hata oluştu", ex.Message));
+                    "Risk özeti alınırken hata oluştu"));
             }
         }
 
@@ -449,7 +505,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Oturum temel raporu
         /// </summary>
         [HttpGet("session/{sessionId}")]
-        [Authorize(Roles = "Teacher,Admin")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<SessionReportDto>>> GetSessionReport(int sessionId)
         {
             try
@@ -463,7 +519,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<SessionReportDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<SessionReportDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (UnauthorizedAccessException)
             {
@@ -472,7 +528,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<SessionReportDto>.ErrorResult(
-                    "Oturum raporu alınırken hata oluştu", ex.Message));
+                    "Oturum raporu alınırken hata oluştu"));
             }
         }
 
@@ -480,7 +536,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Detaylı oturum raporu (öğrenci listesi ile)
         /// </summary>
         [HttpGet("session/{sessionId}/detailed")]
-        [Authorize(Roles = "Teacher,Admin")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<DetailedSessionReportDto>>> GetDetailedSessionReport(int sessionId)
         {
             try
@@ -494,7 +550,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<DetailedSessionReportDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<DetailedSessionReportDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (UnauthorizedAccessException)
             {
@@ -503,7 +559,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<DetailedSessionReportDto>.ErrorResult(
-                    "Detaylı oturum raporu alınırken hata oluştu", ex.Message));
+                    "Detaylı oturum raporu alınırken hata oluştu"));
             }
         }
 
@@ -515,7 +571,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Ders risk analizi
         /// </summary>
         [HttpGet("course/{courseId}/risk-analysis")]
-        [Authorize(Roles = "Teacher,Admin")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<CourseRiskAnalysisDto>>> GetCourseRiskAnalysis(int courseId)
         {
             try
@@ -529,7 +585,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<CourseRiskAnalysisDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<CourseRiskAnalysisDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (UnauthorizedAccessException)
             {
@@ -538,7 +594,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<CourseRiskAnalysisDto>.ErrorResult(
-                    "Risk analizi alınırken hata oluştu", ex.Message));
+                    "Risk analizi alınırken hata oluştu"));
             }
         }
 
@@ -567,7 +623,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<List<AdminCourseOverviewDto>>.ErrorResult(
-                    "Ders listesi alınırken hata oluştu", ex.Message));
+                    "Ders listesi alınırken hata oluştu"));
             }
         }
 
@@ -591,7 +647,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<List<CourseSessionSummaryDto>>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<List<CourseSessionSummaryDto>>.ErrorResult("Sunucu hatasi."));
             }
             catch (UnauthorizedAccessException)
             {
@@ -600,7 +656,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<List<CourseSessionSummaryDto>>.ErrorResult(
-                    "Oturum listesi alınırken hata oluştu", ex.Message));
+                    "Oturum listesi alınırken hata oluştu"));
             }
         }
 
@@ -608,7 +664,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Oturum öğrenci yoklama detay listesi
         /// </summary>
         [HttpGet("Admin/session/{sessionId}/attendance-details")]
-        [Authorize(Roles = "Admin,Teacher")]
+        [Authorize(Roles = "Admin,Teacher,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<SessionAttendanceReportDto>>> GetSessionAttendanceDetails(int sessionId)
         {
             try
@@ -623,7 +679,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<SessionAttendanceReportDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<SessionAttendanceReportDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (UnauthorizedAccessException)
             {
@@ -632,8 +688,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<SessionAttendanceReportDto>.ErrorResult(
-                    "Oturum detayları alınırken hata oluştu", 
-                    $"Error Type: {ex.GetType().Name}, Message: {ex.Message}"));
+                    "Oturum detayları alınırken hata oluştu."));
             }
         }
         // ============================================
@@ -644,7 +699,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Öğretim görevlisi rapor sayfası için tüm derslerin özet listesi
         /// </summary>
         [HttpGet("teacher/{teacherId}/courses-overview")]
-        [Authorize(Roles = "Teacher,Admin")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<TeacherCourseOverviewDto>>>> GetTeacherCoursesOverview(int teacherId)
         {
             try
@@ -669,7 +724,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<List<TeacherCourseOverviewDto>>.ErrorResult(
-                    "Ders listesi alınırken hata oluştu", ex.Message));
+                    "Ders listesi alınırken hata oluştu"));
             }
         }
 
@@ -677,7 +732,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Öğretim görevlisinin belirli bir dersinin tüm oturumlarının listesi
         /// </summary>
         [HttpGet("teacher/{teacherId}/course/{courseId}/sessions")]
-        [Authorize(Roles = "Teacher,Admin")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<TeacherSessionSummaryDto>>>> GetTeacherCourseSessionsSummary(
             int teacherId, int courseId)
         {
@@ -698,7 +753,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<List<TeacherSessionSummaryDto>>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<List<TeacherSessionSummaryDto>>.ErrorResult("Sunucu hatasi."));
             }
             catch (UnauthorizedAccessException)
             {
@@ -707,7 +762,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<List<TeacherSessionSummaryDto>>.ErrorResult(
-                    "Oturum listesi alınırken hata oluştu", ex.Message));
+                    "Oturum listesi alınırken hata oluştu"));
             }
         }
     }

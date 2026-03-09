@@ -107,12 +107,25 @@ namespace UniversiteYoklamaAPI.Services
             if (!absenceLimit.HasValue)
                 return "Güvenli";
 
+            if (missedCount > absenceLimit.Value)
+                return "Aştı";   // exceeded limit → "Kaldı"
             if (missedCount >= absenceLimit.Value)
-                return "Kritik";
-            else if (missedCount >= absenceLimit.Value - 1)
-                return "Risk";
-            else
-                return "Güvenli";
+                return "Kritik"; // at limit, 0 remaining → "Riskli"
+            if (missedCount >= absenceLimit.Value - 1)
+                return "Risk";   // 1 remaining → "Riskli"
+            return "Güvenli";
+        }
+
+        /// <summary>
+        /// Sayısal veya yüzdelik limitten efektif devamsızlık limitini hesaplar
+        /// Sayısal limit önceliklidir, yoksa yüzdelik limitten hesaplanır
+        /// </summary>
+        private static int? GetEffectiveLimit(int? countLimit, int? percentageLimit, int totalSessions)
+        {
+            if (countLimit.HasValue) return countLimit.Value;
+            if (percentageLimit.HasValue && totalSessions > 0)
+                return (int)Math.Ceiling(totalSessions * percentageLimit.Value / 100.0);
+            return null;
         }
 
         /// <summary>

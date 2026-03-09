@@ -134,8 +134,7 @@ export default function CourseStudents() {
           disabled={isLoadingStudents}
           className="border-white/20 text-white hover:bg-white/10"
         >
-          <RefreshCw className={`w-4 h-4 mr-2 ${isLoadingStudents ? 'animate-spin' : ''}`} />
-          Yenile
+           Yenile
         </Button>
       </motion.div>
 

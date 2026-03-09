@@ -1,5 +1,5 @@
 import apiClient from './apiClient';
-import type { ApiResponse } from '@/types/api.types';
+import type { ApiResponse, PaginatedResponse } from '@/types/api.types';
 import type {
   Course,
   CreateCourseDto,
@@ -22,12 +22,12 @@ export const coursesApi = {
   // ─────────────────────────────────────────────────────────────────────────────
 
   /**
-   * Tüm dersleri getir (rol bazlı filtreleme backend'de)
-   * GET /api/courses
+   * Tüm dersleri getir — sayfalı (rol bazlı filtreleme backend'de)
+   * GET /api/courses?page=1&pageSize=20&search=...
    */
-  async getAll(): Promise<Course[]> {
-    const { data } = await apiClient.get<ApiResponse<Course[]>>('/courses');
-    return data.data || [];
+  async getAll(params?: { page?: number; pageSize?: number; search?: string }): Promise<PaginatedResponse<Course>> {
+    const { data } = await apiClient.get<ApiResponse<PaginatedResponse<Course>>>('/courses', { params });
+    return data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 20, totalPages: 0 };
   },
 
   /**
@@ -81,6 +81,14 @@ export const coursesApi = {
    */
   async delete(id: number): Promise<void> {
     await apiClient.delete(`/courses/${id}`);
+  },
+
+  /**
+   * Dersten öğretmeni çıkar (Admin)
+   * PATCH /api/courses/{courseId}/unassign-teacher
+   */
+  async unassignTeacher(courseId: number): Promise<void> {
+    await apiClient.patch(`/courses/${courseId}/unassign-teacher`);
   },
 
   // ─────────────────────────────────────────────────────────────────────────────

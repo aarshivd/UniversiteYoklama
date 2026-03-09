@@ -111,7 +111,8 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     Success = true,
                     Token = token,
-                    User = MapToUserDto(user)
+                    User = MapToUserDto(user),
+                    ForcePasswordChange = user.ForcePasswordChange
                 };
             }
             catch (Exception ex)
@@ -302,7 +303,7 @@ namespace UniversiteYoklamaAPI.Services
                 }
 
                 // Email kontrolü
-                if (await _context.Users.AnyAsync(u => u.Email.ToLower() == dto.Email.ToLower() && u.IsEmailVerified))
+                if (await _context.Users.AnyAsync(u => u.Email.ToLower() == dto.Email.ToLower() && u.IsEmailVerified && u.IsActive))
                 {
                     return new SendCodeResponseDto
                     {
@@ -314,7 +315,7 @@ namespace UniversiteYoklamaAPI.Services
                 // Öğrenci numarası kontrolü
                 if (dto.UserType == "Student" && !string.IsNullOrEmpty(dto.StudentNumber))
                 {
-                    if (await _context.Users.AnyAsync(u => u.StudentNumber == dto.StudentNumber && u.IsEmailVerified))
+                    if (await _context.Users.AnyAsync(u => u.StudentNumber == dto.StudentNumber && u.IsEmailVerified && u.IsActive))
                     {
                         return new SendCodeResponseDto
                         {
@@ -695,6 +696,47 @@ namespace UniversiteYoklamaAPI.Services
                     Success = false,
                     Message = "Şifre güncelleme işleminde hata oluştu."
                 };
+            }
+        }
+
+        /// <summary>
+        /// Oturum açık kullanıcı için şifre değiştirme.
+        /// Mevcut şifreyi doğrular, yeni şifreyi kaydeder, ForcePasswordChange = false yapar.
+        /// </summary>
+        public async Task<AuthResponseDto> ChangePasswordAsync(int userId, ChangePasswordDto dto)
+        {
+            try
+            {
+                var user = await _context.Users.FindAsync(userId);
+                if (user == null)
+                    return new AuthResponseDto { Success = false, Message = "Kullanıcı bulunamadı." };
+
+                if (!BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, user.PasswordHash))
+                    return new AuthResponseDto { Success = false, Message = "Mevcut şifre hatalı." };
+
+                if (dto.CurrentPassword == dto.NewPassword)
+                    return new AuthResponseDto { Success = false, Message = "Yeni şifre mevcut şifre ile aynı olamaz." };
+
+                user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
+                user.ForcePasswordChange = false;
+                user.UpdatedDate = DateTime.UtcNow;
+
+                // Eski tokenları geçersiz kıl
+                await _deviceService.IncrementTokenVersionAsync(userId);
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("User {UserId} changed password successfully", userId);
+
+                return new AuthResponseDto
+                {
+                    Success = true,
+                    Message = "Şifreniz başarıyla güncellendi."
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in ChangePasswordAsync for user {UserId}", userId);
+                return new AuthResponseDto { Success = false, Message = "Şifre değiştirme sırasında hata oluştu." };
             }
         }
 

@@ -64,12 +64,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<DepartmentDetailDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<DepartmentDetailDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Bölüm oluşturulurken hata oluştu");
-                return StatusCode(500, ApiResponseDto<DepartmentDetailDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<DepartmentDetailDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -88,7 +88,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Bölümler listelenirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<List<DepartmentDetailDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<DepartmentDetailDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -113,7 +113,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Bölüm detayı alınırken hata oluştu");
-                return StatusCode(500, ApiResponseDto<DepartmentDetailDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<DepartmentDetailDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -131,12 +131,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<DepartmentDetailDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<DepartmentDetailDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Bölüm güncellenirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<DepartmentDetailDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<DepartmentDetailDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -154,16 +154,16 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<bool>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<bool>.ErrorResult("Sunucu hatasi."));
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(ApiResponseDto<bool>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<bool>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Bölüm silinirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -185,12 +185,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<FacultyAttendanceOverviewDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<FacultyAttendanceOverviewDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Fakülte özeti alınırken hata oluştu");
-                return StatusCode(500, ApiResponseDto<FacultyAttendanceOverviewDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<FacultyAttendanceOverviewDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -209,7 +209,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Ders devamsızlık detayları alınırken hata oluştu");
-                return StatusCode(500, ApiResponseDto<List<FacultyCourseAttendanceDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<FacultyCourseAttendanceDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -234,7 +234,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Bölüm devamsızlık özeti alınırken hata oluştu");
-                return StatusCode(500, ApiResponseDto<DepartmentAttendanceSummaryDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<DepartmentAttendanceSummaryDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -253,7 +253,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Risk altındaki öğrenciler listelenirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<List<FacultyStudentRiskDetailDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<FacultyStudentRiskDetailDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -272,12 +272,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<FacultyCompleteReportDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<FacultyCompleteReportDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Tam kapsamlı rapor alınırken hata oluştu");
-                return StatusCode(500, ApiResponseDto<FacultyCompleteReportDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<FacultyCompleteReportDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -300,7 +300,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Fakülte kullanıcıları listelenirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<List<UserManagementDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<UserManagementDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -319,7 +319,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Terfi edilebilir öğretmenler listelenirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<List<FacultyTeacherDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<FacultyTeacherDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -346,7 +346,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Danışman atanırken hata oluştu");
-                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -373,7 +373,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Danışman kaldırılırken hata oluştu");
-                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatası"));
             }
         }
     }

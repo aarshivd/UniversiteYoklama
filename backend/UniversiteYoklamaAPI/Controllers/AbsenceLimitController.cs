@@ -29,14 +29,14 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Öğrencinin bir dersteki devamsızlık durumunu getirir
         /// </summary>
         [HttpGet("student/{studentId}/course/{courseId}")]
-        [Authorize(Roles = "Student,Teacher,Admin")]
+        [Authorize(Roles = "Student,Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<StudentAbsenceLimitDto>>> GetStudentCourseAbsenceLimit(
             int studentId,
             int courseId)
         {
             try
             {
-                var currentUserId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
+                _ = int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int currentUserId);
                 var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
 
                 // Öğrenciler sadece kendi bilgilerini görebilir
@@ -66,7 +66,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 return StatusCode(500, new ApiResponseDto<StudentAbsenceLimitDto>
                 {
                     Success = false,
-                    Message = $"Hata: {ex.Message}"
+                    Message = "Sunucu hatasi."
                 });
             }
         }
@@ -80,7 +80,7 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
-                var currentUserId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
+                _ = int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int currentUserId);
                 var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
 
                 // Öğrenciler sadece kendi bilgilerini görebilir
@@ -109,7 +109,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 return StatusCode(500, new ApiResponseDto<List<StudentAbsenceLimitDto>>
                 {
                     Success = false,
-                    Message = $"Hata: {ex.Message}"
+                    Message = "Sunucu hatasi."
                 });
             }
         }
@@ -118,7 +118,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Bir dersteki tüm öğrencilerin devamsızlık durumunu getirir
         /// </summary>
         [HttpGet("course/{courseId}")]
-        [Authorize(Roles = "Teacher,Admin")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentAbsenceLimitDto>>>> GetCourseAbsenceLimits(int courseId)
         {
             try
@@ -139,7 +139,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 return StatusCode(500, new ApiResponseDto<List<StudentAbsenceLimitDto>>
                 {
                     Success = false,
-                    Message = $"Hata: {ex.Message}"
+                    Message = "Sunucu hatasi."
                 });
             }
         }
@@ -170,7 +170,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 return StatusCode(500, new ApiResponseDto<List<StudentAbsenceLimitDto>>
                 {
                     Success = false,
-                    Message = $"Hata: {ex.Message}"
+                    Message = "Sunucu hatasi."
                 });
             }
         }
@@ -184,7 +184,7 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
-                var currentUserId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
+                _ = int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int currentUserId);
                 var results = await _absenceLimitService.GetStudentAllAbsenceLimitsAsync(currentUserId);
 
                 return Ok(new ApiResponseDto<List<StudentAbsenceLimitDto>>
@@ -201,7 +201,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 return StatusCode(500, new ApiResponseDto<List<StudentAbsenceLimitDto>>
                 {
                     Success = false,
-                    Message = $"Hata: {ex.Message}"
+                    Message = "Sunucu hatasi."
                 });
             }
         }

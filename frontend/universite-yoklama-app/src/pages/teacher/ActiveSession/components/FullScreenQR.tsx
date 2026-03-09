@@ -3,8 +3,7 @@
 import { useEffect, useState, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { X, Clock, Users, RefreshCw, Minimize2 } from 'lucide-react';
-import { Button } from '@/components/atoms/Button';
+import { X, Clock, Users, RefreshCw } from 'lucide-react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { cn } from '@/utils/cn';
@@ -29,20 +28,20 @@ export default function FullScreenQR({
   const descId = useId();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  // Generate QR code with theme-aware colors
+  // Generate QR code
   useEffect(() => {
     const generateQR = async () => {
       if (!canvasRef.current || !qrCodeData || !isOpen) return;
 
       try {
-        const isDark = document.documentElement.classList.contains('dark');
         const QRCode = (await import('qrcode')).default;
         await QRCode.toCanvas(canvasRef.current, qrCodeData, {
-          width: 350,
+          width: 800,
           margin: 2,
+          errorCorrectionLevel: 'M',
           color: {
-            dark: isDark ? '#c5ecf5' : '#262F59',
-            light: isDark ? '#161b35' : '#ffffff',
+            dark: '#262F59',
+            light: '#ffffff',
           },
         });
       } catch (error) {
@@ -53,7 +52,7 @@ export default function FullScreenQR({
     generateQR();
   }, [qrCodeData, isOpen]);
 
-  // Focus trap and scroll lock using shared hooks
+  // Focus trap and scroll lock
   const focusTrapRef = useFocusTrap<HTMLDivElement>({
     enabled: isOpen,
     initialFocus: 'first',
@@ -91,19 +90,11 @@ export default function FullScreenQR({
     ? Math.round((presentCount / totalStudents) * 100)
     : 0;
 
-  // Determine rate indicator color
-  const getRateColor = () => {
-    if (attendanceRate >= 80) return 'bg-emerald-500 ring-emerald-200 dark:ring-emerald-500/30';
-    if (attendanceRate >= 50) return 'bg-amber-500 ring-amber-200 dark:ring-amber-500/30';
-    return 'bg-red-500 ring-red-200 dark:ring-red-500/30';
-  };
-
   // Motion variants
   const modalVariants = prefersReducedMotion
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
     : { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } };
 
-  // Portal to document.body to escape Framer Motion transform containing blocks
   return typeof document !== 'undefined'
     ? createPortal(
     <AnimatePresence>
@@ -117,168 +108,149 @@ export default function FullScreenQR({
           initial={modalVariants.initial}
           animate={modalVariants.animate}
           exit={modalVariants.exit}
-          className="fixed inset-0 z-100 flex flex-col items-center justify-center p-6 sm:p-8
-            bg-gradient-to-br from-white via-mtu-navy-50/80 to-mtu-turquoise-50/40
-            dark:from-mtu-navy-900 dark:via-mtu-navy-900 dark:to-mtu-navy-800"
+          className="fixed inset-0 z-100 flex flex-col items-center justify-center
+            bg-white dark:bg-mtu-navy-950"
         >
-          {/* Close button */}
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute top-6 right-6 p-3 rounded-full
-              bg-mtu-navy-100/60 hover:bg-mtu-navy-200/80 text-mtu-navy-600
-              dark:bg-white/10 dark:hover:bg-white/20 dark:text-white
-              transition-colors backdrop-blur-sm"
-            aria-label="Tam ekran modunu kapat"
-          >
-            <X className="w-8 h-8" aria-hidden="true" />
-          </button>
+          {/* Top accent strip */}
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-mtu-turquoise-500 via-mtu-gold-400 to-mtu-turquoise-500" />
 
-          {/* Course info */}
-          <div className="text-center mb-6 sm:mb-8">
-            <p className="text-2xl font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">{courseCode}</p>
-            <h1 id={titleId} className="text-3xl sm:text-4xl font-bold text-mtu-navy-900 dark:text-white mt-2">{courseName}</h1>
-          </div>
-
-          {/* QR Code - Large */}
-          <div
-            id={descId}
-            className="p-6 sm:p-8 bg-white dark:bg-mtu-navy-800/50 rounded-3xl shadow-2xl mb-6 sm:mb-8
-              border-2 border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20
-              shadow-[0_20px_60px_rgba(38,47,89,0.08)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.3)]"
-            aria-label={`Yoklama QR kodu. Oturum kodu: ${sessionCode}`}
-          >
-            <canvas
-              ref={canvasRef}
-              width={350}
-              height={350}
-              className="block max-w-[280px] sm:max-w-[350px] h-auto"
-              aria-label={`Yoklama QR kodu. Oturum kodu: ${sessionCode}`}
-            />
-          </div>
-
-          {/* Session code - Large */}
-          <div className="text-center mb-6 sm:mb-8" aria-label={`Oturum kodu: ${sessionCode}`}>
-            <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-base sm:text-lg mb-2">Oturum Kodu</p>
-            <p className="text-4xl sm:text-6xl font-mono font-bold text-mtu-navy-900 dark:text-white tracking-[0.2em] sm:tracking-[0.3em]">
-              {sessionCode}
-            </p>
-          </div>
-
-          {/* Stats bar */}
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6" aria-label="Oturum istatistikleri">
-            {/* Timer */}
-            <div
-              className="flex items-center gap-3 px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl
-                bg-white/70 backdrop-blur-sm border border-mtu-navy-200/30
-                dark:bg-white/10 dark:border-white/10"
-              aria-label={`Kalan süre: ${formatTime(remainingSeconds)}`}
-            >
-              <Clock
-                className={cn(
-                  'w-5 sm:w-6 h-5 sm:h-6',
-                  remainingSeconds < 60
-                    ? 'text-red-500 dark:text-red-400'
-                    : 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
-                )}
-                aria-hidden="true"
-              />
-              <div>
-                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Kalan Süre</p>
-                <p className={cn(
-                  'text-xl sm:text-2xl font-bold',
-                  remainingSeconds < 60
-                    ? 'text-red-500 dark:text-red-400'
-                    : 'text-mtu-navy-900 dark:text-white'
-                )}>
-                  {formatTime(remainingSeconds)}
-                </p>
-              </div>
+          {/* Top bar: course info + close */}
+          <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-6 sm:px-10 pt-4 mt-1">
+            <div className="flex items-center gap-3">
+              <span className="text-lg font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400 tracking-wide">{courseCode}</span>
+              <span className="text-mtu-navy-300 dark:text-mtu-navy-600">|</span>
+              <h1 id={titleId} className="text-lg font-semibold text-mtu-navy-800 dark:text-white truncate max-w-[300px] sm:max-w-none">{courseName}</h1>
             </div>
-
-            {/* Attendance */}
-            <div
-              className="flex items-center gap-3 px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl
-                bg-white/70 backdrop-blur-sm border border-mtu-navy-200/30
-                dark:bg-white/10 dark:border-white/10"
-              aria-label={`Katılım: ${presentCount} / ${totalStudents}`}
-            >
-              <Users className="w-5 sm:w-6 h-5 sm:h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
-              <div>
-                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Katılım</p>
-                <p className="text-xl sm:text-2xl font-bold text-mtu-navy-900 dark:text-white">
-                  {presentCount} / {totalStudents}
-                </p>
-              </div>
-            </div>
-
-            {/* Rate */}
-            <div
-              className="flex items-center gap-3 px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl
-                bg-white/70 backdrop-blur-sm border border-mtu-navy-200/30
-                dark:bg-white/10 dark:border-white/10"
-              aria-label={`Katılım oranı: %${attendanceRate}`}
-            >
-              <div
-                className={cn(
-                  'w-4 h-4 rounded-full ring-2 ring-offset-2 ring-offset-white dark:ring-offset-mtu-navy-900',
-                  getRateColor()
-                )}
-                aria-hidden="true"
-              />
-              <div>
-                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Oran</p>
-                <p className="text-xl sm:text-2xl font-bold text-mtu-navy-900 dark:text-white">%{attendanceRate}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Actions */}
-          <div className="flex gap-3 sm:gap-4 mt-6 sm:mt-8" aria-label="QR kod işlemleri">
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={onRefreshQR}
-              disabled={isRefreshing}
-              className="border-mtu-navy-200 dark:border-white/20 text-mtu-navy-700 dark:text-white
-                hover:bg-mtu-turquoise-50 dark:hover:bg-white/10 hover:border-mtu-turquoise-300 dark:hover:border-white/30"
-              aria-label={isRefreshing ? 'QR kod yenileniyor' : 'QR kodu yenile'}
-              aria-busy={isRefreshing}
-            >
-              <RefreshCw
-                className={cn('w-5 h-5 mr-2', isRefreshing && !prefersReducedMotion && 'animate-spin')}
-                aria-hidden="true"
-              />
-              QR Yenile
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
+            <button
+              type="button"
               onClick={onClose}
-              className="border-mtu-navy-200 dark:border-white/20 text-mtu-navy-700 dark:text-white
-                hover:bg-mtu-navy-50 dark:hover:bg-white/10 hover:border-mtu-navy-300 dark:hover:border-white/30"
-              aria-label="Tam ekran modundan çık"
+              className="p-2.5 rounded-xl bg-mtu-navy-100/50 hover:bg-mtu-navy-200/70 text-mtu-navy-500
+                dark:bg-white/5 dark:hover:bg-white/10 dark:text-mtu-gray-400
+                transition-colors"
+              aria-label="Tam ekran modunu kapat"
             >
-              <Minimize2 className="w-5 h-5 mr-2" aria-hidden="true" />
-              Küçült
-            </Button>
+              <X className="w-6 h-6" aria-hidden="true" />
+            </button>
           </div>
 
-          {/* Live indicator */}
-          <output
-            className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2"
-            aria-live="polite"
-          >
-            <span className="relative flex h-3 w-3" aria-hidden="true">
-              <span className={`${prefersReducedMotion ? '' : 'animate-ping'} absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75`}></span>
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-            </span>
-            <span className="text-emerald-600 dark:text-emerald-400 font-medium">Canlı</span>
-          </output>
+          {/* Center: QR Code — maximum size */}
+          <div className="flex flex-col items-center justify-center flex-1 w-full px-4">
+            <div
+              id={descId}
+              className="p-5 sm:p-8 bg-white rounded-2xl sm:rounded-3xl
+                border border-mtu-turquoise-200/40 dark:border-mtu-navy-700
+                shadow-[0_8px_40px_rgba(18,167,205,0.06)]
+                dark:shadow-none dark:bg-mtu-navy-900"
+              aria-label={`Yoklama QR kodu. Oturum kodu: ${sessionCode}`}
+            >
+              <canvas
+                ref={canvasRef}
+                width={800}
+                height={800}
+                className="block w-[min(70vh,80vw)] max-w-[700px] h-auto"
+                aria-label={`Yoklama QR kodu. Oturum kodu: ${sessionCode}`}
+              />
+            </div>
+
+            {/* Session code below QR */}
+            <div className="mt-4 sm:mt-6 text-center" aria-label={`Oturum kodu: ${sessionCode}`}>
+              <p className="text-xs text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-[0.2em] font-medium mb-1">Oturum Kodu</p>
+              <p className="text-3xl sm:text-5xl font-mono font-bold text-mtu-navy-900 dark:text-white tracking-[0.15em] sm:tracking-[0.25em]">
+                {sessionCode}
+              </p>
+            </div>
+          </div>
+
+          {/* Bottom bar: Stats + Actions */}
+          <div className="absolute bottom-0 left-0 right-0 border-t border-mtu-turquoise-100/50 dark:border-mtu-navy-800
+            bg-white/80 dark:bg-mtu-navy-950/80 backdrop-blur-sm px-6 sm:px-10 py-3 sm:py-4">
+            <div className="flex items-center justify-between max-w-5xl mx-auto">
+              {/* Stats */}
+              <div className="flex items-center gap-4 sm:gap-8" aria-label="Oturum istatistikleri">
+                {/* Timer */}
+                <div className="flex items-center gap-2" aria-label={`Kalan süre: ${formatTime(remainingSeconds)}`}>
+                  <Clock
+                    className={cn(
+                      'w-5 h-5',
+                      remainingSeconds < 60 ? 'text-red-500' : 'text-mtu-turquoise-500'
+                    )}
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="text-[10px] text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-wider leading-none mb-0.5">Süre</p>
+                    <p className={cn(
+                      'text-lg sm:text-xl font-bold leading-none tabular-nums',
+                      remainingSeconds < 60 ? 'text-red-500' : 'text-mtu-navy-900 dark:text-white'
+                    )}>
+                      {formatTime(remainingSeconds)}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Attendance */}
+                <div className="flex items-center gap-2" aria-label={`Katılım: ${presentCount} / ${totalStudents}`}>
+                  <Users className="w-5 h-5 text-mtu-turquoise-500" aria-hidden="true" />
+                  <div>
+                    <p className="text-[10px] text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-wider leading-none mb-0.5">Katılım</p>
+                    <p className="text-lg sm:text-xl font-bold text-mtu-navy-900 dark:text-white leading-none tabular-nums">
+                      {presentCount}<span className="text-mtu-gray-300 dark:text-mtu-gray-600 mx-0.5">/</span>{totalStudents}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Rate */}
+                <div className="hidden sm:flex items-center gap-2" aria-label={`Katılım oranı: %${attendanceRate}`}>
+                  <div className={cn(
+                    'w-2.5 h-2.5 rounded-full',
+                    attendanceRate >= 80 ? 'bg-emerald-500' :
+                    attendanceRate >= 50 ? 'bg-amber-500' : 'bg-red-500'
+                  )} aria-hidden="true" />
+                  <div>
+                    <p className="text-[10px] text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-wider leading-none mb-0.5">Oran</p>
+                    <p className="text-lg sm:text-xl font-bold text-mtu-navy-900 dark:text-white leading-none tabular-nums">
+                      %{attendanceRate}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Actions + Live */}
+              <div className="flex items-center gap-3">
+                {/* Live indicator */}
+                <output className="flex items-center gap-1.5 mr-2" aria-live="polite">
+                  <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+                    <span className={`${prefersReducedMotion ? '' : 'animate-ping'} absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75`}></span>
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                  </span>
+                  <span className="text-emerald-600 dark:text-emerald-400 text-sm font-semibold">Canlı</span>
+                </output>
+
+                <button
+                  type="button"
+                  onClick={onRefreshQR}
+                  disabled={isRefreshing}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium
+                    bg-mtu-turquoise-50 text-mtu-turquoise-700 border border-mtu-turquoise-200/50
+                    hover:bg-mtu-turquoise-100 hover:border-mtu-turquoise-300
+                    dark:bg-mtu-turquoise-500/10 dark:text-mtu-turquoise-400 dark:border-mtu-turquoise-500/20
+                    dark:hover:bg-mtu-turquoise-500/20
+                    disabled:opacity-50 transition-colors"
+                  aria-label={isRefreshing ? 'QR kod yenileniyor' : 'QR kodu yenile'}
+                  aria-busy={isRefreshing}
+                >
+                  <RefreshCw
+                    className={cn('w-4 h-4', isRefreshing && !prefersReducedMotion && 'animate-spin')}
+                    aria-hidden="true"
+                  />
+                  Yenile
+                </button>
+              </div>
+            </div>
+          </div>
 
           {/* ESC hint */}
-          <p className="absolute bottom-6 right-6 text-mtu-gray-400 dark:text-mtu-gray-500 text-sm hidden sm:block">
-            ESC tuşu ile çıkış yapabilirsiniz
+          <p className="absolute bottom-14 sm:bottom-16 right-6 sm:right-10 text-mtu-gray-300 dark:text-mtu-gray-600 text-xs hidden sm:block">
+            ESC ile kapat
           </p>
         </motion.div>
       )}

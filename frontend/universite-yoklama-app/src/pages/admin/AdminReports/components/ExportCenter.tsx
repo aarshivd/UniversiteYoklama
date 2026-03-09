@@ -32,7 +32,7 @@ import {
   translateSessionType,
 } from '@/utils/excelExport';
 import { reportsApi } from '@/services/api';
-import type { AdminCourseOverview, StudentAtRiskDetail, CourseSessionSummary } from '@/types/report.types';
+import type { AdminCourseOverview, StudentAtRiskDetail, CourseSessionSummary, TeacherRiskSummary, AdminReport } from '@/types/report.types';
 import type { ExportConfig } from '../types';
 import { EXPORT_FORMATS, REPORT_TYPES } from '../types';
 
@@ -194,7 +194,6 @@ export default function ExportCenter({
       case 'risk': {
         await exportAdminRiskPDF({
           departmentName: summary.departmentName,
-          riskBreakdown,
           students: studentsAtRisk,
           coursesOverview,
         });
@@ -211,6 +210,15 @@ export default function ExportCenter({
     }
   };
 
+  // ── Status Helper (same logic as PDF) ──────────────────────────────────
+  const getDisplayStatus = (s: { status?: string; isAtRisk?: boolean; attendancePercentage?: number }): string => {
+    if (s.status === 'Kaldı') return 'Kaldı';
+    if (s.status === 'Riskli' || s.isAtRisk) return 'Riskli';
+    if ((s.attendancePercentage ?? 0) < 30) return 'Kritik';
+    if ((s.attendancePercentage ?? 0) < 50) return 'Riskli';
+    return 'Başarılı';
+  };
+
   // ── Excel Export (styled XLSX) ──────────────────────────────────────────
 
   const exportToExcel = async (): Promise<void> => {
@@ -221,47 +229,108 @@ export default function ExportCenter({
     const wb = XLSX.utils.book_new();
 
     if (config.reportType === 'general') {
-      // Sheet 1: Özet
+      // Fetch additional data for comprehensive report
+      let adminReport: AdminReport | null = null;
+      try { adminReport = await reportsApi.getAdminGeneralReport(); } catch { /* ok */ }
+      const courseStudentData = await fetchAllCourseStudents();
+
+      // Sheet 1: Genel Özet
       const ozetHeaders = ['İstatistik', 'Değer'];
       const ozetData: (string | number)[][] = [
-        ['Bölüm', summary?.departmentName || '-'],
-        ['Fakülte', summary?.facultyName || '-'],
-        ['Toplam Ders', summary?.totalCourses || 0],
-        ['Toplam Öğrenci', summary?.totalStudents || 0],
-        ['Toplam Öğretmen', summary?.totalTeachers || 0],
-        ['Toplam Oturum', summary?.totalSessions || 0],
-        ['Genel Katılım Oranı (%)', summary?.attendanceRate || 0],
-        ['Riskli Öğrenci', summary?.studentsAtRisk || 0],
-        ['Bekleyen Mazeret', summary?.pendingExcuses || 0],
+        ['Bölüm', summary.departmentName || '-'],
+        ['Fakülte', summary.facultyName || '-'],
+        ['Toplam Ders', summary.totalCourses || 0],
+        ['Toplam Öğrenci', summary.totalStudents || 0],
+        ['Toplam Öğretmen', summary.totalTeachers || 0],
+        ['Toplam Oturum', summary.totalSessions || 0],
+        ['Genel Katılım Oranı (%)', summary.attendanceRate || 0],
+        ['Riskli Öğrenci', summary.studentsAtRisk || 0],
+        ['Bekleyen Mazeret', summary.pendingExcuses || 0],
       ];
       XLSX.utils.book_append_sheet(wb, createStyledSheet({
         title: 'Bölüm Genel Özet',
-        subtitle: `${summary?.departmentName || ''} — ${new Date().toLocaleDateString('tr-TR')}`,
+        subtitle: `${summary.departmentName || ''} — ${new Date().toLocaleDateString('tr-TR')}`,
         headers: ozetHeaders,
         data: ozetData,
+        percentCols: [],
+        attendanceCol: undefined,
       }), 'Özet');
 
-      // Sheet 2: Dersler
-      const dersHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Tip', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Risk'];
+      // Sheet 2: Ders Performansı
+      const dersHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Tip', 'Öğretmen', 'Öğrenci', 'Tamamlanan', 'Toplam Oturum', 'Katılım (%)', 'Riskli'];
       const dersRows = coursesOverview.map((c, i) => [
         i + 1, c.courseCode, c.courseName,
         translateSessionType(c.courseType),
         c.teacherName, c.enrolledStudentsCount,
-        `${c.completedSessionsCount}/${c.plannedTotalSessionsCount || c.totalSessionsCount}`,
+        c.completedSessionsCount,
+        c.plannedTotalSessionsCount || c.totalSessionsCount,
         c.attendanceRate, c.studentsAtRisk,
       ] as (string | number)[]);
       XLSX.utils.book_append_sheet(wb, createStyledSheet({
-        title: 'Ders Listesi',
+        title: 'Ders Performansı',
+        subtitle: `${summary.departmentName} — ${coursesOverview.length} ders`,
         headers: dersHeaders,
         data: dersRows,
-        percentCols: [7],
-        attendanceCol: 7,
-        riskCols: [8],
-      }), 'Dersler');
+        percentCols: [8],
+        attendanceCol: 8,
+        riskCols: [9],
+      }), 'Ders Performansı');
 
-      // Sheet 3: Riskli Öğrenciler
+      // Sheet 3: Tüm Öğrenciler (flat list from all courses)
+      const tumOgrHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Ders Kodu', 'Ders Adı', 'Toplam', 'Katıldığı', 'Teorik (%)', 'Uyg. (%)', 'Genel (%)', 'Durum'];
+      const tumOgrRows: (string | number)[][] = [];
+      let ogrIdx = 0;
+      for (const cd of courseStudentData) {
+        for (const s of cd.students) {
+          ogrIdx++;
+          tumOgrRows.push([
+            ogrIdx,
+            s.studentNumber || '-',
+            s.studentName || '-',
+            cd.courseCode,
+            cd.courseName,
+            s.totalSessions || 0,
+            s.attendedSessions || 0,
+            parseFloat((s.theoreticalAttendancePercentage || 0).toFixed(1)),
+            parseFloat((s.practicalAttendancePercentage || 0).toFixed(1)),
+            parseFloat((s.attendancePercentage || 0).toFixed(1)),
+            getDisplayStatus(s),
+          ]);
+        }
+      }
+      if (tumOgrRows.length > 0) {
+        XLSX.utils.book_append_sheet(wb, createStyledSheet({
+          title: 'Tüm Öğrenciler — Katılım Durumu',
+          subtitle: `${summary.departmentName} — ${ogrIdx} kayıt`,
+          headers: tumOgrHeaders,
+          data: tumOgrRows,
+          percentCols: [7, 8, 9],
+          attendanceCol: 9,
+        }), 'Tüm Öğrenciler');
+      }
+
+      // Sheet 4: Günlük Trend (from getAdminGeneralReport)
+      if (adminReport?.dailyAttendance && adminReport.dailyAttendance.length > 0) {
+        const trendHeaders = ['Tarih', 'Oturum Sayısı', 'Toplam Katılan', 'Katılım (%)'];
+        const trendRows = adminReport.dailyAttendance.map(d => [
+          new Date(d.date).toLocaleDateString('tr-TR'),
+          d.totalSessions,
+          d.totalAttendance,
+          parseFloat((d.attendanceRate || 0).toFixed(1)),
+        ] as (string | number)[]);
+        XLSX.utils.book_append_sheet(wb, createStyledSheet({
+          title: '30 Günlük Katılım Trendi',
+          subtitle: `${summary.departmentName}`,
+          headers: trendHeaders,
+          data: trendRows,
+          percentCols: [3],
+          attendanceCol: 3,
+        }), 'Günlük Trend');
+      }
+
+      // Sheet 5: Riskli Öğrenciler
       if (studentsAtRisk.length > 0) {
-        const riskHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Bölüm', 'Ders Kodu', 'Ders Adı', 'Oturum Türü', 'Toplam', 'Katıldığı', 'Kalan Hak', 'Katılım (%)', 'Seviye'];
+        const riskHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Bölüm', 'Ders Kodu', 'Ders Adı', 'Oturum Türü', 'Toplam', 'Katıldığı', 'Kalan Hak', 'Katılım (%)', 'Risk Seviyesi'];
         const riskRows = studentsAtRisk.map((s, i) => [
           i + 1, s.studentNumber, s.studentName, s.departmentName,
           s.courseCode, s.courseName, translateSessionType(s.sessionType),
@@ -270,11 +339,12 @@ export default function ExportCenter({
         ] as (string | number)[]);
         XLSX.utils.book_append_sheet(wb, createStyledSheet({
           title: 'Riskli Öğrenciler',
-          subtitle: `${studentsAtRisk.length} öğrenci`,
+          subtitle: `${studentsAtRisk.length} kayıt`,
           headers: riskHeaders,
           data: riskRows,
           percentCols: [10],
           attendanceCol: 10,
+          riskCols: [9],
         }), 'Riskli Öğrenciler');
       }
 
@@ -309,7 +379,7 @@ export default function ExportCenter({
         const avgAtt = cd.students.length > 0
           ? cd.students.reduce((s: number, st: any) => s + (st.attendancePercentage || 0), 0) / cd.students.length
           : 0;
-        const riskCount = cd.students.filter((st: any) => st.isAtRisk).length;
+        const riskCount = cd.students.filter((st: any) => getDisplayStatus(st) !== 'Başarılı').length;
         return [i + 1, cd.courseCode, cd.courseName, cd.students.length, parseFloat(avgAtt.toFixed(1)), riskCount] as (string | number)[];
       });
       XLSX.utils.book_append_sheet(wb, createStyledSheet({
@@ -333,7 +403,7 @@ export default function ExportCenter({
           parseFloat((s.theoreticalAttendancePercentage || 0).toFixed(1)),
           parseFloat((s.practicalAttendancePercentage || 0).toFixed(1)),
           parseFloat((s.attendancePercentage || 0).toFixed(1)),
-          s.status || (s.isAtRisk ? 'Risk' : 'Başarılı'),
+          getDisplayStatus(s),
         ] as (string | number)[]);
         XLSX.utils.book_append_sheet(wb, createStyledSheet({
           title: `${cd.courseCode} — ${cd.courseName}`,
@@ -347,39 +417,37 @@ export default function ExportCenter({
       XLSX.writeFile(wb, `Ogrenci_Raporu_${dateStr}.xlsx`);
 
     } else if (config.reportType === 'risk') {
+      // Fetch detailed risk summary from backend (theo/prac breakdown per student)
+      let riskSummary: TeacherRiskSummary | null = null;
+      try { riskSummary = await reportsApi.getAdminRiskSummary(); } catch { /* ok */ }
+
       // Öğrencileri ikiye ayır
       const riskyStudents = studentsAtRisk.filter(s => s.remainingAbsences > 0 && s.remainingAbsences <= 2);
       const failedStudents = studentsAtRisk.filter(s => s.remainingAbsences <= 0);
+      const totalRiskCount = studentsAtRisk.length;
+      const uniqueCourses = new Set(studentsAtRisk.map(s => s.courseCode)).size;
 
-      // Sheet 1: Risk Özeti
-      const ozetHeaders = ['Risk Seviyesi', 'Sayı', 'Yüzde (%)'];
-      const rb = riskBreakdown || { total: 0, critical: 0, high: 0, medium: 0, low: 0 };
-      const rbTotal = (rb.total || 0);
-      const total = rbTotal > 0 ? rbTotal : 1;
-      const critical = rb.critical || 0;
-      const high = rb.high || 0;
-      const medium = rb.medium || 0;
-      const low = rb.low || 0;
+      // Sheet 1: Risk Özeti — enhanced with criticalRiskCount, highRiskCount
+      const ozetHeaders = ['Kategori', 'Sayı'];
       const ozetRows: (string | number)[][] = [
-        ['Kritik', critical, parseFloat(((critical / total) * 100).toFixed(1))],
-        ['Yüksek', high, parseFloat(((high / total) * 100).toFixed(1))],
-        ['Orta', medium, parseFloat(((medium / total) * 100).toFixed(1))],
-        ['Düşük', low, parseFloat(((low / total) * 100).toFixed(1))],
-        ['Toplam', rbTotal, rbTotal > 0 ? 100 : 0],
-        [],
-        ['Riskli Öğrenci (1-2 Hak)', riskyStudents.length, ''],
-        ['Kalan Öğrenci (Hak Bitti)', failedStudents.length, ''],
+        ['Riskli Öğrenci (1-2 Hak Kalan)', riskyStudents.length],
+        ['Devamsızlıktan Kalan (Hak Bitti)', failedStudents.length],
+        ['Toplam Risk Kaydı', totalRiskCount],
+        ['Kritik Risk', riskSummary ? riskSummary.criticalRiskCount : '-'],
+        ['Yüksek Risk', riskSummary ? riskSummary.highRiskCount : '-'],
+        ['Etkilenen Ders Sayısı', uniqueCourses],
       ];
       XLSX.utils.book_append_sheet(wb, createStyledSheet({
         title: 'Risk Analiz Özeti',
-        subtitle: `${summary.departmentName || ''} — ${rbTotal} riskli öğrenci`,
+        subtitle: `${summary.departmentName} — ${totalRiskCount} riskli kayıt`,
         headers: ozetHeaders,
         data: ozetRows,
-        percentCols: [2],
+        percentCols: [],
+        riskCols: [1],
       }), 'Risk Özeti');
 
       // Sheet 2: Riskli Öğrenciler (1-2 hak kalan)
-      const stuHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Bölüm', 'Ders Kodu', 'Ders Adı', 'Oturum Türü', 'Toplam', 'Katıldığı', 'Kalan Hak', 'Katılım (%)', 'Seviye'];
+      const stuHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Bölüm', 'Ders Kodu', 'Ders Adı', 'Oturum Türü', 'Toplam', 'Katıldığı', 'Kalan Hak', 'Katılım (%)', 'Risk Seviyesi'];
       if (riskyStudents.length > 0) {
         const riskyRows = riskyStudents.map((s, i) => [
           i + 1, s.studentNumber, s.studentName, s.departmentName,
@@ -394,6 +462,7 @@ export default function ExportCenter({
           data: riskyRows,
           percentCols: [10],
           attendanceCol: 10,
+          riskCols: [9],
         }), 'Riskli Öğrenciler');
       }
 
@@ -412,12 +481,49 @@ export default function ExportCenter({
           data: failedRows,
           percentCols: [10],
           attendanceCol: 10,
+          riskCols: [9],
         }), 'Kalan Öğrenciler');
       }
 
-      // Sheet 4: Ders Bazında Risk Özeti
+      // Sheet 4: Teorik-Uygulamalı Analizi (from riskSummary.courseRisks[].riskStudents[])
+      if (riskSummary?.courseRisks && riskSummary.courseRisks.length > 0) {
+        const tuHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Ders Kodu', 'Ders Adı', 'T.Devamsız', 'T.Limit', 'T.Durum', 'U.Devamsız', 'U.Limit', 'U.Durum', 'Genel Risk'];
+        const tuRows: (string | number)[][] = [];
+        let tuIdx = 0;
+        for (const cr of riskSummary.courseRisks) {
+          for (const rs of cr.riskStudents || []) {
+            tuIdx++;
+            tuRows.push([
+              tuIdx,
+              rs.studentNumber,
+              rs.studentName,
+              cr.courseCode,
+              cr.courseName,
+              rs.theoreticalAbsences ?? '-',
+              rs.theoreticalLimit ?? '-',
+              translateRiskLevel(rs.theoreticalRiskLevel ?? ''),
+              rs.practicalAbsences ?? '-',
+              rs.practicalLimit ?? '-',
+              translateRiskLevel(rs.practicalRiskLevel ?? ''),
+              translateRiskLevel(rs.overallRiskLevel ?? ''),
+            ]);
+          }
+        }
+        if (tuRows.length > 0) {
+          XLSX.utils.book_append_sheet(wb, createStyledSheet({
+            title: 'Teorik — Uygulamalı Devamsızlık Analizi',
+            subtitle: `${tuIdx} kayıt`,
+            headers: tuHeaders,
+            data: tuRows,
+            percentCols: [],
+            riskCols: [5, 8],
+          }), 'T-U Analizi');
+        }
+      }
+
+      // Sheet 5: Ders Risk Analizi (enriched with riskSummary data)
       if (coursesOverview.length > 0) {
-        // Her ders için riskli ve kalan sayısını hesapla
+        // Per-course counts from studentsAtRisk
         const courseRiskMap = new Map<string, { risky: number; failed: number }>();
         for (const s of studentsAtRisk) {
           const key = s.courseCode;
@@ -426,24 +532,34 @@ export default function ExportCenter({
           if (s.remainingAbsences <= 0) entry.failed++;
           else if (s.remainingAbsences <= 2) entry.risky++;
         }
+        // Critical counts from riskSummary.courseRisks
+        const courseCriticalMap = new Map<number, number>();
+        const courseRiskPctMap = new Map<number, number>();
+        for (const cr of riskSummary?.courseRisks || []) {
+          courseCriticalMap.set(cr.courseId, cr.studentsAtCriticalRisk ?? 0);
+          courseRiskPctMap.set(cr.courseId, cr.riskPercentage ?? 0);
+        }
 
-        const dersHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Toplam Öğrenci', 'Riskli', 'Kalan', 'Toplam Risk', 'Katılım (%)'];
+        const dersHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Kayıtlı', 'Riskli', 'Kalan', 'Kritik', 'Risk (%)', 'Katılım (%)'];
         const dersRows = coursesOverview.map((c, i) => {
           const counts = courseRiskMap.get(c.courseCode) || { risky: 0, failed: 0 };
+          const critical = courseCriticalMap.get(c.courseId) ?? 0;
+          const riskPct = courseRiskPctMap.get(c.courseId) ?? parseFloat(((counts.risky + counts.failed) / Math.max(c.enrolledStudentsCount, 1) * 100).toFixed(1));
           return [
             i + 1, c.courseCode, c.courseName, c.enrolledStudentsCount,
-            counts.risky, counts.failed, c.studentsAtRisk, c.attendanceRate,
+            counts.risky, counts.failed, critical,
+            parseFloat(riskPct.toFixed(1)), c.attendanceRate,
           ] as (string | number)[];
         });
         XLSX.utils.book_append_sheet(wb, createStyledSheet({
-          title: 'Ders Bazında Risk Özeti',
+          title: 'Ders Risk Analizi',
           subtitle: `${coursesOverview.length} ders`,
           headers: dersHeaders,
           data: dersRows,
-          percentCols: [7],
-          attendanceCol: 7,
+          percentCols: [7, 8],
+          attendanceCol: 8,
           riskCols: [4, 5, 6],
-        }), 'Ders Özeti');
+        }), 'Ders Risk Analizi');
       }
 
       XLSX.writeFile(wb, `Risk_Raporu_${dateStr}.xlsx`);
@@ -661,7 +777,6 @@ export default function ExportCenter({
                   </>
                 ) : (
                   <>
-                    <Download className="w-4 h-4 mr-2" />
                     İndir
                   </>
                 )}

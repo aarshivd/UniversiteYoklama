@@ -369,7 +369,6 @@ export default function EditSessionModal({
               </>
             ) : (
               <>
-                <Check className="w-4 h-4 mr-2" />
                 Kaydet
               </>
             )}

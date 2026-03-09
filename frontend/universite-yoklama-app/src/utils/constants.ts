@@ -17,6 +17,13 @@ export const USER_ROLES = {
 
 export type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES];
 
+/** Hem yönetim hem öğretmen arayüzüne erişebilen roller */
+export const DUAL_ROLES: UserRole[] = [USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN, USER_ROLES.ALFA_ADMIN];
+
+export function isDualRole(role: string): boolean {
+  return DUAL_ROLES.includes(role as UserRole);
+}
+
 /** Rol hiyerarşisi (yüksek index = yüksek yetki) */
 export const ROLE_HIERARCHY: Record<UserRole, number> = {
   [USER_ROLES.STUDENT]: 1,

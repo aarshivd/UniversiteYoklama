@@ -334,6 +334,7 @@ export interface TodayStudentSchedule {
   hasActiveSession: boolean;
   activeSessionId?: number;
   alreadyAttended: boolean;
+  status: string;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -166,7 +166,7 @@ export default function EditCourseModal({
       isOpen={true}
       onClose={onClose}
       title="Ders Düzenle"
-      size="3xl"
+      size="5xl"
     >
       <form onSubmit={onSubmit} className="space-y-6">
         {/* Basic Info */}
@@ -198,6 +198,7 @@ export default function EditCourseModal({
                 render={({ field }) => (
                   <Select
                     variant="glass-light"
+                    searchable
                     value={field.value?.toString() || ''}
                     onChange={(val) => {
                       const strVal = typeof val === 'number' ? val.toString() : val;
@@ -271,6 +272,7 @@ export default function EditCourseModal({
                     countFieldName="theoreticalAbsenceLimit"
                     percentageFieldName="theoreticalAbsenceLimitPercentage"
                     control={control}
+                    setValue={setValue}
                     sessionCount={theoreticalCount}
                   />
                 )}
@@ -282,6 +284,7 @@ export default function EditCourseModal({
                     countFieldName="practicalAbsenceLimit"
                     percentageFieldName="practicalAbsenceLimitPercentage"
                     control={control}
+                    setValue={setValue}
                     sessionCount={practicalCount}
                   />
                 )}

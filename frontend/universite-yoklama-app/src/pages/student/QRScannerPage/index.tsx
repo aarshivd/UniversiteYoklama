@@ -270,9 +270,9 @@ export default function QRScannerPage() {
                           console.error('[Scanner Error]:', error);
                         }}
                         formats={['qr_code']}
-                        scanDelay={500}
+                        scanDelay={150}
                         sound={false}
-                        constraints={{ facingMode: 'environment' }}
+                        constraints={{ facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }}
                         components={{ finder: false }}
                         styles={{
                           container: { width: '100%', height: '100%' },

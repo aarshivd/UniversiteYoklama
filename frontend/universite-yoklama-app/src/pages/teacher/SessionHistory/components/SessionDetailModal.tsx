@@ -4,14 +4,12 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, BookOpen, Building, Calendar, Clock, Users,
-  UserCheck, UserX, Search, Download, Beaker
+  UserCheck, UserX, Search, Beaker
 } from 'lucide-react';
-import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Input } from '@/components/atoms/Input';
 import { Spinner } from '@/components/atoms/Spinner';
 import { cn } from '@/utils/cn';
-import { downloadFile } from '@/utils/formatters';
 import type { SessionDetail, AttendanceStatus } from '../types';
 import { sessionStatusConfig, sessionTypeConfig, getAttendanceColor, attendanceStatusConfig } from '../types';
 
@@ -90,35 +88,6 @@ export default function SessionDetailModal({
     const matchesStatus = filterStatus === 'all' || record.status === filterStatus;
     return matchesSearch && matchesStatus;
   }) ?? [];
-
-  // Export to CSV
-  const exportToCSV = () => {
-    if (!session) return;
-
-    const sessionDate = formatDate(session.startTime);
-    const sessionTime = `${formatTime(session.startTime)}${session.endTime ? ` - ${formatTime(session.endTime)}` : ''}`;
-
-    const headers = ['Öğrenci No', 'Ad Soyad', 'Durum', 'Katılım Zamanı', 'Ders Kodu', 'Ders Adı', 'Sınıf', 'Tarih', 'Saat'];
-    const rows = session.records.map(r => [
-      r.studentNumber,
-      r.fullName,
-      attendanceStatusConfig[r.status]?.label ?? r.status,
-      r.attendanceTime ? formatTime(r.attendanceTime) : '-',
-      session.courseCode,
-      session.courseName,
-      session.classroomName,
-      sessionDate,
-      sessionTime,
-    ]);
-
-    const csvContent = [
-      headers.join(';'),
-      ...rows.map(row => row.map(cell => `"${cell}"`).join(';')),
-    ].join('\n');
-
-    const filename = `${session.courseCode}_${sessionDate}_yoklama.csv`;
-    downloadFile(csvContent, filename, 'text/csv;charset=utf-8');
-  };
 
   // Early return if nothing to show
   if (!session && !isLoading) return null;
@@ -250,15 +219,6 @@ export default function SessionDetailModal({
                 aria-label="Öğrenci ara"
               />
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={exportToCSV}
-              className="border-mtu-navy-200/50 dark:border-white/20 text-mtu-navy-700 dark:text-white hover:bg-mtu-navy-50/50 dark:hover:bg-white/10"
-              aria-label="CSV olarak dışa aktar"
-            >
-              <Download className="w-4 h-4" aria-hidden="true" />
-            </Button>
           </div>
 
           {/* Status filter tabs */}

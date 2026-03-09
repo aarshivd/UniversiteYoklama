@@ -44,7 +44,7 @@ export default function SessionDetailModal({
       isOpen={true}
       onClose={onClose}
       title="Oturum Detayları"
-      size="md"
+      size="xl"
     >
       <div className="space-y-6">
         {/* Header */}
@@ -154,7 +154,6 @@ export default function SessionDetailModal({
             variant="danger"
             onClick={onDelete}
           >
-            <Trash2 className="w-4 h-4 mr-2" />
             Sil
           </Button>
 
@@ -164,7 +163,6 @@ export default function SessionDetailModal({
               variant="action"
               onClick={onCancel}
             >
-              <Ban className="w-4 h-4 mr-2" />
               Bu Hafta İptal Et
             </Button>
           )}
@@ -173,14 +171,12 @@ export default function SessionDetailModal({
               variant="success"
               onClick={onUndoCancel}
             >
-              <RotateCcw className="w-4 h-4 mr-2" />
               İptali Geri Al
             </Button>
           )}
 
           {!session.isCancelled && (
             <Button variant="primary" onClick={onEdit}>
-              <Edit2 className="w-4 h-4 mr-2" />
               {session.isOneTime ? 'Düzenle' : 'Bu Hafta Düzenle'}
             </Button>
           )}

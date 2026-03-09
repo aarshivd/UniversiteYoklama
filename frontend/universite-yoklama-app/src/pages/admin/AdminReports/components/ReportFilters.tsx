@@ -74,7 +74,7 @@ export default function ReportFilters({
   }));
 
   return (
-    <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
+    <GlassCard variant="strong" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
       <div className="flex items-center gap-2 mb-4">
         <Filter className="w-4 h-4 text-mtu-turquoise-400" />
         <span className="text-sm font-medium text-mtu-navy-900 dark:text-white">Filtreler</span>
@@ -174,6 +174,7 @@ export default function ReportFilters({
               onChange({ ...filters, courseId: parseCourseId(String(val)) })
             }
             options={courseOptions}
+            searchable
           />
         </div>
 

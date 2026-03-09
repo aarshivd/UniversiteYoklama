@@ -99,11 +99,24 @@ apiClient.interceptors.response.use(
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // Blob response'larda error data'yı JSON olarak parse et (DPoP retry için)
+    // ─────────────────────────────────────────────────────────────────────────
+    let errorData = error.response?.data;
+    if (error.response?.data instanceof Blob) {
+      try {
+        const text = await error.response.data.text();
+        errorData = JSON.parse(text);
+      } catch {
+        // Binary response — JSON değil, devam et
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // 401 + use_dpop_nonce: Server yeni nonce istiyor → 1 retry
     // ─────────────────────────────────────────────────────────────────────────
     if (
       error.response?.status === 401 &&
-      error.response?.data?.error === 'use_dpop_nonce' &&
+      (errorData as { error?: string })?.error === 'use_dpop_nonce' &&
       originalRequest &&
       !(originalRequest as InternalAxiosRequestConfig & { _dpopRetried?: boolean })._dpopRetried
     ) {

@@ -1,18 +1,29 @@
 'use client';
 
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Settings, LogOut, ChevronDown, Shield } from 'lucide-react';
+import { Settings, LogOut, ChevronDown, Shield, ArrowLeftRight } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useAuth } from '@/contexts/AuthContext';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { Avatar } from '@/components/atoms/Avatar';
-import { getRoleLabel, getRoleBgColor, getRoleColor } from '@/utils/formatters';
+import { getRoleLabel, getRoleBgColor, getRoleColor, getDashboardPath } from '@/utils/formatters';
+import { isDualRole } from '@/utils/constants';
 
 export function HeaderProfile() {
-  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const { user, logout, activeInterface, setActiveInterface } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+
+  const handleSwitchInterface = () => {
+    setIsOpen(false);
+    // Arayüz değiştirildiğinde otomatik tercih sıfırlanır
+    localStorage.removeItem('mtu_auto_interface');
+    const newMode = activeInterface === 'teacher' ? 'primary' : 'teacher';
+    setActiveInterface(newMode);
+    navigate(newMode === 'teacher' ? '/teacher/dashboard' : getDashboardPath(user!.userType));
+  };
 
   const containerRef = useClickOutside<HTMLDivElement>(() => setIsOpen(false));
 
@@ -112,6 +123,21 @@ export function HeaderProfile() {
                 <Settings className="h-4 w-4" />
                 <span className="text-sm font-medium">Ayarlar</span>
               </Link>
+
+              {user && isDualRole(user.userType) && (
+                <button
+                  type="button"
+                  onClick={handleSwitchInterface}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-mtu-navy-600 dark:text-mtu-gray-300 hover:bg-mtu-turquoise-50 hover:text-mtu-turquoise-700 dark:hover:bg-white/10 transition-colors"
+                >
+                  <ArrowLeftRight className="h-4 w-4" />
+                  <span className="text-sm font-medium">
+                    {activeInterface === 'teacher'
+                      ? 'Yönetim Arayüzüne Geç'
+                      : 'Öğretmen Arayüzüne Geç'}
+                  </span>
+                </button>
+              )}
 
               <hr className="my-2 border-mtu-navy-100/50 dark:border-white/10" />
 

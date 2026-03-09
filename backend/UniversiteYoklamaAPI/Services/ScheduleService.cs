@@ -109,7 +109,10 @@ namespace UniversiteYoklamaAPI.Services
                             EndDateTime = singleEndLocal,
                             IsOneTime = true,
                             SingleSessionId = single.Id,
-                            Notes = single.Notes
+                            Notes = single.Notes,
+                            IsPast = singleEndLocal < _timeService.GetNow(),
+                            IsCurrentlyActive = singleStartLocal <= _timeService.GetNow() && singleEndLocal >= _timeService.GetNow(),
+                            IsUpcoming = singleStartLocal > _timeService.GetNow()
                         });
                     }
                 }
@@ -236,7 +239,10 @@ namespace UniversiteYoklamaAPI.Services
                     TemplateId = template.Id,
                     HasOverride = hasOverride,
                     OverrideId = hasOverride ? overrideData!.Id : null,
-                    Notes = notes
+                    Notes = notes,
+                    IsPast = current.Date.Add(endTime) < _timeService.GetNow(),
+                    IsCurrentlyActive = current.Date.Add(startTime) <= _timeService.GetNow() && current.Date.Add(endTime) >= _timeService.GetNow(),
+                    IsUpcoming = current.Date.Add(startTime) > _timeService.GetNow()
                 });
 
                 current = current.AddDays(7);

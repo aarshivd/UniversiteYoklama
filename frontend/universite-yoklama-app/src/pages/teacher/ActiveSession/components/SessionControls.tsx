@@ -37,9 +37,10 @@ export default function SessionControls({
       // QR data URL'i React tarafında oluştur (CDN'e bağımlılık yok)
       const QRCode = (await import('qrcode')).default;
       const qrDataUrl = await QRCode.toDataURL(qrCodeData, {
-        width: 400,
-        margin: 1,
-        color: { dark: '#0f172a', light: '#ffffff' },
+        width: 500,
+        margin: 2,
+        errorCorrectionLevel: 'H',
+        color: { dark: '#000000', light: '#ffffff' },
       });
 
       const printWindow = window.open('', '_blank');
@@ -56,56 +57,116 @@ export default function SessionControls({
 
       printWindow.document.write(`
         <!DOCTYPE html>
-        <html>
+        <html lang="tr">
         <head>
+          <meta charset="UTF-8" />
           <title>QR Kod - ${courseCode}</title>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+          <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
           <style>
             @page { size: A4 portrait; margin: 0; }
             * { margin: 0; padding: 0; box-sizing: border-box; }
             html, body {
               width: 210mm; min-height: 297mm;
-              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+              font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
               background: white; -webkit-print-color-adjust: exact; print-color-adjust: exact;
             }
             body {
-              display: flex; flex-direction: column; align-items: center; justify-content: center;
-              min-height: 297mm; padding: 20mm;
+              display: flex; flex-direction: column; align-items: center;
+              min-height: 297mm; padding: 18mm 20mm;
             }
-            .container { text-align: center; width: 100%; max-width: 170mm; }
-            .header-line { width: 60%; height: 3px; background: #0891b2; margin: 0 auto 20px; border-radius: 2px; }
-            .course-code { font-size: 28px; font-weight: 600; color: #0891b2; margin-bottom: 8px; letter-spacing: 2px; }
-            .course-name { font-size: 36px; font-weight: 700; color: #1e293b; margin-bottom: 32px; line-height: 1.2; }
-            .session-label { font-size: 14px; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 8px; }
-            .session-code { font-size: 72px; font-weight: 800; letter-spacing: 16px; color: #0f172a; margin-bottom: 36px; font-family: 'Courier New', monospace; }
-            .qr-container { background: #f8fafc; border-radius: 20px; padding: 32px; margin: 0 auto 32px; border: 3px solid #e2e8f0; display: inline-block; }
-            .qr-image { width: 400px; height: 400px; display: block; }
-            .expires { font-size: 20px; color: #64748b; margin-bottom: 16px; }
-            .expires strong { color: #0f172a; font-size: 22px; }
-            .instructions { font-size: 16px; color: #64748b; margin-top: 24px; line-height: 1.5; }
-            .footer { margin-top: auto; padding-top: 24px; border-top: 2px solid #e2e8f0; font-size: 13px; color: #94a3b8; width: 100%; text-align: center; }
-            @media print { body { padding: 15mm; } }
+
+            /* Header gradient strip */
+            .header-strip {
+              width: 100%; height: 4px;
+              background: linear-gradient(90deg, #12A7CD, #B99C71, #12A7CD);
+              border-radius: 2px;
+              margin-bottom: 28px;
+            }
+
+            .container { text-align: center; width: 100%; max-width: 170mm; flex: 1; }
+
+            /* Branding */
+            .uni-name { font-size: 13px; font-weight: 600; color: #B99C71; text-transform: uppercase; letter-spacing: 4px; margin-bottom: 4px; }
+            .system-label { font-size: 10px; font-weight: 500; color: #8d93ab; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 24px; }
+
+            /* Course info */
+            .course-code { font-size: 22px; font-weight: 700; color: #12A7CD; letter-spacing: 3px; margin-bottom: 4px; }
+            .course-name { font-size: 30px; font-weight: 800; color: #262F59; margin-bottom: 28px; line-height: 1.25; }
+
+            /* QR section */
+            .qr-wrapper { display: inline-block; position: relative; margin-bottom: 24px; }
+            .qr-container {
+              background: #ffffff; border-radius: 20px; padding: 28px;
+              border: 2px solid #12A7CD; display: inline-block;
+              box-shadow: 0 4px 24px rgba(18, 167, 205, 0.08);
+            }
+            .qr-image { width: 420px; height: 420px; display: block; }
+
+            /* Session code */
+            .session-label { font-size: 11px; font-weight: 600; color: #8d93ab; text-transform: uppercase; letter-spacing: 4px; margin-bottom: 6px; }
+            .session-code {
+              font-size: 52px; font-weight: 800; letter-spacing: 12px; color: #262F59;
+              font-family: 'Courier New', monospace; margin-bottom: 20px;
+            }
+
+            /* Divider */
+            .divider { width: 60px; height: 2px; background: linear-gradient(90deg, #12A7CD, #B99C71); margin: 0 auto 20px; border-radius: 1px; }
+
+            /* Expiry */
+            .expires { font-size: 16px; color: #676f8f; margin-bottom: 12px; }
+            .expires strong { color: #262F59; font-weight: 700; }
+
+            /* Instructions */
+            .instructions { font-size: 14px; color: #8d93ab; line-height: 1.6; margin-bottom: 8px; }
+            .warning { font-size: 12px; color: #EF7F1A; font-weight: 600; margin-top: 10px; }
+
+            /* Footer */
+            .footer {
+              width: 100%; padding-top: 16px; margin-top: auto;
+              border-top: 1px solid #e8f7fb;
+              display: flex; justify-content: space-between; align-items: center;
+              font-size: 11px; color: #b3b7c7;
+            }
+            .footer-logo { font-weight: 700; color: #262F59; letter-spacing: 1px; }
+
+            @media print { body { padding: 15mm 18mm; } }
           </style>
         </head>
         <body>
+          <div class="header-strip"></div>
           <div class="container">
-            <div class="header-line"></div>
+            <div class="uni-name">Malatya Turgut \u00d6zal \u00dcniversitesi</div>
+            <div class="system-label">Yoklama Sistemi</div>
+
             <div class="course-code">${courseCode}</div>
             <div class="course-name">${courseName}</div>
+
+            <div class="qr-wrapper">
+              <div class="qr-container">
+                <img class="qr-image" src="${qrDataUrl}" alt="QR Kod" onload="setTimeout(()=>window.print(),300)" />
+              </div>
+            </div>
+
             <div class="session-label">Oturum Kodu</div>
             <div class="session-code">${sessionCode}</div>
-            <div class="qr-container">
-              <img class="qr-image" src="${qrDataUrl}" alt="QR Kod" onload="setTimeout(()=>window.print(),300)" />
-            </div>
+
+            <div class="divider"></div>
+
             <div class="expires">
-              Geçerlilik: <strong>${expiryTimeStr}</strong>'e kadar
+              Ge\u00e7erlilik: <strong>${expiryTimeStr}</strong>'e kadar
             </div>
             <div class="instructions">
-              Yoklama vermek için akıllı telefonunuzla QR kodu tarayın<br/>
-              veya oturum kodunu uygulamaya girin.
+              Yoklama vermek i\u00e7in ak\u0131ll\u0131 telefonunuzla<br/>QR kodu taray\u0131n veya oturum kodunu girin.
+            </div>
+            <div class="warning">
+              \u26a0 QR kod yenilenirse bu bask\u0131 ge\u00e7ersiz olur.
             </div>
           </div>
           <div class="footer">
-            MTÜ Yoklama Sistemi
+            <span class="footer-logo">MT\u00dc</span>
+            <span>Yoklama Sistemi</span>
           </div>
         </body>
         </html>

@@ -102,7 +102,7 @@ export default function EditDepartmentModal({
       isOpen={isOpen}
       onClose={handleClose}
       title="Bölüm Düzenle"
-      size="md"
+      size="xl"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Icon */}

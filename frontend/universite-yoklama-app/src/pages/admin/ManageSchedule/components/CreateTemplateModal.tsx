@@ -345,7 +345,6 @@ export default function CreateTemplateModal({
               </>
             ) : (
               <>
-                <Check className="w-4 h-4 mr-2" />
                 Oluştur
               </>
             )}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings, Bell, Moon, Sun, Globe, Lock, Smartphone, LogOut, Fingerprint, Trash2, Plus, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Settings, Bell, Moon, Sun, Globe, Lock, Smartphone, LogOut, Fingerprint, Trash2, Plus, ShieldCheck, AlertCircle, Download } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,6 +9,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { ConfirmModal } from '@/components/organisms/Modal';
 import { ChangePasswordModal } from '@/components/organisms/ChangePasswordModal';
 import { webAuthnApi } from '@/services/api/webAuthnApi';
+import { usersApi } from '@/services/api/usersApi';
 import { useWebAuthn } from '@/hooks/useWebAuthn';
 import { cn } from '@/utils/cn';
 
@@ -99,6 +100,7 @@ export default function SettingsPage() {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showDeleteCredential, setShowDeleteCredential] = useState<number | null>(null);
   const [webAuthnError, setWebAuthnError] = useState<string | null>(null);
+  const [downloadingData, setDownloadingData] = useState(false);
 
   // WebAuthn hook
   const { isSupported: webAuthnSupported, registerCredential, isLoading: webAuthnRegistering } = useWebAuthn();
@@ -136,6 +138,25 @@ export default function SettingsPage() {
   const handleLogout = () => {
     logout();
     setShowLogoutConfirm(false);
+  };
+
+  const handleDownloadData = async () => {
+    setDownloadingData(true);
+    try {
+      const blob = await usersApi.downloadMyData();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kisisel-verilerim-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      // Error handled silently — user sees button return to normal state
+    } finally {
+      setDownloadingData(false);
+    }
   };
 
   return (
@@ -365,6 +386,16 @@ export default function SettingsPage() {
             action={
               <Button variant="outline" size="sm" onClick={() => setShowPasswordModal(true)}>
                 Değiştir
+              </Button>
+            }
+          />
+          <SettingRow
+            icon={<Download className="h-5 w-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />}
+            label="Kisisel Verilerim (KVKK)"
+            description="KVKK Madde 11 kapsaminda kisisel verilerinizi JSON formatinda indirebilirsiniz"
+            action={
+              <Button variant="outline" size="sm" onClick={handleDownloadData} isLoading={downloadingData}>
+                Indir
               </Button>
             }
           />

@@ -126,18 +126,18 @@ export default function ConflictReportModal({
           </Button>
           <Button
             onClick={() => setFilter('teacher')}
-            variant={filter === 'teacher' ? 'primary' : 'outline'}
+            variant={filter === 'teacher' ? 'secondary' : 'outline'}
             size="sm"
+            className={filter !== 'teacher' ? 'border-mtu-turquoise-300/50 dark:border-mtu-turquoise-500/30 text-mtu-turquoise-700 dark:text-mtu-turquoise-400' : ''}
           >
-            <User className="w-4 h-4" />
             Öğretmen ({conflictCounts.teacher})
           </Button>
           <Button
             onClick={() => setFilter('classroom')}
             variant={filter === 'classroom' ? 'primary' : 'outline'}
             size="sm"
+            className={filter !== 'classroom' ? 'border-mtu-navy-300/50 dark:border-mtu-navy-500/30 text-mtu-navy-700 dark:text-mtu-navy-400' : ''}
           >
-            <Building2 className="w-4 h-4" />
             Derslik ({conflictCounts.classroom})
           </Button>
         </div>
@@ -153,9 +153,12 @@ export default function ConflictReportModal({
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.2, delay: index * 0.03 }}
                 className={cn(
-                  'p-4 rounded-xl border',
+                  'p-4 rounded-xl border-l-4',
                   'bg-white/50 dark:bg-white/5',
-                  'border-mtu-navy-200/30 dark:border-white/10',
+                  'border border-mtu-navy-200/30 dark:border-white/10',
+                  conflict.conflictType === 'TeacherOverlap'
+                    ? 'border-l-mtu-turquoise-400 dark:border-l-mtu-turquoise-500'
+                    : 'border-l-mtu-navy-400 dark:border-l-mtu-navy-500',
                   'backdrop-blur-sm',
                   'hover:shadow-md transition-shadow'
                 )}
@@ -177,7 +180,10 @@ export default function ConflictReportModal({
                       {getConflictTypeLabel(conflict.conflictType)}
                     </span>
                   </div>
-                  <Badge variant="error" size="sm">
+                  <Badge
+                    variant={conflict.conflictType === 'TeacherOverlap' ? 'primary' : 'navy'}
+                    size="sm"
+                  >
                     {conflict.resourceName}
                   </Badge>
                 </div>
@@ -202,7 +208,7 @@ export default function ConflictReportModal({
                         </p>
                       </div>
                       <Badge
-                        variant={conflict.course1TempId.startsWith('existing-') ? 'warning' : 'info'}
+                        variant={conflict.course1TempId.startsWith('existing-') ? 'orange' : 'primary'}
                         size="xs"
                       >
                         {conflict.course1TempId.startsWith('existing-') ? 'Düzenlenen' : 'Taslak'}
@@ -245,7 +251,7 @@ export default function ConflictReportModal({
                           </p>
                         </div>
                         <Badge
-                          variant={conflict.course2TempId.startsWith('existing-') ? 'warning' : 'info'}
+                          variant={conflict.course2TempId.startsWith('existing-') ? 'orange' : 'primary'}
                           size="xs"
                         >
                           {conflict.course2TempId.startsWith('existing-') ? 'Düzenlenen' : 'Taslak'}

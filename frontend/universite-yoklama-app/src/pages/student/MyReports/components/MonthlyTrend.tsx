@@ -175,7 +175,7 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
               </Pie>
               <Tooltip content={<CustomTooltip />} />
               <Legend
-                formatter={(value) => <span className="text-xs text-mtu-gray-300">{value}</span>}
+                formatter={(value) => <span className="text-xs text-mtu-navy-600 dark:text-mtu-gray-300">{value}</span>}
               />
             </PieChart>
           </ResponsiveContainer>
@@ -183,10 +183,12 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
 
         {/* Overall Rate Display */}
         <div className="mt-4 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10 text-center">
-          <div className="text-3xl font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
-            %{overallRate.toFixed(1)}
+          <div className="inline-flex flex-col items-center px-5 py-3 rounded-xl bg-mtu-turquoise-50/80 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/40 dark:border-mtu-turquoise-500/20">
+            <div className="text-3xl font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
+              %{overallRate.toFixed(1)}
+            </div>
+            <div className="text-xs text-mtu-turquoise-700/70 dark:text-mtu-turquoise-400/70 mt-0.5">{'Genel Devam Oranı'}</div>
           </div>
-          <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{'Genel Devam Oranı'}</div>
         </div>
       </GlassCard>
 
@@ -228,23 +230,23 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
         {/* Status Summary */}
         <div className="mt-4 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <div className="grid grid-cols-3 gap-3 text-center">
-            <div>
+            <div className="px-3 py-2 rounded-xl bg-mtu-turquoise-50/80 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/40 dark:border-mtu-turquoise-500/20">
               <div className="text-2xl font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
                 {healthyCount}
               </div>
-              <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Başarılı</div>
+              <div className="text-xs text-mtu-turquoise-700/70 dark:text-mtu-turquoise-400/70">Başarılı</div>
             </div>
-            <div>
+            <div className="px-3 py-2 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/40 dark:border-mtu-gold-500/20">
               <div className="text-2xl font-bold text-mtu-gold-600 dark:text-mtu-gold-400">
                 {riskCount}
               </div>
-              <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Riskli</div>
+              <div className="text-xs text-mtu-gold-700/70 dark:text-mtu-gold-400/70">Riskli</div>
             </div>
-            <div>
-              <div className="text-2xl font-bold text-red-600 dark:text-red-400">
+            <div className="px-3 py-2 rounded-xl bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10 border border-mtu-orange-200/40 dark:border-mtu-orange-500/20">
+              <div className="text-2xl font-bold text-mtu-orange-600 dark:text-mtu-orange-400">
                 {failedCount}
               </div>
-              <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Kaldı</div>
+              <div className="text-xs text-mtu-orange-700/70 dark:text-mtu-orange-400/70">Kaldı</div>
             </div>
           </div>
         </div>

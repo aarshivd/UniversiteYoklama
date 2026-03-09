@@ -54,7 +54,6 @@ export interface CourseFiltersState {
   search: string;
   teacherId: number | null;
   courseType: CourseType | null;
-  isActive: boolean | null;
 }
 
 // Session template form
@@ -98,8 +97,8 @@ export const createCourseSchema = z.object({
   teacherId: z.number().min(1, 'Öğretmen seçin'),
   sessionTemplates: z.array(sessionTemplateSchema).min(1, 'En az bir oturum şablonu ekleyin'),
   // Sayısal limitler
-  theoreticalAbsenceLimit: z.number().min(0).max(100).optional().nullable(),
-  practicalAbsenceLimit: z.number().min(0).max(100).optional().nullable(),
+  theoreticalAbsenceLimit: z.number().min(0).max(500).optional().nullable(),
+  practicalAbsenceLimit: z.number().min(0).max(500).optional().nullable(),
   // Yüzdelik limitler
   theoreticalAbsenceLimitPercentage: z.number().min(0).max(100).optional().nullable(),
   practicalAbsenceLimitPercentage: z.number().min(0).max(100).optional().nullable(),

@@ -12,12 +12,26 @@ namespace UniversiteYoklamaAPI.DTOs
         [Required(ErrorMessage = "Yoklama kaydı ID'si zorunludur.")]
         public int AttendanceRecordId { get; set; }
 
-        [Required(ErrorMessage = "Mazeret açıklaması zorunludur.")]
-        [StringLength(2000, MinimumLength = 10, ErrorMessage = "Açıklama en az 10, en fazla 2000 karakter olmalıdır.")]
+        [StringLength(2000, MinimumLength = 0, ErrorMessage = "Açıklama en fazla 2000 karakter olmalıdır.")]
         public string Reason { get; set; } = string.Empty;
 
-        [StringLength(500, ErrorMessage = "Dosya yolu en fazla 500 karakter olabilir.")]
-        public string? FilePath { get; set; }
+        /// <summary>
+        /// Yüklenen dosya ID'leri (opsiyonel, max 5)
+        /// Upload endpoint'ten dönen fileId değerleri
+        /// </summary>
+        public List<int>? FileIds { get; set; }
+    }
+
+    /// <summary>
+    /// Mazeret dosyası bilgisi
+    /// </summary>
+    public class ExcuseFileDto
+    {
+        public int Id { get; set; }
+        public string OriginalFileName { get; set; } = string.Empty;
+        public long FileSize { get; set; }
+        public string ContentType { get; set; } = string.Empty;
+        public DateTime UploadedAt { get; set; }
     }
 
     /// <summary>
@@ -64,7 +78,7 @@ namespace UniversiteYoklamaAPI.DTOs
         
         // Mazeret bilgileri
         public string? Reason { get; set; }
-        public string? FilePath { get; set; }
+        public List<ExcuseFileDto> Files { get; set; } = new();
         public string? Status { get; set; } // "Pending", "Approved", "Rejected"
         public DateTime SubmittedAt { get; set; }
         

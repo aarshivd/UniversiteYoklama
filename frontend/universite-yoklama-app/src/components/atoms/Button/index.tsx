@@ -328,6 +328,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <motion.button
         ref={mergedRef}
+        type="button"
         whileHover={reducedMotion ? undefined : {
           scale: disabled || isLoading ? 1 : 1.02,
           y: disabled || isLoading ? 0 : -2,

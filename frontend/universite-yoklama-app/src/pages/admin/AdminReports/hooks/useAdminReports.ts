@@ -101,12 +101,13 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     staleTime: 2 * 60 * 1000,
   });
 
-  // Fetch courses for filter
-  const { data: courses } = useQuery({
+  // Fetch courses for filter (paginated — tum dersleri al)
+  const { data: coursesPage } = useQuery({
     queryKey: ['courses-list'],
-    queryFn: () => coursesApi.getAll(),
+    queryFn: () => coursesApi.getAll({ pageSize: 1000 }),
     staleTime: 5 * 60 * 1000,
   });
+  const courses = coursesPage?.items ?? [];
 
   // Use real daily attendance data from backend
   const trendData = useMemo<AttendanceTrendPoint[]>(() => {
@@ -196,7 +197,7 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
       };
     }
 
-    const total = riskSummary.totalStudentsAtRisk;
+    const total = riskSummary.totalRiskStudents ?? riskSummary.totalStudentsAtRisk ?? 0;
     const critical = riskSummary.criticalRiskCount || 0;
     const high = riskSummary.highRiskCount || 0;
     const medium = Math.max(0, total - critical - high);

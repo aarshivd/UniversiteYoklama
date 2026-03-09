@@ -174,15 +174,20 @@ export interface SessionReport {
  */
 export interface CourseRiskAnalysis {
   courseId: number;
-  courseName: string;
   courseCode: string;
-  totalStudents: number;
+  courseName: string;
+  // Backend CourseRiskAnalysisDto fields
+  totalEnrolledStudents?: number;
   studentsAtRisk: number;
-  criticalRiskCount: number;
-  highRiskCount: number;
-  mediumRiskCount: number;
-  lowRiskCount: number;
+  studentsAtCriticalRisk?: number;
+  riskPercentage?: number;
   riskStudents: RiskStudent[];
+  // Legacy frontend fields (geriye uyumluluk)
+  totalStudents?: number;
+  criticalRiskCount?: number;
+  highRiskCount?: number;
+  mediumRiskCount?: number;
+  lowRiskCount?: number;
 }
 
 /**
@@ -193,12 +198,24 @@ export interface RiskStudent {
   studentId: number;
   studentName: string;
   studentNumber: string;
-  theoreticalAttendanceRate: number;
-  practicalAttendanceRate: number;
-  remainingTheoreticalAbsences: number;
-  remainingPracticalAbsences: number;
-  riskLevel: RiskLevel;
-  trend: Trend;
+  // Backend RiskStudentDto fields
+  courseId?: number;
+  courseName?: string;
+  theoreticalAbsences?: number;
+  practicalAbsences?: number;
+  theoreticalLimit?: number;
+  practicalLimit?: number;
+  theoreticalRiskLevel?: string;
+  practicalRiskLevel?: string;
+  overallRiskLevel?: string;
+  lastAttendanceDate?: string;
+  // Legacy frontend fields (geriye uyumluluk)
+  theoreticalAttendanceRate?: number;
+  practicalAttendanceRate?: number;
+  remainingTheoreticalAbsences?: number;
+  remainingPracticalAbsences?: number;
+  riskLevel?: RiskLevel;
+  trend?: Trend;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -261,15 +278,19 @@ export interface TeacherSessionSummary {
  */
 export interface TeacherRiskSummary {
   teacherId: number;
-  teacherName: string;
-  totalStudentsAtRisk: number;
+  teacherName?: string;
+  totalCourses?: number;
+  totalStudents?: number;
+  totalRiskStudents: number;
+  totalStudentsAtRisk?: number;
   criticalRiskCount: number;
   highRiskCount: number;
-  courseRiskSummaries: CourseRiskSummary[];
+  courseRisks: CourseRiskAnalysis[];
+  courseRiskSummaries?: CourseRiskSummary[];
 }
 
 /**
- * Ders risk özeti
+ * Ders risk özeti (frontend uyumluluk)
  */
 export interface CourseRiskSummary {
   courseId: number;
@@ -291,7 +312,7 @@ export interface CourseRiskSummary {
 export interface AdminReport {
   departmentId: number;
   departmentName: string;
-  facultyName: string;
+  facultyName?: string;
   totalCourses: number;
   totalStudents: number;
   totalTeachers: number;
@@ -299,7 +320,7 @@ export interface AdminReport {
   overallAttendanceRate: number;
   studentsAtRisk: number;
   pendingExcuses: number;
-  courseOverviews: AdminCourseOverview[];
+  courseOverviews?: AdminCourseOverview[];
   dailyAttendance?: Array<{
     date: string;
     totalSessions: number;

@@ -280,7 +280,6 @@ export default function CourseDetailModal({
               onClick={handleExportExcel}
               disabled={!sessions?.length}
             >
-              <Download className="w-4 h-4 mr-2" />
               Excel İndir
             </Button>
           </div>

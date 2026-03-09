@@ -121,6 +121,12 @@ namespace UniversiteYoklamaAPI.Models
         // YENİ: Device binding navigation properties
         public virtual ICollection<StudentDevice> StudentDevices { get; set; } = new List<StudentDevice>();
         public virtual ICollection<DeviceChangeRequest> DeviceChangeRequests { get; set; } = new List<DeviceChangeRequest>();
+
+        /// <summary>
+        /// İlk girişte şifre değişimi zorunluluğu.
+        /// Seed edilen kullanıcılar için true set edilir; kullanıcı şifresini değiştirince false yapılır.
+        /// </summary>
+        public bool ForcePasswordChange { get; set; } = false;
     }
 
     /// <summary>

@@ -16,7 +16,7 @@ import type {
   BatchApplyResult,
   CourseTemplate,
 } from '../types';
-import { DAYS_OF_WEEK } from '../types';
+import { detectConflictsFromSessions, getDayLabel, checkDropConflictsUtil } from '../utils/conflictDetection';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // STORAGE KEY
@@ -24,77 +24,6 @@ import { DAYS_OF_WEEK } from '../types';
 
 const getStorageKey = (userId: number | undefined) =>
   `dnd-schedule-planner-${userId || 'unknown'}`;
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// HELPER: Zaman örtüşme kontrolü
-// ═══════════════════════════════════════════════════════════════════════════════
-
-function timeToMinutes(time: string): number {
-  const [h, m] = time.split(':').map(Number);
-  return h * 60 + m;
-}
-
-function timesOverlap(
-  start1: string,
-  end1: string,
-  start2: string,
-  end2: string
-): boolean {
-  const s1 = timeToMinutes(start1);
-  const e1 = timeToMinutes(end1);
-  const s2 = timeToMinutes(start2);
-  const e2 = timeToMinutes(end2);
-  return s1 < e2 && s2 < e1;
-}
-
-function getDayLabel(day: number): string {
-  return DAYS_OF_WEEK.find((d) => d.value === day)?.label || `Gün ${day}`;
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// PURE CONFLICT DETECTION (can be called outside hooks)
-// ═══════════════════════════════════════════════════════════════════════════════
-
-function detectConflictsFromSessions(
-  sessions: ScheduledSession[],
-  lockedCourseIds?: Set<string>
-): LocalConflict[] {
-  const conflicts: LocalConflict[] = [];
-
-  for (let i = 0; i < sessions.length; i++) {
-    for (let j = i + 1; j < sessions.length; j++) {
-      const a = sessions[i];
-      const b = sessions[j];
-
-      // İki kilitli mevcut oturum arasında çakışma kontrolü yapma (DB'de zaten mevcut)
-      if (lockedCourseIds?.has(a.courseTempId) && lockedCourseIds?.has(b.courseTempId))
-        continue;
-
-      if (a.dayOfWeek !== b.dayOfWeek) continue;
-      if (!timesOverlap(a.startTime, a.endTime, b.startTime, b.endTime)) continue;
-
-      if (a.teacherId === b.teacherId) {
-        conflicts.push({
-          type: 'teacher',
-          session1Id: a.tempId,
-          session2Id: b.tempId,
-          message: `${a.teacherName}: ${a.courseCode} (${a.startTime}-${a.endTime}) ↔ ${b.courseCode} (${b.startTime}-${b.endTime}) — ${getDayLabel(a.dayOfWeek)}`,
-        });
-      }
-
-      if (a.classroomId === b.classroomId && a.classroomId > 0) {
-        conflicts.push({
-          type: 'classroom',
-          session1Id: a.tempId,
-          session2Id: b.tempId,
-          message: `${a.classroomName}: ${a.courseCode} (${a.startTime}-${a.endTime}) ↔ ${b.courseCode} (${b.startTime}-${b.endTime}) — ${getDayLabel(a.dayOfWeek)}`,
-        });
-      }
-    }
-  }
-
-  return conflicts;
-}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // HOOK
@@ -422,6 +351,10 @@ export function useDnDSchedule() {
       const course = prev.courses.find((c) => c.tempId === courseTempId);
       if (course?.isLocked) return prev;
 
+      // Find the session to determine its type
+      const session = [...prev.unscheduledSessions, ...prev.scheduledSessions]
+        .find((s) => s.tempId === sessionTempId);
+
       const newUnscheduled = prev.unscheduledSessions.filter(
         (s) => s.tempId !== sessionTempId
       );
@@ -429,19 +362,85 @@ export function useDnDSchedule() {
         (s) => s.tempId !== sessionTempId
       );
 
+      // Decrement the session count on the course
+      const updatedCourses = session
+        ? prev.courses.map((c) =>
+            c.tempId === courseTempId
+              ? {
+                  ...c,
+                  ...(session.sessionType === 'Theoretical'
+                    ? { theoreticalSessionCount: Math.max(0, c.theoreticalSessionCount - 1) }
+                    : { practicalSessionCount: Math.max(0, c.practicalSessionCount - 1) }),
+                }
+              : c
+          )
+        : prev.courses;
+
       return {
         ...prev,
+        courses: updatedCourses,
         unscheduledSessions: newUnscheduled,
         scheduledSessions: newScheduled,
         conflicts: detectConflictsFromSessions(
           newScheduled,
-          new Set(prev.courses.filter((c) => c.isLocked).map((c) => c.tempId))
+          new Set(updatedCourses.filter((c) => c.isLocked).map((c) => c.tempId))
         ),
         isDirty: true,
         validationResult: null,
       };
     });
   }, []);
+
+  // Mevcut derse yeni oturum ekle (DnD palette'ten)
+  const addSessionToCourse = useCallback(
+    (courseTempId: string, sessionType: 'Theoretical' | 'Practical') => {
+      setState((prev) => {
+        const course = prev.courses.find((c) => c.tempId === courseTempId);
+        if (!course || course.isLocked) return prev;
+
+        // Mevcut oturum sayısını hesapla (unscheduled + scheduled)
+        const existingCount = [
+          ...prev.unscheduledSessions,
+          ...prev.scheduledSessions,
+        ].filter(
+          (s) => s.courseTempId === courseTempId && s.sessionType === sessionType
+        ).length;
+
+        const newSession = {
+          tempId: crypto.randomUUID(),
+          courseTempId,
+          courseName: course.courseName,
+          courseCode: course.courseCode,
+          teacherId: course.teacherId,
+          teacherName: course.teacherName,
+          sessionType,
+          sessionIndex: existingCount + 1,
+          isExisting: false,
+        };
+
+        // Increment the session count on the course
+        const updatedCourses = prev.courses.map((c) =>
+          c.tempId === courseTempId
+            ? {
+                ...c,
+                ...(sessionType === 'Theoretical'
+                  ? { theoreticalSessionCount: c.theoreticalSessionCount + 1 }
+                  : { practicalSessionCount: c.practicalSessionCount + 1 }),
+              }
+            : c
+        );
+
+        return {
+          ...prev,
+          courses: updatedCourses,
+          unscheduledSessions: [...prev.unscheduledSessions, newSession],
+          isDirty: true,
+          validationResult: null,
+        };
+      });
+    },
+    []
+  );
 
   const toggleCourseLock = useCallback((courseTempId: string) => {
     setState((prev) => {
@@ -461,6 +460,71 @@ export function useDnDSchedule() {
     });
   }, []);
 
+  // ─── UPDATE COURSE (name, code, teacher, absence limits) ────────────────
+  const updateCourse = useCallback(
+    (courseTempId: string, updates: Partial<DnDDraftCourse>) => {
+      setState((prev) => {
+        const course = prev.courses.find((c) => c.tempId === courseTempId);
+        if (!course || course.isLocked) return prev;
+
+        const newCourses = prev.courses.map((c) =>
+          c.tempId === courseTempId ? { ...c, ...updates } : c
+        );
+
+        // Propagate name/code/teacher changes to sessions
+        const propagate = (s: { courseTempId: string; courseName: string; courseCode: string; teacherId: number; teacherName: string }) => {
+          if (s.courseTempId !== courseTempId) return s;
+          return {
+            ...s,
+            ...(updates.courseName !== undefined && { courseName: updates.courseName }),
+            ...(updates.courseCode !== undefined && { courseCode: updates.courseCode }),
+            ...(updates.teacherId !== undefined && { teacherId: updates.teacherId }),
+            ...(updates.teacherName !== undefined && { teacherName: updates.teacherName }),
+          };
+        };
+
+        const newUnscheduled = prev.unscheduledSessions.map(propagate) as UnscheduledSession[];
+
+        // Also propagate classroom changes to scheduled sessions
+        const updatedCourse = { ...course, ...updates };
+        const newScheduled = (prev.scheduledSessions.map(propagate) as ScheduledSession[]).map((s) => {
+          if (s.courseTempId !== courseTempId) return s;
+          if (s.sessionType === 'Theoretical' && updates.theoreticalClassroomId !== undefined) {
+            return {
+              ...s,
+              classroomId: updatedCourse.theoreticalClassroomId ?? s.classroomId,
+              classroomName: updatedCourse.theoreticalClassroomName ?? s.classroomName,
+              buildingName: updatedCourse.theoreticalBuildingName ?? s.buildingName,
+            };
+          }
+          if (s.sessionType === 'Practical' && updates.practicalClassroomId !== undefined) {
+            return {
+              ...s,
+              classroomId: updatedCourse.practicalClassroomId ?? s.classroomId,
+              classroomName: updatedCourse.practicalClassroomName ?? s.classroomName,
+              buildingName: updatedCourse.practicalBuildingName ?? s.buildingName,
+            };
+          }
+          return s;
+        });
+
+        return {
+          ...prev,
+          courses: newCourses,
+          unscheduledSessions: newUnscheduled,
+          scheduledSessions: newScheduled,
+          conflicts: detectConflictsFromSessions(
+            newScheduled,
+            new Set(newCourses.filter((c) => c.isLocked).map((c) => c.tempId))
+          ),
+          isDirty: true,
+          validationResult: null,
+        };
+      });
+    },
+    []
+  );
+
   // ─── SESSION SCHEDULING ──────────────────────────────────────────────────
   const scheduleSession = useCallback(
     (
@@ -479,14 +543,34 @@ export function useDnDSchedule() {
         );
         if (!session) return prev;
 
+        // Auto-fill classroom from course if not provided
+        let resolvedClassroomId = classroomId;
+        let resolvedClassroomName = classroomName;
+        let resolvedBuildingName = buildingName;
+
+        if (!resolvedClassroomId) {
+          const course = prev.courses.find((c) => c.tempId === session.courseTempId);
+          if (course) {
+            if (session.sessionType === 'Theoretical' && course.theoreticalClassroomId) {
+              resolvedClassroomId = course.theoreticalClassroomId;
+              resolvedClassroomName = course.theoreticalClassroomName ?? '';
+              resolvedBuildingName = course.theoreticalBuildingName ?? '';
+            } else if (session.sessionType === 'Practical' && course.practicalClassroomId) {
+              resolvedClassroomId = course.practicalClassroomId;
+              resolvedClassroomName = course.practicalClassroomName ?? '';
+              resolvedBuildingName = course.practicalBuildingName ?? '';
+            }
+          }
+        }
+
         const scheduled: ScheduledSession = {
           ...session,
           dayOfWeek,
           startTime,
           endTime,
-          classroomId,
-          classroomName,
-          buildingName,
+          classroomId: resolvedClassroomId,
+          classroomName: resolvedClassroomName,
+          buildingName: resolvedBuildingName,
         };
 
         const newScheduled = [...prev.scheduledSessions, scheduled];
@@ -593,34 +677,15 @@ export function useDnDSchedule() {
       endTime: string,
       excludeSessionId?: string
     ): LocalConflict[] => {
-      const conflicts: LocalConflict[] = [];
-      const sessions = state.scheduledSessions.filter(
-        (s) => s.tempId !== excludeSessionId
+      return checkDropConflictsUtil(
+        state.scheduledSessions,
+        teacherId,
+        classroomId,
+        dayOfWeek,
+        startTime,
+        endTime,
+        excludeSessionId
       );
-
-      for (const s of sessions) {
-        if (s.dayOfWeek !== dayOfWeek) continue;
-        if (!timesOverlap(startTime, endTime, s.startTime, s.endTime)) continue;
-
-        if (s.teacherId === teacherId) {
-          conflicts.push({
-            type: 'teacher',
-            session1Id: 'preview',
-            session2Id: s.tempId,
-            message: `${s.teacherName}: ${s.courseCode} (${s.startTime}-${s.endTime}) — ${getDayLabel(dayOfWeek)}`,
-          });
-        }
-        if (s.classroomId === classroomId && classroomId > 0) {
-          conflicts.push({
-            type: 'classroom',
-            session1Id: 'preview',
-            session2Id: s.tempId,
-            message: `${s.classroomName}: ${s.courseCode} (${s.startTime}-${s.endTime}) — ${getDayLabel(dayOfWeek)}`,
-          });
-        }
-      }
-
-      return conflicts;
     },
     [state.scheduledSessions]
   );
@@ -652,6 +717,14 @@ export function useDnDSchedule() {
 
     if (courseMap.size === 0) return null;
 
+    // Öğretmen atanmamış dersleri kontrol et
+    for (const [, { course }] of courseMap) {
+      if (!course.teacherId) {
+        toast.error(`"${course.courseCode}" dersine öğretmen atanmamış. Lütfen önce öğretmen atayın.`);
+        return null;
+      }
+    }
+
     // Mevcut oturum şablonlarının ID'lerini topla (self-conflict önleme)
     const excludeTemplateIds: number[] = [];
 
@@ -661,7 +734,7 @@ export function useDnDSchedule() {
         tempId: course.tempId,
         courseName: course.courseName,
         courseCode: course.courseCode,
-        teacherId: course.teacherId,
+        teacherId: course.teacherId || 0,
         originalCourseId: course.originalCourseId,
         theoreticalAbsenceLimit: course.theoreticalAbsenceLimit,
         practicalAbsenceLimit: course.practicalAbsenceLimit,
@@ -850,12 +923,32 @@ export function useDnDSchedule() {
   const unscheduledCount = state.unscheduledSessions.length;
   const hasConflicts = state.conflicts.length > 0;
 
-  // İlk yerleştirilen aynı ders+tür oturumunun dersliğini getir (auto-fill)
+  // Ders düzeyinde veya önceki oturumdan derslik bilgisini getir (auto-fill)
   const getDefaultClassroom = useCallback(
     (
       courseTempId: string,
       sessionType: string
     ): { classroomId: number; classroomName: string; buildingName: string } | null => {
+      // Priority 1: Course-level classroom setting
+      const course = state.courses.find((c) => c.tempId === courseTempId);
+      if (course) {
+        if (sessionType === 'Theoretical' && course.theoreticalClassroomId && course.theoreticalClassroomId > 0) {
+          return {
+            classroomId: course.theoreticalClassroomId,
+            classroomName: course.theoreticalClassroomName || '',
+            buildingName: course.theoreticalBuildingName || '',
+          };
+        }
+        if (sessionType === 'Practical' && course.practicalClassroomId && course.practicalClassroomId > 0) {
+          return {
+            classroomId: course.practicalClassroomId,
+            classroomName: course.practicalClassroomName || '',
+            buildingName: course.practicalBuildingName || '',
+          };
+        }
+      }
+
+      // Priority 2: Fallback to already-scheduled session
       const match = state.scheduledSessions.find(
         (s) =>
           s.courseTempId === courseTempId &&
@@ -869,7 +962,7 @@ export function useDnDSchedule() {
         buildingName: match.buildingName,
       };
     },
-    [state.scheduledSessions]
+    [state.courses, state.scheduledSessions]
   );
 
   // Kursları unscheduled oturumlarıyla grupla (palette için)
@@ -898,8 +991,10 @@ export function useDnDSchedule() {
     exitEditMode,
     // CRUD
     addCourse,
+    updateCourse,
     removeCourse,
     removeSession,
+    addSessionToCourse,
     toggleCourseLock,
     lockedCourseIds,
     // Session scheduling

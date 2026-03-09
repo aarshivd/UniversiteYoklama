@@ -122,25 +122,125 @@ export default function ExportCenterModal({
     const wb = XLSX.utils.book_new();
 
     if (config.reportType === 'complete') {
-      // Sheet 1: Özet + Fakülte Tablosu
-      const ozetHeaders = ['#', 'Fakülte', 'Dekan', 'Bölüm', 'Ders', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Devamsız', 'Aşan', 'Devam Eden'];
+      // Sheet 1: Tam Rapor Özeti — KPI + Fakülte Tablosu
+      const ozetHeaders = ['#', 'Fakülte', 'Dekan', 'Bölüm', 'Ders', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Riskli', 'Dersten Kaldı', 'Devam Eden'];
       const ozetRows = faculties.map((f, i) => [
         i + 1, safeFacultyName(f), f.deanName || '-', f.departmentCount,
         f.courseCount, f.teacherCount, f.studentCount, f.totalSessions,
         f.attendanceRate, f.studentsAtRisk, f.studentsExceeded, f.studentsContinuing,
       ] as (string | number)[]);
-      XLSX.utils.book_append_sheet(wb, createStyledSheet({
-        title: 'Üniversite Yoklama — Genel Özet',
+
+      // Build custom worksheet with KPI summary rows
+      const ozetWs = createStyledSheet({
+        title: 'Üniversite Yoklama — Tam Rapor Özeti',
         subtitle: `${summaryStats.totalFaculties} Fakülte · ${summaryStats.totalCourses} Ders · ${summaryStats.totalSessions} Oturum`,
         headers: ozetHeaders,
         data: ozetRows,
         percentCols: [8],
         attendanceCol: 8,
         riskCols: [9, 10],
-      }), 'Özet');
+      });
+
+      // Insert KPI summary rows after subtitle, before the table
+      // Find current range and shift data down by 4 rows (2 KPI rows + 1 empty)
+      const range = XLSX.utils.decode_range(ozetWs['!ref'] || 'A1');
+      const shiftRows = 4;
+      // Shift all existing cells down
+      for (let r = range.e.r; r >= 0; r--) {
+        for (let c = 0; c <= range.e.c; c++) {
+          const oldAddr = XLSX.utils.encode_cell({ r, c });
+          const newAddr = XLSX.utils.encode_cell({ r: r + shiftRows, c });
+          if (ozetWs[oldAddr]) {
+            ozetWs[newAddr] = ozetWs[oldAddr];
+            delete ozetWs[oldAddr];
+          }
+        }
+      }
+      // Shift merges
+      if (ozetWs['!merges']) {
+        ozetWs['!merges'] = ozetWs['!merges'].map(m => ({
+          s: { r: m.s.r + shiftRows, c: m.s.c },
+          e: { r: m.e.r + shiftRows, c: m.e.c },
+        }));
+      }
+      // Shift row heights
+      if (ozetWs['!rows']) {
+        const newRows: any[] = [];
+        ozetWs['!rows'].forEach((row: any, i: number) => {
+          if (row) newRows[i + shiftRows] = row;
+        });
+        ozetWs['!rows'] = newRows;
+      }
+
+      // KPI labels (row 2, after title+subtitle)
+      const kpiLabels = ['Toplam Oturum', 'Yoklama Kaydı', 'Genel Katılım', 'Riskli Öğrenci', 'Aktif Ders', 'Fakülte Sayısı'];
+      const kpiValues = [
+        summaryStats.totalSessions,
+        summaryStats.totalAttendanceRecords,
+        `%${(summaryStats.overallAttendanceRate ?? 0).toFixed(1)}`,
+        summaryStats.totalStudentsAtRisk,
+        summaryStats.totalCourses,
+        summaryStats.totalFaculties,
+      ];
+      const kpiLabelStyle = {
+        font: { bold: true, color: { rgb: 'FFFFFF' }, sz: 9, name: 'Calibri' },
+        fill: { fgColor: { rgb: '262F59' } },
+        alignment: { horizontal: 'center' as const, vertical: 'center' as const },
+        border: {
+          top: { style: 'thin' as const, color: { rgb: 'C8C8C8' } },
+          bottom: { style: 'thin' as const, color: { rgb: 'C8C8C8' } },
+          left: { style: 'thin' as const, color: { rgb: 'C8C8C8' } },
+          right: { style: 'thin' as const, color: { rgb: 'C8C8C8' } },
+        },
+      };
+      const kpiValueStyle = {
+        font: { bold: true, color: { rgb: '12A7CD' }, sz: 12, name: 'Calibri' },
+        fill: { fgColor: { rgb: 'E8F7FB' } },
+        alignment: { horizontal: 'center' as const, vertical: 'center' as const },
+        border: {
+          top: { style: 'thin' as const, color: { rgb: 'C8C8C8' } },
+          bottom: { style: 'medium' as const, color: { rgb: 'B99C71' } },
+          left: { style: 'thin' as const, color: { rgb: 'C8C8C8' } },
+          right: { style: 'thin' as const, color: { rgb: 'C8C8C8' } },
+        },
+      };
+      const kpiRow = 2; // After title (row 0) and subtitle (row 1)
+      for (let c = 0; c < kpiLabels.length; c++) {
+        // Label row
+        ozetWs[XLSX.utils.encode_cell({ r: kpiRow, c: c * 2 })] = { v: kpiLabels[c], t: 's', s: kpiLabelStyle };
+        if (c * 2 + 1 <= range.e.c) {
+          ozetWs[XLSX.utils.encode_cell({ r: kpiRow, c: c * 2 + 1 })] = { v: '', t: 's', s: kpiLabelStyle };
+        }
+        // Value row
+        const val = kpiValues[c];
+        ozetWs[XLSX.utils.encode_cell({ r: kpiRow + 1, c: c * 2 })] = {
+          v: val, t: typeof val === 'number' ? 'n' : 's', s: kpiValueStyle,
+        };
+        if (c * 2 + 1 <= range.e.c) {
+          ozetWs[XLSX.utils.encode_cell({ r: kpiRow + 1, c: c * 2 + 1 })] = { v: '', t: 's', s: kpiValueStyle };
+        }
+        // Merge label cells
+        if (!ozetWs['!merges']) ozetWs['!merges'] = [];
+        if (c * 2 + 1 <= range.e.c) {
+          ozetWs['!merges'].push({ s: { r: kpiRow, c: c * 2 }, e: { r: kpiRow, c: c * 2 + 1 } });
+          ozetWs['!merges'].push({ s: { r: kpiRow + 1, c: c * 2 }, e: { r: kpiRow + 1, c: c * 2 + 1 } });
+        }
+      }
+      // Row heights for KPI rows
+      if (!ozetWs['!rows']) ozetWs['!rows'] = [];
+      ozetWs['!rows'][kpiRow] = { hpt: 20 };
+      ozetWs['!rows'][kpiRow + 1] = { hpt: 26 };
+
+      // Update range
+      ozetWs['!ref'] = XLSX.utils.encode_range({
+        s: { r: 0, c: 0 },
+        e: { r: range.e.r + shiftRows, c: range.e.c },
+      });
+
+      XLSX.utils.book_append_sheet(wb, ozetWs, 'Özet');
 
       // Sheet 2: Fakülteler
-      const fakHeaders = ['#', 'Fakülte', 'Kod', 'Dekan', 'Bölüm', 'Ders', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Devamsız', 'Aşan', 'Devam Eden'];
+      const fakHeaders = ['#', 'Fakülte', 'Kod', 'Dekan', 'Bölüm', 'Ders', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Riskli', 'Dersten Kaldı', 'Devam Eden'];
       const fakRows = faculties.map((f, i) => [
         i + 1, safeFacultyName(f), f.facultyCode || '-', f.deanName || '-',
         f.departmentCount, f.courseCount, f.teacherCount, f.studentCount,
@@ -156,7 +256,7 @@ export default function ExportCenterModal({
       }), 'Fakülteler');
 
       // Sheet 3: Dersler
-      const dersHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Tür', 'Öğretmen', 'Bölüm', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Devamsız', 'Son Oturum'];
+      const dersHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Tür', 'Öğretmen', 'Bölüm', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Riskli', 'Son Oturum'];
       const dersRows = coursesReport.map((c, i) => [
         i + 1, c.courseCode, c.courseName, translateSessionType(c.courseType),
         c.teacherName, c.departmentName, c.studentCount, c.totalSessions,
@@ -172,7 +272,7 @@ export default function ExportCenterModal({
         riskCols: [9],
       }), 'Dersler');
 
-      // Sheet 4: Devamsızlık
+      // Sheet 4: Risk Durumu
       const riskHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Bölüm', 'Ders Kodu', 'Ders Adı', 'Oturum Türü', 'Toplam', 'Katıldığı', 'Kalan Hak', 'Katılım (%)', 'Seviye'];
       const riskRows = studentsAtRisk.map((s, i) => [
         i + 1, s.studentNumber, s.studentName, s.departmentName,
@@ -181,21 +281,21 @@ export default function ExportCenterModal({
         s.attendanceRate, translateRiskLevel(s.riskLevel),
       ] as (string | number)[]);
       XLSX.utils.book_append_sheet(wb, createStyledSheet({
-        title: 'Devamsızlık Durumu',
-        subtitle: `${studentsAtRisk.length} devamsız öğrenci`,
+        title: 'Risk Durumu',
+        subtitle: `${studentsAtRisk.length} riskli öğrenci`,
         headers: riskHeaders,
         data: riskRows,
         percentCols: [10],
         attendanceCol: 10,
         riskCols: [9],
-      }), 'Devamsızlık');
+      }), 'Risk Durumu');
 
       XLSX.writeFile(wb, `MTU_Tam_Rapor_${dateStr}.xlsx`);
       return;
     }
 
     if (config.reportType === 'general') {
-      const headers = ['#', 'Fakülte', 'Dekan', 'Bölüm', 'Ders', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Devamsız'];
+      const headers = ['#', 'Fakülte', 'Dekan', 'Bölüm', 'Ders', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Riskli'];
       const rows = faculties.map((f, i) => [
         i + 1, safeFacultyName(f), f.deanName || '-', f.departmentCount,
         f.courseCount, f.teacherCount, f.studentCount, f.totalSessions,
@@ -212,7 +312,7 @@ export default function ExportCenterModal({
       }), 'Genel Özet');
       XLSX.writeFile(wb, `Universite_Ozet_${dateStr}.xlsx`);
     } else if (config.reportType === 'faculties') {
-      const headers = ['#', 'Fakülte', 'Kod', 'Dekan', 'Bölüm', 'Ders', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Devamsız', 'Aşan', 'Devam Eden'];
+      const headers = ['#', 'Fakülte', 'Kod', 'Dekan', 'Bölüm', 'Ders', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Riskli', 'Dersten Kaldı', 'Devam Eden'];
       const rows = faculties.map((f, i) => [
         i + 1, safeFacultyName(f), f.facultyCode || '-', f.deanName || '-',
         f.departmentCount, f.courseCount, f.teacherCount, f.studentCount,
@@ -229,7 +329,7 @@ export default function ExportCenterModal({
       }), 'Fakülteler');
       XLSX.writeFile(wb, `Fakulte_Raporu_${dateStr}.xlsx`);
     } else if (config.reportType === 'courses') {
-      const headers = ['#', 'Ders Kodu', 'Ders Adı', 'Tür', 'Öğretmen', 'Bölüm', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Devamsız', 'Son Oturum'];
+      const headers = ['#', 'Ders Kodu', 'Ders Adı', 'Tür', 'Öğretmen', 'Bölüm', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Riskli', 'Son Oturum'];
       const rows = coursesReport.map((c, i) => [
         i + 1, c.courseCode, c.courseName, translateSessionType(c.courseType),
         c.teacherName, c.departmentName, c.studentCount, c.totalSessions,
@@ -247,15 +347,15 @@ export default function ExportCenterModal({
       }), 'Dersler');
       XLSX.writeFile(wb, `Ders_Raporu_${dateStr}.xlsx`);
     } else if (config.reportType === 'risk') {
-      // Sheet 1: Fakülte devamsızlık özet
-      const fakHeaders = ['#', 'Fakülte', 'Dekan', 'Toplam Öğrenci', 'Devamsız', 'Aşan', 'Devam Eden', 'Devamsızlık (%)'];
+      // Sheet 1: Fakülte risk özet
+      const fakHeaders = ['#', 'Fakülte', 'Dekan', 'Toplam Öğrenci', 'Riskli', 'Dersten Kaldı', 'Devam Eden', 'Risk Oranı (%)'];
       const fakRows = faculties.map((f, i) => [
         i + 1, safeFacultyName(f), f.deanName || '-', f.studentCount,
         f.studentsAtRisk, f.studentsExceeded, f.studentsContinuing,
         f.studentCount > 0 ? parseFloat(((f.studentsAtRisk / f.studentCount) * 100).toFixed(1)) : 0,
       ] as (string | number)[]);
       XLSX.utils.book_append_sheet(wb, createStyledSheet({
-        title: 'Fakülte Devamsızlık Özeti',
+        title: 'Fakülte Risk Özeti',
         headers: fakHeaders,
         data: fakRows,
         percentCols: [7],
@@ -271,8 +371,8 @@ export default function ExportCenterModal({
         s.attendanceRate, translateRiskLevel(s.riskLevel),
       ] as (string | number)[]);
       XLSX.utils.book_append_sheet(wb, createStyledSheet({
-        title: 'Devamsız Öğrenci Detay',
-        subtitle: `${studentsAtRisk.length} devamsız öğrenci`,
+        title: 'Riskli Öğrenci Detay',
+        subtitle: `${studentsAtRisk.length} riskli öğrenci`,
         headers: stuHeaders,
         data: stuRows,
         percentCols: [10],
@@ -280,7 +380,7 @@ export default function ExportCenterModal({
         riskCols: [9],
       }), 'Öğrenci Detay');
 
-      XLSX.writeFile(wb, `Fakulte_Devamsizlik_Ozeti_${dateStr}.xlsx`);
+      XLSX.writeFile(wb, `Fakulte_Risk_Ozeti_${dateStr}.xlsx`);
     }
   };
 

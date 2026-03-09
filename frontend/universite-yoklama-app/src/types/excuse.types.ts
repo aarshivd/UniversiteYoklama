@@ -16,10 +16,18 @@ export type ExcuseStatus = 'Pending' | 'Approved' | 'Rejected';
  * Mazeret oluşturma
  * Backend: CreateExcuseDto
  */
+export interface ExcuseFile {
+  id: number;
+  contentType: string;
+  originalFileName: string;
+  fileSize: number;
+  uploadedAt: string;
+}
+
 export interface CreateExcuseDto {
   attendanceRecordId: number;
   reason: string;
-  filePath?: string;
+  fileIds?: number[];
 }
 
 /**
@@ -67,7 +75,7 @@ export interface Excuse {
 
   // Mazeret bilgileri
   reason?: string;
-  filePath?: string;
+  files: ExcuseFile[];
   status?: ExcuseStatus;
   submittedAt: string;
 

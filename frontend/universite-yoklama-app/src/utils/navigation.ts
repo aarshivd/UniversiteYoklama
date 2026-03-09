@@ -21,7 +21,7 @@ import {
   CalendarDays,
   type LucideIcon,
 } from 'lucide-react';
-import { USER_ROLES, type UserRole } from './constants';
+import { USER_ROLES, isDualRole, type UserRole } from './constants';
 
 // ============================================================================
 // NAVIGATION ITEM INTERFACE
@@ -438,7 +438,7 @@ const alfaAdminNavigation: NavSection[] = [
 // ============================================================================
 // BOTTOM NAVIGATION (Mobile)
 // ============================================================================
-export const getMobileBottomNav = (role: UserRole): NavItem[] => {
+export const getMobileBottomNav = (role: UserRole, activeInterface?: 'primary' | 'teacher'): NavItem[] => {
   const roleNavMap: Record<UserRole, NavItem[]> = {
     [USER_ROLES.STUDENT]: [
       { id: 'home', label: 'Ana Sayfa', href: '/student/dashboard', icon: LayoutDashboard, roles: [USER_ROLES.STUDENT] },
@@ -472,13 +472,23 @@ export const getMobileBottomNav = (role: UserRole): NavItem[] => {
     ],
   };
 
+  // Dual-role kullanıcı teacher modunda → teacher bottom nav
+  if (activeInterface === 'teacher' && isDualRole(role)) {
+    return roleNavMap[USER_ROLES.TEACHER] || [];
+  }
+
   return roleNavMap[role] || [];
 };
 
 // ============================================================================
 // GET NAVIGATION BY ROLE
 // ============================================================================
-export function getNavigationByRole(role: UserRole): NavSection[] {
+export function getNavigationByRole(role: UserRole, activeInterface?: 'primary' | 'teacher'): NavSection[] {
+  // Dual-role kullanıcı teacher modunda → teacher navigasyonu
+  if (activeInterface === 'teacher' && isDualRole(role)) {
+    return teacherNavigation;
+  }
+
   const navigationMap: Record<UserRole, NavSection[]> = {
     [USER_ROLES.STUDENT]: studentNavigation,
     [USER_ROLES.TEACHER]: teacherNavigation,

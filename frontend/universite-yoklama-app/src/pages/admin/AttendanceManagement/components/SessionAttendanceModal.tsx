@@ -255,6 +255,7 @@ export default function SessionAttendanceModal({
       align: 'center',
       cell: (_val: unknown, row: SessionStudentAttendanceItem) => {
         if (!row.isExcused) return <span className="text-mtu-gray-400">—</span>;
+        if (!row.excuseStatus) return <span className="text-mtu-gray-400">—</span>;
         return (
           <Badge
             variant={row.excuseStatus === 'Approved' ? 'success' : 'warning'}
@@ -501,7 +502,6 @@ export default function SessionAttendanceModal({
                     disabled={changesCount === 0}
                     isLoading={isUpdating}
                   >
-                    <Save className="w-4 h-4 mr-2" />
                     Değişiklikleri Kaydet
                   </Button>
                 </div>

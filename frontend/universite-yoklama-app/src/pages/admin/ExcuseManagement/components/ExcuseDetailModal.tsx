@@ -10,9 +10,11 @@ import {
   CheckCircle,
   XCircle,
   FileImage,
+  Download,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { fileUploadApi } from '@/services/api/fileUploadApi';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import type { Excuse } from '../types';
@@ -45,30 +47,36 @@ export default function ExcuseDetailModal({
     return timeString.slice(0, 5);
   };
 
-  const handleFileView = () => {
-    if (!excuse.filePath) return;
+  const handleFileOpen = async (fileId: number, originalFileName: string, contentType: string) => {
+    const isPreviewable = contentType.startsWith('image/') || contentType === 'application/pdf';
 
-    const fileExtension = excuse.filePath.split('.').pop()?.toLowerCase() || '';
-    const previewableTypes = ['pdf', 'jpg', 'jpeg', 'png'];
+    try {
+      const blob = await fileUploadApi.downloadExcuseFile(fileId);
 
-    if (previewableTypes.includes(fileExtension)) {
-      window.open(excuse.filePath, '_blank');
-    } else {
-      // Download için link oluştur
-      const link = document.createElement('a');
-      link.href = excuse.filePath;
-      link.download = `mazeret_${excuse.id}.${fileExtension}`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      // Blob içeriğinin gerçekten dosya olduğunu doğrula
+      if (blob.type === 'application/json' || blob.type === 'application/problem+json' || blob.size < 50) {
+        console.error('[ExcuseDetail] Dosya indirme başarısız — sunucu hata döndü');
+        alert('Dosya indirilemedi. Lütfen tekrar deneyin.');
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+
+      if (isPreviewable) {
+        window.open(url, '_blank');
+      } else {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = originalFileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      console.error('[ExcuseDetail] Dosya açılırken hata:', err);
+      alert('Dosya açılırken hata oluştu.');
     }
-  };
-
-  const getFileButtonText = () => {
-    if (!excuse.filePath) return 'Görüntüle';
-    const fileExtension = excuse.filePath.split('.').pop()?.toLowerCase() || '';
-    const previewableTypes = ['pdf', 'jpg', 'jpeg', 'png'];
-    return previewableTypes.includes(fileExtension) ? 'Görüntüle' : 'İndir';
   };
 
   const isPending = excuse.status === 'Pending';
@@ -78,7 +86,7 @@ export default function ExcuseDetailModal({
       isOpen={true}
       onClose={onClose}
       title="Mazeret Detayları"
-      size="lg"
+      size="xl"
     >
       <div className="space-y-6">
         {/* Status */}
@@ -175,21 +183,56 @@ export default function ExcuseDetailModal({
           </div>
           <p className="text-mtu-gray-600 dark:text-mtu-gray-300">{excuse.reason || 'Gerekçe belirtilmemiş'}</p>
 
-          {excuse.filePath && (
-            <div className="mt-4 p-3 rounded-lg bg-mtu-gold-50/50 dark:bg-white/5 border border-mtu-gold-200/30 dark:border-mtu-gold-500/20 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FileImage className="w-4 h-4 text-mtu-gold-500 dark:text-mtu-gold-400" />
-                <span className="text-sm text-mtu-gray-600 dark:text-mtu-gray-300">Ek dosya mevcut</span>
+          <div className="mt-4">
+            {excuse.files && excuse.files.length > 0 ? (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 mb-2">
+                  <FileImage className="w-4 h-4 text-mtu-gold-500 dark:text-mtu-gold-400" />
+                  <span className="text-sm font-medium text-mtu-gray-600 dark:text-mtu-gray-300">
+                    Ekli Belgeler ({excuse.files.length})
+                  </span>
+                </div>
+                {excuse.files.map((file) => {
+                  const isPreviewable = file.contentType?.startsWith('image/') || file.contentType === 'application/pdf';
+                  return (
+                    <div
+                      key={file.id}
+                      className="p-3 rounded-lg bg-mtu-gold-50/50 dark:bg-white/5 border border-mtu-gold-200/30 dark:border-mtu-gold-500/20 flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <FileText className="w-4 h-4 text-mtu-gold-500 dark:text-mtu-gold-400 shrink-0" />
+                        <span className="text-sm text-mtu-gray-600 dark:text-mtu-gray-300 truncate">
+                          {file.originalFileName}
+                        </span>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleFileOpen(file.id, file.originalFileName, file.contentType)}
+                        className="shrink-0"
+                      >
+                        {isPreviewable ? (
+                          <>
+                            <FileImage className="w-3 h-3 mr-1" />
+                            Görüntüle
+                          </>
+                        ) : (
+                          <>
+                            <Download className="w-3 h-3 mr-1" />
+                            İndir
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleFileView}
-              >
-                {getFileButtonText()}
-              </Button>
-            </div>
-          )}
+            ) : (
+              <div className="p-3 rounded-lg bg-mtu-navy-50/30 dark:bg-white/5 border border-mtu-navy-200/30 dark:border-white/10">
+                <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Ek belge eklenmemiş</span>
+              </div>
+            )}
+          </div>
         </GlassCard>
 
         {/* Review Info */}

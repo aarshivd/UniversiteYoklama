@@ -168,7 +168,7 @@ export const authApi = {
   },
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // CHANGE PASSWORD - POST /api/auth/password/change
+  // CHANGE PASSWORD - POST /api/auth/change-password
   // ─────────────────────────────────────────────────────────────────────────────
   /**
    * Change password for authenticated user
@@ -180,7 +180,7 @@ export const authApi = {
   }): Promise<{ success: boolean; message?: string }> {
     const { data: response } = await apiClient.post<{
       data: { success: boolean; message?: string };
-    }>('/auth/password/change', data);
+    }>('/auth/change-password', data);
     return response.data;
   },
 

@@ -210,15 +210,16 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
 
   // Prepare risk data - use actual API data when available, fallback to course reports
   const riskData = useMemo<RiskData[]>(() => {
-    // If we have risk summary data from API, use it
-    if (riskSummaryData?.courseRiskSummaries && riskSummaryData.courseRiskSummaries.length > 0) {
-      return riskSummaryData.courseRiskSummaries
+    // If we have risk summary data from API, use it (backend sends courseRisks)
+    const riskCourses = riskSummaryData?.courseRisks ?? riskSummaryData?.courseRiskSummaries;
+    if (riskCourses && riskCourses.length > 0) {
+      return riskCourses
         .filter((c) => (c.studentsAtRisk || 0) > 0)
         .map((course) => ({
           courseCode: course.courseCode,
           courseName: course.courseName,
-          warningCount: course.highCount || 0,
-          criticalCount: course.criticalCount || 0,
+          warningCount: ('highCount' in course ? course.highCount : 0) || 0,
+          criticalCount: ('criticalCount' in course ? course.criticalCount : course.studentsAtCriticalRisk) || 0,
           totalAtRisk: course.studentsAtRisk || 0,
         }))
         .sort((a, b) => b.totalAtRisk - a.totalAtRisk);

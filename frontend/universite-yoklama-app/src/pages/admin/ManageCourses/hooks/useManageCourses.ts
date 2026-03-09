@@ -1,102 +1,78 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { coursesApi, usersApi, classroomsApi } from '@/services/api';
 import type { Course, Teacher, Classroom, CourseFiltersState } from '../types';
 
 export function useManageCourses() {
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [teachers, setTeachers] = useState<Teacher[]>([]);
-  const [classrooms, setClassrooms] = useState<Classroom[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useState<CourseFiltersState>({
     search: '',
     teacherId: null,
     courseType: null,
-    isActive: null,
+  });
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
+
+  // Server-side: search only (teacher/courseType filtered client-side from page data)
+  const {
+    data: coursesPage,
+    isLoading: isLoadingCourses,
+    error: coursesError,
+    refetch,
+  } = useQuery({
+    queryKey: ['admin-courses', { search: filters.search, page, pageSize }],
+    queryFn: () => coursesApi.getAll({ page, pageSize, search: filters.search || undefined }),
+    staleTime: 30000,
+    placeholderData: (prev) => prev,
   });
 
-  // Fetch all data
-  const fetchData = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
+  // Teachers — large page for dropdown
+  const { data: teachersPage } = useQuery({
+    queryKey: ['admin-teachers-dropdown'],
+    queryFn: () => usersApi.getTeachers({ page: 1, pageSize: 1000 }),
+    staleTime: 60000,
+  });
 
-      const [coursesData, teachersData, classroomsData] = await Promise.all([
-        coursesApi.getAll(),
-        usersApi.getTeachers(),
-        classroomsApi.getAll(),
-      ]);
+  // Classrooms
+  const { data: classrooms = [] } = useQuery({
+    queryKey: ['classrooms'],
+    queryFn: () => classroomsApi.getAll(),
+    staleTime: 60000,
+  });
 
-      setCourses(coursesData);
-      setTeachers(teachersData);
-      setClassrooms(classroomsData);
-    } catch (err: any) {
-      console.error('ManageCourses fetch error:', err);
-      setError(err.response?.data?.message || 'Veriler yüklenemedi');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const allItems: Course[] = coursesPage?.items ?? [];
+  const teachers: Teacher[] = teachersPage?.items ?? [];
+  const totalCount = coursesPage?.totalCount ?? 0;
+  const totalPages = coursesPage?.totalPages ?? 0;
 
-  // Initial fetch
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  // Filtered courses
-  const filteredCourses = useMemo(() => {
-    return courses.filter((course) => {
-      // Search filter
-      if (filters.search) {
-        const searchLower = filters.search.toLowerCase();
-        const matchesSearch =
-          course.courseName.toLowerCase().includes(searchLower) ||
-          course.courseCode.toLowerCase().includes(searchLower) ||
-          course.teacherName.toLowerCase().includes(searchLower);
-        if (!matchesSearch) return false;
-      }
-
-      // Teacher filter
-      if (filters.teacherId && course.teacherId !== filters.teacherId) {
-        return false;
-      }
-
-      // Course type filter
-      if (filters.courseType && course.courseType !== filters.courseType) {
-        return false;
-      }
-
-      // Active filter
-      if (filters.isActive !== null && course.isActive !== filters.isActive) {
-        return false;
-      }
-
+  // Client-side filter for teacher/courseType (search is server-side)
+  const courses: Course[] = useMemo(() => {
+    return allItems.filter((course) => {
+      if (filters.teacherId && course.teacherId !== filters.teacherId) return false;
+      if (filters.courseType && course.courseType !== filters.courseType) return false;
       return true;
     });
-  }, [courses, filters]);
+  }, [allItems, filters.teacherId, filters.courseType]);
 
-  // Statistics
-  const stats = useMemo(
-    () => ({
-      total: courses.length,
-      active: courses.filter((c) => c.isActive).length,
-      theoretical: courses.filter((c) => c.courseType === 'Theoretical').length,
-      practical: courses.filter((c) => c.courseType === 'Practical').length,
-      both: courses.filter((c) => c.courseType === 'Both').length,
-    }),
-    [courses]
-  );
+  const handleSetFilters = (newFilters: CourseFiltersState) => {
+    // Reset to page 1 when filters change
+    if (newFilters.search !== filters.search) setPage(1);
+    setFilters(newFilters);
+  };
 
   return {
-    courses: filteredCourses,
-    allCourses: courses,
+    courses,
+    allCourses: allItems,
     teachers,
-    classrooms,
+    classrooms: classrooms as Classroom[],
     filters,
-    setFilters,
-    stats,
-    isLoading,
-    error,
-    refetch: fetchData,
+    setFilters: handleSetFilters,
+    page,
+    setPage,
+    pageSize,
+    totalCount,
+    totalPages,
+    isLoading: isLoadingCourses,
+    error: coursesError ? 'Dersler yüklenemedi' : null,
+    refetch,
   };
 }

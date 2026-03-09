@@ -88,7 +88,7 @@ export default function AttendanceChart({ data, isLoading }: Readonly<Attendance
             data={chartData}
             margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(38,47,89,0.1)" className="dark:[stroke:rgba(255,255,255,0.1)]" />
             <XAxis
               dataKey="name"
               tick={{ fill: '#9CA3AF', fontSize: 11 }}
@@ -105,7 +105,7 @@ export default function AttendanceChart({ data, isLoading }: Readonly<Attendance
             <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
             <Legend
               wrapperStyle={{ paddingTop: 12 }}
-              formatter={(value) => <span className="text-xs text-mtu-gray-300">{value}</span>}
+              formatter={(value) => <span className="text-xs text-mtu-navy-600 dark:text-mtu-gray-300">{value}</span>}
             />
             <Bar
               dataKey="Teorik"

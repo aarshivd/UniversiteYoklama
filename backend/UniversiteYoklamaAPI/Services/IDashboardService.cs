@@ -8,9 +8,9 @@ namespace UniversiteYoklamaAPI.Services
     public interface IDashboardService
     {
         Task<AdminDashboardDto> GetAdminDashboardAsync();
-        Task<AdminDepartmentDashboardDto> GetAdminDepartmentDashboardAsync(int userId, int departmentId);
-        Task<TeacherDashboardDto> GetTeacherDashboardAsync(int teacherId);
-        Task<StudentDashboardDto> GetStudentDashboardAsync(int studentId);
+        Task<AdminDepartmentDashboardDto> GetAdminDepartmentDashboardAsync(int userId, int departmentId, int? semesterId = null);
+        Task<TeacherDashboardDto> GetTeacherDashboardAsync(int teacherId, int? semesterId = null);
+        Task<StudentDashboardDto> GetStudentDashboardAsync(int studentId, int? semesterId = null);
         Task<List<TodaySessionDto>> GetTodayDepartmentSessionsAsync(int departmentId);
         Task<DepartmentStatsDto> GetDepartmentStatsAsync(int departmentId);
         Task<AttendanceStatsDto> GetAttendanceStatsAsync(int departmentId, DateTime? startDate, DateTime? endDate);

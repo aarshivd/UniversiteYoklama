@@ -207,7 +207,7 @@ export default function CreateCourseModal({
       isOpen={isOpen}
       onClose={handleClose}
       title="Yeni Ders Oluştur"
-      size="4xl"
+      size="5xl"
     >
       <div className="space-y-6">
         {/* Stepper */}
@@ -297,6 +297,7 @@ export default function CreateCourseModal({
                         render={({ field }) => (
                           <Select
                             variant="glass-light"
+                            searchable
                             value={field.value?.toString() || ''}
                             onChange={(val) => {
                               const strVal = typeof val === 'number' ? val.toString() : val;
@@ -394,6 +395,7 @@ export default function CreateCourseModal({
                             countFieldName="theoreticalAbsenceLimit"
                             percentageFieldName="theoreticalAbsenceLimitPercentage"
                             control={control}
+                            setValue={setValue}
                             sessionCount={theoreticalCount}
                           />
                         )}
@@ -405,6 +407,7 @@ export default function CreateCourseModal({
                             countFieldName="practicalAbsenceLimit"
                             percentageFieldName="practicalAbsenceLimitPercentage"
                             control={control}
+                            setValue={setValue}
                             sessionCount={practicalCount}
                           />
                         )}

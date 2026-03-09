@@ -7,7 +7,6 @@ import {
   Hash,
   Building2,
   Eye,
-  Edit2,
   Trash2,
   BookOpen,
 } from 'lucide-react';
@@ -19,7 +18,6 @@ import type { Student } from '../types';
 interface StudentTableProps {
   students: Student[];
   isLoading: boolean;
-  onEdit: (student: Student) => void;
   onDelete: (student: Student) => void;
   onEnrollCourses: (student: Student) => void;
   onViewDetails: (student: Student) => void;
@@ -28,7 +26,6 @@ interface StudentTableProps {
 export default function StudentTable({
   students,
   isLoading,
-  onEdit,
   onDelete,
   onEnrollCourses,
   onViewDetails,
@@ -152,14 +149,6 @@ export default function StudentTable({
                     title="Ders Kayıtları"
                   >
                     <BookOpen className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={(e) => { e.stopPropagation(); onEdit(student); }}
-                    title="Düzenle"
-                  >
-                    <Edit2 className="w-4 h-4" />
                   </Button>
                   <Button
                     variant="ghost"

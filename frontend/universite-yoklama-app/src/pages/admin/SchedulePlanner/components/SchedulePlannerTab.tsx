@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Calendar, Download, Plus, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import { Calendar, Info } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
@@ -20,6 +20,7 @@ import ImportSemesterModal from './ImportSemesterModal';
 import DraftCourseTable from './DraftCourseTable';
 import DraftCourseEditModal from './DraftCourseEditModal';
 import ConflictReportModal from './ConflictReportModal';
+import ConflictPanel from './ConflictPanel';
 
 // Types
 import type { DraftCourse, Teacher, Classroom } from '../types';
@@ -104,7 +105,7 @@ export default function SchedulePlannerTab({
   return (
     <div className="space-y-5">
       {/* Semester Selection */}
-      <GlassCard variant="default" padding="md" shadow="sm">
+      <GlassCard variant="gradient" padding="md" shadow="sm">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="flex-1">
             <label className="block text-sm font-semibold text-mtu-navy-900 dark:text-white mb-1.5">
@@ -118,24 +119,23 @@ export default function SchedulePlannerTab({
             />
           </div>
           <div className="flex items-end gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setShowImportModal(true)}
-              disabled={!planner.state.targetSemesterId}
-            >
-              <Download className="w-4 h-4" />
-              Dönemden İçe Aktar
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleAddNewCourse}
-              disabled={!planner.state.targetSemesterId}
-            >
-              <Plus className="w-4 h-4" />
-              Yeni Ders Ekle
-            </Button>
+            {planner.isEditMode ? (
+              <>
+                <Button variant="secondary" size="sm" onClick={() => setShowImportModal(true)} disabled={!planner.state.targetSemesterId}>
+                  Dönemden İçe Aktar
+                </Button>
+                <Button variant="outline-turquoise" size="sm" onClick={handleAddNewCourse} disabled={!planner.state.targetSemesterId}>
+                  Yeni Ders Ekle
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => planner.exitEditMode(true)} className="border-mtu-navy-300 dark:border-mtu-navy-500/40 text-mtu-navy-600 dark:text-mtu-navy-300 bg-mtu-navy-50/40 dark:bg-mtu-navy-700/20 hover:bg-mtu-navy-100/60 dark:hover:bg-mtu-navy-600/30">
+                  İptal
+                </Button>
+              </>
+            ) : (
+              <Button variant="primary" size="sm" onClick={() => planner.enterEditMode()} disabled={!planner.state.targetSemesterId}>
+                Düzenle
+              </Button>
+            )}
           </div>
         </div>
 
@@ -160,30 +160,64 @@ export default function SchedulePlannerTab({
       {/* Toolbar + Content - only show when semester selected */}
       {planner.state.targetSemesterId && !planner.isLoadingExisting && (
         <>
+          {/* Edit Mode Banner */}
+          {planner.isEditMode && (
+            <motion.div
+              initial={{ opacity: 0, y: -5 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex items-center gap-2.5 p-3 rounded-xl border border-mtu-turquoise-300/40 dark:border-mtu-turquoise-500/20 bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/10 backdrop-blur-sm"
+            >
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500" />
+              </span>
+              <span className="text-sm font-medium text-mtu-turquoise-800 dark:text-mtu-turquoise-300">
+                Düzenleme modu aktif — değişikliklerinizi kaydetmek için &apos;Programı Uygula&apos; butonuna basın
+              </span>
+            </motion.div>
+          )}
+
           {/* Toolbar */}
-          <PlannerToolbar
-            conflictCheckEnabled={planner.state.conflictCheckEnabled}
-            onToggleConflictCheck={planner.toggleConflictCheck}
-            onValidate={handleValidate}
-            onApply={handleApply}
-            onClear={handleClear}
-            totalCourses={planner.totalCourses}
-            totalSessions={planner.totalSessions}
-            isValidating={planner.state.isValidating}
-            isApplying={planner.state.isApplying}
-            isValid={planner.state.validationResult?.isValid ?? null}
-            conflictCount={planner.state.validationResult?.conflictCount ?? 0}
-            isDirty={planner.state.isDirty}
-          />
+          {planner.isEditMode && (
+            <PlannerToolbar
+              onValidate={handleValidate}
+              onApply={handleApply}
+              onClear={handleClear}
+              totalCourses={planner.totalCourses}
+              totalSessions={planner.totalSessions}
+              isValidating={planner.state.isValidating}
+              isApplying={planner.state.isApplying}
+              isValid={planner.state.validationResult?.isValid ?? null}
+              conflictCount={planner.state.validationResult?.conflictCount ?? 0}
+              isDirty={planner.state.isDirty}
+              isConflictCheckActive={planner.isConflictCheckActive}
+              localConflictCount={planner.localConflicts.length}
+              onToggleConflictCheck={planner.toggleConflictCheck}
+            />
+          )}
+
+          {/* Local Conflict Panel */}
+          {planner.isConflictCheckActive && planner.localConflicts.length > 0 && (
+            <ConflictPanel conflicts={planner.localConflicts} />
+          )}
 
           {/* Draft Course Table */}
           {planner.state.courses.length > 0 ? (
-            <GlassCard variant="colored" padding="none" className="overflow-hidden">
+            <GlassCard
+              variant="colored"
+              padding="none"
+              className={cn(
+                'overflow-hidden',
+                planner.isEditMode && 'ring-2 ring-mtu-turquoise-400/20 dark:ring-mtu-turquoise-500/15'
+              )}
+            >
               <DraftCourseTable
                 courses={planner.state.courses}
-                onEdit={handleEditCourse}
-                onDelete={planner.removeCourse}
-                onToggleLock={planner.toggleCourseLock}
+                onEdit={planner.isEditMode ? handleEditCourse : undefined}
+                onDelete={planner.isEditMode ? planner.removeCourse : undefined}
+                onToggleLock={planner.isEditMode ? planner.toggleCourseLock : undefined}
+                conflicts={planner.localConflicts}
+                conflictSessionIds={planner.conflictSessionIds}
               />
             </GlassCard>
           ) : (
@@ -193,8 +227,9 @@ export default function SchedulePlannerTab({
               className={cn(
                 'flex flex-col items-center justify-center py-16',
                 'rounded-xl border-2 border-dashed',
-                'border-mtu-navy-200/30 dark:border-white/10',
-                'bg-white/30 dark:bg-white/5'
+                'border-mtu-turquoise-300/40 dark:border-mtu-turquoise-500/20',
+                'bg-gradient-to-br from-mtu-turquoise-50/30 to-mtu-navy-50/20 dark:from-mtu-turquoise-500/5 dark:to-mtu-navy-800/20',
+                'backdrop-blur-sm'
               )}
             >
               <div className="p-4 rounded-full bg-mtu-turquoise-100/50 dark:bg-mtu-turquoise-500/10 mb-4">
@@ -213,7 +248,6 @@ export default function SchedulePlannerTab({
                   size="sm"
                   onClick={() => setShowImportModal(true)}
                 >
-                  <Download className="w-4 h-4" />
                   Dönemden İçe Aktar
                 </Button>
                 <Button
@@ -221,7 +255,6 @@ export default function SchedulePlannerTab({
                   size="sm"
                   onClick={handleAddNewCourse}
                 >
-                  <Plus className="w-4 h-4" />
                   Yeni Ders Ekle
                 </Button>
               </div>

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { AlertTriangle, XCircle, CheckCircle, BookOpen, Beaker } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { cn } from '@/utils/cn';
 import type { StudentCourseReport } from '../types';
 import { getStatusConfig } from '../types';
 
@@ -35,13 +36,13 @@ const getRateColor = (rate: number): string => {
 };
 
 const getRemainingBg = (remaining: number): string => {
-  if (remaining <= 0) return 'bg-red-100/80 dark:bg-red-500/15 px-2 py-0.5 rounded-md';
+  if (remaining <= 0) return 'bg-mtu-orange-100/80 dark:bg-mtu-orange-500/15 px-2 py-0.5 rounded-md';
   if (remaining <= 2) return 'bg-mtu-orange-100/80 dark:bg-mtu-orange-500/15 px-2 py-0.5 rounded-md';
   return '';
 };
 
 const getRemainingColor = (remaining: number): string => {
-  if (remaining <= 0) return 'text-red-600 dark:text-red-400 font-bold';
+  if (remaining <= 0) return 'text-mtu-orange-600 dark:text-mtu-orange-400 font-bold';
   if (remaining <= 2) return 'text-mtu-orange-600 dark:text-mtu-orange-400 font-semibold';
   return 'text-mtu-gray-500 dark:text-mtu-gray-400';
 };
@@ -100,11 +101,20 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
 
             {/* Overall Rate */}
             <div className="text-right shrink-0">
-              <div className={`text-2xl font-bold ${getRateColor(course.attendancePercentage)}`}>
-                %{course.attendancePercentage.toFixed(0)}
-              </div>
-              <div className="text-xs text-mtu-gray-500 mt-1">
-                {course.attendedSessions}/{course.totalSessions} oturum
+              <div className={cn(
+                'inline-flex flex-col items-center px-3 py-1.5 rounded-xl',
+                course.attendancePercentage >= 80
+                  ? 'bg-mtu-turquoise-50/80 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/40 dark:border-mtu-turquoise-500/20'
+                  : course.attendancePercentage >= 60
+                    ? 'bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/40 dark:border-mtu-gold-500/20'
+                    : 'bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10 border border-mtu-orange-200/40 dark:border-mtu-orange-500/20'
+              )}>
+                <div className={`text-2xl font-bold ${getRateColor(course.attendancePercentage)}`}>
+                  %{course.attendancePercentage.toFixed(0)}
+                </div>
+                <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mt-0.5">
+                  {course.attendedSessions}/{course.totalSessions}
+                </div>
               </div>
             </div>
           </div>
@@ -168,12 +178,12 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
           <div className="mt-4 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
             {course.status === 'Devamsız' ? (
               <div className={`flex items-start gap-2.5 p-3 rounded-xl ${statusCfg.bgColor} ${statusCfg.borderColor} border`}>
-                <XCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                <XCircle className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-bold text-red-700 dark:text-red-400">
+                  <p className="text-sm font-bold text-mtu-orange-700 dark:text-mtu-orange-400">
                     {statusCfg.label}: Devamsızlıktan Kaldınız
                   </p>
-                  <p className="text-xs text-red-600/80 dark:text-red-400/70 mt-0.5">
+                  <p className="text-xs text-mtu-orange-600/80 dark:text-mtu-orange-400/70 mt-0.5">
                     {statusCfg.description}
                   </p>
                 </div>

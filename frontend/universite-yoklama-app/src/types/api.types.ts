@@ -130,7 +130,7 @@ export interface BulkOperationResult {
  * Dosya yükleme yanıtı
  */
 export interface FileUploadResponse {
-  filePath: string;
+  fileId: number;
   fileName: string;
   fileSize: number;
 }

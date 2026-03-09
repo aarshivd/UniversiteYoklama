@@ -69,10 +69,10 @@ export function getStatusConfig(status: string): StatusConfig {
       return {
         label: 'Başarısız',
         description: 'Devamsızlık limitini aştınız! Bu dersten kaldınız.',
-        color: 'text-red-700 dark:text-red-400',
-        bgColor: 'bg-red-100/60 dark:bg-red-500/15',
-        borderColor: 'border-red-400 dark:border-red-500/40',
-        cardBorderColor: 'border-l-red-400',
+        color: 'text-mtu-orange-700 dark:text-mtu-orange-400',
+        bgColor: 'bg-mtu-orange-100/60 dark:bg-mtu-orange-500/15',
+        borderColor: 'border-mtu-orange-400 dark:border-mtu-orange-500/40',
+        cardBorderColor: 'border-l-mtu-orange-500',
       };
     default:
       return {

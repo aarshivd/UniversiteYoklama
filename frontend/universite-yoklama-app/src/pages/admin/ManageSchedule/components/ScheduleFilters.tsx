@@ -77,7 +77,6 @@ export default function ScheduleFilters({
             onClick={clearFilters}
             className="text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white"
           >
-            <X className="w-4 h-4 mr-1" />
             Temizle
           </Button>
         )}

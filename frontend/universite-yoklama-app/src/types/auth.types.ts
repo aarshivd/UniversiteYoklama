@@ -58,6 +58,7 @@ export interface AuthState {
   isLoading: boolean;
   error: string | null;
   sessionExpiryWarning: boolean;  // Oturum sona erme uyarısı göster
+  activeInterface: 'primary' | 'teacher';  // Dual-role kullanıcılar için aktif arayüz
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -84,6 +85,8 @@ export interface LoginResponse {
   message?: string;
   token?: string;
   user?: User;
+  /** İlk giriş şifre değişim zorunluluğu (seed kullanıcılar) */
+  forcePasswordChange?: boolean;
   /** WebAuthn doğrulama/kayıt gerekiyor mu (sadece öğrenciler) */
   webAuthnRequired?: boolean;
   /** Kullanıcının WebAuthn kaydı var mı */
@@ -246,5 +249,8 @@ export interface AuthContextValue extends AuthState {
 
   // Navigation Bridge
   setNavigate: (navigate: (path: string) => void) => void;
+
+  // Interface Switching (dual-role kullanıcılar için)
+  setActiveInterface: (mode: 'primary' | 'teacher') => void;
 }
 

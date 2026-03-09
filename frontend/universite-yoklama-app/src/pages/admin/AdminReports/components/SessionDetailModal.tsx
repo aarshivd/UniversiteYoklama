@@ -309,7 +309,6 @@ export default function SessionDetailModal({
               size="sm"
               onClick={handleExportExcel}
             >
-              <Download className="w-4 h-4 mr-2" />
               Excel İndir
             </Button>
           </div>

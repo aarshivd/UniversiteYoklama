@@ -248,7 +248,6 @@ export default function BulkImportModal({
               </div>
             </div>
             <Button variant="secondary" onClick={downloadTemplate}>
-              <Download className="w-4 h-4 mr-2" />
               Şablonu İndir
             </Button>
           </div>
@@ -319,7 +318,6 @@ export default function BulkImportModal({
                   )}
                 </div>
                 <Button variant="ghost" size="sm" onClick={handleReset}>
-                  <Trash2 className="w-4 h-4 mr-1" />
                   Temizle
                 </Button>
               </div>

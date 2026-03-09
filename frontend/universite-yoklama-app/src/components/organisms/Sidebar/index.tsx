@@ -7,12 +7,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { useIsDesktop } from '@/hooks/useMediaQuery';
 import { getNavigationByRole } from '@/utils/navigation';
+import { type UserRole } from '@/utils/constants';
 import { SidebarHeader } from './SidebarHeader';
 import { SidebarNav } from './SidebarNav';
-import type { UserRole } from '@/utils/constants';
 
 export function Sidebar() {
-  const { user } = useAuth();
+  const { user, activeInterface } = useAuth();
   const { isCollapsed, isMobileOpen, toggleCollapsed, setMobileOpen, setHovered } =
     useSidebar();
   const isDesktop = useIsDesktop();
@@ -23,7 +23,7 @@ export function Sidebar() {
 
   if (!user) return null;
 
-  const navigation = getNavigationByRole(user.userType as UserRole);
+  const navigation = getNavigationByRole(user.userType as UserRole, activeInterface);
 
   // Mobile/Tablet Sidebar (Drawer) - Shows on all screens < 1024px
   if (showMobileDrawer) {

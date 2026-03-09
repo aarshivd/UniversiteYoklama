@@ -127,7 +127,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public int? ClassroomId { get; set; } // NULLABLE - eski kayıtlar için
         public string ClassroomName { get; set; } = "";
         public string BuildingName { get; set; } = "";
-        public int TeacherId { get; set; }
+        public int? TeacherId { get; set; }
         public string TeacherName { get; set; }
         public string SessionCode { get; set; }
         public string? QrCodeData { get; set; }

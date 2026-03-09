@@ -93,7 +93,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Error fetching expanded schedule");
                 return StatusCode(500, ApiResponseDto<List<ExpandedSessionDto>>.ErrorResult(
-                    "Program yüklenirken hata oluştu.", ex.Message));
+                    "Program yüklenirken hata oluştu."));
             }
         }
 
@@ -148,7 +148,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Error fetching weekly schedule");
                 return StatusCode(500, ApiResponseDto<WeeklyScheduleDto>.ErrorResult(
-                    "Haftalık program yüklenirken hata oluştu.", ex.Message));
+                    "Haftalık program yüklenirken hata oluştu."));
             }
         }
 
@@ -161,7 +161,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Yetkilendirme: Sadece kendi oturumları veya Admin (aynı bölüm)
         /// </summary>
         [HttpGet("teacher/{teacherId}/sessions")]
-        [Authorize(Roles = "Teacher,Admin")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<ExpandedSessionDto>>>> GetTeacherSessions(
             int teacherId,
             [FromQuery] DateTime? startDate,
@@ -211,7 +211,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, $"Error fetching sessions for teacher {teacherId}");
                 return StatusCode(500, ApiResponseDto<List<ExpandedSessionDto>>.ErrorResult(
-                    "Öğretmen oturumları yüklenirken hata oluştu.", ex.Message));
+                    "Öğretmen oturumları yüklenirken hata oluştu."));
             }
         }
 
@@ -274,7 +274,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, $"Error fetching sessions for student {studentId}");
                 return StatusCode(500, ApiResponseDto<List<ExpandedSessionDto>>.ErrorResult(
-                    "Öğrenci oturumları yüklenirken hata oluştu.", ex.Message));
+                    "Öğrenci oturumları yüklenirken hata oluştu."));
             }
         }
 
@@ -314,7 +314,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Error checking session conflict");
                 return StatusCode(500, ApiResponseDto<ConflictCheckResult>.ErrorResult(
-                    "Çakışma kontrolü yapılırken hata oluştu.", ex.Message));
+                    "Çakışma kontrolü yapılırken hata oluştu."));
             }
         }
 
@@ -347,7 +347,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Error checking single session conflict");
                 return StatusCode(500, ApiResponseDto<ConflictCheckResult>.ErrorResult(
-                    "Çakışma kontrolü yapılırken hata oluştu.", ex.Message));
+                    "Çakışma kontrolü yapılırken hata oluştu."));
             }
         }
 
@@ -379,7 +379,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Toplu doğrulama sırasında hata oluştu");
                 return StatusCode(500, ApiResponseDto<BatchValidationResultDto>.ErrorResult(
-                    "Doğrulama yapılırken hata oluştu.", ex.Message));
+                    "Doğrulama yapılırken hata oluştu."));
             }
         }
 
@@ -412,7 +412,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Toplu uygulama sırasında hata oluştu");
                 return StatusCode(500, ApiResponseDto<BatchApplyResultDto>.ErrorResult(
-                    "Program uygulanırken hata oluştu.", ex.Message));
+                    "Program uygulanırken hata oluştu."));
             }
         }
 
@@ -485,7 +485,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, $"Error fetching sessions for course {courseId}");
                 return StatusCode(500, ApiResponseDto<List<ExpandedSessionDto>>.ErrorResult(
-                    "Ders oturumları yüklenirken hata oluştu.", ex.Message));
+                    "Ders oturumları yüklenirken hata oluştu."));
             }
         }
 

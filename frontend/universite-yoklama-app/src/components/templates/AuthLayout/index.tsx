@@ -33,56 +33,72 @@ export function AuthLayout() {
       {/* Auth Navigation Bridge */}
       <AuthNavigationBridge />
 
+      {/* Floating decorative orbs — soft, harmonious with gradient */}
+      <div className="absolute -top-24 -left-24 w-80 h-80 bg-mtu-turquoise-200/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-mtu-navy-300/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/3 right-1/4 w-64 h-64 bg-mtu-gold-200/10 rounded-full blur-3xl pointer-events-none" />
+
       {/* Content */}
       <div className="relative min-h-screen flex items-center justify-center p-4">
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          initial={{ opacity: 0, scale: 0.96, y: 24 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.5, ease: 'easeOut' }}
           className="w-full max-w-md"
         >
-          {/* Logo Section */}
-          <div className="text-center mb-8">
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.2, duration: 0.5 }}
-              className="relative mx-auto w-32 h-32 md:w-40 md:h-40"
-            >
-              {/* Subtle glow behind logo */}
-              <div className="absolute inset-0 bg-mtu-turquoise-500/8 rounded-full blur-xl" />
-              <img
-                src={mtuLogo}
-                alt={APP_CONFIG.UNIVERSITY_NAME}
-                className="relative w-full h-full object-contain drop-shadow-2xl"
-              />
-            </motion.div>
-            <motion.p
-              initial={{ y: 10, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.4 }}
-              className="text-mtu-navy-400 mt-4 text-sm font-medium tracking-wide"
-            >
-              {APP_CONFIG.APP_DESCRIPTION}
-            </motion.p>
-          </div>
-
-          {/* Form Card */}
+          {/* Logo — large, standalone above card, no background */}
           <motion.div
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.5 }}
-            className="glass-auth p-6 md:p-8"
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.15, duration: 0.5, ease: 'easeOut' }}
+            className="relative mx-auto w-36 h-36 mb-6"
           >
-            <Outlet />
+            <div className="absolute inset-0 bg-mtu-turquoise-500/8 rounded-full blur-xl pointer-events-none" />
+            <img
+              src={mtuLogo}
+              alt={APP_CONFIG.UNIVERSITY_NAME}
+              className="relative w-full h-full object-contain drop-shadow-2xl"
+            />
           </motion.div>
+
+          {/* Glass card */}
+          <div className="glass-auth overflow-hidden">
+            {/* Accent gradient line at top */}
+            <div className="h-0.5 bg-gradient-to-r from-mtu-turquoise-400 via-mtu-gold-400 to-mtu-turquoise-400" />
+
+            {/* Branding */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.35, duration: 0.4 }}
+              className="px-8 pt-8 text-center"
+            >
+                <h1 className="text-mtu-navy-800 font-bold text-lg tracking-tight">
+                  {APP_CONFIG.UNIVERSITY_NAME}
+                </h1>
+                <p className="text-mtu-turquoise-600 text-xs tracking-[0.3em] uppercase font-semibold mt-1">
+                  Yoklama Sistemi
+                </p>
+                <div className="mt-5 h-px bg-gradient-to-r from-transparent via-mtu-turquoise-400/30 to-transparent" />
+              </motion.div>
+
+              {/* Form */}
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.45, duration: 0.4 }}
+                className="px-8 pb-8 pt-1"
+              >
+                <Outlet />
+              </motion.div>
+          </div>
 
           {/* Footer */}
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.6 }}
-            className="text-center text-mtu-gray-400 text-sm mt-6"
+            className="text-center text-mtu-navy-500/50 text-sm mt-6"
           >
             © {APP_CONFIG.COPYRIGHT_YEAR} {APP_CONFIG.UNIVERSITY_NAME}
             <br />

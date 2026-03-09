@@ -211,9 +211,10 @@ export default function DraftCourseEditModal({
         <FormField label="Öğretmen" error={errors.teacherId} required>
           <Select
             variant="glass-light"
-            value={formData.teacherId.toString()}
+            value={(formData.teacherId ?? 0).toString()}
             onChange={handleTeacherChange}
             options={teacherOptions}
+            searchable
           />
         </FormField>
 
@@ -389,11 +390,10 @@ export default function DraftCourseEditModal({
         {/* Session Templates */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-mtu-navy-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-mtu-turquoise-700 dark:text-mtu-turquoise-300">
               Oturum Şablonları
             </h3>
-            <Button variant="outline" size="sm" onClick={addSessionTemplate}>
-              <Plus className="w-4 h-4 mr-1" />
+            <Button variant="outline-turquoise" size="sm" onClick={addSessionTemplate}>
               Oturum Ekle
             </Button>
           </div>
@@ -406,11 +406,20 @@ export default function DraftCourseEditModal({
             {formData.sessionTemplates.map((st, index) => (
               <div
                 key={st.tempId}
-                className="p-3 rounded-lg border border-mtu-navy-200/30 dark:border-white/10 bg-white/50 dark:bg-white/5 space-y-3"
+                className={cn(
+                  'p-3 rounded-lg border-l-4 space-y-3 backdrop-blur-sm',
+                  'border border-mtu-navy-200/30 dark:border-white/10',
+                  st.sessionType === 'Theoretical'
+                    ? 'border-l-mtu-turquoise-400 bg-mtu-turquoise-50/30 dark:bg-mtu-turquoise-500/8'
+                    : 'border-l-mtu-orange-400 bg-mtu-orange-50/30 dark:bg-mtu-orange-500/8'
+                )}
               >
                 <div className="flex items-center justify-between">
-                  <Badge variant="secondary" size="xs">
-                    Oturum {index + 1}
+                  <Badge
+                    variant={st.sessionType === 'Theoretical' ? 'primary' : 'orange'}
+                    size="xs"
+                  >
+                    {st.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama'} {index + 1}
                   </Badge>
                   <Button
                     variant="ghost"
@@ -435,7 +444,7 @@ export default function DraftCourseEditModal({
                   />
                   <Select
                     variant="glass-light"
-                    value={st.dayOfWeek.toString()}
+                    value={(st.dayOfWeek ?? 1).toString()}
                     onChange={(val) =>
                       updateSessionTemplate(st.tempId, {
                         dayOfWeek: parseInt(val),
@@ -446,7 +455,7 @@ export default function DraftCourseEditModal({
                   <div>
                     <Select
                       variant="glass-light"
-                      value={st.classroomId.toString()}
+                      value={(st.classroomId ?? 0).toString()}
                       onChange={(val) => handleClassroomChange(st.tempId, val)}
                       options={classroomOptions}
                     />

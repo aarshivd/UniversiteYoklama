@@ -195,7 +195,6 @@ export default function SessionTable({
                     className="text-mtu-turquoise-600 dark:text-mtu-turquoise-400 hover:bg-mtu-turquoise-50/60 dark:hover:bg-mtu-turquoise-500/10"
                     aria-label={`${session.courseName} oturumunun detaylarını gör`}
                   >
-                    <Eye className="w-4 h-4 mr-1" aria-hidden="true" />
                     Detay
                   </Button>
                 </div>

@@ -60,7 +60,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public string CourseCode { get; set; } = string.Empty;
         
         // Öğretmen bilgileri
-        public int TeacherId { get; set; }
+        public int? TeacherId { get; set; }
         public string TeacherName { get; set; } = string.Empty;
         
         // Bölüm bilgileri
@@ -115,10 +115,10 @@ namespace UniversiteYoklamaAPI.DTOs
     public class AbsenceLimitsDto
     {
         // Sayısal limitler
-        [Range(0, 100, ErrorMessage = "Teorik devamsızlık limiti 0-100 arasında olmalıdır.")]
+        [Range(0, 500, ErrorMessage = "Teorik devamsızlık limiti 0-500 arasında olmalıdır.")]
         public int? TheoreticalAbsenceLimit { get; set; }
 
-        [Range(0, 100, ErrorMessage = "Uygulama devamsızlık limiti 0-100 arasında olmalıdır.")]
+        [Range(0, 500, ErrorMessage = "Uygulama devamsızlık limiti 0-500 arasında olmalıdır.")]
         public int? PracticalAbsenceLimit { get; set; }
 
         // Yüzdelik limitler

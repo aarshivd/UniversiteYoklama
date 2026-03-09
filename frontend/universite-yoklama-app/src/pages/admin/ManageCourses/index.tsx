@@ -14,9 +14,12 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
+import { Pagination } from '@/components/atoms/Pagination';
 import { ConfirmModal } from '@/components/organisms/Modal';
 import { coursesApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import * as XLSX from 'xlsx-js-style';
+import { createStyledSheet } from '@/utils/excelExport';
 
 // Components
 import CourseFilters from './components/CourseFilters';
@@ -64,6 +67,11 @@ export default function ManageCourses() {
     classrooms,
     filters,
     setFilters,
+    page,
+    setPage,
+    pageSize,
+    totalCount,
+    totalPages,
     isLoading,
     error,
     refetch,
@@ -115,32 +123,38 @@ export default function ManageCourses() {
     setDetailDrawerCourse(course);
   };
 
-  // Course list CSV export
+  // Course list XLSX export
   const handleExportCoursesCSV = () => {
     if (courses.length === 0) {
       toast.warning('Dışa aktarılacak ders yok');
       return;
     }
 
-    const BOM = '\uFEFF';
-    const header = 'DersKodu,DersAdı,Öğretmen,Tip,ÖğrenciSayısı,Durum';
     const typeLabels: Record<string, string> = {
       Theoretical: 'Teorik',
       Practical: 'Uygulama',
       Both: 'Karma',
     };
-    const rows = courses.map((c) =>
-      `${c.courseCode},"${c.courseName}","${c.teacherName}",${typeLabels[c.courseType] || c.courseType},${c.studentCount},${c.isActive ? 'Aktif' : 'Pasif'}`
-    );
-    const csv = BOM + [header, ...rows].join('\n');
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'ders_listesi.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+    const wb = XLSX.utils.book_new();
+    const ws = createStyledSheet({
+      title: 'Ders Listesi — Malatya Turgut Özal Üniversitesi',
+      subtitle: 'Bölüm Ders Yönetimi',
+      headers: ['#', 'Ders Kodu', 'Ders Adı', 'Öğretmen', 'Tip', 'Öğrenci Sayısı', 'Durum'],
+      data: courses.map((c, i) => [
+        i + 1,
+        c.courseCode,
+        c.courseName,
+        c.teacherName || '-',
+        typeLabels[c.courseType] || c.courseType,
+        c.studentCount,
+        c.isActive ? 'Aktif' : 'Pasif',
+      ]),
+      percentCols: [],
+      colWidths: [5, 14, 35, 28, 12, 16, 10],
+    });
+    XLSX.utils.book_append_sheet(wb, ws, 'Dersler');
+    XLSX.writeFile(wb, `ders_listesi_${new Date().toISOString().slice(0, 10)}.xlsx`);
     toast.success('Ders listesi indirildi');
   };
 
@@ -200,15 +214,14 @@ export default function ManageCourses() {
         </div>
         <div className="flex items-center gap-3">
           <Badge variant="primary" size="md">
-            {courses.length} ders
+            {totalCount} ders
           </Badge>
           <Button
             variant="secondary"
-            size="icon"
             onClick={handleExportCoursesCSV}
             title="Ders Listesini CSV Olarak İndir"
           >
-            <Download className="w-4 h-4" />
+            Ders Listesi
           </Button>
           <Button
             variant="primary"
@@ -242,6 +255,17 @@ export default function ManageCourses() {
             onManageStudents={handleManageStudents}
             onView={handleViewDetails}
           />
+          {totalPages > 1 && (
+            <div className="px-6 pb-4 border-t border-mtu-turquoise-100/30 dark:border-mtu-navy-700/30">
+              <Pagination
+                currentPage={page}
+                totalPages={totalPages}
+                totalCount={totalCount}
+                pageSize={pageSize}
+                onPageChange={setPage}
+              />
+            </div>
+          )}
         </GlassCard>
       </div>
 

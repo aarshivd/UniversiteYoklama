@@ -157,7 +157,7 @@ export default function CreateSingleSessionModal({
   const isLoading = createMutation.isPending || isCheckingConflict;
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Tek Seferlik Oturum Oluştur" size="lg">
+    <Modal isOpen={isOpen} onClose={handleClose} title="Tek Seferlik Oturum Oluştur" size="xl">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* Ders Seçimi */}
         <FormField label="Ders" error={errors.courseId?.message} required>
@@ -171,6 +171,7 @@ export default function CreateSingleSessionModal({
                 options={courseOptions}
                 placeholder="Ders seçin"
                 icon={<BookOpen className="w-4 h-4" />}
+                searchable
               />
             )}
           />
@@ -244,6 +245,7 @@ export default function CreateSingleSessionModal({
                 onChange={(val) => field.onChange(val)}
                 options={classroomOptions}
                 placeholder="Derslik seçin"
+                searchable
               />
             )}
           />
@@ -262,6 +264,7 @@ export default function CreateSingleSessionModal({
                   options={teacherOptions}
                   placeholder="Öğretmen seçin"
                   icon={<User className="w-4 h-4" />}
+                  searchable
                 />
               )}
             />
@@ -297,7 +300,6 @@ export default function CreateSingleSessionModal({
               </>
             ) : (
               <>
-                <Check className="w-4 h-4 mr-2" />
                 Oluştur
               </>
             )}

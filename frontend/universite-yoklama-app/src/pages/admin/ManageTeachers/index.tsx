@@ -5,25 +5,26 @@ import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Users,
-  Plus,
   RefreshCw,
+  Download,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
+import { Pagination } from '@/components/atoms/Pagination';
 import { ConfirmModal } from '@/components/organisms/Modal';
-import { usersApi } from '@/services/api';
+import { usersApi, coursesApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { safeStaggerVariants, safeStaggerItemVariants } from '@/utils/motion';
+import { createStyledSheet } from '@/utils/excelExport';
+import * as XLSX from 'xlsx-js-style';
 import type { ApiError } from '@/types/api.types';
 
 // Components
 import TeacherFilters from './components/TeacherFilters';
 import TeacherTable from './components/TeacherTable';
-import CreateTeacherModal from './components/CreateTeacherModal';
-import EditTeacherModal from './components/EditTeacherModal';
 import TeacherDetailDrawer from './components/TeacherDetailDrawer';
 import AssignCoursesModal from './components/AssignCoursesModal';
 
@@ -49,8 +50,6 @@ export default function ManageTeachers() {
   const pageSize = 10;
 
   // Modal states
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
   const [detailDrawerTeacher, setDetailDrawerTeacher] = useState<Teacher | null>(null);
   const [assignCoursesTeacher, setAssignCoursesTeacher] = useState<Teacher | null>(null);
   const [deletingTeacher, setDeletingTeacher] = useState<Teacher | null>(null);
@@ -58,6 +57,8 @@ export default function ManageTeachers() {
   // Fetch data
   const {
     teachers,
+    totalCount,
+    totalPages,
     isLoading,
     error,
     refetch,
@@ -83,11 +84,6 @@ export default function ManageTeachers() {
     setPage(1);
   };
 
-  const handleEdit = (teacher: Teacher) => {
-    setEditingTeacher(teacher);
-    setDetailDrawerTeacher(null);
-  };
-
   const handleDelete = (teacher: Teacher) => {
     setDeletingTeacher(teacher);
   };
@@ -99,6 +95,39 @@ export default function ManageTeachers() {
 
   const handleViewDetails = (teacher: Teacher) => {
     setDetailDrawerTeacher(teacher);
+  };
+
+  const handleExportExcel = async () => {
+    if (!teachers || teachers.length === 0) return;
+    toast.info('Excel hazırlanıyor...');
+    try {
+      const allCourses = await Promise.all(teachers.map(t => coursesApi.getByTeacher(t.id)));
+      const headers = ['Ad Soyad', 'E-posta', 'Bölüm', 'Ders Kodu', 'Ders Adı'];
+      const data: string[][] = [];
+      teachers.forEach((t, i) => {
+        const name = t.fullName || `${t.firstName} ${t.lastName}`.trim();
+        const courses = allCourses[i];
+        if (!courses.length) {
+          data.push([name, t.email, t.departmentName || '-', '-', '-']);
+        } else {
+          courses.forEach(c => {
+            data.push([name, t.email, t.departmentName || '-', c.courseCode, c.courseName]);
+          });
+        }
+      });
+      const wb = XLSX.utils.book_new();
+      const ws = createStyledSheet({
+        title: 'Öğretmen Listesi',
+        headers,
+        data,
+        percentCols: [],
+      });
+      XLSX.utils.book_append_sheet(wb, ws, 'Öğretmenler');
+      XLSX.writeFile(wb, `Ogretmen_Listesi_${new Date().toISOString().split('T')[0]}.xlsx`);
+      toast.success('Excel indirildi');
+    } catch {
+      toast.error('Excel oluşturulamadı');
+    }
   };
 
   // Loading state
@@ -124,7 +153,6 @@ export default function ManageTeachers() {
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">Bir Hata Oluştu</h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="primary" onClick={() => refetch()}>
-            <RefreshCw className="w-4 h-4 mr-2" />
             Tekrar Dene
           </Button>
         </div>
@@ -157,14 +185,13 @@ export default function ManageTeachers() {
         </div>
         <div className="flex items-center gap-3">
           <Badge variant="primary" size="md">
-            {teachers.length} öğretmen
+            {totalCount} öğretmen
           </Badge>
           <Button
-            variant="primary"
-            onClick={() => setShowCreateModal(true)}
+            variant="action"
+            onClick={handleExportExcel}
           >
-          
-            Yeni Öğretmen
+            Excel İndir
           </Button>
         </div>
       </motion.div>
@@ -185,44 +212,29 @@ export default function ManageTeachers() {
           <TeacherTable
             teachers={teachers}
             isLoading={isLoading}
-            onEdit={handleEdit}
             onDelete={handleDelete}
             onAssignCourses={handleAssignCourses}
             onViewDetails={handleViewDetails}
           />
+          {totalPages > 1 && (
+            <div className="px-6 pb-4 border-t border-mtu-turquoise-100/30 dark:border-mtu-navy-700/30">
+              <Pagination
+                currentPage={page}
+                totalPages={totalPages}
+                totalCount={totalCount}
+                pageSize={pageSize}
+                onPageChange={setPage}
+              />
+            </div>
+          )}
         </GlassCard>
       </motion.div>
-
-      {/* Create Modal */}
-      {showCreateModal && (
-        <CreateTeacherModal
-          isOpen={showCreateModal}
-          onClose={() => setShowCreateModal(false)}
-          onSuccess={() => {
-            setShowCreateModal(false);
-            refetch();
-          }}
-        />
-      )}
-
-      {/* Edit Modal */}
-      {editingTeacher && (
-        <EditTeacherModal
-          teacher={editingTeacher}
-          onClose={() => setEditingTeacher(null)}
-          onSuccess={() => {
-            setEditingTeacher(null);
-            refetch();
-          }}
-        />
-      )}
 
       {/* Detail Drawer */}
       {detailDrawerTeacher && (
         <TeacherDetailDrawer
           teacher={detailDrawerTeacher}
           onClose={() => setDetailDrawerTeacher(null)}
-          onEdit={() => handleEdit(detailDrawerTeacher)}
           onDelete={() => handleDelete(detailDrawerTeacher)}
           onAssignCourses={() => handleAssignCourses(detailDrawerTeacher)}
         />

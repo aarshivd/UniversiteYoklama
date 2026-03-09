@@ -10,7 +10,7 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
-import { STORAGE_KEYS, TOKEN_CONFIG } from '@/utils/constants';
+import { STORAGE_KEYS, TOKEN_CONFIG, isDualRole } from '@/utils/constants';
 import { getDashboardPath } from '@/utils/formatters';
 import { authApi } from '@/services/api/authApi';
 // DPoP key pair kalıcı — cihaz tanıma için silinmez (clearDPoPKeyPair kullanılmıyor)
@@ -43,7 +43,8 @@ type AuthAction =
   | { type: 'CLEAR_ERROR' }
   | { type: 'SHOW_SESSION_WARNING' }
   | { type: 'HIDE_SESSION_WARNING' }
-  | { type: 'SYNC_AUTH_STATE'; payload: { user: User | null; tokens: AuthTokens | null } };
+  | { type: 'SYNC_AUTH_STATE'; payload: { user: User | null; tokens: AuthTokens | null } }
+  | { type: 'SET_INTERFACE'; activeInterface: 'primary' | 'teacher' };
 
 // ============================================================================
 // INITIAL STATE
@@ -55,6 +56,7 @@ const initialState: AuthState = {
   isLoading: true,
   error: null,
   sessionExpiryWarning: false,
+  activeInterface: (sessionStorage.getItem('mtu_active_interface') as 'primary' | 'teacher') ?? 'primary',
 };
 
 // ============================================================================
@@ -146,6 +148,13 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
       return {
         ...initialState,
         isLoading: false,
+      };
+
+    case 'SET_INTERFACE':
+      sessionStorage.setItem('mtu_active_interface', action.activeInterface);
+      return {
+        ...state,
+        activeInterface: action.activeInterface,
       };
 
     default:
@@ -458,9 +467,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
           saveToStorage(response.user, tokens);
           dispatch({ type: 'AUTH_SUCCESS', payload: { user: response.user, tokens } });
 
-          // Role-based redirect
-          const dashboardPath = getDashboardPath(response.user.userType);
-          navigateTo(dashboardPath);
+          // ForcePasswordChange: Seed kullanıcılar ilk girişte şifre değiştirmeli
+          if (response.forcePasswordChange) {
+            navigateTo('/force-change-password');
+            return response;
+          }
+
+          // Dual-role kullanıcılar → otomatik tercih varsa direkt geç, yoksa seçim sayfası
+          if (isDualRole(response.user.userType)) {
+            const autoInterface = localStorage.getItem('mtu_auto_interface') as 'primary' | 'teacher' | null;
+            if (autoInterface) {
+              sessionStorage.setItem('mtu_active_interface', autoInterface);
+              dispatch({ type: 'SET_INTERFACE', activeInterface: autoInterface });
+              const path = autoInterface === 'teacher'
+                ? '/teacher/dashboard'
+                : getDashboardPath(response.user.userType);
+              navigateTo(path);
+            } else {
+              sessionStorage.removeItem('mtu_active_interface');
+              navigateTo('/select-interface');
+            }
+          } else {
+            navigateTo(getDashboardPath(response.user.userType));
+          }
         } else {
           // Token yok — WebAuthn gerekli veya kısmi başarı
           // isLoading'i sıfırla, LoginPage kendi akışını yönetecek
@@ -505,6 +534,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const logout = useCallback(() => {
     queryClient.clear();
     clearStorage();
+    sessionStorage.removeItem('mtu_active_interface');
     // DPoP key pair kalıcı — cihaz kimlik doğrulaması için aynı thumbprint gerekli
     // Forward secrecy yerine: JWT expiry + TokenVersion + DPoP proof-of-possession
     dispatch({ type: 'LOGOUT' });
@@ -623,6 +653,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     dispatch({ type: 'CLEAR_ERROR' });
   }, []);
 
+  /**
+   * Aktif arayüzü değiştir (dual-role kullanıcılar için)
+   */
+  const setActiveInterface = useCallback((mode: 'primary' | 'teacher') => {
+    dispatch({ type: 'SET_INTERFACE', activeInterface: mode });
+  }, []);
+
   // ──────────────────────────────────────────────────────────────────────────
   // CONTEXT VALUE
   // ──────────────────────────────────────────────────────────────────────────
@@ -642,6 +679,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       extendSession,
       setAuthFromExternal,
       setNavigate,
+      setActiveInterface,
     }),
     [
       state,
@@ -658,6 +696,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       extendSession,
       setAuthFromExternal,
       setNavigate,
+      setActiveInterface,
     ]
   );
 

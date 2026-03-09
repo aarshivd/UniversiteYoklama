@@ -127,6 +127,7 @@ export default function SessionTemplatesEditor({
                   <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Gün</label>
                   <Select
                     variant="glass-light"
+                    searchable
                     value={(watchedTemplates?.[index]?.dayOfWeek ?? field.dayOfWeek).toString()}
                     onChange={(val) => {
                       const stringValue = String(val);
@@ -142,6 +143,7 @@ export default function SessionTemplatesEditor({
                   <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Derslik</label>
                   <Select
                     variant="glass-light"
+                    searchable
                     value={(watchedTemplates?.[index]?.classroomId ?? field.classroomId).toString()}
                     onChange={(val) => {
                       const stringValue = String(val);

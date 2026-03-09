@@ -48,7 +48,7 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         [HttpPost("start-session")]
-        [Authorize(Roles = "Teacher")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<AttendanceSessionDto>>> StartSession([FromBody] StartAttendanceDto startDto)
         {
             try
@@ -111,24 +111,24 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (UnauthorizedAccessException ex)
             {
                 _logger.LogWarning($"[StartSession] UnauthorizedAccessException: {ex.Message}");
-                return Unauthorized(ApiResponseDto<AttendanceSessionDto>.ErrorResult(ex.Message));
+                return Unauthorized(ApiResponseDto<AttendanceSessionDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (ArgumentException ex)
             {
                 _logger.LogWarning($"[StartSession] ArgumentException: {ex.Message}");
-                return BadRequest(ApiResponseDto<AttendanceSessionDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<AttendanceSessionDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning($"[StartSession] InvalidOperationException: {ex.Message}");
-                return Conflict(ApiResponseDto<AttendanceSessionDto>.ErrorResult(ex.Message));
+                return Conflict(ApiResponseDto<AttendanceSessionDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"[StartSession] Exception: {ex.Message}");
                 return StatusCode(500, ApiResponseDto<AttendanceSessionDto>.ErrorResult(
                     "Sunucu hatası: Yoklama başlatılamadı.",
-                    ex.Message));
+                    "Sunucu hatasi."));
             }
         }
 
@@ -155,22 +155,22 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (UnauthorizedAccessException ex)
             {
                 _logger.LogWarning($"[SubmitAttendance] UnauthorizedAccessException: {ex.Message}");
-                return Unauthorized(ApiResponseDto<AttendanceRecordDto>.ErrorResult(ex.Message));
+                return Unauthorized(ApiResponseDto<AttendanceRecordDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (ArgumentException ex)
             {
                 _logger.LogWarning($"[SubmitAttendance] ArgumentException: {ex.Message}");
-                return BadRequest(ApiResponseDto<AttendanceRecordDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<AttendanceRecordDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning($"[SubmitAttendance] InvalidOperationException: {ex.Message}");
-                return Conflict(ApiResponseDto<AttendanceRecordDto>.ErrorResult(ex.Message));
+                return Conflict(ApiResponseDto<AttendanceRecordDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"[SubmitAttendance] Exception: {ex.Message}");
-                return StatusCode(500, ApiResponseDto<AttendanceRecordDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<AttendanceRecordDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -221,9 +221,9 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (session.SessionCode != dto.SessionCode)
                 {
                     // Başarısız deneme kaydı oluştur
-                    await CreateAttendanceAttempt(dto.SessionId, studentId, dto.Latitude, dto.Longitude, 
+                    await CreateAttendanceAttempt(dto.SessionId, studentId, dto.Latitude, dto.Longitude,
                         false, "Hatalı oturum kodu", null);
-                    
+
                     return BadRequest(ApiResponseDto<AttendanceResponseDto>.ErrorResult("Hatalı oturum kodu."));
                 }
 
@@ -495,13 +495,13 @@ namespace UniversiteYoklamaAPI.Controllers
                 _logger.LogError(ex, "Yoklama kaydı oluşturulurken hata oluştu.");
                 return StatusCode(500, new { 
                     message = "Yoklama kaydı oluşturulurken hata oluştu.", 
-                    error = ex.Message 
+                    error = "Sunucu hatasi." 
                 });
             }
         }
 
         [HttpGet("teacher-courses-status/{teacherId}")]
-        [Authorize(Roles = "Teacher,Admin")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<AttendanceSessionDto>>>> GetTeacherCoursesWithStatus(int teacherId)
         {
             try
@@ -522,12 +522,12 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error in GetTeacherCoursesWithStatus: {ex.Message}");
-                return StatusCode(500, ApiResponseDto<List<AttendanceSessionDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<AttendanceSessionDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
         [HttpGet("student-history/{studentId}/{courseId}")]
-        [Authorize(Roles = "Student,Teacher,Admin")]
+        [Authorize(Roles = "Student,Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentAttendanceDto>>>> GetStudentAttendanceHistory(int studentId, int courseId)
         {
             try
@@ -547,12 +547,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Unauthorized(ApiResponseDto<List<StudentAttendanceDto>>.ErrorResult(ex.Message));
+                return Unauthorized(ApiResponseDto<List<StudentAttendanceDto>>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error in GetStudentAttendanceHistory: {ex.Message}");
-                return StatusCode(500, ApiResponseDto<List<StudentAttendanceDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<StudentAttendanceDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -607,13 +607,13 @@ namespace UniversiteYoklamaAPI.Controllers
                 return StatusCode(500, new { 
                     success = false, 
                     message = "Yoklama geçmişi alınırken hata oluştu.", 
-                    error = ex.Message 
+                    error = "Sunucu hatasi." 
                 });
             }
         }
 
         [HttpPost("end-session/{sessionId}")]
-        [Authorize(Roles = "Teacher")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<string>>> EndAttendanceSession(int sessionId)
         {
             try
@@ -635,12 +635,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Unauthorized(ApiResponseDto<string>.ErrorResult(ex.Message));
+                return Unauthorized(ApiResponseDto<string>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error in EndAttendanceSession: {ex.Message}");
-                return StatusCode(500, ApiResponseDto<string>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<string>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -649,7 +649,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Sadece oturumu başlatan öğretmen yenileyebilir
         /// </summary>
         [HttpPost("session/{sessionId}/refresh-qr")]
-        [Authorize(Roles = "Teacher")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<AttendanceSessionDto>>> RefreshQRCode(int sessionId)
         {
             try
@@ -671,7 +671,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 return StatusCode(403, new ApiResponseDto<AttendanceSessionDto>
                 {
                     Success = false,
-                    Message = ex.Message
+                    Message = "Sunucu hatasi."
                 });
             }
             catch (InvalidOperationException ex)
@@ -680,7 +680,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 return BadRequest(new ApiResponseDto<AttendanceSessionDto>
                 {
                     Success = false,
-                    Message = ex.Message
+                    Message = "Sunucu hatasi."
                 });
             }
             catch (Exception ex)
@@ -689,7 +689,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 return StatusCode(500, new ApiResponseDto<AttendanceSessionDto>
                 {
                     Success = false,
-                    Message = $"Sunucu hatası: {ex.Message}"
+                    Message = "Sunucu hatasi."
                 });
             }
         }
@@ -699,7 +699,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Sadece 30 dakika içinde başlayacak veya şu an devam eden oturumları döndürür
         /// </summary>
         [HttpGet("upcoming-sessions")]
-        [Authorize(Roles = "Teacher")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<UpcomingSessionDto>>>> GetUpcomingSessions()
         {
             try
@@ -713,7 +713,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Yaklaşan oturumlar alınırken hata");
                 return StatusCode(500, ApiResponseDto<List<UpcomingSessionDto>>.ErrorResult(
-                    "Sunucu hatası", ex.Message));
+                    "Sunucu hatası"));
             }
         }
 
@@ -721,7 +721,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// SessionTemplate ID ile yoklama başlatır (sadeleştirilmiş)
         /// </summary>
         [HttpPost("start-from-template")]
-        [Authorize(Roles = "Teacher")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<AttendanceSessionDto>>> StartFromTemplate([FromBody] StartAttendanceDto startDto)
         {
             try
@@ -752,21 +752,21 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Unauthorized(ApiResponseDto<AttendanceSessionDto>.ErrorResult(ex.Message));
+                return Unauthorized(ApiResponseDto<AttendanceSessionDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<AttendanceSessionDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<AttendanceSessionDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (InvalidOperationException ex)
             {
-                return Conflict(ApiResponseDto<AttendanceSessionDto>.ErrorResult(ex.Message));
+                return Conflict(ApiResponseDto<AttendanceSessionDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Template ile yoklama başlatma hatası");
                 return StatusCode(500, ApiResponseDto<AttendanceSessionDto>.ErrorResult(
-                    "Sunucu hatası", ex.Message));
+                    "Sunucu hatası"));
             }
         }
 
@@ -774,7 +774,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Aktif oturum canlı bilgilerini getirir (polling için)
         /// </summary>
         [HttpGet("session/{sessionId}/live")]
-        [Authorize(Roles = "Teacher")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<LiveSessionDto>>> GetSessionLive(int sessionId)
         {
             try
@@ -785,17 +785,17 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Unauthorized(ApiResponseDto<LiveSessionDto>.ErrorResult(ex.Message));
+                return Unauthorized(ApiResponseDto<LiveSessionDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<LiveSessionDto>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<LiveSessionDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Canlı oturum bilgisi alınırken hata. SessionId: {SessionId}", sessionId);
                 return StatusCode(500, ApiResponseDto<LiveSessionDto>.ErrorResult(
-                    "Sunucu hatası", ex.Message));
+                    "Sunucu hatası"));
             }
         }
 
@@ -803,7 +803,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// QR kodunu yeniler ve sadece yeni QR verilerini döndürür (basitleştirilmiş)
         /// </summary>
         [HttpPost("{sessionId}/refresh-qr")]
-        [Authorize(Roles = "Teacher")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<RefreshQrResultDto>>> RefreshQrSimple(int sessionId)
         {
             try
@@ -822,7 +822,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "QR kod yenileme hatası: SessionId={SessionId}", sessionId);
                 return StatusCode(500, ApiResponseDto<RefreshQrResultDto>.ErrorResult(
-                    "Sunucu hatası", ex.Message));
+                    "Sunucu hatası"));
             }
         }
 
@@ -831,7 +831,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// Onaylanan öğrencilerin kaydı korunur, diğerleri geçersiz sayılır
         /// </summary>
         [HttpPost("session/{sessionId}/finalize")]
-        [Authorize(Roles = "Teacher,Admin")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<IActionResult> FinalizeSession(int sessionId, [FromBody] FinalizeAttendanceDto dto)
         {
             try
@@ -855,15 +855,15 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(ApiResponseDto<object>.ErrorResult(ex.Message));
+                return NotFound(ApiResponseDto<object>.ErrorResult("Sunucu hatasi."));
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return Forbid();
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(ApiResponseDto<object>.ErrorResult(ex.Message));
+                return BadRequest(ApiResponseDto<object>.ErrorResult("Sunucu hatasi."));
             }
             catch (Exception ex)
             {
@@ -894,7 +894,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error in GetStudentUnexcusedRecords: {ex.Message}");
-                return StatusCode(500, ApiResponseDto<List<AttendanceRecordDto>>.ErrorResult("Kayıtlar getirilirken hata oluştu.", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<AttendanceRecordDto>>.ErrorResult("Kayıtlar getirilirken hata oluştu."));
             }
         }
 
@@ -940,7 +940,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 return StatusCode(500, new { 
                     success = false, 
                     message = "Yoklama denemeleri alınırken hata oluştu.", 
-                    error = ex.Message 
+                    error = "Sunucu hatasi." 
                 });
             }
         }
@@ -1017,15 +1017,15 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { success = false, message = ex.Message });
+                return NotFound(new { success = false, message = "Sunucu hatasi." });
             }
             catch (UnauthorizedAccessException ex)
             {
-                return StatusCode(403, new { success = false, message = ex.Message });
+                return StatusCode(403, new { success = false, message = "Sunucu hatasi." });
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { success = false, message = ex.Message });
+                return BadRequest(new { success = false, message = "Sunucu hatasi." });
             }
             catch (Exception ex)
             {

@@ -116,7 +116,6 @@ export default function StartSession() {
             {error instanceof Error ? error.message : 'Oturumlar yüklenemedi'}
           </p>
           <Button variant="turquoise" onClick={() => refetch()}>
-            <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
             Tekrar Dene
           </Button>
         </div>
@@ -244,9 +243,11 @@ function SessionCard({ session, index, onStart, reducedMotion }: SessionCardProp
   const minutesText =
     session.isFinalized
       ? 'Sonuçlandırıldı'
-      : session.minutesUntilStart > 0
-        ? `${Math.round(session.minutesUntilStart)} dk sonra`
-        : 'Şimdi başlatılabilir';
+      : !session.canStart && session.minutesUntilStart < 0
+        ? 'Süresi doldu'
+        : session.minutesUntilStart > 0
+          ? `${Math.round(session.minutesUntilStart)} dk sonra`
+          : 'Şimdi başlatılabilir';
 
   const typeConfig = sessionTypeConfig[session.sessionType as keyof typeof sessionTypeConfig] || sessionTypeConfig.Theoretical;
 
@@ -286,6 +287,8 @@ function SessionCard({ session, index, onStart, reducedMotion }: SessionCardProp
                 {/* Status badge */}
                 {session.isFinalized ? (
                   <Badge variant="secondary" size="xs">TAMAMLANDI</Badge>
+                ) : !session.canStart && session.minutesUntilStart < 0 ? (
+                  <Badge variant="secondary" size="xs">SÜRESİ DOLDU</Badge>
                 ) : session.canStart ? (
                   <Badge variant="success" size="xs" dot dotPulse>HAZIR</Badge>
                 ) : (
@@ -333,7 +336,7 @@ function SessionCard({ session, index, onStart, reducedMotion }: SessionCardProp
             <span
               className={cn(
                 'text-sm whitespace-nowrap font-medium',
-                session.isFinalized
+                session.isFinalized || (!session.canStart && session.minutesUntilStart < 0)
                   ? 'text-mtu-navy-500 dark:text-mtu-navy-300'
                   : session.canStart
                     ? 'text-emerald-500 dark:text-emerald-400 font-bold'
@@ -353,7 +356,6 @@ function SessionCard({ session, index, onStart, reducedMotion }: SessionCardProp
                   glow
                   onClick={onStart}
                 >
-                  <Play className="w-4 h-4 mr-1" aria-hidden="true" />
                   Başlat
                 </Button>
               </motion.div>
@@ -364,7 +366,6 @@ function SessionCard({ session, index, onStart, reducedMotion }: SessionCardProp
                 onClick={onStart}
                 disabled={!session.canStart}
               >
-                <Play className="w-4 h-4 mr-1" aria-hidden="true" />
                 Başlat
               </Button>
             )}

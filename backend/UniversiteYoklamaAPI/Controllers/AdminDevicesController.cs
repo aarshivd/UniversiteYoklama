@@ -37,7 +37,7 @@ namespace UniversiteYoklamaAPI.Controllers
         private int GetCurrentUserId()
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            return int.Parse(userIdClaim ?? "0");
+            return int.TryParse(userIdClaim, out var id) ? id : 0;
         }
 
         private string GetCurrentUserRole()
@@ -48,13 +48,13 @@ namespace UniversiteYoklamaAPI.Controllers
         private int? GetCurrentDepartmentId()
         {
             var deptClaim = User.FindFirst("DepartmentId")?.Value;
-            return string.IsNullOrEmpty(deptClaim) ? null : int.Parse(deptClaim);
+            return int.TryParse(deptClaim, out var id) ? id : null;
         }
 
         private int? GetCurrentFacultyId()
         {
             var facultyClaim = User.FindFirst("FacultyId")?.Value;
-            return string.IsNullOrEmpty(facultyClaim) ? null : int.Parse(facultyClaim);
+            return int.TryParse(facultyClaim, out var id) ? id : null;
         }
 
         private string GetClientIpAddress()
@@ -85,6 +85,8 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
+                if (pageSize < 1 || pageSize > 100) pageSize = 20;
+
                 var role = GetCurrentUserRole();
                 var departmentId = GetCurrentDepartmentId();
                 var facultyId = GetCurrentFacultyId();
@@ -115,7 +117,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Error getting pending device change requests");
                 return StatusCode(500, ApiResponseDto<DeviceChangeRequestListDto>.ErrorResult(
-                    "Sunucu hatası", ex.Message));
+                    "Sunucu hatası"));
             }
         }
 
@@ -146,7 +148,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Error getting device change request details for {RequestId}", requestId);
                 return StatusCode(500, ApiResponseDto<DeviceChangeRequestDto>.ErrorResult(
-                    "Sunucu hatası", ex.Message));
+                    "Sunucu hatası"));
             }
         }
 
@@ -200,7 +202,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error approving device change request {RequestId}", requestId);
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -253,7 +255,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error rejecting device change request {RequestId}", requestId);
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -275,6 +277,8 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
+                if (pageSize < 1 || pageSize > 100) pageSize = 20;
+
                 var role = GetCurrentUserRole();
                 var adminDepartmentId = GetCurrentDepartmentId();
                 var adminFacultyId = GetCurrentFacultyId();
@@ -295,7 +299,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Error getting students device overview");
                 return StatusCode(500, ApiResponseDto<StudentDeviceOverviewListDto>.ErrorResult(
-                    "Sunucu hatası", ex.Message));
+                    "Sunucu hatası"));
             }
         }
 
@@ -330,7 +334,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Error getting devices for student {StudentId}", studentId);
                 return StatusCode(500, ApiResponseDto<StudentDeviceListDto>.ErrorResult(
-                    "Sunucu hatası", ex.Message));
+                    "Sunucu hatası"));
             }
         }
 
@@ -379,7 +383,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Error deactivating device {DeviceId} for student {StudentId}",
                     deviceId, studentId);
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -425,7 +429,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error resetting credential for student {StudentId}", studentId);
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -461,7 +465,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting device statistics");
-                return StatusCode(500, ApiResponseDto<DeviceStatsDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<DeviceStatsDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -493,7 +497,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Error getting department device statistics");
                 return StatusCode(500, ApiResponseDto<List<DepartmentDeviceStatsDto>>.ErrorResult(
-                    "Sunucu hatası", ex.Message));
+                    "Sunucu hatası"));
             }
         }
 
@@ -524,7 +528,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "Error getting device audit logs");
                 return StatusCode(500, ApiResponseDto<List<DeviceAuditLogDto>>.ErrorResult(
-                    "Sunucu hatası", ex.Message));
+                    "Sunucu hatası"));
             }
         }
 

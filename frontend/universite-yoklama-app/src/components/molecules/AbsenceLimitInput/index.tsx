@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
-import type { Control } from 'react-hook-form';
+import type { Control, UseFormSetValue } from 'react-hook-form';
 import { Input } from '@/components/atoms/Input';
 import { RadioGroup } from '@/components/atoms/RadioGroup';
 import { Hash, Percent } from 'lucide-react';
@@ -12,6 +12,7 @@ interface AbsenceLimitInputProps {
   countFieldName: string;
   percentageFieldName: string;
   control: Control<any>;
+  setValue: UseFormSetValue<any>;
   sessionCount: number; // Haftalık oturum sayısı
   weeksPerSemester?: number; // Dönem hafta sayısı (varsayılan: 14)
 }
@@ -21,14 +22,18 @@ export function AbsenceLimitInput({
   countFieldName,
   percentageFieldName,
   control,
+  setValue,
   sessionCount,
   weeksPerSemester = 14,
 }: AbsenceLimitInputProps) {
-  const [mode, setMode] = useState<'count' | 'percentage'>('count');
-
   // İzlenen değerler
   const countValue = useWatch({ control, name: countFieldName });
   const percentageValue = useWatch({ control, name: percentageFieldName });
+
+  // İlk açılışta hangi modun verisi doluysa o modda başla
+  const [mode, setMode] = useState<'count' | 'percentage'>(() =>
+    percentageValue != null ? 'percentage' : 'count'
+  );
 
   // Toplam oturum sayısı
   const totalSessions = sessionCount * weeksPerSemester;
@@ -46,7 +51,16 @@ export function AbsenceLimitInput({
         <span className="text-sm font-medium text-mtu-gray-600 dark:text-mtu-gray-300">{label}</span>
         <RadioGroup
           value={mode}
-          onChange={(val) => setMode(val as 'count' | 'percentage')}
+          onChange={(val) => {
+            const newMode = val as 'count' | 'percentage';
+            setMode(newMode);
+            // Diğer modun değerini temizle
+            if (newMode === 'count') {
+              setValue(percentageFieldName, null);
+            } else {
+              setValue(countFieldName, null);
+            }
+          }}
           options={modeOptions}
           variant="glass-buttons"
           orientation="horizontal"

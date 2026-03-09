@@ -10,19 +10,18 @@ import {
   Building2,
   Calendar,
   BookOpen,
-  Edit2,
   Trash2,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
+import { coursesApi } from '@/services/api';
 import type { Student, EnrolledCourse } from '../types';
 
 interface StudentDetailDrawerProps {
   student: Student;
   onClose: () => void;
-  onEdit: () => void;
   onDelete: () => void;
   onEnrollCourses: () => void;
 }
@@ -30,17 +29,21 @@ interface StudentDetailDrawerProps {
 export default function StudentDetailDrawer({
   student,
   onClose,
-  onEdit,
   onDelete,
   onEnrollCourses,
 }: StudentDetailDrawerProps) {
   // Fetch enrolled courses
   const { data: enrolledCourses = [], isLoading: loadingCourses } = useQuery({
     queryKey: ['student-courses', student.id],
-    queryFn: async () => {
-      // This would be a student-specific API call
-      // For now, we'll return empty array as placeholder
-      return [];
+    queryFn: async (): Promise<EnrolledCourse[]> => {
+      const courses = await coursesApi.getByStudent(student.id);
+      return courses.map(c => ({
+        id: c.id,
+        courseCode: c.courseCode,
+        courseName: c.courseName,
+        teacherName: c.teacherName,
+        enrolledDate: '',
+      }));
     },
   });
 
@@ -212,22 +215,15 @@ export default function StudentDetailDrawer({
                 className="w-full"
                 onClick={onEnrollCourses}
               >
-                <BookOpen className="w-4 h-4 mr-2" />
                 Ders Kayıtlarını Yönet
               </Button>
-              <div className="grid grid-cols-2 gap-3">
-                <Button variant="ghost" onClick={onEdit}>
-                  <Edit2 className="w-4 h-4 mr-2" />
-                  Düzenle
-                </Button>
-                <Button
-                  variant="danger"
-                  onClick={onDelete}
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Sil
-                </Button>
-              </div>
+              <Button
+                variant="danger"
+                className="w-full"
+                onClick={onDelete}
+              >
+                Sil
+              </Button>
             </div>
           </div>
         </motion.div>

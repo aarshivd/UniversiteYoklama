@@ -21,6 +21,7 @@ namespace UniversiteYoklamaAPI.Data
         public DbSet<AttendanceAttempt> AttendanceAttempts { get; set; }
         public DbSet<SystemSetting> SystemSettings { get; set; }
         public DbSet<Excuse> Excuses { get; set; }
+        public DbSet<ExcuseFile> ExcuseFiles { get; set; } = null!;
         public DbSet<SessionTemplate> SessionTemplates { get; set; } = null!;
         public DbSet<SingleSession> SingleSessions { get; set; } = null!;
         public DbSet<SessionTemplateOverride> SessionTemplateOverrides { get; set; } = null!;
@@ -31,6 +32,8 @@ namespace UniversiteYoklamaAPI.Data
         public DbSet<CourseSemester> CourseSemesters { get; set; } = null!;
         public DbSet<StudentWebAuthnCredential> WebAuthnCredentials { get; set; } = null!;
         public DbSet<WebAuthnChallenge> WebAuthnChallenges { get; set; } = null!;
+        public DbSet<Notification> Notifications { get; set; } = null!;
+        public DbSet<AuditLogArchive> AuditLogArchives { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -39,7 +42,7 @@ namespace UniversiteYoklamaAPI.Data
             // User konfigürasyonu - GÜNCELLENDİ
             modelBuilder.Entity<User>(entity =>
             {
-                entity.HasIndex(e => e.Email).IsUnique();
+                entity.HasIndex(e => e.Email).IsUnique().HasFilter("[IsActive] = 1");
                 entity.Property(e => e.UserType).HasConversion<string>();
                 
                 // Faculty ilişkisi
@@ -64,8 +67,8 @@ namespace UniversiteYoklamaAPI.Data
             // Faculty konfigürasyonu - YENİ EKLENDİ
             modelBuilder.Entity<Faculty>(entity =>
             {
-                entity.HasIndex(e => e.Name).IsUnique();
-                entity.HasIndex(e => e.Code).IsUnique();
+                entity.HasIndex(e => e.Name).IsUnique().HasFilter("[IsActive] = 1");
+                entity.HasIndex(e => e.Code).IsUnique().HasFilter("[IsActive] = 1");
                 
                 // YENİ: Dean (Dekan - SuperAdmin) ilişkisi
                 entity.HasOne(f => f.Dean)
@@ -77,7 +80,7 @@ namespace UniversiteYoklamaAPI.Data
             // Department konfigürasyonu - GÜNCELLENDİ
             modelBuilder.Entity<Department>(entity =>
             {
-                entity.HasIndex(e => new { e.FacultyId, e.Name }).IsUnique();
+                entity.HasIndex(e => new { e.FacultyId, e.Name }).IsUnique().HasFilter("[IsActive] = 1");
                 
                 entity.HasOne(d => d.Faculty)
                     .WithMany(f => f.Departments)
@@ -241,6 +244,7 @@ namespace UniversiteYoklamaAPI.Data
                 
                 entity.HasIndex(e => e.CourseCode)
                     .IsUnique()
+                    .HasFilter("[IsActive] = 1")
                     .HasDatabaseName("IX_Courses_CourseCode");
                 
                 entity.HasIndex(e => new { e.DepartmentId, e.IsActive })
@@ -278,7 +282,7 @@ namespace UniversiteYoklamaAPI.Data
             // StudentCourse konfigürasyonu
             modelBuilder.Entity<StudentCourse>(entity =>
             {
-                entity.HasIndex(e => new { e.StudentId, e.CourseId }).IsUnique();
+                entity.HasIndex(e => new { e.StudentId, e.CourseId }).IsUnique().HasFilter("[IsActive] = 1");
                 
                 entity.HasOne(sc => sc.Student)
                     .WithMany(u => u.StudentCourses)
@@ -294,7 +298,7 @@ namespace UniversiteYoklamaAPI.Data
             // AttendanceSession konfigürasyonu
             modelBuilder.Entity<AttendanceSession>(entity =>
             {
-                entity.HasIndex(e => new { e.SessionCode, e.CourseId }).IsUnique();
+                entity.HasIndex(e => new { e.SessionCode, e.CourseId }).IsUnique().HasFilter("[IsActive] = 1");
                 
                 entity.HasOne(ats => ats.Course)
                     .WithMany(c => c.AttendanceSessions)
@@ -318,8 +322,17 @@ namespace UniversiteYoklamaAPI.Data
             // AttendanceRecord konfigürasyonu
             modelBuilder.Entity<AttendanceRecord>(entity =>
             {
+                // Check constraint: koordinatlar geçerli aralıkta
+                entity.ToTable(t =>
+                {
+                    t.HasCheckConstraint("CK_AttendanceRecords_Latitude",
+                        "[LocationLatitude] IS NULL OR ([LocationLatitude] >= -90 AND [LocationLatitude] <= 90)");
+                    t.HasCheckConstraint("CK_AttendanceRecords_Longitude",
+                        "[LocationLongitude] IS NULL OR ([LocationLongitude] >= -180 AND [LocationLongitude] <= 180)");
+                });
+
                 entity.HasIndex(e => new { e.SessionId, e.StudentId }).IsUnique();
-                
+
                 entity.HasOne(ar => ar.Session)
                     .WithMany(ats => ats.AttendanceRecords)
                     .HasForeignKey(ar => ar.SessionId)
@@ -329,6 +342,9 @@ namespace UniversiteYoklamaAPI.Data
                     .WithMany(u => u.AttendanceRecords)
                     .HasForeignKey(ar => ar.StudentId)
                     .OnDelete(DeleteBehavior.Restrict);
+
+                // Optimistic concurrency — eş zamanlı QR tarama race condition koruması
+                entity.Property(e => e.RowVersion).IsRowVersion();
             });
 
             // AttendanceAttempt konfigürasyonu
@@ -354,6 +370,10 @@ namespace UniversiteYoklamaAPI.Data
             // Classroom konfigürasyonu
             modelBuilder.Entity<Classroom>(entity =>
             {
+                // Check constraint: tolerans pozitif ve makul aralıkta (1-1000 metre)
+                entity.ToTable(t => t.HasCheckConstraint(
+                    "CK_Classrooms_Tolerance", "[Tolerance] > 0 AND [Tolerance] <= 1000"));
+
                 entity.HasOne(cl => cl.Creator)
                     .WithMany()
                     .HasForeignKey(cl => cl.CreatedBy)
@@ -407,6 +427,10 @@ namespace UniversiteYoklamaAPI.Data
             // Excuse konfigürasyonu
             modelBuilder.Entity<Excuse>(entity =>
             {
+                // Check constraint: Status sadece geçerli enum değerleri (0=Pending, 1=Approved, 2=Rejected)
+                entity.ToTable(t => t.HasCheckConstraint(
+                    "CK_Excuses_Status", "[Status] IN (0, 1, 2)"));
+
                 entity.HasIndex(e => e.AttendanceRecordId)
                     .IsUnique()
                     .HasDatabaseName("IX_Excuse_AttendanceRecord");
@@ -422,7 +446,7 @@ namespace UniversiteYoklamaAPI.Data
                 entity.HasOne(e => e.AttendanceRecord)
                     .WithOne(ar => ar.Excuse)
                     .HasForeignKey<Excuse>(e => e.AttendanceRecordId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasOne(e => e.Reviewer)
                     .WithMany()
@@ -430,12 +454,38 @@ namespace UniversiteYoklamaAPI.Data
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
+            // ExcuseFile konfigürasyonu — dosya binary DB'de saklanır
+            modelBuilder.Entity<ExcuseFile>(entity =>
+            {
+                entity.HasOne(ef => ef.Excuse)
+                    .WithMany(e => e.Files)
+                    .HasForeignKey(ef => ef.ExcuseId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.Property(ef => ef.FileContent)
+                    .HasColumnType("varbinary(max)")
+                    .IsRequired();
+
+                entity.Property(ef => ef.ContentType)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.HasIndex(ef => ef.ExcuseId)
+                    .HasDatabaseName("IX_ExcuseFiles_ExcuseId");
+            });
+
             // SessionTemplate configuration
             modelBuilder.Entity<SessionTemplate>(entity =>
             {
-                entity.ToTable("SessionTemplates");
+                entity.ToTable("SessionTemplates", t =>
+                {
+                    // Check constraint: başlangıç saati bitiş saatinden önce olmalı
+                    t.HasCheckConstraint("CK_SessionTemplates_TimeRange", "[StartTime] < [EndTime]");
+                });
                 
                 entity.HasIndex(e => new { e.CourseId, e.DayOfWeek, e.StartTime })
+                    .IsUnique()
+                    .HasFilter("[IsActive] = 1")
                     .HasDatabaseName("IX_SessionTemplates_Course_Schedule");
 
                 entity.Property(e => e.SessionType)
@@ -461,7 +511,11 @@ namespace UniversiteYoklamaAPI.Data
             // SingleSession configuration
             modelBuilder.Entity<SingleSession>(entity =>
             {
-                entity.ToTable("SingleSessions");
+                entity.ToTable("SingleSessions", t =>
+                {
+                    // Check constraint: başlangıç bitiş tarihinden önce olmalı
+                    t.HasCheckConstraint("CK_SingleSessions_DateRange", "[StartDateTime] < [EndDateTime]");
+                });
                 
                 entity.HasIndex(e => new { e.CourseId, e.StartDateTime })
                     .HasDatabaseName("IX_SingleSessions_Course_DateTime");
@@ -492,11 +546,11 @@ namespace UniversiteYoklamaAPI.Data
             // StudentDevice ilişkileri
             modelBuilder.Entity<StudentDevice>(entity =>
             {
-                // User ilişkisi (cihazın sahibi olan öğrenci)
+                // User ilişkisi (cihazın sahibi olan öğrenci) — Restrict: kullanıcı silinirse cihaz kaydı korunsun
                 entity.HasOne(sd => sd.User)
                     .WithMany(u => u.StudentDevices)
                     .HasForeignKey(sd => sd.UserId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 // Deactivator ilişkisi (cihazı deaktive eden admin)
                 entity.HasOne(sd => sd.Deactivator)
@@ -508,11 +562,15 @@ namespace UniversiteYoklamaAPI.Data
             // DeviceChangeRequest ilişkileri
             modelBuilder.Entity<DeviceChangeRequest>(entity =>
             {
-                // User ilişkisi (talebi oluşturan)
+                // Check constraint: Status sadece bilinen değerler
+                entity.ToTable(t => t.HasCheckConstraint(
+                    "CK_DeviceChangeRequests_Status", "[Status] IN ('Pending','Approved','Rejected')"));
+
+                // User ilişkisi (talebi oluşturan) — Restrict: kullanıcı silinirse talep kaydı korunsun
                 entity.HasOne(dcr => dcr.User)
                     .WithMany(u => u.DeviceChangeRequests)
                     .HasForeignKey(dcr => dcr.UserId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 // Processor ilişkisi (admin - işlem yapan)
                 entity.HasOne(dcr => dcr.Processor)
@@ -524,10 +582,15 @@ namespace UniversiteYoklamaAPI.Data
             // Semester konfigürasyonu
             modelBuilder.Entity<Semester>(entity =>
             {
-                entity.ToTable("Semesters");
+                entity.ToTable("Semesters", t =>
+                {
+                    // Check constraint: başlangıç tarihi bitiş tarihinden önce olmalı
+                    t.HasCheckConstraint("CK_Semesters_DateRange", "[StartDate] < [EndDate]");
+                });
 
                 entity.HasIndex(e => e.SemesterCode)
                     .IsUnique()
+                    .HasFilter("[IsActive] = 1")
                     .HasDatabaseName("IX_Semesters_SemesterCode");
 
                 entity.HasIndex(e => e.IsCurrent)
@@ -552,6 +615,7 @@ namespace UniversiteYoklamaAPI.Data
 
                 entity.HasIndex(e => new { e.CourseId, e.SemesterId })
                     .IsUnique()
+                    .HasFilter("[IsActive] = 1")
                     .HasDatabaseName("IX_CourseSemesters_Course_Semester");
 
                 entity.HasOne(cs => cs.Course)
@@ -633,8 +697,83 @@ namespace UniversiteYoklamaAPI.Data
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
-            // Partial methodu çağır (eğer varsa, genellikle OnModelCreatingPartial)
-            // OnModelCreatingPartial(modelBuilder); // Eğer böyle bir metodunuz varsa
+            // ── AŞAMA 1-D: Performans İndeksleri ──────────────────────────────────
+            // AttendanceSession — aktif oturum sorgulama
+            modelBuilder.Entity<AttendanceSession>(entity =>
+            {
+                entity.HasIndex(e => new { e.IsActive, e.EndTime })
+                    .HasDatabaseName("IX_AttendanceSessions_IsActive_EndTime");
+                entity.HasIndex(e => e.StartTime)
+                    .HasDatabaseName("IX_AttendanceSessions_StartTime");
+            });
+
+            // AuditLog — zaman bazlı sorgular
+            modelBuilder.Entity<AuditLog>(entity =>
+            {
+                entity.HasIndex(e => e.CreatedAt)
+                    .HasDatabaseName("IX_AuditLogs_CreatedAt");
+                entity.HasIndex(e => new { e.UserId, e.Action })
+                    .HasDatabaseName("IX_AuditLogs_UserId_Action");
+                entity.HasIndex(e => new { e.EntityType, e.EntityId })
+                    .HasDatabaseName("IX_AuditLogs_EntityType_EntityId");
+            });
+
+            // User — token validasyonu ve tip filtreleme
+            modelBuilder.Entity<User>(entity =>
+            {
+                entity.HasIndex(e => e.TokenVersion)
+                    .HasDatabaseName("IX_Users_TokenVersion");
+                entity.HasIndex(e => new { e.UserType, e.IsActive })
+                    .HasDatabaseName("IX_Users_UserType_IsActive");
+            });
+
+            // StudentCourse — aktif kayıt filtresi
+            modelBuilder.Entity<StudentCourse>(entity =>
+            {
+                entity.HasIndex(e => e.IsActive)
+                    .HasDatabaseName("IX_StudentCourses_IsActive");
+            });
+
+            // DeviceChangeRequest — bekleyen istekler sorgusu
+            modelBuilder.Entity<DeviceChangeRequest>(entity =>
+            {
+                entity.HasIndex(e => new { e.UserId, e.Status })
+                    .HasDatabaseName("IX_DeviceChangeRequests_UserId_Status");
+            });
+
+            // StudentDevice — aktif cihaz sorgusu
+            modelBuilder.Entity<StudentDevice>(entity =>
+            {
+                entity.HasIndex(e => new { e.UserId, e.IsActive })
+                    .HasDatabaseName("IX_StudentDevices_UserId_IsActive");
+            });
+            // ── /AŞAMA 1-D ────────────────────────────────────────────────────────
+
+            // AuditLogArchive konfigürasyonu
+            modelBuilder.Entity<AuditLogArchive>(entity =>
+            {
+                entity.ToTable("AuditLogArchives");
+                entity.HasIndex(e => e.CreatedAt).HasDatabaseName("IX_AuditLogArchives_CreatedAt");
+                entity.HasIndex(e => e.ArchivedAt).HasDatabaseName("IX_AuditLogArchives_ArchivedAt");
+            });
+
+            // Notification konfigürasyonu
+            modelBuilder.Entity<Notification>(entity =>
+            {
+                entity.ToTable("Notifications");
+
+                entity.HasIndex(e => new { e.UserId, e.IsRead, e.CreatedAt })
+                    .HasDatabaseName("IX_Notifications_UserId_IsRead_CreatedAt");
+
+                entity.HasIndex(e => e.CreatedAt)
+                    .HasDatabaseName("IX_Notifications_CreatedAt");
+
+                entity.HasOne(n => n.User)
+                    .WithMany()
+                    .HasForeignKey(n => n.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
         }
     }
 }

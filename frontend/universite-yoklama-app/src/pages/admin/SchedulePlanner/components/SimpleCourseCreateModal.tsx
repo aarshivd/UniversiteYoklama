@@ -8,12 +8,13 @@ import { Select } from '@/components/atoms/Select';
 import { FormField } from '@/components/molecules/FormField';
 import { BookOpen, Plus } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import type { DnDDraftCourse, Teacher } from '../types';
+import type { DnDDraftCourse, Teacher, Classroom } from '../types';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   teachers: Teacher[];
+  classrooms: Classroom[];
   onSave: (course: DnDDraftCourse) => void;
 }
 
@@ -25,6 +26,8 @@ interface FormData {
   teacherId: number;
   theoreticalSessionCount: number;
   practicalSessionCount: number;
+  theoreticalClassroomId: number;
+  practicalClassroomId: number;
   theoreticalLimitMode: LimitMode;
   practicalLimitMode: LimitMode;
   theoreticalAbsenceLimit: string;
@@ -39,6 +42,8 @@ const initialFormData: FormData = {
   teacherId: 0,
   theoreticalSessionCount: 1,
   practicalSessionCount: 0,
+  theoreticalClassroomId: 0,
+  practicalClassroomId: 0,
   theoreticalLimitMode: 'count',
   practicalLimitMode: 'count',
   theoreticalAbsenceLimit: '',
@@ -51,6 +56,7 @@ export default function SimpleCourseCreateModal({
   isOpen,
   onClose,
   teachers,
+  classrooms,
   onSave,
 }: Props) {
   const [formData, setFormData] = useState<FormData>(initialFormData);
@@ -68,6 +74,14 @@ export default function SimpleCourseCreateModal({
     ...teachers.map((t) => ({
       value: t.id.toString(),
       label: `${t.firstName} ${t.lastName}`,
+    })),
+  ];
+
+  const classroomOptions = [
+    { value: '0', label: 'Derslik seçin...' },
+    ...classrooms.map((c) => ({
+      value: c.id.toString(),
+      label: c.buildingName ? `${c.buildingName} - ${c.name}` : c.name,
     })),
   ];
 
@@ -125,6 +139,9 @@ export default function SimpleCourseCreateModal({
 
     const teacher = teachers.find((t) => t.id === formData.teacherId);
 
+    const theoreticalClassroom = classrooms.find((c) => c.id === formData.theoreticalClassroomId);
+    const practicalClassroom = classrooms.find((c) => c.id === formData.practicalClassroomId);
+
     const course: DnDDraftCourse = {
       tempId: crypto.randomUUID(),
       courseCode: formData.courseCode.trim(),
@@ -135,6 +152,12 @@ export default function SimpleCourseCreateModal({
       practicalSessionCount: formData.practicalSessionCount,
       isExisting: false,
       isLocked: false,
+      theoreticalClassroomId: formData.theoreticalClassroomId || undefined,
+      theoreticalClassroomName: theoreticalClassroom?.name,
+      theoreticalBuildingName: theoreticalClassroom?.buildingName,
+      practicalClassroomId: formData.practicalClassroomId || undefined,
+      practicalClassroomName: practicalClassroom?.name,
+      practicalBuildingName: practicalClassroom?.buildingName,
       theoreticalAbsenceLimit:
         formData.theoreticalSessionCount > 0 && formData.theoreticalLimitMode === 'count'
           ? parseInt(formData.theoreticalAbsenceLimit)
@@ -180,8 +203,8 @@ export default function SimpleCourseCreateModal({
         <div className="flex items-start gap-3 p-3.5 rounded-xl bg-mtu-turquoise-50/50 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
           <BookOpen className="w-5 h-5 text-mtu-turquoise-500 shrink-0 mt-0.5" />
           <p className="text-sm text-mtu-navy-700 dark:text-mtu-gray-300">
-            Dersin temel bilgilerini ve oturum sayılarını girin. Gün, saat ve derslik
-            bilgileri sürükle-bırak takvimde belirlenecektir.
+            Dersin temel bilgilerini, oturum sayılarını ve derslik bilgilerini girin.
+            Gün ve saat bilgileri sürükle-bırak takvimde belirlenecektir.
           </p>
         </div>
 
@@ -223,7 +246,7 @@ export default function SimpleCourseCreateModal({
 
         {/* Oturum Sayıları */}
         <div>
-          <h3 className="text-sm font-semibold text-mtu-navy-900 dark:text-white mb-3">
+          <h3 className="text-sm font-semibold text-mtu-turquoise-700 dark:text-mtu-turquoise-300 mb-3">
             Oturum Sayıları
           </h3>
           {errors.sessions && (
@@ -268,10 +291,47 @@ export default function SimpleCourseCreateModal({
           )}
         </div>
 
+        {/* Derslik Seçimi */}
+        {(formData.theoreticalSessionCount > 0 || formData.practicalSessionCount > 0) && (
+          <div>
+            <h3 className="text-sm font-semibold text-mtu-navy-700 dark:text-mtu-navy-300 mb-3">
+              Derslik Seçimi
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {formData.theoreticalSessionCount > 0 && (
+                <FormField label="Teorik Derslik" error={errors.theoreticalClassroom}>
+                  <Select
+                    variant="glass-light"
+                    value={formData.theoreticalClassroomId.toString()}
+                    onChange={(val) =>
+                      setFormData((prev) => ({ ...prev, theoreticalClassroomId: parseInt(val) }))
+                    }
+                    options={classroomOptions}
+                    searchable
+                  />
+                </FormField>
+              )}
+              {formData.practicalSessionCount > 0 && (
+                <FormField label="Uygulama Derslik" error={errors.practicalClassroom}>
+                  <Select
+                    variant="glass-light"
+                    value={formData.practicalClassroomId.toString()}
+                    onChange={(val) =>
+                      setFormData((prev) => ({ ...prev, practicalClassroomId: parseInt(val) }))
+                    }
+                    options={classroomOptions}
+                    searchable
+                  />
+                </FormField>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Devamsızlık Limitleri */}
         {(formData.theoreticalSessionCount > 0 || formData.practicalSessionCount > 0) && (
           <div>
-            <h3 className="text-sm font-semibold text-mtu-navy-900 dark:text-white mb-3">
+            <h3 className="text-sm font-semibold text-mtu-gold-700 dark:text-mtu-gold-300 mb-3">
               Devamsızlık Limitleri
             </h3>
             <div className="space-y-4">
@@ -356,7 +416,7 @@ function AbsenceLimitRow({
     <div
       className={cn(
         'p-3.5 rounded-xl border',
-        'bg-white/40 dark:bg-white/5',
+        'bg-mtu-gold-50/20 dark:bg-mtu-gold-900/10 backdrop-blur-sm',
         error
           ? 'border-red-300/60 dark:border-red-500/30'
           : 'border-mtu-navy-200/30 dark:border-white/10'

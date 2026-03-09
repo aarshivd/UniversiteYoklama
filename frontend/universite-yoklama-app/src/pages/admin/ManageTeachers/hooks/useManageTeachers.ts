@@ -8,37 +8,28 @@ interface UseManageTeachersOptions extends TeacherFilters {
 }
 
 export function useManageTeachers(options: UseManageTeachersOptions = { search: '' }) {
-  const { search } = options;
+  const { search, page = 1, pageSize = 20 } = options;
 
-  // Fetch teachers
   const {
-    data: allTeachers = [],
+    data,
     isLoading,
     error: teachersError,
     refetch,
   } = useQuery({
-    queryKey: ['admin-teachers', { search }],
-    queryFn: () => usersApi.getTeachers(),
+    queryKey: ['admin-teachers', { search, page, pageSize }],
+    queryFn: () => usersApi.getTeachers({ page, pageSize, search: search || undefined }),
     staleTime: 30000,
+    placeholderData: (prev) => prev,
   });
 
-  // Client-side filtering
-  const teachers: Teacher[] = allTeachers.filter((teacher) => {
-    // Search filter
-    if (search) {
-      const searchLower = search.toLowerCase();
-      const matchesSearch =
-        teacher.firstName?.toLowerCase().includes(searchLower) ||
-        teacher.lastName?.toLowerCase().includes(searchLower) ||
-        teacher.email?.toLowerCase().includes(searchLower);
-      if (!matchesSearch) return false;
-    }
-
-    return true;
-  });
+  const teachers: Teacher[] = data?.items ?? [];
+  const totalCount = data?.totalCount ?? 0;
+  const totalPages = data?.totalPages ?? 0;
 
   return {
     teachers,
+    totalCount,
+    totalPages,
     isLoading,
     error: teachersError ? 'Öğretmenler yüklenirken bir hata oluştu' : null,
     refetch,

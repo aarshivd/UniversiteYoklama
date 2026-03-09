@@ -115,12 +115,12 @@ function MobileNavItemComponent({ item, isActive }: MobileNavItemProps) {
 // MAIN COMPONENT
 // ============================================================================
 export function MobileNav() {
-  const { user } = useAuth();
+  const { user, activeInterface } = useAuth();
   const location = useLocation();
 
   if (!user) return null;
 
-  const navigation = getNavigationByRole(user.userType as UserRole);
+  const navigation = getNavigationByRole(user.userType as UserRole, activeInterface);
   const mobileNavItems = getMobileNavItems(navigation);
 
   return (

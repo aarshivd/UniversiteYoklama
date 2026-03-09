@@ -1,25 +1,40 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Calendar } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import TeacherCalendarCell from './TeacherCalendarCell';
 import type { TeacherCalendarSession } from '../types';
-import { DAYS_OF_WEEK, TIME_SLOTS } from '../types';
+import { DAYS_OF_WEEK, TIME_SLOTS, getWeekRange } from '../types';
 
 interface TeacherWeeklyCalendarProps {
   sessions: TeacherCalendarSession[];
   onSessionClick?: (session: TeacherCalendarSession) => void;
+  weekOffset?: number;
+  onWeekChange?: (offset: number) => void;
 }
 
 export default function TeacherWeeklyCalendar({
   sessions,
   onSessionClick,
+  weekOffset = 0,
+  onWeekChange,
 }: Readonly<TeacherWeeklyCalendarProps>) {
+  const weekRange = useMemo(() => getWeekRange(weekOffset), [weekOffset]);
+
+  // Filter one-time sessions to only show in their specific week
+  const filteredSessions = useMemo(() => {
+    return sessions.filter((session) => {
+      if (!session.isOneTime || !session.date) return true;
+      const sessionDate = new Date(session.date);
+      return sessionDate >= weekRange.start && sessionDate <= weekRange.end;
+    });
+  }, [sessions, weekRange]);
+
   const sessionGrid = useMemo(() => {
     const grid = new Map<string, TeacherCalendarSession[]>();
 
-    sessions.forEach((session) => {
+    filteredSessions.forEach((session) => {
       const startHour = Number.parseInt(session.startTime.split(':')[0] ?? '0', 10);
       const key = `${session.dayOfWeek}-${startHour}`;
 
@@ -30,7 +45,7 @@ export default function TeacherWeeklyCalendar({
     });
 
     return grid;
-  }, [sessions]);
+  }, [filteredSessions]);
 
   const getSessionsForCell = (dayOfWeek: number, hour: number) => {
     return sessionGrid.get(`${dayOfWeek}-${hour}`) || [];
@@ -39,14 +54,47 @@ export default function TeacherWeeklyCalendar({
   return (
     <div className="rounded-2xl overflow-hidden bg-white/70 dark:bg-mtu-navy-800/50 backdrop-blur-lg border border-mtu-navy-200/30 dark:border-white/10 shadow-[0_8px_32px_rgba(38,47,89,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.2)]">
       {/* Header */}
-      <div className="px-5 py-4 border-b border-mtu-navy-100/30 dark:border-white/8 flex items-center justify-between bg-mtu-navy-50/30 dark:bg-mtu-navy-800/30">
+      <div className="px-5 py-4 border-b border-mtu-navy-100/30 dark:border-white/8 flex items-center justify-between bg-mtu-navy-50/30 dark:bg-mtu-navy-800/30 flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-gradient-to-br from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-sm">
             <Calendar className="w-4 h-4" />
           </div>
           <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Haftalık Program</h3>
         </div>
-        <Badge variant="info" size="sm">{sessions.length} oturum</Badge>
+
+        {/* Week Navigation */}
+        {onWeekChange && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onWeekChange(weekOffset - 1)}
+              className="p-1.5 rounded-lg hover:bg-mtu-navy-100/50 dark:hover:bg-white/10 text-mtu-navy-500 dark:text-mtu-gray-400 transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300 min-w-[180px] text-center">
+              {weekRange.label}
+            </span>
+            <button
+              type="button"
+              onClick={() => onWeekChange(weekOffset + 1)}
+              className="p-1.5 rounded-lg hover:bg-mtu-navy-100/50 dark:hover:bg-white/10 text-mtu-navy-500 dark:text-mtu-gray-400 transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            {weekOffset !== 0 && (
+              <button
+                type="button"
+                onClick={() => onWeekChange(0)}
+                className="text-xs px-2.5 py-1 rounded-lg bg-mtu-turquoise-500/15 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 hover:bg-mtu-turquoise-500/25 transition-colors font-medium cursor-pointer"
+              >
+                Bu Hafta
+              </button>
+            )}
+          </div>
+        )}
+
+        <Badge variant="info" size="sm">{filteredSessions.length} oturum</Badge>
       </div>
 
       {/* Calendar Grid */}
@@ -57,7 +105,7 @@ export default function TeacherWeeklyCalendar({
             <div className="p-3 border-r border-mtu-navy-100/20 dark:border-white/5">
               <span className="text-xs font-medium text-mtu-navy-400 dark:text-mtu-gray-500 uppercase tracking-wider">Saat</span>
             </div>
-            {DAYS_OF_WEEK.map((day) => (
+            {DAYS_OF_WEEK.map((day, index) => (
               <div
                 key={day.value}
                 className="p-3 text-center border-r border-mtu-navy-100/20 dark:border-white/5 last:border-r-0"
@@ -65,7 +113,9 @@ export default function TeacherWeeklyCalendar({
                 <span className="text-sm font-bold text-mtu-navy-700 dark:text-white">
                   {day.shortLabel}
                 </span>
-                <p className="text-[10px] text-mtu-gray-400 dark:text-mtu-gray-500 hidden sm:block">{day.label}</p>
+                <p className="text-[10px] text-mtu-gray-400 dark:text-mtu-gray-500 hidden sm:block">
+                  {onWeekChange ? weekRange.dayDates[index] : day.label}
+                </p>
               </div>
             ))}
           </div>

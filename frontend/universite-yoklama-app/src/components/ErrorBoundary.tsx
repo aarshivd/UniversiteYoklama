@@ -4,6 +4,7 @@
 // ═══════════════════════════════════════════════════════════════
 
 import { Component, type ReactNode, type ErrorInfo } from 'react';
+import * as Sentry from '@sentry/react';
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -67,8 +68,10 @@ export class ErrorBoundary extends Component<Props, State> {
       componentStack: errorInfo.componentStack,
     });
 
-    // TODO: Production'da error tracking servisine gönder
-    // Örnek: Sentry.captureException(error, { extra: errorInfo });
+    // Production'da Sentry'e gönder
+    if (import.meta.env.PROD) {
+      Sentry.captureException(error, { extra: { componentStack: errorInfo.componentStack } });
+    }
   }
 
   /**

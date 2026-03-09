@@ -118,9 +118,9 @@ export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDet
 
         {/* Timestamp */}
         <div className="p-4 rounded-xl glass-inner">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="p-1.5 rounded-lg bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/20 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/30">
-              <Clock className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+          <div className="flex items-center gap-2.5 mb-3">
+            <div className="p-2 rounded-lg bg-mtu-gold-100/80 dark:bg-mtu-gold-500/20 border border-mtu-gold-200/50 dark:border-mtu-gold-500/30">
+              <Clock className="w-4 h-4 text-mtu-gold-600 dark:text-mtu-gold-400" />
             </div>
             <h4 className="text-sm font-semibold text-mtu-navy-900 dark:text-white">Zaman Damgası</h4>
           </div>
@@ -132,8 +132,8 @@ export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDet
         {/* User Info */}
         {(log.userName || log.userEmail || log.userId) && (
           <div className="p-4 rounded-xl glass-inner">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="p-1.5 rounded-lg bg-mtu-navy-100/80 dark:bg-mtu-navy-500/20 border border-mtu-navy-200/50 dark:border-mtu-navy-500/30">
+            <div className="flex items-center gap-2.5 mb-3">
+              <div className="p-2 rounded-lg bg-mtu-navy-100/80 dark:bg-mtu-navy-500/20 border border-mtu-navy-200/50 dark:border-mtu-navy-500/30">
                 <User className="w-4 h-4 text-mtu-navy-700 dark:text-mtu-navy-400" />
               </div>
               <h4 className="text-sm font-semibold text-mtu-navy-900 dark:text-white">Kullanıcı Bilgileri</h4>
@@ -164,8 +164,8 @@ export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDet
         {/* Device & Network Info */}
         {(log.ipAddress || log.deviceHashSuffix || log.endpoint) && (
           <div className="p-4 rounded-xl glass-inner">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="p-1.5 rounded-lg bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/20 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/30">
+            <div className="flex items-center gap-2.5 mb-3">
+              <div className="p-2 rounded-lg bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/20 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/30">
                 <Smartphone className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
               </div>
               <h4 className="text-sm font-semibold text-mtu-navy-900 dark:text-white">Cihaz & Ağ Bilgileri</h4>
@@ -205,9 +205,9 @@ export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDet
         {/* Details */}
         {log.details && (
           <div className="p-4 rounded-xl glass-inner">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="p-1.5 rounded-lg bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/20 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/30">
-                <FileText className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+            <div className="flex items-center gap-2.5 mb-3">
+              <div className="p-2 rounded-lg bg-mtu-navy-100/80 dark:bg-mtu-navy-500/20 border border-mtu-navy-200/50 dark:border-mtu-navy-500/30">
+                <FileText className="w-4 h-4 text-mtu-navy-700 dark:text-mtu-navy-400" />
               </div>
               <h4 className="text-sm font-semibold text-mtu-navy-900 dark:text-white">Detaylar</h4>
             </div>
@@ -218,8 +218,8 @@ export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDet
         {/* Error Message (if failed) */}
         {!log.isSuccess && log.errorMessage && (
           <div className="p-4 rounded-xl bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10 border border-mtu-orange-200/50 dark:border-mtu-orange-500/30">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="p-1.5 rounded-lg bg-mtu-orange-100 dark:bg-mtu-orange-500/20 border border-mtu-orange-200/50 dark:border-mtu-orange-500/30">
+            <div className="flex items-center gap-2.5 mb-3">
+              <div className="p-2 rounded-lg bg-mtu-orange-100 dark:bg-mtu-orange-500/20 border border-mtu-orange-200/50 dark:border-mtu-orange-500/30">
                 <AlertTriangle className="w-4 h-4 text-mtu-orange-600 dark:text-mtu-orange-400" />
               </div>
               <h4 className="text-sm font-semibold text-mtu-orange-700 dark:text-mtu-orange-400">Hata Mesajı</h4>

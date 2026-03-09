@@ -199,7 +199,6 @@ export default function ManageClassrooms() {
             variant="primary"
             onClick={() => setShowFormModal(true)}
           >
-          
             Yeni Derslik
           </Button>
         </div>
@@ -228,7 +227,6 @@ export default function ManageClassrooms() {
                   onClick={clearFilters}
                   className="text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white"
                 >
-                  <X className="w-4 h-4 mr-1" />
                   Filtreleri Temizle
                 </Button>
               )}

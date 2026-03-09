@@ -123,7 +123,6 @@ export default function StudentFilters({
               onClick={onClearFilters}
               className="text-mtu-gray-400 hover:text-red-400"
             >
-              <X className="w-4 h-4 mr-1" />
               Temizle
             </Button>
           )}

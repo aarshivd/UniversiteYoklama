@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, X, Filter } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { format, parse } from 'date-fns';
 import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
@@ -60,10 +60,9 @@ export default function ExcuseFilters({
             variant="ghost"
             size="sm"
             onClick={clearFilters}
-            className="text-mtu-gray-400 hover:text-mtu-navy-700 dark:hover:text-white"
+            className="flex items-center gap-1.5 text-mtu-gray-400 hover:text-mtu-navy-700 dark:hover:text-white whitespace-nowrap"
           >
-            <Filter className="w-4 h-4 mr-1" />
-            <X className="w-4 h-4 mr-1" />
+            <X className="w-4 h-4" />
             Temizle
           </Button>
         )}

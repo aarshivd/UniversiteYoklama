@@ -164,7 +164,6 @@ export default function StudentTable({
                   className="text-mtu-turquoise-400 hover:bg-mtu-turquoise-500/10"
                 >
                   <Eye className="w-4 h-4 sm:mr-1" />
-                  <span className="hidden sm:inline">Detay</span>
                 </Button>
               </div>
             </div>

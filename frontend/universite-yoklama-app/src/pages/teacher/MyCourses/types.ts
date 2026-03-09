@@ -3,7 +3,7 @@
 import type { Course, SessionTemplate, CourseType } from '@/types/course.types';
 export type { TeacherCourseStatus } from '@/types/attendance.types';
 
-export type FilterStatus = 'all';
+export type FilterStatus = 'all' | 'active' | 'risk';
 export type SortBy = 'name' | 'code' | 'students' | 'attendance';
 export type ViewMode = 'list' | 'schedule';
 
@@ -96,6 +96,46 @@ export const TIME_SLOTS = Array.from({ length: 13 }, (_, i) => ({
   label: `${(i + 8).toString().padStart(2, '0')}:00`,
 }));
 
+// Week navigation helpers
+const TURKISH_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const TURKISH_SHORT_MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+
+export interface WeekRange {
+  start: Date;
+  end: Date;
+  label: string;
+  dayDates: string[]; // "3 Mar" format, indexed by DAYS_OF_WEEK order
+}
+
+export function getWeekRange(offset: number): WeekRange {
+  const now = new Date();
+  const currentDay = now.getDay(); // 0=Sun
+  const mondayOffset = currentDay === 0 ? -6 : 1 - currentDay;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + mondayOffset + offset * 7);
+  monday.setHours(0, 0, 0, 0);
+
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23, 59, 59, 999);
+
+  const startMonth = TURKISH_MONTHS[monday.getMonth()];
+  const endMonth = TURKISH_MONTHS[sunday.getMonth()];
+  const label = monday.getMonth() === sunday.getMonth()
+    ? `${monday.getDate()} - ${sunday.getDate()} ${startMonth} ${monday.getFullYear()}`
+    : `${monday.getDate()} ${startMonth} - ${sunday.getDate()} ${endMonth} ${sunday.getFullYear()}`;
+
+  // dayDates indexed by DAYS_OF_WEEK order: Mon(1),Tue(2),...,Sat(6),Sun(0)
+  const dayDates: string[] = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    dayDates.push(`${d.getDate()} ${TURKISH_SHORT_MONTHS[d.getMonth()]}`);
+  }
+
+  return { start: monday, end: sunday, label, dayDates };
+}
+
 export const SESSION_TYPE_COLORS: Record<string, { bg: string; border: string; text: string }> = {
   Theoretical: {
     bg: 'bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/25',
@@ -138,6 +178,18 @@ export const filterStatusConfig = {
     color: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
     activeBg: 'bg-mtu-turquoise-500/15 dark:bg-mtu-turquoise-500/20',
     activeBorder: 'border-mtu-turquoise-400/40 dark:border-mtu-turquoise-500/30',
+  },
+  active: {
+    label: 'Aktif',
+    color: 'text-emerald-600 dark:text-emerald-400',
+    activeBg: 'bg-emerald-500/15 dark:bg-emerald-500/20',
+    activeBorder: 'border-emerald-400/40 dark:border-emerald-500/30',
+  },
+  risk: {
+    label: 'Riskli',
+    color: 'text-mtu-orange-600 dark:text-mtu-orange-400',
+    activeBg: 'bg-mtu-orange-500/15 dark:bg-mtu-orange-500/20',
+    activeBorder: 'border-mtu-orange-400/40 dark:border-mtu-orange-500/30',
   },
 } as const;
 

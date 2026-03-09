@@ -13,8 +13,6 @@ import {
   BookOpen,
   UserPlus,
   UserMinus,
-  CheckCircle,
-  XCircle,
   UserCog,
   Shield,
 } from 'lucide-react';
@@ -24,7 +22,6 @@ import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { getInitials } from '@/utils/formatters';
 import type { UnifiedUser } from '../types';
-import { STATUS_CONFIG } from '../types';
 
 interface UserTableProps {
   users: UnifiedUser[];
@@ -120,9 +117,6 @@ export default function UserTable({
               <th className="text-left py-3 px-4 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
                 Bölüm
               </th>
-              <th className="text-center py-3 px-4 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400 hidden md:table-cell">
-                Durum
-              </th>
               <th className="text-right py-3 px-4 text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">
                 İşlemler
               </th>
@@ -130,10 +124,6 @@ export default function UserTable({
           </thead>
           <tbody>
             {users.map((user, index) => {
-              const statusConfig = user.isActive
-                ? STATUS_CONFIG.active
-                : STATUS_CONFIG.inactive;
-
               return (
                 <motion.tr
                   key={`${user.role}-${user.id}`}
@@ -172,9 +162,6 @@ export default function UserTable({
                           ) : (
                             <Badge variant="warning" size="xs">Öğretmen</Badge>
                           )}
-                          <Badge variant={statusConfig.variant} size="xs">
-                            {statusConfig.label}
-                          </Badge>
                         </div>
                       </div>
                     </div>
@@ -215,20 +202,6 @@ export default function UserTable({
                         <span>{user.courseCount} ders</span>
                       </div>
                     )}
-                  </td>
-
-                  {/* Status - hidden on mobile */}
-                  <td className="py-4 px-4 text-center hidden md:table-cell">
-                    <div className="flex items-center justify-center gap-1.5">
-                      {user.isActive ? (
-                        <CheckCircle className="w-4 h-4 text-emerald-500" />
-                      ) : (
-                        <XCircle className="w-4 h-4 text-red-500" />
-                      )}
-                      <Badge variant={statusConfig.variant} size="sm">
-                        {statusConfig.label}
-                      </Badge>
-                    </div>
                   </td>
 
                   {/* Actions */}

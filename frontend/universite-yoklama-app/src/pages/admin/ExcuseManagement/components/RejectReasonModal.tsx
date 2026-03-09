@@ -25,18 +25,13 @@ export default function RejectReasonModal({
   isLoading,
 }: RejectReasonModalProps) {
   const [reason, setReason] = useState('');
-  const [notes, setNotes] = useState('');
 
   const handleSubmit = () => {
-    const fullReason = notes
-      ? `${reason}\n\nEk Açıklama: ${notes}`
-      : reason;
-    onConfirm(fullReason || 'Mazeret reddedildi');
+    onConfirm(reason || 'Mazeret reddedildi');
   };
 
   const handleClose = () => {
     setReason('');
-    setNotes('');
     onClose();
   };
 
@@ -52,17 +47,17 @@ export default function RejectReasonModal({
         <GlassCard
           variant="light"
           padding="md"
-          className="border-red-500/30 bg-red-500/5"
+          className="border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10"
         >
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-red-400 mt-0.5" />
+            <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400 mt-0.5" />
             <div>
-              <p className="text-white font-medium mb-1">
+              <p className="text-mtu-navy-900 dark:text-white font-medium mb-1">
                 {isBulk
                   ? `${selectedCount} mazeret reddedilecek`
                   : 'Bu mazeret reddedilecek'}
               </p>
-              <p className="text-sm text-mtu-gray-400">
+              <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                 Öğrenci bu açıklamayı görecektir. Lütfen net ve anlaşılır bir gerekçe belirtin.
               </p>
             </div>
@@ -71,8 +66,8 @@ export default function RejectReasonModal({
 
         {/* Reason Input */}
         <div>
-          <label className="block text-sm font-medium text-white mb-2">
-            Ret Gerekçesi <span className="text-red-400">*</span>
+          <label className="block text-sm font-medium text-mtu-navy-900 dark:text-white mb-2">
+            Ret Gerekçesi <span className="text-red-600 dark:text-red-400">*</span>
           </label>
           <Textarea
             value={reason}
@@ -81,32 +76,18 @@ export default function RejectReasonModal({
             rows={3}
             className="w-full"
           />
-          <p className="text-xs text-mtu-gray-400 mt-1">
+          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
             {reason.length}/500 karakter
           </p>
         </div>
 
-        {/* Additional Notes (Optional) */}
-        <div>
-          <label className="block text-sm font-medium text-white mb-2">
-            Ek Açıklama (Opsiyonel)
-          </label>
-          <Textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Ek bilgi veya öneriler..."
-            rows={2}
-            className="w-full"
-          />
-        </div>
-
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200 dark:border-white/10">
           <Button
             variant="outline"
             onClick={handleClose}
             disabled={isLoading}
-            className="border-white/20"
+            className="border-mtu-gray-300 dark:border-white/20"
           >
             İptal
           </Button>
@@ -114,11 +95,11 @@ export default function RejectReasonModal({
             variant="outline"
             onClick={handleSubmit}
             disabled={isLoading || !reason.trim()}
-            className="border-red-500/50 text-red-400 hover:bg-red-500/10"
+            className="border-red-500/50 text-red-600 dark:text-red-400 hover:bg-red-500/10"
           >
             {isLoading ? (
               <>
-                <div className="w-4 h-4 border-2 border-red-400 border-t-transparent rounded-full animate-spin mr-2" />
+                <div className="w-4 h-4 border-2 border-red-600 dark:border-red-400 border-t-transparent rounded-full animate-spin mr-2" />
                 Reddediliyor...
               </>
             ) : (

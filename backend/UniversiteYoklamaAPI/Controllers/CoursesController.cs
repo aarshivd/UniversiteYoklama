@@ -52,15 +52,50 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<ApiResponseDto<List<CourseDto>>>> GetAllCourses()
+        public async Task<ActionResult<ApiResponseDto<PaginatedResponseDto<CourseDto>>>> GetAllCourses(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20,
+            [FromQuery] string? search = null)
         {
             try
             {
+                if (page < 1) page = 1;
+                if (pageSize < 1 || pageSize > 100) pageSize = 20;
+
                 var currentUserId = GetCurrentUserId();
                 var userRole = GetCurrentUserRole();
                 var departmentId = GetCurrentUserDepartmentId();
 
-                IQueryable<Course> query = _context.Courses
+                // Base query for counting (no includes needed)
+                IQueryable<Course> baseQuery = _context.Courses
+                    .AsNoTracking()
+                    .Where(c => c.IsActive);
+
+                // Role-based filtering
+                if (userRole == "Admin" && departmentId.HasValue)
+                {
+                    baseQuery = baseQuery.Where(c => c.DepartmentId == departmentId.Value);
+                }
+                else if (userRole == "Teacher")
+                {
+                    baseQuery = baseQuery.Where(c => c.TeacherId == currentUserId);
+                }
+                else if (userRole == "Student")
+                {
+                    baseQuery = baseQuery.Where(c => c.StudentCourses.Any(sc => sc.StudentId == currentUserId && sc.IsActive));
+                }
+
+                if (!string.IsNullOrWhiteSpace(search))
+                {
+                    var s = search.Trim().ToLower();
+                    baseQuery = baseQuery.Where(c =>
+                        c.CourseName.ToLower().Contains(s) ||
+                        c.CourseCode.ToLower().Contains(s));
+                }
+
+                var totalCount = await baseQuery.CountAsync();
+
+                var courses = await baseQuery
                     .Include(c => c.Teacher)
                     .Include(c => c.Department)
                     .Include(c => c.StudentCourses.Where(sc => sc.IsActive))
@@ -68,29 +103,12 @@ namespace UniversiteYoklamaAPI.Controllers
                         .ThenInclude(st => st.Classroom)
                     .Include(c => c.SingleSessions.Where(ss => ss.IsActive))
                         .ThenInclude(ss => ss.Classroom)
-                    .Where(c => c.IsActive);
+                    .OrderBy(c => c.CourseName)
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
 
-                // Role-based filtering
-                if (userRole == "Admin" && departmentId.HasValue)
-                {
-                    // Admin sadece kendi bölümündeki dersleri görebilir
-                    query = query.Where(c => c.DepartmentId == departmentId.Value);
-                }
-                else if (userRole == "Teacher")
-                {
-                    // Teacher sadece kendi derslerini görebilir
-                    query = query.Where(c => c.TeacherId == currentUserId);
-                }
-                else if (userRole == "Student")
-                {
-                    // Student sadece kayıtlı olduğu dersleri görebilir
-                    query = query.Where(c => c.StudentCourses.Any(sc => sc.StudentId == currentUserId && sc.IsActive));
-                }
-                // Admin için filtre yok, tüm dersleri görür
-
-                var courses = await query.ToListAsync();
-
-                var result = courses.Select(c => new CourseDto
+                var items = courses.Select(c => new CourseDto
                 {
                     Id = c.Id,
                     CourseName = c.CourseName,
@@ -103,6 +121,8 @@ namespace UniversiteYoklamaAPI.Controllers
                     StudentCount = c.StudentCourses.Count(sc => sc.IsActive),
                     TheoreticalAbsenceLimit = c.TheoreticalAbsenceLimit,
                     PracticalAbsenceLimit = c.PracticalAbsenceLimit,
+                    TheoreticalAbsenceLimitPercentage = c.TheoreticalAbsenceLimitPercentage,
+                    PracticalAbsenceLimitPercentage = c.PracticalAbsenceLimitPercentage,
                     IsActive = c.IsActive,
                     CreatedDate = c.CreatedDate,
                     TotalSessionCount = c.SessionTemplates.Count(st => st.IsActive),
@@ -136,15 +156,26 @@ namespace UniversiteYoklamaAPI.Controllers
                         TeacherId = ss.TeacherId,
                         Notes = ss.Notes,
                         IsOneTime = ss.IsOneTime,
-                        IsActive = ss.IsActive
+                        IsActive = ss.IsActive,
+                        IsPast = _timeService.ToLocalTime(ss.EndDateTime) < _timeService.GetNow(),
+                        IsCurrentlyActive = _timeService.ToLocalTime(ss.StartDateTime) <= _timeService.GetNow() && _timeService.ToLocalTime(ss.EndDateTime) >= _timeService.GetNow(),
+                        IsUpcoming = _timeService.ToLocalTime(ss.StartDateTime) > _timeService.GetNow()
                     }).ToList()
                 }).ToList();
 
-                return Ok(ApiResponseDto<List<CourseDto>>.SuccessResult(result));
+                var result = new PaginatedResponseDto<CourseDto>
+                {
+                    Items = items,
+                    TotalCount = totalCount,
+                    Page = page,
+                    PageSize = pageSize
+                };
+
+                return Ok(ApiResponseDto<PaginatedResponseDto<CourseDto>>.SuccessResult(result));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<List<CourseDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<PaginatedResponseDto<CourseDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -238,7 +269,10 @@ namespace UniversiteYoklamaAPI.Controllers
                         StartDateTime = _timeService.ToLocalTime(ss.StartDateTime),
                         EndDateTime = _timeService.ToLocalTime(ss.EndDateTime),
                         IsOneTime = ss.IsOneTime,
-                        IsActive = ss.IsActive
+                        IsActive = ss.IsActive,
+                        IsPast = _timeService.ToLocalTime(ss.EndDateTime) < _timeService.GetNow(),
+                        IsCurrentlyActive = _timeService.ToLocalTime(ss.StartDateTime) <= _timeService.GetNow() && _timeService.ToLocalTime(ss.EndDateTime) >= _timeService.GetNow(),
+                        IsUpcoming = _timeService.ToLocalTime(ss.StartDateTime) > _timeService.GetNow()
                     }).ToList()
                 };
 
@@ -246,7 +280,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<CourseDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<CourseDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -395,12 +429,15 @@ namespace UniversiteYoklamaAPI.Controllers
                             ClassroomName = ss.ClassroomName,
                             BuildingName = ss.BuildingName,
                             SessionType = ss.SessionType,
-                            StartDateTime = ss.StartDateTime,
-                            EndDateTime = ss.EndDateTime,
+                            StartDateTime = _timeService.ToLocalTime(ss.StartDateTime),
+                            EndDateTime = _timeService.ToLocalTime(ss.EndDateTime),
                             TeacherId = ss.TeacherId,
                             Notes = ss.Notes,
                             IsOneTime = ss.IsOneTime,
-                            IsActive = ss.IsActive
+                            IsActive = ss.IsActive,
+                            IsPast = _timeService.ToLocalTime(ss.EndDateTime) < _timeService.GetNow(),
+                            IsCurrentlyActive = _timeService.ToLocalTime(ss.StartDateTime) <= _timeService.GetNow() && _timeService.ToLocalTime(ss.EndDateTime) >= _timeService.GetNow(),
+                            IsUpcoming = _timeService.ToLocalTime(ss.StartDateTime) > _timeService.GetNow()
                         }).ToList(),
                         TotalSessionCount = templates.Count,
                         TheoreticalSessionCount = templates.Count(t => t.SessionType == "Theoretical"),
@@ -413,7 +450,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<List<CourseDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<CourseDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -557,12 +594,15 @@ namespace UniversiteYoklamaAPI.Controllers
                             ClassroomName = ss.ClassroomName,
                             BuildingName = ss.BuildingName,
                             SessionType = ss.SessionType,
-                            StartDateTime = ss.StartDateTime,
-                            EndDateTime = ss.EndDateTime,
+                            StartDateTime = _timeService.ToLocalTime(ss.StartDateTime),
+                            EndDateTime = _timeService.ToLocalTime(ss.EndDateTime),
                             TeacherId = ss.TeacherId,
                             Notes = ss.Notes,
                             IsOneTime = ss.IsOneTime,
-                            IsActive = ss.IsActive
+                            IsActive = ss.IsActive,
+                            IsPast = _timeService.ToLocalTime(ss.EndDateTime) < _timeService.GetNow(),
+                            IsCurrentlyActive = _timeService.ToLocalTime(ss.StartDateTime) <= _timeService.GetNow() && _timeService.ToLocalTime(ss.EndDateTime) >= _timeService.GetNow(),
+                            IsUpcoming = _timeService.ToLocalTime(ss.StartDateTime) > _timeService.GetNow()
                         }).ToList(),
                         TotalSessionCount = templates.Count,
                         TheoreticalSessionCount = templates.Count(t => t.SessionType == "Theoretical"),
@@ -575,7 +615,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<List<CourseDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<CourseDto>>.ErrorResult("Sunucu hatası"));
             }
         }
         /// <summary>
@@ -584,7 +624,7 @@ namespace UniversiteYoklamaAPI.Controllers
         /// <param name="courseId">Ders ID</param>
         /// <returns>Derse kayıtlı öğrencilerin listesi</returns>
         [HttpGet("{courseId}/students")]
-        [Authorize(Roles = "Admin,Teacher")]
+        [Authorize(Roles = "Admin,Teacher,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentDto>>>> GetCourseStudents(int courseId)
         {
             try
@@ -646,7 +686,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<List<StudentDto>>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<List<StudentDto>>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -661,7 +701,6 @@ namespace UniversiteYoklamaAPI.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<BulkAssignResultDto>>> BulkAssignStudents([FromBody] BulkAssignStudentsDto dto)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 var currentUserId = GetCurrentUserId();
@@ -755,13 +794,12 @@ namespace UniversiteYoklamaAPI.Controllers
                         result.FailedRows.Add(new FailedRowDto
                         {
                             Row = dto.StudentIds.IndexOf(studentId) + 1,
-                            Reason = ex.Message
+                            Reason = "Islem basarisiz."
                         });
                     }
                 }
 
                 await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
 
                 result.SuccessCount = result.Assigned + result.Reactivated;
                 result.FailCount = result.FailedRows.Count;
@@ -775,8 +813,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
-                return StatusCode(500, ApiResponseDto<BulkAssignResultDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<BulkAssignResultDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -784,7 +821,6 @@ namespace UniversiteYoklamaAPI.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<CourseDto>>> CreateCourse([FromBody] CreateCourseDto createDto)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 var currentUserId = GetCurrentUserId();
@@ -826,7 +862,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 // Ders kodu ve adı benzersizlik kontrolü
                 var existingByCode = await _context.Courses
-                    .AnyAsync(c => c.IsActive && c.DepartmentId == departmentId.Value &&
+                    .AnyAsync(c => c.IsActive &&
                                    c.CourseCode.ToLower() == createDto.CourseCode.Trim().ToLower());
                 if (existingByCode)
                 {
@@ -882,7 +918,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 };
 
                 _context.Courses.Add(course);
-                await _context.SaveChangesAsync();
 
                 // ÇAKIŞMA KONTROLÜ ve Session Template Oluşturma
                 var conflictService = HttpContext.RequestServices.GetRequiredService<IScheduleConflictService>();
@@ -892,21 +927,18 @@ namespace UniversiteYoklamaAPI.Controllers
                 {
                     if (!TimeSpan.TryParse(templateDto.StartTime, out var startTime))
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"Geçersiz başlangıç zamanı: {templateDto.StartTime}"));
                     }
 
                     if (!TimeSpan.TryParse(templateDto.EndTime, out var endTime))
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"Geçersiz bitiş zamanı: {templateDto.EndTime}"));
                     }
 
                     if (endTime <= startTime)
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"Bitiş zamanı ({templateDto.EndTime}) başlangıç zamanından ({templateDto.StartTime}) sonra olmalıdır"));
                     }
@@ -915,14 +947,12 @@ namespace UniversiteYoklamaAPI.Controllers
 
                     if (durationMinutes < 30)
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"Oturum süresi en az 30 dakika olmalıdır (Şu anki: {durationMinutes:F0} dakika)"));
                     }
 
                     if (durationMinutes > 240)
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"Oturum süresi en fazla 4 saat (240 dakika) olabilir (Şu anki: {durationMinutes:F0} dakika)"));
                     }
@@ -943,7 +973,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
                         if (a.DayOfWeek == b.DayOfWeek && aStart < bEnd && aEnd > bStart)
                         {
-                            await transaction.RollbackAsync();
                             return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                                 $"DERS-İÇİ ÇAKIŞMA: Oturum {i + 1} ({a.StartTime}-{a.EndTime}) ve " +
                                 $"Oturum {j + 1} ({b.StartTime}-{b.EndTime}) aynı günde çakışıyor."));
@@ -957,7 +986,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     var classroom = await _context.Classrooms.FirstOrDefaultAsync(c => c.Id == templateDto.ClassroomId && c.DepartmentId == departmentId.Value);
                     if (classroom == null)
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"Sınıf ID {templateDto.ClassroomId} bulunamadı veya bu sınıfa erişim yetkiniz yok."));
                     }
@@ -965,7 +993,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     if (!TimeSpan.TryParse(templateDto.StartTime, out var startTime) ||
                         !TimeSpan.TryParse(templateDto.EndTime, out var endTime))
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"Geçersiz saat formatı: {templateDto.StartTime} - {templateDto.EndTime}. Beklenen format: HH:mm"));
                     }
@@ -976,7 +1003,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
                     if (teacherConflict.HasConflict)
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"ÖĞRETMEN ÇAKIŞMASI: {teacherConflict.Message}"));
                     }
@@ -987,7 +1013,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
                     if (classroomConflict.HasConflict)
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"SINIF ÇAKIŞMASI: {classroomConflict.Message}"));
                     }
@@ -1010,29 +1035,21 @@ namespace UniversiteYoklamaAPI.Controllers
                     _context.SessionTemplates.Add(template);
                 }
 
-                await _context.SaveChangesAsync();
-
                 // Mevcut dönem varsa dersi otomatik olarak döneme bağla
                 var currentSemester = await _context.Semesters
                     .FirstOrDefaultAsync(s => s.IsCurrent);
                 if (currentSemester != null)
                 {
-                    var existsAlready = await _context.CourseSemesters
-                        .AnyAsync(cs => cs.CourseId == course.Id && cs.SemesterId == currentSemester.Id);
-                    if (!existsAlready)
+                    _context.CourseSemesters.Add(new CourseSemester
                     {
-                        _context.CourseSemesters.Add(new CourseSemester
-                        {
-                            CourseId = course.Id,
-                            SemesterId = currentSemester.Id,
-                            IsActive = true,
-                            AssignedDate = DateTime.UtcNow
-                        });
-                        await _context.SaveChangesAsync();
-                    }
+                        Course = course,
+                        SemesterId = currentSemester.Id,
+                        IsActive = true,
+                        AssignedDate = DateTime.UtcNow
+                    });
                 }
 
-                await transaction.CommitAsync();
+                await _context.SaveChangesAsync();
 
                 await _auditLogService.LogAsync(AuditActions.CourseCreated, currentUserId,
                     $"Ders oluşturuldu: {course.CourseName} ({course.CourseCode})",
@@ -1040,10 +1057,13 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 return await GetCourse(course.Id);
             }
+            catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException sqlEx && sqlEx.Number == 2601)
+            {
+                return BadRequest(ApiResponseDto<CourseDto>.ErrorResult("Bu ders kodu zaten kullanılıyor."));
+            }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
-                return StatusCode(500, ApiResponseDto<CourseDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<CourseDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -1114,7 +1134,48 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
+            }
+        }
+
+        [HttpPost("unassign-student")]
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponseDto<bool>>> UnassignStudentFromCourse([FromBody] AssignStudentToCourseDto dto)
+        {
+            try
+            {
+                var departmentId = GetCurrentUserDepartmentId();
+                if (!departmentId.HasValue)
+                {
+                    return Forbid("Danışman kullanıcısının bölüm bilgisi bulunamadı.");
+                }
+
+                var course = await _context.Courses.FindAsync(dto.CourseId);
+                if (course == null || !course.IsActive || course.DepartmentId != departmentId.Value)
+                {
+                    return NotFound(ApiResponseDto<bool>.ErrorResult("Ders bulunamadı veya yetkiniz yok."));
+                }
+
+                var enrollment = await _context.StudentCourses
+                    .FirstOrDefaultAsync(sc => sc.StudentId == dto.StudentId && sc.CourseId == dto.CourseId && sc.IsActive);
+
+                if (enrollment == null)
+                {
+                    return NotFound(ApiResponseDto<bool>.ErrorResult("Öğrenci bu derse kayıtlı değil."));
+                }
+
+                enrollment.IsActive = false;
+                await _context.SaveChangesAsync();
+
+                await _auditLogService.LogAsync(AuditActions.CourseStudentAssigned, GetCurrentUserId(),
+                    $"Öğrenci dersten çıkarıldı: StudentId={dto.StudentId} → CourseId={dto.CourseId}",
+                    HttpContext, entityType: "Course", entityId: dto.CourseId);
+
+                return Ok(ApiResponseDto<bool>.SuccessResult(true, "Öğrenci dersten başarıyla çıkarıldı."));
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -1122,7 +1183,6 @@ namespace UniversiteYoklamaAPI.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<CourseDto>>> UpdateCourse(int id, [FromBody] UpdateCourseDto updateDto)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 var departmentId = GetCurrentUserDepartmentId();
@@ -1227,21 +1287,18 @@ namespace UniversiteYoklamaAPI.Controllers
                 {
                     if (!TimeSpan.TryParse(templateDto.StartTime, out var startTime))
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"Geçersiz başlangıç zamanı: {templateDto.StartTime}"));
                     }
 
                     if (!TimeSpan.TryParse(templateDto.EndTime, out var endTime))
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"Geçersiz bitiş zamanı: {templateDto.EndTime}"));
                     }
 
                     if (endTime <= startTime)
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"Bitiş zamanı ({templateDto.EndTime}) başlangıç zamanından ({templateDto.StartTime}) sonra olmalıdır"));
                     }
@@ -1250,14 +1307,12 @@ namespace UniversiteYoklamaAPI.Controllers
 
                     if (durationMinutes < 30)
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"Oturum süresi en az 30 dakika olmalıdır (Şu anki: {durationMinutes:F0} dakika)"));
                     }
 
                     if (durationMinutes > 240)
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"Oturum süresi en fazla 4 saat (240 dakika) olabilir (Şu anki: {durationMinutes:F0} dakika)"));
                     }
@@ -1278,7 +1333,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
                         if (a.DayOfWeek == b.DayOfWeek && aStart < bEnd && aEnd > bStart)
                         {
-                            await transaction.RollbackAsync();
                             return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                                 $"DERS-İÇİ ÇAKIŞMA: Oturum {i + 1} ({a.StartTime}-{a.EndTime}) ve " +
                                 $"Oturum {j + 1} ({b.StartTime}-{b.EndTime}) aynı günde çakışıyor."));
@@ -1291,7 +1345,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     var sessionClassroom = await _context.Classrooms.FirstOrDefaultAsync(c => c.Id == templateDto.ClassroomId && c.DepartmentId == departmentId.Value);
                     if (sessionClassroom == null)
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"Sınıf ID {templateDto.ClassroomId} bulunamadı veya bu sınıfa erişim yetkiniz yok."));
                     }
@@ -1299,7 +1352,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     if (!TimeSpan.TryParse(templateDto.StartTime, out var startTime) ||
                         !TimeSpan.TryParse(templateDto.EndTime, out var endTime))
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"Geçersiz saat formatı: {templateDto.StartTime} - {templateDto.EndTime}. Beklenen format: HH:mm"));
                     }
@@ -1310,7 +1362,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
                     if (teacherConflict.HasConflict)
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"ÖĞRETMEN ÇAKIŞMASI: {teacherConflict.Message}"));
                     }
@@ -1321,7 +1372,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
                     if (classroomConflict.HasConflict)
                     {
-                        await transaction.RollbackAsync();
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"SINIF ÇAKIŞMASI: {classroomConflict.Message}"));
                     }
@@ -1343,8 +1393,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     _context.SessionTemplates.Add(template);
                 }
 
-                await _context.SaveChangesAsync();
-
                 // Mevcut dönem varsa CourseSemester kaydı yoksa oluştur
                 var currentSemester = await _context.Semesters
                     .FirstOrDefaultAsync(s => s.IsCurrent);
@@ -1361,11 +1409,10 @@ namespace UniversiteYoklamaAPI.Controllers
                             IsActive = true,
                             AssignedDate = DateTime.UtcNow
                         });
-                        await _context.SaveChangesAsync();
                     }
                 }
 
-                await transaction.CommitAsync();
+                await _context.SaveChangesAsync();
 
                 await _auditLogService.LogAsync(AuditActions.CourseUpdated, currentUserId,
                     $"Ders güncellendi: {course.CourseName} ({course.CourseCode})",
@@ -1373,10 +1420,39 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 return await GetCourse(course.Id);
             }
+            catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException sqlEx && sqlEx.Number == 2601)
+            {
+                return BadRequest(ApiResponseDto<CourseDto>.ErrorResult("Bu ders kodu zaten kullanılıyor."));
+            }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
-                return StatusCode(500, ApiResponseDto<CourseDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<CourseDto>.ErrorResult("Sunucu hatası"));
+            }
+        }
+
+        [HttpPatch("{courseId}/unassign-teacher")]
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        public async Task<ActionResult<ApiResponseDto<bool>>> UnassignTeacher(int courseId)
+        {
+            try
+            {
+                var course = await _context.Courses.FindAsync(courseId);
+                if (course == null || !course.IsActive)
+                {
+                    return NotFound(ApiResponseDto<bool>.ErrorResult("Ders bulunamadı."));
+                }
+
+                course.TeacherId = null;
+                await _context.SaveChangesAsync();
+
+                await _auditLogService.LogAsync(AuditActions.CourseUpdated, GetCurrentUserId(),
+                    $"Ders öğretmenden çıkarıldı: CourseId={courseId}");
+
+                return Ok(ApiResponseDto<bool>.SuccessResult(true, "Öğretmen dersten çıkarıldı."));
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -1435,7 +1511,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -1503,15 +1579,15 @@ namespace UniversiteYoklamaAPI.Controllers
                     return null;
                 }
 
-                var studentNumberCol = GetCol("StudentNumber", "Student Number", "ÖğrenciNo", "StudentNo", "studentnumber");
+                var studentNumberCol = GetCol("StudentNumber", "Student Number", "ÖğrenciNo", "OgrenciNo", "StudentNo", "studentnumber");
                 var emailCol = GetCol("Email", "Eposta", "EmailAddress", "email");
                 var firstNameCol = GetCol("FirstName", "First Name", "Ad", "İsim", "Name");
                 var lastNameCol = GetCol("LastName", "Last Name", "Soyad", "Soyadı", "Surname");
-                // If no header detected for the columns, attempt to assume fixed columns: StudentNumber in col1, Email in col2
+                // Positional fallback — sıra: OgrenciNo, Ad, Soyad, Email
                 if (studentNumberCol == null && startCol <= endCol) studentNumberCol = startCol;
-                if (emailCol == null && startCol + 1 <= endCol) emailCol = startCol + 1;
-                if (firstNameCol == null && startCol + 2 <= endCol) firstNameCol = startCol + 2;
-                if (lastNameCol == null && startCol + 3 <= endCol) lastNameCol = startCol + 3;
+                if (firstNameCol == null && startCol + 1 <= endCol) firstNameCol = startCol + 1;
+                if (lastNameCol == null && startCol + 2 <= endCol) lastNameCol = startCol + 2;
+                if (emailCol == null && startCol + 3 <= endCol) emailCol = startCol + 3;
                 // Determine processing row start: if header existed, skip header row
                 var dataStartRow = startRow;
                 if (colMap.Count > 0) dataStartRow = startRow + 1;
@@ -1609,17 +1685,20 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
                 }
 
+                result.SuccessCount = result.Assigned + result.Reactivated;
+                result.FailCount = result.FailedRows.Count;
+
                 await _context.SaveChangesAsync();
 
                 await _auditLogService.LogAsync(AuditActions.CourseStudentsExcelImported, GetCurrentUserId(),
-                    $"Excel'den öğrenci aktarıldı: {result.Assigned} atandı - Ders ID: {id}",
+                    $"Excel'den öğrenci aktarıldı: {result.Assigned} atandı, {result.Reactivated} yeniden aktif - Ders ID: {id}",
                     HttpContext, entityType: "Course", entityId: id);
 
                 return Ok(ApiResponseDto<BulkAssignResultDto>.SuccessResult(result, "Toplu öğrenci atama tamamlandı."));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<BulkAssignResultDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<BulkAssignResultDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -1673,7 +1752,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var conflictService = HttpContext.RequestServices.GetRequiredService<IScheduleConflictService>();
 
                 // Effective teacherId: DTO'da belirtilmişse onu kullan, yoksa dersin öğretmeni
-                var effectiveTeacherId = createDto.TeacherId ?? course.TeacherId;
+                var effectiveTeacherId = (createDto.TeacherId ?? course.TeacherId) ?? 0;
 
                 // Öğretmen çakışma kontrolü
                 var teacherConflict = await conflictService.CheckSingleSessionTeacherConflictAsync(
@@ -1732,7 +1811,10 @@ namespace UniversiteYoklamaAPI.Controllers
                         .Select(u => u.FirstName + " " + u.LastName)
                         .FirstOrDefaultAsync(),
                     IsOneTime = singleSession.IsOneTime,
-                    IsActive = singleSession.IsActive
+                    IsActive = singleSession.IsActive,
+                    IsPast = _timeService.ToLocalTime(singleSession.EndDateTime) < _timeService.GetNow(),
+                    IsCurrentlyActive = _timeService.ToLocalTime(singleSession.StartDateTime) <= _timeService.GetNow() && _timeService.ToLocalTime(singleSession.EndDateTime) >= _timeService.GetNow(),
+                    IsUpcoming = _timeService.ToLocalTime(singleSession.StartDateTime) > _timeService.GetNow()
                 };
 
                 await _auditLogService.LogAsync(AuditActions.SingleSessionCreated, currentUserId,
@@ -1743,7 +1825,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<SingleSessionDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<SingleSessionDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -1792,7 +1874,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var conflictService = HttpContext.RequestServices.GetRequiredService<IScheduleConflictService>();
 
                 // Öğretmen çakışma kontrolü (kendisini hariç tut)
-                var effectiveTeacherId = updateDto.TeacherId ?? singleSession.TeacherId ?? singleSession.Course!.TeacherId;
+                var effectiveTeacherId = (updateDto.TeacherId ?? singleSession.TeacherId ?? singleSession.Course!.TeacherId) ?? 0;
                 var teacherConflict = await conflictService.CheckSingleSessionTeacherConflictAsync(
                     effectiveTeacherId, startDateTime, endDateTime, excludeSingleSessionId: id);
 
@@ -1851,7 +1933,10 @@ namespace UniversiteYoklamaAPI.Controllers
                     TeacherId = singleSession.TeacherId ?? singleSession.Course.TeacherId,
                     TeacherName = teacherName,
                     IsOneTime = singleSession.IsOneTime,
-                    IsActive = singleSession.IsActive
+                    IsActive = singleSession.IsActive,
+                    IsPast = _timeService.ToLocalTime(singleSession.EndDateTime) < _timeService.GetNow(),
+                    IsCurrentlyActive = _timeService.ToLocalTime(singleSession.StartDateTime) <= _timeService.GetNow() && _timeService.ToLocalTime(singleSession.EndDateTime) >= _timeService.GetNow(),
+                    IsUpcoming = _timeService.ToLocalTime(singleSession.StartDateTime) > _timeService.GetNow()
                 };
 
                 await _auditLogService.LogAsync(AuditActions.SingleSessionUpdated, GetCurrentUserId(),
@@ -1862,7 +1947,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<SingleSessionDto>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<SingleSessionDto>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -1899,7 +1984,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
             }
         }
 
@@ -1936,7 +2021,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası", ex.Message));
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
             }
         }
 

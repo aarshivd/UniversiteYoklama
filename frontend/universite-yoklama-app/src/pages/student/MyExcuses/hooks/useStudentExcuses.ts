@@ -41,7 +41,7 @@ export function useStudentExcuses(studentId: number | undefined): UseStudentExcu
       sessionDate: excuse.sessionDate,
       sessionType: excuse.sessionType || 'Theoretical',
       reason: excuse.reason || '',
-      documentPath: excuse.filePath || null,  // Backend: filePath
+      files: excuse.files || [],
       status: excuse.status || 'Pending',
       submittedAt: excuse.submittedAt,
       reviewedAt: excuse.reviewedAt || null,

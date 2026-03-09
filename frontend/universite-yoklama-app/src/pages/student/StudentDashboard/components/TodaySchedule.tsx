@@ -2,7 +2,6 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, MapPin, User, Play, CheckCircle, Calendar, BookOpen, Beaker } from 'lucide-react';
-import { parse, isAfter, isBefore } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
@@ -16,30 +15,22 @@ interface TodayScheduleProps {
   readonly isLoading?: boolean;
 }
 
-const getSessionStatus = (
-  startTime: string,
-  endTime: string,
-  hasActiveSession: boolean,
-  alreadyAttended?: boolean
-) => {
-  const now = new Date();
-  const today = new Date().toDateString();
-  const start = parse(startTime, 'HH:mm:ss', new Date(today));
-  const end = parse(endTime, 'HH:mm:ss', new Date(today));
-
-  if (alreadyAttended) {
-    return { label: 'Katıldın', variant: 'success' as const, icon: CheckCircle };
+const getSessionStatus = (item: TodayScheduleItem) => {
+  switch (item.status) {
+    case 'Attended':
+      return { label: 'Katıldın', variant: 'success' as const, icon: CheckCircle };
+    case 'Pending':
+      return { label: 'Bekleniyor', variant: 'warning' as const, icon: Clock };
+    case 'Active':
+      return { label: 'Aktif', variant: 'warning' as const, icon: Play };
+    case 'Upcoming':
+      return { label: 'Yaklaşan', variant: 'info' as const, icon: Clock };
+    case 'InProgress':
+      return { label: 'Ders Devam Ediyor', variant: 'info' as const, icon: Clock };
+    case 'Completed':
+    default:
+      return { label: 'Tamamlandı', variant: 'default' as const, icon: CheckCircle };
   }
-  if (hasActiveSession) {
-    return { label: 'Aktif', variant: 'warning' as const, icon: Play };
-  }
-  if (isBefore(now, start)) {
-    return { label: 'Yaklaşan', variant: 'info' as const, icon: Clock };
-  }
-  if (isAfter(now, end)) {
-    return { label: 'Tamamlandı', variant: 'default' as const, icon: CheckCircle };
-  }
-  return { label: 'Ders Devam Ediyor', variant: 'info' as const, icon: Clock };
 };
 
 function ScheduleSkeleton() {
@@ -107,12 +98,7 @@ export default function TodaySchedule({ schedule, isLoading }: Readonly<TodaySch
       <div className="space-y-3" aria-labelledby="today-schedule-heading">
         <AnimatePresence>
           {schedule.map((item, index) => {
-            const status = getSessionStatus(
-              item.startTime,
-              item.endTime,
-              item.hasActiveSession,
-              item.alreadyAttended
-            );
+            const status = getSessionStatus(item);
             const StatusIcon = status.icon;
             const isLab = item.sessionType !== 'Theoretical';
 
