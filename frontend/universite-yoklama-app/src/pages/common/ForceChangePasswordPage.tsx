@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,31 +15,40 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getDashboardPath } from '@/utils/formatters';
 import { handleApiError } from '@/utils/errorHandler';
 
-const changePasswordSchema = z
-  .object({
-    currentPassword: z.string().min(1, 'Mevcut sifre gereklidir'),
-    newPassword: z
-      .string()
-      .min(6, 'Yeni sifre en az 6 karakter olmalidir')
-      .max(100, 'Sifre en fazla 100 karakter olabilir')
-      .regex(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-        'Sifre en az bir buyuk harf, bir kucuk harf ve bir rakam icermelidir'
-      ),
-    confirmPassword: z.string().min(1, 'Sifre tekrari gereklidir'),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: 'Sifreler eslesmiy\u200bor',
-    path: ['confirmPassword'],
-  })
-  .refine((data) => data.currentPassword !== data.newPassword, {
-    message: 'Yeni sifre mevcut sifre ile ayni olamaz',
-    path: ['newPassword'],
-  });
+// Create schema inside component to use translations
+function createChangePasswordSchema(t: any) {
+  return z
+    .object({
+      currentPassword: z.string().min(1, t('forceChangePasswordPage.currentPasswordRequired')),
+      newPassword: z
+        .string()
+        .min(6, t('forceChangePasswordPage.newPasswordMinLength'))
+        .max(100, t('auth.passwordMinLength'))
+        .regex(
+          /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+          t('forceChangePasswordPage.newPasswordComplexity')
+        ),
+      confirmPassword: z.string().min(1, t('forceChangePasswordPage.confirmPasswordRequired')),
+    })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+      message: t('forceChangePasswordPage.passwordsMismatch'),
+      path: ['confirmPassword'],
+    })
+    .refine((data) => data.currentPassword !== data.newPassword, {
+      message: t('forceChangePasswordPage.sameAsCurrentPassword'),
+      path: ['newPassword'],
+    });
+}
 
-type ChangePasswordFormData = z.infer<typeof changePasswordSchema>;
+type ChangePasswordFormData = {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+};
 
 export default function ForceChangePasswordPage() {
+  const { t } = useTranslation();
+  const changePasswordSchema = createChangePasswordSchema(t);
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -63,6 +74,7 @@ export default function ForceChangePasswordPage() {
   const newPassword = watch('newPassword');
 
   const onSubmit = async (data: ChangePasswordFormData) => {
+  
     setIsSubmitting(true);
     setApiError(null);
 
@@ -75,16 +87,17 @@ export default function ForceChangePasswordPage() {
       if (response.success) {
         setIsSuccess(true);
         setTimeout(() => {
+
           const dashboardPath = getDashboardPath(user?.userType ?? 'Student');
           window.location.href = dashboardPath;
         }, 1500);
       } else {
-        setApiError(response.message || 'Sifre degistirilemedi.');
+        setApiError(response.message || t('auth.passwordChangeFailed'));
       }
     } catch (error: unknown) {
       const errorMessage = handleApiError(error, {
         showToast: false,
-        defaultMessage: 'Bir hata olustu. Lutfen tekrar deneyin.',
+        defaultMessage: t('auth.passwordChangeFailedRetry'),
       });
       setApiError(errorMessage);
     } finally {
@@ -105,10 +118,10 @@ export default function ForceChangePasswordPage() {
             <CheckCircle2 className="w-8 h-8 text-emerald-500" />
           </motion.div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
-            Sifre Degistirildi!
+            {t('forceChangePasswordPage.successTitle')}
           </h2>
           <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-            Yonlendiriliyorsunuz...
+            {t('forceChangePasswordPage.redirecting')}
           </p>
         </div>
       </div>
@@ -125,10 +138,10 @@ export default function ForceChangePasswordPage() {
               <ShieldAlert className="w-7 h-7 text-amber-500" />
             </div>
             <h1 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
-              Sifre Degisikli\u011fi Zorunlu
+              {t('forceChangePasswordPage.forceChangeTitle')}
             </h1>
             <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-              Guvenliginiz icin ilk giris sifreni\u200bzi degistirmeniz gerekmektedir.
+              {t('forceChangePasswordPage.forceChangeDesc')}
             </p>
           </div>
 
@@ -153,7 +166,7 @@ export default function ForceChangePasswordPage() {
             {/* Current Password */}
             <div>
               <label className="block text-sm font-medium text-mtu-navy-900 dark:text-white mb-2">
-                Mevcut Sifre <span className="text-red-500">*</span>
+                {t('auth.currentPassword')} <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -163,7 +176,7 @@ export default function ForceChangePasswordPage() {
                   type={showCurrentPassword ? 'text' : 'password'}
                   {...register('currentPassword')}
                   disabled={isSubmitting}
-                  placeholder="Mevcut sifrenizi girin"
+                  placeholder={t('forceChangePasswordPage.currentPasswordRequired')}
                   className={`
                     w-full pl-10 pr-10 py-3 rounded-xl
                     bg-mtu-gray-50 dark:bg-mtu-navy-800
@@ -194,7 +207,7 @@ export default function ForceChangePasswordPage() {
             {/* New Password */}
             <div>
               <label className="block text-sm font-medium text-mtu-navy-900 dark:text-white mb-2">
-                Yeni Sifre <span className="text-red-500">*</span>
+                {t('auth.newPassword')} <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -204,7 +217,7 @@ export default function ForceChangePasswordPage() {
                   type={showNewPassword ? 'text' : 'password'}
                   {...register('newPassword')}
                   disabled={isSubmitting}
-                  placeholder="Yeni sifrenizi girin"
+                  placeholder={t('auth.passwordPlaceholder')}
                   className={`
                     w-full pl-10 pr-10 py-3 rounded-xl
                     bg-mtu-gray-50 dark:bg-mtu-navy-800
@@ -240,7 +253,7 @@ export default function ForceChangePasswordPage() {
             {/* Confirm Password */}
             <div>
               <label className="block text-sm font-medium text-mtu-navy-900 dark:text-white mb-2">
-                Yeni Sifre Tekrar <span className="text-red-500">*</span>
+                {t('auth.confirmPassword')} <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -250,7 +263,7 @@ export default function ForceChangePasswordPage() {
                   type={showConfirmPassword ? 'text' : 'password'}
                   {...register('confirmPassword')}
                   disabled={isSubmitting}
-                  placeholder="Yeni sifrenizi tekrar girin"
+                  placeholder={t('auth.passwordPlaceholder')}
                   className={`
                     w-full pl-10 pr-10 py-3 rounded-xl
                     bg-mtu-gray-50 dark:bg-mtu-navy-800
@@ -280,12 +293,12 @@ export default function ForceChangePasswordPage() {
 
             {/* Submit */}
             <Button type="submit" variant="primary" isLoading={isSubmitting} className="w-full">
-              Sifreyi Degistir
+              {t('auth.changePasswordBtn')}
             </Button>
           </form>
 
           <p className="mt-6 text-xs text-center text-mtu-gray-400 dark:text-mtu-gray-500">
-            MTU Yoklama Sistemi
+            {t('forceChangePasswordPage.systemName')}
           </p>
         </div>
       </div>
