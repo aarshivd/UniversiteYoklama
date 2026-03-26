@@ -5,7 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { Clock, Check, User } from 'lucide-react';
+
 import { Modal } from '@/components/organisms/Modal';
 import { FormField } from '@/components/molecules/FormField';
 import { Button } from '@/components/atoms/Button';
@@ -31,15 +31,15 @@ const editSessionSchema = z.object({
   teacherId: z.number().optional(),
   date: z.string().optional(),
 }).refine((data) => {
-  const [startH, startM] = data.startTime.split(':').map(Number);
-  const [endH, endM] = data.endTime.split(':').map(Number);
+  const [startH = 0, startM = 0] = data.startTime.split(':').map(Number);
+  const [endH = 0, endM = 0] = data.endTime.split(':').map(Number);
   return (endH * 60 + endM) > (startH * 60 + startM);
 }, {
   message: 'Bitiş zamanı başlangıç zamanından sonra olmalıdır',
   path: ['endTime'],
 }).refine((data) => {
-  const [startH, startM] = data.startTime.split(':').map(Number);
-  const [endH, endM] = data.endTime.split(':').map(Number);
+  const [startH = 0, startM = 0] = data.startTime.split(':').map(Number);
+  const [endH = 0, endM = 0] = data.endTime.split(':').map(Number);
   const duration = (endH * 60 + endM) - (startH * 60 + startM);
   return duration >= 30 && duration <= 240;
 }, {
@@ -300,7 +300,6 @@ export default function EditSessionModal({
                   onChange={field.onChange}
                   variant="glass"
                   size="md"
-                  icon={<Clock className="w-4 h-4" />}
                 />
               )}
             />
@@ -316,7 +315,6 @@ export default function EditSessionModal({
                   onChange={field.onChange}
                   variant="glass"
                   size="md"
-                  icon={<Clock className="w-4 h-4" />}
                 />
               )}
             />
@@ -350,7 +348,6 @@ export default function EditSessionModal({
                 onChange={(val) => field.onChange(val)}
                 options={teacherOptions}
                 placeholder="Öğretmen seçin"
-                icon={<User className="w-4 h-4" />}
               />
             )}
           />

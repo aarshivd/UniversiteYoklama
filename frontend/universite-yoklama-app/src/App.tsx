@@ -3,7 +3,6 @@
 // MTÜ Yoklama Sistemi - Ana Uygulama Bileşeni
 // ═══════════════════════════════════════════════════════════════
 
-import React from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
 import { ThemeProvider } from '@/contexts/ThemeContext';

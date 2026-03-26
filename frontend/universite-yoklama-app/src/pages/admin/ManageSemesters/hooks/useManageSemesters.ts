@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { semestersApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
-import type { Semester, CreateSemesterDto, UpdateSemesterDto } from '@/types/semester.types';
+import type { CreateSemesterDto, UpdateSemesterDto } from '@/types/semester.types';
 import type { SemesterFilters } from '../types';
 
 // ═══════════════════════════════════════════════════════════════════════════════

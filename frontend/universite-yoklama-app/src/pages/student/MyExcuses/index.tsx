@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { FileText, Plus, RefreshCw, Clock, CheckCircle, XCircle, BarChart3 } from 'lucide-react';
+import { FileText, RefreshCw, Clock, CheckCircle, XCircle, BarChart3 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';

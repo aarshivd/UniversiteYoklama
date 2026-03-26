@@ -104,6 +104,11 @@ namespace UniversiteYoklamaAPI.Models
         /// </summary>
         public virtual ICollection<CourseSemester> CourseSemesters { get; set; } = new List<CourseSemester>();
 
+        /// <summary>
+        /// Bu dersin sınav oturumları
+        /// </summary>
+        public virtual ICollection<ExamSession> ExamSessions { get; set; } = new List<ExamSession>();
+
         #region Computed Properties (Hesaplanan Özellikler)
 
         /// <summary>

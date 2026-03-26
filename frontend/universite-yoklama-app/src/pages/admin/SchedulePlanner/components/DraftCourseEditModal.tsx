@@ -8,7 +8,7 @@ import { Select } from '@/components/atoms/Select';
 import { Badge } from '@/components/atoms/Badge';
 import { FormField } from '@/components/molecules/FormField';
 import { TimePicker } from '@/components/atoms/TimePicker';
-import { Plus, Trash2, Hash, Percent, AlertCircle } from 'lucide-react';
+import { Trash2, Hash, Percent, AlertCircle } from 'lucide-react';
 import { RadioGroup } from '@/components/atoms/RadioGroup';
 import { cn } from '@/utils/cn';
 import type { DraftCourse, DraftSessionTemplate, Teacher, Classroom } from '../types';
@@ -95,8 +95,8 @@ export default function DraftCourseEditModal({
     label: s.label,
   }));
 
-  const handleTeacherChange = (value: string) => {
-    const id = parseInt(value);
+  const handleTeacherChange = (value: string | number) => {
+    const id = parseInt(String(value));
     const teacher = teachers.find((t) => t.id === id);
     setFormData((prev) => ({
       ...prev,
@@ -141,8 +141,8 @@ export default function DraftCourseEditModal({
     }));
   };
 
-  const handleClassroomChange = (templateTempId: string, value: string) => {
-    const id = parseInt(value);
+  const handleClassroomChange = (templateTempId: string, value: string | number) => {
+    const id = parseInt(String(value));
     const classroom = classrooms.find((c) => c.id === id);
     updateSessionTemplate(templateTempId, {
       classroomId: id,
@@ -447,7 +447,7 @@ export default function DraftCourseEditModal({
                     value={(st.dayOfWeek ?? 1).toString()}
                     onChange={(val) =>
                       updateSessionTemplate(st.tempId, {
-                        dayOfWeek: parseInt(val),
+                        dayOfWeek: parseInt(String(val)),
                       })
                     }
                     options={dayOptions}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, MapPin, Clock, Download, CheckCircle, XCircle, AlertCircle, FileText } from 'lucide-react';
+import { Calendar, MapPin, Clock, CheckCircle, XCircle, AlertCircle, FileText } from 'lucide-react';
 import * as XLSX from 'xlsx-js-style';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -141,9 +141,11 @@ export default function SessionDetailModal({
       cell: (_val, row) => {
         if (!row.isExcused) return <span className="text-mtu-gray-500">-</span>;
         return (
-          <Badge variant="default" size="sm" title={row.excuseReason ?? ''}>
-            {row.excuseStatus === 'Approved' ? 'Onaylı' : 'Bekliyor'}
-          </Badge>
+          <span title={row.excuseReason ?? ''}>
+            <Badge variant="default" size="sm">
+              {row.excuseStatus === 'Approved' ? 'Onaylı' : 'Bekliyor'}
+            </Badge>
+          </span>
         );
       },
     },
@@ -160,7 +162,7 @@ export default function SessionDetailModal({
       s.studentName,
       s.isPresent && s.isLocationValid ? 'Katıldı' :
         s.isPresent && !s.isLocationValid ? 'Sınıf Dışı' :
-        s.isExcused ? 'Mazeretli' : 'Katılmadı',
+          s.isExcused ? 'Mazeretli' : 'Katılmadı',
       s.attendanceTime
         ? new Date(s.attendanceTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
         : '-',

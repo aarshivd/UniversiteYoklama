@@ -186,8 +186,6 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
       if (!s.sessionDate) return;
       const date = new Date(s.sessionDate);
       const sortKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      const monthLabel = date.toLocaleString('tr-TR', { month: 'long', year: 'numeric' });
-
       const existing = monthMap.get(sortKey) || { total: 0, attended: 0, sessions: 0, sortKey };
       existing.total += s.enrolledStudentsCount;
       existing.attended += s.attendedStudentsCount;

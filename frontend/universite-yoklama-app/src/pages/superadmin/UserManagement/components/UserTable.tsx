@@ -19,7 +19,6 @@ import {
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
-import { Spinner } from '@/components/atoms/Spinner';
 import { getInitials } from '@/utils/formatters';
 import type { UnifiedUser } from '../types';
 

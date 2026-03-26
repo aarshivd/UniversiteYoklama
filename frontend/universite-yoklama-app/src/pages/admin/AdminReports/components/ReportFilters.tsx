@@ -19,7 +19,7 @@ const VALID_RISK_LEVELS = ['Critical', 'High', 'Medium', 'Low'] as const;
 const VALID_DATE_RANGES = ['week', 'month', 'semester', 'year', 'custom'] as const;
 
 const isValidRiskLevel = (value: string): value is RiskLevel => {
-  return VALID_RISK_LEVELS.includes(value as RiskLevel);
+  return (VALID_RISK_LEVELS as readonly string[]).includes(value);
 };
 
 const isValidDateRange = (value: string): value is FilterType['dateRange'] => {

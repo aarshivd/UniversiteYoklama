@@ -10,7 +10,7 @@ import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
-import { Building, Plus, Calendar } from 'lucide-react';
+import { Building, Calendar } from 'lucide-react';
 import { alfaAdminApi } from '@/services/api';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';

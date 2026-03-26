@@ -11,7 +11,6 @@ import {
   Users,
   UserCog,
   UserCheck,
-  UserMinus,
   Building2,
   Shield,
   AlertTriangle,

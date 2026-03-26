@@ -10,7 +10,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { UserPlus, Building2, AlertTriangle, Mail, BookOpen } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
-import { GlassCard } from '@/components/molecules/GlassCard';
 import { FormField } from '@/components/molecules/FormField';
 import { Select } from '@/components/atoms/Select';
 import { Textarea } from '@/components/atoms/Textarea';

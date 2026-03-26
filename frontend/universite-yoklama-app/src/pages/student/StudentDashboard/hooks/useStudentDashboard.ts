@@ -81,6 +81,7 @@ export function useStudentDashboard(studentId: number | undefined): UseStudentDa
         hasActiveSession: item.hasActiveSession,
         activeSessionId: item.activeSessionId,
         alreadyAttended: item.alreadyAttended,
+        status: (item as any).status ?? '',
       })),
       recentAttendances: rawData.recentAttendances ?? [],
       performance: rawData.performance ?? null,

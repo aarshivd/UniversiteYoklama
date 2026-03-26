@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Calendar, Clock, BookOpen, Check, User } from 'lucide-react';
+
 import { Modal } from '@/components/organisms/Modal';
 import { FormField } from '@/components/molecules/FormField';
 import { Button } from '@/components/atoms/Button';
@@ -170,7 +170,6 @@ export default function CreateSingleSessionModal({
                 onChange={(val) => field.onChange(val)}
                 options={courseOptions}
                 placeholder="Ders seçin"
-                icon={<BookOpen className="w-4 h-4" />}
                 searchable
               />
             )}
@@ -209,7 +208,6 @@ export default function CreateSingleSessionModal({
                   onChange={field.onChange}
                   variant="glass"
                   size="md"
-                  icon={<Clock className="w-4 h-4" />}
                   placeholder="09:00"
                 />
               )}
@@ -226,7 +224,6 @@ export default function CreateSingleSessionModal({
                   onChange={field.onChange}
                   variant="glass"
                   size="md"
-                  icon={<Clock className="w-4 h-4" />}
                   placeholder="10:00"
                 />
               )}
@@ -263,7 +260,6 @@ export default function CreateSingleSessionModal({
                   onChange={(val) => field.onChange(val)}
                   options={teacherOptions}
                   placeholder="Öğretmen seçin"
-                  icon={<User className="w-4 h-4" />}
                   searchable
                 />
               )}

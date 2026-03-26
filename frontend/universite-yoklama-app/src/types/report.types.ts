@@ -8,7 +8,7 @@ import type { SessionType } from './course.types';
 /**
  * Risk seviyesi
  */
-export type RiskLevel = 'Low' | 'Medium' | 'High' | 'Critical';
+export type RiskLevel = 'Low' | 'Medium' | 'High' | 'Critical' | 'Warning' | 'Exceeded';
 
 /**
  * Trend

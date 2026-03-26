@@ -771,6 +771,103 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         /// <summary>
+        /// Sınav oturumu için yoklama başlatır
+        /// ExamSession bilgileri üzerinden AttendanceSession oluşturur
+        /// </summary>
+        [HttpPost("start-exam-session")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<ActionResult<ApiResponseDto<AttendanceSessionDto>>> StartExamAttendanceSession([FromBody] StartExamAttendanceDto dto)
+        {
+            try
+            {
+                var currentUserId = GetCurrentUserId();
+
+                // ExamSession bilgilerini al
+                var examSession = await _context.ExamSessions
+                    .Include(e => e.Course)
+                        .ThenInclude(c => c!.Teacher)
+                    .Include(e => e.Classroom)
+                    .Include(e => e.Teacher)
+                    .FirstOrDefaultAsync(e => e.Id == dto.ExamSessionId && e.IsActive);
+
+                if (examSession == null)
+                {
+                    return NotFound(ApiResponseDto<AttendanceSessionDto>.ErrorResult(
+                        "Sınav oturumu bulunamadı."));
+                }
+
+                // Gözetmen: ExamSession.TeacherId varsa onu, yoksa dersin öğretmenini kullan
+                var resolvedTeacherId = examSession.TeacherId ?? examSession.Course!.TeacherId;
+                if (!resolvedTeacherId.HasValue)
+                {
+                    return BadRequest(ApiResponseDto<AttendanceSessionDto>.ErrorResult(
+                        "Sınav oturumu için gözetmen veya ders öğretmeni bulunamadı."));
+                }
+                var teacherId = resolvedTeacherId.Value;
+
+                // Yetki kontrolü: Sadece gözetmen veya admin başlatabilir
+                var userRole = User.FindFirstValue(ClaimTypes.Role);
+                if (userRole == "Teacher" && currentUserId != teacherId)
+                {
+                    return Forbid();
+                }
+
+                // Mevcut yoklama servisini kullanarak yoklama oturumu başlat
+                var result = await _attendanceService.StartAttendanceSessionAsync(
+                    examSession.CourseId,
+                    teacherId,
+                    examSession.ClassroomId,
+                    dto.DurationMinutes
+                );
+
+                // Oluşturulan AttendanceSession'a sınav bilgilerini ekle
+                var attendanceSession = await _context.AttendanceSessions
+                    .FirstOrDefaultAsync(s => s.Id == result.Id);
+
+                if (attendanceSession != null)
+                {
+                    attendanceSession.ExamSessionId = examSession.Id;
+                    attendanceSession.ExamType = examSession.ExamType;
+                    attendanceSession.SemesterId = examSession.SemesterId;
+                    await _context.SaveChangesAsync();
+                }
+
+                _logger.LogInformation(
+                    "[StartExamSession] Sınav yoklaması başlatıldı - ExamSessionId: {ExamSessionId}, AttendanceSessionId: {AttendanceSessionId}, ExamType: {ExamType}",
+                    examSession.Id, result.Id, examSession.ExamType);
+
+                await _auditLogService.LogAsync(AuditActions.SessionStarted, currentUserId,
+                    $"Sınav yoklaması başlatıldı: {examSession.Course!.CourseName} - {examSession.ExamTypeName} - Oturum #{result.Id}",
+                    HttpContext, entityType: "AttendanceSession", entityId: result.Id);
+
+                return Ok(ApiResponseDto<AttendanceSessionDto>.SuccessResult(
+                    result,
+                    $"{examSession.ExamTypeName} sınav yoklaması başarıyla başlatıldı."));
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogWarning(ex, "[StartExamSession] UnauthorizedAccessException: {Message}", ex.Message);
+                return Unauthorized(ApiResponseDto<AttendanceSessionDto>.ErrorResult("Sunucu hatasi."));
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "[StartExamSession] ArgumentException: {Message}", ex.Message);
+                return BadRequest(ApiResponseDto<AttendanceSessionDto>.ErrorResult("Sunucu hatasi."));
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "[StartExamSession] InvalidOperationException: {Message}", ex.Message);
+                return Conflict(ApiResponseDto<AttendanceSessionDto>.ErrorResult("Sunucu hatasi."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "[StartExamSession] Exception: {Message}", ex.Message);
+                return StatusCode(500, ApiResponseDto<AttendanceSessionDto>.ErrorResult(
+                    "Sunucu hatası: Sınav yoklaması başlatılamadı."));
+            }
+        }
+
+        /// <summary>
         /// Aktif oturum canlı bilgilerini getirir (polling için)
         /// </summary>
         [HttpGet("session/{sessionId}/live")]

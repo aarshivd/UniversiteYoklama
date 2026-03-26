@@ -36,6 +36,9 @@ export { alfaAdminApi } from './alfaAdminApi';
 // Semester management
 export { semestersApi } from './semestersApi';
 
+// Exam management
+export { examApi } from './examApi';
+
 // Session overrides
 export { sessionOverridesApi } from './sessionOverridesApi';
 
@@ -70,6 +73,7 @@ import { roleManagementApi } from './roleManagementApi';
 import { superAdminApi } from './superAdminApi';
 import { alfaAdminApi } from './alfaAdminApi';
 import { semestersApi } from './semestersApi';
+import { examApi } from './examApi';
 import { sessionOverridesApi } from './sessionOverridesApi';
 import { auditLogsApi } from './auditLogsApi';
 import { webAuthnApi } from './webAuthnApi';
@@ -93,6 +97,7 @@ const api = {
   superAdmin: superAdminApi,
   alfaAdmin: alfaAdminApi,
   semesters: semestersApi,
+  exams: examApi,
   sessionOverrides: sessionOverridesApi,
   auditLogs: auditLogsApi,
   webAuthn: webAuthnApi,

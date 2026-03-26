@@ -65,12 +65,12 @@ const headerBorder = {
 /** Sayısal hücreleri düzgün formatlama + yüzde biçimi */
 export function applyNumberFormats(ws: XLSX.WorkSheet, data: (string | number)[][], percentCols: number[]): void {
   for (let r = 1; r < data.length; r++) {
-    for (let c = 0; c < data[r].length; c++) {
+    for (let c = 0; c < data[r]!.length; c++) {
       const addr = XLSX.utils.encode_cell({ r, c });
       const cell = ws[addr];
       if (!cell) continue;
 
-      const val = data[r][c];
+      const val = data[r]![c];
       if (typeof val === 'number') {
         cell.t = 'n';
         cell.v = val;
@@ -84,7 +84,7 @@ export function applyNumberFormats(ws: XLSX.WorkSheet, data: (string | number)[]
 
 /** Otomatik sütun genişliği */
 export function autoColWidths(ws: XLSX.WorkSheet, data: (string | number)[][]): void {
-  ws['!cols'] = data[0].map((_, i) => ({
+  ws['!cols'] = data[0]!.map((_, i) => ({
     wch: Math.max(...data.map(row => String(row[i] ?? '').length), 10) + 2,
   }));
 }
@@ -132,7 +132,7 @@ export function applyDataStyles(
     const isOdd = r % 2 === 1;
     const bgColor = isOdd ? C.turquoiseLight : C.white;
 
-    for (let c = 0; c < data[r].length; c++) {
+    for (let c = 0; c < data[r]!.length; c++) {
       const addr = XLSX.utils.encode_cell({ r: excelRow, c });
       const cell = ws[addr];
       if (!cell) continue;
@@ -146,7 +146,7 @@ export function applyDataStyles(
       };
 
       // Sayısal hücreler
-      const val = data[r][c];
+      const val = data[r]![c];
       if (typeof val === 'number') {
         cell.t = 'n';
         cell.v = val;
@@ -263,9 +263,9 @@ export function createStyledSheet(config: SheetConfig): XLSX.WorkSheet {
   // Veriyi worksheet'e ekle (startRow = row)
   const headerRowIndex = row;
   for (let r = 0; r < tableData.length; r++) {
-    for (let c = 0; c < tableData[r].length; c++) {
+    for (let c = 0; c < tableData[r]!.length; c++) {
       const addr = XLSX.utils.encode_cell({ r: row + r, c });
-      const val = tableData[r][c];
+      const val = tableData[r]![c];
       ws[addr] = {
         v: val,
         t: typeof val === 'number' ? 'n' : 's',

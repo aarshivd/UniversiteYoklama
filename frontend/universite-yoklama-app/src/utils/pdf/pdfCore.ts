@@ -202,7 +202,7 @@ export function addPremiumCards(
     const col = i % perRow;
     const x = margin + col * (cardW + gap);
     const y = startY + row * (cardH + gap);
-    const accent = card.accent || CARD_ACCENTS[i % CARD_ACCENTS.length];
+    const accent = card.accent || CARD_ACCENTS[i % CARD_ACCENTS.length]!;
 
     doc.setFillColor(...MTU.grayLight);
     doc.roundedRect(x, y, cardW, cardH, 2, 2, 'F');

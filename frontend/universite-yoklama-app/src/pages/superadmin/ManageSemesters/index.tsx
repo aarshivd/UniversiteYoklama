@@ -17,6 +17,8 @@ import {
   Edit2,
   Trash2,
   Star,
+  BookOpen,
+  ChevronDown,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { EmptyState } from '@/components/molecules/EmptyState';
@@ -62,6 +64,7 @@ export default function SuperAdminManageSemesters() {
   const [editingSemester, setEditingSemester] = useState<Semester | null>(null);
   const [deletingSemester, setDeletingSemester] = useState<Semester | null>(null);
   const [settingCurrentId, setSettingCurrentId] = useState<number | null>(null);
+  const [showExamDates, setShowExamDates] = useState(false);
 
   const {
     semesters,
@@ -93,6 +96,12 @@ export default function SuperAdminManageSemesters() {
       startDate: '',
       endDate: '',
       isCurrent: false,
+      midtermStartDate: '',
+      midtermEndDate: '',
+      finalStartDate: '',
+      finalEndDate: '',
+      makeupStartDate: '',
+      makeupEndDate: '',
     },
   });
 
@@ -103,6 +112,12 @@ export default function SuperAdminManageSemesters() {
         name: semester.name,
         startDate: semester.startDate.split('T')[0],
         endDate: semester.endDate.split('T')[0],
+        midtermStartDate: semester.midtermStartDate?.split('T')[0] || '',
+        midtermEndDate: semester.midtermEndDate?.split('T')[0] || '',
+        finalStartDate: semester.finalStartDate?.split('T')[0] || '',
+        finalEndDate: semester.finalEndDate?.split('T')[0] || '',
+        makeupStartDate: semester.makeupStartDate?.split('T')[0] || '',
+        makeupEndDate: semester.makeupEndDate?.split('T')[0] || '',
       });
     } else {
       setEditingSemester(null);
@@ -111,6 +126,12 @@ export default function SuperAdminManageSemesters() {
         startDate: '',
         endDate: '',
         isCurrent: false,
+        midtermStartDate: '',
+        midtermEndDate: '',
+        finalStartDate: '',
+        finalEndDate: '',
+        makeupStartDate: '',
+        makeupEndDate: '',
       });
     }
     setShowFormModal(true);
@@ -124,6 +145,14 @@ export default function SuperAdminManageSemesters() {
 
   const onSubmit = async (data: CreateSemesterFormData) => {
     try {
+      const examDates = {
+        midtermStartDate: data.midtermStartDate || undefined,
+        midtermEndDate: data.midtermEndDate || undefined,
+        finalStartDate: data.finalStartDate || undefined,
+        finalEndDate: data.finalEndDate || undefined,
+        makeupStartDate: data.makeupStartDate || undefined,
+        makeupEndDate: data.makeupEndDate || undefined,
+      };
       if (editingSemester) {
         await updateSemester({
           id: editingSemester.id,
@@ -131,6 +160,7 @@ export default function SuperAdminManageSemesters() {
             name: data.name,
             startDate: data.startDate,
             endDate: data.endDate,
+            ...examDates,
           },
         });
       } else {
@@ -139,6 +169,7 @@ export default function SuperAdminManageSemesters() {
           startDate: data.startDate,
           endDate: data.endDate,
           isCurrent: data.isCurrent,
+          ...examDates,
         });
       }
       handleCloseForm();
@@ -413,27 +444,37 @@ export default function SuperAdminManageSemesters() {
         size="xl"
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          {/* Info box */}
-          <div className="p-3 rounded-lg glass-inner bg-mtu-turquoise-50/40! dark:bg-mtu-turquoise-500/8! border-mtu-turquoise-200/40 dark:border-mtu-turquoise-500/15">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 flex-shrink-0" />
-              <p className="text-sm text-mtu-turquoise-700 dark:text-mtu-turquoise-300">
-                {editingSemester ? 'Dönem bilgilerini güncelleyin.' : 'Yeni bir akademik dönem oluşturmak için bilgileri doldurun.'}
-              </p>
+          {/* Info box — turquoise gradient */}
+          <div className="p-3 rounded-xl bg-linear-to-r from-mtu-turquoise-500/10 to-mtu-turquoise-400/5 dark:from-mtu-turquoise-500/15 dark:to-mtu-turquoise-400/5 border border-mtu-turquoise-300/30 dark:border-mtu-turquoise-500/20 flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 flex-shrink-0">
+              <Calendar className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
             </div>
+            <p className="text-sm font-medium text-mtu-turquoise-700 dark:text-mtu-turquoise-300">
+              {editingSemester ? 'Dönem bilgilerini güncelleyin.' : 'Yeni bir akademik dönem oluşturmak için bilgileri doldurun.'}
+            </p>
           </div>
 
-          <FormField label="Dönem Adı" error={errors.name?.message} required>
-            <Input variant="default" {...register('name')} placeholder="2024-2025 Güz Dönemi" />
-          </FormField>
+          {/* Dönem Adı — navy accent */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <div className="w-1 h-4 rounded-full bg-mtu-navy-500 dark:bg-mtu-navy-400" />
+              <label className="text-sm font-semibold text-mtu-navy-700 dark:text-mtu-gray-200">
+                Dönem Adı <span className="text-red-500">*</span>
+              </label>
+            </div>
+            <Input variant="glass" glow {...register('name')} placeholder="2024-2025 Güz Dönemi" />
+            {errors.name?.message && (
+              <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>
+            )}
+          </div>
 
-          {/* Date section with gold tint */}
-          <div className="p-4 rounded-lg glass-inner bg-mtu-gold-50/30! dark:bg-mtu-gold-500/5! border-mtu-gold-200/30 dark:border-mtu-gold-500/10">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="p-1.5 rounded-md bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20">
+          {/* Dönem Tarihleri — vivid gold section */}
+          <div className="p-4 rounded-xl bg-linear-to-br from-mtu-gold-50 to-mtu-gold-50/40 dark:from-mtu-gold-500/10 dark:to-mtu-gold-400/5 border border-mtu-gold-200/60 dark:border-mtu-gold-500/20 shadow-sm">
+            <div className="flex items-center gap-2.5 mb-3">
+              <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20">
                 <CalendarDays className="w-3.5 h-3.5 text-mtu-gold-600 dark:text-mtu-gold-400" />
               </div>
-              <span className="text-sm font-medium text-mtu-gold-700 dark:text-mtu-gold-400">Dönem Tarihleri</span>
+              <span className="text-sm font-semibold text-mtu-gold-700 dark:text-mtu-gold-400">Dönem Tarihleri</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField label="Başlangıç Tarihi" error={errors.startDate?.message} required>
@@ -444,11 +485,11 @@ export default function SuperAdminManageSemesters() {
                     <DatePicker
                       value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
                       onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
-                      variant="default"
+                      variant="glass"
                       size="md"
                       clearable
                       floatingLabel={false}
-                      placeholder="Başlangıç tarihi seçin"
+                      placeholder="Başlangıç tarihi"
                     />
                   )}
                 />
@@ -461,11 +502,11 @@ export default function SuperAdminManageSemesters() {
                     <DatePicker
                       value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
                       onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
-                      variant="default"
+                      variant="glass"
                       size="md"
                       clearable
                       floatingLabel={false}
-                      placeholder="Bitiş tarihi seçin"
+                      placeholder="Bitiş tarihi"
                       minDate={watch('startDate') ? parse(watch('startDate'), 'yyyy-MM-dd', new Date()) : undefined}
                     />
                   )}
@@ -491,7 +532,160 @@ export default function SuperAdminManageSemesters() {
             />
           )}
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
+          {/* Exam Dates Section — navy toggle */}
+          <div className="border border-mtu-navy-200/40 dark:border-white/10 rounded-xl overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowExamDates(!showExamDates)}
+              className="w-full flex items-center justify-between px-4 py-3 bg-linear-to-r from-mtu-navy-50 to-transparent dark:from-mtu-navy-800/50 dark:to-transparent hover:from-mtu-turquoise-50 dark:hover:from-mtu-turquoise-500/10 transition-all duration-200"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
+                  <BookOpen className="w-3.5 h-3.5 text-mtu-navy-600 dark:text-mtu-navy-300" />
+                </div>
+                <span className="text-sm font-semibold text-mtu-navy-700 dark:text-mtu-gray-200">Sınav Tarihleri</span>
+              </div>
+              <ChevronDown className={cn('w-4 h-4 text-mtu-navy-500 dark:text-mtu-gray-400 transition-transform duration-200', showExamDates && 'rotate-180')} />
+            </button>
+
+            {showExamDates && (
+              <div className="px-4 pb-4 space-y-3 border-t border-mtu-navy-100/50 dark:border-white/10 pt-4">
+                {/* Midterm — turquoise */}
+                <div className="p-3 rounded-xl bg-mtu-turquoise-50/50 dark:bg-mtu-turquoise-500/8 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-2 h-2 rounded-full bg-mtu-turquoise-500 shadow-[0_0_6px_rgba(18,167,205,0.5)]" />
+                    <p className="text-xs font-semibold text-mtu-turquoise-700 dark:text-mtu-turquoise-400">Vize Sınav Dönemi</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FormField label="Başlangıç" error={errors.midtermStartDate?.message}>
+                      <Controller
+                        name="midtermStartDate"
+                        control={control}
+                        render={({ field }) => (
+                          <DatePicker
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+                            variant="glass"
+                            size="md"
+                            clearable
+                            floatingLabel={false}
+                            placeholder="Başlangıç tarihi"
+                          />
+                        )}
+                      />
+                    </FormField>
+                    <FormField label="Bitiş" error={errors.midtermEndDate?.message}>
+                      <Controller
+                        name="midtermEndDate"
+                        control={control}
+                        render={({ field }) => (
+                          <DatePicker
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+                            variant="glass"
+                            size="md"
+                            clearable
+                            floatingLabel={false}
+                            placeholder="Bitiş tarihi"
+                          />
+                        )}
+                      />
+                    </FormField>
+                  </div>
+                </div>
+
+                {/* Final — gold */}
+                <div className="p-3 rounded-xl bg-mtu-gold-50/50 dark:bg-mtu-gold-500/8 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-2 h-2 rounded-full bg-mtu-gold-500 shadow-[0_0_6px_rgba(185,156,113,0.5)]" />
+                    <p className="text-xs font-semibold text-mtu-gold-700 dark:text-mtu-gold-400">Final Sınav Dönemi</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FormField label="Başlangıç" error={errors.finalStartDate?.message}>
+                      <Controller
+                        name="finalStartDate"
+                        control={control}
+                        render={({ field }) => (
+                          <DatePicker
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+                            variant="glass"
+                            size="md"
+                            clearable
+                            floatingLabel={false}
+                            placeholder="Başlangıç tarihi"
+                          />
+                        )}
+                      />
+                    </FormField>
+                    <FormField label="Bitiş" error={errors.finalEndDate?.message}>
+                      <Controller
+                        name="finalEndDate"
+                        control={control}
+                        render={({ field }) => (
+                          <DatePicker
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+                            variant="glass"
+                            size="md"
+                            clearable
+                            floatingLabel={false}
+                            placeholder="Bitiş tarihi"
+                          />
+                        )}
+                      />
+                    </FormField>
+                  </div>
+                </div>
+
+                {/* Makeup — orange */}
+                <div className="p-3 rounded-xl bg-mtu-orange-50/50 dark:bg-mtu-orange-500/8 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-2 h-2 rounded-full bg-mtu-orange-500 shadow-[0_0_6px_rgba(239,127,26,0.5)]" />
+                    <p className="text-xs font-semibold text-mtu-orange-700 dark:text-mtu-orange-400">Bütünleme Sınav Dönemi</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FormField label="Başlangıç" error={errors.makeupStartDate?.message}>
+                      <Controller
+                        name="makeupStartDate"
+                        control={control}
+                        render={({ field }) => (
+                          <DatePicker
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+                            variant="glass"
+                            size="md"
+                            clearable
+                            floatingLabel={false}
+                            placeholder="Başlangıç tarihi"
+                          />
+                        )}
+                      />
+                    </FormField>
+                    <FormField label="Bitiş" error={errors.makeupEndDate?.message}>
+                      <Controller
+                        name="makeupEndDate"
+                        control={control}
+                        render={({ field }) => (
+                          <DatePicker
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+                            variant="glass"
+                            size="md"
+                            clearable
+                            floatingLabel={false}
+                            placeholder="Bitiş tarihi"
+                          />
+                        )}
+                      />
+                    </FormField>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4 mt-2 border-t border-mtu-navy-100/50 dark:border-white/10 bg-linear-to-r from-transparent via-mtu-turquoise-50/30 to-transparent dark:via-transparent">
             <Button type="button" variant="outline" onClick={handleCloseForm}>
               İptal
             </Button>

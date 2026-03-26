@@ -237,7 +237,7 @@ export default function SimpleCourseCreateModal({
             variant="glass-light"
             value={formData.teacherId.toString()}
             onChange={(val) =>
-              setFormData((prev) => ({ ...prev, teacherId: parseInt(val) }))
+              setFormData((prev) => ({ ...prev, teacherId: parseInt(String(val)) }))
             }
             options={teacherOptions}
             searchable
@@ -304,7 +304,7 @@ export default function SimpleCourseCreateModal({
                     variant="glass-light"
                     value={formData.theoreticalClassroomId.toString()}
                     onChange={(val) =>
-                      setFormData((prev) => ({ ...prev, theoreticalClassroomId: parseInt(val) }))
+                      setFormData((prev) => ({ ...prev, theoreticalClassroomId: parseInt(String(val)) }))
                     }
                     options={classroomOptions}
                     searchable
@@ -317,7 +317,7 @@ export default function SimpleCourseCreateModal({
                     variant="glass-light"
                     value={formData.practicalClassroomId.toString()}
                     onChange={(val) =>
-                      setFormData((prev) => ({ ...prev, practicalClassroomId: parseInt(val) }))
+                      setFormData((prev) => ({ ...prev, practicalClassroomId: parseInt(String(val)) }))
                     }
                     options={classroomOptions}
                     searchable

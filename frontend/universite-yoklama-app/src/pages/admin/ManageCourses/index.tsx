@@ -5,10 +5,7 @@ import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   BookOpen,
-  Plus,
   RefreshCw,
-  Download,
-  Upload,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
@@ -58,7 +55,7 @@ export default function ManageCourses() {
   const [studentsModalCourse, setStudentsModalCourse] = useState<Course | null>(null);
   const [detailDrawerCourse, setDetailDrawerCourse] = useState<Course | null>(null);
   const [deletingCourse, setDeletingCourse] = useState<Course | null>(null);
-  const [isLoadingCourseDetails, setIsLoadingCourseDetails] = useState(false);
+  const [_isLoadingCourseDetails, setIsLoadingCourseDetails] = useState(false);
 
   // Fetch data
   const {

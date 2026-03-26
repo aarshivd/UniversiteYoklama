@@ -4,7 +4,7 @@
 // FACULTY DETAIL DRAWER — Dual-theme with colorful stat boxes
 // ═══════════════════════════════════════════════════════════════════════════════
 
-import { Building, User, Building2, Users, BookOpen, Edit, Trash2, UserPlus, Shield } from 'lucide-react';
+import { Building, User, Building2, Users, BookOpen, Edit, Trash2, Shield } from 'lucide-react';
 import { Drawer } from '@/components/organisms/Drawer';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';

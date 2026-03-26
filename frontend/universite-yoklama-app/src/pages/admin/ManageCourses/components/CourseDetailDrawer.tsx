@@ -12,8 +12,6 @@ import {
   Building2,
   AlertTriangle,
   CheckCircle,
-  Edit2,
-  Trash2,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';

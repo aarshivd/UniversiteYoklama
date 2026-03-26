@@ -25,6 +25,12 @@ export interface Semester {
   totalWeeks: number;
   status: SemesterStatus;
   createdDate: string;
+  midtermStartDate?: string;
+  midtermEndDate?: string;
+  finalStartDate?: string;
+  finalEndDate?: string;
+  makeupStartDate?: string;
+  makeupEndDate?: string;
 }
 
 /**
@@ -41,6 +47,12 @@ export interface SemesterListItem {
   status: SemesterStatus;
   courseCount: number;
   totalWeeks: number;
+  midtermStartDate?: string;
+  midtermEndDate?: string;
+  finalStartDate?: string;
+  finalEndDate?: string;
+  makeupStartDate?: string;
+  makeupEndDate?: string;
 }
 
 /**
@@ -54,6 +66,12 @@ export interface CreateSemesterDto {
   isCurrent?: boolean;
   semesterCode?: string;
   academicYear?: string;
+  midtermStartDate?: string;
+  midtermEndDate?: string;
+  finalStartDate?: string;
+  finalEndDate?: string;
+  makeupStartDate?: string;
+  makeupEndDate?: string;
 }
 
 /**
@@ -66,6 +84,12 @@ export interface UpdateSemesterDto {
   endDate: string;
   semesterCode?: string;
   academicYear?: string;
+  midtermStartDate?: string;
+  midtermEndDate?: string;
+  finalStartDate?: string;
+  finalEndDate?: string;
+  makeupStartDate?: string;
+  makeupEndDate?: string;
 }
 
 /**

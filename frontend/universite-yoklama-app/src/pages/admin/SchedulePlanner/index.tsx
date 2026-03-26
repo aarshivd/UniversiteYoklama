@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { CalendarDays, List, GripVertical } from 'lucide-react';
 import { Spinner } from '@/components/atoms/Spinner';
-import { Button } from '@/components/atoms/Button';
 import { usersApi, classroomsApi } from '@/services/api';
 import { cn } from '@/utils/cn';
 

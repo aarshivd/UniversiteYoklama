@@ -100,6 +100,18 @@ export const attendanceApi = {
   },
 
   /**
+   * Sınav oturumu için yoklama başlat (Teacher)
+   * POST /api/attendance/start-exam-session
+   */
+  async startExamSession(examSessionId: number, durationMinutes: number): Promise<AttendanceSession> {
+    const { data } = await apiClient.post<ApiResponse<AttendanceSession>>(
+      '/attendance/start-exam-session',
+      { examSessionId, durationMinutes }
+    );
+    return data.data!;
+  },
+
+  /**
    * QR kodu yenile - Basitleştirilmiş (Teacher)
    * POST /api/attendance/{sessionId}/refresh-qr
    */

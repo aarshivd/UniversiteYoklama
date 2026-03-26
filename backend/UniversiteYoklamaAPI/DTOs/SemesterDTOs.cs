@@ -23,6 +23,12 @@ namespace UniversiteYoklamaAPI.DTOs
         public int TotalWeeks { get; set; }
         public string Status { get; set; } = string.Empty; // "Aktif", "Gelecek", "Geçmiş"
         public DateTime CreatedDate { get; set; }
+        public DateTime? MidtermStartDate { get; set; }
+        public DateTime? MidtermEndDate { get; set; }
+        public DateTime? FinalStartDate { get; set; }
+        public DateTime? FinalEndDate { get; set; }
+        public DateTime? MakeupStartDate { get; set; }
+        public DateTime? MakeupEndDate { get; set; }
     }
 
     /// <summary>
@@ -39,6 +45,12 @@ namespace UniversiteYoklamaAPI.DTOs
         public string Status { get; set; } = string.Empty;
         public int CourseCount { get; set; }
         public int TotalWeeks { get; set; }
+        public DateTime? MidtermStartDate { get; set; }
+        public DateTime? MidtermEndDate { get; set; }
+        public DateTime? FinalStartDate { get; set; }
+        public DateTime? FinalEndDate { get; set; }
+        public DateTime? MakeupStartDate { get; set; }
+        public DateTime? MakeupEndDate { get; set; }
     }
 
     /// <summary>
@@ -64,6 +76,13 @@ namespace UniversiteYoklamaAPI.DTOs
 
         [StringLength(9, ErrorMessage = "Akademik yıl formatı: YYYY-YYYY")]
         public string? AcademicYear { get; set; }
+
+        public DateTime? MidtermStartDate { get; set; }
+        public DateTime? MidtermEndDate { get; set; }
+        public DateTime? FinalStartDate { get; set; }
+        public DateTime? FinalEndDate { get; set; }
+        public DateTime? MakeupStartDate { get; set; }
+        public DateTime? MakeupEndDate { get; set; }
     }
 
     /// <summary>
@@ -87,6 +106,13 @@ namespace UniversiteYoklamaAPI.DTOs
 
         [StringLength(9, ErrorMessage = "Akademik yıl formatı: YYYY-YYYY")]
         public string? AcademicYear { get; set; }
+
+        public DateTime? MidtermStartDate { get; set; }
+        public DateTime? MidtermEndDate { get; set; }
+        public DateTime? FinalStartDate { get; set; }
+        public DateTime? FinalEndDate { get; set; }
+        public DateTime? MakeupStartDate { get; set; }
+        public DateTime? MakeupEndDate { get; set; }
     }
 
     /// <summary>

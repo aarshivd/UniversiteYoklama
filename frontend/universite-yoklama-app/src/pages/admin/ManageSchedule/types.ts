@@ -106,23 +106,23 @@ export const sessionTemplateSchema = z.object({
   endTime: z.string().regex(/^\d{2}:\d{2}$/, 'Geçerli bir saat giriniz'),
   sessionType: z.enum(['Theoretical', 'Practical']),
 }).refine((data) => {
-  const [startHour, startMin] = data.startTime.split(':').map(Number);
-  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  const [startHour = 0, startMin = 0] = data.startTime.split(':').map(Number);
+  const [endHour = 0, endMin = 0] = data.endTime.split(':').map(Number);
   return (endHour * 60 + endMin) > (startHour * 60 + startMin);
 }, {
   message: 'Bitiş zamanı başlangıç zamanından sonra olmalıdır',
   path: ['endTime'],
 }).refine((data) => {
-  const [startHour, startMin] = data.startTime.split(':').map(Number);
-  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  const [startHour = 0, startMin = 0] = data.startTime.split(':').map(Number);
+  const [endHour = 0, endMin = 0] = data.endTime.split(':').map(Number);
   const duration = (endHour * 60 + endMin) - (startHour * 60 + startMin);
   return duration >= 30;
 }, {
   message: 'Oturum süresi en az 30 dakika olmalıdır',
   path: ['endTime'],
 }).refine((data) => {
-  const [startHour, startMin] = data.startTime.split(':').map(Number);
-  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  const [startHour = 0, startMin = 0] = data.startTime.split(':').map(Number);
+  const [endHour = 0, endMin = 0] = data.endTime.split(':').map(Number);
   const duration = (endHour * 60 + endMin) - (startHour * 60 + startMin);
   return duration <= 240;
 }, {
@@ -143,23 +143,23 @@ export const singleSessionSchema = z.object({
   teacherId: z.number().optional(),
   notes: z.string().optional(),
 }).refine((data) => {
-  const [startHour, startMin] = data.startTime.split(':').map(Number);
-  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  const [startHour = 0, startMin = 0] = data.startTime.split(':').map(Number);
+  const [endHour = 0, endMin = 0] = data.endTime.split(':').map(Number);
   return (endHour * 60 + endMin) > (startHour * 60 + startMin);
 }, {
   message: 'Bitiş zamanı başlangıç zamanından sonra olmalıdır',
   path: ['endTime'],
 }).refine((data) => {
-  const [startHour, startMin] = data.startTime.split(':').map(Number);
-  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  const [startHour = 0, startMin = 0] = data.startTime.split(':').map(Number);
+  const [endHour = 0, endMin = 0] = data.endTime.split(':').map(Number);
   const duration = (endHour * 60 + endMin) - (startHour * 60 + startMin);
   return duration >= 30;
 }, {
   message: 'Oturum süresi en az 30 dakika olmalıdır',
   path: ['endTime'],
 }).refine((data) => {
-  const [startHour, startMin] = data.startTime.split(':').map(Number);
-  const [endHour, endMin] = data.endTime.split(':').map(Number);
+  const [startHour = 0, startMin = 0] = data.startTime.split(':').map(Number);
+  const [endHour = 0, endMin = 0] = data.endTime.split(':').map(Number);
   const duration = (endHour * 60 + endMin) - (startHour * 60 + startMin);
   return duration <= 240;
 }, {

@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { semestersApi } from '@/services/api';
 import type { Semester, CreateSemesterDto, UpdateSemesterDto } from '@/types/semester.types';

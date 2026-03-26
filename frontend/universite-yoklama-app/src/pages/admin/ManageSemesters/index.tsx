@@ -5,7 +5,6 @@ import { motion } from 'framer-motion';
 import {
   Calendar,
   CalendarDays,
-  Plus,
   RefreshCw,
   Search,
   X,
@@ -13,6 +12,8 @@ import {
   Edit2,
   Trash2,
   Star,
+  ChevronDown,
+  BookOpen,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { EmptyState } from '@/components/molecules/EmptyState';
@@ -23,7 +24,6 @@ import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
 import { Checkbox } from '@/components/atoms/Checkbox';
 import { ConfirmModal, Modal } from '@/components/organisms/Modal';
-import { toast } from '@/components/molecules/Toast';
 import { cn } from '@/utils/cn';
 
 // Hook
@@ -97,25 +97,49 @@ export default function ManageSemesters() {
       startDate: '',
       endDate: '',
       isCurrent: false,
+      midtermStartDate: '',
+      midtermEndDate: '',
+      finalStartDate: '',
+      finalEndDate: '',
+      makeupStartDate: '',
+      makeupEndDate: '',
     },
   });
 
   // Handlers
+  // Exam dates section toggle
+  const [showExamDates, setShowExamDates] = useState(false);
+
   const handleOpenForm = (semester?: Semester) => {
     if (semester) {
       setEditingSemester(semester);
+      const hasExamDates = semester.midtermStartDate || semester.finalStartDate || semester.makeupStartDate;
+      setShowExamDates(!!hasExamDates);
       reset({
         name: semester.name,
         startDate: semester.startDate.split('T')[0],
         endDate: semester.endDate.split('T')[0],
+        midtermStartDate: semester.midtermStartDate?.split('T')[0] || '',
+        midtermEndDate: semester.midtermEndDate?.split('T')[0] || '',
+        finalStartDate: semester.finalStartDate?.split('T')[0] || '',
+        finalEndDate: semester.finalEndDate?.split('T')[0] || '',
+        makeupStartDate: semester.makeupStartDate?.split('T')[0] || '',
+        makeupEndDate: semester.makeupEndDate?.split('T')[0] || '',
       });
     } else {
       setEditingSemester(null);
+      setShowExamDates(false);
       reset({
         name: '',
         startDate: '',
         endDate: '',
         isCurrent: false,
+        midtermStartDate: '',
+        midtermEndDate: '',
+        finalStartDate: '',
+        finalEndDate: '',
+        makeupStartDate: '',
+        makeupEndDate: '',
       });
     }
     setShowFormModal(true);
@@ -129,6 +153,15 @@ export default function ManageSemesters() {
 
   const onSubmit = async (data: CreateSemesterFormData) => {
     try {
+      const examDates = {
+        midtermStartDate: data.midtermStartDate || undefined,
+        midtermEndDate: data.midtermEndDate || undefined,
+        finalStartDate: data.finalStartDate || undefined,
+        finalEndDate: data.finalEndDate || undefined,
+        makeupStartDate: data.makeupStartDate || undefined,
+        makeupEndDate: data.makeupEndDate || undefined,
+      };
+
       if (editingSemester) {
         await updateSemester({
           id: editingSemester.id,
@@ -136,6 +169,7 @@ export default function ManageSemesters() {
             name: data.name,
             startDate: data.startDate,
             endDate: data.endDate,
+            ...examDates,
           },
         });
       } else {
@@ -144,6 +178,7 @@ export default function ManageSemesters() {
           startDate: data.startDate,
           endDate: data.endDate,
           isCurrent: data.isCurrent,
+          ...examDates,
         });
       }
       handleCloseForm();
@@ -348,6 +383,32 @@ export default function ManageSemesters() {
                             {semester.totalWeeks} hafta
                           </Badge>
                         </div>
+                        {(semester.midtermStartDate || semester.finalStartDate || semester.makeupStartDate) && (
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
+                            <BookOpen className="w-3 h-3 shrink-0 text-mtu-turquoise-500" />
+                            {semester.midtermStartDate && semester.midtermEndDate && (
+                              <span>
+                                <span className="font-medium">Vize:</span>{' '}
+                                {new Date(semester.midtermStartDate).toLocaleDateString('tr-TR')} –{' '}
+                                {new Date(semester.midtermEndDate).toLocaleDateString('tr-TR')}
+                              </span>
+                            )}
+                            {semester.finalStartDate && semester.finalEndDate && (
+                              <span>
+                                <span className="font-medium">Final:</span>{' '}
+                                {new Date(semester.finalStartDate).toLocaleDateString('tr-TR')} –{' '}
+                                {new Date(semester.finalEndDate).toLocaleDateString('tr-TR')}
+                              </span>
+                            )}
+                            {semester.makeupStartDate && semester.makeupEndDate && (
+                              <span>
+                                <span className="font-medium">Butunleme:</span>{' '}
+                                {new Date(semester.makeupStartDate).toLocaleDateString('tr-TR')} –{' '}
+                                {new Date(semester.makeupEndDate).toLocaleDateString('tr-TR')}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -466,6 +527,148 @@ export default function ManageSemesters() {
               )}
             />
           )}
+
+          {/* Exam Dates Section */}
+          <div className="border border-mtu-navy-100/50 dark:border-white/10 rounded-xl overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowExamDates(!showExamDates)}
+              className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-200 hover:bg-mtu-navy-50/50 dark:hover:bg-white/5 transition-colors"
+            >
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-mtu-turquoise-500" />
+                <span>Sinav Tarihleri</span>
+              </div>
+              <ChevronDown className={cn('w-4 h-4 transition-transform duration-200', showExamDates && 'rotate-180')} />
+            </button>
+
+            {showExamDates && (
+              <div className="px-4 pb-4 space-y-4 border-t border-mtu-navy-100/50 dark:border-white/10 pt-4">
+                {/* Midterm */}
+                <div>
+                  <p className="text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-300 mb-2">Vize Sinav Donemi</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FormField label="Baslangic" error={errors.midtermStartDate?.message}>
+                      <Controller
+                        name="midtermStartDate"
+                        control={control}
+                        render={({ field }) => (
+                          <DatePicker
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+                            variant="glass-light"
+                            size="md"
+                            clearable
+                            floatingLabel={false}
+                            placeholder="Baslangic tarihi"
+                          />
+                        )}
+                      />
+                    </FormField>
+                    <FormField label="Bitis" error={errors.midtermEndDate?.message}>
+                      <Controller
+                        name="midtermEndDate"
+                        control={control}
+                        render={({ field }) => (
+                          <DatePicker
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+                            variant="glass-light"
+                            size="md"
+                            clearable
+                            floatingLabel={false}
+                            placeholder="Bitis tarihi"
+                          />
+                        )}
+                      />
+                    </FormField>
+                  </div>
+                </div>
+
+                {/* Final */}
+                <div>
+                  <p className="text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-300 mb-2">Final Sinav Donemi</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FormField label="Baslangic" error={errors.finalStartDate?.message}>
+                      <Controller
+                        name="finalStartDate"
+                        control={control}
+                        render={({ field }) => (
+                          <DatePicker
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+                            variant="glass-light"
+                            size="md"
+                            clearable
+                            floatingLabel={false}
+                            placeholder="Baslangic tarihi"
+                          />
+                        )}
+                      />
+                    </FormField>
+                    <FormField label="Bitis" error={errors.finalEndDate?.message}>
+                      <Controller
+                        name="finalEndDate"
+                        control={control}
+                        render={({ field }) => (
+                          <DatePicker
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+                            variant="glass-light"
+                            size="md"
+                            clearable
+                            floatingLabel={false}
+                            placeholder="Bitis tarihi"
+                          />
+                        )}
+                      />
+                    </FormField>
+                  </div>
+                </div>
+
+                {/* Makeup */}
+                <div>
+                  <p className="text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-300 mb-2">Butunleme Sinav Donemi</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FormField label="Baslangic" error={errors.makeupStartDate?.message}>
+                      <Controller
+                        name="makeupStartDate"
+                        control={control}
+                        render={({ field }) => (
+                          <DatePicker
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+                            variant="glass-light"
+                            size="md"
+                            clearable
+                            floatingLabel={false}
+                            placeholder="Baslangic tarihi"
+                          />
+                        )}
+                      />
+                    </FormField>
+                    <FormField label="Bitis" error={errors.makeupEndDate?.message}>
+                      <Controller
+                        name="makeupEndDate"
+                        control={control}
+                        render={({ field }) => (
+                          <DatePicker
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+                            variant="glass-light"
+                            size="md"
+                            clearable
+                            floatingLabel={false}
+                            placeholder="Bitis tarihi"
+                          />
+                        )}
+                      />
+                    </FormField>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
             <Button type="button" variant="outline" onClick={handleCloseForm}>

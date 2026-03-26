@@ -40,16 +40,16 @@ export interface SemesterSelectorProps {
 /**
  * Dönem durumuna göre badge varyantı
  */
-function getStatusVariant(status: Semester['status']): 'success' | 'warning' | 'gray' {
+function getStatusVariant(status: Semester['status']): 'success' | 'warning' | 'default' {
   switch (status) {
     case 'Aktif':
       return 'success';
     case 'Gelecek':
       return 'warning';
     case 'Geçmiş':
-      return 'gray';
+      return 'default';
     default:
-      return 'gray';
+      return 'default';
   }
 }
 
@@ -170,9 +170,8 @@ export function SemesterSelector({
       ) : (
         <Select
           value={value?.toString() || ''}
-          onChange={(val) => onChange(val ? parseInt(val, 10) : null)}
+          onChange={(val) => onChange(val ? parseInt(String(val), 10) : null)}
           options={options}
-          icon={<Calendar className="w-4 h-4" />}
           disabled={disabled || semesters.length === 0}
           placeholder="Dönem seçin..."
         />

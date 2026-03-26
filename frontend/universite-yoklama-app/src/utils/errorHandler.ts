@@ -13,6 +13,7 @@ interface ApiError {
     status: number;
     data?: {
       message?: string;
+      error?: string;
       errors?: Record<string, string[]>;
       errorCode?: string;
       title?: string;

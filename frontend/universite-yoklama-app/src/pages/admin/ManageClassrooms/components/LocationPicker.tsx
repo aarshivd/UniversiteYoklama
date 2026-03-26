@@ -6,7 +6,6 @@ import {
   MapPin,
   Navigation,
   Target,
-  Crosshair,
   Plus,
   Minus,
 } from 'lucide-react';

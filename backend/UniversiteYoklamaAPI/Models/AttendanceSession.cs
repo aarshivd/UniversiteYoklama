@@ -45,11 +45,23 @@ namespace UniversiteYoklamaAPI.Models
         /// </summary>
         public int? SemesterId { get; set; }
 
+        /// <summary>
+        /// Sınav yoklaması ise ilgili sınav oturumu (null = ders yoklaması)
+        /// </summary>
+        public int? ExamSessionId { get; set; }
+
+        /// <summary>
+        /// Sınav türü: "Midterm", "Final", "Makeup" (hızlı filtreleme, null = ders yoklaması)
+        /// </summary>
+        [StringLength(20)]
+        public string? ExamType { get; set; }
+
         // Navigation Properties
         public virtual Course? Course { get; set; }
         public virtual Classroom? Classroom { get; set; } // YENİ
         public virtual User? Teacher { get; set; }
         public virtual Semester? Semester { get; set; }
+        public virtual ExamSession? ExamSession { get; set; }
         public virtual ICollection<AttendanceRecord> AttendanceRecords { get; set; } = new List<AttendanceRecord>();
     }
 }

@@ -10,7 +10,6 @@ import {
   Building2,
   Calendar,
   BookOpen,
-  Trash2,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';

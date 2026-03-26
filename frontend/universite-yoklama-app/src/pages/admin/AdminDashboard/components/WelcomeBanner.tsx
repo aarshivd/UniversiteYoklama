@@ -7,6 +7,7 @@ import { Shield, Calendar, AlertTriangle } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { SemesterSelector } from '@/components/molecules/SemesterSelector';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface WelcomeBannerProps {
   readonly userName: string;
@@ -14,8 +15,8 @@ interface WelcomeBannerProps {
   readonly reducedMotion?: boolean;
   readonly hasPendingItems?: boolean;
   readonly pendingCount?: number;
-  readonly selectedSemesterId: number | undefined;
-  readonly onSemesterChange: (id: number | undefined) => void;
+  readonly selectedSemesterId: number | null;
+  readonly onSemesterChange: (id: number | null) => void;
 }
 
 export default function WelcomeBanner({
@@ -27,14 +28,15 @@ export default function WelcomeBanner({
   selectedSemesterId,
   onSemesterChange,
 }: Readonly<WelcomeBannerProps>) {
+  const { t } = useTranslation();
   const today = new Date();
   const formattedDate = format(today, 'd MMMM yyyy, EEEE', { locale: tr });
 
   const getGreeting = () => {
     const hour = today.getHours();
-    if (hour < 12) return 'Günaydın';
-    if (hour < 18) return 'İyi günler';
-    return 'İyi akşamlar';
+    if (hour < 12) return t('dashboard.greeting');
+    if (hour < 18) return t('dashboard.greeting');
+    return t('dashboard.greeting');
   };
 
   return (
@@ -67,7 +69,7 @@ export default function WelcomeBanner({
               transition={reducedMotion ? { duration: 0 } : { delay: 0.1 }}
               className="text-2xl sm:text-3xl font-bold text-white mb-1"
             >
-              Hoş Geldiniz, {userName}
+              {t('dashboard.welcome')}, {userName}
             </motion.h1>
 
             {departmentName && (
@@ -101,7 +103,7 @@ export default function WelcomeBanner({
             {hasPendingItems && (
               <Badge variant="warning" size="md" className="animate-pulse">
                 <AlertTriangle className="w-4 h-4 mr-1" />
-                {pendingCount} bekleyen
+                {pendingCount} {t('admin.pending')}
               </Badge>
             )}
 

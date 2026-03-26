@@ -69,6 +69,8 @@ export const RISK_COLORS: Record<RiskLevel, string> = {
   Medium: '#B99C71',
   High: '#EF7F1A',
   Critical: '#DC2626',
+  Warning: '#EF7F1A',
+  Exceeded: '#DC2626',
 };
 
 export const RISK_LABELS: Record<RiskLevel, string> = {
@@ -76,6 +78,8 @@ export const RISK_LABELS: Record<RiskLevel, string> = {
   Medium: 'Orta',
   High: 'Yüksek',
   Critical: 'Kritik',
+  Warning: 'Uyarı',
+  Exceeded: 'Aşıldı',
 };
 
 export const CHART_COLORS = {

@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, MapPin, Users, Play, CheckCircle, Calendar } from 'lucide-react';
+import { Clock, MapPin, Users, Calendar } from 'lucide-react';
 import { parse, isBefore, isAfter, isWithinInterval } from 'date-fns';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';

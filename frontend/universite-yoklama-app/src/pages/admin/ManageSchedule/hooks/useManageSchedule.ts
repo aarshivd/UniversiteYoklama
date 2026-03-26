@@ -119,7 +119,7 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
 
       // Filter by week range
       if (weekStartDate && weekEnd) {
-        const sDate = parseISO(sessionDate);
+        const sDate = parseISO(sessionDate ?? '');
         if (!isWithinInterval(sDate, { start: weekStartDate, end: weekEnd })) {
           return; // Skip single sessions outside current week
         }

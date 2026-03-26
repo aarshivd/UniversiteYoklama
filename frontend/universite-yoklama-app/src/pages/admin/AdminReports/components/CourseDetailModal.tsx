@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, Users, TrendingUp, Clock, Download, Eye } from 'lucide-react';
+import { Calendar, Users, TrendingUp, Clock, Eye } from 'lucide-react';
 import * as XLSX from 'xlsx-js-style';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';

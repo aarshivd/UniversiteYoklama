@@ -7,7 +7,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, UserMinus, Building, Building2, Shield } from 'lucide-react';
+import { AlertTriangle, UserMinus, Building, Building2 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { FormField } from '@/components/molecules/FormField';
 import { Select } from '@/components/atoms/Select';
@@ -116,21 +116,23 @@ export default function RemoveDeanModal({ user, onClose }: RemoveDeanModalProps)
 
         {/* Target Department Selection */}
         <FormField label="Hedef Bölüm" error={errors.targetDepartmentId?.message} required>
-          <div className="relative">
-            <Building2 className="w-4 h-4 text-mtu-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
-            <Select
-              value={selectedDepartmentId?.toString() || ''}
-              onChange={(val) => {
-                const stringVal = String(val);
-                setValue('targetDepartmentId', stringVal ? Number.parseInt(stringVal, 10) : 0);
-              }}
-              options={departmentOptions}
-              className="pl-10"
-            />
-          </div>
-          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-xs mt-1">
-            Kullanıcı bu bölümde Danışman (Admin) olarak atanacaktır.
-          </p>
+          <>
+            <div className="relative">
+              <Building2 className="w-4 h-4 text-mtu-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+              <Select
+                value={selectedDepartmentId?.toString() || ''}
+                onChange={(val) => {
+                  const stringVal = String(val);
+                  setValue('targetDepartmentId', stringVal ? Number.parseInt(stringVal, 10) : 0);
+                }}
+                options={departmentOptions}
+                className="pl-10"
+              />
+            </div>
+            <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-xs mt-1">
+              Kullanıcı bu bölümde Danışman (Admin) olarak atanacaktır.
+            </p>
+          </>
         </FormField>
 
         {/* No Departments Warning */}

@@ -183,7 +183,13 @@ namespace UniversiteYoklamaAPI.Controllers
                             CourseCount = s.CourseSemesters.Count(cs => cs.IsActive),
                             TotalWeeks = (int)Math.Ceiling((s.EndDate - s.StartDate).TotalDays / 7.0),
                             Status = s.Status,
-                            CreatedDate = s.CreatedDate
+                            CreatedDate = s.CreatedDate,
+                            MidtermStartDate = s.MidtermStartDate,
+                            MidtermEndDate = s.MidtermEndDate,
+                            FinalStartDate = s.FinalStartDate,
+                            FinalEndDate = s.FinalEndDate,
+                            MakeupStartDate = s.MakeupStartDate,
+                            MakeupEndDate = s.MakeupEndDate
                         })
                         .ToListAsync();
                 });
@@ -224,7 +230,13 @@ namespace UniversiteYoklamaAPI.Controllers
                             CourseCount = s.CourseSemesters.Count(cs => cs.IsActive),
                             TotalWeeks = (int)Math.Ceiling((s.EndDate - s.StartDate).TotalDays / 7.0),
                             Status = s.Status,
-                            CreatedDate = s.CreatedDate
+                            CreatedDate = s.CreatedDate,
+                            MidtermStartDate = s.MidtermStartDate,
+                            MidtermEndDate = s.MidtermEndDate,
+                            FinalStartDate = s.FinalStartDate,
+                            FinalEndDate = s.FinalEndDate,
+                            MakeupStartDate = s.MakeupStartDate,
+                            MakeupEndDate = s.MakeupEndDate
                         })
                         .FirstOrDefaultAsync();
                 });
@@ -267,7 +279,13 @@ namespace UniversiteYoklamaAPI.Controllers
                         CourseCount = s.CourseSemesters.Count(cs => cs.IsActive),
                         TotalWeeks = (int)Math.Ceiling((s.EndDate - s.StartDate).TotalDays / 7.0),
                         Status = s.Status,
-                        CreatedDate = s.CreatedDate
+                        CreatedDate = s.CreatedDate,
+                        MidtermStartDate = s.MidtermStartDate,
+                        MidtermEndDate = s.MidtermEndDate,
+                        FinalStartDate = s.FinalStartDate,
+                        FinalEndDate = s.FinalEndDate,
+                        MakeupStartDate = s.MakeupStartDate,
+                        MakeupEndDate = s.MakeupEndDate
                     })
                     .FirstOrDefaultAsync();
 
@@ -354,6 +372,17 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Bitiş tarihi başlangıç tarihinden sonra olmalıdır."));
                 }
 
+                // Sınav tarih aralığı validasyonu
+                var examDateError = ValidateExamDateRanges(
+                    createDto.StartDate, createDto.EndDate,
+                    createDto.MidtermStartDate, createDto.MidtermEndDate,
+                    createDto.FinalStartDate, createDto.FinalEndDate,
+                    createDto.MakeupStartDate, createDto.MakeupEndDate);
+                if (examDateError != null)
+                {
+                    return BadRequest(ApiResponseDto<SemesterDto>.ErrorResult(examDateError));
+                }
+
                 // SemesterCode otomatik oluştur (eğer verilmediyse)
                 var semesterCode = !string.IsNullOrWhiteSpace(createDto.SemesterCode)
                     ? createDto.SemesterCode
@@ -413,7 +442,13 @@ namespace UniversiteYoklamaAPI.Controllers
                     IsCurrent = createDto.IsCurrent,
                     AcademicYear = academicYear,
                     IsActive = true,
-                    CreatedDate = DateTime.UtcNow
+                    CreatedDate = DateTime.UtcNow,
+                    MidtermStartDate = createDto.MidtermStartDate,
+                    MidtermEndDate = createDto.MidtermEndDate,
+                    FinalStartDate = createDto.FinalStartDate,
+                    FinalEndDate = createDto.FinalEndDate,
+                    MakeupStartDate = createDto.MakeupStartDate,
+                    MakeupEndDate = createDto.MakeupEndDate
                 };
 
                 _context.Semesters.Add(semester);
@@ -445,7 +480,13 @@ namespace UniversiteYoklamaAPI.Controllers
                     CourseCount = semester.CourseSemesters?.Count(cs => cs.IsActive) ?? 0,
                     TotalWeeks = semester.TotalWeeks,
                     Status = semester.Status,
-                    CreatedDate = semester.CreatedDate
+                    CreatedDate = semester.CreatedDate,
+                    MidtermStartDate = semester.MidtermStartDate,
+                    MidtermEndDate = semester.MidtermEndDate,
+                    FinalStartDate = semester.FinalStartDate,
+                    FinalEndDate = semester.FinalEndDate,
+                    MakeupStartDate = semester.MakeupStartDate,
+                    MakeupEndDate = semester.MakeupEndDate
                 };
 
                 _logger.LogInformation("Yeni dönem oluşturuldu: {SemesterCode}", semester.SemesterCode);
@@ -483,6 +524,17 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Bitiş tarihi başlangıç tarihinden sonra olmalıdır."));
                 }
 
+                // Sınav tarih aralığı validasyonu
+                var examDateError = ValidateExamDateRanges(
+                    updateDto.StartDate, updateDto.EndDate,
+                    updateDto.MidtermStartDate, updateDto.MidtermEndDate,
+                    updateDto.FinalStartDate, updateDto.FinalEndDate,
+                    updateDto.MakeupStartDate, updateDto.MakeupEndDate);
+                if (examDateError != null)
+                {
+                    return BadRequest(ApiResponseDto<SemesterDto>.ErrorResult(examDateError));
+                }
+
                 // SemesterCode otomatik oluştur (eğer verilmediyse)
                 var semesterCode = !string.IsNullOrWhiteSpace(updateDto.SemesterCode)
                     ? updateDto.SemesterCode
@@ -508,6 +560,12 @@ namespace UniversiteYoklamaAPI.Controllers
                 semester.StartDate = updateDto.StartDate;
                 semester.EndDate = updateDto.EndDate;
                 semester.AcademicYear = academicYear;
+                semester.MidtermStartDate = updateDto.MidtermStartDate;
+                semester.MidtermEndDate = updateDto.MidtermEndDate;
+                semester.FinalStartDate = updateDto.FinalStartDate;
+                semester.FinalEndDate = updateDto.FinalEndDate;
+                semester.MakeupStartDate = updateDto.MakeupStartDate;
+                semester.MakeupEndDate = updateDto.MakeupEndDate;
 
                 await _context.SaveChangesAsync();
                 InvalidateSemesterCache();
@@ -530,7 +588,13 @@ namespace UniversiteYoklamaAPI.Controllers
                     CourseCount = semester.CourseSemesters.Count(cs => cs.IsActive),
                     TotalWeeks = semester.TotalWeeks,
                     Status = semester.Status,
-                    CreatedDate = semester.CreatedDate
+                    CreatedDate = semester.CreatedDate,
+                    MidtermStartDate = semester.MidtermStartDate,
+                    MidtermEndDate = semester.MidtermEndDate,
+                    FinalStartDate = semester.FinalStartDate,
+                    FinalEndDate = semester.FinalEndDate,
+                    MakeupStartDate = semester.MakeupStartDate,
+                    MakeupEndDate = semester.MakeupEndDate
                 };
 
                 _logger.LogInformation("Dönem güncellendi: {SemesterCode}", semester.SemesterCode);
@@ -660,7 +724,13 @@ namespace UniversiteYoklamaAPI.Controllers
                     CourseCount = semester.CourseSemesters.Count(cs => cs.IsActive),
                     TotalWeeks = semester.TotalWeeks,
                     Status = semester.Status,
-                    CreatedDate = semester.CreatedDate
+                    CreatedDate = semester.CreatedDate,
+                    MidtermStartDate = semester.MidtermStartDate,
+                    MidtermEndDate = semester.MidtermEndDate,
+                    FinalStartDate = semester.FinalStartDate,
+                    FinalEndDate = semester.FinalEndDate,
+                    MakeupStartDate = semester.MakeupStartDate,
+                    MakeupEndDate = semester.MakeupEndDate
                 };
 
                 _logger.LogInformation("Aktif dönem değiştirildi: {SemesterCode}", semester.SemesterCode);
@@ -873,6 +943,64 @@ namespace UniversiteYoklamaAPI.Controllers
                 return $"{year}-{year + 1}";
             }
             return $"{year - 1}-{year}";
+        }
+
+        /// <summary>
+        /// Sınav tarih aralıklarının dönem tarih aralığı içinde olduğunu doğrular.
+        /// Her sınav türü için: başlangıç/bitiş çifti tutarlı olmalı ve dönem sınırları içinde olmalıdır.
+        /// </summary>
+        private static string? ValidateExamDateRanges(
+            DateTime semesterStart, DateTime semesterEnd,
+            DateTime? midtermStart, DateTime? midtermEnd,
+            DateTime? finalStart, DateTime? finalEnd,
+            DateTime? makeupStart, DateTime? makeupEnd)
+        {
+            // Vize sınav tarihleri
+            var error = ValidateSingleExamRange("Vize", semesterStart, semesterEnd, midtermStart, midtermEnd);
+            if (error != null) return error;
+
+            // Final sınav tarihleri
+            error = ValidateSingleExamRange("Final", semesterStart, semesterEnd, finalStart, finalEnd);
+            if (error != null) return error;
+
+            // Bütünleme sınav tarihleri
+            error = ValidateSingleExamRange("Bütünleme", semesterStart, semesterEnd, makeupStart, makeupEnd);
+            if (error != null) return error;
+
+            return null;
+        }
+
+        /// <summary>
+        /// Tek bir sınav türü için tarih aralığı doğrulaması
+        /// </summary>
+        private static string? ValidateSingleExamRange(
+            string examTypeName,
+            DateTime semesterStart, DateTime semesterEnd,
+            DateTime? examStart, DateTime? examEnd)
+        {
+            // İkisi de null ise sorun yok
+            if (!examStart.HasValue && !examEnd.HasValue)
+                return null;
+
+            // Biri varsa diğeri de olmalı
+            if (examStart.HasValue != examEnd.HasValue)
+            {
+                return $"{examTypeName} sınavı için hem başlangıç hem bitiş tarihi belirtilmelidir.";
+            }
+
+            // Bitiş, başlangıçtan sonra olmalı
+            if (examEnd!.Value <= examStart!.Value)
+            {
+                return $"{examTypeName} sınavı bitiş tarihi başlangıç tarihinden sonra olmalıdır.";
+            }
+
+            // Dönem sınırları içinde olmalı
+            if (examStart.Value < semesterStart || examEnd.Value > semesterEnd)
+            {
+                return $"{examTypeName} sınav tarihleri dönem tarih aralığı ({semesterStart:dd.MM.yyyy} - {semesterEnd:dd.MM.yyyy}) içinde olmalıdır.";
+            }
+
+            return null;
         }
     }
 }

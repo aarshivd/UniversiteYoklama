@@ -4,7 +4,6 @@ import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, User, Building2, ChevronDown, ChevronUp } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
-import { Button } from '@/components/atoms/Button';
 import { cn } from '@/utils/cn';
 import type { LocalConflict } from '../types';
 

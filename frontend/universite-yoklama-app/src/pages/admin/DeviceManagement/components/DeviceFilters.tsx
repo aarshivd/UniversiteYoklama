@@ -54,11 +54,11 @@ export default function DeviceFilters({ filters, onChange, onRefresh, isRefreshi
       <div className="w-full sm:w-48">
         <Select
           value={filters.hasDevice === undefined ? '' : String(filters.hasDevice)}
-          onChange={(e) => {
-            const val = e.target.value;
+          onChange={(val) => {
+            const strVal = String(val);
             onChange({
               ...filtersRef.current,
-              hasDevice: val === '' ? undefined : val === 'true',
+              hasDevice: strVal === '' ? undefined : strVal === 'true',
               page: 1,
             });
           }}

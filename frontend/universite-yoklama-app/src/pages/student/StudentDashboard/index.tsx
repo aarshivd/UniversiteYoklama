@@ -17,6 +17,7 @@ import TodaySchedule from './components/TodaySchedule';
 import ActiveSessions from './components/ActiveSessions';
 import RecentActivity from './components/RecentActivity';
 import RiskAlert from './components/RiskAlert';
+import TodayExams from './components/TodayExams';
 // Hooks
 import { useStudentDashboard } from './hooks/useStudentDashboard';
 
@@ -180,6 +181,11 @@ export default function StudentDashboard() {
             <RiskAlert riskCourses={riskCourses} />
           </motion.section>
         )}
+
+        {/* Today's Exams */}
+        <motion.section variants={itemVariants} aria-label="Bugünkü Sınavlar">
+          <TodayExams reducedMotion={reducedMotion} />
+        </motion.section>
 
         {/* Stats Grid */}
         {data?.statistics && (

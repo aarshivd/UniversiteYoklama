@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion';
 import {
   Calendar, Clock, Users, BookOpen, Building,
-  ChevronLeft, ChevronRight, Eye, Beaker
+  ChevronLeft, ChevronRight, Beaker
 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';

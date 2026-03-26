@@ -26,3 +26,9 @@ dist/
 
 # Uploads (user files)
 **/Uploads/
+
+# Production secrets (asla Git'e eklenmemeli!)
+appsettings.Production.json
+
+# Publish output
+publish/

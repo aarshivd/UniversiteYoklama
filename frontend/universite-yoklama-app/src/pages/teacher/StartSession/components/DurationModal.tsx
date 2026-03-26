@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, Play, Loader2, Zap, SlidersHorizontal, MapPin, Timer } from 'lucide-react';
+import { Clock, Loader2, Zap, SlidersHorizontal, MapPin, Timer } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
@@ -53,7 +53,7 @@ export default function DurationModal({
   // Ders bitiş saatine kalan süreyi hesapla
   const parseTimeToMinutes = (time: string) => {
     const [h, m] = time.split(':').map(Number);
-    return h * 60 + m;
+    return (h || 0) * 60 + (m || 0);
   };
   const sessionEndMinutes = session.endTime ? parseTimeToMinutes(session.endTime) : Infinity;
   const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();

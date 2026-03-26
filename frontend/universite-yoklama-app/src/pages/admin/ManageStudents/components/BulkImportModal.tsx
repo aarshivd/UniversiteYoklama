@@ -6,11 +6,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Upload,
   FileSpreadsheet,
-  Download,
   CheckCircle,
   XCircle,
   AlertCircle,
-  Trash2,
 } from 'lucide-react';
 import * as XLSX from 'xlsx-js-style';
 import { Modal } from '@/components/organisms/Modal';

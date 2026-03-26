@@ -9,7 +9,6 @@ import {
   Building2,
   Calendar,
   BookOpen,
-  Trash2,
   Users,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';

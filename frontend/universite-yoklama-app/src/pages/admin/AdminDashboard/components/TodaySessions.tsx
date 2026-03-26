@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Calendar, Clock, User, Play, CheckCircle, Timer } from 'lucide-react';
@@ -23,8 +25,8 @@ function getSessionStatus(session: TodaySession): SessionStatus {
     const now = new Date();
     const endParts = session.endTime.split(':');
     if (endParts.length >= 2) {
-      const endHour = parseInt(endParts[0], 10);
-      const endMin = parseInt(endParts[1], 10);
+      const endHour = parseInt(endParts[0]!, 10);
+      const endMin = parseInt(endParts[1]!, 10);
       const currentMinutes = now.getHours() * 60 + now.getMinutes();
       const endMinutes = endHour * 60 + endMin;
       if (currentMinutes < endMinutes) return 'upcoming';
@@ -35,39 +37,45 @@ function getSessionStatus(session: TodaySession): SessionStatus {
   return 'completed';
 }
 
-const statusConfig: Record<SessionStatus, {
+function getStatusConfig(t: ReturnType<typeof useTranslation>['t']): Record<SessionStatus, {
   borderClass: string;
   bgClass: string;
   shadowClass: string;
   badge: { variant: 'primary' | 'success' | 'warning'; icon: typeof Play; label: string };
-}> = {
-  active: {
-    borderClass: 'border-l-3 border-l-mtu-turquoise-500!',
-    bgClass: 'bg-mtu-turquoise-50/30! dark:bg-mtu-turquoise-500/10!',
-    shadowClass: 'shadow-[0_0_20px_rgba(18,167,205,0.12)] dark:shadow-[0_0_20px_rgba(18,167,205,0.15)]',
-    badge: { variant: 'primary', icon: Play, label: 'Aktif' },
-  },
-  completed: {
-    borderClass: 'border-l-3 border-l-mtu-navy-400!',
-    bgClass: 'bg-mtu-navy-50/20 dark:bg-mtu-navy-500/5',
-    shadowClass: '',
-    badge: { variant: 'success', icon: CheckCircle, label: 'Tamamlandı' },
-  },
-  upcoming: {
-    borderClass: 'border-l-3 border-l-mtu-gold-500!',
-    bgClass: 'bg-mtu-gold-50/20 dark:bg-mtu-gold-500/5',
-    shadowClass: '',
-    badge: { variant: 'warning', icon: Timer, label: 'Bekliyor' },
-  },
-};
+}> {
+  return {
+    active: {
+      borderClass: 'border-l-3 border-l-mtu-turquoise-500!',
+      bgClass: 'bg-mtu-turquoise-50/30! dark:bg-mtu-turquoise-500/10!',
+      shadowClass: 'shadow-[0_0_20px_rgba(18,167,205,0.12)] dark:shadow-[0_0_20px_rgba(18,167,205,0.15)]',
+      badge: { variant: 'primary', icon: Play, label: t('admin.activeSession') },
+    },
+    completed: {
+      borderClass: 'border-l-3 border-l-mtu-navy-400!',
+      bgClass: 'bg-mtu-navy-50/20 dark:bg-mtu-navy-500/5',
+      shadowClass: '',
+      badge: { variant: 'success', icon: CheckCircle, label: t('admin.completedSession') },
+    },
+    upcoming: {
+      borderClass: 'border-l-3 border-l-mtu-gold-500!',
+      bgClass: 'bg-mtu-gold-50/20 dark:bg-mtu-gold-500/5',
+      shadowClass: '',
+      badge: { variant: 'warning', icon: Timer, label: t('admin.upcomingSession') },
+    },
+  };
+}
 
 export default function TodaySessions({ sessions }: TodaySessionsProps) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
+  const statusConfig = useMemo(() => getStatusConfig(t), [t]);
 
   const activeCount = sessions.filter((s) => s.isActive).length;
 
   const sortedSessions = useMemo(() => {
+
     return [...sessions].sort((a, b) => {
+
       // Active first, then upcoming, then completed
       const statusOrder: Record<SessionStatus, number> = { active: 0, upcoming: 1, completed: 2 };
       const statusA = getSessionStatus(a);
@@ -86,17 +94,17 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
           <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
             <Calendar className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
           </div>
-          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Bugünkü Oturumlar</h3>
+          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">{t('dashboard.todaySessions')}</h3>
         </div>
         <div className="flex items-center gap-2">
           {activeCount > 0 && (
             <Badge variant="primary" size="xs">
               <Play className="w-3 h-3 mr-1" />
-              {activeCount} aktif
+              {activeCount} {t('admin.activeCount')}
             </Badge>
           )}
           <Badge variant="default" size="xs">
-            {sessions.length} oturum
+            {sessions.length} {t('admin.sessionCount')}
           </Badge>
         </div>
       </div>
@@ -104,12 +112,13 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
       {sessions.length === 0 ? (
         <EmptyState
           icon={Calendar}
-          title="Bugün planlanmış oturum yok"
+          title={t('admin.noSessionsToday')}
           size="sm"
         />
       ) : (
         <div className="space-y-3 max-h-72 lg:max-h-96 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
           {sortedSessions.map((session, index) => {
+  
             const status = getSessionStatus(session);
             const config = statusConfig[status];
             const BadgeIcon = config.badge.icon;
@@ -155,7 +164,7 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
 
           {sessions.length > 8 && (
             <p className="text-center text-sm text-mtu-gray-500 pt-2">
-              Toplam {sessions.length} oturum
+              {t('admin.totalSessions', { count: sessions.length.toString() })}
             </p>
           )}
         </div>

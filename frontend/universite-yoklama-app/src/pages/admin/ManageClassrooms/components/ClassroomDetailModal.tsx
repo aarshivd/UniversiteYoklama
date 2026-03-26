@@ -9,9 +9,6 @@ import {
   User,
   CheckCircle,
   XCircle,
-  ExternalLink,
-  Edit2,
-  Trash2,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';

@@ -20,6 +20,7 @@ import { EmptyState } from '@/components/molecules/EmptyState';
 import { formatDistanceToNow, isValid, parseISO } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { ActivityLog } from '../types';
 import { activityTypeColors, activityTypeBgColors } from '../types';
 
@@ -53,19 +54,20 @@ const activityIcons: Record<string, ElementType> = {
 };
 
 // Safe timestamp formatting with validation
-function safeFormatTimestamp(timestamp: string): string {
+function safeFormatTimestamp(timestamp: string, t: ReturnType<typeof useTranslation>['t']): string {
   try {
     const date = parseISO(timestamp);
-    if (!isValid(date)) return 'Bilinmeyen zaman';
+    if (!isValid(date)) return t('admin.unknownTime');
     return formatDistanceToNow(date, { addSuffix: true, locale: tr });
   } catch {
-    return 'Bilinmeyen zaman';
+    return t('admin.unknownTime');
   }
 }
 
 export default function RecentActivities({ activities }: RecentActivitiesProps) {
   // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
+  const { t } = useTranslation();
 
   return (
     <GlassCard variant="default" padding="lg" shadow="lg" className="h-full">
@@ -74,15 +76,15 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
           <Activity className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
         </div>
         <div>
-          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Son Aktiviteler</h3>
-          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Sistem genelindeki son hareketler</p>
+          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">{t('admin.recentActivities')}</h3>
+          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.recentActivitiesDesc')}</p>
         </div>
       </div>
 
       {activities.length === 0 ? (
         <EmptyState
           icon={Activity}
-          title="Henüz aktivite yok"
+          title={t('admin.noActivities')}
           size="sm"
         />
       ) : (
@@ -122,7 +124,7 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
                     <span className="text-[10px] text-mtu-gray-300 dark:text-mtu-gray-600">|</span>
                     <span className="text-[11px] text-mtu-gray-400 dark:text-mtu-gray-500 flex items-center gap-1">
                       <Clock className="w-3 h-3" />
-                      {safeFormatTimestamp(activity.timestamp)}
+                      {safeFormatTimestamp(activity.timestamp, t)}
                     </span>
                   </div>
                 </div>

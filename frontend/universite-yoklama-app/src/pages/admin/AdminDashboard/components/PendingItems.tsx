@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { motion } from 'framer-motion';
 import {
   FileText,
@@ -19,11 +21,12 @@ interface PendingItemsProps {
 }
 
 export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
+  const { t } = useTranslation();
   // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
   const pendingItems = [
     {
-      title: 'Bekleyen Mazeretler',
+      title: t('admin.pendingExcuses'),
       count: items.pendingExcuses,
       icon: FileText,
       bgColor: 'bg-mtu-orange-100/80 dark:bg-mtu-orange-500/20',
@@ -34,7 +37,7 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
       path: '/admin/excuses?status=Pending',
     },
     {
-      title: 'Cihaz Talepleri',
+      title: t('admin.deviceRequests'),
       count: items.pendingDeviceRequests,
       icon: Smartphone,
       bgColor: 'bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/20',
@@ -45,7 +48,7 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
       path: '/admin/device-requests?status=Pending',
     },
     {
-      title: 'Program Çakışmaları',
+      title: t('admin.scheduleConflicts'),
       count: items.scheduleConflicts,
       icon: AlertTriangle,
       bgColor: 'bg-mtu-gold-100/80 dark:bg-mtu-gold-500/20',
@@ -66,16 +69,16 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
           <div className="p-2 rounded-xl bg-linear-to-br from-mtu-orange-100 to-mtu-orange-50 dark:from-mtu-orange-500/20 dark:to-mtu-orange-400/10">
             <AlertTriangle className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" />
           </div>
-          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Bekleyen İşlemler</h3>
+          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">{t('dashboard.pendingTasks')}</h3>
         </div>
         {totalPending > 0 ? (
           <Badge variant="warning" size="sm" className="animate-pulse">
-            {totalPending} bekliyor
+            {totalPending} {t('admin.waiting')}
           </Badge>
         ) : (
           <Badge variant="success" size="sm">
             <CheckCircle className="w-3 h-3 mr-1" />
-            Tümü işlendi
+            {t('admin.allHandled')}
           </Badge>
         )}
       </div>
@@ -114,8 +117,8 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
                   <p className="font-medium text-mtu-navy-900 dark:text-white">{item.title}</p>
                   <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                     {item.count > 0
-                      ? `${item.count} adet bekliyor`
-                      : 'Tümü işlendi'}
+                      ? t('admin.waitingCount', { count: item.count.toString() })
+                      : t('admin.allHandled')}
                   </p>
                 </div>
               </div>

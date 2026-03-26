@@ -6,18 +6,14 @@ import { motion } from 'framer-motion';
 import {
   Calendar,
   Info,
-  FileCheck,
   CheckCircle2,
-  Trash2,
   BookOpen,
   Clock,
   AlertTriangle,
   GripVertical,
   Lock,
   Pencil,
-  X,
   ChevronDown,
-  Unlock,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
@@ -222,7 +218,7 @@ export default function DnDScheduleView({
               <Select
                 variant="glass-light"
                 value={dnd.state.targetSemesterId?.toString() || '0'}
-                onChange={(val) => dnd.setTargetSemester(parseInt(val) || null)}
+                onChange={(val) => dnd.setTargetSemester(parseInt(String(val)) || null)}
                 options={semesterOptions}
               />
             </div>

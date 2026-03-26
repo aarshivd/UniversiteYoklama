@@ -14,7 +14,6 @@ import {
   Maximize2,
   Share2,
   Loader2,
-  ExternalLink,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';

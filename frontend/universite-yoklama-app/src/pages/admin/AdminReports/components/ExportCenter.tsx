@@ -689,26 +689,23 @@ export default function ExportCenter({
                 {EXPORT_FORMATS.map((format) => {
                   const Icon = iconMap[format.icon as keyof typeof iconMap];
                   const isSelected = config.format === format.value;
-                  const colors = formatColors[format.value] || formatColors.pdf;
+                  const colors = formatColors[format.value] ?? formatColors.pdf!;
                   return (
                     <button
                       key={format.value}
                       onClick={() => setConfig({ ...config, format: format.value as ExportConfig['format'] })}
-                      className={`p-4 rounded-xl border-2 transition-all ${
-                        isSelected
-                          ? colors.selected
-                          : 'border-mtu-navy-100/50 dark:border-white/10 bg-mtu-navy-50/30 dark:bg-white/5 hover:border-mtu-navy-200 dark:hover:border-white/20'
-                      }`}
+                      className={`p-4 rounded-xl border-2 transition-all ${isSelected
+                        ? colors.selected
+                        : 'border-mtu-navy-100/50 dark:border-white/10 bg-mtu-navy-50/30 dark:bg-white/5 hover:border-mtu-navy-200 dark:hover:border-white/20'
+                        }`}
                     >
                       <Icon
-                        className={`w-6 h-6 mx-auto mb-2 ${
-                          isSelected ? colors.icon : 'text-mtu-gray-500 dark:text-mtu-gray-400'
-                        }`}
+                        className={`w-6 h-6 mx-auto mb-2 ${isSelected ? colors.icon : 'text-mtu-gray-500 dark:text-mtu-gray-400'
+                          }`}
                       />
                       <p
-                        className={`text-sm font-medium ${
-                          isSelected ? 'text-mtu-navy-900 dark:text-white' : 'text-mtu-gray-500 dark:text-mtu-gray-400'
-                        }`}
+                        className={`text-sm font-medium ${isSelected ? 'text-mtu-navy-900 dark:text-white' : 'text-mtu-gray-500 dark:text-mtu-gray-400'
+                          }`}
                       >
                         {format.label.split(' ')[0]}
                       </p>
@@ -724,22 +721,20 @@ export default function ExportCenter({
               <div className="space-y-2">
                 {REPORT_TYPES.map((type) => {
                   const isSelected = config.reportType === type.value;
-                  const colors = reportTypeColors[type.value] || reportTypeColors.general;
+                  const colors = reportTypeColors[type.value] ?? reportTypeColors.general!;
                   return (
                     <button
                       key={type.value}
                       onClick={() => setConfig({ ...config, reportType: type.value as ExportConfig['reportType'] })}
-                      className={`w-full p-3 rounded-xl border-2 text-left transition-all flex items-center justify-between ${
-                        isSelected
-                          ? colors.selected
-                          : 'border-mtu-navy-100/50 dark:border-white/10 bg-mtu-navy-50/30 dark:bg-white/5 hover:border-mtu-navy-200 dark:hover:border-white/20'
-                      }`}
+                      className={`w-full p-3 rounded-xl border-2 text-left transition-all flex items-center justify-between ${isSelected
+                        ? colors.selected
+                        : 'border-mtu-navy-100/50 dark:border-white/10 bg-mtu-navy-50/30 dark:bg-white/5 hover:border-mtu-navy-200 dark:hover:border-white/20'
+                        }`}
                     >
                       <div>
                         <p
-                          className={`font-medium ${
-                            isSelected ? 'text-mtu-navy-900 dark:text-white' : 'text-mtu-gray-600 dark:text-mtu-gray-300'
-                          }`}
+                          className={`font-medium ${isSelected ? 'text-mtu-navy-900 dark:text-white' : 'text-mtu-gray-600 dark:text-mtu-gray-300'
+                            }`}
                         >
                           {type.label}
                         </p>

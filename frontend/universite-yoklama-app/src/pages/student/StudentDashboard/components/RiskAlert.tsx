@@ -12,8 +12,6 @@ interface RiskAlertProps {
 }
 
 const isExceeded = (level: string) => level === 'Exceeded';
-const isCriticalOrExceeded = (level: string) =>
-  level === 'Critical' || level === 'Exceeded';
 
 const getRiskLabel = (level: string) => {
   if (level === 'Exceeded') return 'Kaldı';

@@ -1,0 +1,74 @@
+{
+  "expo": {
+    "name": "MTÜ Yoklama",
+    "slug": "mtu-yoklama",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./src/assets/images/mtu-logo.png",
+    "scheme": "mtuyoklama",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./src/assets/images/mtu-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#262F59"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "edu.mtu.yoklama",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSCameraUsageDescription": "Yoklama için QR kod taramak amacıyla kameraya erişim gereklidir.",
+        "NSLocationWhenInUseUsageDescription": "Yoklama sırasında konumunuzu doğrulamak için konum erişimi gereklidir.",
+        "NSFaceIDUsageDescription": "Cihaz doğrulaması için biyometrik kimlik doğrulama gereklidir.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Yoklama doğrulaması için konum bilgisi gereklidir.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./src/assets/images/mtu-logo.png",
+        "backgroundColor": "#262F59"
+      },
+      "package": "edu.mtu.yoklama",
+      "versionCode": 1,
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT",
+        "INTERNET",
+        "ACCESS_NETWORK_STATE",
+        "VIBRATE"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 28,
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 35
+          }
+        }
+      ],
+      "expo-location",
+      "expo-blur",
+      "expo-haptics",
+      "expo-clipboard",
+      "expo-splash-screen",
+      [
+        "react-native-vision-camera",
+        {
+          "cameraPermissionText": "Yoklama için QR kod taramak amacıyla kameraya erişim gereklidir.",
+          "enableCodeScanner": true
+        }
+      ]
+    ]
+  }
+}

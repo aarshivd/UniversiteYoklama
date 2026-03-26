@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { BookOpen, AlertTriangle, List, CalendarDays } from 'lucide-react';
+import { BookOpen, AlertTriangle, Info, List, CalendarDays, Clock, MapPin, GraduationCap } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCurrentSemester } from '@/hooks/useSemesters';
 import { Button } from '@/components/atoms/Button';
+import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { cn } from '@/utils/cn';
@@ -30,7 +32,8 @@ const itemVariants = {
 
 export default function MyCourses() {
   const { user } = useAuth();
-  const { courses, calendarSessions, isLoading, error, refetch } = useStudentCourses(user?.id);
+  const { courses, calendarSessions, exams, examCalendarSessions, examWeekInfo, isLoading, error, refetch } = useStudentCourses(user?.id);
+  const { currentSemester } = useCurrentSemester();
   const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [selectedCalendarSession, setSelectedCalendarSession] = useState<StudentCalendarSession | null>(null);
@@ -108,7 +111,7 @@ export default function MyCourses() {
                   </div>
                   <div>
                     <h1 className="text-2xl font-bold text-white">
-                      Derslerim
+                      Programım
                     </h1>
                     <p className="text-mtu-gray-300 dark:text-mtu-gray-400 mt-0.5">
                       {courses.length} ders kayıtlı
@@ -161,34 +164,109 @@ export default function MyCourses() {
         >
           {viewMode === 'list' ? (
             // Accordion List View
-            courses.length === 0 ? (
-              <div className="text-center py-16">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-turquoise-100/60 dark:bg-mtu-turquoise-500/10 flex items-center justify-center">
-                  <BookOpen className="w-8 h-8 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
-                </div>
-                <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">
-                  Ders bulunamadı
-                </h2>
-                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                  Henüz kayıtlı olduğunuz ders bulunmuyor
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {courses.map(course => (
-                  <div key={course.courseId}>
-                    <CourseAccordionItem
-                      course={course}
-                      isExpanded={expandedCourseId === course.courseId}
-                      onToggle={() => toggleCourse(course.courseId)}
-                    />
+            <>
+              {/* Exam Week Banner (list view) */}
+              {examWeekInfo.isExamWeek && (
+                <div className="mb-4 p-4 rounded-xl bg-gradient-to-r from-blue-50 to-blue-50/40 dark:from-blue-500/10 dark:to-transparent border border-blue-200/50 dark:border-blue-500/20 flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-500/20">
+                    <Info className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                   </div>
-                ))}
-              </div>
-            )
+                  <div>
+                    <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
+                      Sınav Haftası — {examWeekInfo.examTypeLabel}
+                    </span>
+                    <p className="text-xs text-blue-500 dark:text-blue-400">
+                      Bu hafta dersler yerine sınav programı görüntülenir
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {examWeekInfo.isExamWeek ? (
+                // Exam week: show exam cards instead of course accordion
+                exams.length === 0 ? (
+                  <div className="text-center py-16">
+                    <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100/60 dark:bg-red-500/10 flex items-center justify-center">
+                      <GraduationCap className="w-8 h-8 text-red-500 dark:text-red-400" />
+                    </div>
+                    <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">
+                      Sınav bulunamadı
+                    </h2>
+                    <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+                      Bu hafta için planlanmış sınavınız bulunmuyor
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {[...exams].sort((a, b) => a.startDateTime.localeCompare(b.startDateTime)).map(exam => (
+                      <GlassCard key={exam.id} variant="light" padding="md" className="border-l-3 border-l-red-500">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1 flex-wrap">
+                              <Badge variant="outline" size="xs">{exam.courseCode}</Badge>
+                              <Badge variant="error" size="xs">{exam.examTypeName}</Badge>
+                            </div>
+                            <h3 className="font-semibold text-mtu-navy-900 dark:text-white truncate">
+                              {exam.courseName}
+                            </h3>
+                            <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+                              <span className="flex items-center gap-1">
+                                <CalendarDays className="w-3.5 h-3.5" />
+                                {new Date(exam.startDateTime).toLocaleDateString('tr-TR')}
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <Clock className="w-3.5 h-3.5" />
+                                {exam.startTime?.slice(0, 5)} - {exam.endTime?.slice(0, 5)}
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <MapPin className="w-3.5 h-3.5" />
+                                {exam.classroomName}
+                              </span>
+                              {exam.teacherName && (
+                                <span className="flex items-center gap-1">
+                                  <GraduationCap className="w-3.5 h-3.5" />
+                                  {exam.teacherName}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </GlassCard>
+                    ))}
+                  </div>
+                )
+              ) : (
+                // Normal week: show course accordion
+                courses.length === 0 ? (
+                  <div className="text-center py-16">
+                    <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-turquoise-100/60 dark:bg-mtu-turquoise-500/10 flex items-center justify-center">
+                      <BookOpen className="w-8 h-8 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
+                    </div>
+                    <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">
+                      Ders bulunamadı
+                    </h2>
+                    <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+                      Henüz kayıtlı olduğunuz ders bulunmuyor
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {courses.map(course => (
+                      <div key={course.courseId}>
+                        <CourseAccordionItem
+                          course={course}
+                          isExpanded={expandedCourseId === course.courseId}
+                          onToggle={() => toggleCourse(course.courseId)}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )
+              )}
+            </>
           ) : (
             // Schedule View - Weekly Calendar
-            calendarSessions.length === 0 ? (
+            calendarSessions.length === 0 && examCalendarSessions.length === 0 ? (
               <div className="text-center py-16">
                 <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-navy-100/60 dark:bg-mtu-navy-500/10 flex items-center justify-center">
                   <CalendarDays className="w-8 h-8 text-mtu-navy-500 dark:text-mtu-navy-300" />
@@ -203,6 +281,8 @@ export default function MyCourses() {
             ) : (
               <StudentWeeklyCalendar
                 sessions={calendarSessions}
+                examSessions={examCalendarSessions}
+                semester={currentSemester}
                 onSessionClick={handleCalendarSessionClick}
                 weekOffset={weekOffset}
                 onWeekChange={setWeekOffset}

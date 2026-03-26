@@ -61,17 +61,17 @@ export default function AttendanceTrendChart({
         },
       ]}
       xAxisKey="date"
-      xAxisFormatter={shortDateFormatter}
+      xAxisFormatter={(value) => shortDateFormatter(String(value))}
       yAxisDomain={[0, 100]}
       yAxisFormatter={percentageFormatter}
       tooltipFormatter={(value) => `%${Number(value).toFixed(1)}`}
       referenceLine={
         avgRate > 0
           ? {
-              y: avgRate,
-              label: `Ort: %${avgRate}`,
-              color: MTU_CHART_COLORS.warning,
-            }
+            y: avgRate,
+            label: `Ort: %${avgRate}`,
+            color: MTU_CHART_COLORS.warning,
+          }
           : undefined
       }
       height={300}

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { semestersApi, scheduleApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
@@ -16,7 +16,7 @@ import type {
   BatchApplyResult,
   CourseTemplate,
 } from '../types';
-import { detectConflictsFromSessions, getDayLabel, checkDropConflictsUtil } from '../utils/conflictDetection';
+import { detectConflictsFromSessions, checkDropConflictsUtil } from '../utils/conflictDetection';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // STORAGE KEY

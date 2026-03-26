@@ -1,6 +1,7 @@
 // Teacher MyCourses Types
 
 import type { Course, SessionTemplate, CourseType } from '@/types/course.types';
+import type { ExamType } from '@/types/exam.types';
 export type { TeacherCourseStatus } from '@/types/attendance.types';
 
 export type FilterStatus = 'all' | 'active' | 'risk';
@@ -33,6 +34,9 @@ export interface TeacherCalendarSession {
   endTime: string;
   sessionType: string;
   isOneTime?: boolean;
+  isExam?: boolean;
+  examType?: ExamType;
+  examTypeLabel?: string;
   date?: string;
   notes?: string;
 }
@@ -146,6 +150,11 @@ export const SESSION_TYPE_COLORS: Record<string, { bg: string; border: string; t
     bg: 'bg-mtu-orange-100/80 dark:bg-mtu-orange-500/25',
     border: 'border-mtu-orange-300/60 dark:border-mtu-orange-500/40',
     text: 'text-mtu-orange-700 dark:text-mtu-orange-300',
+  },
+  Exam: {
+    bg: 'bg-red-100/80 dark:bg-red-500/25',
+    border: 'border-red-300/60 dark:border-red-500/40',
+    text: 'text-red-700 dark:text-red-300',
   },
 };
 

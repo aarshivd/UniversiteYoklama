@@ -381,7 +381,7 @@ export default function SessionPalette({
                         {scheduled.map((session) => {
                           const isOutOfRange = (() => {
                             const [h] = session.startTime.split(':').map(Number);
-                            return h < 8 || h >= 20;
+                            return (h || 0) < 8 || (h || 0) >= 20;
                           })();
 
                           return (

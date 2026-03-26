@@ -1,6 +1,6 @@
 'use client';
 
-import { X, Filter } from 'lucide-react';
+import { Filter } from 'lucide-react';
 import { Select } from '@/components/atoms/Select';
 import { Button } from '@/components/atoms/Button';
 import type { SessionType } from '@/types/course.types';

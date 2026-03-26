@@ -84,8 +84,8 @@ export default function DnDCourseEditModal({
     })),
   ];
 
-  const handleTeacherChange = (value: string) => {
-    const id = parseInt(value);
+  const handleTeacherChange = (value: string | number) => {
+    const id = parseInt(String(value));
     const teacher = teachers.find((t) => t.id === id);
     setFormData((prev) => ({
       ...prev,
@@ -185,7 +185,7 @@ export default function DnDCourseEditModal({
                   variant="glass-light"
                   value={formData.theoreticalClassroomId.toString()}
                   onChange={(val) =>
-                    setFormData((prev) => ({ ...prev, theoreticalClassroomId: parseInt(val) }))
+                    setFormData((prev) => ({ ...prev, theoreticalClassroomId: parseInt(String(val)) }))
                   }
                   options={classroomOptions}
                   searchable
@@ -198,7 +198,7 @@ export default function DnDCourseEditModal({
                   variant="glass-light"
                   value={formData.practicalClassroomId.toString()}
                   onChange={(val) =>
-                    setFormData((prev) => ({ ...prev, practicalClassroomId: parseInt(val) }))
+                    setFormData((prev) => ({ ...prev, practicalClassroomId: parseInt(String(val)) }))
                   }
                   options={classroomOptions}
                   searchable

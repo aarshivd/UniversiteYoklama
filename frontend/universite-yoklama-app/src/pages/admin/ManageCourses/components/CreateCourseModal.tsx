@@ -9,7 +9,6 @@ import {
   BookOpen,
   Settings,
   ChevronLeft,
-  ChevronRight,
   Check,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
@@ -132,8 +131,8 @@ export default function CreateCourseModal({
         // Ders-içi çakışma kontrolü (aynı dersin oturumları arası)
         for (let i = 0; i < templates.length; i++) {
           for (let j = i + 1; j < templates.length; j++) {
-            const a = templates[i];
-            const b = templates[j];
+            const a = templates[i]!;
+            const b = templates[j]!;
             if (a.dayOfWeek === b.dayOfWeek && a.startTime < b.endTime && a.endTime > b.startTime) {
               const dayLabel = DAYS_OF_WEEK.find(d => d.value === a.dayOfWeek)?.label || '';
               toast.error(
@@ -217,10 +216,9 @@ export default function CreateCourseModal({
               <div
                 className={`
                   flex items-center justify-center w-10 h-10 rounded-full border-2 transition-colors
-                  ${
-                    currentStep > index
-                      ? 'bg-mtu-turquoise-500 border-mtu-turquoise-500 text-white'
-                      : currentStep === index
+                  ${currentStep > index
+                    ? 'bg-mtu-turquoise-500 border-mtu-turquoise-500 text-white'
+                    : currentStep === index
                       ? 'border-mtu-turquoise-500 text-mtu-turquoise-400'
                       : 'border-mtu-navy-200/30 dark:border-white/20 text-mtu-gray-500'
                   }
@@ -234,9 +232,8 @@ export default function CreateCourseModal({
               </div>
               <div className="ml-3 hidden sm:block">
                 <p
-                  className={`text-sm font-medium ${
-                    currentStep >= index ? 'text-mtu-navy-800 dark:text-white' : 'text-mtu-gray-500'
-                  }`}
+                  className={`text-sm font-medium ${currentStep >= index ? 'text-mtu-navy-800 dark:text-white' : 'text-mtu-gray-500'
+                    }`}
                 >
                   {step.title}
                 </p>
@@ -244,9 +241,8 @@ export default function CreateCourseModal({
               </div>
               {index < CREATE_COURSE_STEPS.length - 1 && (
                 <div
-                  className={`w-12 sm:w-24 h-0.5 mx-2 sm:mx-4 ${
-                    currentStep > index ? 'bg-mtu-turquoise-500' : 'bg-mtu-navy-200/30 dark:bg-white/20'
-                  }`}
+                  className={`w-12 sm:w-24 h-0.5 mx-2 sm:mx-4 ${currentStep > index ? 'bg-mtu-turquoise-500' : 'bg-mtu-navy-200/30 dark:bg-white/20'
+                    }`}
                 />
               )}
             </div>
@@ -465,7 +461,7 @@ export default function CreateCourseModal({
               type="button"
               variant="outline"
               onClick={currentStep === 0 ? handleClose : handleBack}
-             
+
             >
               {currentStep === 0 ? (
                 'İptal'
@@ -480,7 +476,7 @@ export default function CreateCourseModal({
             {currentStep < CREATE_COURSE_STEPS.length - 1 ? (
               <Button type="button" variant="primary" onClick={handleNext}>
                 İleri
-              
+
               </Button>
             ) : (
               <Button

@@ -34,17 +34,22 @@ export default function TeacherCalendarCell({ sessions, onSessionClick }: Readon
             }}
             className={`
               p-2 rounded-lg transition-all border
-              ${colors.bg} ${colors.border}
+              ${colors!.bg} ${colors!.border}
               ${onSessionClick ? 'cursor-pointer hover:scale-[1.03] hover:shadow-md' : ''}
               ${index > 0 ? 'mt-1' : ''}
             `}
           >
             <div className="min-w-0">
               <div className="flex items-center gap-1">
-                <p className={`text-xs font-bold truncate ${colors.text}`}>
+                <p className={`text-xs font-bold truncate ${colors!.text}`}>
                   {session.courseCode}
                 </p>
-                {session.isOneTime && (
+                {session.isExam && session.examTypeLabel && (
+                  <span className="shrink-0 px-1 py-0.5 text-[8px] font-bold rounded bg-red-200/80 dark:bg-red-500/30 text-red-700 dark:text-red-300 leading-none">
+                    {session.examTypeLabel}
+                  </span>
+                )}
+                {session.isOneTime && !session.isExam && (
                   <span className="shrink-0 px-1 py-0.5 text-[8px] font-bold rounded bg-mtu-gold-200/80 dark:bg-mtu-gold-500/30 text-mtu-gold-700 dark:text-mtu-gold-300 leading-none">
                     1x
                   </span>

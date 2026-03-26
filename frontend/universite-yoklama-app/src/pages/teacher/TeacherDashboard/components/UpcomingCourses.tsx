@@ -80,7 +80,7 @@ export default function UpcomingCourses({
             >
               {/* Day header */}
               <div className="flex items-center gap-2 mb-2">
-                <Badge variant={dayColorCycle[dayIndex % dayColorCycle.length].badge} size="xs">{dayName}</Badge>
+                <Badge variant={dayColorCycle[dayIndex % dayColorCycle.length]!.badge} size="xs">{dayName}</Badge>
                 <div className="flex-1 h-px bg-mtu-navy-200/30 dark:bg-white/10" />
               </div>
 
@@ -91,7 +91,7 @@ export default function UpcomingCourses({
                   return (
                   <div
                     key={`${course.courseId}-${course.dayOfWeek}-${course.startTime}`}
-                    className={cn("p-3 rounded-xl glass-inner border-l-3", colors.border, colors.bg)}
+                    className={cn("p-3 rounded-xl glass-inner border-l-3", colors!.border, colors!.bg)}
                   >
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-2 min-w-0">

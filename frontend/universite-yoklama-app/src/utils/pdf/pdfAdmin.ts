@@ -8,7 +8,7 @@ import autoTable from 'jspdf-autotable';
 import {
   MTU, attendanceColor, registerFont, safeRate, loadLogo, setTextStyle,
   addPremiumHeader, addSectionDivider, addPremiumCards, addPremiumFooter,
-  premiumTableDefaults, attendanceCellHook, checkPageBreak,
+  premiumTableDefaults,
   drawHorizontalBarChart, drawCountBarChart,
 } from './pdfCore';
 

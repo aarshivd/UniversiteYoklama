@@ -27,6 +27,8 @@ const riskBgMap: Record<RiskLevel, string> = {
   High: 'bg-mtu-orange-50/80 border border-mtu-orange-200/40 dark:bg-mtu-orange-500/10 dark:border-mtu-orange-500/20',
   Medium: 'bg-mtu-gold-50/80 border border-mtu-gold-200/40 dark:bg-mtu-gold-500/10 dark:border-mtu-gold-500/20',
   Low: 'bg-emerald-50/80 border border-emerald-200/40 dark:bg-emerald-500/10 dark:border-emerald-500/20',
+  Warning: 'bg-mtu-gold-50/80 border border-mtu-gold-200/40 dark:bg-mtu-gold-500/10 dark:border-mtu-gold-500/20',
+  Exceeded: 'bg-red-50/80 border border-red-200/40 dark:bg-red-500/10 dark:border-red-500/20',
 };
 
 const riskConfig: { level: RiskLevel; icon: typeof AlertTriangle; label: string; color: string }[] = [
@@ -46,6 +48,8 @@ const getRiskCount = (
     High: breakdown.high,
     Medium: breakdown.medium,
     Low: breakdown.low,
+    Warning: 0,
+    Exceeded: 0,
   };
   return countMap[level];
 };

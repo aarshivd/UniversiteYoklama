@@ -20,7 +20,7 @@ export default function StudentCalendarCell({ sessions, onSessionClick }: Readon
   return (
     <div className="h-full min-h-[60px] border-r border-b border-mtu-gray-100 dark:border-white/5 p-1">
       {sessions.map((session, index) => {
-        const colors = SESSION_TYPE_COLORS[session.sessionType] || SESSION_TYPE_COLORS.Theoretical;
+        const colors = (SESSION_TYPE_COLORS[session.sessionType] || SESSION_TYPE_COLORS.Theoretical)!;
 
         return (
           <motion.div
@@ -44,7 +44,12 @@ export default function StudentCalendarCell({ sessions, onSessionClick }: Readon
                 <p className={`text-xs font-medium truncate ${colors.text}`}>
                   {session.courseCode}
                 </p>
-                {session.isOneTime && (
+                {session.isExam && session.examTypeLabel && (
+                  <span className="shrink-0 px-1 py-0.5 text-[8px] font-semibold rounded bg-red-500/20 text-red-600 dark:text-red-300 leading-none">
+                    {session.examTypeLabel}
+                  </span>
+                )}
+                {session.isOneTime && !session.isExam && (
                   <span className="shrink-0 px-1 py-0.5 text-[8px] font-semibold rounded bg-mtu-gold-500/30 text-mtu-gold-600 dark:text-mtu-gold-300 leading-none">
                     1x
                   </span>

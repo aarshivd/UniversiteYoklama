@@ -66,7 +66,6 @@ export default function AuditLogs() {
     summary,
     pagination,
     isLoading,
-    refetch,
   } = useAuditLogs({ filters, page, pageSize });
 
   // Handle filter changes (reset page)

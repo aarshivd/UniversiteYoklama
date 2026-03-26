@@ -7,7 +7,7 @@ import { Modal } from '@/components/organisms/Modal';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { cn } from '@/utils/cn';
-import type { BatchValidationResult, BatchConflict } from '../types';
+import type { BatchValidationResult } from '../types';
 
 interface ConflictReportModalProps {
   isOpen: boolean;

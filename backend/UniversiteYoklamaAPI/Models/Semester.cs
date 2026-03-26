@@ -66,6 +66,25 @@ namespace UniversiteYoklamaAPI.Models
         public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 
         // ─────────────────────────────────────────────────────────────────────
+        // Sınav Tarih Aralıkları
+        // ─────────────────────────────────────────────────────────────────────
+
+        /// <summary>Vize sınavı başlangıç tarihi</summary>
+        public DateTime? MidtermStartDate { get; set; }
+        /// <summary>Vize sınavı bitiş tarihi</summary>
+        public DateTime? MidtermEndDate { get; set; }
+
+        /// <summary>Final sınavı başlangıç tarihi</summary>
+        public DateTime? FinalStartDate { get; set; }
+        /// <summary>Final sınavı bitiş tarihi</summary>
+        public DateTime? FinalEndDate { get; set; }
+
+        /// <summary>Bütünleme sınavı başlangıç tarihi</summary>
+        public DateTime? MakeupStartDate { get; set; }
+        /// <summary>Bütünleme sınavı bitiş tarihi</summary>
+        public DateTime? MakeupEndDate { get; set; }
+
+        // ─────────────────────────────────────────────────────────────────────
         // Navigation Properties
         // ─────────────────────────────────────────────────────────────────────
 
@@ -83,6 +102,11 @@ namespace UniversiteYoklamaAPI.Models
         /// Bu dönemdeki yoklama oturumları
         /// </summary>
         public ICollection<AttendanceSession> AttendanceSessions { get; set; } = new List<AttendanceSession>();
+
+        /// <summary>
+        /// Bu dönemdeki sınav oturumları
+        /// </summary>
+        public ICollection<ExamSession> ExamSessions { get; set; } = new List<ExamSession>();
 
         // ─────────────────────────────────────────────────────────────────────
         // Computed Properties

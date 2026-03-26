@@ -44,7 +44,6 @@ export default function AlfaAdminDashboard() {
     roleDistributionData,
     studentsAtRisk,
     isLoading,
-    refetch,
   } = useAlfaAdminDashboard();
 
   // Date and greeting

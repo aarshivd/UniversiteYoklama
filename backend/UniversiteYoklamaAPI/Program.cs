@@ -392,6 +392,7 @@ builder.Services.AddScoped<IAbsenceLimitService, AbsenceLimitService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<ISchedulePlannerService, SchedulePlannerService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IExamSessionService, ExamSessionService>();
 builder.Services.AddScoped<DataAnonymizationService>();
 
 // API Versioning — Header tabanlı okuma (X-API-Version), URL segment eklenmez

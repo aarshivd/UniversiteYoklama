@@ -5,10 +5,8 @@ import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
-  Plus,
   RefreshCw,
   Search,
-  X,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
@@ -134,8 +132,8 @@ export default function ManageClassrooms() {
   const statusValue = filters.isActive === true
     ? 'active'
     : filters.isActive === false
-    ? 'inactive'
-    : 'all';
+      ? 'inactive'
+      : 'all';
 
   // Loading state
   if (isLoading && !classrooms.length) {

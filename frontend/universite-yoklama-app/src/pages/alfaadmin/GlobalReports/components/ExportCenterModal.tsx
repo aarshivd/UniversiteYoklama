@@ -443,7 +443,7 @@ export default function ExportCenterModal({
                 {GLOBAL_EXPORT_FORMATS.map((format) => {
                   const Icon = iconMap[format.icon as keyof typeof iconMap];
                   const isSelected = config.format === format.value;
-                  const colors = formatColors[format.value] || formatColors.pdf;
+                  const colors = (formatColors[format.value] || formatColors.pdf)!;
                   return (
                     <button
                       key={format.value}
@@ -478,7 +478,7 @@ export default function ExportCenterModal({
               <div className="space-y-2">
                 {GLOBAL_REPORT_TYPES.map((type) => {
                   const isSelected = config.reportType === type.value;
-                  const colors = reportTypeColors[type.value] || reportTypeColors.general;
+                  const colors = (reportTypeColors[type.value] || reportTypeColors.general)!;
                   return (
                     <button
                       key={type.value}

@@ -440,94 +440,94 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                     }}
                     role="listbox"
                   >
-                  {/* Search input */}
-                  {searchable && (
-                    <div className="p-3 border-b border-mtu-gray-100 dark:border-mtu-navy-700">
-                      <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-mtu-gray-400" />
-                        <input
-                          type="text"
-                          placeholder="Ara..."
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          className={cn(
-                            'w-full pl-10 pr-4 py-2 text-sm rounded-lg',
-                            'bg-mtu-gray-50 dark:bg-mtu-navy-800',
-                            'border border-mtu-gray-200 dark:border-mtu-navy-600',
-                            'focus:border-mtu-turquoise-500 focus:ring-1 focus:ring-mtu-turquoise-500/20',
-                            'placeholder:text-mtu-gray-400 dark:placeholder:text-mtu-gray-500',
-                            'text-mtu-navy-900 dark:text-white'
-                          )}
-                          onClick={(e) => e.stopPropagation()}
-                          ref={(el) => el?.focus()}
-                        />
+                    {/* Search input */}
+                    {searchable && (
+                      <div className="p-3 border-b border-mtu-gray-100 dark:border-mtu-navy-700">
+                        <div className="relative">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-mtu-gray-400" />
+                          <input
+                            type="text"
+                            placeholder="Ara..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className={cn(
+                              'w-full pl-10 pr-4 py-2 text-sm rounded-lg',
+                              'bg-mtu-gray-50 dark:bg-mtu-navy-800',
+                              'border border-mtu-gray-200 dark:border-mtu-navy-600',
+                              'focus:border-mtu-turquoise-500 focus:ring-1 focus:ring-mtu-turquoise-500/20',
+                              'placeholder:text-mtu-gray-400 dark:placeholder:text-mtu-gray-500',
+                              'text-mtu-navy-900 dark:text-white'
+                            )}
+                            onClick={(e) => e.stopPropagation()}
+                            ref={(el) => el?.focus()}
+                          />
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {/* Options */}
-                  <div className="py-1 overflow-y-auto" style={{ maxHeight: dropdownPosition.maxHeight - (searchable ? 56 : 0) }}>
-                    {Object.keys(groupedOptions).length === 0 ? (
-                      <div className="px-4 py-8 text-center text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                        Sonuç bulunamadı
-                      </div>
-                    ) : (
-                      Object.entries(groupedOptions).map(([groupName, groupOptions]) => (
-                        <div key={groupName}>
-                          {groupName !== 'default' && (
-                            <div className="px-4 py-2 text-xs font-semibold text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-wide">
-                              {groupName}
-                            </div>
-                          )}
-                          {groupOptions.map((option) => (
-                            <motion.button
-                              key={option.value}
-                              type="button"
-                              disabled={option.disabled}
-                              onClick={() => handleSelect(option)}
-                              className={cn(
-                                'w-full px-4 py-3 text-left',
-                                'flex items-center justify-between gap-3',
-                                'transition-all duration-150',
-                                'text-mtu-navy-900 dark:text-white',
-                                'hover:bg-mtu-turquoise-50/50 dark:hover:bg-mtu-navy-800/50',
-                                option.disabled && 'opacity-50 cursor-not-allowed',
-                                option.value === value && 'bg-mtu-turquoise-100/70 dark:bg-mtu-turquoise-900/30'
-                              )}
-                              whileHover={!option.disabled ? { x: 2 } : undefined}
-                              role="option"
-                              aria-selected={option.value === value}
-                            >
-                              <div className="flex items-center gap-3 min-w-0">
-                                {option.icon && (
-                                  <div className="shrink-0">
-                                    {renderIcon(option.icon)}
-                                  </div>
+                    {/* Options */}
+                    <div className="py-1 overflow-y-auto" style={{ maxHeight: dropdownPosition.maxHeight - (searchable ? 56 : 0) }}>
+                      {Object.keys(groupedOptions).length === 0 ? (
+                        <div className="px-4 py-8 text-center text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+                          Sonuç bulunamadı
+                        </div>
+                      ) : (
+                        Object.entries(groupedOptions).map(([groupName, groupOptions]) => (
+                          <div key={groupName}>
+                            {groupName !== 'default' && (
+                              <div className="px-4 py-2 text-xs font-semibold text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-wide">
+                                {groupName}
+                              </div>
+                            )}
+                            {groupOptions.map((option) => (
+                              <motion.button
+                                key={option.value}
+                                type="button"
+                                disabled={option.disabled}
+                                onClick={() => handleSelect(option)}
+                                className={cn(
+                                  'w-full px-4 py-3 text-left',
+                                  'flex items-center justify-between gap-3',
+                                  'transition-all duration-150',
+                                  'text-mtu-navy-900 dark:text-white',
+                                  'hover:bg-mtu-turquoise-50/50 dark:hover:bg-mtu-navy-800/50',
+                                  option.disabled && 'opacity-50 cursor-not-allowed',
+                                  option.value === value && 'bg-mtu-turquoise-100/70 dark:bg-mtu-turquoise-900/30'
                                 )}
-                                <div className="min-w-0">
-                                  <div className="text-sm font-medium truncate">{option.label}</div>
-                                  {option.description && (
-                                    <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 truncate">
-                                      {option.description}
+                                whileHover={!option.disabled ? { x: 2 } : undefined}
+                                role="option"
+                                aria-selected={option.value === value}
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  {option.icon && (
+                                    <div className="shrink-0">
+                                      {renderIcon(option.icon)}
                                     </div>
                                   )}
+                                  <div className="min-w-0">
+                                    <div className="text-sm font-medium truncate">{option.label}</div>
+                                    {option.description && (
+                                      <div className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 truncate">
+                                        {option.description}
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
-                              </div>
-                              {option.value === value && (
-                                <motion.div
-                                  initial={{ scale: 0, opacity: 0 }}
-                                  animate={{ scale: 1, opacity: 1 }}
-                                  transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                                >
-                                  <Check className="h-4 w-4 text-mtu-turquoise-500 shrink-0" />
-                                </motion.div>
-                              )}
-                            </motion.button>
-                          ))}
-                        </div>
-                      ))
-                    )}
-                  </div>
+                                {option.value === value && (
+                                  <motion.div
+                                    initial={{ scale: 0, opacity: 0 }}
+                                    animate={{ scale: 1, opacity: 1 }}
+                                    transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                                  >
+                                    <Check className="h-4 w-4 text-mtu-turquoise-500 shrink-0" />
+                                  </motion.div>
+                                )}
+                              </motion.button>
+                            ))}
+                          </div>
+                        ))
+                      )}
+                    </div>
                   </motion.div>
                 </>
               )}
@@ -684,7 +684,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
     const displayText = useMemo(() => {
       if (!hasValue) return placeholder;
       if (selectedLabel) return selectedLabel(selectedOptions.length);
-      if (selectedOptions.length === 1) return selectedOptions[0].label;
+      if (selectedOptions.length === 1) return selectedOptions[0]!.label;
       return `${selectedOptions.length} seçim`;
     }, [hasValue, selectedOptions, selectedLabel, placeholder]);
 
@@ -855,7 +855,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
                                     ? 'bg-mtu-turquoise-500 border-mtu-turquoise-500'
                                     : 'border-mtu-gray-300 dark:border-mtu-gray-600'
                                 )}
-                                style={{ width: 18, height: 18 }}
+                                  style={{ width: 18, height: 18 }}
                                 >
                                   {isSelected && <Check className="h-3 w-3 text-white" />}
                                 </div>

@@ -42,53 +42,46 @@ export interface DatePickerProps extends VariantProps<typeof datePickerVariants>
 const datePickerVariants = cva(
   [
     'w-full rounded-xl border',
-    'flex items-center justify-between gap-2',
+    'flex items-center gap-2',
     'transition-all duration-200',
-    'focus:outline-none focus:ring-2 focus:ring-offset-0',
-    'disabled:opacity-50 disabled:cursor-not-allowed',
   ].join(' '),
   {
     variants: {
       variant: {
         default: [
           'bg-white border-mtu-gray-300',
-          'text-mtu-navy-900 placeholder:text-mtu-gray-400',
+          'text-mtu-navy-900',
           'hover:border-mtu-gray-400',
-          'focus:border-mtu-turquoise-500 focus:ring-mtu-turquoise-500/20',
           'dark:bg-mtu-navy-900 dark:border-mtu-navy-700 dark:text-white',
-          'dark:hover:border-mtu-navy-600 dark:focus:border-mtu-turquoise-500',
+          'dark:hover:border-mtu-navy-600',
         ].join(' '),
         filled: [
           'bg-mtu-gray-100 border-transparent',
-          'text-mtu-navy-900 placeholder:text-mtu-gray-500',
+          'text-mtu-navy-900',
           'hover:bg-mtu-gray-200',
-          'focus:bg-white focus:border-mtu-turquoise-500 focus:ring-mtu-turquoise-500/20',
           'dark:bg-mtu-navy-800 dark:text-white',
-          'dark:hover:bg-mtu-navy-700 dark:focus:bg-mtu-navy-900',
+          'dark:hover:bg-mtu-navy-700',
         ].join(' '),
         glass: [
           'backdrop-blur-lg',
           'bg-mtu-gray-50/60 dark:bg-white/5',
           'border-mtu-navy-200/40 dark:border-white/10',
-          'text-mtu-navy-900 dark:text-white placeholder:text-mtu-gray-400 dark:placeholder:text-white/60',
+          'text-mtu-navy-900 dark:text-white',
           'hover:bg-white/80 dark:hover:bg-white/10',
-          'focus:border-mtu-turquoise-400 focus:ring-mtu-turquoise-400/20',
         ].join(' '),
         'glass-light': [
           'backdrop-blur-md',
           'bg-white/80 dark:bg-mtu-navy-900/80',
           'border-mtu-gray-200/50 dark:border-white/10',
           'text-mtu-navy-900 dark:text-white',
-          'placeholder:text-mtu-gray-400 dark:placeholder:text-mtu-gray-500',
           'hover:bg-white/90 dark:hover:bg-mtu-navy-900/90',
-          'focus:border-mtu-turquoise-500 focus:ring-mtu-turquoise-500/20',
         ].join(' '),
       },
       size: {
         sm: 'h-9 text-xs px-3',
-        md: 'h-10 text-sm px-4',
+        md: 'h-10 text-sm px-3',
         lg: 'h-11 text-base px-4',
-        xl: 'h-12 text-base px-5',
+        xl: 'h-12 text-base px-4',
       },
       floatingLabel: {
         true: 'pt-6 pb-1',
@@ -110,11 +103,6 @@ const labelVariants = cva(
       floating: {
         true: [
           'absolute left-4 pointer-events-none origin-left',
-          'peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2',
-          'peer-placeholder-shown:text-sm peer-placeholder-shown:text-mtu-gray-500',
-          'peer-focus:top-2 peer-focus:-translate-y-0',
-          'peer-focus:text-xs peer-focus:text-mtu-turquoise-600',
-          'peer-focus:font-semibold',
         ].join(' '),
         false: 'text-sm text-mtu-navy-700 dark:text-mtu-gray-200 mb-1.5',
       },
@@ -132,12 +120,12 @@ const labelVariants = cva(
 
 const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
-export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
+export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
   (
     {
       value,
       onChange,
-      placeholder = 'Tarih seçin',
+      placeholder = 'gg.aa.yyyy',
       label,
       error,
       hint,
@@ -156,36 +144,97 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
     const [isOpen, setIsOpen] = useState(false);
     const [viewDate, setViewDate] = useState(value || new Date());
     const [isFocused, setIsFocused] = useState(false);
+    const [inputText, setInputText] = useState(value ? format(value, 'dd.MM.yyyy') : '');
     const [dropdownPosition, setDropdownPosition] = useState<{ top: number; left: number; width: number } | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
-    const buttonRef = useRef<HTMLButtonElement>(null);
+    const triggerRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
     const generatedId = useId();
     const pickerId = id || generatedId;
     const hasError = !!error;
     const hasValue = !!value;
 
+    // Parse user-typed date: accepts dd.MM.yyyy, dd/MM/yyyy, yyyy-MM-dd
+    const parseInputDate = useCallback((text: string): Date | null => {
+      const trimmed = text.trim();
+      if (!trimmed) return null;
+
+      let day: number, month: number, year: number;
+
+      const dmyMatch = trimmed.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);
+      if (dmyMatch) {
+        day = parseInt(dmyMatch[1], 10);
+        month = parseInt(dmyMatch[2], 10) - 1;
+        year = parseInt(dmyMatch[3], 10);
+      } else {
+        const ymdMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        if (ymdMatch) {
+          year = parseInt(ymdMatch[1], 10);
+          month = parseInt(ymdMatch[2], 10) - 1;
+          day = parseInt(ymdMatch[3], 10);
+        } else {
+          return null;
+        }
+      }
+
+      const date = new Date(year, month, day);
+      if (
+        date.getFullYear() !== year ||
+        date.getMonth() !== month ||
+        date.getDate() !== day
+      ) {
+        return null;
+      }
+      if (minDate && isBefore(date, minDate)) return null;
+      if (maxDate && isAfter(date, maxDate)) return null;
+      return date;
+    }, [minDate, maxDate]);
+
+    // Auto-format digit input: strips non-digits and inserts dots after day and month
+    const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const digits = e.target.value.replace(/\D/g, '').slice(0, 8);
+      let formatted = digits;
+      if (digits.length > 2) formatted = digits.slice(0, 2) + '.' + digits.slice(2);
+      if (digits.length > 4) formatted = digits.slice(0, 2) + '.' + digits.slice(2, 4) + '.' + digits.slice(4);
+      setInputText(formatted);
+    };
+
+    // Handle blur on the text input: commit or revert
+    const handleInputBlur = useCallback(() => {
+      setIsFocused(false);
+      const trimmed = inputText.trim();
+      if (!trimmed) {
+        onChange?.(undefined);
+        setInputText('');
+        return;
+      }
+      const parsed = parseInputDate(trimmed);
+      if (parsed) {
+        onChange?.(parsed);
+        setViewDate(parsed);
+        setInputText(format(parsed, 'dd.MM.yyyy'));
+      } else {
+        // Revert to current value
+        setInputText(value ? format(value, 'dd.MM.yyyy') : '');
+      }
+    }, [inputText, parseInputDate, onChange, value]);
+
     // Calculate dropdown position relative to viewport
     const updateDropdownPosition = useCallback(() => {
-      if (buttonRef.current) {
-        const rect = buttonRef.current.getBoundingClientRect();
+      if (triggerRef.current) {
+        const rect = triggerRef.current.getBoundingClientRect();
         const viewportHeight = window.innerHeight;
         const viewportWidth = window.innerWidth;
         const margin = 8;
         const dropdownHeight = 480;
         const panelWidth = Math.max(rect.width, 320);
 
-        // Önce aşağıya yerleştir
         let top = rect.bottom + 4;
-
-        // Aşağıya sığmıyorsa yukarı dene
         if (top + dropdownHeight > viewportHeight - margin) {
           top = rect.top - dropdownHeight - 4;
         }
-
-        // Hâlâ sığmıyorsa viewport içine clamp et
         top = Math.max(margin, Math.min(top, viewportHeight - dropdownHeight - margin));
 
-        // Yatay clamp: viewport içinde tut
         let left = rect.left;
         left = Math.max(margin, Math.min(left, viewportWidth - panelWidth - margin));
 
@@ -215,7 +264,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
           e.preventDefault();
           e.stopPropagation();
           setIsOpen(false);
-          buttonRef.current?.focus();
+          inputRef.current?.focus();
         }
       };
 
@@ -225,10 +274,13 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
       };
     }, [isOpen]);
 
-    // Update view date when value changes
+    // Sync inputText and viewDate when value prop changes externally
     useEffect(() => {
       if (value) {
         setViewDate(value);
+        setInputText(format(value, 'dd.MM.yyyy'));
+      } else {
+        setInputText('');
       }
     }, [value]);
 
@@ -242,11 +294,13 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
 
     const handleSelect = (date: Date) => {
       onChange?.(date);
+      setInputText(format(date, 'dd.MM.yyyy'));
       setIsOpen(false);
     };
 
     const handleClear = () => {
       onChange?.(undefined);
+      setInputText('');
       setIsOpen(false);
     };
 
@@ -296,18 +350,9 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
         )}
 
         <div className="relative">
-          <motion.button
-            ref={(node) => {
-              (buttonRef as React.MutableRefObject<HTMLButtonElement | null>).current = node;
-              if (typeof ref === 'function') ref(node);
-              else if (ref) (ref as React.MutableRefObject<HTMLButtonElement | null>).current = node;
-            }}
-            id={pickerId}
-            type="button"
-            disabled={disabled}
-            onClick={() => setIsOpen(!isOpen)}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
+          {/* Split trigger: text input on the left, calendar icon button on the right */}
+          <div
+            ref={triggerRef}
             className={cn(
               datePickerVariants({
                 variant: hasError ? 'default' : variant,
@@ -315,22 +360,43 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
                 floatingLabel,
               }),
               floatingLabel && label && 'pt-6 pb-1.5',
-              hasError && 'border-red-500 focus:border-red-500 focus:ring-red-500/20',
-              'peer'
+              hasError && 'border-red-500',
+              (isFocused || isOpen) && !hasError && 'border-mtu-turquoise-500 ring-2 ring-mtu-turquoise-500/20',
+              disabled && 'opacity-50 cursor-not-allowed',
+              'cursor-text'
             )}
-            whileHover={!disabled ? { scale: 1.01 } : undefined}
-            whileTap={!disabled ? { scale: 0.99 } : undefined}
-            aria-expanded={isOpen}
-            aria-haspopup="dialog"
-            aria-invalid={hasError}
+            onClick={() => !disabled && inputRef.current?.focus()}
           >
-            <span className={cn(
-              'flex items-center gap-2 truncate',
-              !hasValue && 'text-mtu-gray-400 dark:text-mtu-gray-500'
-            )}>
-              <Calendar className="h-4 w-4 shrink-0 text-mtu-gray-400" />
-              {hasValue ? format(value, 'dd MMMM yyyy', { locale: tr }) : placeholder}
-            </span>
+            <input
+              ref={(node) => {
+                (inputRef as React.MutableRefObject<HTMLInputElement | null>).current = node;
+                if (typeof ref === 'function') ref(node);
+                else if (ref) (ref as React.MutableRefObject<HTMLInputElement | null>).current = node;
+              }}
+              id={pickerId}
+              type="text"
+              disabled={disabled}
+              value={inputText}
+              onChange={handleTextChange}
+              onFocus={() => setIsFocused(true)}
+              onBlur={handleInputBlur}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleInputBlur();
+                }
+              }}
+              placeholder={placeholder}
+              className={cn(
+                'flex-1 min-w-0 bg-transparent outline-none',
+                'placeholder:text-mtu-gray-400 dark:placeholder:text-mtu-gray-500',
+                disabled && 'cursor-not-allowed'
+              )}
+              aria-invalid={hasError}
+              aria-expanded={isOpen}
+              aria-haspopup="dialog"
+              autoComplete="off"
+            />
 
             <div className="flex items-center gap-1 shrink-0">
               {clearable && hasValue && (
@@ -355,8 +421,32 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
                   <X className="h-3 w-3" />
                 </motion.div>
               )}
+
+              <motion.button
+                type="button"
+                disabled={disabled}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!disabled) setIsOpen(!isOpen);
+                }}
+                tabIndex={-1}
+                aria-label="Takvimi aç"
+                aria-expanded={isOpen}
+                aria-haspopup="dialog"
+                className={cn(
+                  'p-1 rounded-lg transition-colors',
+                  'text-mtu-gray-400 hover:text-mtu-turquoise-500',
+                  'hover:bg-mtu-gray-100 dark:hover:bg-mtu-navy-800',
+                  'focus:outline-none',
+                  disabled && 'cursor-not-allowed pointer-events-none'
+                )}
+                whileHover={!disabled ? { scale: 1.1 } : undefined}
+                whileTap={!disabled ? { scale: 0.9 } : undefined}
+              >
+                <Calendar className="h-4 w-4" />
+              </motion.button>
             </div>
-          </motion.button>
+          </div>
 
           {/* Focus glow effect */}
           {(isFocused || isOpen) && !hasError && (
@@ -366,9 +456,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               style={{
-                boxShadow: variant?.includes('glass')
-                  ? '0 0 0 3px rgba(18, 167, 205, 0.1)'
-                  : '0 0 0 3px rgba(18, 167, 205, 0.1)',
+                boxShadow: '0 0 0 3px rgba(18, 167, 205, 0.1)',
               }}
             />
           )}

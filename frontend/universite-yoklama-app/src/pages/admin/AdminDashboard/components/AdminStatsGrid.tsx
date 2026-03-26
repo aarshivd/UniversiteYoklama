@@ -12,12 +12,16 @@ import {
 import { StatCard } from '@/components/molecules/StatCard';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { AdminDepartmentStatistics } from '../types';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface AdminStatsGridProps {
   statistics: AdminDepartmentStatistics | undefined;
 }
 
-export default function AdminStatsGrid({ statistics }: AdminStatsGridProps) {
+export default function AdminStatsGrid({
+  statistics,
+}: AdminStatsGridProps) {
+  const { t } = useTranslation();
   // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
 
@@ -27,44 +31,44 @@ export default function AdminStatsGrid({ statistics }: AdminStatsGridProps) {
 
   const stats = [
     {
-      title: 'Toplam Öğrenci',
+      title: t('dashboard.totalStudents'),
       value: statistics.totalStudents.toLocaleString('tr-TR'),
       icon: Users,
       variant: 'default' as const,
     },
     {
-      title: 'Toplam Öğretmen',
+      title: t('dashboard.totalTeachers'),
       value: statistics.totalTeachers.toLocaleString('tr-TR'),
       icon: UserCheck,
       variant: 'gold' as const,
     },
     {
-      title: 'Toplam Ders',
+      title: t('dashboard.totalCourses'),
       value: statistics.totalCourses.toLocaleString('tr-TR'),
       icon: BookOpen,
       variant: 'navy' as const,
     },
     {
-      title: 'Toplam Derslik',
+      title: t('dashboard.totalClassrooms'),
       value: statistics.totalClassrooms.toLocaleString('tr-TR'),
       icon: Building2,
       variant: 'orange' as const,
     },
     {
-      title: 'Aktif Oturum',
+      title: t('dashboard.activeSessions'),
       value: statistics.activeSessions.toString(),
-      subtitle: 'Şu an devam eden',
+      subtitle: t('dashboard.noActiveSessions'),
       icon: Calendar,
       variant: 'turquoise' as const,
     },
     {
-      title: 'Haftalık Katılım',
+      title: t('dashboard.weeklyAttendance'),
       value: `%${statistics.weeklyAttendanceRate.toFixed(1)}`,
       icon: TrendingUp,
       variant: 'gradient' as const,
       trend: {
         value: statistics.weeklyAttendanceRate >= statistics.monthlyAttendanceRate ? 2 : -2,
-        label: 'aylık ort.',
+        label: t('dashboard.monthlyAvg'),
       },
     },
   ];

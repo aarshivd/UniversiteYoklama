@@ -6,7 +6,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Users,
   RefreshCw,
-  Download,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
@@ -112,7 +111,7 @@ export default function ManageStudents() {
       const data: string[][] = [];
       students.forEach((s, i) => {
         const name = s.fullName || `${s.firstName ?? ''} ${s.lastName ?? ''}`.trim() || '-';
-        const courses = allCourses[i];
+        const courses = allCourses[i] ?? [];
         if (!courses.length) {
           data.push([name, s.studentNumber || '-', s.email, s.departmentName || '-', '-', '-', '-']);
         } else {

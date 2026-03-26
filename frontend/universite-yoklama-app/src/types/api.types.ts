@@ -22,6 +22,7 @@ export interface ApiResponse<T> {
 export interface ApiErrorData {
   success: false;
   message?: string;
+  error?: string;
   errorCode?: string;
   deviceChangeAllowed?: boolean;
 }

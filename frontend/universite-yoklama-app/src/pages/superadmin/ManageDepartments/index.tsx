@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Building2, Plus, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Building2, RefreshCw, AlertTriangle } from 'lucide-react';
 import { superAdminApi } from '@/services/api';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';

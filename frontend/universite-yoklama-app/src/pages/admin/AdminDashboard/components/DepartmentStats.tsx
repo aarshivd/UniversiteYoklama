@@ -14,6 +14,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { ChartTooltip, numberFormatter } from '@/components/organisms/Charts';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { DepartmentStats as DepartmentStatsType } from '../types';
 
 interface DepartmentStatsProps {
@@ -22,6 +23,7 @@ interface DepartmentStatsProps {
 
 export default function DepartmentStats({ stats }: DepartmentStatsProps) {
   const { resolvedTheme } = useTheme();
+  const { t } = useTranslation();
   const isDark = resolvedTheme === 'dark';
 
   const chartTheme = {
@@ -42,17 +44,17 @@ export default function DepartmentStats({ stats }: DepartmentStatsProps) {
 
   const chartData = [
     {
-      name: 'Öğrenci',
+      name: t('admin.studentLabel'),
       value: stats.totalStudents,
       fill: '#12A7CD', // turquoise
     },
     {
-      name: 'Öğretmen',
+      name: t('admin.teacherLabel'),
       value: stats.totalTeachers,
       fill: '#B99C71', // gold
     },
     {
-      name: 'Ders',
+      name: t('admin.courseLabel'),
       value: stats.totalCourses,
       fill: '#EF7F1A', // orange
     },
@@ -66,14 +68,14 @@ export default function DepartmentStats({ stats }: DepartmentStatsProps) {
             <Building2 className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-turquoise-400" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Bölüm İstatistikleri</h3>
-            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{stats.departmentName ?? 'Bölüm'}</p>
+            <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">{t('admin.departmentStatistics')}</h3>
+            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{stats.departmentName ?? t('admin.department')}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="primary" size="xs">{stats.totalStudents} öğrenci</Badge>
-          <Badge variant="warning" size="xs">{stats.totalTeachers} öğretmen</Badge>
-          <Badge variant="info" size="xs">{stats.totalCourses} ders</Badge>
+          <Badge variant="primary" size="xs">{stats.totalStudents} {t('admin.students')}</Badge>
+          <Badge variant="warning" size="xs">{stats.totalTeachers} {t('admin.teachers')}</Badge>
+          <Badge variant="info" size="xs">{stats.totalCourses} {t('admin.courses')}</Badge>
         </div>
       </div>
 
@@ -96,7 +98,7 @@ export default function DepartmentStats({ stats }: DepartmentStatsProps) {
               tickLine={false}
             />
             <Tooltip content={<ChartTooltip formatter={(value) => numberFormatter(Number(value))} />} />
-            <Bar dataKey="value" name="Miktar" radius={[8, 8, 0, 0]} barSize={48} />
+            <Bar dataKey="value" name={t('admin.quantity')} radius={[8, 8, 0, 0]} barSize={48} />
           </BarChart>
         </ResponsiveContainer>
       </div>

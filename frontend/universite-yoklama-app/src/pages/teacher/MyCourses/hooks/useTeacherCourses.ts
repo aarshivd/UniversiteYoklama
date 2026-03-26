@@ -1,7 +1,12 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { coursesApi, attendanceApi, reportsApi } from '@/services/api';
+import { coursesApi, attendanceApi, reportsApi, examApi } from '@/services/api';
+import { useCurrentSemester } from '@/hooks/useSemesters';
+import { useAuth } from '@/contexts/AuthContext';
 import { handleApiError } from '@/utils/errorHandler';
+import { getExamWeekInfo, type ExamWeekInfo } from '@/utils/examWeek';
+import { EXAM_TYPE_LABELS } from '@/types/exam.types';
+import type { ExamSession } from '@/types/exam.types';
 import type { Course } from '@/types/course.types';
 import type {
   TeacherCourse,
@@ -16,6 +21,9 @@ interface UseTeacherCoursesResult {
   readonly courses: readonly TeacherCourse[];
   readonly filteredCourses: readonly TeacherCourse[];
   readonly calendarSessions: readonly TeacherCalendarSession[];
+  readonly exams: ExamSession[];
+  readonly examCalendarSessions: readonly TeacherCalendarSession[];
+  readonly examWeekInfo: ExamWeekInfo;
   readonly summary: CourseStatsSummary;
   readonly filters: CourseFilters;
   readonly setFilters: React.Dispatch<React.SetStateAction<CourseFilters>>;
@@ -36,6 +44,8 @@ const defaultFilters: CourseFilters = {
 
 export function useTeacherCourses(teacherId: number | undefined): UseTeacherCoursesResult {
   const [filters, setFilters] = useState<CourseFilters>(defaultFilters);
+  const { user } = useAuth();
+  const { currentSemester } = useCurrentSemester();
 
   // React Query - Courses
   const {
@@ -141,6 +151,53 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     return sessions;
   }, [courses]);
 
+  // React Query - Exams
+  const {
+    data: allExams = [],
+    isLoading: examsLoading,
+  } = useQuery({
+    queryKey: ['teacher-exams', currentSemester?.id],
+    queryFn: () => examApi.getExams(currentSemester!.id),
+    enabled: !!currentSemester?.id,
+    staleTime: 30000,
+  });
+
+  // Filter exams to this teacher
+  const exams = useMemo(() => {
+    if (!allExams.length) return [];
+    return allExams.filter(exam => exam.teacherId === user?.id);
+  }, [allExams, user?.id]);
+
+  // Build exam calendar sessions
+  const examCalendarSessions = useMemo<TeacherCalendarSession[]>(() => {
+    return exams.map(exam => {
+      const examDate = new Date(exam.startDateTime);
+      return {
+        id: `exam-${exam.id}`,
+        courseId: exam.courseId,
+        courseCode: exam.courseCode,
+        courseName: exam.courseName,
+        studentCount: 0,
+        classroomName: exam.classroomName || '',
+        buildingName: exam.buildingName || '',
+        dayOfWeek: examDate.getDay(),
+        startTime: exam.startTime || exam.startDateTime?.split('T')[1]?.slice(0, 5) || '',
+        endTime: exam.endTime || exam.endDateTime?.split('T')[1]?.slice(0, 5) || '',
+        sessionType: 'Exam',
+        isExam: true,
+        examType: exam.examType,
+        examTypeLabel: EXAM_TYPE_LABELS[exam.examType],
+        isOneTime: true,
+        date: exam.date || exam.startDateTime?.split('T')[0],
+      };
+    });
+  }, [exams]);
+
+  // Exam week info for today
+  const examWeekInfo = useMemo<ExamWeekInfo>(() => {
+    return getExamWeekInfo(new Date(), currentSemester);
+  }, [currentSemester]);
+
   // Apply filters and sorting
   const filteredCourses = useMemo<TeacherCourse[]>(() => {
     let result = [...courses];
@@ -228,12 +285,15 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
       })
     : null;
 
-  const isLoading = coursesLoading || statusLoading;
+  const isLoading = coursesLoading || statusLoading || examsLoading;
 
   return {
     courses,
     filteredCourses,
     calendarSessions,
+    exams,
+    examCalendarSessions,
+    examWeekInfo,
     summary,
     filters,
     setFilters,

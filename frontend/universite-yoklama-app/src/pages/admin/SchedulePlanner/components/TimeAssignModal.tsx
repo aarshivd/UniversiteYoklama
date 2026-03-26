@@ -63,7 +63,7 @@ export default function TimeAssignModal({
 
       // Bitiş: start + 90 dakika
       const [h, m] = (timeSlot || '09:00').split(':').map(Number);
-      const endMinutes = h * 60 + m + 90;
+      const endMinutes = (h || 0) * 60 + (m || 0) + 90;
       const endH = Math.min(Math.floor(endMinutes / 60), 20);
       const endM = endMinutes % 60;
       setEndTime(`${endH.toString().padStart(2, '0')}:${endM.toString().padStart(2, '0')}`);
@@ -103,8 +103,8 @@ export default function TimeAssignModal({
 
     const [sH, sM] = startTime.split(':').map(Number);
     const [eH, eM] = endTime.split(':').map(Number);
-    const startMinutes = sH * 60 + sM;
-    const endMinutes = eH * 60 + eM;
+    const startMinutes = (sH || 0) * 60 + (sM || 0);
+    const endMinutes = (eH || 0) * 60 + (eM || 0);
 
     if (endMinutes <= startMinutes) {
       newErrors.endTime = 'Bitiş, başlangıçtan sonra olmalı';
@@ -139,7 +139,7 @@ export default function TimeAssignModal({
   const durationMinutes = (() => {
     const [sH, sM] = startTime.split(':').map(Number);
     const [eH, eM] = endTime.split(':').map(Number);
-    return eH * 60 + eM - (sH * 60 + sM);
+    return (eH || 0) * 60 + (eM || 0) - ((sH || 0) * 60 + (sM || 0));
   })();
 
   return (

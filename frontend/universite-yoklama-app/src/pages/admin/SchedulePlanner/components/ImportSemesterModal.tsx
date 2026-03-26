@@ -2,18 +2,17 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Download, BookOpen, CheckSquare, Square, Loader2 } from 'lucide-react';
+import { Download, BookOpen, CheckSquare, Square } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
-import { GlassCard } from '@/components/molecules/GlassCard';
 import { semestersApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import { cn } from '@/utils/cn';
 import type { Semester } from '@/types/semester.types';
-import type { SemesterCourseTemplates, CourseTemplate } from '../types';
+import type { SemesterCourseTemplates } from '../types';
 import { DAYS_OF_WEEK } from '../types';
 
 interface ImportSemesterModalProps {
@@ -41,8 +40,8 @@ export default function ImportSemesterModal({
     label: s.name,
   }));
 
-  const handleSemesterChange = async (value: string) => {
-    const id = parseInt(value);
+  const handleSemesterChange = async (value: string | number) => {
+    const id = parseInt(String(value));
     setSelectedSemesterId(id);
     setSelectedCourseIds(new Set());
     setTemplates(null);

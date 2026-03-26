@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Check, Settings } from 'lucide-react';
+import { BookOpen, Settings } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { FormField } from '@/components/molecules/FormField';
@@ -120,8 +120,8 @@ export default function EditCourseModal({
       const templates = data.sessionTemplates;
       for (let i = 0; i < templates.length; i++) {
         for (let j = i + 1; j < templates.length; j++) {
-          const a = templates[i];
-          const b = templates[j];
+          const a = templates[i]!;
+          const b = templates[j]!;
           if (a.dayOfWeek === b.dayOfWeek && a.startTime < b.endTime && a.endTime > b.startTime) {
             const dayLabel = DAYS_OF_WEEK.find(d => d.value === a.dayOfWeek)?.label || '';
             toast.error(

@@ -7,10 +7,7 @@ import {
   User,
   Calendar,
   Edit2,
-  Trash2,
   Building2,
-  Ban,
-  RotateCcw,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';

@@ -272,7 +272,9 @@ export default function DnDWeeklyGrid({
     const idx = DND_TIME_SLOTS.indexOf(time);
     if (idx >= 0) return idx;
     // Fallback: hesapla
-    const [h, m] = time.split(':').map(Number);
+    const parts = time.split(':').map(Number);
+    const h = parts[0] ?? 8;
+    const m = parts[1] ?? 0;
     return (h - 8) * 2 + (m >= 30 ? 1 : 0);
   };
 

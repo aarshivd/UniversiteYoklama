@@ -125,7 +125,7 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
       .map((f, i) => ({
         name: f.facultyName,
         value: f.totalSessions,
-        color: CHART_COLORS[i % CHART_COLORS.length],
+        color: CHART_COLORS[i % CHART_COLORS.length] ?? '#12A7CD',
       }));
   }, [filteredFaculties]);
 

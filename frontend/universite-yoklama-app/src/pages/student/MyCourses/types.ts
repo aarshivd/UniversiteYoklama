@@ -1,6 +1,7 @@
 // MyCourses Page Types
 
 import type { SingleSession } from '@/types/course.types';
+import type { ExamType } from '@/types/exam.types';
 
 export type ViewMode = 'list' | 'schedule';
 
@@ -41,6 +42,9 @@ export interface StudentCalendarSession {
   endTime: string;
   sessionType: string;
   isOneTime?: boolean;
+  isExam?: boolean;
+  examType?: ExamType;
+  examTypeLabel?: string;
   date?: string;
   notes?: string;
 }
@@ -63,4 +67,5 @@ export const TIME_SLOTS = Array.from({ length: 13 }, (_, i) => ({
 export const SESSION_TYPE_COLORS: Record<string, { bg: string; border: string; text: string }> = {
   Theoretical: { bg: 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20', border: 'border-mtu-turquoise-300 dark:border-mtu-turquoise-500/40', text: 'text-mtu-turquoise-700 dark:text-mtu-turquoise-400' },
   Practical: { bg: 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20', border: 'border-mtu-orange-300 dark:border-mtu-orange-500/40', text: 'text-mtu-orange-700 dark:text-mtu-orange-400' },
+  Exam: { bg: 'bg-red-100 dark:bg-red-500/20', border: 'border-red-300 dark:border-red-500/40', text: 'text-red-700 dark:text-red-400' },
 };

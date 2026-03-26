@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  BookOpen, List, CalendarDays, AlertTriangle,
+  BookOpen, List, CalendarDays, AlertTriangle, Info, Clock, MapPin, GraduationCap,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCurrentSemester } from '@/hooks/useSemesters';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { cn } from '@/utils/cn';
@@ -33,9 +35,13 @@ export default function MyCourses() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [weekOffset, setWeekOffset] = useState(0);
 
+  const { currentSemester } = useCurrentSemester();
   const {
     filteredCourses,
     calendarSessions,
+    exams,
+    examCalendarSessions,
+    examWeekInfo,
     summary,
     filters,
     setSearchQuery,
@@ -115,7 +121,7 @@ export default function MyCourses() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">
-              Ders Programım
+              Programım
             </h1>
             <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
               Derslerinizi ve haftalık programınızı yönetin
@@ -166,52 +172,120 @@ export default function MyCourses() {
       >
         {viewMode === 'list' ? (
           <>
-            {/* Filters */}
-            <GlassCard variant="light" padding="md">
-              <CourseFilters
-                filters={filters}
-                summary={summary}
-                onSearchChange={setSearchQuery}
-                onClearFilters={handleClearFilters}
-              />
-            </GlassCard>
-
-            {/* Accordion List */}
-            {filteredCourses.length === 0 ? (
-              <EmptyState
-                icon={BookOpen}
-                title="Ders Bulunamadı"
-                description={
-                  filters.search
-                    ? 'Arama kriterlerinize uygun ders bulunamadı.'
-                    : 'Henüz kayıtlı dersiniz bulunmuyor.'
-                }
-                action={
-                  filters.search
-                    ? {
-                        label: 'Filtreleri Temizle',
-                        onClick: handleClearFilters,
-                      }
-                    : undefined
-                }
-              />
-            ) : (
-              <div className="space-y-3">
-                {filteredCourses.map(course => (
-                  <div key={course.id}>
-                    <TeacherCourseAccordionItem
-                      course={course as TeacherCourse}
-                      isExpanded={expandedCourseId === course.id}
-                      onToggle={() => toggleCourse(course.id)}
-                    />
-                  </div>
-                ))}
+            {/* Exam Week Banner (list view) */}
+            {examWeekInfo.isExamWeek && (
+              <div className="p-4 rounded-xl bg-gradient-to-r from-blue-50 to-blue-50/40 dark:from-blue-500/10 dark:to-transparent border border-blue-200/50 dark:border-blue-500/20 flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-500/20">
+                  <Info className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div>
+                  <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
+                    Sınav Haftası — {examWeekInfo.examTypeLabel}
+                  </span>
+                  <p className="text-xs text-blue-500 dark:text-blue-400">
+                    Bu hafta dersler yerine sınav programı görüntülenir
+                  </p>
+                </div>
               </div>
+            )}
+
+            {examWeekInfo.isExamWeek ? (
+              // Exam week: show exam cards
+              exams.length === 0 ? (
+                <EmptyState
+                  icon={GraduationCap}
+                  title="Sınav Bulunamadı"
+                  description="Bu hafta için planlanmış sınavınız bulunmuyor."
+                />
+              ) : (
+                <div className="space-y-3">
+                  {[...exams].sort((a, b) => a.startDateTime.localeCompare(b.startDateTime)).map(exam => (
+                    <GlassCard key={exam.id} variant="light" padding="md" className="border-l-3 border-l-red-500">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1 flex-wrap">
+                            <Badge variant="outline" size="xs">{exam.courseCode}</Badge>
+                            <Badge variant="error" size="xs">{exam.examTypeName}</Badge>
+                          </div>
+                          <h3 className="font-semibold text-mtu-navy-900 dark:text-white truncate">
+                            {exam.courseName}
+                          </h3>
+                          <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+                            <span className="flex items-center gap-1">
+                              <CalendarDays className="w-3.5 h-3.5" />
+                              {new Date(exam.startDateTime).toLocaleDateString('tr-TR')}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5" />
+                              {exam.startTime?.slice(0, 5)} - {exam.endTime?.slice(0, 5)}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <MapPin className="w-3.5 h-3.5" />
+                              {exam.classroomName}
+                            </span>
+                            {exam.teacherName && (
+                              <span className="flex items-center gap-1">
+                                <GraduationCap className="w-3.5 h-3.5" />
+                                {exam.teacherName}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </GlassCard>
+                  ))}
+                </div>
+              )
+            ) : (
+              <>
+                {/* Filters */}
+                <GlassCard variant="light" padding="md">
+                  <CourseFilters
+                    filters={filters}
+                    summary={summary}
+                    onSearchChange={setSearchQuery}
+                    onClearFilters={handleClearFilters}
+                  />
+                </GlassCard>
+
+                {/* Accordion List */}
+                {filteredCourses.length === 0 ? (
+                  <EmptyState
+                    icon={BookOpen}
+                    title="Ders Bulunamadı"
+                    description={
+                      filters.search
+                        ? 'Arama kriterlerinize uygun ders bulunamadı.'
+                        : 'Henüz kayıtlı dersiniz bulunmuyor.'
+                    }
+                    action={
+                      filters.search
+                        ? {
+                            label: 'Filtreleri Temizle',
+                            onClick: handleClearFilters,
+                          }
+                        : undefined
+                    }
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    {filteredCourses.map(course => (
+                      <div key={course.id}>
+                        <TeacherCourseAccordionItem
+                          course={course as TeacherCourse}
+                          isExpanded={expandedCourseId === course.id}
+                          onToggle={() => toggleCourse(course.id)}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </>
         ) : (
           // Schedule View
-          calendarSessions.length === 0 ? (
+          calendarSessions.length === 0 && examCalendarSessions.length === 0 ? (
             <EmptyState
               icon={CalendarDays}
               title="Program Bulunamadı"
@@ -220,6 +294,8 @@ export default function MyCourses() {
           ) : (
             <TeacherWeeklyCalendar
               sessions={calendarSessions as TeacherCalendarSession[]}
+              examSessions={examCalendarSessions as TeacherCalendarSession[]}
+              semester={currentSemester}
               onSessionClick={handleCalendarSessionClick}
               weekOffset={weekOffset}
               onWeekChange={setWeekOffset}

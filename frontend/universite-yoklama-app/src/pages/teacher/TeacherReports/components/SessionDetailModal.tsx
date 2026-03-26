@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, MapPin, Clock, Download, CheckCircle, XCircle, FileText, AlertTriangle } from 'lucide-react';
+import { Calendar, MapPin, Clock, CheckCircle, XCircle, FileText, AlertTriangle } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';

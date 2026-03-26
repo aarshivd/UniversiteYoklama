@@ -78,6 +78,7 @@ const AdminExcuses = Loadable(lazy(() => import('@/pages/admin/ExcuseManagement'
 const AdminReports = Loadable(lazy(() => import('@/pages/admin/AdminReports')));
 const AdminAuditLogs = Loadable(lazy(() => import('@/pages/admin/AuditLogs')));
 const AdminSchedulePlanner = Loadable(lazy(() => import('@/pages/admin/SchedulePlanner')));
+const AdminExamScheduler = Loadable(lazy(() => import('@/pages/admin/ExamScheduler')));
 const AdminAttendanceManagement = Loadable(lazy(() => import('@/pages/admin/AttendanceManagement')));
 // SuperAdmin Pages
 const SuperAdminDashboard = Loadable(lazy(() => import('@/pages/superadmin/SuperAdminDashboard')));
@@ -193,6 +194,7 @@ export const router = createBrowserRouter([
       { path: 'classrooms', element: <AdminClassrooms /> },
       { path: 'schedule', element: <AdminSchedule /> },
       { path: 'schedule-planner', element: <AdminSchedulePlanner /> },
+      { path: 'exam-scheduler', element: <AdminExamScheduler /> },
       { path: 'device-requests', element: <AdminDeviceRequests /> },
       { path: 'device-management', element: <AdminDeviceManagement /> },
       { path: 'excuses', element: <AdminExcuses /> },

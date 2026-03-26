@@ -22,7 +22,7 @@ import { authApi } from '@/services/api/authApi';
 // Utils
 import { loginSchema, type LoginFormData } from '@/utils/validators';
 import { handleApiError } from '@/utils/errorHandler';
-import { STORAGE_KEYS, TOKEN_CONFIG, isDualRole } from '@/utils/constants';
+import { isDualRole } from '@/utils/constants';
 import { getDashboardPath } from '@/utils/formatters';
 
 // ============================================================================
@@ -41,7 +41,7 @@ function base64UrlToBuffer(base64url: string): Uint8Array {
 function bufferToBase64Url(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
   let binary = '';
-  for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+  for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]!);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 }
 
@@ -112,7 +112,7 @@ export default function LoginPage() {
   const [rootError, setRootError] = useState<string | null>(null);
   const [webAuthnStep, setWebAuthnStep] = useState(false);
   const [webAuthnLoading, setWebAuthnLoading] = useState(false);
-  const [webAuthnEmail, setWebAuthnEmail] = useState('');
+  const [, setWebAuthnEmail] = useState('');
 
   const rememberMe = watch('rememberMe');
 

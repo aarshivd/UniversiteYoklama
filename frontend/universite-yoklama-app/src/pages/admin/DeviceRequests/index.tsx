@@ -3,9 +3,8 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Smartphone, RefreshCw } from 'lucide-react';
+import { Smartphone } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
-import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { devicesApi } from '@/services/api';
@@ -69,7 +68,6 @@ export default function DeviceRequests() {
     stats,
     pendingCount,
     isLoading,
-    refetch,
   } = useDeviceRequests(filters);
 
   // Approve mutation

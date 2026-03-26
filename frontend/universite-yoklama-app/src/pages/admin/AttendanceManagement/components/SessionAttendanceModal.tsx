@@ -4,7 +4,7 @@ import { useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Calendar, MapPin, Clock, CheckCircle, XCircle,
-  AlertCircle, FileText, Save, RotateCcw, Shield, Users,
+  AlertCircle, FileText, RotateCcw, Shield, Users,
 } from 'lucide-react';
 import { Modal, ConfirmModal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -18,11 +18,9 @@ import { reportsApi } from '@/services/api';
 import type { SessionStudentAttendanceItem } from '@/types/report.types';
 import type { AttendanceStatusType, AdminBulkUpdateAttendanceDto } from '@/types/attendance.types';
 import {
-  ATTENDANCE_STATUS_OPTIONS,
   ATTENDANCE_SELECT_OPTIONS,
   getDisplayStatus,
   mapBackendStatusToEditableType,
-  getStatusLabel,
   getAttendanceColor,
   getCourseTypeConfig,
   type PendingChange,
@@ -257,13 +255,14 @@ export default function SessionAttendanceModal({
         if (!row.isExcused) return <span className="text-mtu-gray-400">—</span>;
         if (!row.excuseStatus) return <span className="text-mtu-gray-400">—</span>;
         return (
-          <Badge
-            variant={row.excuseStatus === 'Approved' ? 'success' : 'warning'}
-            size="sm"
-            title={row.excuseReason ?? ''}
-          >
-            {row.excuseStatus === 'Approved' ? 'Onaylı' : 'Bekliyor'}
-          </Badge>
+          <span title={row.excuseReason ?? ''}>
+            <Badge
+              variant={row.excuseStatus === 'Approved' ? 'success' : 'warning'}
+              size="sm"
+            >
+              {row.excuseStatus === 'Approved' ? 'Onaylı' : 'Bekliyor'}
+            </Badge>
+          </span>
         );
       },
     },

@@ -20,6 +20,7 @@ import CoursePerformance from './components/CoursePerformance';
 import PerformanceTrend from './components/PerformanceTrend';
 import RecentSessions from './components/RecentSessions';
 import UpcomingCourses from './components/UpcomingCourses';
+import TodayExams from './components/TodayExams';
 
 // Hooks
 import { useTeacherDashboard } from './hooks/useTeacherDashboard';
@@ -61,7 +62,7 @@ export default function TeacherDashboard() {
   } = useTeacherDashboard(user?.id);
 
   const userName = user?.firstName || 'Öğretmen';
-  const departmentName = user?.department;
+  const departmentName = user?.departmentName;
 
   // Loading state
   if (isLoading && !data) {
@@ -176,6 +177,11 @@ export default function TeacherDashboard() {
           </motion.div>
         );
       })()}
+
+      {/* Today's Exams - renders only when exams exist */}
+      <motion.div variants={itemVariants}>
+        <TodayExams reducedMotion={reducedMotion} />
+      </motion.div>
 
       {/* Stats Grid */}
       <motion.div variants={itemVariants}>

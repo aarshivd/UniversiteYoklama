@@ -34,6 +34,7 @@ namespace UniversiteYoklamaAPI.Data
         public DbSet<WebAuthnChallenge> WebAuthnChallenges { get; set; } = null!;
         public DbSet<Notification> Notifications { get; set; } = null!;
         public DbSet<AuditLogArchive> AuditLogArchives { get; set; } = null!;
+        public DbSet<ExamSession> ExamSessions { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -586,6 +587,13 @@ namespace UniversiteYoklamaAPI.Data
                 {
                     // Check constraint: başlangıç tarihi bitiş tarihinden önce olmalı
                     t.HasCheckConstraint("CK_Semesters_DateRange", "[StartDate] < [EndDate]");
+                    // Sınav tarih aralıkları check constraints
+                    t.HasCheckConstraint("CK_Semesters_MidtermRange",
+                        "[MidtermStartDate] IS NULL OR [MidtermEndDate] IS NULL OR [MidtermStartDate] < [MidtermEndDate]");
+                    t.HasCheckConstraint("CK_Semesters_FinalRange",
+                        "[FinalStartDate] IS NULL OR [FinalEndDate] IS NULL OR [FinalStartDate] < [FinalEndDate]");
+                    t.HasCheckConstraint("CK_Semesters_MakeupRange",
+                        "[MakeupStartDate] IS NULL OR [MakeupEndDate] IS NULL OR [MakeupStartDate] < [MakeupEndDate]");
                 });
 
                 entity.HasIndex(e => e.SemesterCode)
@@ -606,6 +614,55 @@ namespace UniversiteYoklamaAPI.Data
 
                 entity.Property(e => e.AcademicYear)
                     .HasMaxLength(9);
+            });
+
+            // ExamSession konfigürasyonu
+            modelBuilder.Entity<ExamSession>(entity =>
+            {
+                entity.ToTable("ExamSessions", t =>
+                {
+                    t.HasCheckConstraint("CK_ExamSessions_DateRange", "[StartDateTime] < [EndDateTime]");
+                });
+
+                entity.HasIndex(e => new { e.CourseId, e.SemesterId, e.ExamType })
+                    .IsUnique()
+                    .HasFilter("[IsActive] = 1")
+                    .HasDatabaseName("IX_ExamSessions_Course_Semester_Type");
+
+                entity.HasIndex(e => new { e.SemesterId, e.ExamType })
+                    .HasDatabaseName("IX_ExamSessions_Semester_Type");
+
+                entity.Property(e => e.ExamType)
+                    .HasMaxLength(20)
+                    .IsRequired();
+
+                entity.Property(e => e.Notes)
+                    .HasMaxLength(500);
+
+                entity.HasOne(es => es.Course)
+                    .WithMany(c => c.ExamSessions)
+                    .HasForeignKey(es => es.CourseId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(es => es.Classroom)
+                    .WithMany()
+                    .HasForeignKey(es => es.ClassroomId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(es => es.Semester)
+                    .WithMany(s => s.ExamSessions)
+                    .HasForeignKey(es => es.SemesterId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(es => es.Teacher)
+                    .WithMany()
+                    .HasForeignKey(es => es.TeacherId)
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                entity.HasOne(es => es.Creator)
+                    .WithMany()
+                    .HasForeignKey(es => es.CreatedBy)
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             // CourseSemester konfigürasyonu (Many-to-Many Junction)
@@ -638,13 +695,21 @@ namespace UniversiteYoklamaAPI.Data
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
-            // AttendanceSession - Semester ilişkisi
+            // AttendanceSession - Semester ve ExamSession ilişkisi
             modelBuilder.Entity<AttendanceSession>(entity =>
             {
                 entity.HasOne(ats => ats.Semester)
                     .WithMany(s => s.AttendanceSessions)
                     .HasForeignKey(ats => ats.SemesterId)
                     .OnDelete(DeleteBehavior.SetNull);
+
+                entity.HasOne(ats => ats.ExamSession)
+                    .WithMany()
+                    .HasForeignKey(ats => ats.ExamSessionId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                entity.Property(ats => ats.ExamType)
+                    .HasMaxLength(20);
             });
 
             // WebAuthn Credential konfigürasyonu

@@ -19,6 +19,7 @@ import {
   ScrollText,
   UserCircle,
   CalendarDays,
+  ClipboardCheck,
   type LucideIcon,
 } from 'lucide-react';
 import { USER_ROLES, isDualRole, type UserRole } from './constants';
@@ -60,7 +61,7 @@ const studentNavigation: NavSection[] = [
       },
       {
         id: 'student-courses',
-        label: 'Derslerim',
+        label: 'Programım',
         href: '/student/courses',
         icon: BookOpen,
         roles: [USER_ROLES.STUDENT],
@@ -125,7 +126,7 @@ const teacherNavigation: NavSection[] = [
       },
       {
         id: 'teacher-courses',
-        label: 'Derslerim',
+        label: 'Programım',
         href: '/teacher/courses',
         icon: BookOpen,
         roles: [USER_ROLES.TEACHER],
@@ -240,6 +241,13 @@ const adminNavigation: NavSection[] = [
         label: 'Program Planlama',
         href: '/admin/schedule-planner',
         icon: CalendarDays,
+        roles: [USER_ROLES.ADMIN],
+      },
+      {
+        id: 'admin-exam-scheduler',
+        label: 'Sınav Planlama',
+        href: '/admin/exam-scheduler',
+        icon: ClipboardCheck,
         roles: [USER_ROLES.ADMIN],
       },
     ],
@@ -442,13 +450,13 @@ export const getMobileBottomNav = (role: UserRole, activeInterface?: 'primary' |
   const roleNavMap: Record<UserRole, NavItem[]> = {
     [USER_ROLES.STUDENT]: [
       { id: 'home', label: 'Ana Sayfa', href: '/student/dashboard', icon: LayoutDashboard, roles: [USER_ROLES.STUDENT] },
-      { id: 'courses', label: 'Dersler', href: '/student/courses', icon: BookOpen, roles: [USER_ROLES.STUDENT] },
+      { id: 'courses', label: 'Program', href: '/student/courses', icon: BookOpen, roles: [USER_ROLES.STUDENT] },
       { id: 'qr', label: 'QR Tara', href: '/student/qr-scanner', icon: QrCode, roles: [USER_ROLES.STUDENT] },
       { id: 'attendance', label: 'Yoklama', href: '/student/attendance', icon: ClipboardList, roles: [USER_ROLES.STUDENT] },
     ],
     [USER_ROLES.TEACHER]: [
       { id: 'home', label: 'Ana Sayfa', href: '/teacher/dashboard', icon: LayoutDashboard, roles: [USER_ROLES.TEACHER] },
-      { id: 'courses', label: 'Dersler', href: '/teacher/courses', icon: BookOpen, roles: [USER_ROLES.TEACHER] },
+      { id: 'courses', label: 'Program', href: '/teacher/courses', icon: BookOpen, roles: [USER_ROLES.TEACHER] },
       { id: 'qr', label: 'Yoklama', href: '/teacher/start-session', icon: QrCode, roles: [USER_ROLES.TEACHER] },
       { id: 'reports', label: 'Raporlar', href: '/teacher/reports', icon: BarChart3, roles: [USER_ROLES.TEACHER] },
     ],

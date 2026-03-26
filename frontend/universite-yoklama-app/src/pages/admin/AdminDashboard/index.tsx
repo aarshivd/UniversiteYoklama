@@ -9,6 +9,7 @@ import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { useTranslation } from '@/hooks/useTranslation';
 
 // Components
 import WelcomeBanner from './components/WelcomeBanner';
@@ -25,6 +26,7 @@ import { useAdminDashboard } from './hooks/useAdminDashboard';
 export default function AdminDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
@@ -69,7 +71,7 @@ export default function AdminDashboard() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Dashboard yükleniyor...</p>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.dashboardLoading')}</p>
         </div>
       </div>
     );
@@ -83,10 +85,10 @@ export default function AdminDashboard() {
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
             <AlertCircle className="w-8 h-8 text-red-500" />
           </div>
-          <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">Bir Hata Oluştu</h2>
+          <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">{t('admin.errorTitle')}</h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="primary" onClick={() => refetch()}>
-            Tekrar Dene
+            {t('admin.retryButton')}
           </Button>
         </div>
       </div>
@@ -127,10 +129,10 @@ export default function AdminDashboard() {
               </div>
               <div className="flex-1">
                 <h3 className="font-semibold text-mtu-gold-800 dark:text-mtu-gold-200">
-                  Dönem Tanımlanmamış
+                  {t('admin.semesterNotDefined')}
                 </h3>
                 <p className="text-sm text-mtu-gold-700 dark:text-mtu-gold-300 mt-1">
-                  Sistemde henüz dönem bulunmuyor. Dashboard verilerini görüntülemek için önce bir dönem oluşturmalısınız.
+                  {t('admin.semesterNotDefinedDesc')}
                 </p>
                 <Button
                   variant="primary"
@@ -139,7 +141,7 @@ export default function AdminDashboard() {
                   className="mt-3 bg-mtu-gold-600 hover:bg-mtu-gold-700"
                 >
                   <Plus className="w-4 h-4 mr-1" />
-                  Dönem Oluştur
+                  {t('admin.createSemester')}
                 </Button>
               </div>
             </div>
@@ -157,10 +159,10 @@ export default function AdminDashboard() {
               </div>
               <div className="flex-1">
                 <h3 className="font-semibold text-mtu-turquoise-800 dark:text-mtu-turquoise-200">
-                  Aktif Dönem Seçilmemiş
+                  {t('admin.noActiveSemester')}
                 </h3>
                 <p className="text-sm text-mtu-turquoise-700 dark:text-mtu-turquoise-300 mt-1">
-                  Mevcut dönemlerden birini aktif olarak işaretlemeniz gerekiyor.
+                  {t('admin.noActiveSemesterDesc')}
                 </p>
                 <Button
                   variant="primary"
@@ -168,7 +170,7 @@ export default function AdminDashboard() {
                   onClick={() => navigate('/admin/semesters')}
                   className="mt-3"
                 >
-                  Dönem Yönetimi
+                  {t('admin.semesterManagement')}
                 </Button>
               </div>
             </div>

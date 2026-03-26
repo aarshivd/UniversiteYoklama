@@ -98,7 +98,7 @@ export default function AuditLogFilters({
           <Select
             value={filters.category || ''}
             onChange={(val) =>
-              onChange({ ...filters, category: val || undefined, action: undefined })
+              onChange({ ...filters, category: String(val) || undefined, action: undefined })
             }
             options={CATEGORY_OPTIONS}
             variant="glass-light"
@@ -111,7 +111,7 @@ export default function AuditLogFilters({
           <Select
             value={filters.action || ''}
             onChange={(val) =>
-              onChange({ ...filters, action: val || undefined })
+              onChange({ ...filters, action: String(val) || undefined })
             }
             options={actionOptions}
             variant="glass-light"

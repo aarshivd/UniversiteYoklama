@@ -159,6 +159,13 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<DateTime>("EndTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("ExamSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExamType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -193,6 +200,8 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.HasIndex("ClassroomId");
 
                     b.HasIndex("CourseId");
+
+                    b.HasIndex("ExamSessionId");
 
                     b.HasIndex("SemesterId");
 
@@ -714,6 +723,72 @@ namespace UniversiteYoklamaAPI.Migrations
                         });
                 });
 
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.ExamSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClassroomId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EndDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExamType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("SemesterId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("TeacherId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClassroomId");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("TeacherId");
+
+                    b.HasIndex("SemesterId", "ExamType")
+                        .HasDatabaseName("IX_ExamSessions_Semester_Type");
+
+                    b.HasIndex("CourseId", "SemesterId", "ExamType")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ExamSessions_Course_Semester_Type")
+                        .HasFilter("[IsActive] = 1");
+
+                    b.ToTable("ExamSessions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ExamSessions_DateRange", "[StartDateTime] < [EndDateTime]");
+                        });
+                });
+
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.Excuse", b =>
                 {
                     b.Property<int>("Id")
@@ -976,11 +1051,29 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("FinalEndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FinalStartDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsCurrent")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("MakeupEndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("MakeupStartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("MidtermEndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("MidtermStartDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1008,6 +1101,12 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.ToTable("Semesters", null, t =>
                         {
                             t.HasCheckConstraint("CK_Semesters_DateRange", "[StartDate] < [EndDate]");
+
+                            t.HasCheckConstraint("CK_Semesters_FinalRange", "[FinalStartDate] IS NULL OR [FinalEndDate] IS NULL OR [FinalStartDate] < [FinalEndDate]");
+
+                            t.HasCheckConstraint("CK_Semesters_MakeupRange", "[MakeupStartDate] IS NULL OR [MakeupEndDate] IS NULL OR [MakeupStartDate] < [MakeupEndDate]");
+
+                            t.HasCheckConstraint("CK_Semesters_MidtermRange", "[MidtermStartDate] IS NULL OR [MidtermEndDate] IS NULL OR [MidtermStartDate] < [MidtermEndDate]");
                         });
                 });
 
@@ -1603,6 +1702,11 @@ namespace UniversiteYoklamaAPI.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("UniversiteYoklamaAPI.Models.ExamSession", "ExamSession")
+                        .WithMany()
+                        .HasForeignKey("ExamSessionId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("UniversiteYoklamaAPI.Models.Semester", "Semester")
                         .WithMany("AttendanceSessions")
                         .HasForeignKey("SemesterId")
@@ -1617,6 +1721,8 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Navigation("Classroom");
 
                     b.Navigation("Course");
+
+                    b.Navigation("ExamSession");
 
                     b.Navigation("Semester");
 
@@ -1726,6 +1832,48 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Navigation("Processor");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.ExamSession", b =>
+                {
+                    b.HasOne("UniversiteYoklamaAPI.Models.Classroom", "Classroom")
+                        .WithMany()
+                        .HasForeignKey("ClassroomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("UniversiteYoklamaAPI.Models.Course", "Course")
+                        .WithMany("ExamSessions")
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UniversiteYoklamaAPI.Models.User", "Creator")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("UniversiteYoklamaAPI.Models.Semester", "Semester")
+                        .WithMany("ExamSessions")
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UniversiteYoklamaAPI.Models.User", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Classroom");
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Creator");
+
+                    b.Navigation("Semester");
+
+                    b.Navigation("Teacher");
                 });
 
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.Excuse", b =>
@@ -1997,6 +2145,8 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.Navigation("CourseSemesters");
 
+                    b.Navigation("ExamSessions");
+
                     b.Navigation("SessionTemplates");
 
                     b.Navigation("SingleSessions");
@@ -2030,6 +2180,8 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Navigation("AttendanceSessions");
 
                     b.Navigation("CourseSemesters");
+
+                    b.Navigation("ExamSessions");
 
                     b.Navigation("StudentCourses");
                 });

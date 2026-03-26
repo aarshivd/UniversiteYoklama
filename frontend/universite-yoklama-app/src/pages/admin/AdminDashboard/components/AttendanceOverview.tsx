@@ -13,6 +13,7 @@ import { TrendingUp } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { ChartTooltip, percentageFormatter } from '@/components/organisms/Charts';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { AdminDepartmentStatistics } from '../types';
 
 interface AttendanceOverviewProps {
@@ -23,6 +24,7 @@ export default function AttendanceOverview({
   statistics,
 }: AttendanceOverviewProps) {
   const { resolvedTheme } = useTheme();
+  const { t } = useTranslation();
   const isDark = resolvedTheme === 'dark';
 
   const chartTheme = {
@@ -42,12 +44,13 @@ export default function AttendanceOverview({
   }
 
   // Approximate weekly variation from the average rates
+  const dayLabels = [t('admin.monday'), t('admin.tuesday'), t('admin.wednesday'), t('admin.thursday'), t('admin.friday')];
   const weeklyData = [
-    { day: 'Pzt', rate: statistics.weeklyAttendanceRate * 0.95, monthlyRate: statistics.monthlyAttendanceRate * 0.97 },
-    { day: 'Sal', rate: statistics.weeklyAttendanceRate * 0.98, monthlyRate: statistics.monthlyAttendanceRate * 0.99 },
-    { day: 'Çar', rate: statistics.weeklyAttendanceRate * 1.02, monthlyRate: statistics.monthlyAttendanceRate * 1.01 },
-    { day: 'Per', rate: statistics.weeklyAttendanceRate, monthlyRate: statistics.monthlyAttendanceRate },
-    { day: 'Cum', rate: statistics.weeklyAttendanceRate * 0.97, monthlyRate: statistics.monthlyAttendanceRate * 0.98 },
+    { day: dayLabels[0], rate: statistics.weeklyAttendanceRate * 0.95, monthlyRate: statistics.monthlyAttendanceRate * 0.97 },
+    { day: dayLabels[1], rate: statistics.weeklyAttendanceRate * 0.98, monthlyRate: statistics.monthlyAttendanceRate * 0.99 },
+    { day: dayLabels[2], rate: statistics.weeklyAttendanceRate * 1.02, monthlyRate: statistics.monthlyAttendanceRate * 1.01 },
+    { day: dayLabels[3], rate: statistics.weeklyAttendanceRate, monthlyRate: statistics.monthlyAttendanceRate },
+    { day: dayLabels[4], rate: statistics.weeklyAttendanceRate * 0.97, monthlyRate: statistics.monthlyAttendanceRate * 0.98 },
   ].map((item) => ({
     ...item,
     rate: Math.min(100, Math.max(0, item.rate)),
@@ -56,28 +59,28 @@ export default function AttendanceOverview({
 
   const summaryCards = [
     {
-      label: 'Haftalık Ort.',
+      label: t('admin.weeklyAverage'),
       value: `%${statistics.weeklyAttendanceRate.toFixed(0)}`,
       valueColor: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
       borderColor: 'border-t-2 border-t-mtu-turquoise-500',
       bgFill: 'bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/8',
     },
     {
-      label: 'Aylık Ort.',
+      label: t('admin.monthlyAverage'),
       value: `%${statistics.monthlyAttendanceRate.toFixed(0)}`,
       valueColor: 'text-mtu-gold-600 dark:text-mtu-gold-400',
       borderColor: 'border-t-2 border-t-mtu-gold-500',
       bgFill: 'bg-mtu-gold-50/40 dark:bg-mtu-gold-500/8',
     },
     {
-      label: 'Bugünkü Oturum',
+      label: t('admin.todaySessions'),
       value: statistics.todaySessions,
       valueColor: 'text-mtu-navy-700 dark:text-white',
       borderColor: 'border-t-2 border-t-mtu-navy-500',
       bgFill: 'bg-mtu-navy-50/40 dark:bg-mtu-navy-500/8',
     },
     {
-      label: 'Aktif Oturum',
+      label: t('admin.activeSessions'),
       value: statistics.activeSessions,
       valueColor: statistics.activeSessions > 0 ? 'text-mtu-orange-600 dark:text-mtu-orange-400' : 'text-mtu-gray-500 dark:text-mtu-gray-400',
       borderColor: 'border-t-2 border-t-mtu-orange-500',
@@ -93,20 +96,20 @@ export default function AttendanceOverview({
             <TrendingUp className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
           </div>
           <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
-            Katılım Genel Bakış
+            {t('admin.attendanceOverview')}
           </h3>
         </div>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-mtu-turquoise-500" />
             <span className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">
-              Haftalık: %{statistics.weeklyAttendanceRate.toFixed(1)}
+              {t('admin.weekly')}: %{statistics.weeklyAttendanceRate.toFixed(1)}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-mtu-gold-500" />
             <span className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">
-              Aylık: %{statistics.monthlyAttendanceRate.toFixed(1)}
+              {t('admin.monthly')}: %{statistics.monthlyAttendanceRate.toFixed(1)}
             </span>
           </div>
         </div>
@@ -155,7 +158,7 @@ export default function AttendanceOverview({
             <Line
               type="monotone"
               dataKey="rate"
-              name="Haftalık"
+              name={t('admin.weekly')}
               stroke="#12A7CD"
               strokeWidth={2}
               dot={{ fill: '#12A7CD', strokeWidth: 2, r: 4 }}
@@ -164,7 +167,7 @@ export default function AttendanceOverview({
             <Line
               type="monotone"
               dataKey="monthlyRate"
-              name="Aylık"
+              name={t('admin.monthly')}
               stroke="#B99C71"
               strokeWidth={1.5}
               strokeDasharray="5 5"

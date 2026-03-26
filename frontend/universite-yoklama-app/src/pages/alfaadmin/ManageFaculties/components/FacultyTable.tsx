@@ -5,7 +5,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
-import { Building, User, Eye, Edit, Trash2, UserPlus, Shield } from 'lucide-react';
+import { Building, Eye, Edit, Trash2, UserPlus, Shield } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';

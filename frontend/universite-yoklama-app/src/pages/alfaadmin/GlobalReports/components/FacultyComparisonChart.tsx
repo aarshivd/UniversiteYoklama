@@ -4,7 +4,6 @@
 // FACULTY COMPARISON CHART — Horizontal BarChart with color-by-value
 // ═══════════════════════════════════════════════════════════════════════════════
 
-import { Building2 } from 'lucide-react';
 import { BarChart } from '@/components/organisms/Charts';
 import type { FacultyChartData } from '../types';
 import { getAttendanceColor } from '../types';

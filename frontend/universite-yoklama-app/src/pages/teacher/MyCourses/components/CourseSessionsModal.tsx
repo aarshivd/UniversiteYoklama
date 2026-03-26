@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Calendar, Clock, Users, BookOpen, Building2, MapPin, Beaker, AlertTriangle, Zap } from 'lucide-react';
+import { Calendar, Clock, Users, BookOpen, MapPin, Beaker, AlertTriangle, Zap } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { Badge } from '@/components/atoms/Badge';
 import { cn } from '@/utils/cn';
@@ -45,7 +45,7 @@ export default function CourseSessionsModal({
       if (!grouped[session.dayOfWeek]) {
         grouped[session.dayOfWeek] = [];
       }
-      grouped[session.dayOfWeek].push(session);
+      grouped[session.dayOfWeek]!.push(session);
     }
 
     return Object.entries(grouped)

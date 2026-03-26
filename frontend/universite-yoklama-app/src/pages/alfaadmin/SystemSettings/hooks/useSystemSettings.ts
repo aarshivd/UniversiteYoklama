@@ -32,7 +32,7 @@ function mapToSettings(raw: Record<string, string>) {
 }
 
 // Frontend settings yapısını DB key-value'ya dönüştür
-function flattenSettings(data: Record<string, unknown>): Record<string, string> {
+function flattenSettings<T extends object>(data: T): Record<string, string> {
   const result: Record<string, string> = {};
   for (const [key, value] of Object.entries(data)) {
     result[key] = String(value);

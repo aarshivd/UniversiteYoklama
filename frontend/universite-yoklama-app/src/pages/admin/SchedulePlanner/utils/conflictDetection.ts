@@ -7,7 +7,7 @@ import { DAYS_OF_WEEK } from '../types';
 
 function timeToMinutes(time: string): number {
   const [h, m] = time.split(':').map(Number);
-  return h * 60 + m;
+  return (h || 0) * 60 + (m || 0);
 }
 
 function timesOverlap(
@@ -39,8 +39,8 @@ export function detectConflictsFromSessions(
 
   for (let i = 0; i < sessions.length; i++) {
     for (let j = i + 1; j < sessions.length; j++) {
-      const a = sessions[i];
-      const b = sessions[j];
+      const a = sessions[i]!;
+      const b = sessions[j]!;
 
       if (lockedCourseIds?.has(a.courseTempId) && lockedCourseIds?.has(b.courseTempId))
         continue;
@@ -121,8 +121,8 @@ export function detectConflictsFromTemplates(
 
   for (let i = 0; i < flat.length; i++) {
     for (let j = i + 1; j < flat.length; j++) {
-      const a = flat[i];
-      const b = flat[j];
+      const a = flat[i]!;
+      const b = flat[j]!;
 
       // Skip conflicts between two locked courses
       if (lockedCourseIds?.has(a.courseTempId) && lockedCourseIds?.has(b.courseTempId))

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Clock, MapPin, User, Calendar, BookOpen, Beaker, Zap, MessageSquare } from 'lucide-react';
+import { X, MapPin, User, Calendar, BookOpen, Beaker, Zap, MessageSquare } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import type { StudentCalendarSession } from '../types';
 import { DAYS_OF_WEEK } from '../types';

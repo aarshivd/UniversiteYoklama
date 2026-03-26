@@ -1,14 +1,18 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import TeacherCalendarCell from './TeacherCalendarCell';
 import type { TeacherCalendarSession } from '../types';
 import { DAYS_OF_WEEK, TIME_SLOTS, getWeekRange } from '../types';
+import { isWeekExamWeek, type ExamWeekInfo } from '@/utils/examWeek';
+import type { Semester } from '@/types/semester.types';
 
 interface TeacherWeeklyCalendarProps {
   sessions: TeacherCalendarSession[];
+  examSessions?: TeacherCalendarSession[];
+  semester?: Semester | null;
   onSessionClick?: (session: TeacherCalendarSession) => void;
   weekOffset?: number;
   onWeekChange?: (offset: number) => void;
@@ -16,20 +20,34 @@ interface TeacherWeeklyCalendarProps {
 
 export default function TeacherWeeklyCalendar({
   sessions,
+  examSessions = [],
+  semester,
   onSessionClick,
   weekOffset = 0,
   onWeekChange,
 }: Readonly<TeacherWeeklyCalendarProps>) {
   const weekRange = useMemo(() => getWeekRange(weekOffset), [weekOffset]);
 
-  // Filter one-time sessions to only show in their specific week
+  // Detect if this week is an exam week
+  const weekExamInfo = useMemo<ExamWeekInfo>(() => {
+    return isWeekExamWeek(weekRange.start, weekRange.end, semester);
+  }, [weekRange, semester]);
+
+  // During exam weeks: show only exam sessions; otherwise show regular sessions
   const filteredSessions = useMemo(() => {
+    if (weekExamInfo.isExamWeek) {
+      return examSessions.filter((session) => {
+        if (!session.date) return false;
+        const sessionDate = new Date(session.date);
+        return sessionDate >= weekRange.start && sessionDate <= weekRange.end;
+      });
+    }
     return sessions.filter((session) => {
       if (!session.isOneTime || !session.date) return true;
       const sessionDate = new Date(session.date);
       return sessionDate >= weekRange.start && sessionDate <= weekRange.end;
     });
-  }, [sessions, weekRange]);
+  }, [sessions, examSessions, weekRange, weekExamInfo]);
 
   const sessionGrid = useMemo(() => {
     const grid = new Map<string, TeacherCalendarSession[]>();
@@ -97,6 +115,23 @@ export default function TeacherWeeklyCalendar({
         <Badge variant="info" size="sm">{filteredSessions.length} oturum</Badge>
       </div>
 
+      {/* Exam Week Banner */}
+      {weekExamInfo.isExamWeek && (
+        <div className="px-5 py-3 bg-gradient-to-r from-blue-50 to-blue-50/40 dark:from-blue-500/10 dark:to-transparent border-b border-blue-200/50 dark:border-blue-500/20 flex items-center gap-3">
+          <div className="p-1.5 rounded-lg bg-blue-100 dark:bg-blue-500/20">
+            <Info className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+          </div>
+          <div>
+            <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
+              Sınav Haftası — {weekExamInfo.examTypeLabel}
+            </span>
+            <p className="text-xs text-blue-500 dark:text-blue-400">
+              Bu hafta sadece sınav oturumları görüntülenir
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Calendar Grid */}
       <div className="overflow-x-auto">
         <div className="min-w-[800px]">
@@ -151,6 +186,10 @@ export default function TeacherWeeklyCalendar({
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-mtu-gold-400 shadow-[0_0_6px_rgba(185,156,113,0.4)]" />
           <span className="text-xs font-medium text-mtu-gold-700 dark:text-mtu-gold-400">Tek Seferlik</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-red-400 shadow-[0_0_6px_rgba(239,68,68,0.4)]" />
+          <span className="text-xs font-medium text-red-700 dark:text-red-400">Sınav</span>
         </div>
       </div>
     </div>

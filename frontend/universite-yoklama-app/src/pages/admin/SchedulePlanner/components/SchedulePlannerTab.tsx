@@ -5,7 +5,6 @@ import { motion } from 'framer-motion';
 import { Calendar, Info } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
-import { Badge } from '@/components/atoms/Badge';
 import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
 import { ConfirmModal } from '@/components/organisms/Modal';
@@ -54,8 +53,8 @@ export default function SchedulePlannerTab({
   ];
 
   // Handlers
-  const handleSemesterChange = (value: string) => {
-    const id = parseInt(value);
+  const handleSemesterChange = (value: string | number) => {
+    const id = parseInt(String(value));
     planner.setTargetSemester(id || null);
   };
 

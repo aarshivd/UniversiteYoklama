@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   BarChart3,
-  Download,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { SemesterSelector } from '@/components/molecules/SemesterSelector';
@@ -69,7 +68,6 @@ export default function AdminReports() {
     summary,
     courses,
     isLoading,
-    refetch,
     selectedSemesterId,
     setSelectedSemesterId,
   } = useAdminReports({ filters });
@@ -136,7 +134,7 @@ export default function AdminReports() {
       {/* Summary Stats */}
       <motion.div variants={itemVariants}>
         <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
-          <ReportSummary summary={summary} />
+          <ReportSummary summary={{ ...summary, facultyName: summary.facultyName ?? '' }} />
         </GlassCard>
       </motion.div>
 
@@ -149,7 +147,7 @@ export default function AdminReports() {
         <DepartmentInsightsPanel
           coursesOverview={coursesOverview}
           studentsAtRisk={studentsAtRisk}
-          summary={summary}
+          summary={{ ...summary, facultyName: summary.facultyName ?? '' }}
           isLoading={isLoading}
         />
       </motion.div>
@@ -167,7 +165,7 @@ export default function AdminReports() {
       <ExportCenter
         isOpen={showExport}
         onClose={() => setShowExport(false)}
-        summary={summary}
+        summary={{ ...summary, facultyName: summary.facultyName ?? '' }}
         coursesOverview={coursesOverview}
         studentsAtRisk={studentsAtRisk}
         riskBreakdown={riskBreakdown}
