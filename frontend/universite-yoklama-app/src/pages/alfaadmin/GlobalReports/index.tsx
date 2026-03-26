@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // ÜNİVERSİTE YOKLAMA RAPORU — University-wide attendance reports for Rektör
 // Attendance-only data · Working PDF/CSV export · Glassmorphism · Dual-theme
@@ -173,6 +174,7 @@ export default function GlobalReports() {
             placeholder="Fakülte seçiniz..."
             value={filters.facultyIds}
             onChange={(vals) => {
+  
               const numericVals = vals.map((v) => (typeof v === 'number' ? v : parseInt(String(v), 10)));
               setFilters({ ...filters, facultyIds: numericVals });
             }}

@@ -362,6 +362,7 @@ export const API_ENDPOINTS = {
     BASE: '/api/users',
     PROFILE: '/api/users/profile',
     CHANGE_PASSWORD: '/api/users/change-password',
+    UPDATE_LANGUAGE: '/api/users/language',
   },
   // Excuses
   EXCUSES: {

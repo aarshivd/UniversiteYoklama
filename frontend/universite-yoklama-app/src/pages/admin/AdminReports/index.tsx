@@ -1,10 +1,13 @@
 'use client';
 
+
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   BarChart3,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from '@/hooks/useTranslation';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { Button } from '@/components/atoms/Button';
@@ -16,15 +19,23 @@ import ReportFilters from './components/ReportFilters';
 import AttendanceTrendChart from './components/AttendanceTrendChart';
 import DepartmentInsightsPanel from './components/DepartmentInsightsPanel';
 import CoursePerformanceTable from './components/CoursePerformanceTable';
+import ExamOverviewTable from './components/ExamOverviewTable';
+import type { ExamCourseSummary } from './components/ExamOverviewTable';
 import CourseDetailModal from './components/CourseDetailModal';
+import ExamCourseDetailModal from './components/ExamCourseDetailModal';
+import ExamDetailModal from './components/ExamDetailModal';
 import SessionDetailModal from './components/SessionDetailModal';
 import ExportCenter from './components/ExportCenter';
 
 // Hook
 import { useAdminReports } from './hooks/useAdminReports';
 
+// API
+import { reportsApi } from '@/services/api';
+
 // Types
 import type { ReportFilters as FilterType } from './types';
+import type { ExamAttendanceReport } from '@/types/report.types';
 
 // Animation variants
 const containerVariants = {
@@ -41,6 +52,7 @@ const itemVariants = {
 };
 
 export default function AdminReports() {
+  const { t } = useTranslation();
   // Filters state
   const [filters, setFilters] = useState<FilterType>({
     dateRange: 'month',
@@ -58,6 +70,8 @@ export default function AdminReports() {
   // Detail modal states
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
+  const [selectedExamCourse, setSelectedExamCourse] = useState<ExamCourseSummary | null>(null);
+  const [selectedExam, setSelectedExam] = useState<ExamAttendanceReport | null>(null);
 
   // Fetch data
   const {
@@ -72,13 +86,22 @@ export default function AdminReports() {
     setSelectedSemesterId,
   } = useAdminReports({ filters });
 
+  // Fetch exam data for the selected semester
+  const { data: examData = [], isLoading: isLoadingExams } = useQuery({
+    queryKey: ['admin-exam-attendance', selectedSemesterId],
+    queryFn: () => reportsApi.getExamAttendanceReport(selectedSemesterId!),
+    enabled: !!selectedSemesterId,
+    staleTime: 60 * 1000,
+  });
+
   // Loading state
   if (isLoading && coursesOverview.length === 0) {
+
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Raporlar yükleniyor...</p>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('common.loading')}</p>
         </div>
       </div>
     );
@@ -101,10 +124,10 @@ export default function AdminReports() {
             <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
               <BarChart3 className="w-7 h-7 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
             </div>
-            Raporlar & Analizler
+            {t('admin.reports')}
           </h1>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
-            Detaylı yoklama raporları ve istatistikler
+            {t('admin.reportsDesc')}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -117,7 +140,7 @@ export default function AdminReports() {
             variant="secondary"
             onClick={() => setShowExport(true)}
           >
-            Dışa Aktar
+            {t('common.export')}
           </Button>
         </div>
       </motion.div>
@@ -161,6 +184,15 @@ export default function AdminReports() {
         />
       </motion.div>
 
+      {/* Exam Overview Table */}
+      <motion.div variants={itemVariants}>
+        <ExamOverviewTable
+          exams={examData}
+          isLoading={isLoadingExams}
+          onCourseExamSelect={setSelectedExamCourse}
+        />
+      </motion.div>
+
       {/* Export Modal */}
       <ExportCenter
         isOpen={showExport}
@@ -169,6 +201,7 @@ export default function AdminReports() {
         coursesOverview={coursesOverview}
         studentsAtRisk={studentsAtRisk}
         riskBreakdown={riskBreakdown}
+        semesterId={selectedSemesterId ?? undefined}
       />
 
       {/* Course Detail Modal */}
@@ -187,6 +220,25 @@ export default function AdminReports() {
         <SessionDetailModal
           sessionId={selectedSessionId}
           onClose={() => setSelectedSessionId(null)}
+        />
+      )}
+
+      {/* Exam Course Detail Modal (Seviye 2) */}
+      {selectedExamCourse !== null && (
+        <ExamCourseDetailModal
+          courseCode={selectedExamCourse.courseCode}
+          courseName={selectedExamCourse.courseName}
+          exams={selectedExamCourse.exams}
+          onClose={() => setSelectedExamCourse(null)}
+          onExamSelect={setSelectedExam}
+        />
+      )}
+
+      {/* Exam Student Detail Modal (Seviye 3) */}
+      {selectedExam !== null && (
+        <ExamDetailModal
+          exam={selectedExam}
+          onClose={() => setSelectedExam(null)}
         />
       )}
     </motion.div>

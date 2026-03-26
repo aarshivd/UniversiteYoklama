@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -47,6 +49,7 @@ const itemVariants = {
 };
 
 export default function ManageCourses() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   // Modal states
@@ -78,66 +81,73 @@ export default function ManageCourses() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => coursesApi.delete(id),
     onSuccess: () => {
+
       queryClient.invalidateQueries({ queryKey: ['admin-courses'] });
-      toast.success('Ders başarıyla silindi');
+      toast.success(t('admin.courseDeletedSuccess'));
       setDeletingCourse(null);
       setDetailDrawerCourse(null);
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.error || error.response?.data?.message || 'Ders silinemedi');
+
+      toast.error(error.response?.data?.error || error.response?.data?.message || t('admin.courseDeletedError'));
     },
   });
 
   // Handlers
   const handleFilterChange = (newFilters: CourseFiltersState) => {
+  
     setFilters(newFilters);
   };
 
   const handleEdit = useCallback(async (course: Course) => {
+
     setDetailDrawerCourse(null);
     setIsLoadingCourseDetails(true);
     try {
-      // Tam ders detayını çek (sessionTemplates dahil)
       const fullCourse = await coursesApi.getById(course.id);
       setEditingCourse(fullCourse);
     } catch (error) {
-      toast.error('Ders detayları yüklenemedi');
+      toast.error(t('admin.courseDetailsLoadError'));
     } finally {
       setIsLoadingCourseDetails(false);
     }
-  }, []);
+  }, [t]);
 
   const handleDelete = (course: Course) => {
+  
     setDeletingCourse(course);
   };
 
   const handleManageStudents = (course: Course) => {
+  
     setStudentsModalCourse(course);
     setDetailDrawerCourse(null);
   };
 
   const handleViewDetails = (course: Course) => {
+  
     setDetailDrawerCourse(course);
   };
 
   // Course list XLSX export
   const handleExportCoursesCSV = () => {
+
     if (courses.length === 0) {
-      toast.warning('Dışa aktarılacak ders yok');
+      toast.warning(t('admin.noExportData'));
       return;
     }
 
     const typeLabels: Record<string, string> = {
-      Theoretical: 'Teorik',
-      Practical: 'Uygulama',
-      Both: 'Karma',
+      Theoretical: t('admin.courseTypeTheoretical'),
+      Practical: t('admin.courseTypePractical'),
+      Both: t('admin.courseTypeBoth'),
     };
 
     const wb = XLSX.utils.book_new();
     const ws = createStyledSheet({
-      title: 'Ders Listesi — Malatya Turgut Özal Üniversitesi',
-      subtitle: 'Bölüm Ders Yönetimi',
-      headers: ['#', 'Ders Kodu', 'Ders Adı', 'Öğretmen', 'Tip', 'Öğrenci Sayısı', 'Durum'],
+      title: t('admin.courseListTitle'),
+      subtitle: t('admin.courseListSubtitle'),
+      headers: ['#', t('admin.courseColumnCode'), t('admin.courseColumnName'), t('admin.courseColumnTeacher'), t('admin.courseColumnType'), t('admin.courseColumnStudents'), t('admin.courseColumnStatus')],
       data: courses.map((c, i) => [
         i + 1,
         c.courseCode,
@@ -145,14 +155,14 @@ export default function ManageCourses() {
         c.teacherName || '-',
         typeLabels[c.courseType] || c.courseType,
         c.studentCount,
-        c.isActive ? 'Aktif' : 'Pasif',
+        c.isActive ? t('common.active') : t('common.inactive'),
       ]),
       percentCols: [],
       colWidths: [5, 14, 35, 28, 12, 16, 10],
     });
     XLSX.utils.book_append_sheet(wb, ws, 'Dersler');
     XLSX.writeFile(wb, `ders_listesi_${new Date().toISOString().slice(0, 10)}.xlsx`);
-    toast.success('Ders listesi indirildi');
+    toast.success(t('admin.studentListExport'));
   };
 
   // Loading state
@@ -161,7 +171,7 @@ export default function ManageCourses() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-400">Dersler yükleniyor...</p>
+          <p className="text-mtu-gray-400">{t('admin.coursesLoading')}</p>
         </div>
       </div>
     );
@@ -175,11 +185,11 @@ export default function ManageCourses() {
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-orange-500/10 flex items-center justify-center">
             <RefreshCw className="w-8 h-8 text-mtu-orange-500" />
           </div>
-          <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">Bir Hata Oluştu</h2>
+          <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">{t('admin.errorTitle')}</h2>
           <p className="text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="primary" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4 mr-2" />
-            Tekrar Dene
+            {t('admin.retryButton')}
           </Button>
         </div>
       </div>
@@ -203,29 +213,29 @@ export default function ManageCourses() {
             <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
               <BookOpen className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
             </div>
-            Ders Yönetimi
+            {t('admin.courseManagement')}
           </h1>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
-            Sistemde kayıtlı tüm dersleri yönetin
+            {t('admin.courseManagementDesc')}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <Badge variant="primary" size="md">
-            {totalCount} ders
+            {totalCount} {t('admin.courseCount')}
           </Badge>
           <Button
             variant="secondary"
             onClick={handleExportCoursesCSV}
-            title="Ders Listesini CSV Olarak İndir"
+            title={t('admin.courseListExport')}
           >
-            Ders Listesi
+            {t('admin.courseListExport')}
           </Button>
           <Button
             variant="primary"
             onClick={() => setShowCreateModal(true)}
           >
-          
-            Yeni Ders
+
+            {t('admin.newCourse')}
           </Button>
         </div>
       </motion.div>
@@ -272,6 +282,7 @@ export default function ManageCourses() {
           isOpen={showCreateModal}
           onClose={() => setShowCreateModal(false)}
           onSuccess={() => {
+  
             setShowCreateModal(false);
             refetch();
           }}
@@ -286,6 +297,7 @@ export default function ManageCourses() {
           course={editingCourse}
           onClose={() => setEditingCourse(null)}
           onSuccess={() => {
+  
             setEditingCourse(null);
             refetch();
           }}
@@ -318,14 +330,15 @@ export default function ManageCourses() {
         isOpen={!!deletingCourse}
         onClose={() => setDeletingCourse(null)}
         onConfirm={() => {
+
           if (deletingCourse) {
             deleteMutation.mutate(deletingCourse.id);
           }
         }}
-        title="Dersi Sil"
-        description={`"${deletingCourse?.courseName}" dersini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`}
-        confirmText="Sil"
-        cancelText="İptal"
+        title={t('admin.courseDeleteConfirmTitle')}
+        description={t('admin.courseDeleteConfirmDesc', { courseName: deletingCourse?.courseName || '' })}
+        confirmText={t('admin.confirmDeleteBtn')}
+        cancelText={t('admin.cancelDeleteBtn')}
         variant="danger"
         isLoading={deleteMutation.isPending}
       />

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { format } from 'date-fns';
 import { Filter } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -14,38 +16,43 @@ interface AttendanceFiltersProps {
   courses: { code: string; name: string }[];
 }
 
-const statusOptions = [
-  { value: 'all', label: 'Tüm Durumlar' },
-  { value: 'Present', label: 'Katıldı' },
-  { value: 'Absent', label: 'Katılmadı' },
-  { value: 'Excused', label: 'Mazeretli' },
-];
-
 export default function AttendanceFilters({ filter, onChange, courses }: Readonly<AttendanceFiltersProps>) {
+  const { t } = useTranslation();
+  const statusOptions = [
+    { value: 'all', label: t('attendance.allStatuses') },
+    { value: 'Present', label: t('attendance.present') },
+    { value: 'Absent', label: t('attendance.absent') },
+    { value: 'Excused', label: t('attendance.excused') },
+  ];
   const courseOptions = [
-    { value: '', label: 'Tüm Dersler' },
+    { value: '', label: t('attendance.allCourses') },
     ...courses.map(c => ({ value: c.code, label: `${c.code} - ${c.name}` })),
   ];
 
   const handleCourseChange = (value: string | number) => {
+  
     const stringValue = String(value);
     onChange({ ...filter, courseCode: stringValue || undefined });
   };
 
   const handleStatusChange = (value: string | number) => {
+  
     const stringValue = String(value);
     onChange({ ...filter, status: stringValue as AttendanceStatus | 'all' });
   };
 
   const handleStartDateChange = (date: Date | undefined) => {
+  
     onChange({ ...filter, startDate: date ? format(date, 'yyyy-MM-dd') : undefined });
   };
 
   const handleEndDateChange = (date: Date | undefined) => {
+  
     onChange({ ...filter, endDate: date ? format(date, 'yyyy-MM-dd') : undefined });
   };
 
   const handleReset = () => {
+  
     onChange({ status: 'all' });
   };
 
@@ -58,14 +65,14 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
         <div className="p-1.5 rounded-lg bg-mtu-turquoise-500/15 border border-mtu-turquoise-400/20">
           <Filter className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
         </div>
-        <span className="text-sm font-semibold text-mtu-navy-900 dark:text-white">Filtreler</span>
+        <span className="text-sm font-semibold text-mtu-navy-900 dark:text-white">{t('reports.filters')}</span>
       </div>
 
       <div className="p-5 flex flex-col gap-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Course Filter */}
           <div>
-            <label htmlFor="course-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">Ders</label>
+            <label htmlFor="course-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">{t('courses.title')}</label>
             <Select
               id="course-filter"
               value={filter.courseCode || ''}
@@ -77,7 +84,7 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
 
           {/* Status Filter */}
           <div>
-            <label htmlFor="status-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">Durum</label>
+            <label htmlFor="status-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">{t('common.status')}</label>
             <Select
               id="status-filter"
               value={filter.status || 'all'}
@@ -89,24 +96,24 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
 
           {/* Start Date */}
           <div>
-            <label htmlFor="start-date-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">{'Başlangıç Tarihi'}</label>
+            <label htmlFor="start-date-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">{t('attendance.startDate')}</label>
             <DatePicker
               id="start-date-filter"
               value={filter.startDate ? new Date(filter.startDate) : undefined}
               onChange={handleStartDateChange}
-              placeholder="Tarih seçin"
+              placeholder={t('attendance.selectDate')}
               className="w-full"
             />
           </div>
 
           {/* End Date */}
           <div>
-            <label htmlFor="end-date-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">{'Bitiş Tarihi'}</label>
+            <label htmlFor="end-date-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">{t('attendance.endDate')}</label>
             <DatePicker
               id="end-date-filter"
               value={filter.endDate ? new Date(filter.endDate) : undefined}
               onChange={handleEndDateChange}
-              placeholder="Tarih seçin"
+              placeholder={t('attendance.selectDate')}
               className="w-full"
             />
           </div>
@@ -116,7 +123,7 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
         {hasActiveFilters && (
           <div className="flex justify-end">
             <Button variant="ghost" size="sm" onClick={handleReset}>
-              Filtreleri Temizle
+              {t('attendance.clearFilters')}
             </Button>
           </div>
         )}

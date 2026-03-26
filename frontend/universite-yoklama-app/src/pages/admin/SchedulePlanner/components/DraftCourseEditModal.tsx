@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useEffect } from 'react';
 import { Modal } from '@/components/organisms/Modal';
 import { Button } from '@/components/atoms/Button';
@@ -49,6 +50,7 @@ export default function DraftCourseEditModal({
   });
 
   useEffect(() => {
+  
     if (course) {
       setFormData({ ...course });
       setAbsenceMode({
@@ -96,6 +98,7 @@ export default function DraftCourseEditModal({
   }));
 
   const handleTeacherChange = (value: string | number) => {
+  
     const id = parseInt(String(value));
     const teacher = teachers.find((t) => t.id === id);
     setFormData((prev) => ({
@@ -106,6 +109,7 @@ export default function DraftCourseEditModal({
   };
 
   const addSessionTemplate = () => {
+  
     const newTemplate: DraftSessionTemplate = {
       tempId: crypto.randomUUID(),
       sessionType: 'Theoretical',
@@ -126,6 +130,7 @@ export default function DraftCourseEditModal({
     tempId: string,
     updates: Partial<DraftSessionTemplate>
   ) => {
+  
     setFormData((prev) => ({
       ...prev,
       sessionTemplates: prev.sessionTemplates.map((st) =>
@@ -135,6 +140,7 @@ export default function DraftCourseEditModal({
   };
 
   const removeSessionTemplate = (tempId: string) => {
+  
     setFormData((prev) => ({
       ...prev,
       sessionTemplates: prev.sessionTemplates.filter((st) => st.tempId !== tempId),
@@ -142,6 +148,7 @@ export default function DraftCourseEditModal({
   };
 
   const handleClassroomChange = (templateTempId: string, value: string | number) => {
+  
     const id = parseInt(String(value));
     const classroom = classrooms.find((c) => c.id === id);
     updateSessionTemplate(templateTempId, {
@@ -152,6 +159,7 @@ export default function DraftCourseEditModal({
   };
 
   const validate = (): boolean => {
+  
     const newErrors: Record<string, string> = {};
 
     if (!formData.courseName.trim()) newErrors.courseName = 'Ders adı gereklidir';
@@ -171,6 +179,7 @@ export default function DraftCourseEditModal({
   };
 
   const handleSave = () => {
+  
     if (!validate()) return;
     onSave(formData);
     onClose();
@@ -220,6 +229,7 @@ export default function DraftCourseEditModal({
 
         {/* Absence Limits — Conditional by session type */}
         {(() => {
+  
           const hasTheoretical = formData.sessionTemplates.some(s => s.sessionType === 'Theoretical');
           const hasPractical = formData.sessionTemplates.some(s => s.sessionType === 'Practical');
           const theoreticalCount = formData.sessionTemplates.filter(s => s.sessionType === 'Theoretical').length;
@@ -251,6 +261,7 @@ export default function DraftCourseEditModal({
                     <RadioGroup
                       value={absenceMode.theoretical}
                       onChange={(val) => {
+  
                         const mode = val as 'count' | 'percentage';
                         setAbsenceMode(prev => ({ ...prev, theoretical: mode }));
                         if (mode === 'count') {
@@ -322,6 +333,7 @@ export default function DraftCourseEditModal({
                     <RadioGroup
                       value={absenceMode.practical}
                       onChange={(val) => {
+  
                         const mode = val as 'count' | 'percentage';
                         setAbsenceMode(prev => ({ ...prev, practical: mode }));
                         if (mode === 'count') {

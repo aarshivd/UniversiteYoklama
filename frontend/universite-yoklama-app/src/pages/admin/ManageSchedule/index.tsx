@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -8,7 +9,9 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
+  GraduationCap,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { startOfWeek, addWeeks, subWeeks, addDays, format, isSameWeek } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -48,6 +51,7 @@ const itemVariants = {
 
 export default function ManageSchedule() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   // Filters state
   const [filters, setFilters] = useState<FilterType>({
@@ -68,6 +72,7 @@ export default function ManageSchedule() {
   );
 
   const weekLabel = useMemo(() => {
+  
     const weekEnd = addDays(currentWeekStart, 6);
     const startStr = format(currentWeekStart, 'd MMM', { locale: tr });
     const endStr = format(weekEnd, 'd MMM yyyy', { locale: tr });
@@ -90,14 +95,17 @@ export default function ManageSchedule() {
     isLoading,
     error,
     refetch,
+    examWeekInfo,
   } = useManageSchedule(filters, currentWeekStart);
 
   // Handlers
   const handleSessionClick = (session: CalendarSession) => {
+  
     setSelectedSession(session);
   };
 
   const handleEdit = () => {
+  
     if (selectedSession) {
       setEditingSession(selectedSession);
       setShowEditModal(true);
@@ -106,11 +114,13 @@ export default function ManageSchedule() {
   };
 
   const handleEditClose = () => {
+  
     setShowEditModal(false);
     setEditingSession(null);
   };
 
   const handleDelete = () => {
+  
     setDeletingSession(selectedSession);
     setSelectedSession(null);
   };
@@ -123,6 +133,7 @@ export default function ManageSchedule() {
   // Delete mutation - her iki oturum tipi için
   const deleteMutation = useMutation({
     mutationFn: (session: CalendarSession) => {
+  
       if (session.isOneTime && session.singleSessionId) {
         return coursesApi.deleteSingleSession(session.singleSessionId);
       }
@@ -132,17 +143,20 @@ export default function ManageSchedule() {
       throw new Error('Silinecek oturum bilgisi bulunamadı');
     },
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['all-courses-schedule'] });
       queryClient.invalidateQueries({ queryKey: ['session-overrides'] });
       toast.success('Oturum başarıyla silindi');
       setDeletingSession(null);
     },
     onError: (error: any) => {
+  
       toast.error(error.response?.data?.error || error.response?.data?.message || 'Oturum silinemedi');
     },
   });
 
   const handleConfirmDelete = () => {
+  
     if (deletingSession) {
       deleteMutation.mutate(deletingSession);
     }
@@ -151,6 +165,7 @@ export default function ManageSchedule() {
   // Cancel mutation - template oturumunu bu hafta iptal et
   const cancelMutation = useMutation({
     mutationFn: async (session: CalendarSession) => {
+  
       if (!session.templateId) throw new Error('Şablon bilgisi bulunamadı');
 
       // Zaten override varsa → güncelle (isCancelled: true)
@@ -173,12 +188,14 @@ export default function ManageSchedule() {
       });
     },
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['all-courses-schedule'] });
       queryClient.invalidateQueries({ queryKey: ['session-overrides'] });
       toast.success('Oturum bu hafta için iptal edildi');
       setSelectedSession(null);
     },
     onError: (error: any) => {
+  
       const msg = error.response?.data?.message || error.message || 'Oturum iptal edilemedi';
       toast.error(msg);
     },
@@ -187,28 +204,33 @@ export default function ManageSchedule() {
   // Undo cancel - override'ı sil (soft delete)
   const undoCancelMutation = useMutation({
     mutationFn: async (session: CalendarSession) => {
+  
       if (!session.overrideId) throw new Error('Override bilgisi bulunamadı');
       return sessionOverridesApi.delete(session.overrideId);
     },
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['all-courses-schedule'] });
       queryClient.invalidateQueries({ queryKey: ['session-overrides'] });
       toast.success('İptal geri alındı, oturum tekrar aktif');
       setSelectedSession(null);
     },
     onError: (error: any) => {
+  
       const msg = error.response?.data?.message || error.message || 'İptal geri alınamadı';
       toast.error(msg);
     },
   });
 
   const handleCancel = () => {
+  
     if (selectedSession) {
       cancelMutation.mutate(selectedSession);
     }
   };
 
   const handleUndoCancel = () => {
+  
     if (selectedSession) {
       undoCancelMutation.mutate(selectedSession);
     }
@@ -272,12 +294,23 @@ export default function ManageSchedule() {
           <Badge variant="primary" size="md">
             {sessions.length} oturum
           </Badge>
-          <Button
-            variant="primary"
-            onClick={() => setShowSingleSessionModal(true)}
-          >
-            Ek Ders
-          </Button>
+          {examWeekInfo.isExamWeek ? (
+            <Button
+              variant="primary"
+              onClick={() => navigate('/admin/exam-scheduler')}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              <GraduationCap className="w-4 h-4 mr-1.5" />
+              Ek Sınav
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              onClick={() => setShowSingleSessionModal(true)}
+            >
+              Ek Ders
+            </Button>
+          )}
         </div>
       </motion.div>
 
@@ -313,6 +346,23 @@ export default function ManageSchedule() {
           <span className="text-sm font-bold text-mtu-navy-900 dark:text-white px-3 py-1.5 rounded-lg bg-mtu-navy-50 dark:bg-mtu-navy-800/30 border border-mtu-navy-200/50 dark:border-white/10">{weekLabel}</span>
         </div>
       </motion.div>
+
+      {/* Exam Week Banner */}
+      {examWeekInfo.isExamWeek && (
+        <motion.div variants={itemVariants}>
+          <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20">
+            <GraduationCap className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />
+            <div>
+              <p className="text-sm font-semibold text-red-700 dark:text-red-300">
+                {examWeekInfo.examTypeLabel} Sınav Haftası
+              </p>
+              <p className="text-xs text-red-600/70 dark:text-red-400/70">
+                Bu hafta sınav haftasıdır. Ek ders eklenemez, yalnızca ek sınav eklenebilir.
+              </p>
+            </div>
+          </div>
+        </motion.div>
+      )}
 
       {/* Calendar */}
       <motion.div variants={itemVariants}>

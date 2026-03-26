@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -226,6 +227,7 @@ function NotificationItem({
           <button
             type="button"
             onClick={(e) => {
+  
               e.preventDefault();
               e.stopPropagation();
               onMarkAsRead();
@@ -240,6 +242,7 @@ function NotificationItem({
         <button
           type="button"
           onClick={(e) => {
+  
             e.preventDefault();
             e.stopPropagation();
             onRemove();

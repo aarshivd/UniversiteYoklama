@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useMemo } from 'react';
 import type { ReactNode, ComponentType } from 'react';
 import { motion } from 'framer-motion';
@@ -312,10 +313,12 @@ export function ActivityTimeline({
 }: Readonly<ActivityTimelineProps>) {
   // Group items by date if needed
   const groupedItems = useMemo(() => {
+  
     if (!groupByDate) return null;
 
     const groups: Record<string, TimelineItem[]> = {};
     items.forEach((item) => {
+  
       const dateKey = formatDate(item.timestamp);
       if (!groups[dateKey]) {
         groups[dateKey] = [];

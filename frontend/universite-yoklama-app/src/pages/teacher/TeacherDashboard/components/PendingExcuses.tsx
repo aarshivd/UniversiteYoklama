@@ -1,5 +1,6 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import { FileText, ChevronRight, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -29,6 +30,7 @@ export default function PendingExcuses({
 
   // Keyboard handler for clickable cards
   const handleKeyDown = (e: React.KeyboardEvent, action: () => void) => {
+  
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       action();

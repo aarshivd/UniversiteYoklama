@@ -1,6 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
+
+import {
+ useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -51,6 +54,7 @@ export default function CreateCourseModal({
   teachers,
   classrooms,
 }: CreateCourseModalProps) {
+  const { t } = useTranslation();
   const [currentStep, setCurrentStep] = useState(0);
   const queryClient = useQueryClient();
 
@@ -90,6 +94,7 @@ export default function CreateCourseModal({
 
   const createMutation = useMutation({
     mutationFn: (data: CreateCourseFormData) => {
+
       const dto: CreateCourseDto = {
         courseCode: data.courseCode,
         courseName: data.courseName,
@@ -105,17 +110,20 @@ export default function CreateCourseModal({
       return coursesApi.create(dto);
     },
     onSuccess: () => {
+
       queryClient.invalidateQueries({ queryKey: ['admin-courses'] });
-      toast.success('Ders başarıyla oluşturuldu');
+      toast.success(t('admin.courseCreatedSuccess'));
       handleClose();
       onSuccess();
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.error || error.response?.data?.message || 'Ders oluşturulamadı');
+
+      toast.error(error.response?.data?.error || error.response?.data?.message || t('admin.courseCreatedError'));
     },
   });
 
   const validateStep = async (step: number): Promise<boolean> => {
+  
     switch (step) {
       case 0:
         return await trigger(['courseCode', 'courseName', 'teacherId']);
@@ -123,12 +131,10 @@ export default function CreateCourseModal({
         const isFormValid = await trigger('sessionTemplates');
         if (!isFormValid) return false;
 
-        // Çakışma kontrolü
         const templates = formValues.sessionTemplates;
         const teacherId = formValues.teacherId;
         if (!templates?.length || !teacherId) return true;
 
-        // Ders-içi çakışma kontrolü (aynı dersin oturumları arası)
         for (let i = 0; i < templates.length; i++) {
           for (let j = i + 1; j < templates.length; j++) {
             const a = templates[i]!;
@@ -136,14 +142,13 @@ export default function CreateCourseModal({
             if (a.dayOfWeek === b.dayOfWeek && a.startTime < b.endTime && a.endTime > b.startTime) {
               const dayLabel = DAYS_OF_WEEK.find(d => d.value === a.dayOfWeek)?.label || '';
               toast.error(
-                `Oturum ${i + 1} ve Oturum ${j + 1} çakışıyor: ${dayLabel} ${a.startTime}-${a.endTime} ile ${b.startTime}-${b.endTime}`
+                t('admin.sessionConflictInside', { i1: i + 1, i2: j + 1, day: dayLabel, startTime1: a.startTime, endTime1: a.endTime, startTime2: b.startTime, endTime2: b.endTime })
               );
               return false;
             }
           }
         }
 
-        // Farklı derslerle çakışma kontrolü (API)
         try {
           for (const template of templates) {
             const result = await scheduleApi.checkTemplateConflict({
@@ -155,12 +160,11 @@ export default function CreateCourseModal({
               teacherId,
             });
             if (result.hasConflict) {
-              toast.error(result.conflictMessages?.[0] || 'Oturum çakışması tespit edildi');
+              toast.error(result.conflictMessages?.[0] || t('admin.courseConflictDetected'));
               return false;
             }
           }
         } catch {
-          // API hatası durumunda backend kontrolüne bırak
         }
         return true;
       }
@@ -172,6 +176,7 @@ export default function CreateCourseModal({
   };
 
   const handleNext = async () => {
+  
     const isValid = await validateStep(currentStep);
     if (isValid && currentStep < CREATE_COURSE_STEPS.length - 1) {
       setCurrentStep(currentStep + 1);
@@ -179,18 +184,21 @@ export default function CreateCourseModal({
   };
 
   const handleBack = () => {
+  
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1);
     }
   };
 
   const handleClose = () => {
+  
     reset();
     setCurrentStep(0);
     onClose();
   };
 
   const onSubmit = handleSubmit((data) => {
+  
     createMutation.mutate(data);
   });
 
@@ -205,7 +213,7 @@ export default function CreateCourseModal({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title="Yeni Ders Oluştur"
+      title={t('admin.createCourseTitle')}
       size="5xl"
     >
       <div className="space-y-6">
@@ -265,12 +273,12 @@ export default function CreateCourseModal({
                     <div className="p-2 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 shadow-sm">
                       <BookOpen className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
                     </div>
-                    <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">Temel Bilgiler</h3>
+                    <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">{t('admin.basicInfo')}</h3>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
-                      label="Ders Kodu"
+                      label={t('admin.courseCode')}
                       error={errors.courseCode?.message}
                       required
                     >
@@ -278,12 +286,12 @@ export default function CreateCourseModal({
                         variant="glass-light"
                         glow
                         {...register('courseCode')}
-                        placeholder="BIL101"
+                        placeholder={t('admin.courseCodePlaceholder')}
                       />
                     </FormField>
 
                     <FormField
-                      label="Öğretmen"
+                      label={t('admin.courseTeacher')}
                       error={errors.teacherId?.message}
                       required
                     >
@@ -296,6 +304,7 @@ export default function CreateCourseModal({
                             searchable
                             value={field.value?.toString() || ''}
                             onChange={(val) => {
+
                               const strVal = typeof val === 'number' ? val.toString() : val;
                               const parsed = parseInt(strVal, 10);
                               if (!Number.isNaN(parsed)) {
@@ -303,7 +312,7 @@ export default function CreateCourseModal({
                               }
                             }}
                             options={[
-                              { value: '', label: 'Öğretmen seçin...' },
+                              { value: '', label: t('admin.selectTeacher') },
                               ...teacherOptions,
                             ]}
                           />
@@ -313,7 +322,7 @@ export default function CreateCourseModal({
                   </div>
 
                   <FormField
-                    label="Ders Adı"
+                    label={t('admin.courseName')}
                     error={errors.courseName?.message}
                     required
                   >
@@ -321,7 +330,7 @@ export default function CreateCourseModal({
                       variant="glass-light"
                       glow
                       {...register('courseName')}
-                      placeholder="Programlamaya Giriş"
+                      placeholder={t('admin.courseNamePlaceholder')}
                     />
                   </FormField>
                 </GlassCard>
@@ -362,12 +371,12 @@ export default function CreateCourseModal({
                       <Settings className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400" />
                     </div>
                     <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">
-                      Devamsızlık Limitleri
+                      {t('admin.absenceLimits')}
                     </h3>
                   </div>
 
-                  {/* Oturum tiplerini kontrol et */}
                   {(() => {
+
                     const hasTheoretical = formValues.sessionTemplates?.some(
                       st => st.sessionType === 'Theoretical'
                     );
@@ -384,10 +393,9 @@ export default function CreateCourseModal({
 
                     return (
                       <div className="space-y-6">
-                        {/* Teorik Limit - Sadece teorik oturum varsa göster */}
                         {hasTheoretical && (
                           <AbsenceLimitInput
-                            label="Teorik Devamsızlık Limiti"
+                            label={t('admin.theoreticalAbsenceLimit')}
                             countFieldName="theoreticalAbsenceLimit"
                             percentageFieldName="theoreticalAbsenceLimitPercentage"
                             control={control}
@@ -396,10 +404,9 @@ export default function CreateCourseModal({
                           />
                         )}
 
-                        {/* Uygulama Limit - Sadece uygulama oturumu varsa göster */}
                         {hasPractical && (
                           <AbsenceLimitInput
-                            label="Uygulama Devamsızlık Limiti"
+                            label={t('admin.practicalAbsenceLimit')}
                             countFieldName="practicalAbsenceLimit"
                             percentageFieldName="practicalAbsenceLimitPercentage"
                             control={control}
@@ -408,10 +415,9 @@ export default function CreateCourseModal({
                           />
                         )}
 
-                        {/* Hiç oturum yoksa uyarı */}
                         {!hasTheoretical && !hasPractical && (
                           <div className="text-mtu-gray-400 text-center py-4">
-                            Devamsızlık limiti ayarlamak için önce oturum şablonu ekleyin.
+                            {t('admin.helpText')}
                           </div>
                         )}
                       </div>
@@ -421,22 +427,22 @@ export default function CreateCourseModal({
 
                 {/* Summary */}
                 <GlassCard variant="colored" padding="lg">
-                  <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white mb-4">Özet</h3>
+                  <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white mb-4">{t('admin.summary')}</h3>
                   <div className="space-y-3">
                     <div className="flex justify-between">
-                      <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Ders Kodu:</span>
+                      <span className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.courseCode')}:</span>
                       <span className="text-mtu-navy-700 dark:text-white font-medium">
                         {formValues.courseCode || '-'}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Ders Adı:</span>
+                      <span className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.courseName')}:</span>
                       <span className="text-mtu-navy-700 dark:text-white font-medium">
                         {formValues.courseName || '-'}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Öğretmen:</span>
+                      <span className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.courseTeacher')}:</span>
                       <span className="text-mtu-navy-700 dark:text-white font-medium">
                         {selectedTeacher
                           ? `${selectedTeacher.firstName} ${selectedTeacher.lastName}`
@@ -444,9 +450,9 @@ export default function CreateCourseModal({
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Oturum Sayısı:</span>
+                      <span className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.sessionsCount')}:</span>
                       <Badge variant="primary" size="sm">
-                        {formValues.sessionTemplates?.length || 0} şablon
+                        {formValues.sessionTemplates?.length || 0} {t('admin.sessionTemplates')}
                       </Badge>
                     </div>
                   </div>
@@ -464,18 +470,18 @@ export default function CreateCourseModal({
 
             >
               {currentStep === 0 ? (
-                'İptal'
+                t('admin.cancelBtn')
               ) : (
                 <>
                   <ChevronLeft className="w-4 h-4 mr-2" />
-                  Geri
+                  {t('admin.previousStep')}
                 </>
               )}
             </Button>
 
             {currentStep < CREATE_COURSE_STEPS.length - 1 ? (
               <Button type="button" variant="primary" onClick={handleNext}>
-                İleri
+                {t('admin.nextStep')}
 
               </Button>
             ) : (
@@ -487,12 +493,12 @@ export default function CreateCourseModal({
                 {createMutation.isPending ? (
                   <>
                     <Spinner size="sm" className="mr-2" />
-                    Oluşturuluyor...
+                    {t('admin.creating')}
                   </>
                 ) : (
                   <>
                     <Check className="w-4 h-4 mr-2" />
-                    Ders Oluştur
+                    {t('admin.createBtn')}
                   </>
                 )}
               </Button>

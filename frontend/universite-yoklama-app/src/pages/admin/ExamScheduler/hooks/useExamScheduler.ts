@@ -3,10 +3,8 @@ import { examApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import type {
   ExamType,
-  ExamSession,
   CreateExamSessionDto,
   UpdateExamSessionDto,
-  CourseExamStatus,
 } from '@/types/exam.types';
 
 // =========================================================================

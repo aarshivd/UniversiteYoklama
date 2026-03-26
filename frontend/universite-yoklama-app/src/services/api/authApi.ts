@@ -44,7 +44,7 @@ export const authApi = {
 
     const { data } = await apiClient.post<{ data: LoginResponse }>(
       '/auth/login',
-      credentials,
+      { ...credentials, platform: 'web' },
       { headers: dpopHeaders }
     );
     return data.data;

@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -77,6 +78,7 @@ export default function DeviceManagement() {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const handleRefresh = async () => {
+  
     setIsRefreshing(true);
     await refetch();
     setIsRefreshing(false);
@@ -87,6 +89,7 @@ export default function DeviceManagement() {
     mutationFn: (studentId: number) =>
       devicesApi.admin.resetCredential(studentId, 'Admin tarafından sıfırlandı'),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['device-management-students'] });
       queryClient.invalidateQueries({ queryKey: ['device-stats'] });
       toast.success('Credential başarıyla sıfırlandı');
@@ -94,6 +97,7 @@ export default function DeviceManagement() {
       setSelectedStudent(null);
     },
     onError: (error: unknown) => {
+  
       handleApiError(error, { defaultMessage: 'Credential sıfırlanamadı' });
     },
   });
@@ -103,6 +107,7 @@ export default function DeviceManagement() {
     mutationFn: ({ studentId, deviceId }: { studentId: number; deviceId: number }) =>
       devicesApi.admin.deactivateDevice(studentId, deviceId, { reason: 'Admin tarafından deaktive edildi' }),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['device-management-students'] });
       queryClient.invalidateQueries({ queryKey: ['device-stats'] });
       toast.success('Cihaz başarıyla deaktive edildi');
@@ -110,18 +115,21 @@ export default function DeviceManagement() {
       setSelectedStudent(null);
     },
     onError: (error: unknown) => {
+  
       handleApiError(error, { defaultMessage: 'Cihaz deaktive edilemedi' });
     },
   });
 
   // Handlers
   const handleResetConfirm = () => {
+  
     if (resettingStudent) {
       resetMutation.mutate(resettingStudent.userId);
     }
   };
 
   const handleDeactivateConfirm = () => {
+  
     if (deactivatingStudent?.credentialId) {
       deactivateMutation.mutate({
         studentId: deactivatingStudent.userId,
@@ -131,6 +139,7 @@ export default function DeviceManagement() {
   };
 
   const handlePageChange = (page: number) => {
+  
     setFilters((prev) => ({ ...prev, page }));
   };
 
@@ -206,9 +215,11 @@ export default function DeviceManagement() {
           student={selectedStudent}
           onClose={() => setSelectedStudent(null)}
           onReset={() => {
+  
             setResettingStudent(selectedStudent);
           }}
           onDeactivate={() => {
+  
             setDeactivatingStudent(selectedStudent);
           }}
         />

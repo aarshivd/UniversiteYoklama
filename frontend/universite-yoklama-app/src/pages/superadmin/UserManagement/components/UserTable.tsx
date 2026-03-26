@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // USER TABLE COMPONENT
 // Glassmorphism unified table for admins + teachers with row numbering
@@ -35,6 +37,7 @@ export default function UserTable({
   onPromote,
   onRemove,
 }: UserTableProps) {
+  const { t } = useTranslation();
   if (isLoading) {
     return (
       <GlassCard variant="light" padding="none">
@@ -123,6 +126,7 @@ export default function UserTable({
           </thead>
           <tbody>
             {users.map((user, index) => {
+  
               return (
                 <motion.tr
                   key={`${user.role}-${user.id}`}
@@ -159,7 +163,7 @@ export default function UserTable({
                           {user.role === 'Admin' ? (
                             <Badge variant="info" size="xs">Danışman</Badge>
                           ) : (
-                            <Badge variant="warning" size="xs">Öğretmen</Badge>
+                            <Badge variant="warning" size="xs">{t('courses.teacher')}</Badge>
                           )}
                         </div>
                       </div>

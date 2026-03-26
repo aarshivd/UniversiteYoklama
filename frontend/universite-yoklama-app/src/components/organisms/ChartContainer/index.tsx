@@ -1,5 +1,6 @@
 'use client';
 
+
 import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { RefreshCw, AlertTriangle, BarChart3 } from 'lucide-react';
@@ -197,6 +198,7 @@ export function ChartContainer({
 
   // Determine content to render
   const renderContent = () => {
+  
     if (error) {
       return (
         <ChartError

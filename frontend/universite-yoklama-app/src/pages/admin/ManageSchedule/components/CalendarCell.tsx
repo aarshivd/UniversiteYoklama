@@ -20,7 +20,9 @@ export default function CalendarCell({ sessions, onSessionClick }: CalendarCellP
   return (
     <div className="h-full min-h-[60px] border-r border-b border-mtu-navy-100/15 dark:border-white/5 p-1">
       {sessions.map((session, index) => {
-        const colors = SESSION_TYPE_COLORS[session.sessionType];
+        const colors = (session.isExam
+          ? SESSION_TYPE_COLORS.Exam
+          : SESSION_TYPE_COLORS[session.sessionType])!;
         const isCancelled = !!session.isCancelled;
 
         return (
@@ -55,7 +57,12 @@ export default function CalendarCell({ sessions, onSessionClick }: CalendarCellP
                       İPTAL
                     </span>
                   )}
-                  {session.isOneTime && (
+                  {session.isExam && (
+                    <span className="shrink-0 px-1 py-0.5 text-[8px] font-semibold rounded bg-red-200 dark:bg-red-500/40 text-red-800 dark:text-red-200 border border-red-400 dark:border-red-500/50 leading-none">
+                      {session.examTypeName}
+                    </span>
+                  )}
+                  {session.isOneTime && !session.isExam && (
                     <span className="shrink-0 px-1 py-0.5 text-[8px] font-semibold rounded bg-mtu-gold-200 dark:bg-mtu-gold-500/40 text-mtu-gold-900 dark:text-mtu-gold-200 border border-mtu-gold-400 dark:border-mtu-gold-500/50 leading-none">
                       1x
                     </span>
@@ -68,7 +75,9 @@ export default function CalendarCell({ sessions, onSessionClick }: CalendarCellP
                 </div>
                 <p className={`text-xs truncate ${isCancelled ? 'line-through text-mtu-navy-400 dark:text-white/40' : 'text-mtu-navy-800 dark:text-white/80'}`}>{session.courseName}</p>
                 <span className="text-[9px] text-mtu-gray-500">
-                  {session.teacherName || SESSION_TYPE_LABELS[session.sessionType]}
+                  {session.isExam
+                    ? `${session.examTypeName} Sınavı`
+                    : (session.teacherName || SESSION_TYPE_LABELS[session.sessionType])}
                 </span>
               </div>
             </div>

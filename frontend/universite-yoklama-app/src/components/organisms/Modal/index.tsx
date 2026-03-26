@@ -1,10 +1,12 @@
 'use client';
 
+
 import { useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/utils/cn';
 import { Button } from '@/components/atoms/Button';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
@@ -60,6 +62,7 @@ export function Modal({
   labelledBy,
   describedBy,
 }: ModalProps) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
   const modalId = useRef(`modal-${Math.random().toString(36).slice(2, 11)}`);
   const titleId = labelledBy || `${modalId.current}-title`;
@@ -81,12 +84,14 @@ export function Modal({
   // Focus guard: Prevents focus from escaping the modal during animations
   // This catches focus escape that the focus trap might miss due to Framer-motion timing
   useEffect(() => {
+  
     if (!isOpen) {
       lastFocusedInsideRef.current = null;
       return;
     }
 
     const handleFocusIn = (event: FocusEvent) => {
+  
       const modalElement = modalContainerRef.current;
       if (!modalElement) return;
 
@@ -107,6 +112,7 @@ export function Modal({
       // If focus moved outside the modal, bring it back to the last focused element
       // Use requestAnimationFrame to avoid focus fighting
       requestAnimationFrame(() => {
+  
         // If we have a last focused element and it's still in the DOM, focus it
         if (lastFocusedInsideRef.current && modalElement.contains(lastFocusedInsideRef.current)) {
           lastFocusedInsideRef.current.focus();
@@ -134,12 +140,14 @@ export function Modal({
     document.addEventListener('focusin', handleFocusIn);
 
     return () => {
+  
       document.removeEventListener('focusin', handleFocusIn);
     };
   }, [isOpen]);
 
   // Lock body scroll when open
   useEffect(() => {
+  
     if (isOpen) {
       document.body.style.overflow = 'hidden';
     } else {
@@ -147,11 +155,13 @@ export function Modal({
     }
 
     return () => {
+  
       document.body.style.overflow = '';
     };
   }, [isOpen]);
 
   const handleBackdropClick = useCallback(() => {
+  
     if (closeOnBackdrop) {
       onClose();
     }
@@ -182,6 +192,7 @@ export function Modal({
               {/* Modal */}
               <motion.div
                 ref={(node) => {
+  
                   // Attach both refs to the same element
                   if (focusTrapRef && typeof focusTrapRef === 'object') {
                     (focusTrapRef as { current: HTMLDivElement | null }).current = node;
@@ -237,8 +248,8 @@ export function Modal({
                         <button
                           type="button"
                           onClick={onClose}
-                          aria-label="Kapat"
-                          title="Kapat"
+                          aria-label={t('components.modal.closeAriaLabel')}
+                          title={t('components.modal.closeTitle')}
                           className={cn(
                             'shrink-0 p-2 rounded-lg transition-colors',
                             'text-mtu-gray-400 hover:text-mtu-gray-600',
@@ -292,12 +303,15 @@ export function ConfirmModal({
   onConfirm,
   title,
   description,
-  confirmText = 'Onayla',
-  cancelText = 'İptal',
+  confirmText,
+  cancelText,
   variant = 'danger',
   isLoading = false,
 }: ConfirmModalProps) {
+  const { t } = useTranslation();
   const buttonVariant = variant === 'danger' ? 'danger' : variant === 'warning' ? 'action' : 'primary';
+  const finalConfirmText = confirmText || t('common.confirm');
+  const finalCancelText = cancelText || t('common.cancel');
 
   return (
     <Modal
@@ -314,14 +328,14 @@ export function ConfirmModal({
             onClick={onClose}
             disabled={isLoading}
           >
-            {cancelText}
+            {finalCancelText}
           </Button>
           <Button
             variant={buttonVariant}
             onClick={onConfirm}
             isLoading={isLoading}
           >
-            {confirmText}
+            {finalConfirmText}
           </Button>
         </div>
       }

@@ -1,6 +1,8 @@
 'use client';
 
+
 import { Filter, Calendar, BookOpen, AlertTriangle, X, Search, Layers } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Select } from '@/components/atoms/Select';
 import { Input } from '@/components/atoms/Input';
@@ -19,36 +21,42 @@ const VALID_RISK_LEVELS = ['Critical', 'High', 'Medium', 'Low'] as const;
 const VALID_DATE_RANGES = ['week', 'month', 'semester', 'year', 'custom'] as const;
 
 const isValidRiskLevel = (value: string): value is RiskLevel => {
+  
   return (VALID_RISK_LEVELS as readonly string[]).includes(value);
 };
 
 const isValidDateRange = (value: string): value is FilterType['dateRange'] => {
+  
   return VALID_DATE_RANGES.includes(value as FilterType['dateRange']);
 };
 
 /** Safely parse course ID from string */
 const parseCourseId = (value: string): number | undefined => {
+  
   if (!value) return undefined;
   const parsed = parseInt(value, 10);
   return Number.isNaN(parsed) ? undefined : parsed;
 };
-
-const RISK_OPTIONS = [
-  { value: '', label: 'Tüm Risk Seviyeleri' },
-  { value: 'Critical', label: 'Kritik' },
-  { value: 'High', label: 'Yüksek' },
-  { value: 'Medium', label: 'Orta' },
-  { value: 'Low', label: 'Düşük' },
-];
 
 export default function ReportFilters({
   filters,
   courses,
   onChange,
 }: ReportFiltersProps) {
+  const { t } = useTranslation();
+
+  const RISK_OPTIONS = [
+    { value: '', label: t('admin.allRiskLevels') },
+    { value: 'Critical', label: t('admin.riskCritical') },
+    { value: 'High', label: t('admin.riskHigh') },
+    { value: 'Medium', label: t('admin.riskMedium') },
+    { value: 'Low', label: t('admin.riskLow') },
+  ];
+
   const hasFilters = filters.courseId || filters.riskLevel || filters.startDate || filters.endDate || filters.searchText || filters.courseType;
 
   const clearFilters = () => {
+
     onChange({
       dateRange: 'month',
       startDate: undefined,
@@ -61,7 +69,7 @@ export default function ReportFilters({
   };
 
   const courseOptions = [
-    { value: '', label: 'Tüm Dersler' },
+    { value: '', label: t('admin.allCourses') },
     ...courses.map((c) => ({
       value: c.id.toString(),
       label: `${c.courseCode} - ${c.courseName}`,
@@ -77,7 +85,7 @@ export default function ReportFilters({
     <GlassCard variant="strong" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
       <div className="flex items-center gap-2 mb-4">
         <Filter className="w-4 h-4 text-mtu-turquoise-400" />
-        <span className="text-sm font-medium text-mtu-navy-900 dark:text-white">Filtreler</span>
+        <span className="text-sm font-medium text-mtu-navy-900 dark:text-white">{t('admin.filters')}</span>
         {hasFilters && (
           <Button
             variant="ghost"
@@ -86,7 +94,7 @@ export default function ReportFilters({
             className="ml-auto text-mtu-gray-400 hover:text-mtu-navy-700 dark:hover:text-white"
           >
             <X className="w-4 h-4 mr-1" />
-            Temizle
+            {t('common.clear')}
           </Button>
         )}
       </div>
@@ -100,7 +108,7 @@ export default function ReportFilters({
             onChange={(e) =>
               onChange({ ...filters, searchText: e.target.value || undefined })
             }
-            placeholder="Ders kodu, ders adı veya öğretmen ara..."
+            placeholder={t('admin.searchCoursesTeachers')}
             className="pl-10"
           />
         </div>
@@ -111,11 +119,12 @@ export default function ReportFilters({
         <div>
           <label className="flex items-center gap-1 text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">
             <Calendar className="w-3 h-3" />
-            Tarih Aralığı
+            {t('admin.dateRange')}
           </label>
           <Select
             value={filters.dateRange}
             onChange={(val) => {
+  
               const strVal = String(val);
               if (!isValidDateRange(strVal)) return;
 
@@ -140,7 +149,7 @@ export default function ReportFilters({
         {filters.dateRange === 'custom' && (
           <>
             <div>
-              <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Başlangıç</label>
+              <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('admin.startDate')}</label>
               <Input
                 type="date"
                 value={filters.startDate || ''}
@@ -150,7 +159,7 @@ export default function ReportFilters({
               />
             </div>
             <div>
-              <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Bitiş</label>
+              <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('admin.endDate')}</label>
               <Input
                 type="date"
                 value={filters.endDate || ''}
@@ -166,7 +175,7 @@ export default function ReportFilters({
         <div>
           <label className="flex items-center gap-1 text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">
             <BookOpen className="w-3 h-3" />
-            Ders
+            {t('admin.course')}
           </label>
           <Select
             value={filters.courseId?.toString() || ''}
@@ -182,18 +191,19 @@ export default function ReportFilters({
         <div>
           <label className="flex items-center gap-1 text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">
             <Layers className="w-3 h-3" />
-            Ders Tipi
+            {t('admin.courseType')}
           </label>
           <Select
             value={filters.courseType || ''}
             onChange={(val) => {
+
               const strVal = String(val);
               onChange({ ...filters, courseType: strVal || undefined });
             }}
             options={[
-              { value: '', label: 'Tüm Tipler' },
-              { value: 'Theoretical', label: 'Teorik' },
-              { value: 'Practical', label: 'Uygulama' },
+              { value: '', label: t('admin.allTypes') },
+              { value: 'Theoretical', label: t('courses.theoretical') },
+              { value: 'Practical', label: t('courses.practical') },
             ]}
           />
         </div>
@@ -202,11 +212,12 @@ export default function ReportFilters({
         <div>
           <label className="flex items-center gap-1 text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">
             <AlertTriangle className="w-3 h-3" />
-            Risk Seviyesi
+            {t('admin.riskLevel')}
           </label>
           <Select
             value={filters.riskLevel || ''}
             onChange={(val) => {
+  
               const strVal = String(val);
               const riskLevel = strVal && isValidRiskLevel(strVal) ? strVal : undefined;
               onChange({ ...filters, riskLevel });

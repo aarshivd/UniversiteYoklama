@@ -1,11 +1,13 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // CREATE DEPARTMENT MODAL COMPONENT
 // Glassmorphism modal with gradient icon and turquoise info box
 // ═══════════════════════════════════════════════════════════════════════════════
 
-import { useEffect } from 'react';
+import {
+ useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -50,6 +52,7 @@ export default function CreateDepartmentModal({
 
   // Reset form when modal opens
   useEffect(() => {
+  
     if (isOpen) {
       reset({ name: '', code: '' });
     }
@@ -62,6 +65,7 @@ export default function CreateDepartmentModal({
         code: data.code || undefined,
       }),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['superadmin', 'departments'] });
       toast.success('Bölüm başarıyla oluşturuldu');
       reset();
@@ -69,15 +73,18 @@ export default function CreateDepartmentModal({
       onSuccess?.();
     },
     onError: (error) => {
+  
       handleApiError(error, { defaultMessage: 'Bölüm oluşturulamadı' });
     },
   });
 
   const onSubmit = (data: CreateDepartmentFormData) => {
+  
     createMutation.mutate(data);
   };
 
   const handleClose = () => {
+  
     reset();
     onClose();
   };

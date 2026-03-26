@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // RECENT ACTIVITIES COMPONENT
 // Shows recent sessions with course type differentiation and risk badges
@@ -15,6 +16,7 @@ import { COURSE_TYPE_COLORS } from '../types';
 
 // Text color class based on attendance rate (dual-theme)
 const getRiskTextClass = (rate: number): string => {
+  
   if (rate >= 70) return 'text-emerald-600 dark:text-emerald-400';
   if (rate >= 50) return 'text-amber-600 dark:text-amber-400';
   return 'text-red-600 dark:text-red-400';
@@ -22,6 +24,7 @@ const getRiskTextClass = (rate: number): string => {
 
 // Number badge class based on attendance rate
 const getRiskNumberClass = (rate: number): string => {
+  
   if (rate >= 70) return 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-500/20';
   if (rate >= 50) return 'bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-200/50 dark:border-amber-500/20';
   return 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200/50 dark:border-red-500/20';
@@ -44,6 +47,7 @@ export default function RecentActivities({
   const recentCourses = [...courses]
     .filter((c) => c.lastSessionDate)
     .sort((a, b) => {
+  
       const dateA = new Date(a.lastSessionDate || 0).getTime();
       const dateB = new Date(b.lastSessionDate || 0).getTime();
       return dateB - dateA;
@@ -77,6 +81,7 @@ export default function RecentActivities({
       ) : (
         <div className="divide-y divide-mtu-gray-100 dark:divide-white/5 max-h-[350px] overflow-y-auto">
           {recentCourses.map((course, index) => {
+  
             // Course type config
             const isTheoretical = course.courseType === 'Theoretical';
             const courseTypeConfig = isTheoretical

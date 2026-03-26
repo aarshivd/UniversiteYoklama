@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -40,6 +42,7 @@ export default function DraftCourseTable({
   conflicts = [],
   conflictSessionIds = new Set(),
 }: DraftCourseTableProps) {
+  const { t } = useTranslation();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
   const toggleExpand = (tempId: string) => {
@@ -85,9 +88,9 @@ export default function DraftCourseTable({
       <div className="hidden lg:grid lg:grid-cols-[1fr_1fr_1fr_auto_auto] gap-4 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider rounded-t-xl bg-gradient-to-r from-mtu-navy-100/60 to-mtu-turquoise-50/40 dark:from-mtu-navy-800/60 dark:to-mtu-turquoise-900/20 border-b border-mtu-navy-200/30 dark:border-white/10">
         <span className="text-mtu-navy-700 dark:text-mtu-turquoise-300">Ders Kodu</span>
         <span className="text-mtu-navy-600 dark:text-mtu-gray-300">Ders Adı</span>
-        <span className="text-mtu-navy-600 dark:text-mtu-gray-300">Öğretmen</span>
+        <span className="text-mtu-navy-600 dark:text-mtu-gray-300">{t('courses.teacher')}</span>
         <span className="text-mtu-navy-600 dark:text-mtu-gray-300">Oturumlar</span>
-        <span className="text-mtu-navy-600 dark:text-mtu-gray-300">İşlemler</span>
+        <span className="text-mtu-navy-600 dark:text-mtu-gray-300">{t('common.actions')}</span>
       </div>
 
       {/* Rows */}

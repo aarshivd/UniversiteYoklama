@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // SUPERADMIN STATS GRID COMPONENT
 // Unified gradient container with embedded stat items
@@ -27,12 +29,14 @@ interface StatsGridProps {
 
 // Helper: attendance rate text color for gradient background
 const getAttendanceTextClass = (rate: number): string => {
+  
   if (rate >= 70) return 'text-emerald-300';
   if (rate >= 50) return 'text-amber-300';
   return 'text-red-300';
 };
 
 export default function StatsGrid({ overview }: StatsGridProps) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   if (!overview) {
@@ -49,7 +53,7 @@ export default function StatsGrid({ overview }: StatsGridProps) {
       cardBg: 'bg-mtu-navy-500/25 border border-white/10',
     },
     {
-      title: 'Toplam Ders',
+      title: t('dashboard.totalCourses'),
       value: overview.totalCourses.toLocaleString('tr-TR'),
       icon: BookOpen,
       iconBg: 'bg-mtu-turquoise-400/30',
@@ -57,7 +61,7 @@ export default function StatsGrid({ overview }: StatsGridProps) {
       cardBg: 'bg-mtu-turquoise-500/20 border border-mtu-turquoise-400/15',
     },
     {
-      title: 'Toplam Öğrenci',
+      title: t('dashboard.totalStudents'),
       value: overview.totalStudents.toLocaleString('tr-TR'),
       icon: GraduationCap,
       iconBg: 'bg-mtu-gold-400/30',
@@ -65,7 +69,7 @@ export default function StatsGrid({ overview }: StatsGridProps) {
       cardBg: 'bg-mtu-gold-500/20 border border-mtu-gold-400/15',
     },
     {
-      title: 'Toplam Öğretmen',
+      title: t('dashboard.totalTeachers'),
       value: overview.totalTeachers.toLocaleString('tr-TR'),
       icon: Users,
       iconBg: 'bg-mtu-orange-400/30',

@@ -8,9 +8,10 @@ import { SESSION_TYPE_COLORS } from '../types';
 interface TeacherCalendarCellProps {
   sessions: TeacherCalendarSession[];
   onSessionClick?: (session: TeacherCalendarSession) => void;
+  studentsLabel?: string;
 }
 
-export default function TeacherCalendarCell({ sessions, onSessionClick }: Readonly<TeacherCalendarCellProps>) {
+export default function TeacherCalendarCell({ sessions, onSessionClick, studentsLabel = 'öğrenci' }: Readonly<TeacherCalendarCellProps>) {
   if (sessions.length === 0) {
     return (
       <div className="h-full min-h-[60px] border-r border-b border-mtu-navy-100/15 dark:border-white/5" />
@@ -58,7 +59,7 @@ export default function TeacherCalendarCell({ sessions, onSessionClick }: Readon
               <p className="text-[11px] truncate text-mtu-navy-700 dark:text-white/80 font-medium">{session.courseName}</p>
               <span className="text-[9px] text-mtu-gray-500 dark:text-mtu-gray-400 flex items-center gap-0.5">
                 <Users className="w-2.5 h-2.5" />
-                {session.studentCount} öğrenci
+                {session.studentCount} {studentsLabel}
               </span>
             </div>
 

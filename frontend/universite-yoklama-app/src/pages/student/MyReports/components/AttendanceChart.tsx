@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useMemo } from 'react';
 import {
   BarChart,
@@ -21,6 +22,7 @@ interface AttendanceChartProps {
 }
 
 const CustomTooltip = ({ active, payload, label }: Readonly<ChartTooltipProps>) => {
+  
   if (active && payload && payload.length) {
     return (
       <div className="bg-mtu-navy-900/95 border border-white/10 rounded-lg p-3 shadow-xl">
@@ -44,6 +46,7 @@ const CustomTooltip = ({ active, payload, label }: Readonly<ChartTooltipProps>) 
 export default function AttendanceChart({ data, isLoading }: Readonly<AttendanceChartProps>) {
   // Transform data for the chart
   const chartData = useMemo(() => {
+  
     return data.map(item => ({
       name: item.courseCode,
       fullName: item.courseName,

@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { RefreshCw, BarChart2 } from 'lucide-react';
@@ -10,6 +11,7 @@ import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { Select } from '@/components/atoms/Select';
+import { useTranslation } from '@/hooks/useTranslation';
 
 // Components
 import ReportSummary from './components/ReportSummary';
@@ -30,6 +32,7 @@ import type { ReportFilters } from './types';
 export default function TeacherReports() {
   const { user } = useAuth();
   const reducedMotion = usePrefersReducedMotion();
+  const { t } = useTranslation();
 
   // Modal state
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
@@ -65,12 +68,13 @@ export default function TeacherReports() {
 
   // Loading state
   if (isLoading && courseReports.length === 0) {
+  
     return (
       <div className="flex items-center justify-center min-h-[60vh]" aria-live="polite">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" aria-hidden="true" />
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-            Raporlar yükleniyor...
+            {t('report.loading')}
           </p>
         </div>
       </div>
@@ -79,6 +83,7 @@ export default function TeacherReports() {
 
   // Error state
   if (error && courseReports.length === 0) {
+  
     return (
       <div className="flex items-center justify-center min-h-[60vh]" role="alert">
         <div className="text-center">
@@ -86,12 +91,12 @@ export default function TeacherReports() {
             <RefreshCw className="w-8 h-8 text-mtu-orange-600 dark:text-mtu-orange-400" aria-hidden="true" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
-            Bir Hata Oluştu
+            {t('report.errorTitle')}
           </h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="turquoise" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
-            Tekrar Dene
+            {t('common.retry')}
           </Button>
         </div>
       </div>
@@ -106,7 +111,7 @@ export default function TeacherReports() {
 
   // Course options for Select component
   const courseSelectOptions = [
-    { value: '', label: 'Tüm Dersler' },
+    { value: '', label: t('report.allCourses') },
     ...courses.map(c => ({ value: c.id.toString(), label: `${c.courseCode} - ${c.courseName}` })),
   ];
 
@@ -125,10 +130,10 @@ export default function TeacherReports() {
         <div>
           <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
             <BarChart2 className="w-7 h-7 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" aria-hidden="true" />
-            Raporlarım
+            {t('report.myReports')}
           </h1>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
-            Derslerinizin katılım ve performans raporları
+            {t('report.reportsDesc')}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -146,7 +151,7 @@ export default function TeacherReports() {
             onChange={(value) => setFilters({ ...filters, period: value as ReportFilters['period'] })}
             variant="glass-light"
             size="md"
-            placeholder="Dönem Seç"
+            placeholder={t('report.periodSelect')}
             className="w-40"
           />
         </div>
@@ -163,7 +168,7 @@ export default function TeacherReports() {
         <motion.div variants={itemVariants}>
           <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10">
             <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
-              Ders Karşılaştırması
+              {t('report.courseComparison')}
             </h3>
             <CourseComparisonChart data={comparisonData} isLoading={isLoading} reducedMotion={reducedMotion} />
           </GlassCard>
@@ -173,7 +178,7 @@ export default function TeacherReports() {
         <motion.div variants={itemVariants}>
           <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10">
             <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
-              Aylık Katılım Trendi
+              {t('report.monthlyTrend')}
             </h3>
             <AttendanceTrendChart data={trendData} isLoading={isLoading} reducedMotion={reducedMotion} />
           </GlassCard>
@@ -184,7 +189,7 @@ export default function TeacherReports() {
       <motion.div variants={itemVariants}>
         <GlassCard variant="light" padding="lg" className="border border-mtu-orange-200/20 dark:border-mtu-orange-500/10">
           <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
-            Risk Analizi
+            {t('report.riskAnalysis')}
           </h3>
           <RiskAnalysis data={riskData} isLoading={isLoading} reducedMotion={reducedMotion} />
         </GlassCard>
@@ -194,7 +199,7 @@ export default function TeacherReports() {
       <motion.div variants={itemVariants}>
         <div className="flex items-center gap-4 mb-4">
           <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
-            Ders Detayları
+            {t('report.courseDetails')}
           </h3>
           {/* Course Filter */}
           <Select
@@ -206,7 +211,7 @@ export default function TeacherReports() {
             })}
             variant="glass-light"
             size="sm"
-            placeholder="Ders Seç"
+            placeholder={t('report.selectCourse')}
             clearable
             searchable
             className="w-64"
@@ -218,9 +223,9 @@ export default function TeacherReports() {
             <GlassCard variant="light" padding="lg">
               <div className="text-center py-8">
                 <BarChart2 className="w-12 h-12 text-mtu-gray-500 dark:text-mtu-gray-400 mx-auto mb-4" aria-hidden="true" />
-                <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">Rapor Bulunamadı</h3>
+                <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">{t('report.notFound')}</h3>
                 <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-                  Seçili kriterlere uygun rapor bulunmuyor
+                  {t('report.notFoundDesc')}
                 </p>
               </div>
             </GlassCard>

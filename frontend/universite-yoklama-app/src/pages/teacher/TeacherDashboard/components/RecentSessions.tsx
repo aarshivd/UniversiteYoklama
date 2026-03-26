@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { motion } from 'framer-motion';
 import { Clock, ChevronRight, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -21,6 +23,7 @@ interface RecentSessionsProps {
 const getAttendanceColor = (): 'gradient' => 'gradient';
 
 const formatSessionTime = (startTime: string, endTime: string): string => {
+  
   try {
     const start = new Date(startTime);
     const end = new Date(endTime);
@@ -38,6 +41,7 @@ export default function RecentSessions({
   isLoading,
   reducedMotion = false,
 }: Readonly<RecentSessionsProps>) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   if (isLoading) {
@@ -109,7 +113,7 @@ export default function RecentSessions({
                     {session.courseName}
                   </span>
                   {session.isActive && (
-                    <Badge variant="primary" size="xs" dot dotPulse>Aktif</Badge>
+                    <Badge variant="primary" size="xs" dot dotPulse>{t('common.active')}</Badge>
                   )}
                 </div>
                 <span className={cn(

@@ -69,7 +69,7 @@ export function useSystemSettings() {
   const saveGeneralMutation = useMutation({
     mutationFn: async (data: GeneralSettings) => {
       setHasUnsavedChanges(true);
-      await systemSettingsApi.updateSettings(flattenSettings(data));
+      await systemSettingsApi.updateSettings(flattenSettings(data as unknown as Record<string, unknown>));
       return data;
     },
     onSuccess: () => {
@@ -85,7 +85,7 @@ export function useSystemSettings() {
   // Save attendance settings
   const saveAttendanceMutation = useMutation({
     mutationFn: async (data: AttendanceSettings) => {
-      await systemSettingsApi.updateSettings(flattenSettings(data));
+      await systemSettingsApi.updateSettings(flattenSettings(data as unknown as Record<string, unknown>));
       return data;
     },
     onSuccess: () => {
@@ -100,7 +100,7 @@ export function useSystemSettings() {
   // Save notification settings
   const saveNotificationMutation = useMutation({
     mutationFn: async (data: NotificationSettings) => {
-      await systemSettingsApi.updateSettings(flattenSettings(data));
+      await systemSettingsApi.updateSettings(flattenSettings(data as unknown as Record<string, unknown>));
       return data;
     },
     onSuccess: () => {

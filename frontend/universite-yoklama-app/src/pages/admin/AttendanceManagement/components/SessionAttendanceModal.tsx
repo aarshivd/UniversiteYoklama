@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useQuery } from '@tanstack/react-query';
 import {
   Calendar, MapPin, Clock, CheckCircle, XCircle,
@@ -45,6 +46,9 @@ export default function SessionAttendanceModal({
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [bulkStatus, setBulkStatus] = useState<string>('');
+
+
+  const { t } = useTranslation();
 
   const { data: report, isLoading } = useQuery({
     queryKey: ['admin-session-details', sessionId],
@@ -309,7 +313,7 @@ export default function SessionAttendanceModal({
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Ders</p>
+                    <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.title')}</p>
                     <p className="text-sm text-mtu-navy-900 dark:text-white font-medium truncate">{report.courseName}</p>
                   </div>
                 </div>
@@ -330,9 +334,9 @@ export default function SessionAttendanceModal({
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-mtu-gold-500 dark:text-mtu-gold-400 shrink-0" />
                   <div>
-                    <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Tip</p>
+                    <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.courseType')}</p>
                     {sessionTypeConfig && (
-                      <Badge variant={sessionTypeConfig.badgeVariant} size="sm">
+                      <Badge variant={sessionTypeConfig.badgeVariant} size="sm" className={sessionTypeConfig.className}>
                         {sessionTypeConfig.label}
                       </Badge>
                     )}
@@ -364,7 +368,7 @@ export default function SessionAttendanceModal({
                   <CheckCircle className="w-5 h-5 text-emerald-500 dark:text-emerald-400 shrink-0" />
                   <div>
                     <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{report.attendedStudentsCount}</p>
-                    <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Katıldı</p>
+                    <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('attendance.present')}</p>
                   </div>
                 </div>
               </GlassCard>
@@ -375,7 +379,7 @@ export default function SessionAttendanceModal({
                   <XCircle className="w-5 h-5 text-red-500 dark:text-red-400 shrink-0" />
                   <div>
                     <p className="text-lg font-bold text-red-600 dark:text-red-400">{report.absentStudentsCount}</p>
-                    <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Katılmadı</p>
+                    <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('attendance.absent')}</p>
                   </div>
                 </div>
               </GlassCard>
@@ -397,7 +401,7 @@ export default function SessionAttendanceModal({
                   <FileText className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0" />
                   <div>
                     <p className="text-lg font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">{report.excusedStudentsCount}</p>
-                    <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Mazeretli</p>
+                    <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('attendance.excused')}</p>
                   </div>
                 </div>
               </GlassCard>

@@ -15,6 +15,7 @@ import type {
   SessionAttendanceReport,
   DetailedSessionReport,
   ReportFilter,
+  ExamAttendanceReport,
 } from '@/types/report.types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -339,6 +340,17 @@ export const reportsApi = {
       `/reports/Admin/session/${sessionId}/attendance-details`
     );
     return data.data!;
+  },
+
+  /**
+   * Sınav yoklama raporu (Admin)
+   * GET /api/reports/Admin/exam-attendance?semesterId=X
+   */
+  async getExamAttendanceReport(semesterId: number): Promise<ExamAttendanceReport[]> {
+    const { data } = await apiClient.get<ApiResponse<ExamAttendanceReport[]>>(
+      `/reports/Admin/exam-attendance?semesterId=${semesterId}`
+    );
+    return data.data || [];
   },
 };
 

@@ -5,6 +5,7 @@ import { AlertTriangle, XCircle, CheckCircle, BookOpen, Beaker } from 'lucide-re
 import { Badge } from '@/components/atoms/Badge';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { cn } from '@/utils/cn';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { StudentCourseReport } from '../types';
 import { getStatusConfig } from '../types';
 
@@ -47,20 +48,21 @@ const getRemainingColor = (remaining: number): string => {
   return 'text-mtu-gray-500 dark:text-mtu-gray-400';
 };
 
-const getCourseTypeBadge = (courseType: string) => {
+const getCourseTypeBadge = (courseType: string, t: ReturnType<typeof useTranslation>['t']) => {
   switch (courseType) {
     case 'Theoretical':
-      return { variant: 'primary' as const, label: 'Teorik', icon: BookOpen };
+      return { variant: 'primary' as const, label: t('attendance.theoretical'), icon: BookOpen };
     case 'Practical':
-      return { variant: 'warning' as const, label: 'Uygulama', icon: Beaker };
+      return { variant: 'warning' as const, label: t('attendance.practical'), icon: Beaker };
     default:
-      return { variant: 'info' as const, label: 'Ek Ders', icon: BookOpen };
+      return { variant: 'info' as const, label: t('attendance.extra'), icon: BookOpen };
   }
 };
 
 export default function CourseReportCard({ course }: Readonly<CourseReportCardProps>) {
+  const { t } = useTranslation();
   const statusCfg = getStatusConfig(course.status);
-  const courseTypeBadge = getCourseTypeBadge(course.courseType);
+  const courseTypeBadge = getCourseTypeBadge(course.courseType, t);
   const CourseTypeIcon = courseTypeBadge.icon;
 
   return (
@@ -81,13 +83,13 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
                 {course.status === 'Risk' && (
                   <Badge variant="warning" size="xs" className="flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3" />
-                    Dikkat
+                    {t('dashboard.needsAttention')}
                   </Badge>
                 )}
                 {course.status === 'Devamsız' && (
                   <Badge variant="error" size="xs" className="flex items-center gap-1">
                     <XCircle className="w-3 h-3" />
-                    Kaldı
+                    {t('report.failed')}
                   </Badge>
                 )}
               </div>
@@ -126,7 +128,7 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2 text-xs font-medium text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
                   <BookOpen className="w-3.5 h-3.5" />
-                  <span>Teorik</span>
+                  <span>{t('attendance.theoretical')}</span>
                 </div>
                 <span className={`text-xs font-medium ${getRateColor(course.theoreticalAttendancePercentage)}`}>
                   {course.attendedTheoreticalSessions}/{course.totalTheoreticalSessions} (%{course.theoreticalAttendancePercentage.toFixed(0)})
@@ -138,9 +140,9 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
               />
               {course.theoreticalAbsenceLimit != null && (
                 <div className="flex justify-between items-center mt-1.5 text-xs">
-                  <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Kalan hak:</span>
+                  <span className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('report.remainingRights', { count: '' })}</span>
                   <span className={`${getRemainingBg(course.remainingTheoreticalAbsences)} ${getRemainingColor(course.remainingTheoreticalAbsences)}`}>
-                    {course.remainingTheoreticalAbsences <= 0 ? 'Hak kalmadı!' : `${course.remainingTheoreticalAbsences} devamsızlık`}
+                    {course.remainingTheoreticalAbsences <= 0 ? t('risk.noRights') : `${course.remainingTheoreticalAbsences} ${t('attendance.absent')}`}
                   </span>
                 </div>
               )}
@@ -152,7 +154,7 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
                 <div className="flex items-center justify-between mb-1.5">
                   <div className="flex items-center gap-2 text-xs font-medium text-mtu-orange-600 dark:text-mtu-orange-400">
                     <Beaker className="w-3.5 h-3.5" />
-                    <span>Uygulama</span>
+                    <span>{t('attendance.practical')}</span>
                   </div>
                   <span className={`text-xs font-medium ${getRateColor(course.practicalAttendancePercentage)}`}>
                     {course.attendedPracticalSessions}/{course.totalPracticalSessions} (%{course.practicalAttendancePercentage.toFixed(0)})
@@ -164,9 +166,9 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
                 />
                 {course.practicalAbsenceLimit != null && (
                   <div className="flex justify-between items-center mt-1.5 text-xs">
-                    <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Kalan hak:</span>
+                    <span className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('report.remainingRights', { count: '' })}</span>
                     <span className={`${getRemainingBg(course.remainingPracticalAbsences)} ${getRemainingColor(course.remainingPracticalAbsences)}`}>
-                      {course.remainingPracticalAbsences <= 0 ? 'Hak kalmadı!' : `${course.remainingPracticalAbsences} devamsızlık`}
+                      {course.remainingPracticalAbsences <= 0 ? t('risk.noRights') : `${course.remainingPracticalAbsences} ${t('attendance.absent')}`}
                     </span>
                   </div>
                 )}
@@ -181,7 +183,7 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
                 <XCircle className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-bold text-mtu-orange-700 dark:text-mtu-orange-400">
-                    {statusCfg.label}: Devamsızlıktan Kaldınız
+                    {statusCfg.label}: {t('report.failedStatus')}
                   </p>
                   <p className="text-xs text-mtu-orange-600/80 dark:text-mtu-orange-400/70 mt-0.5">
                     {statusCfg.description}
@@ -196,7 +198,7 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
                     {statusCfg.label} {statusCfg.description}
                   </p>
                   <p className="text-xs text-mtu-gold-600/80 dark:text-mtu-gold-400/70 mt-0.5">
-                    Derslere düzenli katılım sağlayın.
+                    {t('report.attendanceWarning')}
                   </p>
                 </div>
               </div>

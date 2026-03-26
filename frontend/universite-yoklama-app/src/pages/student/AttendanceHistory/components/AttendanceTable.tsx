@@ -1,11 +1,13 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import { CheckCircle, XCircle, FileText, MapPin, BookOpen, Beaker } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { formatDateLong, formatWeekday } from '@/utils/formatters';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { MappedAttendanceRecord, AttendanceStatus } from '../types';
 
 interface AttendanceTableProps {
@@ -13,53 +15,56 @@ interface AttendanceTableProps {
   isLoading?: boolean;
 }
 
-const statusConfig: Record<AttendanceStatus, {
-  label: string;
-  variant: 'success' | 'error' | 'warning' | 'info';
-  icon: typeof CheckCircle;
-  bgClass: string;
-  iconClass: string;
-  borderClass: string;
-}> = {
-  Present: {
-    label: 'Katıldı',
-    variant: 'success',
-    icon: CheckCircle,
-    bgClass: 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20',
-    iconClass: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
-    borderClass: 'border-l-mtu-turquoise-400',
-  },
-  Absent: {
-    label: 'Katılmadı',
-    variant: 'error',
-    icon: XCircle,
-    bgClass: 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20',
-    iconClass: 'text-mtu-orange-600 dark:text-mtu-orange-400',
-    borderClass: 'border-l-mtu-orange-400',
-  },
-  Excused: {
-    label: 'Mazeretli',
-    variant: 'info',
-    icon: FileText,
-    bgClass: 'bg-mtu-navy-100 dark:bg-mtu-navy-500/20',
-    iconClass: 'text-mtu-navy-600 dark:text-mtu-navy-300',
-    borderClass: 'border-l-mtu-navy-400',
-  },
-};
-
 export default function AttendanceTable({ records }: Readonly<AttendanceTableProps>) {
+  const { t } = useTranslation();
+
+  const statusConfig: Record<AttendanceStatus, {
+    label: string;
+    variant: 'success' | 'error' | 'warning' | 'info';
+    icon: typeof CheckCircle;
+    bgClass: string;
+    iconClass: string;
+    borderClass: string;
+  }> = {
+    Present: {
+      label: t('attendance.present'),
+      variant: 'success',
+      icon: CheckCircle,
+      bgClass: 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20',
+      iconClass: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+      borderClass: 'border-l-mtu-turquoise-400',
+    },
+    Absent: {
+      label: t('attendance.absent'),
+      variant: 'error',
+      icon: XCircle,
+      bgClass: 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20',
+      iconClass: 'text-mtu-orange-600 dark:text-mtu-orange-400',
+      borderClass: 'border-l-mtu-orange-400',
+    },
+    Excused: {
+      label: t('attendance.excused'),
+      variant: 'info',
+      icon: FileText,
+      bgClass: 'bg-mtu-navy-100 dark:bg-mtu-navy-500/20',
+      iconClass: 'text-mtu-navy-600 dark:text-mtu-navy-300',
+      borderClass: 'border-l-mtu-navy-400',
+    },
+  };
+
   if (records.length === 0) {
     return (
       <EmptyState
         icon={CheckCircle}
-        title="Kayıt Bulunamadı"
-        description="Seçilen kriterlere uygun yoklama kaydı bulunmuyor."
+        title={t('attendance.notFoundTitle')}
+        description={t('attendance.notFoundDesc')}
       />
     );
   }
 
   // Group records by date
   const groupedRecords = records.reduce<Record<string, MappedAttendanceRecord[]>>((acc, record) => {
+
     const dateKey = record.sessionDate.split('T')[0] || record.sessionDate;
     acc[dateKey] ??= [];
     acc[dateKey].push(record);
@@ -73,6 +78,7 @@ export default function AttendanceTable({ records }: Readonly<AttendanceTablePro
   return (
     <div className="space-y-6">
       {sortedDates.map((date, dateIndex) => {
+
         const dateRecords = groupedRecords[date];
         if (!dateRecords) return null;
 
@@ -101,6 +107,7 @@ export default function AttendanceTable({ records }: Readonly<AttendanceTablePro
 
             <div className="space-y-2 ml-[52px]">
               {dateRecords.map((record, recordIndex) => {
+
               const config = statusConfig[record.status];
               const Icon = config.icon;
               const isTheoretical = record.sessionType === 'Theoretical';
@@ -135,7 +142,7 @@ export default function AttendanceTable({ records }: Readonly<AttendanceTablePro
                               }`}
                             >
                               <TypeIcon className="w-3 h-3" />
-                              {isTheoretical ? 'Teorik' : 'Uygulama'}
+                              {isTheoretical ? t('attendance.theoretical') : t('attendance.practical')}
                             </Badge>
                           </div>
                           <p className="text-sm text-mtu-navy-900 dark:text-white truncate">

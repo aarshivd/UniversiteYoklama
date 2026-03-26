@@ -26,6 +26,7 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { superAdminApi } from '@/services/api';
 import { formatDateLong } from '@/utils/formatters';
 import type { Department } from '@/types/faculty.types';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface DepartmentDetailDrawerProps {
   department: Department | null;
@@ -41,6 +42,7 @@ export default function DepartmentDetailDrawer({
   onDelete,
 }: DepartmentDetailDrawerProps) {
   // Fetch detailed department info
+  const { t } = useTranslation();
   const { data: detail, isLoading } = useQuery({
     queryKey: ['superadmin', 'department', department?.id],
     queryFn: () => superAdminApi.getDepartmentById(department!.id),
@@ -122,7 +124,7 @@ export default function DepartmentDetailDrawer({
 
                   {/* Details */}
                   <GlassCard variant="light" padding="md">
-                    <h4 className="text-mtu-navy-900 dark:text-white font-medium mb-4">Detaylar</h4>
+                    <h4 className="text-mtu-navy-900 dark:text-white font-medium mb-4">{t('common.details')}</h4>
                     <div className="space-y-3">
                       <div className="flex items-center gap-3">
                         <div className="p-1.5 rounded-md bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
@@ -163,7 +165,7 @@ export default function DepartmentDetailDrawer({
                           <p className="text-lg font-bold text-mtu-navy-900 dark:text-white">
                             {detail.studentCount || 0}
                           </p>
-                          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Öğrenci</p>
+                          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.students')}</p>
                         </div>
                         {/* Courses - Navy */}
                         <div className="text-center p-3 rounded-lg glass-inner bg-mtu-navy-50/50! dark:bg-mtu-navy-500/10! border-mtu-navy-200/30! dark:border-mtu-navy-500/15!">
@@ -171,7 +173,7 @@ export default function DepartmentDetailDrawer({
                           <p className="text-lg font-bold text-mtu-navy-900 dark:text-white">
                             {detail.courseCount || 0}
                           </p>
-                          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Ders</p>
+                          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.title')}</p>
                         </div>
                         {/* Teachers - Gold */}
                         <div className="text-center p-3 rounded-lg glass-inner bg-mtu-gold-50/50! dark:bg-mtu-gold-500/10! border-mtu-gold-200/30! dark:border-mtu-gold-500/15!">
@@ -179,7 +181,7 @@ export default function DepartmentDetailDrawer({
                           <p className="text-lg font-bold text-mtu-navy-900 dark:text-white">
                             {detail.teacherCount || 0}
                           </p>
-                          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Öğretmen</p>
+                          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.teacher')}</p>
                         </div>
                       </div>
                     </GlassCard>

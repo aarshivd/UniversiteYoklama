@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useEffect, useMemo } from 'react';
 import { Modal } from '@/components/organisms/Modal';
 import { Button } from '@/components/atoms/Button';
@@ -37,7 +38,8 @@ interface TimeAssignModalProps {
   getDefaultClassroom?: (
     courseTempId: string,
     sessionType: string
-  ) => { classroomId: number; classroomName: string; buildingName: string } | null;
+  ) => {
+   classroomId: number; classroomName: string; buildingName: string } | null;
   isMove?: boolean;
 }
 
@@ -58,6 +60,7 @@ export default function TimeAssignModal({
 
   // Pre-fill from drop target
   useEffect(() => {
+  
     if (isOpen && session) {
       setStartTime(timeSlot || '09:00');
 
@@ -77,6 +80,7 @@ export default function TimeAssignModal({
 
   // Auto-resolve classroom from course
   const resolvedClassroom = useMemo(() => {
+  
     if (!session) return null;
     if (isMove && 'classroomId' in session) {
       return { classroomId: session.classroomId, classroomName: (session as ScheduledSession).classroomName, buildingName: (session as ScheduledSession).buildingName };
@@ -86,6 +90,7 @@ export default function TimeAssignModal({
 
   // Gerçek zamanlı çakışma kontrolü
   const previewConflicts = useMemo(() => {
+  
     if (!session || !startTime || !endTime) return [];
     const cId = resolvedClassroom?.classroomId ?? 0;
     return checkConflicts(
@@ -99,6 +104,7 @@ export default function TimeAssignModal({
   }, [session, resolvedClassroom, dayOfWeek, startTime, endTime, checkConflicts, isMove]);
 
   const validate = (): boolean => {
+  
     const newErrors: Record<string, string> = {};
 
     const [sH, sM] = startTime.split(':').map(Number);
@@ -119,6 +125,7 @@ export default function TimeAssignModal({
   };
 
   const handleConfirm = () => {
+  
     if (!validate() || !session) return;
 
     onConfirm(
@@ -137,6 +144,7 @@ export default function TimeAssignModal({
 
   const isTheoretical = session.sessionType === 'Theoretical';
   const durationMinutes = (() => {
+  
     const [sH, sM] = startTime.split(':').map(Number);
     const [eH, eM] = endTime.split(':').map(Number);
     return (eH || 0) * 60 + (eM || 0) - ((sH || 0) * 60 + (sM || 0));

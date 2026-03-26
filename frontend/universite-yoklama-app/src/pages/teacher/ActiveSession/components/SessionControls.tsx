@@ -1,10 +1,12 @@
 'use client';
 
+
 import { useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { RefreshCw, Share2, Printer } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { toast } from '@/components/molecules/Toast';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { SessionControlsProps } from '../types';
 
 export default function SessionControls({
@@ -16,23 +18,26 @@ export default function SessionControls({
   isRefreshing,
   onRefreshQR,
 }: SessionControlsProps) {
+  const { t } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
   const [copyAnnouncement, setCopyAnnouncement] = useState('');
 
   // Copy session code to clipboard with screen reader announcement
   const copySessionCode = async () => {
+
     try {
       await navigator.clipboard.writeText(sessionCode);
-      toast.success('Oturum kodu kopyalandı!');
-      setCopyAnnouncement(`Oturum kodu ${sessionCode} panoya kopyalandı`);
+      toast.success(t('attendance.codeCopied'));
+      setCopyAnnouncement(t('attendance.codeAnnouncedCopied', { code: sessionCode }));
     } catch {
-      toast.error('Kopyalanamadı');
-      setCopyAnnouncement('Kopyalama başarısız oldu');
+      toast.error(t('attendance.copyFailed'));
+      setCopyAnnouncement(t('attendance.copyFailedAnnouncement'));
     }
   };
 
   // QR Yazdırma fonksiyonu
   const handlePrint = async () => {
+  
     try {
       // QR data URL'i React tarafında oluştur (CDN'e bağımlılık yok)
       const QRCode = (await import('qrcode')).default;
@@ -40,12 +45,13 @@ export default function SessionControls({
         width: 500,
         margin: 2,
         errorCorrectionLevel: 'H',
+        version: 10,
         color: { dark: '#000000', light: '#ffffff' },
       });
 
       const printWindow = window.open('', '_blank');
       if (!printWindow) {
-        toast.error('Yazdırma penceresi açılamadı. Pop-up engelleyiciyi kontrol edin.');
+        toast.error(t('attendance.printWindowError'));
         return;
       }
 
@@ -174,12 +180,12 @@ export default function SessionControls({
       printWindow.document.close();
     } catch (err) {
       console.error('Print error:', err);
-      toast.error('Yazdırma hazırlanırken hata oluştu.');
+      toast.error(t('attendance.printError'));
     }
   };
 
   return (
-    <section className="space-y-3" aria-label="Oturum kontrolleri">
+    <section className="space-y-3" aria-label={t('attendance.sessionControls')}>
       {/* Screen reader announcement for clipboard */}
       <output aria-live="polite" className="sr-only">
         {copyAnnouncement}
@@ -193,14 +199,14 @@ export default function SessionControls({
           onClick={onRefreshQR}
           disabled={isRefreshing}
           className="border-mtu-navy-200/30 text-mtu-navy-700 hover:bg-mtu-navy-50 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
-          aria-label={isRefreshing ? 'QR kod yenileniyor' : 'QR kodu yenile'}
+          aria-label={isRefreshing ? t('attendance.refreshingQR') : t('attendance.refreshQR')}
           aria-busy={isRefreshing}
         >
           <RefreshCw
             className={`w-4 h-4 mr-1.5 ${isRefreshing && !prefersReducedMotion ? 'animate-spin' : ''}`}
             aria-hidden="true"
           />
-          Yenile
+          {t('common.refresh')}
         </Button>
 
         <Button
@@ -208,10 +214,10 @@ export default function SessionControls({
           size="md"
           onClick={handlePrint}
           className="border-mtu-navy-200/30 text-mtu-navy-700 hover:bg-mtu-navy-50 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
-          aria-label="QR kodu yazdır"
+          aria-label={t('attendance.printQRAria')}
         >
           <Printer className="w-4 h-4 mr-1.5" aria-hidden="true" />
-          Yazdır
+          {t('common.print')}
         </Button>
 
         <Button
@@ -219,10 +225,10 @@ export default function SessionControls({
           size="md"
           onClick={copySessionCode}
           className="border-mtu-navy-200/30 text-mtu-navy-700 hover:bg-mtu-navy-50 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
-          aria-label={`Oturum kodunu kopyala: ${sessionCode}`}
+          aria-label={t('attendance.copyCodeAria', { code: sessionCode })}
         >
           <Share2 className="w-4 h-4 mr-1.5" aria-hidden="true" />
-          Paylaş
+          {t('common.share')}
         </Button>
       </div>
     </section>

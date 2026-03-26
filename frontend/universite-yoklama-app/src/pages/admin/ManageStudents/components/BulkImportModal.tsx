@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -33,6 +35,7 @@ export default function BulkImportModal({
   onClose,
   onSuccess,
 }: BulkImportModalProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [previewData, setPreviewData] = useState<ImportRow[]>([]);
@@ -41,15 +44,17 @@ export default function BulkImportModal({
 
   // Validate row
   const toStringValue = useCallback((value: unknown): string => {
+  
     if (typeof value === 'string') return value;
     if (typeof value === 'number') return value.toString();
     return '';
   }, []);
 
   const validateRow = useCallback((row: Record<string, unknown>, rowNumber: number): ImportRow => {
+  
     const errors: string[] = [];
 
-    const email = toStringValue(row['E-posta']) || toStringValue(row['email']);
+    const email = toStringValue(row[t('auth.email')]) || toStringValue(row['email']);
     const firstName = toStringValue(row['Ad']) || toStringValue(row['firstName']);
     const lastName = toStringValue(row['Soyad']) || toStringValue(row['lastName']);
     const studentNumber = toStringValue(row['Öğrenci No']) || toStringValue(row['studentNumber']);
@@ -74,8 +79,10 @@ export default function BulkImportModal({
 
   // Handle file upload
   const handleFileUpload = useCallback((file: File) => {
+  
     const reader = new FileReader();
     reader.onload = (e) => {
+  
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
         const workbook = XLSX.read(data, { type: 'array' });
@@ -110,6 +117,7 @@ export default function BulkImportModal({
   // Handle drag & drop
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
+  
       e.preventDefault();
       setIsDragging(false);
 
@@ -124,16 +132,19 @@ export default function BulkImportModal({
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
+  
     e.preventDefault();
     setIsDragging(true);
   }, []);
 
   const handleDragLeave = useCallback(() => {
+  
     setIsDragging(false);
   }, []);
 
   // Handle file input
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+  
     const file = e.target.files?.[0];
     if (file) {
       handleFileUpload(file);
@@ -144,11 +155,13 @@ export default function BulkImportModal({
 
   // Handle click to open file dialog
   const handleUploadClick = useCallback(() => {
+  
     fileInputRef.current?.click();
   }, []);
 
   // Download template
   const downloadTemplate = () => {
+  
     const ws = XLSX.utils.aoa_to_sheet([EXCEL_TEMPLATE_COLUMNS]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Öğrenciler');
@@ -158,6 +171,7 @@ export default function BulkImportModal({
   // Import mutation
   const importMutation = useMutation({
     mutationFn: async () => {
+  
       const validRows = previewData.filter((row) => row.isValid);
       const results: { success: boolean; row: number; message?: string }[] = [];
 
@@ -192,6 +206,7 @@ export default function BulkImportModal({
       };
     },
     onSuccess: (result) => {
+  
       setImportResult(result);
       queryClient.invalidateQueries({ queryKey: ['admin-students'] });
 
@@ -202,17 +217,20 @@ export default function BulkImportModal({
       }
     },
     onError: () => {
+  
       toast.error('İçe aktarma sırasında bir hata oluştu');
     },
   });
 
   // Reset
   const handleReset = () => {
+  
     setPreviewData([]);
     setImportResult(null);
   };
 
   const handleClose = () => {
+  
     handleReset();
     onClose();
     if (importResult && importResult.successCount > 0) {
@@ -411,7 +429,7 @@ export default function BulkImportModal({
                     <p className="text-2xl font-bold text-green-400">
                       {importResult.successCount}
                     </p>
-                    <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Başarılı</p>
+                    <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('common.success')}</p>
                   </div>
                   <div className="text-center">
                     <p className="text-2xl font-bold text-red-400">

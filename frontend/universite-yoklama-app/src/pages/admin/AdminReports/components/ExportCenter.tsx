@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // EXPORT CENTER — Admin Rapor Dışa Aktarma (PDF + Excel)
 // Gerçek XLSX styled export · 5 farklı rapor türü · Renkli seçim kartları
@@ -25,6 +26,7 @@ import {
   exportAdminStudentsPDF,
   exportAdminRiskPDF,
   exportAdminSessionsPDF,
+  exportAdminExamsPDF,
 } from '@/utils/pdfExport';
 import {
   createStyledSheet,
@@ -57,6 +59,7 @@ interface ExportCenterProps {
   coursesOverview?: AdminCourseOverview[];
   studentsAtRisk?: StudentAtRiskDetail[];
   riskBreakdown: { total: number; critical: number; high: number; medium: number; low: number };
+  semesterId?: number;
 }
 
 // ── Format & Report Type Colors ─────────────────────────────────────────────
@@ -95,6 +98,10 @@ const reportTypeColors: Record<string, { selected: string; check: string }> = {
     selected: 'border-mtu-turquoise-500 bg-mtu-turquoise-50/50 dark:bg-mtu-turquoise-500/10',
     check: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
   },
+  exams: {
+    selected: 'border-red-500 bg-red-50/50 dark:bg-red-500/10',
+    check: 'text-red-600 dark:text-red-400',
+  },
 };
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -106,6 +113,7 @@ export default function ExportCenter({
   coursesOverview = [],
   studentsAtRisk = [],
   riskBreakdown,
+  semesterId,
 }: ExportCenterProps) {
   const [config, setConfig] = useState<ExportConfig>({
     format: 'pdf',
@@ -119,6 +127,7 @@ export default function ExportCenter({
   // ── Lazy Data Fetchers ──────────────────────────────────────────────────
 
   const fetchAllCourseSessions = async (): Promise<Array<{ courseName: string; courseCode: string; sessions: CourseSessionSummary[] }>> => {
+  
     const result: Array<{ courseName: string; courseCode: string; sessions: CourseSessionSummary[] }> = [];
     for (const course of coursesOverview) {
       try {
@@ -130,6 +139,7 @@ export default function ExportCenter({
   };
 
   const fetchAllCourseStudents = async () => {
+  
     const result: Array<{ courseName: string; courseCode: string; students: Array<any> }> = [];
     for (const course of coursesOverview) {
       try {
@@ -147,6 +157,7 @@ export default function ExportCenter({
   // ── PDF Export ──────────────────────────────────────────────────────────
 
   const exportToPDF = async (): Promise<void> => {
+  
     if (!summary) {
       toast.error('Rapor verisi bulunamadı');
       return;
@@ -207,11 +218,24 @@ export default function ExportCenter({
         });
         break;
       }
+      case 'exams': {
+        if (!semesterId) {
+          toast.error('Dönem seçilmedi');
+          return;
+        }
+        const examData = await reportsApi.getExamAttendanceReport(semesterId);
+        await exportAdminExamsPDF({
+          departmentName: summary.departmentName,
+          exams: examData,
+        });
+        break;
+      }
     }
   };
 
   // ── Status Helper (same logic as PDF) ──────────────────────────────────
   const getDisplayStatus = (s: { status?: string; isAtRisk?: boolean; attendancePercentage?: number }): string => {
+  
     if (s.status === 'Kaldı') return 'Kaldı';
     if (s.status === 'Riskli' || s.isAtRisk) return 'Riskli';
     if ((s.attendancePercentage ?? 0) < 30) return 'Kritik';
@@ -222,6 +246,7 @@ export default function ExportCenter({
   // ── Excel Export (styled XLSX) ──────────────────────────────────────────
 
   const exportToExcel = async (): Promise<void> => {
+  
     if (!summary) {
       toast.error('Rapor verisi bulunamadı');
       return;
@@ -376,6 +401,7 @@ export default function ExportCenter({
       // Sheet 1: Özet
       const ozetHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Öğrenci Sayısı', 'Ort. Katılım (%)', 'Riskli'];
       const ozetRows = courseStudentData.map((cd, i) => {
+  
         const avgAtt = cd.students.length > 0
           ? cd.students.reduce((s: number, st: any) => s + (st.attendancePercentage || 0), 0) / cd.students.length
           : 0;
@@ -542,6 +568,7 @@ export default function ExportCenter({
 
         const dersHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Kayıtlı', 'Riskli', 'Kalan', 'Kritik', 'Risk (%)', 'Katılım (%)'];
         const dersRows = coursesOverview.map((c, i) => {
+  
           const counts = courseRiskMap.get(c.courseCode) || { risky: 0, failed: 0 };
           const critical = courseCriticalMap.get(c.courseId) ?? 0;
           const riskPct = courseRiskPctMap.get(c.courseId) ?? parseFloat(((counts.risky + counts.failed) / Math.max(c.enrolledStudentsCount, 1) * 100).toFixed(1));
@@ -581,7 +608,7 @@ export default function ExportCenter({
             rowIdx, cs.courseCode, cs.courseName,
             new Date(s.sessionDate).toLocaleDateString('tr-TR'),
             `${s.startTime} - ${s.endTime}`,
-            s.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama',
+            translateSessionType(s.sessionType),
             s.classroomName, s.buildingName || '-',
             s.attendedStudentsCount, s.enrolledStudentsCount,
             rate, s.isCompleted ? 'Tamamlandı' : 'Aktif',
@@ -603,13 +630,14 @@ export default function ExportCenter({
         const sheetName = cs.courseCode.substring(0, 31);
         const headers = ['#', 'Tarih', 'Saat', 'Tip', 'Sınıf', 'Bina', 'Katılan', 'Kayıtlı', 'Katılım (%)', 'Durum'];
         const rows = cs.sessions.map((s, i) => {
+  
           const rate = s.enrolledStudentsCount > 0
             ? parseFloat(((s.attendedStudentsCount / s.enrolledStudentsCount) * 100).toFixed(1))
             : 0;
           return [
             i + 1, new Date(s.sessionDate).toLocaleDateString('tr-TR'),
             `${s.startTime} - ${s.endTime}`,
-            s.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama',
+            translateSessionType(s.sessionType),
             s.classroomName, s.buildingName || '-',
             s.attendedStudentsCount, s.enrolledStudentsCount,
             rate, s.isCompleted ? 'Tamamlandı' : 'Aktif',
@@ -626,12 +654,75 @@ export default function ExportCenter({
       }
 
       XLSX.writeFile(wb, `Oturum_Raporu_${dateStr}.xlsx`);
+
+    } else if (config.reportType === 'exams') {
+      if (!semesterId) {
+        toast.error('Dönem seçilmedi');
+        return;
+      }
+      const rawExamData = await reportsApi.getExamAttendanceReport(semesterId);
+      // Sonuçlanmamış sınavları rapordan tamamen çıkar
+      const examData = rawExamData.filter(e => e.isFinalized);
+
+      // Sheet 1: Sınav Özeti
+      const ozetHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Sınav Türü', 'Tarih', 'Saat', 'Sınıf', 'Öğretmen', 'Kayıtlı', 'Katılan', 'Katılım (%)', 'Durum'];
+      const ozetRows = examData.map((e, i) => [
+        i + 1, e.courseCode, e.courseName, e.examTypeName,
+        e.examDate, e.timeRange, e.classroomName,
+        e.teacherName || '-',
+        e.enrolledCount,
+        e.isFinalized ? e.attendedCount : '-',
+        e.isFinalized ? parseFloat(e.attendanceRate.toFixed(1)) : '-',
+        e.isFinalized ? 'Sonuçlandı' : 'Bekliyor',
+      ] as (string | number)[]);
+      XLSX.utils.book_append_sheet(wb, createStyledSheet({
+        title: 'Sınav Yoklama Özeti',
+        subtitle: `${summary?.departmentName || ''} — ${examData.length} sınav`,
+        headers: ozetHeaders,
+        data: ozetRows,
+        percentCols: [10],
+        attendanceCol: 10,
+      }), 'Sınav Özeti');
+
+      // Per-exam student sheets
+      for (const exam of examData) {
+        if (!exam.students || exam.students.length === 0) continue;
+        const sheetName = `${exam.courseCode}-${exam.examTypeName}`.substring(0, 31);
+        const headers = ['#', 'Öğrenci No', 'Ad Soyad', 'Durum', 'Yoklama Saati', 'Konum', 'Mesafe (m)', 'Mazeretli', 'Mazeret Nedeni'];
+        const getStatus = (s: typeof exam.students[0]): string => {
+  
+          if (!exam.isFinalized) return '—';
+          if (s.isPresent && s.isLocationValid) return 'Katıldı';
+          if (s.isPresent && !s.isLocationValid) return 'Sınıf Dışı';
+          if (s.isExcused) return 'Mazeretli';
+          return 'Katılmadı';
+        };
+        const rows = exam.students.map((s, i) => [
+          i + 1, s.studentNumber, s.studentName,
+          getStatus(s),
+          exam.isFinalized && s.attendanceTime ? s.attendanceTime.slice(0, 5) : '-',
+          exam.isFinalized && s.isPresent ? (s.isLocationValid ? 'Geçerli' : 'Geçersiz') : '-',
+          exam.isFinalized && s.distanceFromClassroom != null ? Math.round(s.distanceFromClassroom) : '-',
+          exam.isFinalized ? (s.isExcused ? 'Evet' : 'Hayır') : '-',
+          exam.isFinalized ? (s.excuseReason ?? '-') : '-',
+        ] as (string | number)[]);
+        XLSX.utils.book_append_sheet(wb, createStyledSheet({
+          title: `${exam.courseCode} — ${exam.examTypeName}`,
+          subtitle: `${exam.courseName} — ${exam.examDate}${!exam.isFinalized ? ' (Bekliyor)' : ''}`,
+          headers,
+          data: rows,
+          percentCols: [],
+        }), sheetName);
+      }
+
+      XLSX.writeFile(wb, `Sinav_Raporu_${dateStr}.xlsx`);
     }
   };
 
   // ── Handle Export ───────────────────────────────────────────────────────
 
   const handleExport = async () => {
+  
     setIsExporting(true);
     try {
       if (config.format === 'pdf') {
@@ -687,6 +778,7 @@ export default function ExportCenter({
               <label className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300 mb-3">Format</label>
               <div className="grid grid-cols-2 gap-3">
                 {EXPORT_FORMATS.map((format) => {
+  
                   const Icon = iconMap[format.icon as keyof typeof iconMap];
                   const isSelected = config.format === format.value;
                   const colors = formatColors[format.value] ?? formatColors.pdf!;
@@ -720,6 +812,7 @@ export default function ExportCenter({
               <label className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300 mb-3">Rapor Türü</label>
               <div className="space-y-2">
                 {REPORT_TYPES.map((type) => {
+  
                   const isSelected = config.reportType === type.value;
                   const colors = reportTypeColors[type.value] ?? reportTypeColors.general!;
                   return (

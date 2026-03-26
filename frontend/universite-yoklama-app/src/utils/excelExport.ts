@@ -321,6 +321,9 @@ export function translateSessionType(type: string): string {
     case 'Theoretical': return 'Teorik';
     case 'Practical': return 'Uygulamalı';
     case 'Both': return 'Her İkisi';
+    case 'Midterm': return 'Vize Sınavı';
+    case 'Final': return 'Final Sınavı';
+    case 'Makeup': return 'Bütünleme Sınavı';
     default: return type;
   }
 }

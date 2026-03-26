@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // USER DETAIL DRAWER — Rich drawer with role-based info & action buttons
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -71,7 +73,9 @@ export default function UserDetailDrawer({
   onPromoteToAdmin,
   onDemoteToTeacher,
 }: UserDetailDrawerProps) {
+  const { t } = useTranslation();
   // Fetch faculty details for SuperAdmin to show stats
+
   const { data: facultyDetail } = useQuery({
     queryKey: ['alfaadmin', 'faculty-detail', user?.facultyId],
     queryFn: () => alfaAdminApi.getFacultyById(user!.facultyId!),
@@ -149,21 +153,21 @@ export default function UserDetailDrawer({
                   <Users className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                 </div>
                 <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{facultyDetail.studentCount || 0}</p>
-                <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">Öğrenci</p>
+                <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">{t('courses.students')}</p>
               </div>
               <div className="p-3 rounded-xl bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10 border border-mtu-orange-100/50 dark:border-mtu-orange-500/15 text-center">
                 <div className="flex items-center justify-center mb-1.5">
                   <User className="w-5 h-5 text-mtu-orange-500 dark:text-mtu-orange-400" />
                 </div>
                 <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{facultyDetail.teacherCount || 0}</p>
-                <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">Öğretmen</p>
+                <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">{t('courses.teacher')}</p>
               </div>
               <div className="p-3 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-100/50 dark:border-mtu-gold-500/15 text-center">
                 <div className="flex items-center justify-center mb-1.5">
                   <BookOpen className="w-5 h-5 text-mtu-gold-500 dark:text-mtu-gold-400" />
                 </div>
                 <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{facultyDetail.courseCount || 0}</p>
-                <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">Ders</p>
+                <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">{t('courses.title')}</p>
               </div>
             </div>
           </GlassCard>

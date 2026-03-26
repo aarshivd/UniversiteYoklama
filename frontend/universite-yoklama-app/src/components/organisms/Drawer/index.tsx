@@ -1,10 +1,12 @@
 'use client';
 
+
 import { useEffect, useCallback, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/utils/cn';
 import { Button } from '@/components/atoms/Button';
 
@@ -70,6 +72,22 @@ const slideVariants = {
   },
 };
 
+// Helper component for close button with translations
+function DrawerCloseButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      onClick={onClick}
+      aria-label={t('components.drawer.closeAriaLabel')}
+      className="shrink-0"
+    >
+      <X className="w-5 h-5" />
+    </Button>
+  );
+}
+
 export function Drawer({
   isOpen,
   onClose,
@@ -91,9 +109,11 @@ export function Drawer({
 
   // Handle escape key
   useEffect(() => {
+  
     if (!closeOnEscape) return;
 
     const handleEscape = (e: KeyboardEvent) => {
+  
       if (e.key === 'Escape' && isOpen) {
         onClose();
       }
@@ -105,12 +125,14 @@ export function Drawer({
 
   // Lock body scroll when open
   useEffect(() => {
+  
     if (isOpen) {
       previousActiveElement.current = document.activeElement as HTMLElement;
       document.body.style.overflow = 'hidden';
 
       // Focus the drawer
       setTimeout(() => {
+  
         drawerRef.current?.focus();
       }, 0);
     } else {
@@ -121,11 +143,13 @@ export function Drawer({
     }
 
     return () => {
+  
       document.body.style.overflow = '';
     };
   }, [isOpen]);
 
   const handleOverlayClick = useCallback(() => {
+  
     if (closeOnOverlay) {
       onClose();
     }
@@ -182,15 +206,7 @@ export function Drawer({
                   </div>
 
                   {showCloseButton && (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={onClose}
-                      aria-label="Kapat"
-                      className="shrink-0"
-                    >
-                      <X className="w-5 h-5" />
-                    </Button>
+                    <DrawerCloseButton onClick={onClose} />
                   )}
                 </div>
               </div>
@@ -228,20 +244,26 @@ interface DrawerWithActionsProps extends Omit<DrawerProps, 'footer'> {
 export function DrawerWithActions({
   onConfirm,
   onCancel,
-  confirmText = 'Kaydet',
-  cancelText = 'İptal',
+  confirmText,
+  cancelText,
   confirmVariant = 'primary',
   isLoading = false,
   showCancel = true,
   onClose,
   ...props
 }: Readonly<DrawerWithActionsProps>) {
+  const { t } = useTranslation();
+  const finalConfirmText = confirmText || t('components.drawer.saveText');
+  const finalCancelText = cancelText || t('components.drawer.cancelText');
+
   const handleCancel = () => {
+
     onCancel?.();
     onClose();
   };
 
   const handleConfirm = () => {
+
     onConfirm?.();
   };
 
@@ -253,7 +275,7 @@ export function DrawerWithActions({
         <div className="flex items-center justify-end gap-3">
           {showCancel && (
             <Button variant="ghost" onClick={handleCancel} disabled={isLoading}>
-              {cancelText}
+              {finalCancelText}
             </Button>
           )}
           <Button
@@ -261,7 +283,7 @@ export function DrawerWithActions({
             onClick={handleConfirm}
             isLoading={isLoading}
           >
-            {confirmText}
+            {finalConfirmText}
           </Button>
         </div>
       }

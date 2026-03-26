@@ -1,22 +1,29 @@
 'use client';
 
+
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ClipboardList } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { Spinner } from '@/components/atoms/Spinner';
+import { toast } from '@/components/molecules/Toast';
 import { useSemesters } from '@/hooks/useSemesters';
+import { reportsApi } from '@/services/api';
 
 // Components
 import CourseAttendanceTable from './components/CourseAttendanceTable';
 import SessionListModal from './components/SessionListModal';
 import SessionAttendanceModal from './components/SessionAttendanceModal';
+import ExamCourseAttendanceTable from './components/ExamCourseAttendanceTable';
+import ExamTypeListModal from './components/ExamTypeListModal';
 
 // Hook
 import { useAttendanceManagement } from './hooks/useAttendanceManagement';
 
 // Types
 import type { CourseInfo } from './types';
+import type { ExamAttendanceReport } from '@/types/report.types';
 
 // Animation variants
 const containerVariants = {
@@ -37,6 +44,14 @@ export default function AttendanceManagement() {
   const [selectedCourse, setSelectedCourse] = useState<CourseInfo | null>(null);
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
 
+  // Exam modal states
+  const [selectedExamCourse, setSelectedExamCourse] = useState<{
+    courseCode: string;
+    courseName: string;
+    exams: ExamAttendanceReport[];
+  } | null>(null);
+  const [selectedExamSessionId, setSelectedExamSessionId] = useState<number | null>(null);
+
   // Fetch data
   const {
     coursesOverview,
@@ -47,6 +62,14 @@ export default function AttendanceManagement() {
     isUpdating,
   } = useAttendanceManagement();
 
+  // Fetch exam data for the selected semester
+  const { data: examData = [], isLoading: isLoadingExams } = useQuery({
+    queryKey: ['admin-exam-attendance', selectedSemesterId],
+    queryFn: () => reportsApi.getExamAttendanceReport(selectedSemesterId!),
+    enabled: !!selectedSemesterId,
+    staleTime: 60 * 1000,
+  });
+
   // Check if selected semester is current
   const { semesters } = useSemesters();
   const isCurrentSemester = selectedSemesterId
@@ -54,6 +77,7 @@ export default function AttendanceManagement() {
     : true; // default: assume current if no semester selected
 
   const handleCourseSelect = (courseId: number) => {
+  
     const course = coursesOverview.find(c => c.courseId === courseId);
     if (course) {
       setSelectedCourse({
@@ -65,11 +89,13 @@ export default function AttendanceManagement() {
   };
 
   const handleCloseSessionList = () => {
+  
     setSelectedCourse(null);
     setSelectedSessionId(null);
   };
 
   const handleCloseSessionAttendance = () => {
+  
     setSelectedSessionId(null);
   };
 
@@ -126,6 +152,17 @@ export default function AttendanceManagement() {
         />
       </motion.div>
 
+      {/* Exam Course Attendance Table */}
+      <motion.div variants={itemVariants}>
+        <ExamCourseAttendanceTable
+          exams={examData}
+          isLoading={isLoadingExams}
+          onCourseSelect={(courseCode, courseName, exams) =>
+            setSelectedExamCourse({ courseCode, courseName, exams })
+          }
+        />
+      </motion.div>
+
       {/* Session List Modal (Modal 1) */}
       {selectedCourse !== null && (
         <SessionListModal
@@ -143,6 +180,35 @@ export default function AttendanceManagement() {
           sessionId={selectedSessionId}
           isCurrentSemester={isCurrentSemester}
           onClose={handleCloseSessionAttendance}
+          onBulkUpdate={bulkUpdate}
+          isUpdating={isUpdating}
+        />
+      )}
+
+      {/* Exam — Level 2: Exam type list modal */}
+      {selectedExamCourse !== null && (
+        <ExamTypeListModal
+          courseCode={selectedExamCourse.courseCode}
+          courseName={selectedExamCourse.courseName}
+          exams={selectedExamCourse.exams}
+          onClose={() => setSelectedExamCourse(null)}
+          onExamSelect={(exam) => {
+  
+            if (exam.attendanceSessionId) {
+              setSelectedExamSessionId(exam.attendanceSessionId);
+            } else {
+              toast.warning('Bu sınav için henüz yoklama oturumu oluşturulmamış.');
+            }
+          }}
+        />
+      )}
+
+      {/* Exam — Level 3: Student attendance (reuse SessionAttendanceModal) */}
+      {selectedExamSessionId !== null && (
+        <SessionAttendanceModal
+          sessionId={selectedExamSessionId}
+          isCurrentSemester={isCurrentSemester}
+          onClose={() => setSelectedExamSessionId(null)}
           onBulkUpdate={bulkUpdate}
           isUpdating={isUpdating}
         />

@@ -1,9 +1,11 @@
 'use client';
 
+
 import React, { forwardRef, useState, useRef, useId, useMemo, useCallback, useEffect, useImperativeHandle } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cva } from 'class-variance-authority';
 import { ChevronDown, Check, Search, X, AlertCircle, Loader2, Plus, type LucideIcon } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/utils/cn';
 
 export interface ComboboxOption {
@@ -109,8 +111,8 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
       onChange,
       onSearch,
       onCreateOption,
-      placeholder = 'Seçiniz...',
-      searchPlaceholder = 'Ara...',
+      placeholder,
+      searchPlaceholder,
       label,
       error,
       hint,
@@ -123,12 +125,17 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
       size = 'md',
       className,
       id,
-      emptyMessage = 'Sonuç bulunamadı',
-      createOptionMessage = '"{label}" oluştur',
+      emptyMessage,
+      createOptionMessage,
       maxHeight = '240px'
     },
     forwardedRef
   ) => {
+    const { t } = useTranslation();
+    const finalPlaceholder = placeholder || t('components.combobox.placeholder');
+    const finalSearchPlaceholder = searchPlaceholder || t('components.combobox.searchPlaceholder');
+    const finalEmptyMessage = emptyMessage || t('components.combobox.noResults');
+    const finalCreateOptionMessage = createOptionMessage || t('components.combobox.createOption');
     const [isOpen, setIsOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -266,15 +273,15 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
     const getGroupLabel = useCallback((group: string) => {
       switch (group) {
         case 'recent':
-          return 'Son Aramalar';
+          return t('components.combobox.recentSearches');
         case 'favorites':
           return 'Favoriler';
         case 'results':
-          return 'Arama Sonuçları';
+          return t('components.combobox.searchResults');
         default:
           return group;
       }
-    }, []);
+    }, [t]);
 
     return (
       <div className={cn('w-full space-y-2', className)} ref={containerRef}>
@@ -314,7 +321,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
             <div className="flex items-center gap-2 truncate">
               {selectedOption?.icon && renderIcon(selectedOption.icon)}
               <span className={cn(!selectedOption && 'text-mtu-gray-400 dark:text-mtu-gray-500')}>
-                {selectedOption?.label || placeholder}
+                {selectedOption?.label || finalPlaceholder}
               </span>
             </div>
 
@@ -403,7 +410,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder={searchPlaceholder}
+                        placeholder={finalSearchPlaceholder}
                         className={cn(
                           'w-full pl-10 pr-4 py-3',
                           'text-sm rounded-xl',
@@ -428,14 +435,14 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                       <div className="px-4 py-8 text-center">
                         <Loader2 className="w-6 h-6 animate-spin text-mtu-turquoise-500 mx-auto mb-2" />
                         <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                          {loading ? 'Yükleniyor...' : 'Aranıyor...'}
+                          {loading ? t('common.loading') : t('common.search')}
                         </p>
                       </div>
                     ) : filteredOptions.length === 0 && !canCreateOption ? (
                       <div className="px-4 py-8 text-center">
                         <Search className="w-8 h-8 text-mtu-gray-300 dark:text-mtu-gray-600 mx-auto mb-2" />
                         <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                          {emptyMessage}
+                          {finalEmptyMessage}
                         </p>
                       </div>
                     ) : (
@@ -526,7 +533,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                           >
                             <Plus className="w-4 h-4 shrink-0" />
                             <span className="text-sm">
-                              {createOptionMessage.replace('{label}', searchQuery)}
+                              {finalCreateOptionMessage.replace('{label}', searchQuery)}
                             </span>
                           </motion.button>
                         )}

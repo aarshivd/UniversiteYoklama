@@ -23,6 +23,7 @@ export interface ExamSession {
   semesterId: number;
   teacherId?: number;
   teacherName?: string;
+  courseTeacherId?: number;
   examType: ExamType;
   examTypeName: string;
   startDateTime: string;
@@ -33,6 +34,9 @@ export interface ExamSession {
   durationMinutes: number;
   notes?: string;
   isActive: boolean;
+  hasActiveAttendance?: boolean;
+  activeAttendanceSessionId?: number;
+  hasFinalizedAttendance?: boolean;
 }
 
 export interface ExamSessionListItem {
@@ -66,7 +70,6 @@ export interface UpdateExamSessionDto {
   teacherId?: number;
   startDateTime: string;
   endDateTime: string;
-  notes?: string;
 }
 
 export interface ExamBatchValidationRequest {

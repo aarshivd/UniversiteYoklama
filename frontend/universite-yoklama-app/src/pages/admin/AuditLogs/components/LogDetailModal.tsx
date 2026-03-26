@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import {
   Activity,
   Clock,
@@ -62,6 +64,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDetailModalProps>) {
+  const { t } = useTranslation();
   if (!log) return null;
 
   const config = getActionConfig(log.action);
@@ -77,6 +80,7 @@ export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDet
     : catConfig.textClass;
 
   const formatTimestamp = (timestamp: string) => {
+  
     const date = new Date(timestamp);
     return date.toLocaleString('tr-TR', {
       day: 'numeric',
@@ -209,7 +213,7 @@ export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDet
               <div className="p-2 rounded-lg bg-mtu-navy-100/80 dark:bg-mtu-navy-500/20 border border-mtu-navy-200/50 dark:border-mtu-navy-500/30">
                 <FileText className="w-4 h-4 text-mtu-navy-700 dark:text-mtu-navy-400" />
               </div>
-              <h4 className="text-sm font-semibold text-mtu-navy-900 dark:text-white">Detaylar</h4>
+              <h4 className="text-sm font-semibold text-mtu-navy-900 dark:text-white">{t('common.details')}</h4>
             </div>
             <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-300 pl-1">{log.details}</p>
           </div>

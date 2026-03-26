@@ -1,5 +1,6 @@
 'use client';
 
+
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -35,6 +36,7 @@ export default function StudentDetailDrawer({
   const { data: enrolledCourses = [], isLoading: loadingCourses } = useQuery({
     queryKey: ['student-courses', student.id],
     queryFn: async (): Promise<EnrolledCourse[]> => {
+  
       const courses = await coursesApi.getByStudent(student.id);
       return courses.map(c => ({
         id: c.id,
@@ -47,6 +49,7 @@ export default function StudentDetailDrawer({
   });
 
   const formatDate = (dateString?: string) => {
+  
     if (!dateString) return '-';
     return new Date(dateString).toLocaleDateString('tr-TR', {
       day: 'numeric',

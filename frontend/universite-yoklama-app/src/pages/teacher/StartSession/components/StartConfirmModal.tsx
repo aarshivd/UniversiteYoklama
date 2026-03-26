@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -33,9 +35,12 @@ export default function StartConfirmModal({
   isSubmitting,
   reducedMotion = false,
 }: Readonly<StartConfirmModalProps>) {
+  const { t } = useTranslation();
   // Keyboard escape handler
   useEffect(() => {
+  
     const handleKeyDown = (e: KeyboardEvent) => {
+  
       if (e.key === 'Escape' && isOpen && !isSubmitting) {
         onClose();
       }
@@ -108,7 +113,7 @@ export default function StartConfirmModal({
                     <BookOpen className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs text-mtu-turquoise-600/70 dark:text-mtu-turquoise-400/70">Ders</p>
+                    <p className="text-xs text-mtu-turquoise-600/70 dark:text-mtu-turquoise-400/70">{t('courses.title')}</p>
                     <p className="font-semibold text-mtu-navy-900 dark:text-white truncate">
                       {course.courseCode} - {course.courseName}
                     </p>
@@ -121,7 +126,7 @@ export default function StartConfirmModal({
                     <Building className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-300" aria-hidden="true" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs text-mtu-navy-500/70 dark:text-mtu-navy-300/70">Derslik</p>
+                    <p className="text-xs text-mtu-navy-500/70 dark:text-mtu-navy-300/70">{t('exam.classroom')}</p>
                     <p className="font-semibold text-mtu-navy-900 dark:text-white truncate">
                       {classroom.name}
                       {classroom.buildingName && ` (${classroom.buildingName})`}
@@ -162,7 +167,7 @@ export default function StartConfirmModal({
                   <div className="p-3 rounded-xl glass-inner bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
                     <div className="flex items-center gap-2 mb-1">
                       <Users className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
-                      <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Öğrenci</span>
+                      <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.students')}</span>
                     </div>
                     <p className="font-semibold text-mtu-turquoise-700 dark:text-mtu-turquoise-400">
                       {course.studentCount || 0} kişi
@@ -183,7 +188,7 @@ export default function StartConfirmModal({
                           ? 'text-emerald-600 dark:text-emerald-400'
                           : 'text-mtu-orange-600 dark:text-mtu-orange-400'
                       )} aria-hidden="true" />
-                      <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Konum</span>
+                      <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.location')}</span>
                     </div>
                     <p className={cn(
                       'font-semibold',

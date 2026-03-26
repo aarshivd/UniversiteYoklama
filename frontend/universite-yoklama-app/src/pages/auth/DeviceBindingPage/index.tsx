@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -70,6 +72,7 @@ function serializeAttestationResponse(credential: PublicKeyCredential): string {
 // COMPONENT
 // ============================================================================
 export default function DeviceBindingPage() {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const { setAuthFromExternal, user: authUser } = useAuth();
@@ -82,6 +85,7 @@ export default function DeviceBindingPage() {
 
   // Redirect if no state
   useEffect(() => {
+  
     if (!state?.email || !state?.registrationOptionsJson) {
       navigate('/login', { replace: true });
     }
@@ -100,8 +104,10 @@ export default function DeviceBindingPage() {
 
   // Auto-redirect to dashboard when complete
   useEffect(() => {
+  
     if (isComplete && authUser) {
       const timer = setTimeout(() => {
+  
         const dashboardPath = getDashboardPath(authUser.userType);
         navigate(dashboardPath, { replace: true });
       }, 2500);
@@ -111,6 +117,7 @@ export default function DeviceBindingPage() {
 
   // Generate device name from user agent
   const getDeviceName = useCallback((): string => {
+  
     const userAgent = navigator.userAgent;
     const browserMatch = userAgent.match(/(Chrome|Firefox|Safari|Edge|Opera|Brave)\/[\d.]+/);
     const osMatch = userAgent.match(/(Windows NT|Mac OS X|Linux|Android|iOS)[\s\d._]*/);
@@ -123,6 +130,7 @@ export default function DeviceBindingPage() {
    * WebAuthn registration — login yanıtındaki registrationOptionsJson kullanılır
    */
   const handleRegistration = useCallback(async () => {
+  
     if (!state?.registrationOptionsJson || !state?.email) return;
 
     setError(null);
@@ -150,7 +158,7 @@ export default function DeviceBindingPage() {
       })) as PublicKeyCredential | null;
 
       if (!credential) {
-        setError({ type: 'not-allowed', message: 'Biyometrik kayıt iptal edildi.' });
+        setError({ type: 'not-allowed', message: t('auth.biometricCancelled') });
         return;
       }
 
@@ -168,26 +176,26 @@ export default function DeviceBindingPage() {
         setAuthFromExternal(result.token, result.user);
         setIsComplete(true);
       } else {
-        setError({ type: 'backend', message: result.message || 'Cihaz kaydı başarısız.' });
+        setError({ type: 'backend', message: result.message || t('auth.deviceBindingComplete') });
       }
     } catch (err) {
       if (err instanceof DOMException) {
         if (err.name === 'NotAllowedError') {
-          setError({ type: 'not-allowed', message: 'Biyometrik doğrulama reddedildi veya zaman aşımına uğradı.' });
+          setError({ type: 'not-allowed', message: t('auth.biometricDenied') });
         } else if (err.name === 'SecurityError') {
-          setError({ type: 'security', message: 'Güvenlik hatası: Bu işlem güvenli bir bağlantı (HTTPS) gerektirir.' });
+          setError({ type: 'security', message: t('auth.securityErrorHttps') });
         } else if (err.name === 'InvalidStateError') {
-          setError({ type: 'already-registered', message: 'Bu cihaz zaten kayıtlı. Farklı bir hesap ile kayıt yapmak istiyorsanız cihaz değişiklik talebi oluşturmanız gerekiyor.' });
+          setError({ type: 'already-registered', message: t('deviceBindingPage.deviceAlreadyRegistered') });
         } else {
-          setError({ type: 'general', message: `Biyometrik hata: ${err.message}` });
+          setError({ type: 'general', message: t('auth.biometricError', { message: err.message }) });
         }
       } else if (err && typeof err === 'object' && 'response' in err) {
         const axiosErr = err as { response?: { data?: { error?: string; data?: { message?: string } } } };
         const backendMsg = axiosErr.response?.data?.error
           || axiosErr.response?.data?.data?.message;
-        setError({ type: 'backend', message: backendMsg || 'Cihaz kaydı sırasında bir hata oluştu. Lütfen tekrar deneyin.' });
+        setError({ type: 'backend', message: backendMsg || t('deviceBindingPage.registerDevice') });
       } else {
-        setError({ type: 'general', message: 'Cihaz kaydı sırasında bir hata oluştu. Lütfen tekrar deneyin.' });
+        setError({ type: 'general', message: t('auth.genericError') });
       }
       console.error('[DeviceBindingPage] Registration error:', err);
     } finally {
@@ -207,10 +215,10 @@ export default function DeviceBindingPage() {
         <Link
           to="/login"
           className="flex items-center gap-1 text-mtu-navy-400 hover:text-mtu-navy-700 transition-colors text-sm mb-4"
-          aria-label="Giriş sayfasına geri dön"
+          aria-label={t('auth.backToLogin')}
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Giriş Yap</span>
+          <span>{t('auth.loginButton')}</span>
         </Link>
 
         {/* Title */}
@@ -223,12 +231,12 @@ export default function DeviceBindingPage() {
             )}
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-800">
-            {isComplete ? 'Cihaz Kaydı Tamamlandı' : 'Cihaz Kaydı'}
+            {isComplete ? t('auth.deviceBindingComplete') : t('auth.deviceBinding')}
           </h2>
           <p className="text-mtu-navy-400 text-sm mt-1">
             {isComplete
-              ? 'Cihazınız başarıyla kaydedildi'
-              : 'Bu cihazı hesabınıza bağlamak için biyometrik doğrulama yapın'}
+              ? t('auth.deviceBindingCompleteDesc')
+              : t('auth.deviceBindingDesc')}
           </p>
         </div>
       </div>
@@ -248,11 +256,9 @@ export default function DeviceBindingPage() {
                 <Fingerprint className="w-5 h-5 text-mtu-turquoise-600" aria-hidden="true" />
               </div>
               <div className="flex-1">
-                <h3 className="text-mtu-navy-800 font-medium text-sm">Biyometrik Cihaz Kaydı</h3>
+                <h3 className="text-mtu-navy-800 font-medium text-sm">{t('auth.biometricDeviceRegistration')}</h3>
                 <p className="text-mtu-navy-400 text-xs mt-1">
-                  Cihazınızın parmak izi okuyucusu, yüz tanıma veya güvenlik anahtarı ile
-                  hesabınızı güvence altına alın. Sonraki girişlerde bu cihaz üzerinden
-                  biyometrik doğrulama yapacaksınız.
+                  {t('auth.biometricDeviceRegistrationDesc')}
                 </p>
               </div>
             </div>
@@ -263,8 +269,7 @@ export default function DeviceBindingPage() {
             <div className="flex items-start gap-2">
               <ShieldCheck className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" aria-hidden="true" />
               <p className="text-amber-700 text-xs">
-                <strong>Önemli:</strong> Hesabınıza sadece bir cihaz bağlayabilirsiniz.
-                Cihaz değişikliği için yönetici onayı gerekir.
+                <strong>{t('deviceBindingPage.importantWarning')}:</strong> {t('auth.deviceOneAccountWarning')}
               </p>
             </div>
           </div>
@@ -274,7 +279,7 @@ export default function DeviceBindingPage() {
             <div className="p-3 rounded-xl bg-red-50 border border-red-200" role="alert">
               <p className="text-red-600 text-sm text-center flex items-center justify-center gap-2">
                 <AlertCircle className="w-4 h-4" aria-hidden="true" />
-                Bu tarayıcı biyometrik doğrulamayı desteklemiyor. Lütfen güncel bir tarayıcı kullanın.
+                {t('auth.browserNotSupportedBiometric')}
               </p>
             </div>
           )}
@@ -315,17 +320,18 @@ export default function DeviceBindingPage() {
                       <Info className="w-5 h-5 text-blue-600" aria-hidden="true" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="text-blue-800 font-semibold text-sm">Doğrulama İptal Edildi</h3>
+                      <h3 className="text-blue-800 font-semibold text-sm">{t('auth.verificationCancelled')}</h3>
                       <p className="text-blue-700 text-xs mt-1">{error.message}</p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => { setError(null); handleRegistration(); }}
+                    onClick={() => {
+   setError(null); handleRegistration(); }}
                     className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-700 text-xs font-medium transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    Tekrar Dene
+                    {t('auth.retry')}
                   </button>
                 </div>
               ) : error.type === 'security' ? (
@@ -335,7 +341,7 @@ export default function DeviceBindingPage() {
                       <Lock className="w-5 h-5 text-red-600" aria-hidden="true" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="text-red-800 font-semibold text-sm">Güvenlik Hatası</h3>
+                      <h3 className="text-red-800 font-semibold text-sm">{t('auth.securityError')}</h3>
                       <p className="text-red-700 text-xs mt-1">{error.message}</p>
                     </div>
                   </div>
@@ -347,24 +353,25 @@ export default function DeviceBindingPage() {
                       <AlertCircle className="w-5 h-5 text-red-600" aria-hidden="true" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="text-red-800 font-semibold text-sm">Hata Oluştu</h3>
+                      <h3 className="text-red-800 font-semibold text-sm">{t('auth.errorOccurred')}</h3>
                       <p className="text-red-700 text-xs mt-1">{error.message}</p>
                     </div>
                   </div>
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      onClick={() => { setError(null); handleRegistration(); }}
+                      onClick={() => {
+   setError(null); handleRegistration(); }}
                       className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-medium transition-colors cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      Tekrar Dene
+                      {t('auth.retry')}
                     </button>
                     <Link
                       to="/login"
                       className="flex-1 text-center px-3 py-2 rounded-lg bg-mtu-gray-100 hover:bg-mtu-gray-200 text-mtu-gray-600 text-xs font-medium transition-colors"
                     >
-                      Giriş Sayfası
+                      {t('auth.goToLoginPage')}
                     </Link>
                   </div>
                 </div>
@@ -380,11 +387,11 @@ export default function DeviceBindingPage() {
             size="lg"
             onClick={handleRegistration}
             isLoading={isRegistering}
-            loadingText="Biyometrik doğrulama bekleniyor..."
+            loadingText={t('auth.biometricWaitingLong')}
             leftIcon={isRegistering ? Loader2 : Fingerprint}
             disabled={!isWebAuthnSupported || isRegistering}
           >
-            Cihazı Kaydet
+            {t('auth.registerDevice')}
           </Button>
         </motion.div>
       )}
@@ -403,20 +410,20 @@ export default function DeviceBindingPage() {
           </div>
 
           <div>
-            <h3 className="text-mtu-navy-800 font-semibold text-lg">Cihaz Başarıyla Kaydedildi!</h3>
+            <h3 className="text-mtu-navy-800 font-semibold text-lg">{t('auth.deviceRegisteredSuccess')}</h3>
             <p className="text-mtu-navy-400 text-sm mt-1">
-              Biyometrik doğrulama başarıyla kaydedildi. Artık bu cihazdan güvenle giriş yapabilirsiniz.
+              {t('auth.biometricRegisteredDesc')}
             </p>
           </div>
 
           {/* Status badge */}
           <div className="flex items-center gap-2 p-3 rounded-xl bg-green-50 border border-green-200">
             <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0" aria-hidden="true" />
-            <span className="text-green-700 text-sm">Biyometrik Cihaz Kaydı Tamamlandı</span>
+            <span className="text-green-700 text-sm">{t('auth.biometricCompleteStatus')}</span>
           </div>
 
           <p className="text-mtu-gray-400 text-xs">
-            Dashboard'a yönlendiriliyorsunuz...
+            {t('auth.redirectingToDashboard')}
           </p>
         </motion.div>
       )}

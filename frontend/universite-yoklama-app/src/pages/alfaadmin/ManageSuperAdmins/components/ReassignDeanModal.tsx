@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // REASSIGN DEAN MODAL — Move dean to a different faculty
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -40,6 +41,7 @@ export default function ReassignDeanModal({ user, facultiesWithoutDean, onClose 
     mutationFn: (data: ReassignDeanFormData) =>
       alfaAdminApi.reassignDean(user!.id, data.newFacultyId),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'superadmins'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'faculties'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'promotable-admins'] });
@@ -47,6 +49,7 @@ export default function ReassignDeanModal({ user, facultiesWithoutDean, onClose 
       onClose();
     },
     onError: (error: any) => {
+  
       toast.error(error?.response?.data?.message || 'Fakülte değiştirme başarısız');
     },
   });
@@ -120,6 +123,7 @@ export default function ReassignDeanModal({ user, facultiesWithoutDean, onClose 
             <Select
               value={selectedFacultyId?.toString() || ''}
               onChange={(val) => {
+  
                 const stringVal = String(val);
                 setValue('newFacultyId', stringVal ? Number.parseInt(stringVal, 10) : 0);
               }}

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // DEPARTMENT DETAIL MODAL (Drawer)
 // Shows department detail when clicking a department card in FacultyOverview
@@ -23,12 +25,14 @@ interface DepartmentDetailModalProps {
 }
 
 export default function DepartmentDetailModal({ departmentId, onClose }: DepartmentDetailModalProps) {
+  const { t } = useTranslation();
   const [detail, setDetail] = useState<DepartmentDetail | null>(null);
   const [report, setReport] = useState<DepartmentAttendanceSummary | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+  
     if (!departmentId) {
       setDetail(null);
       setReport(null);
@@ -44,24 +48,29 @@ export default function DepartmentDetailModal({ departmentId, onClose }: Departm
       superAdminApi.getDepartmentReport(departmentId).catch(() => null),
     ])
       .then(([dept, rep]) => {
+  
         if (!cancelled) {
           setDetail(dept);
           setReport(rep);
         }
       })
       .catch((err) => {
+  
         if (!cancelled) {
           setError(err?.message || 'Bölüm bilgileri yüklenemedi');
         }
       })
       .finally(() => {
+  
         if (!cancelled) setIsLoading(false);
       });
 
-    return () => { cancelled = true; };
+    return () => {
+   cancelled = true; };
   }, [departmentId]);
 
   const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
+  
     if (rate >= 70) return 'success';
     if (rate >= 50) return 'warning';
     return 'error';
@@ -80,7 +89,7 @@ export default function DepartmentDetailModal({ departmentId, onClose }: Departm
         <div className="flex items-center justify-center py-16">
           <div className="text-center">
             <Spinner size="lg" className="mx-auto mb-3" />
-            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Yükleniyor...</p>
+            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('common.loading')}</p>
           </div>
         </div>
       ) : error ? (
@@ -134,7 +143,7 @@ export default function DepartmentDetailModal({ departmentId, onClose }: Departm
                 </div>
                 <div>
                   <p className="text-lg font-bold text-mtu-navy-900 dark:text-white">{detail.studentCount}</p>
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Öğrenci</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.students')}</p>
                 </div>
               </div>
             </GlassCard>
@@ -146,7 +155,7 @@ export default function DepartmentDetailModal({ departmentId, onClose }: Departm
                 </div>
                 <div>
                   <p className="text-lg font-bold text-mtu-navy-900 dark:text-white">{detail.courseCount}</p>
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Ders</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.title')}</p>
                 </div>
               </div>
             </GlassCard>
@@ -158,7 +167,7 @@ export default function DepartmentDetailModal({ departmentId, onClose }: Departm
                 </div>
                 <div>
                   <p className="text-lg font-bold text-mtu-navy-900 dark:text-white">{detail.teacherCount}</p>
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Öğretmen</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.teacher')}</p>
                 </div>
               </div>
             </GlassCard>

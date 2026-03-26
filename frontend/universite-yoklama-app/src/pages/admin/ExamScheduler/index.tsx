@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { ClipboardCheck, List, GripVertical, AlertTriangle, CalendarRange } from 'lucide-react';
@@ -13,7 +14,7 @@ import { cn } from '@/utils/cn';
 
 import ExamTypeTab from './components/ExamTypeTab';
 import ExamListView from './components/ExamListView';
-// import ExamDnDView from './components/ExamDnDView';
+import ExamDnDView from './components/ExamDnDView';
 import { EXAM_TYPE_CONFIG } from './types';
 import type { ExamType, ExamDateRange, Teacher, Classroom } from './types';
 
@@ -51,14 +52,15 @@ function formatDate(dateStr: string): string {
 // =========================================================================
 
 export default function ExamScheduler() {
+  const { t } = useTranslation();
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'list' | 'dnd'>('list');
   const [activeExamType, setActiveExamType] = useState<ExamType>('Midterm');
+  const [isEditingListOrDnD, setIsEditingListOrDnD] = useState(false);
 
   const {
-    semesters,
     selectedSemesterId,
     selectedSemester,
     setSelectedSemesterId,
@@ -66,6 +68,7 @@ export default function ExamScheduler() {
 
   // Fetch teachers + classrooms
   const fetchData = useCallback(async () => {
+  
     try {
       setIsLoading(true);
       const [teachersData, classroomsData] = await Promise.all([
@@ -82,11 +85,13 @@ export default function ExamScheduler() {
   }, []);
 
   useEffect(() => {
+  
     fetchData();
   }, [fetchData]);
 
   // Get exam date range for active type from selected semester
   const getExamDateRange = (): ExamDateRange | null => {
+  
     if (!selectedSemester) return null;
     switch (activeExamType) {
       case 'Midterm':
@@ -112,7 +117,7 @@ export default function ExamScheduler() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Veriler yukleniyor...</p>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('common.loading')}</p>
         </div>
       </div>
     );
@@ -135,16 +140,16 @@ export default function ExamScheduler() {
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-white">
-                  Sinav Planlama
+                  {t('admin.examScheduler.title')}
                 </h1>
                 <p className="text-white/70 text-sm mt-0.5">
-                  Donem sinavlarini planlayin ve yonetin
+                  {t('admin.examScheduler.subtitle')}
                 </p>
               </div>
             </div>
 
             {/* Semester Selector */}
-            <div className="min-w-[220px]">
+            <div className={cn("min-w-[220px]", isEditingListOrDnD && "opacity-50 pointer-events-none")}>
               <SemesterSelector
                 value={selectedSemesterId}
                 onChange={setSelectedSemesterId}
@@ -160,33 +165,41 @@ export default function ExamScheduler() {
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
       >
-        <ExamTypeTab activeType={activeExamType} onTypeChange={setActiveExamType} />
+        <ExamTypeTab 
+          activeType={activeExamType} 
+          onTypeChange={setActiveExamType} 
+          disabled={isEditingListOrDnD}
+        />
 
         {/* View Mode Toggle */}
         <div className="flex items-center gap-1 p-1.5 rounded-xl glass-light bg-mtu-navy-50/60 dark:bg-mtu-navy-800/40 border border-mtu-navy-200/40 dark:border-mtu-navy-600/30 shadow-sm">
           <button
             onClick={() => setViewMode('list')}
+            disabled={isEditingListOrDnD}
             className={cn(
               'flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200',
+              isEditingListOrDnD && 'opacity-50 cursor-not-allowed pointer-events-none',
               viewMode === 'list'
                 ? 'bg-gradient-to-r from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-md shadow-mtu-turquoise-500/30'
                 : 'text-mtu-navy-600 dark:text-mtu-gray-400 hover:text-mtu-navy-800 dark:hover:text-white hover:bg-mtu-turquoise-50/50 dark:hover:bg-mtu-turquoise-500/10'
             )}
           >
             <List className="w-4 h-4" />
-            Liste
+            {t('exam.listView')}
           </button>
           <button
             onClick={() => setViewMode('dnd')}
+            disabled={isEditingListOrDnD}
             className={cn(
               'flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200',
+              isEditingListOrDnD && 'opacity-50 cursor-not-allowed pointer-events-none',
               viewMode === 'dnd'
                 ? 'bg-gradient-to-r from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-md shadow-mtu-turquoise-500/30'
                 : 'text-mtu-navy-600 dark:text-mtu-gray-400 hover:text-mtu-navy-800 dark:hover:text-white hover:bg-mtu-turquoise-50/50 dark:hover:bg-mtu-turquoise-500/10'
             )}
           >
             <GripVertical className="w-4 h-4" />
-            Surukle-Birak
+            {t('exam.dndView')}
           </button>
         </div>
       </motion.div>
@@ -201,7 +214,7 @@ export default function ExamScheduler() {
           )}>
             <CalendarRange className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-gray-300 shrink-0" />
             <span className="text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-200">
-              {examTypeConfig.label} sinav tarihi:
+              {examTypeConfig.label} {t('admin.examScheduler.examDateRange')}:
             </span>
             <Badge variant="default" size="sm">
               {formatDate(examDateRange.startDate)} - {formatDate(examDateRange.endDate)}
@@ -212,8 +225,7 @@ export default function ExamScheduler() {
             <div className="flex items-center gap-3 text-mtu-gold-600 dark:text-mtu-gold-400">
               <AlertTriangle className="w-5 h-5 shrink-0" />
               <p className="text-sm font-medium">
-                Bu donem icin {examTypeConfig.label.toLowerCase()} sinav tarihi belirlenmemis.
-                Lutfen donem ayarlarindan sinav tarihlerini tanimlayin.
+                {t('admin.examScheduler.noExamDateRange', { examType: examTypeConfig.label.toLowerCase() })}
               </p>
             </div>
           </GlassCard>
@@ -226,40 +238,32 @@ export default function ExamScheduler() {
           viewMode === 'list' ? (
             <ExamListView
               semesterId={selectedSemesterId}
+              semesterName={selectedSemester?.name}
               examType={activeExamType}
               examDateRange={examDateRange}
               teachers={teachers}
               classrooms={classrooms}
             />
           ) : (
-            <GlassCard variant="default" padding="lg">
-              <div className="flex flex-col items-center justify-center py-12 text-center">
-                <GripVertical className="w-12 h-12 text-mtu-navy-300 dark:text-mtu-navy-600 mb-4" />
-                <h3 className="text-lg font-semibold text-mtu-navy-700 dark:text-mtu-gray-300 mb-2">
-                  Surukle-Birak Modu
-                </h3>
-                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                  Surukle-birak modu yakinda eklenecek.
-                </p>
-              </div>
-            </GlassCard>
-            // <ExamDnDView
-            //   semesterId={selectedSemesterId}
-            //   examType={activeExamType}
-            //   examDateRange={examDateRange}
-            //   teachers={teachers}
-            //   classrooms={classrooms}
-            // />
+            <ExamDnDView
+              semesterId={selectedSemesterId}
+              semesterName={selectedSemester?.name}
+              examType={activeExamType}
+              examDateRange={examDateRange}
+              teachers={teachers}
+              classrooms={classrooms}
+              onEditModeChange={setIsEditingListOrDnD}
+            />
           )
         ) : !selectedSemesterId ? (
           <GlassCard variant="light" padding="lg">
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <ClipboardCheck className="w-12 h-12 text-mtu-navy-300 dark:text-mtu-navy-600 mb-4" />
               <h3 className="text-lg font-semibold text-mtu-navy-700 dark:text-mtu-gray-300 mb-2">
-                Donem Secin
+                {t('admin.examScheduler.selectSemester')}
               </h3>
               <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                Sinav planlamaya baslamak icin bir donem secin.
+                {t('admin.examScheduler.selectSemesterDesc')}
               </p>
             </div>
           </GlassCard>

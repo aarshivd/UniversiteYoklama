@@ -54,6 +54,19 @@ export interface SessionTimeInfo {
 }
 
 // ═══════════════════════════════════════════════════════════════
+// LOCAL DATE STRING
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Lokal saat diliminde YYYY-MM-DD formatında tarih string'i döndürür.
+ * toISOString().split('T')[0] yerine kullanılmalı — toISOString UTC döndürür
+ * ve gece yarısı ile 03:00 arası yanlış tarih verir (Türkiye UTC+3).
+ */
+export function getLocalDateString(date: Date = new Date()): string {
+  return format(date, 'yyyy-MM-dd');
+}
+
+// ═══════════════════════════════════════════════════════════════
 // PARSING & VALIDATION
 // ═══════════════════════════════════════════════════════════════
 

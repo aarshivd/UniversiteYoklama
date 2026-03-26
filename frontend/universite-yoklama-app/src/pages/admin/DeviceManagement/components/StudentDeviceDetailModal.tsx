@@ -1,3 +1,4 @@
+import { useTranslation } from '@/hooks/useTranslation';
 import { Shield, Monitor, Fingerprint, Globe, Clock, Calendar, Info, RotateCcw, ShieldOff } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export default function StudentDeviceDetailModal({ student, onClose, onReset, onDeactivate }: Props) {
+  const { t } = useTranslation();
   return (
     <Modal
       isOpen={true}
@@ -47,7 +49,7 @@ export default function StudentDeviceDetailModal({ student, onClose, onReset, on
               )}
             </div>
             {student.hasActiveCredential ? (
-              <Badge variant="success" size="sm" dot dotPulse>Aktif</Badge>
+              <Badge variant="success" size="sm" dot dotPulse>{t('common.active')}</Badge>
             ) : (
               <Badge variant="secondary" size="sm">Kayıtsız</Badge>
             )}

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // REMOVE ADVISOR MODAL COMPONENT
 // Glassmorphism confirmation modal for demoting admin to teacher
@@ -24,11 +26,13 @@ export default function RemoveAdvisorModal({
   user,
   onClose,
 }: RemoveAdvisorModalProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
     mutationFn: (adminId: number) => superAdminApi.removeAdvisor(adminId),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['superadmin', 'admins'] });
       queryClient.invalidateQueries({ queryKey: ['superadmin', 'departments'] });
       queryClient.invalidateQueries({ queryKey: ['superadmin', 'promotable-teachers'] });
@@ -36,6 +40,7 @@ export default function RemoveAdvisorModal({
       onClose();
     },
     onError: (error) => {
+  
       handleApiError(error, {
         defaultMessage: 'Danışmanlık kaldırılamadı',
       });
@@ -102,7 +107,7 @@ export default function RemoveAdvisorModal({
           <p className="text-center text-mtu-gray-600 dark:text-mtu-gray-300">
             <strong className="text-mtu-navy-900 dark:text-white">{user.firstName} {user.lastName}</strong>{' '}
             adlı kullanıcının danışmanlık yetkisi kaldırılacak ve{' '}
-            <strong className="text-mtu-navy-900 dark:text-white">Öğretmen</strong> rolüne düşürülecektir.
+            <strong className="text-mtu-navy-900 dark:text-white">{t('courses.teacher')}</strong> rolüne düşürülecektir.
           </p>
         </div>
 

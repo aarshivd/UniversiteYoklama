@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -35,6 +37,7 @@ export default function EditCourseModal({
   teachers,
   classrooms,
 }: EditCourseModalProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const {
@@ -69,6 +72,7 @@ export default function EditCourseModal({
   const formValues = watch();
 
   useEffect(() => {
+  
     reset({
       courseCode: course.courseCode,
       courseName: course.courseName,
@@ -89,6 +93,7 @@ export default function EditCourseModal({
 
   const updateMutation = useMutation({
     mutationFn: (data: UpdateCourseFormData) => {
+  
       const dto: UpdateCourseDto = {
         courseCode: data.courseCode,
         courseName: data.courseName,
@@ -104,17 +109,20 @@ export default function EditCourseModal({
       return coursesApi.update(course.id, dto);
     },
     onSuccess: () => {
+
       queryClient.invalidateQueries({ queryKey: ['admin-courses'] });
-      toast.success('Ders başarıyla güncellendi');
+      toast.success(t('admin.courseUpdatedSuccess'));
       onClose();
       onSuccess();
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.error || error.response?.data?.message || 'Ders güncellenemedi');
+
+      toast.error(error.response?.data?.error || error.response?.data?.message || t('admin.courseUpdatedError'));
     },
   });
 
   const onSubmit = handleSubmit(async (data) => {
+  
     if (data.sessionTemplates?.length && data.teacherId) {
       // Ders-içi çakışma kontrolü (aynı dersin oturumları arası)
       const templates = data.sessionTemplates;
@@ -145,7 +153,7 @@ export default function EditCourseModal({
             courseId: course.id,
           });
           if (result.hasConflict) {
-            toast.error(result.conflictMessages?.[0] || 'Oturum çakışması tespit edildi');
+            toast.error(result.conflictMessages?.[0] || t('admin.courseConflictDetected'));
             return;
           }
         }
@@ -165,7 +173,7 @@ export default function EditCourseModal({
     <Modal
       isOpen={true}
       onClose={onClose}
-      title="Ders Düzenle"
+      title={t('admin.editCourseTitle')}
       size="5xl"
     >
       <form onSubmit={onSubmit} className="space-y-6">
@@ -201,6 +209,7 @@ export default function EditCourseModal({
                     searchable
                     value={field.value?.toString() || ''}
                     onChange={(val) => {
+  
                       const strVal = typeof val === 'number' ? val.toString() : val;
                       const parsed = parseInt(strVal, 10);
                       if (!Number.isNaN(parsed)) {
@@ -249,6 +258,7 @@ export default function EditCourseModal({
 
           {/* Oturum tiplerini kontrol et */}
           {(() => {
+  
             const hasTheoretical = formValues.sessionTemplates?.some(
               st => st.sessionType === 'Theoretical'
             );

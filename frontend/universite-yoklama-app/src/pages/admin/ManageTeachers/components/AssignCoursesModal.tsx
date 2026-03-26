@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -64,6 +65,7 @@ export default function AssignCoursesModal({
   // Assign mutation
   const assignMutation = useMutation({
     mutationFn: async (courseId: number) => {
+  
       // Fetch full course data first
       const course = await coursesApi.getById(courseId);
 
@@ -86,6 +88,7 @@ export default function AssignCoursesModal({
       });
     },
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['all-courses-for-assignment'] });
       queryClient.invalidateQueries({ queryKey: ['admin-teachers'] });
       toast.success('Ders öğretmene atandı');
@@ -97,6 +100,7 @@ export default function AssignCoursesModal({
   const unassignMutation = useMutation({
     mutationFn: (courseId: number) => coursesApi.unassignTeacher(courseId),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['all-courses-for-assignment'] });
       queryClient.invalidateQueries({ queryKey: ['admin-teachers'] });
       toast.success('Ders öğretmenden çıkarıldı');

@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // FACULTY REPORTS PAGE
 // Glassmorphism redesign with gradient header, colorful stats, dual-theme
@@ -142,6 +143,7 @@ export default function FacultyReports() {
   };
 
   const attendanceFontStyle = (rate: number): XLSX.CellStyle => {
+  
     let rgb = 'EF4444';
     if (rate >= 80) rgb = '16B981';
     else if (rate >= 60) rgb = '12A7CD';
@@ -154,6 +156,7 @@ export default function FacultyReports() {
   };
 
   const riskFontStyle = (level: string): XLSX.CellStyle => {
+  
     const colors: Record<string, string> = { 'Kritik': 'DC2626', 'Yüksek': 'EF7F1A', 'Orta': 'F59E0B', 'Düşük': '22C55E' };
     return {
       font: { bold: true, sz: 10, name: 'Calibri', color: { rgb: colors[level] || '000000' } },
@@ -164,6 +167,7 @@ export default function FacultyReports() {
 
   // Helper: Hücreye değer + stil yaz
   const setCell = (ws: XLSX.WorkSheet, r: number, c: number, value: string | number, style: XLSX.CellStyle): void => {
+  
     const addr = XLSX.utils.encode_cell({ r, c });
     const t = typeof value === 'number' ? 'n' : 's';
     ws[addr] = { v: value, t, s: style };
@@ -171,6 +175,7 @@ export default function FacultyReports() {
 
   // Helper: Merged başlık satırı yaz
   const setMergedRow = (ws: XLSX.WorkSheet, row: number, colCount: number, value: string, style: XLSX.CellStyle): void => {
+  
     setCell(ws, row, 0, value, style);
     for (let c = 1; c < colCount; c++) {
       setCell(ws, row, c, '', style);
@@ -181,6 +186,7 @@ export default function FacultyReports() {
 
   // Helper: Header satırı yaz
   const setHeaderRow = (ws: XLSX.WorkSheet, row: number, headers: string[], style: XLSX.CellStyle = headerStyle): void => {
+  
     headers.forEach((h, c) => setCell(ws, row, c, h, style));
   };
 
@@ -191,7 +197,9 @@ export default function FacultyReports() {
     values: (string | number)[],
     opts?: { percentCols?: number[]; centerCols?: number[]; rightCols?: number[]; riskCol?: number },
   ): void => {
+  
     values.forEach((val, c) => {
+  
       if (opts?.percentCols?.includes(c) && typeof val === 'number') {
         setCell(ws, row, c, val, attendanceFontStyle(val));
       } else if (opts?.riskCol === c && typeof val === 'string') {
@@ -208,6 +216,7 @@ export default function FacultyReports() {
 
   // Helper: Worksheet ref alanını güncelle
   const updateRange = (ws: XLSX.WorkSheet, rowCount: number, colCount: number): void => {
+  
     ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rowCount - 1, c: colCount - 1 } });
   };
 
@@ -216,6 +225,7 @@ export default function FacultyReports() {
   // ═══════════════════════════════════════════════════════════════════════════
 
   const handleExport = async (format: ExportFormat) => {
+  
     try {
       const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
       const dateFull = new Date().toLocaleDateString('tr-TR');
@@ -261,6 +271,7 @@ export default function FacultyReports() {
             ];
             setMergedRow(ws, row++, cols, 'GENEL İSTATİSTİKLER', sectionHeaderStyle);
             kpiItems.forEach(([label, value]) => {
+  
               setCell(ws, row, 0, label, kpiLabelStyle);
               setCell(ws, row, 1, value, typeof value === 'number' ? kpiValueStyle : { ...kpiValueStyle, font: { ...kpiValueStyle.font!, bold: true } });
               // Merge label across 0, merge value across 1
@@ -275,6 +286,7 @@ export default function FacultyReports() {
             setHeaderRow(ws, row++, ['#', 'Bölüm Adı', 'Bölüm Kodu', 'Ders', 'Öğrenci', 'Öğretmen', 'Oturum', 'Katılım (%)', 'Riskli']);
             const sortedDepts = [...completeReport.departments].sort((a, b) => b.attendanceRate - a.attendanceRate);
             sortedDepts.forEach((d, i) => {
+  
               setDataRow(ws, row++, [
                 i + 1, d.departmentName, d.departmentCode, d.courseCount, d.studentCount,
                 d.teacherCount, d.totalSessions, parseFloat(d.attendanceRate.toFixed(1)), d.studentsAtRisk,
@@ -314,6 +326,7 @@ export default function FacultyReports() {
 
               // Ders verileri
               dept.courses.forEach((c, i) => {
+  
                 setDataRow(ws, row++, [
                   i + 1, c.courseCode, c.courseName,
                   c.courseType === 'Theoretical' ? 'Teorik' : c.courseType === 'Practical' ? 'Uygulamalı' : c.courseType,
@@ -365,6 +378,7 @@ export default function FacultyReports() {
 
                 // Oturum verileri
                 course.sessions.forEach((s, i) => {
+  
                   setDataRow(ws, row++, [
                     i + 1,
                     new Date(s.sessionDate).toLocaleDateString('tr-TR'),
@@ -443,6 +457,7 @@ export default function FacultyReports() {
             setHeaderRow(ws, row++, ['#', 'Öğrenci No', 'Ad Soyad', 'Bölüm', 'Ders', 'Tür', 'Toplam Oturum', 'Katılan', 'Kalan Hak', 'Katılım (%)', 'Risk Seviyesi']);
 
             studentsAtRisk.forEach((s, i) => {
+  
               const riskLabel = s.riskLevel === 'Critical' ? 'Kritik' : s.riskLevel === 'High' ? 'Yüksek' : s.riskLevel === 'Medium' ? 'Orta' : 'Düşük';
               setDataRow(ws, row++, [
                 i + 1,

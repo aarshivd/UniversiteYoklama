@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -28,6 +30,7 @@ export default function EditStudentModal({
   onClose,
   onSuccess,
 }: EditStudentModalProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const {
@@ -46,6 +49,7 @@ export default function EditStudentModal({
   });
 
   useEffect(() => {
+  
     reset({
       email: student.email,
       firstName: student.firstName,
@@ -56,6 +60,7 @@ export default function EditStudentModal({
 
   const updateMutation = useMutation({
     mutationFn: (data: UpdateStudentFormData) => {
+  
       return usersApi.update(student.id, {
         email: data.email,
         firstName: data.firstName,
@@ -64,17 +69,20 @@ export default function EditStudentModal({
       });
     },
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['admin-students'] });
       toast.success('Öğrenci başarıyla güncellendi');
       onClose();
       onSuccess();
     },
     onError: (error: any) => {
+  
       toast.error(error.response?.data?.error || error.response?.data?.message || 'Öğrenci güncellenemedi');
     },
   });
 
   const onSubmit = handleSubmit((data) => {
+  
     updateMutation.mutate(data);
   });
 
@@ -114,7 +122,7 @@ export default function EditStudentModal({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
             <FormField
-              label="E-posta"
+              label={t('auth.email')}
               error={errors.email?.message}
               required
             >

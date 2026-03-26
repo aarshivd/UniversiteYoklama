@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, LogIn, X, AlertTriangle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/utils/cn';
 import { useEffect, useState } from 'react';
 import { TOKEN_CONFIG } from '@/utils/constants';
@@ -14,14 +15,17 @@ import { TOKEN_CONFIG } from '@/utils/constants';
  */
 
 export function SessionExpiryWarningModal() {
+  const { t } = useTranslation();
   const { sessionExpiryWarning, dismissSessionWarning, extendSession, tokens } = useAuth();
   const [countdown, setCountdown] = useState<number>(0);
 
   // Geri sayim hesapla
   useEffect(() => {
+  
     if (!sessionExpiryWarning || !tokens?.expiresAt) return;
 
     const updateCountdown = () => {
+  
       const remaining = Math.max(0, Math.floor((tokens.expiresAt! - Date.now()) / 1000));
       setCountdown(remaining);
     };
@@ -33,6 +37,7 @@ export function SessionExpiryWarningModal() {
 
   // Geri sayim formatla
   const formatCountdown = (seconds: number): string => {
+  
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
@@ -75,7 +80,7 @@ export function SessionExpiryWarningModal() {
                 <button
                   onClick={dismissSessionWarning}
                   className="absolute top-4 right-4 text-white/40 hover:text-white/60 transition-colors focus:outline-none focus:ring-2 focus:ring-white/20 rounded-lg p-1"
-                  aria-label="Kapat"
+                  aria-label={t('components.modal.closeAriaLabel')}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -125,14 +130,13 @@ export function SessionExpiryWarningModal() {
                     id="session-expiry-title"
                     className="text-xl font-bold text-white mb-2"
                   >
-                    Oturum Suresi Doluyor
+                    {t('components.sessionExpiryWarning.title')}
                   </h3>
                   <p
                     id="session-expiry-description"
                     className="text-white/60 text-sm leading-relaxed mb-4"
                   >
-                    Guvenlik nedeniyle oturumunuz yakin zamanda sona erecek.
-                    Calismanizi kaybetmemek icin lutfen tekrar giris yapin.
+                    {t('components.sessionExpiryWarning.description')}
                   </p>
 
                   {/* Countdown */}
@@ -145,7 +149,7 @@ export function SessionExpiryWarningModal() {
                   >
                     {formatCountdown(countdown)}
                   </motion.div>
-                  <p className="text-white/40 text-xs mt-1">kalan sure</p>
+                  <p className="text-white/40 text-xs mt-1">{t('misc.timeRemaining')}</p>
                 </div>
 
                 {/* Actions */}
@@ -163,7 +167,7 @@ export function SessionExpiryWarningModal() {
                     )}
                   >
                     <LogIn className="w-5 h-5" aria-hidden="true" />
-                    Tekrar Giris Yap
+                    {t('components.sessionExpiryWarning.loginButton')}
                   </motion.button>
 
                   <motion.button
@@ -178,7 +182,7 @@ export function SessionExpiryWarningModal() {
                       'focus:outline-none focus:ring-2 focus:ring-white/20 focus:ring-offset-2 focus:ring-offset-mtu-navy-900'
                     )}
                   >
-                    Calismaya Devam Et
+                    {t('components.sessionExpiryWarning.closeButton')}
                   </motion.button>
                 </div>
 
@@ -191,7 +195,7 @@ export function SessionExpiryWarningModal() {
                   role="alert"
                 >
                   <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-                  Oturum sona erdiginde otomatik cikis yapilacaktir.
+                  {t('auth.sessionExpired')}
                 </motion.p>
               </div>
             </motion.div>

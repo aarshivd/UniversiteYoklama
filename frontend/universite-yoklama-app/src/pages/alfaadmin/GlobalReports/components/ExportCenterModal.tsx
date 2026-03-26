@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // EXPORT CENTER MODAL — Premium PDF/Excel export for university reports
 // Tam Rapor support · Proper Excel number formatting · Colorful format selection
@@ -104,6 +105,7 @@ export default function ExportCenterModal({
 
   // ── PDF Export ──────────────────────────────────────────────────────────
   const exportToPDF = async (): Promise<void> => {
+  
     if (config.reportType === 'complete') {
       await exportGlobalCompletePDF({ summaryStats, faculties, coursesReport, studentsAtRisk });
     } else if (config.reportType === 'general') {
@@ -119,6 +121,7 @@ export default function ExportCenterModal({
 
   // ── Excel Export (stilli .xlsx) ────────────────────────────────────────
   const exportToExcel = (): void => {
+  
     const wb = XLSX.utils.book_new();
 
     if (config.reportType === 'complete') {
@@ -167,6 +170,7 @@ export default function ExportCenterModal({
       if (ozetWs['!rows']) {
         const newRows: any[] = [];
         ozetWs['!rows'].forEach((row: any, i: number) => {
+  
           if (row) newRows[i + shiftRows] = row;
         });
         ozetWs['!rows'] = newRows;
@@ -385,6 +389,7 @@ export default function ExportCenterModal({
   };
 
   const handleExport = async () => {
+  
     setIsExporting(true);
     try {
       switch (config.format) {
@@ -441,6 +446,7 @@ export default function ExportCenterModal({
               <label className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300 mb-3">Format</label>
               <div className="grid grid-cols-2 gap-3">
                 {GLOBAL_EXPORT_FORMATS.map((format) => {
+  
                   const Icon = iconMap[format.icon as keyof typeof iconMap];
                   const isSelected = config.format === format.value;
                   const colors = (formatColors[format.value] || formatColors.pdf)!;
@@ -477,6 +483,7 @@ export default function ExportCenterModal({
               <label className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300 mb-3">Rapor Türü</label>
               <div className="space-y-2">
                 {GLOBAL_REPORT_TYPES.map((type) => {
+  
                   const isSelected = config.reportType === type.value;
                   const colors = (reportTypeColors[type.value] || reportTypeColors.general)!;
                   return (

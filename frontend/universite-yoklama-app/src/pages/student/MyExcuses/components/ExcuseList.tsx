@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { motion } from 'framer-motion';
 import { FileText } from 'lucide-react';
 import { EmptyState } from '@/components/molecules/EmptyState';
@@ -33,8 +35,11 @@ const skeletonColors = [
 ];
 
 export default function ExcuseList({ excuses, onSelect, isLoading }: Readonly<ExcuseListProps>) {
+  const { t } = useTranslation();
+
   // Skeleton loading state
   if (isLoading) {
+  
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {[0, 1, 2, 3].map((i) => (
@@ -61,11 +66,12 @@ export default function ExcuseList({ excuses, onSelect, isLoading }: Readonly<Ex
   }
 
   if (excuses.length === 0) {
+  
     return (
       <EmptyState
         icon={FileText}
-        title="Mazeret Bulunamadı"
-        description="Seçilen kriterlere uygun mazeret kaydı bulunmuyor."
+        title={t('excuse.notFound')}
+        description={t('excuse.notFoundDesc')}
       />
     );
   }
@@ -75,7 +81,7 @@ export default function ExcuseList({ excuses, onSelect, isLoading }: Readonly<Ex
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="grid grid-cols-1 md:grid-cols-2 gap-4"
+      className={`grid gap-4 ${excuses.length === 1 ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'}`}
     >
       {excuses.map((excuse, idx) => (
         <motion.div key={excuse.id} variants={itemVariants}>

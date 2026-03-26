@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // FACULTY COMPARISON CHART — Horizontal BarChart with color-by-value
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -42,6 +43,7 @@ export default function FacultyComparisonChart({ data, isLoading }: FacultyCompa
       barSize={28}
       colorByValue={(value) => getAttendanceColor(value as number)}
       tooltipFormatter={(value, name) => {
+  
         if (name === 'Katılım Oranı (%)') return `%${value}`;
         return String(value);
       }}

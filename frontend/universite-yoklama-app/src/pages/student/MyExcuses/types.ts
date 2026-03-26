@@ -10,6 +10,9 @@ export interface StudentExcuse {
   courseName: string;
   sessionDate: string;
   sessionType: string;
+  isExam: boolean;
+  examType?: string;
+  examTypeName?: string;
   reason: string;
   files: import('@/types/excuse.types').ExcuseFile[];
   status: ExcuseStatus;

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // FACULTY STATS CARD COMPONENT
 // Glassmorphism faculty summary with gradient icon containers, dual-theme
@@ -28,7 +30,9 @@ export default function FacultyStatsCard({
   overview,
   isLoading,
 }: FacultyStatsCardProps) {
+  const { t } = useTranslation();
   if (isLoading || !overview) {
+  
     return <FacultyStatsCardSkeleton />;
   }
 
@@ -108,7 +112,7 @@ export default function FacultyStatsCard({
               {overview.totalStudents.toLocaleString('tr-TR')}
             </span>
           </div>
-          <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">Öğrenci</p>
+          <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{t('courses.students')}</p>
         </div>
 
         {/* Öğretmen — emerald */}
@@ -121,7 +125,7 @@ export default function FacultyStatsCard({
               {overview.totalTeachers}
             </span>
           </div>
-          <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">Öğretmen</p>
+          <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{t('courses.teacher')}</p>
         </div>
 
         {/* Oturum — gold */}

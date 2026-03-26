@@ -29,6 +29,7 @@ export function FormStepper({
   className,
 }: FormStepperProps) {
   const handleStepClick = (index: number) => {
+  
     if (allowClickableSteps && onStepClick && index <= currentStep) {
       onStepClick(index);
     }
@@ -39,6 +40,7 @@ export function FormStepper({
   const isStepUpcoming = (index: number) => index > currentStep;
 
   const renderStep = (step: Step, index: number) => {
+  
     const complete = isStepComplete(index);
     const current = isStepCurrent(index);
     const clickable = allowClickableSteps && index <= currentStep;

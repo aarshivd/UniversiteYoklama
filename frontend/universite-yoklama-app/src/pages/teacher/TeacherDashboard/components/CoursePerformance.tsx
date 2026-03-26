@@ -1,5 +1,6 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import { TrendingUp, ChevronRight, BookOpen, Users, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -18,6 +19,7 @@ interface CoursePerformanceProps {
 }
 
 const getPerformanceColor = (rate: number): string => {
+  
   if (rate >= 80) return 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400';
   if (rate >= 60) return 'text-mtu-gold-600 dark:text-mtu-gold-400';
   return 'text-mtu-orange-600 dark:text-mtu-orange-400';

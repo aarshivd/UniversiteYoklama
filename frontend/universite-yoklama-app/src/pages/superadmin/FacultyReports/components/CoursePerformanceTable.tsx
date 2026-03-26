@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // COURSE PERFORMANCE TABLE COMPONENT
 // Glassmorphism table with row numbering, colorful badges, dual-theme
@@ -24,6 +25,7 @@ export default function CoursePerformanceTable({
 }: CoursePerformanceTableProps) {
   // Get badge variant based on attendance rate thresholds
   const getAttendanceBadgeVariant = (rate: number): 'success' | 'warning' | 'error' => {
+  
     if (rate >= 85) return 'success';
     if (rate >= 70) return 'warning';
     return 'error';
@@ -31,6 +33,7 @@ export default function CoursePerformanceTable({
 
   // Map rate to progress color based on risk thresholds
   const getProgressColorFromRisk = (rate: number): 'success' | 'warning' | 'error' => {
+  
     if (rate >= RISK_THRESHOLDS.SAFE) return 'success';
     if (rate >= RISK_THRESHOLDS.WARNING) return 'warning';
     return 'error';
@@ -38,6 +41,7 @@ export default function CoursePerformanceTable({
 
   // Format date for display
   const formatDate = (dateString?: string) => {
+  
     if (!dateString) return '-';
     const date = new Date(dateString);
     return date.toLocaleDateString('tr-TR', {

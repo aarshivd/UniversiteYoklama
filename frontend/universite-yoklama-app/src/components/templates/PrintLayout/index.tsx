@@ -1,5 +1,6 @@
 'use client';
 
+
 import { Outlet } from 'react-router-dom';
 import { APP_CONFIG } from '@/utils/constants';
 

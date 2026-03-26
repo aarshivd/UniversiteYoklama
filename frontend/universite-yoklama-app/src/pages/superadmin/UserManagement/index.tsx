@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // USER MANAGEMENT PAGE
 // Glassmorphism unified admin + teacher management for SuperAdmin
@@ -65,10 +66,12 @@ export default function UserManagement() {
 
   // Handlers
   const handlePromote = (user: UnifiedUser) => {
+  
     setPromotingUser(user);
   };
 
   const handleRemove = (user: UnifiedUser) => {
+  
     setRemovingUser(user);
   };
 

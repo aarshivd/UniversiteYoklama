@@ -104,39 +104,46 @@ export function useQRScanner(): UseQRScannerResult {
     setScanState('processing');
 
     try {
-      // Parse QR code - expected format: JSON object or just session code
+      // Parse QR code - supports: pipe format, JSON HMAC, legacy JSON, raw string
       let sessionId: number | undefined;
       let sessionCode = qrCode;
 
-      try {
-        // Try to parse as JSON first
-        const qrData = JSON.parse(qrCode);
+      // Yeni kompakt format: sessionId|sessionCode|timestamp|hmac16
+      const pipeParts = qrCode.split('|');
+      if (pipeParts.length === 4 && !isNaN(Number(pipeParts[0]))) {
+        sessionId = parseInt(pipeParts[0]!, 10);
+        sessionCode = pipeParts[1]!;
+        console.log('[QR Debug] Compact pipe format:', { sessionId, sessionCode });
+      } else {
+        try {
+          // JSON formatları (geriye uyumluluk)
+          const qrData = JSON.parse(qrCode);
 
-        if (typeof qrData.payload === 'string' && typeof qrData.sig === 'string') {
-          // HMAC imzalı format: {payload: "<json-string>", sig: "<hmac>"}
-          // Inner payload'u parse ederek sessionId/sessionCode çıkar
-          const innerData = JSON.parse(qrData.payload);
-          const parsedSessionId = innerData.sessionId ?? innerData.SessionId;
-          const parsedSessionCode = innerData.sessionCode ?? innerData.SessionCode;
-          if (parsedSessionId && parsedSessionCode) {
-            sessionId = parsedSessionId;
-            sessionCode = parsedSessionCode;
+          if (typeof qrData.payload === 'string' && typeof qrData.sig === 'string') {
+            // HMAC imzalı JSON format
+            const innerData = JSON.parse(qrData.payload);
+            const parsedSessionId = innerData.sessionId ?? innerData.SessionId;
+            const parsedSessionCode = innerData.sessionCode ?? innerData.SessionCode;
+            if (parsedSessionId && parsedSessionCode) {
+              sessionId = parsedSessionId;
+              sessionCode = parsedSessionCode;
+            }
+            console.log('[QR Debug] HMAC JSON format:', { sessionId: parsedSessionId, sessionCode: parsedSessionCode });
+          } else {
+            // Eski imzasız format
+            const parsedSessionId = qrData.sessionId ?? qrData.SessionId;
+            const parsedSessionCode = qrData.sessionCode ?? qrData.SessionCode;
+            if (parsedSessionId && parsedSessionCode) {
+              sessionId = parsedSessionId;
+              sessionCode = parsedSessionCode;
+            }
+            console.log('[QR Debug] Legacy JSON format:', { sessionId: parsedSessionId, sessionCode: parsedSessionCode });
           }
-          console.log('[QR Debug] HMAC format parsed:', { sessionId: parsedSessionId, sessionCode: parsedSessionCode });
-        } else {
-          // Eski imzasız format — doğrudan dış objeden oku
-          const parsedSessionId = qrData.sessionId ?? qrData.SessionId;
-          const parsedSessionCode = qrData.sessionCode ?? qrData.SessionCode;
-          if (parsedSessionId && parsedSessionCode) {
-            sessionId = parsedSessionId;
-            sessionCode = parsedSessionCode;
-          }
-          console.log('[QR Debug] Legacy format parsed:', { sessionId: parsedSessionId, sessionCode: parsedSessionCode });
+        } catch {
+          // JSON değilse, düz string olarak kullan (geriye uyumluluk)
+          sessionCode = qrCode;
+          console.log('[QR Debug] Raw string fallback, code:', qrCode.substring(0, 50));
         }
-      } catch {
-        // JSON değilse, düz string olarak kullan (geriye uyumluluk)
-        sessionCode = qrCode;
-        console.log('[QR Debug] Raw string fallback, code:', qrCode.substring(0, 50));
       }
 
       console.log('[QR Debug] Final values -> sessionId:', sessionId, 'sessionCode:', sessionCode);

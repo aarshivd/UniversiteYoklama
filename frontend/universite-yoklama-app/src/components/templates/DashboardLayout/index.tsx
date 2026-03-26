@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useEffect, useRef, useCallback } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { cn } from '@/utils/cn';
@@ -22,6 +23,7 @@ export function DashboardLayout() {
   // Sayfa geçişinde scroll'u en üste sıfırla
   // behavior: 'instant' → CSS scroll-behavior: smooth'u override eder
   useEffect(() => {
+  
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
 
@@ -31,10 +33,12 @@ export function DashboardLayout() {
   const throttleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleActivity = useCallback(() => {
+  
     if (!isAuthenticated) return;
     if (throttleRef.current) return; // Throttle: 30 saniyede bir güncelle
 
     throttleRef.current = setTimeout(() => {
+  
       throttleRef.current = null;
     }, 30_000);
 
@@ -43,12 +47,14 @@ export function DashboardLayout() {
   }, [isAuthenticated]);
 
   useEffect(() => {
+  
     if (!isAuthenticated) return;
 
     const events = ['mousedown', 'mousemove', 'keypress', 'keydown', 'scroll', 'touchstart', 'click'];
     events.forEach((event) => window.addEventListener(event, handleActivity, { passive: true }));
 
     return () => {
+  
       events.forEach((event) => window.removeEventListener(event, handleActivity));
       if (throttleRef.current) {
         clearTimeout(throttleRef.current);

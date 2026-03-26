@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Clock, MapPin, Calendar, Zap, BookOpen, Beaker, User } from 'lucide-react';
@@ -23,6 +25,7 @@ function formatDate(dateStr: string): string {
 export default function CourseAccordionItem({ course, isExpanded, onToggle }: Readonly<CourseAccordionItemProps>) {
   // Filter single sessions: only show non-past ones
   const activeSingleSessions = useMemo(() => {
+  
     if (!course.singleSessions?.length) return [];
     return course.singleSessions
       .filter(ss => ss.isActive && !ss.isPast)
@@ -187,6 +190,7 @@ function WeeklySessionRow({ session, index }: { session: CourseScheduleItem; ind
 
 // --- Single session row (gold highlight) ---
 function SingleSessionRow({ session, index: _index }: { session: SingleSession; index: number }) {
+  const { t } = useTranslation();
   const dateStr = session.date || session.startDateTime?.split('T')[0] || '';
   const startTime = session.startTime || session.startDateTime?.split('T')[1]?.slice(0, 5) || '';
   const endTime = session.endTime || session.endDateTime?.split('T')[1]?.slice(0, 5) || '';
@@ -223,7 +227,7 @@ function SingleSessionRow({ session, index: _index }: { session: SingleSession; 
         </Badge>
 
         {/* Status */}
-        {session.isCurrentlyActive && <Badge variant="success" size="xs">Aktif</Badge>}
+        {session.isCurrentlyActive && <Badge variant="success" size="xs">{t('common.active')}</Badge>}
         {session.isUpcoming && <Badge variant="info" size="xs">Yaklaşan</Badge>}
 
         {/* Classroom */}

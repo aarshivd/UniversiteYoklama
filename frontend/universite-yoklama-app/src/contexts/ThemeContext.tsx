@@ -1,5 +1,6 @@
 'use client';
 
+
 import {
   createContext,
   useContext,
@@ -83,6 +84,7 @@ export function ThemeProvider({ children, defaultTheme = 'light' }: ThemeProvide
 
   // Resolve theme based on preference
   useEffect(() => {
+  
     if (theme === 'system') {
       setResolvedTheme(systemTheme);
     } else {
@@ -92,6 +94,7 @@ export function ThemeProvider({ children, defaultTheme = 'light' }: ThemeProvide
 
   // Apply theme to document
   useEffect(() => {
+  
     const root = document.documentElement;
 
     root.classList.remove('light', 'dark');
@@ -112,11 +115,13 @@ export function ThemeProvider({ children, defaultTheme = 'light' }: ThemeProvide
   // =========================================================================
 
   const setTheme = useCallback((newTheme: Theme) => {
+  
     setThemeState(newTheme);
     setToStorage(STORAGE_KEYS.THEME, newTheme);
   }, []);
 
   const toggleTheme = useCallback(() => {
+  
     setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
   }, [resolvedTheme, setTheme]);
 

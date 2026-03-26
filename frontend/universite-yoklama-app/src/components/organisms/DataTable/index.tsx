@@ -1,10 +1,12 @@
 'use client';
 
+
 import { useState, useMemo, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/utils/cn';
 import { Button } from '@/components/atoms/Button';
 import { Checkbox } from '@/components/atoms/Checkbox';
@@ -152,6 +154,7 @@ function Pagination({
   onPageChange,
   onPageSizeChange,
 }: Readonly<PaginationProps>) {
+  const { t } = useTranslation();
   const totalPages = Math.ceil(totalCount / pageSize);
   const start = (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, totalCount);
@@ -159,7 +162,7 @@ function Pagination({
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 border-t border-mtu-gray-200 dark:border-mtu-navy-700">
       <div className="flex items-center gap-2 text-sm text-mtu-gray-600 dark:text-mtu-gray-400">
-        <span>Sayfa başına:</span>
+        <span>{t('components.dataTable.rowsPerPage')}:</span>
         <Select
           options={pageSizeOptions.map((size) => ({
             value: size,
@@ -173,7 +176,7 @@ function Pagination({
       </div>
 
       <div className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">
-        {totalCount > 0 ? `${start}-${end} / ${totalCount}` : '0 kayıt'}
+        {totalCount > 0 ? `${start}-${end} ${t('components.dataTable.totalRecords')} ${totalCount}` : `0 ${t('components.dataTable.totalRecords')}`}
       </div>
 
       <div className="flex items-center gap-1">
@@ -182,7 +185,7 @@ function Pagination({
           size="icon-sm"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          aria-label="Önceki sayfa"
+          aria-label={t('components.dataTable.previousPage')}
         >
           <ChevronLeft className="w-4 h-4" />
         </Button>
@@ -276,6 +279,7 @@ export function DataTable<T>({
 
   const handleSort = useCallback(
     (columnId: string) => {
+  
       const newConfig: SortConfig = {
         column: columnId,
         direction:
@@ -291,6 +295,7 @@ export function DataTable<T>({
 
   // Client-side sorting when onSort is not provided
   const sortedData = useMemo(() => {
+  
     if (onSort || !sortConfig || !sortable) return data;
 
     const column = columns.find(c => c.id === sortConfig.column);
@@ -299,6 +304,7 @@ export function DataTable<T>({
     const key = column.accessor as keyof T;
 
     return [...data].sort((a, b) => {
+  
       const aVal = a[key];
       const bVal = b[key];
 
@@ -337,6 +343,7 @@ export function DataTable<T>({
   );
 
   const handleSelectAll = useCallback(() => {
+  
     if (isAllSelected) {
       onSelectionChange?.([]);
     } else {
@@ -346,6 +353,7 @@ export function DataTable<T>({
 
   const handleSelectRow = useCallback(
     (rowId: string) => {
+  
       const newSelection = selectedRows.includes(rowId)
         ? selectedRows.filter((id) => id !== rowId)
         : [...selectedRows, rowId];
@@ -452,6 +460,7 @@ export function DataTable<T>({
           <tbody>
             <AnimatePresence mode="popLayout">
               {sortedData.map((row, index) => {
+  
                 const rowId = getRowKey(row, rowKey, index);
                 const isSelected = selectedRows.includes(rowId);
                 const customRowClass =
@@ -492,6 +501,7 @@ export function DataTable<T>({
                       </td>
                     )}
                     {columns.map((column) => {
+  
                       const value = getCellValue(row, column.accessor);
                       const cellContent = column.cell
                         ? column.cell(value, row, index)

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -45,6 +47,7 @@ const itemVariants = {
 };
 
 export default function ManageClassrooms() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   // Filters state
@@ -213,7 +216,7 @@ export default function ManageClassrooms() {
                 <Input
                   value={filters.search}
                   onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-                  placeholder="Derslik veya bina adı ile ara..."
+                  placeholder={t('admin.searchClassroom')}
                   className="pl-10"
                 />
               </div>
@@ -233,7 +236,7 @@ export default function ManageClassrooms() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Building Filter */}
               <div>
-                <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Bina</label>
+                <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('admin.building')}</label>
                 <Select
                   value={filters.buildingName || ''}
                   onChange={(val) => {
@@ -246,7 +249,7 @@ export default function ManageClassrooms() {
 
               {/* Status Filter */}
               <div>
-                <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Durum</label>
+                <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('common.status')}</label>
                 <Select
                   value={statusValue}
                   onChange={handleStatusChange}

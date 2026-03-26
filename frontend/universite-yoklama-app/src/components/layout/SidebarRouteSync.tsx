@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useSidebar } from '@/contexts/SidebarContext';
@@ -26,6 +27,7 @@ export function SidebarRouteSync() {
   const isFirstRender = useRef(true);
 
   useEffect(() => {
+  
     // İlk renderda kapanma işlemi yapma
     if (isFirstRender.current) {
       isFirstRender.current = false;

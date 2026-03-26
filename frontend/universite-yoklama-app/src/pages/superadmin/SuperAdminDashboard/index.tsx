@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // SUPERADMIN DASHBOARD PAGE
 // Faculty-level dashboard for deans (SuperAdmin role) — Glassmorphism design
@@ -35,7 +37,9 @@ import RecentActivities from './components/RecentActivities';
 import { useSuperAdminDashboard } from './hooks/useSuperAdminDashboard';
 
 export default function SuperAdminDashboard() {
+  const { t } = useTranslation();
   const { user } = useAuth();
+  
   const reducedMotion = usePrefersReducedMotion();
 
   const {
@@ -70,9 +74,9 @@ export default function SuperAdminDashboard() {
 
   const getGreeting = () => {
     const hour = today.getHours();
-    if (hour < 12) return 'Günaydın';
-    if (hour < 18) return 'İyi günler';
-    return 'İyi akşamlar';
+    if (hour < 12) return t('dashboard.greeting');
+    if (hour < 18) return t('dashboard.greeting');
+    return t('dashboard.greeting');
   };
 
   // Loading state

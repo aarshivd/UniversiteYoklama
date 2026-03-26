@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -44,6 +46,7 @@ const RESEND_COOLDOWN = 60;
 // ════════════════════════════════════════════════════════════════════════════
 
 export default function DeviceChangeRequestPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   // Accessibility: Reduced motion preference
@@ -91,6 +94,7 @@ export default function DeviceChangeRequestPage() {
 
   // Countdown effect
   useEffect(() => {
+  
     if (step === 2 && countdown > 0) {
       const timer = setTimeout(() => setCountdown((prev) => prev - 1), 1000);
       return () => clearTimeout(timer);
@@ -107,6 +111,7 @@ export default function DeviceChangeRequestPage() {
 
   // ─── Step 1: Send Code ───────────────────────────────────────────────
   const handleSendCode = async () => {
+  
     // Validate email
     if (!email.trim()) {
       setEmailError('E-posta adresi gereklidir');
@@ -145,6 +150,7 @@ export default function DeviceChangeRequestPage() {
 
   // ─── Step 2: Verify Code ─────────────────────────────────────────────
   const handleVerifyCode = async (code: string) => {
+  
     setApiError(null);
     setIsVerifying(true);
 
@@ -174,6 +180,7 @@ export default function DeviceChangeRequestPage() {
 
   // ─── Resend Code ─────────────────────────────────────────────────────
   const handleResend = async () => {
+  
     if (!canResend || isResending) return;
 
     setApiError(null);
@@ -204,6 +211,7 @@ export default function DeviceChangeRequestPage() {
   const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
   const handleFileSelect = (file: File | null) => {
+  
     setDocumentError('');
     if (!file) {
       setDocument(null);
@@ -223,6 +231,7 @@ export default function DeviceChangeRequestPage() {
 
   // ─── Step 3: Submit Request ──────────────────────────────────────────
   const handleSubmitRequest = async () => {
+  
     // Validate reason
     if (!reason.trim() || reason.trim().length < 10) {
       setReasonError('Sebep en az 10 karakter olmalıdır');
@@ -259,6 +268,7 @@ export default function DeviceChangeRequestPage() {
 
   // ─── Back Handler ────────────────────────────────────────────────────
   const handleBack = () => {
+  
     if (step === 2) {
       setDirection(-1);
       setStep(1);
@@ -353,7 +363,7 @@ export default function DeviceChangeRequestPage() {
               aria-label="Giriş sayfasına git"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              <span>Giriş Yap</span>
+              <span>{t('auth.loginButton')}</span>
             </Link>
           ) : (
             <button
@@ -363,7 +373,7 @@ export default function DeviceChangeRequestPage() {
               aria-label="Önceki adıma geri dön"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              <span>Geri</span>
+              <span>{t('common.back')}</span>
             </button>
           )}
 
@@ -380,6 +390,7 @@ export default function DeviceChangeRequestPage() {
           />
           <div className="flex items-center justify-center gap-2" aria-hidden="true">
             {[1, 2, 3].map((s) => {
+  
               const isActive = step === s;
               const stepScale = isActive && !reducedMotion ? 1.2 : 1;
 
@@ -471,12 +482,13 @@ export default function DeviceChangeRequestPage() {
               {/* Email Input */}
               <Input
                 variant="glass-light"
-                label="E-posta"
+                label={t('auth.email')}
                 type="email"
                 leftIcon={Mail}
                 placeholder="ornek@ozal.edu.tr"
                 value={email}
                 onChange={(e) => {
+  
                   setEmail(e.target.value);
                   if (emailError) setEmailError('');
                 }}
@@ -555,6 +567,7 @@ export default function DeviceChangeRequestPage() {
                 <textarea
                   value={reason}
                   onChange={(e) => {
+  
                     setReason(e.target.value);
                     if (reasonError) setReasonError('');
                   }}

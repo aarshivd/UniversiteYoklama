@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // REPORT FILTERS COMPONENT
 // Glassmorphism filter controls with gradient icon, dual-theme
@@ -36,10 +37,12 @@ type SortBy = typeof VALID_SORT_BY[number];
 type SortOrder = typeof VALID_SORT_ORDER[number];
 
 const isSortBy = (value: string): value is SortBy => {
+  
   return VALID_SORT_BY.includes(value as SortBy);
 };
 
 const isSortOrder = (value: string): value is SortOrder => {
+  
   return VALID_SORT_ORDER.includes(value as SortOrder);
 };
 
@@ -53,6 +56,7 @@ export default function ReportFilters({
   // Use ref to maintain stable callbacks while accessing current filter values
   const filtersRef = useRef(filters);
   useEffect(() => {
+  
     filtersRef.current = filters;
   }, [filters]);
 
@@ -71,6 +75,7 @@ export default function ReportFilters({
 
   const handleDepartmentChange = useCallback(
     (val: string | number) => {
+  
       const stringValue = String(val);
       const departmentId = stringValue ? Number(stringValue) : undefined;
       onChange({
@@ -83,6 +88,7 @@ export default function ReportFilters({
 
   const handleSortChange = useCallback(
     (value: string | number) => {
+  
       const stringValue = String(value);
       const parts = stringValue.split('-');
       if (parts.length !== 2) return;
@@ -103,6 +109,7 @@ export default function ReportFilters({
   );
 
   const clearFilters = useCallback(() => {
+  
     onChange({
       departmentId: undefined,
       dateRange: 'all',

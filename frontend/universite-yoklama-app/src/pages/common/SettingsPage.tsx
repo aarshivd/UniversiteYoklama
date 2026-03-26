@@ -1,9 +1,13 @@
+import { useTranslation } from '@/hooks/useTranslation';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Settings, Bell, Moon, Sun, Globe, Lock, Smartphone, LogOut, Fingerprint, Trash2, Plus, ShieldCheck, AlertCircle, Download } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { LANGUAGES, type Language } from '@/i18n';
+
+import { Select } from '@/components/atoms/Select';
 import { Button } from '@/components/atoms/Button';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { ConfirmModal } from '@/components/organisms/Modal';
@@ -90,6 +94,7 @@ function SettingRow({ icon, label, description, action }: SettingRowProps) {
 }
 
 export default function SettingsPage() {
+  const { t, language, setLanguage, dateLocale } = useTranslation();
   const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
 
@@ -116,38 +121,42 @@ export default function SettingsPage() {
   });
 
   const handleRegisterWebAuthn = async () => {
+
     setWebAuthnError(null);
-    const result = await registerCredential('Biyometrik Cihaz');
+    const result = await registerCredential(t('settings.biometricDevice'));
     if (result?.success) {
       queryClient.invalidateQueries({ queryKey: ['webauthn-credentials'] });
     } else {
-      setWebAuthnError(result?.message || 'Biyometrik kayıt başarısız oldu.');
+      setWebAuthnError(result?.message || t('settings.registerBiometric'));
     }
   };
 
   const handleDeleteCredential = async (credentialId: number) => {
+
     try {
       await webAuthnApi.deleteCredential(credentialId);
       queryClient.invalidateQueries({ queryKey: ['webauthn-credentials'] });
       setShowDeleteCredential(null);
     } catch {
-      setWebAuthnError('Credential silinemedi. Lütfen tekrar deneyin.');
+      setWebAuthnError(t('common.error'));
     }
   };
 
   const handleLogout = () => {
+  
     logout();
     setShowLogoutConfirm(false);
   };
 
   const handleDownloadData = async () => {
+
     setDownloadingData(true);
     try {
       const blob = await usersApi.downloadMyData();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `kisisel-verilerim-${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `personal-data-${new Date().toISOString().split('T')[0]}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -172,10 +181,10 @@ export default function SettingsPage() {
           <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20 shadow-sm">
             <Settings className="w-7 h-7 text-mtu-navy-600 dark:text-mtu-navy-400" />
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">Ayarlar</h1>
-            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
-              Uygulama tercihlerinizi yönetin
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white truncate">{t('settings.title')}</h1>
+            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mt-1 truncate">
+              {t('settings.subtitle')}
             </p>
           </div>
         </div>
@@ -184,15 +193,15 @@ export default function SettingsPage() {
       {/* Appearance */}
       <motion.div variants={itemVariants}>
         <SettingSection
-          title="Görünüm"
-          description="Tema ve görünüm ayarları"
+          title={t('settings.appearance')}
+          description={t('settings.appearanceDesc')}
           icon={<Sun className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-400" />}
           iconColor="navy"
         >
           <SettingRow
             icon={theme === 'dark' ? <Moon className="h-5 w-5 text-mtu-navy-600 dark:text-mtu-navy-400" /> : <Sun className="h-5 w-5 text-mtu-navy-600 dark:text-mtu-navy-400" />}
-            label="Tema"
-            description="Aydınlık veya karanlık temayı seçin"
+            label={t('settings.theme')}
+            description={t('settings.themeDesc')}
             action={
               <div className="flex items-center gap-1 p-0.5 rounded-xl bg-mtu-gray-100 dark:bg-mtu-navy-700/50 border border-mtu-gray-200 dark:border-white/10">
                 <Button
@@ -203,7 +212,7 @@ export default function SettingsPage() {
                     'px-3 py-1.5 rounded-lg transition-all',
                     theme === 'light' && 'shadow-sm'
                   )}
-                  aria-label="Aydınlık tema"
+                  aria-label={t('settings.lightTheme')}
                   aria-pressed={theme === 'light'}
                 >
                   <Sun className="h-4 w-4" />
@@ -216,7 +225,7 @@ export default function SettingsPage() {
                     'px-3 py-1.5 rounded-lg transition-all',
                     theme === 'dark' && 'shadow-sm'
                   )}
-                  aria-label="Karanlık tema"
+                  aria-label={t('settings.darkTheme')}
                   aria-pressed={theme === 'dark'}
                 >
                   <Moon className="h-4 w-4" />
@@ -226,10 +235,26 @@ export default function SettingsPage() {
           />
           <SettingRow
             icon={<Globe className="h-5 w-5 text-mtu-navy-600 dark:text-mtu-navy-400" />}
-            label="Dil"
-            description="Uygulama dili"
+            label={t('settings.language')}
+            description={t('settings.languageDesc')}
             action={
-              <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Türkçe</span>
+              <Select
+                value={language}
+                onChange={(val) => setLanguage(val as Language)}
+                options={(Object.keys(LANGUAGES) as Language[]).map((lang) => ({
+                  value: lang,
+                  label: LANGUAGES[lang].nativeLabel,
+                  icon: (
+                    <div className="w-5 h-5 rounded-full flex items-center justify-center bg-gradient-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 text-mtu-turquoise-700 dark:text-mtu-turquoise-300 text-[9px] font-bold tracking-wider">
+                      {lang.toUpperCase()}
+                    </div>
+                  )
+                }))}
+                variant="default"
+                size="sm"
+                className="w-40 sm:w-48"
+                searchable={false}
+              />
             }
           />
         </SettingSection>
@@ -238,22 +263,22 @@ export default function SettingsPage() {
       {/* Notifications */}
       <motion.div variants={itemVariants}>
         <SettingSection
-          title="Bildirimler"
-          description="Bildirim tercihlerinizi yönetin"
+          title={t('settings.notifications')}
+          description={t('settings.notificationsDesc')}
           icon={<Bell className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" />}
           iconColor="orange"
         >
           <SettingRow
             icon={<Bell className="h-5 w-5 text-mtu-orange-600 dark:text-mtu-orange-400" />}
-            label="Push Bildirimleri"
-            description="Tarayıcı bildirimleri"
-            action={<span className="text-sm text-mtu-gray-400 dark:text-mtu-gray-500">Yakında</span>}
+            label={t('settings.pushNotifications')}
+            description={t('settings.pushNotificationsDesc')}
+            action={<span className="text-sm text-mtu-gray-400 dark:text-mtu-gray-500">{t('common.comingSoon')}</span>}
           />
           <SettingRow
             icon={<Smartphone className="h-5 w-5 text-mtu-orange-600 dark:text-mtu-orange-400" />}
-            label="E-posta Bildirimleri"
-            description="Önemli güncellemeler için"
-            action={<span className="text-sm text-mtu-gray-400 dark:text-mtu-gray-500">Yakında</span>}
+            label={t('settings.emailNotifications')}
+            description={t('settings.emailNotificationsDesc')}
+            action={<span className="text-sm text-mtu-gray-400 dark:text-mtu-gray-500">{t('common.comingSoon')}</span>}
           />
         </SettingSection>
       </motion.div>
@@ -262,8 +287,8 @@ export default function SettingsPage() {
       {isStudent && (
         <motion.div variants={itemVariants}>
           <SettingSection
-            title="Biyometrik Doğrulama"
-            description="Parmak izi / yüz tanıma ile güvenli giriş"
+            title={t('settings.biometric')}
+            description={t('settings.biometricDesc')}
             icon={<Fingerprint className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />}
             iconColor="turquoise"
           >
@@ -276,7 +301,7 @@ export default function SettingsPage() {
                 <div className="flex items-center gap-3">
                   <AlertCircle className="h-5 w-5 text-mtu-orange-600 dark:text-mtu-orange-400 shrink-0" />
                   <p className="text-sm text-mtu-orange-700 dark:text-mtu-orange-400">
-                    Bu tarayıcı biyometrik doğrulamayı desteklemiyor.
+                    {t('settings.biometricNotSupported')}
                   </p>
                 </div>
               </GlassCard>
@@ -298,7 +323,7 @@ export default function SettingsPage() {
 
                 {/* Credential List */}
                 {credentialsLoading ? (
-                  <div className="py-4 text-center text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Yükleniyor...</div>
+                  <div className="py-4 text-center text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('common.loading')}</div>
                 ) : webAuthnCredentials?.credentials && webAuthnCredentials.credentials.length > 0 ? (
                   <div className="space-y-2">
                     {webAuthnCredentials.credentials.map((cred) => (
@@ -316,11 +341,11 @@ export default function SettingsPage() {
                             </div>
                             <div className="min-w-0">
                               <p className="font-medium text-sm text-mtu-navy-900 dark:text-white truncate">
-                                {cred.deviceName || 'Biyometrik Cihaz'}
+                                {cred.deviceName || t('settings.biometricDevice')}
                               </p>
                               <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
-                                Kayıt: {new Date(cred.registeredAt).toLocaleDateString('tr-TR')}
-                                {cred.lastUsedAt && ` • Son kullanım: ${new Date(cred.lastUsedAt).toLocaleDateString('tr-TR')}`}
+                                {t('settings.registered')}: {new Date(cred.registeredAt).toLocaleDateString(dateLocale)}
+                                {cred.lastUsedAt && ` • ${t('settings.lastUsed')}: ${new Date(cred.lastUsedAt).toLocaleDateString(dateLocale)}`}
                               </p>
                             </div>
                           </div>
@@ -341,7 +366,7 @@ export default function SettingsPage() {
                     <div className="flex items-center gap-3">
                       <Fingerprint className="h-5 w-5 text-mtu-gray-500 dark:text-mtu-gray-400 shrink-0" />
                       <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                        Kayıtlı biyometrik cihaz bulunmuyor.
+                        {t('settings.noBiometricDevice')}
                       </p>
                     </div>
                   </GlassCard>
@@ -350,18 +375,18 @@ export default function SettingsPage() {
                 {/* Register New */}
                 <SettingRow
                   icon={<Plus className="h-5 w-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />}
-                  label="Yeni Biyometrik Kaydet"
-                  description="Parmak izi veya yüz tanıma ekleyin"
+                  label={t('settings.registerBiometric')}
+                  description={t('settings.registerBiometricDesc')}
                   action={
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={handleRegisterWebAuthn}
                       isLoading={webAuthnRegistering}
-                      loadingText="Bekleniyor..."
+                      loadingText={t('settings.waiting')}
                       leftIcon={Fingerprint}
                     >
-                      Kaydet
+                      {t('settings.register')}
                     </Button>
                   }
                 />
@@ -374,35 +399,35 @@ export default function SettingsPage() {
       {/* Security */}
       <motion.div variants={itemVariants}>
         <SettingSection
-          title="Güvenlik"
-          description="Hesap güvenlik ayarları"
+          title={t('settings.security')}
+          description={t('settings.securityDesc')}
           icon={<Lock className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" />}
           iconColor="danger"
         >
           <SettingRow
             icon={<Lock className="h-5 w-5 text-mtu-orange-600 dark:text-mtu-orange-400" />}
-            label="Şifre Değiştir"
-            description="Hesap şifrenizi güncelleyin"
+            label={t('auth.changePassword')}
+            description={t('auth.changePasswordDesc')}
             action={
               <Button variant="outline" size="sm" onClick={() => setShowPasswordModal(true)}>
-                Değiştir
+                {t('settings.change')}
               </Button>
             }
           />
           <SettingRow
             icon={<Download className="h-5 w-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />}
-            label="Kisisel Verilerim (KVKK)"
-            description="KVKK Madde 11 kapsaminda kisisel verilerinizi JSON formatinda indirebilirsiniz"
+            label={t('settings.personalData')}
+            description={t('settings.personalDataDesc')}
             action={
               <Button variant="outline" size="sm" onClick={handleDownloadData} isLoading={downloadingData}>
-                Indir
+                {t('common.download')}
               </Button>
             }
           />
           <SettingRow
             icon={<LogOut className="h-5 w-5 text-red-500" />}
-            label="Çıkış Yap"
-            description="Hesabınızdan çıkış yapın"
+            label={t('auth.logout')}
+            description={t('auth.logoutConfirm')}
             action={
               <Button
                 variant="ghost"
@@ -410,7 +435,7 @@ export default function SettingsPage() {
                 className="text-red-500 hover:text-red-600"
                 onClick={() => setShowLogoutConfirm(true)}
               >
-                Çıkış
+                {t('auth.logout')}
               </Button>
             }
           />
@@ -422,10 +447,10 @@ export default function SettingsPage() {
         isOpen={showLogoutConfirm}
         onClose={() => setShowLogoutConfirm(false)}
         onConfirm={handleLogout}
-        title="Çıkış Yap"
-        description="Hesabınızdan çıkış yapmak istediğinize emin misiniz?"
-        confirmText="Çıkış Yap"
-        cancelText="İptal"
+        title={t('auth.logout')}
+        description={t('auth.logoutConfirm')}
+        confirmText={t('auth.logout')}
+        cancelText={t('common.cancel')}
         variant="danger"
       />
 
@@ -440,10 +465,10 @@ export default function SettingsPage() {
         isOpen={showDeleteCredential !== null}
         onClose={() => setShowDeleteCredential(null)}
         onConfirm={() => showDeleteCredential !== null && handleDeleteCredential(showDeleteCredential)}
-        title="Biyometrik Kaydı Sil"
-        description="Bu biyometrik kaydı silmek istediğinize emin misiniz? Silindikten sonra bu cihazla biyometrik giriş yapamayacaksınız."
-        confirmText="Sil"
-        cancelText="İptal"
+        title={t('settings.deleteBiometric')}
+        description={t('settings.deleteBiometricConfirm')}
+        confirmText={t('common.delete')}
+        cancelText={t('common.cancel')}
         variant="danger"
       />
     </motion.div>

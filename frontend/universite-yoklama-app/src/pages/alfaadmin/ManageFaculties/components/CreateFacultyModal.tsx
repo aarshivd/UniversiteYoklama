@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // CREATE FACULTY MODAL — Dual-theme glassmorphism
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -23,6 +25,7 @@ interface CreateFacultyModalProps {
 }
 
 export default function CreateFacultyModal({ isOpen, onClose, onSuccess }: CreateFacultyModalProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<CreateFacultyFormData>({
@@ -35,6 +38,7 @@ export default function CreateFacultyModal({ isOpen, onClose, onSuccess }: Creat
       code: data.code || undefined,
     }),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'faculties'] });
       toast.success('Fakülte başarıyla oluşturuldu');
       reset();
@@ -42,6 +46,7 @@ export default function CreateFacultyModal({ isOpen, onClose, onSuccess }: Creat
       onSuccess?.();
     },
     onError: (error: any) => {
+  
       toast.error(error?.response?.data?.message || 'Fakülte oluşturulamadı');
     },
   });
@@ -62,7 +67,7 @@ export default function CreateFacultyModal({ isOpen, onClose, onSuccess }: Creat
           <Input {...register('code')} placeholder="Örn: MUH (Opsiyonel)" />
         </FormField>
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200/50 dark:border-white/10">
-          <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>İptal</Button>
+          <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('common.cancel')}</Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending}>
             {mutation.isPending ? 'Oluşturuluyor...' : 'Oluştur'}
           </Button>

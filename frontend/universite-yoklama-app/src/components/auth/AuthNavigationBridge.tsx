@@ -17,6 +17,7 @@ export function AuthNavigationBridge() {
   const { setNavigate } = useAuth();
 
   useEffect(() => {
+  
     setNavigate(navigate);
   }, [navigate, setNavigate]);
 

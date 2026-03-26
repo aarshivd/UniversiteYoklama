@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // TOP COURSES TABLE COMPONENT
 // Glassmorphism table with row numbering, colorful badges, dual-theme
@@ -16,6 +17,7 @@ import type { FacultyCourseAttendance } from '@/types/admin.types';
 
 /** Map attendance rate to CircularProgress color */
 const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
+  
   if (rate >= 70) return 'success';
   if (rate >= 50) return 'warning';
   return 'error';
@@ -23,6 +25,7 @@ const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
 
 /** Map rate to badge variant */
 const getAttendanceBadgeVariant = (rate: number): 'success' | 'warning' | 'error' => {
+  
   if (rate >= 85) return 'success';
   if (rate >= 70) return 'warning';
   return 'error';
@@ -66,6 +69,7 @@ export default function TopCoursesTable({
   const displayCourses = sortedCourses.slice(0, 5);
 
   const getCourseTypeBadge = (type: string) => {
+  
     switch (type) {
       case 'Theoretical':
         return <Badge variant="info" size="sm">Teorik</Badge>;

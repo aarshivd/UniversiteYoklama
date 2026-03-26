@@ -1,11 +1,13 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // EDIT DEPARTMENT MODAL COMPONENT
 // Glassmorphism modal with gradient Switch, gold status section
 // ═══════════════════════════════════════════════════════════════════════════════
 
-import { useEffect } from 'react';
+import {
+ useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -59,6 +61,7 @@ export default function EditDepartmentModal({
 
   // Reset form when department changes
   useEffect(() => {
+  
     if (department && isOpen) {
       reset({
         name: department.name,
@@ -76,21 +79,25 @@ export default function EditDepartmentModal({
         isActive: data.isActive,
       }),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['superadmin', 'departments'] });
       toast.success('Bölüm başarıyla güncellendi');
       onClose();
       onSuccess?.();
     },
     onError: (error) => {
+  
       handleApiError(error, { defaultMessage: 'Bölüm güncellenemedi' });
     },
   });
 
   const onSubmit = (data: UpdateDepartmentFormData) => {
+  
     updateMutation.mutate(data);
   };
 
   const handleClose = () => {
+  
     reset();
     onClose();
   };

@@ -1,9 +1,11 @@
 'use client';
 
+
 import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Filter, X, RotateCcw } from 'lucide-react';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/utils/cn';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
@@ -178,13 +180,16 @@ export function FilterPanel({
   showClearButton = true,
   showApplyButton = false,
   showActiveCount = true,
-  title = 'Filtreler',
+  title,
   className,
 }: Readonly<FilterPanelProps>) {
+  const { t } = useTranslation();
+  const finalTitle = title || t('components.filterPanel.title');
   const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
 
   const handleFieldChange = useCallback(
     (fieldId: string, value: unknown) => {
+  
       onChange({
         ...values,
         [fieldId]: value,
@@ -194,8 +199,10 @@ export function FilterPanel({
   );
 
   const handleReset = useCallback(() => {
+  
     const resetValues: Record<string, unknown> = {};
     filters.forEach((filter) => {
+  
       resetValues[filter.id] = filter.defaultValue ?? (filter.type === 'checkbox' ? false : '');
     });
     onChange(resetValues);
@@ -204,6 +211,7 @@ export function FilterPanel({
 
   // Count active filters
   const activeFilterCount = Object.entries(values).filter(([key, val]) => {
+  
     const filter = filters.find((f) => f.id === key);
     if (!filter) return false;
     if (filter.type === 'checkbox') return val === true;
@@ -225,7 +233,7 @@ export function FilterPanel({
         >
           <div className="flex items-center gap-3">
             <Filter className="w-5 h-5 text-mtu-turquoise-500" />
-            <span className="font-semibold text-mtu-navy-900 dark:text-white">{title}</span>
+            <span className="font-semibold text-mtu-navy-900 dark:text-white">{finalTitle}</span>
             {showActiveCount && activeFilterCount > 0 && (
               <Badge variant="primary" size="sm">
                 {activeFilterCount}
@@ -277,7 +285,7 @@ export function FilterPanel({
                       onClick={handleReset}
                       leftIcon={<RotateCcw className="w-4 h-4" />}
                     >
-                      Temizle
+                      {t('components.filterPanel.clearFilters')}
                     </Button>
                   )}
                   {showApplyButton && (
@@ -286,7 +294,7 @@ export function FilterPanel({
                       size="sm"
                       onClick={onApply}
                     >
-                      Uygula
+                      {t('components.filterPanel.applyFilters')}
                     </Button>
                   )}
                 </div>
@@ -317,6 +325,7 @@ export function FilterBar({
 }: Readonly<FilterBarProps>) {
   const handleFieldChange = useCallback(
     (fieldId: string, value: unknown) => {
+  
       onChange({
         ...values,
         [fieldId]: value,
@@ -326,6 +335,7 @@ export function FilterBar({
   );
 
   const activeFilters = Object.entries(values).filter(([key, val]) => {
+  
     const filter = filters.find((f) => f.id === key);
     if (!filter) return false;
     if (filter.type === 'checkbox') return val === true;

@@ -1,5 +1,6 @@
 'use client';
 
+
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -120,6 +121,7 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
 
   // Auto-dismiss progress bar
   useEffect(() => {
+  
     const timer = setTimeout(onRemove, duration);
     return () => clearTimeout(timer);
   }, [duration, onRemove]);
@@ -224,10 +226,12 @@ export function ToastProvider({
 
   const addToast = useCallback(
     (toast: Omit<Toast, 'id'>) => {
+  
       const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
       const newToast = { ...toast, id };
 
       setToasts((prev) => {
+  
         const updated = [...prev, newToast];
         // Limit max toasts
         if (updated.length > maxToasts) {
@@ -240,6 +244,7 @@ export function ToastProvider({
   );
 
   const removeToast = useCallback((id: string) => {
+  
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
@@ -283,15 +288,19 @@ export function setToastFunction(fn: (toast: Omit<Toast, 'id'>) => void) {
 
 export const toast = {
   success: (title: string, description?: string, duration?: number) => {
+  
     toastFn?.({ type: 'success', title, description, duration });
   },
   error: (title: string, description?: string, duration?: number) => {
+  
     toastFn?.({ type: 'error', title, description, duration });
   },
   warning: (title: string, description?: string, duration?: number) => {
+  
     toastFn?.({ type: 'warning', title, description, duration });
   },
   info: (title: string, description?: string, duration?: number) => {
+  
     toastFn?.({ type: 'info', title, description, duration });
   },
 };
@@ -304,8 +313,10 @@ export function ToastConnector() {
   const { addToast } = useToast();
 
   useEffect(() => {
+  
     setToastFunction(addToast);
-    return () => setToastFunction(() => {});
+    return () => setToastFunction(() => {
+  });
   }, [addToast]);
 
   return null;

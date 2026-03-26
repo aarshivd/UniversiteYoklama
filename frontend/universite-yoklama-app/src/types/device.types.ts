@@ -187,6 +187,7 @@ export interface DeviceAuditLog {
   errorMessage?: string;
   createdAt: string;
   deviceHashSuffix?: string;
+  userAgent?: string;
 }
 
 /**

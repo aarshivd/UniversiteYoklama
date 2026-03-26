@@ -1,5 +1,6 @@
 'use client';
 
+
 import React, { forwardRef, useState, useRef, useId, useMemo, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -10,6 +11,7 @@ import { cn } from '@/utils/cn';
 export interface TimePickerProps extends VariantProps<typeof timePickerVariants> {
   value?: string; // "HH:mm" format
   onChange?: (time: string) => void;
+  onTabOut?: () => void;
   placeholder?: string;
   label?: string;
   error?: string;
@@ -125,6 +127,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
     {
       value,
       onChange,
+      onTabOut,
       placeholder = 'Saat seçin',
       label,
       error,
@@ -532,7 +535,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                           }
                         }}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
+                          if (e.key === 'Enter' || e.key === 'Tab') {
                             e.preventDefault();
                             const val = parseInt(hourInputText, 10);
                             const maxHour = format === '24h' ? 23 : 12;
@@ -593,7 +596,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                           }
                         }}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
+                          if (e.key === 'Enter' || e.key === 'Tab') {
                             e.preventDefault();
                             const val = parseInt(minuteInputText, 10);
                             if (!isNaN(val) && val >= 0 && val <= 59) {
@@ -601,6 +604,9 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                               setMinuteInputText(val.toString().padStart(2, '0'));
                             }
                             setIsOpen(false);
+                            if (e.key === 'Tab' && onTabOut) {
+                              setTimeout(() => onTabOut(), 0);
+                            }
                           }
                         }}
                         className={cn(

@@ -1,5 +1,6 @@
 'use client';
 
+
 import {
   createContext,
   useContext,
@@ -279,6 +280,7 @@ export function NotificationProvider({
 
   // Load persistent notifications — backend first, localStorage fallback
   useEffect(() => {
+  
     const hasToken = !!localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
     if (!hasToken) {
       try {
@@ -290,14 +292,17 @@ export function NotificationProvider({
 
     notificationsApi.getAll(1, 50)
       .then((backendItems) => {
+  
         const serverNotifications = backendItems.map(mapBackendNotification);
         setNotifications((prev) => {
+  
           // Keep local-only notifications (not server-prefixed), merge with server ones
           const localOnly = prev.filter((n) => !n.id.startsWith(SERVER_PREFIX));
           return [...serverNotifications, ...localOnly].slice(0, 50);
         });
       })
       .catch(() => {
+  
         // Backend unavailable — fall back to localStorage
         try {
           const stored = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
@@ -308,6 +313,7 @@ export function NotificationProvider({
 
   // Save persistent notifications to localStorage
   useEffect(() => {
+  
     try {
       localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(notifications));
     } catch (error) {
@@ -317,6 +323,7 @@ export function NotificationProvider({
 
   // Cleanup old notifications (older than 7 days) on mount
   useEffect(() => {
+  
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
     setNotifications((prev) => prev.filter((n) => n.timestamp > sevenDaysAgo));
   }, []);
@@ -326,6 +333,7 @@ export function NotificationProvider({
 
   // Group toasts by position
   const toastsByPosition = toasts.reduce((acc, toast) => {
+  
     const position = toast.position || defaultPosition;
     if (!acc[position]) {
       acc[position] = [];
@@ -336,10 +344,12 @@ export function NotificationProvider({
 
   // Toast methods
   const dismissToast = useCallback((id: string) => {
+  
     setToasts((prev) => prev.filter((n) => n.id !== id));
   }, []);
 
   const dismissAllToasts = useCallback(() => {
+  
     setToasts([]);
   }, []);
 
@@ -349,6 +359,7 @@ export function NotificationProvider({
       message: string,
       options?: NotificationOptions
     ) => {
+  
       const id = `toast-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
       const duration = options?.duration ?? defaultDuration;
 
@@ -366,6 +377,7 @@ export function NotificationProvider({
       // Auto dismiss
       if (duration > 0) {
         setTimeout(() => {
+  
           dismissToast(id);
         }, duration);
       }
@@ -375,6 +387,7 @@ export function NotificationProvider({
 
   const success = useCallback(
     (message: string, options?: NotificationOptions) => {
+  
       showNotification('success', message, options);
     },
     [showNotification]
@@ -382,6 +395,7 @@ export function NotificationProvider({
 
   const error = useCallback(
     (message: string, options?: NotificationOptions) => {
+  
       showNotification('error', message, options);
     },
     [showNotification]
@@ -389,6 +403,7 @@ export function NotificationProvider({
 
   const warning = useCallback(
     (message: string, options?: NotificationOptions) => {
+  
       showNotification('warning', message, options);
     },
     [showNotification]
@@ -396,6 +411,7 @@ export function NotificationProvider({
 
   const info = useCallback(
     (message: string, options?: NotificationOptions) => {
+  
       showNotification('info', message, options);
     },
     [showNotification]
@@ -404,7 +420,9 @@ export function NotificationProvider({
   // Persistent notification methods
   const addNotification = useCallback(
     (notification: Omit<Notification, 'id' | 'timestamp' | 'read'>) => {
+  
       setNotifications((prev) => {
+  
         // Deduplication: Check if similar notification exists within last hour
         const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
         const isDuplicate = prev.some(
@@ -431,36 +449,45 @@ export function NotificationProvider({
   );
 
   const markAsRead = useCallback((id: string) => {
+  
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n))
     );
     const serverId = toServerNotificationId(id);
     if (serverId !== null) {
-      notificationsApi.markAsRead(serverId).catch(() => { /* ignore */ });
+      notificationsApi.markAsRead(serverId).catch(() => {
+   /* ignore */ });
     }
   }, []);
 
   const markAllAsRead = useCallback(() => {
+  
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    notificationsApi.markAllAsRead().catch(() => { /* ignore */ });
+    notificationsApi.markAllAsRead().catch(() => {
+   /* ignore */ });
   }, []);
 
   const removeNotification = useCallback((id: string) => {
+  
     setNotifications((prev) => prev.filter((n) => n.id !== id));
     const serverId = toServerNotificationId(id);
     if (serverId !== null) {
-      notificationsApi.delete(serverId).catch(() => { /* ignore */ });
+      notificationsApi.delete(serverId).catch(() => {
+   /* ignore */ });
     }
   }, []);
 
   const clearAll = useCallback(() => {
+  
     setNotifications([]);
-    notificationsApi.deleteAll().catch(() => { /* ignore */ });
+    notificationsApi.deleteAll().catch(() => {
+   /* ignore */ });
   }, []);
 
   // Combined helper - shows toast AND adds persistent notification
   const showToastAndPersist = useCallback(
     (notification: Omit<Notification, 'id' | 'timestamp' | 'read'>) => {
+  
       // Show toast
       showNotification(notification.type, notification.message, {
         title: notification.title,

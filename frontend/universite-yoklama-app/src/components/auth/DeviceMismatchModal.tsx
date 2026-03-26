@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, X, Smartphone, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/utils/cn';
 
 // ============================================================================
@@ -28,6 +29,7 @@ export function DeviceMismatchModal({
   deviceChangeAllowed,
   email,
 }: DeviceMismatchModalProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   /**
@@ -72,7 +74,7 @@ export function DeviceMismatchModal({
                 <button
                   onClick={onClose}
                   className="absolute top-4 right-4 text-white/40 hover:text-white/60 transition-colors focus:outline-none focus:ring-2 focus:ring-white/20 rounded-lg p-1"
-                  aria-label="Kapat"
+                  aria-label={t('components.modal.closeAriaLabel')}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -95,15 +97,13 @@ export function DeviceMismatchModal({
                     id="device-mismatch-title"
                     className="text-xl font-bold text-white mb-2"
                   >
-                    Farklı Cihaz Algılandı
+                    {t('components.deviceMismatch.title')}
                   </h3>
                   <p
                     id="device-mismatch-description"
                     className="text-white/60 text-sm leading-relaxed"
                   >
-                    Bu cihaz daha önce kayıtlı cihazınızla eşleşmiyor. Yoklama sistemini
-                    kullanabilmek için kayıtlı cihazınızdan giriş yapmanız veya cihaz
-                    değişiklik talebinde bulunmanız gerekmektedir.
+                    {t('components.deviceMismatch.description')}
                   </p>
                 </div>
 
@@ -123,7 +123,7 @@ export function DeviceMismatchModal({
                       )}
                     >
                       <Smartphone className="w-5 h-5" aria-hidden="true" />
-                      Cihaz Değişiklik Talebi Gönder
+                      {t('auth.deviceChangeRequest')}
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </motion.button>
                   )}
@@ -140,7 +140,7 @@ export function DeviceMismatchModal({
                       'focus:outline-none focus:ring-2 focus:ring-white/20 focus:ring-offset-2 focus:ring-offset-mtu-navy-900'
                     )}
                   >
-                    Kapat
+                    {t('components.deviceMismatch.closeButton')}
                   </motion.button>
                 </div>
 
@@ -154,7 +154,7 @@ export function DeviceMismatchModal({
                     role="alert"
                   >
                     <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-                    Zaten bekleyen bir cihaz değişiklik talebiniz bulunmaktadır.
+                    {t('device.pendingRequest')}
                   </motion.p>
                 )}
               </div>

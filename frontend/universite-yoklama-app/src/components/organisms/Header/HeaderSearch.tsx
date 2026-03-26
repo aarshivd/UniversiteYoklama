@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -53,18 +54,21 @@ export function HeaderSearch() {
   const debouncedQuery = useDebounce(query, 300);
 
   const containerRef = useClickOutside<HTMLDivElement>(() => {
+  
     setIsOpen(false);
     setQuery('');
   });
 
   // Keyboard shortcut to open search
   useSearchShortcut(() => {
+  
     setIsOpen(true);
     setTimeout(() => inputRef.current?.focus(), 100);
   });
 
   // Search function (mock)
   const handleSearch = useCallback(async (searchQuery: string) => {
+  
     if (!searchQuery.trim()) {
       setResults([]);
       return;
@@ -105,12 +109,14 @@ export function HeaderSearch() {
 
   // Effect for debounced search
   useEffect(() => {
+  
     if (debouncedQuery) {
       handleSearch(debouncedQuery);
     }
   }, [debouncedQuery, handleSearch]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+  
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
@@ -145,6 +151,7 @@ export function HeaderSearch() {
           type="text"
           value={query}
           onChange={(e) => {
+  
             setQuery(e.target.value);
             setIsOpen(true);
             setSelectedIndex(-1);
@@ -166,6 +173,7 @@ export function HeaderSearch() {
         {query && (
           <button
             onClick={() => {
+  
               setQuery('');
               setResults([]);
               inputRef.current?.focus();
@@ -200,11 +208,13 @@ export function HeaderSearch() {
             ) : results.length > 0 ? (
               <ul className="max-h-80 overflow-y-auto">
                 {results.map((result, index) => {
+  
                   const Icon = typeIcons[result.type];
                   return (
                     <li key={result.id}>
                       <button
                         onClick={() => {
+  
                           navigate(result.href);
                           setIsOpen(false);
                           setQuery('');

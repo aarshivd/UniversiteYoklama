@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, MapPin, User, Play, CheckCircle, Calendar, BookOpen, Beaker } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -15,27 +16,27 @@ interface TodayScheduleProps {
   readonly isLoading?: boolean;
 }
 
-const getSessionStatus = (item: TodayScheduleItem) => {
+const getSessionStatus = (item: TodayScheduleItem, t: (key: string) => string) => {
   switch (item.status) {
     case 'Attended':
-      return { label: 'Katıldın', variant: 'success' as const, icon: CheckCircle };
+      return { label: t('attendance.statusAttended'), variant: 'success' as const, icon: CheckCircle };
     case 'Pending':
-      return { label: 'Bekleniyor', variant: 'warning' as const, icon: Clock };
+      return { label: t('attendance.statusPending'), variant: 'warning' as const, icon: Clock };
     case 'Active':
-      return { label: 'Aktif', variant: 'warning' as const, icon: Play };
+      return { label: t('attendance.statusActive'), variant: 'warning' as const, icon: Play };
     case 'Upcoming':
-      return { label: 'Yaklaşan', variant: 'info' as const, icon: Clock };
+      return { label: t('attendance.statusUpcoming'), variant: 'info' as const, icon: Clock };
     case 'InProgress':
-      return { label: 'Ders Devam Ediyor', variant: 'info' as const, icon: Clock };
+      return { label: t('attendance.statusInProgress'), variant: 'info' as const, icon: Clock };
     case 'Completed':
     default:
-      return { label: 'Tamamlandı', variant: 'default' as const, icon: CheckCircle };
+      return { label: t('exam.completed'), variant: 'default' as const, icon: CheckCircle };
   }
 };
 
-function ScheduleSkeleton() {
+function ScheduleSkeleton({ loadingLabel }: { loadingLabel: string }) {
   return (
-    <div className="space-y-3" role="status" aria-label="Program yükleniyor">
+    <div className="space-y-3" role="status" aria-label={loadingLabel}>
       {[1, 2, 3].map((i) => (
         <div
           key={i}
@@ -61,7 +62,7 @@ function ScheduleSkeleton() {
   );
 }
 
-function EmptySchedule() {
+function EmptySchedule({ emptyTitle, emptyDesc }: { emptyTitle: string; emptyDesc: string }) {
   return (
     <div className="text-center py-8" role="status">
       <div
@@ -71,10 +72,10 @@ function EmptySchedule() {
         <Calendar className="w-8 h-8 text-mtu-turquoise-400 dark:text-mtu-turquoise-400" />
       </div>
       <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
-        Bugün Ders Yok
+        {emptyTitle}
       </h3>
       <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-        Bugün için planlanmış ders bulunmuyor
+        {emptyDesc}
       </p>
     </div>
   );
@@ -83,22 +84,25 @@ function EmptySchedule() {
 export default function TodaySchedule({ schedule, isLoading }: Readonly<TodayScheduleProps>) {
   const navigate = useNavigate();
   const reducedMotion = usePrefersReducedMotion();
+  const { t } = useTranslation();
 
   // Render content based on state
   const renderContent = () => {
+  
     if (isLoading) {
-      return <ScheduleSkeleton />;
+      return <ScheduleSkeleton loadingLabel={t('attendance.loadingSessionsAria')} />;
     }
 
     if (schedule.length === 0) {
-      return <EmptySchedule />;
+      return <EmptySchedule emptyTitle={t('dashboard.scheduleEmpty')} emptyDesc={t('dashboard.noScheduleToday')} />;
     }
 
     return (
       <div className="space-y-3" aria-labelledby="today-schedule-heading">
         <AnimatePresence>
           {schedule.map((item, index) => {
-            const status = getSessionStatus(item);
+  
+            const status = getSessionStatus(item, t);
             const StatusIcon = status.icon;
             const isLab = item.sessionType !== 'Theoretical';
 
@@ -136,12 +140,12 @@ export default function TodaySchedule({ schedule, isLoading }: Readonly<TodaySch
                       {isLab ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-mtu-orange-100 text-mtu-orange-700 border border-mtu-orange-200 dark:bg-mtu-orange-500/20 dark:text-mtu-orange-300 dark:border-mtu-orange-500/30">
                           <Beaker className="w-3 h-3" aria-hidden="true" />
-                          Uygulama
+                          {t('attendance.practical')}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-mtu-navy-100 text-mtu-navy-700 border border-mtu-navy-200 dark:bg-mtu-navy-700/50 dark:text-mtu-navy-200 dark:border-mtu-navy-600/50">
                           <BookOpen className="w-3 h-3" aria-hidden="true" />
-                          Teorik
+                          {t('attendance.theoretical')}
                         </span>
                       )}
                       <Badge variant={status.variant} size="xs">
@@ -184,9 +188,9 @@ export default function TodaySchedule({ schedule, isLoading }: Readonly<TodaySch
                         })
                       }
                       className="shrink-0"
-                      aria-label={`${item.courseName} için QR kodu tara`}
+                      aria-label={t('attendance.scanQRForCourse', { courseName: item.courseName })}
                     >
-                      QR Tara
+                      {t('attendance.scanQR')}
                     </Button>
                   )}
                 </div>
@@ -211,16 +215,16 @@ export default function TodaySchedule({ schedule, isLoading }: Readonly<TodaySch
               id="today-schedule-heading"
               className="text-lg font-semibold text-mtu-navy-900 dark:text-white"
             >
-              Bugünkü Programın
+              {t('dashboard.studentScheduleTitle')}
             </h2>
           </div>
           {schedule.length > 0 ? (
-            <Badge variant="primary" size="sm" aria-label={`${schedule.length} ders`}>
-              {schedule.length} ders
+            <Badge variant="primary" size="sm" aria-label={t('dashboard.lessonsCount', { count: schedule.length })}>
+              {t('dashboard.lessonsCount', { count: schedule.length })}
             </Badge>
           ) : (
             <Badge variant="glass" size="sm" className="bg-mtu-turquoise-100/60 text-mtu-turquoise-600 border-mtu-turquoise-200/50 dark:bg-mtu-turquoise-500/20 dark:text-mtu-turquoise-400 dark:border-mtu-turquoise-500/30">
-              Ders yok
+              {t('attendance.noSessions')}
             </Badge>
           )}
         </div>

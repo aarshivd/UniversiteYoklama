@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // MANAGE DEPARTMENTS PAGE
 // CRUD operations for departments (SuperAdmin)
@@ -65,31 +66,37 @@ export default function ManageDepartments() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => superAdminApi.deleteDepartment(id),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['superadmin', 'departments'] });
       toast.success('Bölüm başarıyla silindi');
       setDeletingDepartment(null);
     },
     onError: (error) => {
+  
       handleApiError(error, { defaultMessage: 'Bölüm silinemedi' });
     },
   });
 
   // Handlers
   const handleView = (department: Department) => {
+  
     setViewingDepartment(department);
   };
 
   const handleEdit = (department: Department) => {
+  
     setViewingDepartment(null);
     setEditingDepartment(department);
   };
 
   const handleDelete = (department: Department) => {
+  
     setViewingDepartment(null);
     setDeletingDepartment(department);
   };
 
   const handleConfirmDelete = () => {
+  
     if (deletingDepartment) {
       deleteMutation.mutate(deletingDepartment.id);
     }

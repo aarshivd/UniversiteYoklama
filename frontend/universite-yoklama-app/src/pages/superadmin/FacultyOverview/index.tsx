@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // FACULTY OVERVIEW PAGE
 // Glassmorphism faculty summary for SuperAdmin, dual-theme
@@ -57,6 +58,7 @@ export default function FacultyOverview() {
 
   // Loading state
   if (isLoading && !overview) {
+  
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">

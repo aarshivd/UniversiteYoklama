@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -32,10 +34,12 @@ export default function TeacherDetailDrawer({
   onDelete,
   onAssignCourses,
 }: TeacherDetailDrawerProps) {
+  const { t } = useTranslation();
   // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
 
   // Fetch assigned courses
+
   const { data: courses = [], isLoading: loadingCourses } = useQuery({
     queryKey: ['teacher-courses', teacher.id],
     queryFn: () => coursesApi.getByTeacher(teacher.id),
@@ -88,7 +92,7 @@ export default function TeacherDetailDrawer({
                   <h2 className="text-xl font-bold text-mtu-navy-800 dark:text-white">
                     {teacher.firstName} {teacher.lastName}
                   </h2>
-                  <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Öğretmen</p>
+                  <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.teacher')}</p>
                 </div>
               </div>
               <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Detay drawer'ını kapat">

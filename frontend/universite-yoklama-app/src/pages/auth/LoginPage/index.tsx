@@ -24,6 +24,7 @@ import { loginSchema, type LoginFormData } from '@/utils/validators';
 import { handleApiError } from '@/utils/errorHandler';
 import { isDualRole } from '@/utils/constants';
 import { getDashboardPath } from '@/utils/formatters';
+import { useTranslation } from '@/hooks/useTranslation';
 
 // ============================================================================
 // HELPERS — WebAuthn binary/base64url dönüşümleri
@@ -70,6 +71,7 @@ interface LoginLocationState {
 }
 
 export default function LoginPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { login, setAuthFromExternal, isLoading: authLoading } = useAuth();
@@ -80,8 +82,8 @@ export default function LoginPage() {
   // Success message from registration or password reset redirect
   const locationState = location.state as LoginLocationState | null;
   const [successMessage, setSuccessMessage] = useState<string | null>(() => {
-    if (locationState?.registrationSuccess) return 'Kayıt başarılı! Lütfen giriş yaparak cihazınızı kaydedin.';
-    if (locationState?.passwordResetSuccess) return 'Şifreniz başarıyla değiştirildi. Yeni şifrenizle giriş yapabilirsiniz.';
+    if (locationState?.registrationSuccess) return t('auth.registerSuccessDevice');
+    if (locationState?.passwordResetSuccess) return t('auth.passwordResetLoginHint');
     return null;
   });
 
@@ -143,7 +145,7 @@ export default function LoginPage() {
         })) as PublicKeyCredential | null;
 
         if (!credential) {
-          setRootError('Biyometrik doğrulama iptal edildi.');
+          setRootError(t('auth.biometricCancelled'));
           return;
         }
 
@@ -167,19 +169,19 @@ export default function LoginPage() {
             navigate(getDashboardPath(result.user.userType), { replace: true });
           }
         } else {
-          setRootError(result.message || 'Biyometrik doğrulama başarısız.');
+          setRootError(result.message || t('auth.biometricFailed'));
         }
       } catch (err) {
         if (err instanceof DOMException) {
           if (err.name === 'NotAllowedError') {
-            setRootError('Biyometrik doğrulama reddedildi veya zaman aşımına uğradı.');
+            setRootError(t('auth.biometricDenied'));
           } else if (err.name === 'SecurityError') {
-            setRootError('Güvenlik hatası: HTTPS bağlantısı gereklidir.');
+            setRootError(t('auth.securityErrorHttps'));
           } else {
-            setRootError(`Biyometrik hata: ${err.message}`);
+            setRootError(t('auth.biometricError', { message: (err as Error).message }));
           }
         } else {
-          setRootError('Biyometrik doğrulama sırasında bir hata oluştu.');
+          setRootError(t('auth.biometricErrorGeneral'));
         }
         console.error('[LoginPage] WebAuthn assertion error:', err);
       } finally {
@@ -222,13 +224,13 @@ export default function LoginPage() {
       }
 
       if (!response.success) {
-        setRootError(response.message || 'Giriş başarısız. Lütfen bilgilerinizi kontrol edin.');
+        setRootError(response.message || t('auth.loginFailedCheck'));
       }
       // Success case → AuthContext handles redirect
     } catch (error) {
       const errorMessage = handleApiError(error, {
         showToast: false,
-        defaultMessage: 'Giriş sırasında bir hata oluştu. Lütfen tekrar deneyin.',
+        defaultMessage: t('auth.loginError'),
       });
       setRootError(errorMessage);
     }
@@ -240,7 +242,7 @@ export default function LoginPage() {
     <form
       onSubmit={handleSubmit((data) => onSubmit(data))}
       className="space-y-5"
-      aria-label="Giriş formu"
+      aria-label={t('auth.loginForm')}
     >
       {/* Success Message (from registration or password reset) */}
       {successMessage && (
@@ -276,11 +278,11 @@ export default function LoginPage() {
               )}
             </div>
             <div className="flex-1">
-              <h3 className="text-mtu-navy-700 font-medium text-sm">Biyometrik Doğrulama</h3>
+              <h3 className="text-mtu-navy-700 font-medium text-sm">{t('auth.biometricAuth')}</h3>
               <p className="text-mtu-gray-500 text-xs mt-0.5">
                 {webAuthnLoading
-                  ? 'Biyometrik doğrulama bekleniyor...'
-                  : 'Cihazınızın biyometrik doğrulamasını kullanarak giriş yapın.'}
+                  ? t('auth.biometricWaiting')
+                  : t('auth.biometricLoginPrompt')}
               </p>
             </div>
           </div>
@@ -300,7 +302,7 @@ export default function LoginPage() {
                 }}
                 leftIcon={Fingerprint}
               >
-                Tekrar Dene
+                {t('auth.retry')}
               </Button>
               <Button
                 type="button"
@@ -312,7 +314,7 @@ export default function LoginPage() {
                   setRootError(null);
                 }}
               >
-                İptal
+                {t('common.cancel')}
               </Button>
             </div>
           )}
@@ -339,10 +341,10 @@ export default function LoginPage() {
       {/* Email Input */}
       <Input
         variant="glass-light"
-        label="E-posta"
+        label={t('auth.email')}
         type="email"
         leftIcon={<Mail className="h-5 w-5 text-mtu-navy-400" />}
-        placeholder="ornek@ozal.edu.tr"
+        placeholder={t('auth.emailPlaceholder')}
         error={errors.email?.message}
         disabled={webAuthnStep}
         {...register('email')}
@@ -351,10 +353,10 @@ export default function LoginPage() {
       {/* Password Input */}
       <Input
         variant="glass-light"
-        label="Parola"
+        label={t('auth.password')}
         type="password"
         leftIcon={<Lock className="h-5 w-5 text-mtu-navy-400" />}
-        placeholder="Şifrenizi girin"
+        placeholder={t('auth.passwordPlaceholder')}
         error={errors.password?.message}
         disabled={webAuthnStep}
         {...register('password')}
@@ -364,7 +366,7 @@ export default function LoginPage() {
       <div className="flex items-center justify-between">
         <Checkbox
           variant="glass-light"
-          label="Beni hatırla"
+          label={t('auth.rememberMe')}
           checked={rememberMe}
           {...register('rememberMe')}
         />
@@ -373,7 +375,7 @@ export default function LoginPage() {
           to="/forgot-password"
           className="text-sm text-mtu-turquoise-600 hover:text-mtu-turquoise-500 hover:underline transition-colors"
         >
-          Şifremi unuttum
+          {t('auth.forgotPassword')}
         </Link>
       </div>
 
@@ -384,21 +386,21 @@ export default function LoginPage() {
         fullWidth
         size="lg"
         isLoading={isSubmitting || authLoading}
-        loadingText="Giriş yapılıyor..."
+        loadingText={t('auth.loggingIn')}
         leftIcon={LogIn}
         disabled={webAuthnStep}
       >
-        Giriş Yap
+        {t('auth.login')}
       </Button>
 
       {/* Register Link */}
       <p className="text-center text-mtu-navy-400 text-sm">
-        Hesabınız yok mu?{' '}
+        {t('auth.noAccount')}{' '}
         <Link
           to="/register"
           className="text-mtu-turquoise-600 hover:text-mtu-turquoise-500 hover:underline transition-colors font-medium"
         >
-          Kayıt Ol
+          {t('auth.register')}
         </Link>
       </p>
 
@@ -410,7 +412,7 @@ export default function LoginPage() {
         >
           <Smartphone className="w-4 h-4 text-amber-500 group-hover:text-amber-600 transition-colors" aria-hidden="true" />
           <span className="text-amber-700 text-sm font-medium group-hover:text-amber-800 transition-colors">
-            Cihaz Değişiklik Talebi
+            {t('auth.deviceChangeRequest')}
           </span>
           <ArrowRight className="w-3.5 h-3.5 text-amber-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all" aria-hidden="true" />
         </Link>

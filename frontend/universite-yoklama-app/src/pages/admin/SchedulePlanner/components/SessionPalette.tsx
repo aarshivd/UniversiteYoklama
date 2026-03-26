@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDraggable } from '@dnd-kit/core';
@@ -64,41 +65,46 @@ function DraggableSessionCard({
       {...(disabled ? {} : listeners)}
       {...(disabled ? {} : attributes)}
       className={cn(
-        'flex items-center gap-2 p-2.5 rounded-lg',
-        'border transition-all duration-150',
+        'flex items-center gap-2 p-2.5 rounded-xl',
+        'transition-all duration-300 ring-1 ring-inset',
         'select-none touch-none',
         disabled
-          ? 'cursor-default opacity-60 bg-mtu-gray-50/40 dark:bg-mtu-gray-800/20 border-mtu-gray-200/30 dark:border-white/5'
+          ? 'cursor-default opacity-60 bg-mtu-gray-50/30 dark:bg-mtu-gray-800/20 border border-mtu-gray-200/30 dark:border-white/5 ring-transparent'
           : cn(
-              'cursor-grab active:cursor-grabbing',
+              'cursor-grab active:cursor-grabbing hover:scale-[1.02] shadow-sm hover:shadow-md border-none',
               isTheoretical
-                ? 'bg-mtu-turquoise-50/60 dark:bg-mtu-turquoise-500/10 border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 hover:border-mtu-turquoise-300 dark:hover:border-mtu-turquoise-500/40'
-                : 'bg-mtu-orange-50/60 dark:bg-mtu-orange-500/10 border-mtu-orange-200/50 dark:border-mtu-orange-500/20 hover:border-mtu-orange-300 dark:hover:border-mtu-orange-500/40'
+                ? 'bg-gradient-to-r from-[#12a7cd] to-[#12a7cd]/80 dark:from-[#12a7cd] dark:to-[#12a7cd]/90 text-white ring-white/30'
+                : 'bg-gradient-to-r from-[#eb8f3b] to-[#eb8f3b]/80 dark:from-[#eb8f3b] dark:to-[#eb8f3b]/90 text-white ring-white/30'
             ),
-        isDragging && 'opacity-40 scale-95'
+        isDragging && 'opacity-50 scale-95 z-50'
       )}
     >
-      {!disabled && <GripVertical className="w-3.5 h-3.5 text-mtu-gray-400 shrink-0" />}
+      {!disabled && <GripVertical className="w-4 h-4 text-white/70 shrink-0" />}
       <Badge
         variant={isTheoretical ? 'primary' : 'warning'}
         size="xs"
+        className={cn(!disabled && "bg-white/20 text-white border-white/30 backdrop-blur-md drop-shadow-sm font-bold")}
       >
         {isTheoretical ? 'T' : 'U'}
       </Badge>
-      <span className="text-xs font-medium text-mtu-navy-800 dark:text-mtu-gray-200 truncate flex-1">
+      <span className={cn(
+        "text-xs font-semibold truncate flex-1 tracking-wide",
+        disabled ? "text-mtu-navy-800 dark:text-mtu-gray-200" : "text-white drop-shadow-sm"
+      )}>
         {isTheoretical ? 'Teorik' : 'Uygulama'} {session.sessionIndex}
       </span>
       {isEditMode && !isLocked && onRemove && (
         <button
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
+  
             e.stopPropagation();
             onRemove();
           }}
-          className="p-0.5 rounded hover:bg-red-50/50 dark:hover:bg-red-500/10 text-mtu-gray-400 hover:text-red-500 transition-colors shrink-0"
+          className="p-1 rounded-md hover:bg-black/20 text-white/70 hover:text-white transition-colors shrink-0"
           title="Oturumu Sil"
         >
-          <Trash2 className="w-3 h-3" />
+          <Trash2 className="w-3.5 h-3.5" />
         </button>
       )}
     </div>
@@ -145,7 +151,9 @@ export default function SessionPalette({
   );
 
   const toggleExpand = (tempId: string) => {
+  
     setExpandedIds((prev) => {
+  
       const next = new Set(prev);
       if (next.has(tempId)) next.delete(tempId);
       else next.add(tempId);
@@ -159,9 +167,9 @@ export default function SessionPalette({
   const lockedCount = courseGroups.filter((g) => g.course.isLocked).length;
 
   return (
-    <div className="w-full lg:w-72 shrink-0 flex flex-col h-auto lg:h-full max-h-[50vh] lg:max-h-full">
+    <div className="w-[320px] shrink-0 flex flex-col h-[calc(100vh-10rem)] border-r border-mtu-navy-300/40 dark:border-white/10 bg-gradient-to-br from-white/90 to-blue-50/80 dark:from-mtu-navy-900/90 dark:to-[#0f172a]/80 backdrop-blur-2xl rounded-l-2xl overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-mtu-navy-200/30 dark:border-white/10 bg-gradient-to-b from-mtu-navy-100/50 to-mtu-navy-50/20 dark:from-mtu-navy-800/60 dark:to-mtu-navy-800/30">
+      <div className="p-5 border-b border-mtu-navy-300/40 dark:border-white/10 bg-white/60 dark:bg-white/5 backdrop-blur-md relative z-10 shadow-sm">
         <h3 className="text-sm font-bold text-mtu-navy-900 dark:text-white flex items-center gap-2">
           <BookOpen className="w-4 h-4 text-mtu-turquoise-500" />
           Oturumlar
@@ -194,6 +202,7 @@ export default function SessionPalette({
       <div className="flex-1 overflow-y-auto p-3 space-y-2">
         <AnimatePresence>
           {courseGroups.map(({ course, unscheduled, scheduled }) => {
+  
             const isExpanded = expandedIds.has(course.tempId);
             const allPlaced = unscheduled.length === 0 && scheduled.length > 0;
             const isLocked = course.isLocked;
@@ -206,14 +215,14 @@ export default function SessionPalette({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 className={cn(
-                  'rounded-xl border overflow-hidden border-l-[3px]',
-                  'backdrop-blur-sm',
+                  'rounded-xl border overflow-hidden border-l-[4px]',
+                  'backdrop-blur-xl transition-all shadow-sm hover:shadow-md',
                   isLocked
-                    ? 'border-l-mtu-gold-400 bg-mtu-gold-50/20 dark:bg-mtu-gold-900/10 border-mtu-gold-200/30 dark:border-mtu-gold-500/15'
+                    ? 'border-l-mtu-gold-400 bg-gradient-to-r from-mtu-gold-50/40 to-transparent dark:from-mtu-gold-900/20 border-mtu-gold-200/40 dark:border-mtu-gold-500/20'
                     : isExisting
-                      ? 'border-l-mtu-orange-400 bg-mtu-orange-50/25 dark:bg-mtu-orange-500/8 border-mtu-orange-200/40 dark:border-mtu-orange-500/15'
-                      : 'border-l-mtu-turquoise-400 bg-mtu-turquoise-50/20 dark:bg-mtu-turquoise-500/8 border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/15',
-                  allPlaced && !isLocked && 'border-l-emerald-400 bg-emerald-50/20 dark:bg-emerald-500/8 border-emerald-200/40 dark:border-emerald-500/20'
+                      ? 'border-l-mtu-orange-400 bg-gradient-to-r from-mtu-orange-50/50 to-transparent dark:from-mtu-orange-900/20 border-mtu-orange-200/40 dark:border-mtu-orange-500/20'
+                      : 'border-l-mtu-turquoise-400 bg-gradient-to-r from-mtu-turquoise-50/50 to-transparent dark:from-mtu-turquoise-900/20 border-mtu-turquoise-200/40 dark:border-mtu-turquoise-500/20',
+                  allPlaced && !isLocked && 'border-l-emerald-400 bg-gradient-to-r from-emerald-50/50 to-transparent dark:from-emerald-900/20 border-emerald-200/40 dark:border-emerald-500/20'
                 )}
               >
                 {/* Course Header */}
@@ -272,6 +281,7 @@ export default function SessionPalette({
                     <div className="flex items-center gap-0.5 shrink-0">
                       <button
                         onClick={(e) => {
+  
                           e.stopPropagation();
                           onRemoveCourse(course.tempId);
                         }}
@@ -283,6 +293,7 @@ export default function SessionPalette({
                       {onEditCourse && (
                         <button
                           onClick={(e) => {
+  
                             e.stopPropagation();
                             onEditCourse(course);
                           }}
@@ -308,6 +319,7 @@ export default function SessionPalette({
                   {isExisting && isEditMode && (
                     <button
                       onClick={(e) => {
+  
                         e.stopPropagation();
                         onToggleLock(course.tempId);
                       }}
@@ -379,7 +391,9 @@ export default function SessionPalette({
 
                         {/* Scheduled Sessions — Gösterim */}
                         {scheduled.map((session) => {
+  
                           const isOutOfRange = (() => {
+  
                             const [h] = session.startTime.split(':').map(Number);
                             return (h || 0) < 8 || (h || 0) >= 20;
                           })();
@@ -420,6 +434,7 @@ export default function SessionPalette({
                                 <button
                                   onPointerDown={(e) => e.stopPropagation()}
                                   onClick={(e) => {
+  
                                     e.stopPropagation();
                                     onRemoveSession(course.tempId, session.tempId);
                                   }}

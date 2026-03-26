@@ -11,6 +11,7 @@ import type { ExamType } from '../types';
 interface ExamTypeTabProps {
   activeType: ExamType;
   onTypeChange: (type: ExamType) => void;
+  disabled?: boolean;
 }
 
 // =========================================================================
@@ -35,7 +36,7 @@ const INACTIVE_HOVER: Record<ExamType, string> = {
 // COMPONENT
 // =========================================================================
 
-export default function ExamTypeTab({ activeType, onTypeChange }: ExamTypeTabProps) {
+export default function ExamTypeTab({ activeType, onTypeChange, disabled }: ExamTypeTabProps) {
   return (
     <div className="flex items-center gap-1 p-1.5 rounded-xl glass-light bg-mtu-navy-50/60 dark:bg-mtu-navy-800/40 border border-mtu-navy-200/40 dark:border-mtu-navy-600/30 shadow-sm">
       {EXAM_TABS.map((type) => {
@@ -46,8 +47,10 @@ export default function ExamTypeTab({ activeType, onTypeChange }: ExamTypeTabPro
           <button
             key={type}
             onClick={() => onTypeChange(type)}
+            disabled={disabled}
             className={cn(
               'flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200',
+              disabled && 'opacity-50 cursor-not-allowed pointer-events-none',
               isActive
                 ? ACTIVE_GRADIENT[type]
                 : cn(

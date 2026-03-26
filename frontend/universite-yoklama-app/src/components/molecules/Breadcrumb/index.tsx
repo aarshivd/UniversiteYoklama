@@ -1,5 +1,6 @@
 'use client';
 
+
 import { Link, useLocation } from 'react-router-dom';
 import { Home, ChevronRight } from 'lucide-react';
 import { cn } from '@/utils/cn';
@@ -59,6 +60,7 @@ function generateBreadcrumbsFromPath(pathname: string): BreadcrumbItem[] {
   let currentPath = '';
 
   segments.forEach((segment, index) => {
+  
     currentPath += `/${segment}`;
 
     // Get label from map or capitalize segment
@@ -113,6 +115,7 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
 
       {/* Breadcrumb Items */}
       {breadcrumbItems.map((item, index) => {
+  
         const isLast = index === breadcrumbItems.length - 1;
         const Icon = item.icon;
 

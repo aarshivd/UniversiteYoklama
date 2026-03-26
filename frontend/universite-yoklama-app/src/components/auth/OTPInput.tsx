@@ -51,6 +51,7 @@ export function OTPInput({
    * Handle input change for a single digit
    */
   const handleChange = (index: number, value: string) => {
+  
     if (disabled || isLoading) return;
 
     // Only allow single digit
@@ -85,6 +86,7 @@ export function OTPInput({
    * Handle backspace key
    */
   const handleKeyDown = (index: number, e: KeyboardEvent<HTMLInputElement>) => {
+  
     if (disabled || isLoading) return;
 
     if (e.key === 'Backspace') {
@@ -111,6 +113,7 @@ export function OTPInput({
    * Handle paste event
    */
   const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
+  
     if (disabled || isLoading) return;
 
     e.preventDefault();
@@ -145,6 +148,7 @@ export function OTPInput({
    * Focus first input on mount
    */
   useEffect(() => {
+  
     inputRefs.current[0]?.focus();
   }, []);
 
@@ -160,7 +164,8 @@ export function OTPInput({
             transition={{ delay: index * 0.05, duration: 0.3 }}
           >
             <input
-              ref={(el) => { inputRefs.current[index] = el; }}
+              ref={(el) => {
+   inputRefs.current[index] = el; }}
               type="text"
               inputMode="numeric"
               maxLength={1}

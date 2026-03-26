@@ -1,9 +1,11 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import {
   FileText,
   BookOpen,
+  GraduationCap,
   Clock,
   Eye,
   CheckCircle,
@@ -31,6 +33,7 @@ export default function ExcuseTable({
   onReject,
 }: ExcuseTableProps) {
   const formatDate = (dateString: string) => {
+  
     return new Date(dateString).toLocaleDateString('tr-TR', {
       day: 'numeric',
       month: 'short',
@@ -112,11 +115,15 @@ export default function ExcuseTable({
               {/* Course Info */}
               <td className="py-4 px-4">
                 <div className="flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-mtu-turquoise-400 shrink-0" />
+                  {excuse.isExam ? (
+                    <GraduationCap className="w-4 h-4 text-red-500 dark:text-red-400 shrink-0" />
+                  ) : (
+                    <BookOpen className="w-4 h-4 text-mtu-turquoise-400 shrink-0" />
+                  )}
                   <div>
                     <p className="text-mtu-navy-900 dark:text-white font-medium">{excuse.courseName}</p>
                     <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                      {excuse.courseCode} • {excuse.sessionType}
+                      {excuse.courseCode} • {excuse.isExam ? `${excuse.examTypeName || 'Sınav'} Sınavı` : excuse.sessionType}
                     </p>
                   </div>
                 </div>

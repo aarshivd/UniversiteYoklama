@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -31,14 +33,15 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
-const filterOptions: { value: FilterStatus; label: string; icon: typeof Clock; activeClass: string; badgeVariant: 'info' | 'warning' | 'success' | 'error' }[] = [
-  { value: 'all', label: 'Tümü', icon: FileText, activeClass: 'bg-mtu-navy-100 dark:bg-mtu-navy-500/20 text-mtu-navy-700 dark:text-mtu-navy-200 border-mtu-navy-300 dark:border-mtu-navy-500/30', badgeVariant: 'info' },
-  { value: 'Pending', label: 'Beklemede', icon: Clock, activeClass: 'bg-mtu-gold-100 dark:bg-mtu-gold-500/20 text-mtu-gold-700 dark:text-mtu-gold-400 border-mtu-gold-300 dark:border-mtu-gold-500/30', badgeVariant: 'warning' },
-  { value: 'Approved', label: 'Onaylı', icon: CheckCircle, activeClass: 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-700 dark:text-mtu-turquoise-400 border-mtu-turquoise-300 dark:border-mtu-turquoise-500/30', badgeVariant: 'success' },
-  { value: 'Rejected', label: 'Reddedilen', icon: XCircle, activeClass: 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-700 dark:text-mtu-orange-400 border-mtu-orange-300 dark:border-mtu-orange-500/30', badgeVariant: 'error' },
+const filterOptionsMeta: { value: FilterStatus; icon: typeof Clock; activeClass: string; badgeVariant: 'info' | 'warning' | 'success' | 'error' }[] = [
+  { value: 'all', icon: FileText, activeClass: 'bg-mtu-navy-100 dark:bg-mtu-navy-500/20 text-mtu-navy-700 dark:text-mtu-navy-200 border-mtu-navy-300 dark:border-mtu-navy-500/30', badgeVariant: 'info' },
+  { value: 'Pending', icon: Clock, activeClass: 'bg-mtu-gold-100 dark:bg-mtu-gold-500/20 text-mtu-gold-700 dark:text-mtu-gold-400 border-mtu-gold-300 dark:border-mtu-gold-500/30', badgeVariant: 'warning' },
+  { value: 'Approved', icon: CheckCircle, activeClass: 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-700 dark:text-mtu-turquoise-400 border-mtu-turquoise-300 dark:border-mtu-turquoise-500/30', badgeVariant: 'success' },
+  { value: 'Rejected', icon: XCircle, activeClass: 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-700 dark:text-mtu-orange-400 border-mtu-orange-300 dark:border-mtu-orange-500/30', badgeVariant: 'error' },
 ];
 
 export default function MyExcuses() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [selectedExcuse, setSelectedExcuse] = useState<StudentExcuse | null>(null);
@@ -53,6 +56,15 @@ export default function MyExcuses() {
     refetch,
   } = useStudentExcuses(user?.id);
 
+  const filterLabels: Record<FilterStatus, string> = {
+    all: t('excuse.all'),
+    Pending: t('excuse.pending'),
+    Approved: t('excuse.approvedShort'),
+    Rejected: t('excuse.rejectedShort'),
+  };
+
+  const filterOptions = filterOptionsMeta.map(opt => ({ ...opt, label: filterLabels[opt.value] }));
+
   // Loading state
   if (isLoading && excuses.length === 0) {
     return (
@@ -60,7 +72,7 @@ export default function MyExcuses() {
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-            {'Mazeretler yükleniyor...'}
+            {t('excuse.loading')}
           </p>
         </div>
       </div>
@@ -76,12 +88,12 @@ export default function MyExcuses() {
             <RefreshCw className="w-8 h-8 text-mtu-orange-600 dark:text-mtu-orange-400" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
-            {'Bir Hata Oluştu'}
+            {t('dashboard.errorOccurred')}
           </h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="turquoise" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4 mr-2" />
-            Tekrar Dene
+            {t('auth.retry')}
           </Button>
         </div>
       </div>
@@ -99,10 +111,10 @@ export default function MyExcuses() {
       <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">
-            Mazeretlerim
+            {t('excuse.myExcuses')}
           </h1>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-            {stats.total}{' mazeret kaydı'}
+            {t('excuse.totalExcuses', { count: String(stats.total) })}
           </p>
         </div>
 
@@ -110,7 +122,7 @@ export default function MyExcuses() {
           variant="turquoise"
           onClick={() => navigate('/student/submit-excuse')}
         >
-          Yeni Mazeret
+          {t('excuse.newExcuse')}
         </Button>
       </motion.div>
 
@@ -118,7 +130,7 @@ export default function MyExcuses() {
       <motion.div variants={itemVariants}>
         <StatCardGrid columns={4}>
           <StatCard
-            title="Toplam"
+            title={t('common.total')}
             value={stats.total}
             icon={BarChart3}
             iconColor="text-mtu-navy-600 dark:text-mtu-navy-300"
@@ -126,7 +138,7 @@ export default function MyExcuses() {
             size="sm"
           />
           <StatCard
-            title="Beklemede"
+            title={t('excuse.pending')}
             value={stats.pending}
             icon={Clock}
             iconColor="text-mtu-gold-600 dark:text-mtu-gold-400"
@@ -134,7 +146,7 @@ export default function MyExcuses() {
             size="sm"
           />
           <StatCard
-            title="Onaylı"
+            title={t('excuse.approvedShort')}
             value={stats.approved}
             icon={CheckCircle}
             iconColor="text-mtu-turquoise-600 dark:text-mtu-turquoise-400"
@@ -142,7 +154,7 @@ export default function MyExcuses() {
             size="sm"
           />
           <StatCard
-            title="Reddedilen"
+            title={t('excuse.rejectedShort')}
             value={stats.rejected}
             icon={XCircle}
             iconColor="text-mtu-orange-600 dark:text-mtu-orange-400"
@@ -214,7 +226,7 @@ export default function MyExcuses() {
           className="fixed bottom-4 right-4 px-4 py-2 rounded-full bg-mtu-turquoise-500 text-white text-sm flex items-center gap-2 shadow-lg"
         >
           <RefreshCw className="w-4 h-4 animate-spin" />
-          {'Güncelleniyor...'}
+          {t('common.loading')}
         </motion.div>
       )}
     </motion.div>

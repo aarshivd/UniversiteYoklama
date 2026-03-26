@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -28,7 +30,9 @@ export default function TeacherCourseAccordionItem({
   isExpanded,
   onToggle,
 }: Readonly<TeacherCourseAccordionItemProps>) {
+  const { t } = useTranslation();
   const activeSingleSessions = useMemo(() => {
+  
     if (!course.singleSessions?.length) return [];
     return course.singleSessions
       .filter(ss => ss.isActive && !ss.isPast)
@@ -38,6 +42,7 @@ export default function TeacherCourseAccordionItem({
   const singleSessionCount = activeSingleSessions.length;
 
   const scheduleDays = useMemo(() => {
+  
     if (!course.sessionTemplates?.length) return '';
     const uniqueDays = [...new Set(course.sessionTemplates.map(s => s.dayOfWeek))];
     uniqueDays.sort((a, b) => a - b);
@@ -123,7 +128,7 @@ export default function TeacherCourseAccordionItem({
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-mtu-turquoise-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-mtu-turquoise-500" />
               </span>
-              <span className="text-[11px] font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400 hidden sm:inline">Aktif</span>
+              <span className="text-[11px] font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400 hidden sm:inline">{t('common.active')}</span>
             </div>
           )}
 
@@ -166,7 +171,7 @@ export default function TeacherCourseAccordionItem({
                 <span className="text-[10px] font-bold uppercase tracking-wider text-mtu-navy-400 dark:text-mtu-gray-500">Gün / Tarih</span>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-mtu-navy-400 dark:text-mtu-gray-500">Saat</span>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-mtu-navy-400 dark:text-mtu-gray-500">Tür</span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-mtu-navy-400 dark:text-mtu-gray-500 text-right">Derslik</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-mtu-navy-400 dark:text-mtu-gray-500 text-right">{t('exam.classroom')}</span>
               </div>
 
               <div className="divide-y divide-mtu-navy-100/15 dark:divide-white/5">
@@ -259,6 +264,7 @@ function WeeklySessionRow({ session }: { session: SessionTemplate }) {
 
 // --- Single session row ---
 function SingleSessionRow({ session }: { session: SingleSession }) {
+  const { t } = useTranslation();
   const dateStr = session.date || session.startDateTime?.split('T')[0] || '';
   const startTime = session.startTime || session.startDateTime?.split('T')[1]?.slice(0, 5) || '';
   const endTime = session.endTime || session.endDateTime?.split('T')[1]?.slice(0, 5) || '';
@@ -310,7 +316,7 @@ function SingleSessionRow({ session }: { session: SingleSession }) {
 
         {/* Classroom + Status */}
         <div className="flex items-center gap-2 sm:justify-end">
-          {session.isCurrentlyActive && <Badge variant="success" size="xs">Aktif</Badge>}
+          {session.isCurrentlyActive && <Badge variant="success" size="xs">{t('common.active')}</Badge>}
           {session.isUpcoming && <Badge variant="info" size="xs">Yaklaşan</Badge>}
           {session.classroomName && (
             <div className="flex items-center gap-1.5 text-sm text-mtu-gray-600 dark:text-mtu-gray-400">

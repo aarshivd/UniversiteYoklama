@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 import type { Control, UseFormSetValue } from 'react-hook-form';
@@ -52,6 +53,7 @@ export function AbsenceLimitInput({
         <RadioGroup
           value={mode}
           onChange={(val) => {
+  
             const newMode = val as 'count' | 'percentage';
             setMode(newMode);
             // Diğer modun değerini temizle

@@ -636,6 +636,209 @@ export async function exportAdminSessionsPDF(data: AdminSessionPDFData): Promise
 }
 
 // ═══════════════════════════════════════════════════════════════
+// ADMIN SINAV RAPORU
+// ═══════════════════════════════════════════════════════════════
+
+export interface AdminExamPDFData {
+  departmentName: string;
+  exams: Array<{
+    examSessionId: number;
+    courseName: string;
+    courseCode: string;
+    examType: string;
+    examTypeName: string;
+    examDate: string;
+    timeRange: string;
+    classroomName: string;
+    teacherName?: string;
+    enrolledCount: number;
+    attendedCount: number;
+    attendanceRate: number;
+    isFinalized: boolean;
+    students: Array<{
+      studentNumber: string;
+      studentName: string;
+      isPresent: boolean;
+      attendanceTime?: string;
+      status: string;
+      isLocationValid: boolean;
+      distanceFromClassroom?: number;
+      isExcused: boolean;
+      excuseReason?: string;
+      excuseStatus?: string;
+    }>;
+  }>;
+}
+
+export async function exportAdminExamsPDF(data: AdminExamPDFData): Promise<void> {
+  const doc = new jsPDF('l', 'mm', 'a4');
+  registerFont(doc);
+  const logo = await loadLogo();
+
+  // Sonuçlanmamış sınavları rapordan tamamen çıkar
+  const finalizedExams = data.exams.filter(e => e.isFinalized);
+
+  const totalExams = finalizedExams.length;
+  const totalEnrolled = finalizedExams.reduce((s, e) => s + e.enrolledCount, 0);
+  const totalAttended = finalizedExams.reduce((s, e) => s + e.attendedCount, 0);
+  const avgRate = totalExams > 0
+    ? finalizedExams.reduce((s, e) => s + e.attendanceRate, 0) / totalExams : 0;
+
+  const startY = addPremiumHeader(doc, {
+    title: 'Sınav Yoklama Raporu',
+    subtitle: data.departmentName,
+    generatedBy: 'Bölüm Yöneticisi',
+    logo,
+  });
+
+  const cardsY = addPremiumCards(doc, startY + 2, [
+    { label: 'Toplam Sınav', value: totalExams, accent: MTU.error },
+    { label: 'Toplam Kayıtlı', value: totalEnrolled, accent: MTU.navy },
+    { label: 'Toplam Katılan', value: totalAttended, accent: MTU.turquoise },
+    { label: 'Ort. Katılım', value: `%${safeRate(avgRate)}`, accent: attendanceColor(avgRate) },
+  ]);
+
+  // Summary bar chart
+  let currentY = cardsY + 4;
+  if (finalizedExams.length > 0) {
+    const chartItems = finalizedExams.map(e => ({
+      label: `${e.courseCode} — ${e.examTypeName}`,
+      value: e.attendanceRate,
+      color: attendanceColor(e.attendanceRate),
+    }));
+    currentY = drawHorizontalBarChart(doc, currentY, chartItems, 'Sınav Bazında Katılım');
+  }
+
+  // Summary table
+  currentY = addSectionDivider(doc, 'Sınav Listesi', currentY);
+
+  // Ders bazlı sırala (courseCode asc, examType: Midterm → Final → Makeup)
+  const examTypeOrder: Record<string, number> = { Midterm: 0, Final: 1, Makeup: 2 };
+  const sortedExams = [...finalizedExams].sort((a, b) => {
+    const codeComp = a.courseCode.localeCompare(b.courseCode);
+    if (codeComp !== 0) return codeComp;
+    return (examTypeOrder[a.examType] ?? 9) - (examTypeOrder[b.examType] ?? 9);
+  });
+
+  const summaryData = sortedExams.map((e, i) => [
+    (i + 1).toString(),
+    e.courseCode,
+    e.courseName,
+    e.examTypeName,
+    e.examDate,
+    e.timeRange,
+    e.classroomName,
+    e.teacherName || '-',
+    e.isFinalized ? `${e.attendedCount}/${e.enrolledCount}` : '-',
+    e.isFinalized ? `%${safeRate(e.attendanceRate)}` : 'Bekliyor',
+  ]);
+
+  autoTable(doc, {
+    startY: currentY,
+    head: [['#', 'Kod', 'Ders Adı', 'Tür', 'Tarih', 'Saat', 'Sınıf', 'Öğretmen', 'Katılım', 'Oran']],
+    body: summaryData,
+    ...premiumTableDefaults(),
+    styles: { ...premiumTableDefaults().styles, fontSize: 7.5 },
+    headStyles: { ...premiumTableDefaults().headStyles, fillColor: MTU.error },
+    columnStyles: {
+      0: { cellWidth: 8, halign: 'center' },
+      1: { cellWidth: 18 },
+      2: { cellWidth: 'auto' },
+      3: { cellWidth: 22, halign: 'center' },
+      4: { cellWidth: 22 },
+      5: { cellWidth: 24 },
+      6: { cellWidth: 22 },
+      7: { cellWidth: 30 },
+      8: { cellWidth: 18, halign: 'center' },
+      9: { cellWidth: 16, halign: 'center' },
+    },
+    didDrawCell: (cellData: any) => {
+      if (cellData.column.index === 9 && cellData.section === 'body') {
+        const num = parseFloat(String(cellData.cell.raw).replace('%', ''));
+        if (!isNaN(num)) {
+          cellData.cell.styles.textColor = attendanceColor(num);
+          cellData.cell.styles.fontStyle = 'bold';
+        }
+      }
+      if (cellData.column.index === 3 && cellData.section === 'body') {
+        cellData.cell.styles.textColor = MTU.error;
+      }
+    },
+  });
+
+  currentY = (doc as any).lastAutoTable?.finalY + 8 || currentY + 40;
+
+  // Per-exam student tables (ders bazlı sıralı)
+  for (const exam of sortedExams) {
+    if (!exam.students || exam.students.length === 0) continue;
+
+    if (currentY > doc.internal.pageSize.height - 40) {
+      doc.addPage();
+      currentY = 14;
+    }
+
+    currentY = addSectionDivider(doc, `${exam.courseCode} — ${exam.courseName} (${exam.examTypeName})`, currentY);
+
+    // Mini info
+    setTextStyle(doc, 8, MTU.gray);
+    doc.text(`Tarih: ${exam.examDate}  |  Saat: ${exam.timeRange}  |  Sınıf: ${exam.classroomName}  |  Katılım: ${exam.attendedCount}/${exam.enrolledCount} (%${safeRate(exam.attendanceRate)})`, 14, currentY);
+    currentY += 6;
+
+    const getStudentStatus = (s: typeof exam.students[0]): string => {
+      if (!exam.isFinalized) return '—';
+      if (s.isPresent && s.isLocationValid) return 'Katıldı';
+      if (s.isPresent && !s.isLocationValid) return 'Sınıf Dışı';
+      if (s.isExcused) return 'Mazeretli';
+      return 'Katılmadı';
+    };
+
+    const stuData = exam.students.map((s, i) => [
+      (i + 1).toString(),
+      s.studentNumber,
+      s.studentName,
+      getStudentStatus(s),
+      exam.isFinalized && s.attendanceTime ? s.attendanceTime.slice(0, 5) : '-',
+      exam.isFinalized && s.isPresent ? (s.isLocationValid ? 'Geçerli' : 'Geçersiz') : '-',
+      exam.isFinalized && s.distanceFromClassroom != null ? `${Math.round(s.distanceFromClassroom)}m` : '-',
+      exam.isFinalized && s.isExcused ? (s.excuseStatus === 'Approved' ? 'Onaylı' : 'Bekliyor') : '-',
+    ]);
+
+    autoTable(doc, {
+      startY: currentY,
+      head: [['#', 'Öğrenci No', 'Ad Soyad', 'Durum', 'Saat', 'Konum', 'Mesafe', 'Mazeret']],
+      body: stuData,
+      ...premiumTableDefaults(),
+      headStyles: { ...premiumTableDefaults().headStyles, fillColor: MTU.error },
+      columnStyles: {
+        0: { cellWidth: 10, halign: 'center' },
+        1: { cellWidth: 28 },
+        2: { cellWidth: 'auto' },
+        3: { cellWidth: 25, halign: 'center' },
+        4: { cellWidth: 18, halign: 'center' },
+        5: { cellWidth: 20, halign: 'center' },
+        6: { cellWidth: 20, halign: 'center' },
+        7: { cellWidth: 22, halign: 'center' },
+      },
+      didDrawCell: (cellData: any) => {
+        if (cellData.column.index === 3 && cellData.section === 'body') {
+          const text = String(cellData.cell.raw);
+          if (text === 'Katıldı') cellData.cell.styles.textColor = MTU.success;
+          else if (text === 'Sınıf Dışı') cellData.cell.styles.textColor = MTU.orange;
+          else if (text === 'Mazeretli') cellData.cell.styles.textColor = MTU.turquoise;
+          else if (text === 'Katılmadı') cellData.cell.styles.textColor = MTU.error;
+        }
+      },
+    });
+
+    currentY = (doc as any).lastAutoTable?.finalY + 8 || currentY + 40;
+  }
+
+  addPremiumFooter(doc);
+  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  doc.save(`Sinav_Yoklama_Raporu_${dateStr}.pdf`);
+}
+
+// ═══════════════════════════════════════════════════════════════
 // ADMIN GENEL RAPOR (Master - Çok Sayfalı)
 // ═══════════════════════════════════════════════════════════════
 

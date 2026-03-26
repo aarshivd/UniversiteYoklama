@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useMemo, useState, useCallback } from 'react';
 import {
   PieChart as RechartsPieChart,
@@ -22,6 +23,7 @@ import type { PieChartProps, PieDataItem } from './types';
  * Active shape renderer for hover effect
  */
 const renderActiveShape = (props: PieSectorDataItem) => {
+  
   const {
     cx = 0,
     cy = 0,
@@ -112,6 +114,7 @@ export function PieChart({
 
   // Process data with colors
   const processedData = useMemo(() => {
+  
     return data.map((item, index) => ({
       ...item,
       color: item.color || MTU_CHART_COLORS.series[index % MTU_CHART_COLORS.series.length],
@@ -120,6 +123,7 @@ export function PieChart({
 
   // Calculate total for percentage display
   const total = useMemo(() => {
+  
     return data.reduce((sum, item) => sum + item.value, 0);
   }, [data]);
 
@@ -129,6 +133,7 @@ export function PieChart({
 
   const handleMouseEnter = useCallback(
     (_: unknown, index: number) => {
+  
       if (controlledActiveIndex === undefined) {
         setInternalActiveIndex(index);
       }
@@ -137,6 +142,7 @@ export function PieChart({
   );
 
   const handleMouseLeave = useCallback(() => {
+  
     if (controlledActiveIndex === undefined) {
       setInternalActiveIndex(undefined);
     }
@@ -144,6 +150,7 @@ export function PieChart({
 
   const handleClick = useCallback(
     (_: unknown, index: number) => {
+  
       const item = processedData[index];
       if (onSliceClick && item) {
         const pieDataItem: PieDataItem = {
@@ -163,6 +170,7 @@ export function PieChart({
   // Default tooltip formatter for pie charts
   const defaultTooltipFormatter = useCallback(
     (value: number) => {
+  
       const percentage = ((value / total) * 100).toFixed(1);
       return `${value.toLocaleString('tr-TR')} (%${percentage})`;
     },

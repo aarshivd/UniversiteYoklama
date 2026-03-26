@@ -1,5 +1,6 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import { AlertTriangle, Clock, MapPin, User } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -11,6 +12,7 @@ interface ConflictAlertProps {
 
 export default function ConflictAlert({ conflict }: ConflictAlertProps) {
   if (!conflict.hasConflict || !conflict.conflictingSession) {
+  
     return null;
   }
 

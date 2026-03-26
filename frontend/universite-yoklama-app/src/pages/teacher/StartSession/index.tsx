@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -25,6 +26,7 @@ import { toast } from '@/components/molecules/Toast';
 import { attendanceApi } from '@/services/api/attendanceApi';
 import { examApi } from '@/services/api/examApi';
 import { cn } from '@/utils/cn';
+import { getLocalDateString } from '@/utils/date';
 import type { UpcomingSession } from '@/types/attendance.types';
 import type { ExamSession } from '@/types/exam.types';
 import { EXAM_TYPE_LABELS } from '@/types/exam.types';
@@ -33,6 +35,7 @@ import DurationModal from './components/DurationModal';
 import ActiveSessionCard from './components/ActiveSessionCard';
 
 export default function StartSession() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -69,14 +72,16 @@ export default function StartSession() {
 
   // Bugünkü ve yaklaşan sınav oturumlarını filtrele (sadece bu öğretmenin sınavları)
   const upcomingExams = useMemo(() => {
+  
     if (!allExams.length || !user?.id) return [];
 
     const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
+    const todayStr = getLocalDateString(now);
 
     return allExams.filter((exam) => {
-      // Sadece bu öğretmenin sınavları
-      if (exam.teacherId !== user.id) return false;
+  
+      // Sadece bu öğretmenin sınavları (gözetmen veya ders öğretmeni)
+      if (exam.teacherId !== user.id && exam.courseTeacherId !== user.id) return false;
 
       // Bugün veya gelecekteki sınavlar
       const examDate = exam.date || exam.startDateTime?.split('T')[0];
@@ -90,11 +95,13 @@ export default function StartSession() {
   const startMutation = useMutation({
     mutationFn: attendanceApi.startFromTemplate,
     onSuccess: (data) => {
+  
       setDurationModalSession(null);
       queryClient.invalidateQueries({ queryKey: ['upcoming-sessions'] });
       navigate(`/teacher/active-session/${data.id}`);
     },
     onError: (error: any) => {
+  
       setDurationModalSession(null);
       if (error?.response?.status === 409) {
         toast.warning(
@@ -110,23 +117,27 @@ export default function StartSession() {
     mutationFn: ({ examSessionId, durationMinutes }: { examSessionId: number; durationMinutes: number }) =>
       attendanceApi.startExamSession(examSessionId, durationMinutes),
     onSuccess: (data) => {
+  
       setExamDurationModal(null);
       queryClient.invalidateQueries({ queryKey: ['upcoming-sessions'] });
       queryClient.invalidateQueries({ queryKey: ['teacher-exams'] });
       navigate(`/teacher/active-session/${data.id}`);
     },
     onError: (error: any) => {
+  
       setExamDurationModal(null);
       if (error?.response?.status === 409) {
         toast.warning(
           error.response?.data?.message || 'Bu sınav için zaten aktif bir yoklama oturumu var.'
         );
+        queryClient.invalidateQueries({ queryKey: ['teacher-exams'] });
       }
     },
   });
 
   // Yoklama başlat (modal'dan onay geldiğinde)
   const handleStartConfirm = (durationMinutes: number) => {
+  
     if (!durationModalSession) return;
     startMutation.mutate({
       sessionTemplateId: durationModalSession.sessionTemplateId,
@@ -136,6 +147,7 @@ export default function StartSession() {
 
   // Sınav yoklama başlat (modal'dan onay geldiğinde)
   const handleExamStartConfirm = (durationMinutes: number) => {
+  
     if (!examDurationModal) return;
     startExamMutation.mutate({
       examSessionId: examDurationModal.id,
@@ -161,7 +173,7 @@ export default function StartSession() {
       <div className="flex items-center justify-center min-h-[60vh]" aria-live="polite">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" aria-hidden="true" />
-          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Oturumlar yükleniyor...</p>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('attendance.sessionLoading')}</p>
         </div>
       </div>
     );
@@ -175,12 +187,12 @@ export default function StartSession() {
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100 dark:bg-red-500/10 flex items-center justify-center">
             <AlertCircle className="w-8 h-8 text-red-500" aria-hidden="true" />
           </div>
-          <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">Bir Hata Oluştu</h2>
+          <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">{t('dashboard.errorOccurred')}</h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">
-            {error instanceof Error ? error.message : 'Oturumlar yüklenemedi'}
+            {error instanceof Error ? error.message : t('attendance.sessionsLoadFailed')}
           </p>
           <Button variant="turquoise" onClick={() => refetch()}>
-            Tekrar Dene
+            {t('common.refresh')}
           </Button>
         </div>
       </div>
@@ -201,7 +213,7 @@ export default function StartSession() {
             type="button"
             onClick={() => navigate(-1)}
             className="p-2 rounded-lg hover:bg-mtu-navy-50 dark:hover:bg-white/10 transition-colors"
-            aria-label="Geri dön"
+            aria-label={t('common.back')}
           >
             <ArrowLeft className="w-6 h-6 text-mtu-navy-400 dark:text-mtu-gray-400" aria-hidden="true" />
           </button>
@@ -211,10 +223,10 @@ export default function StartSession() {
             </div>
             <div>
               <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">
-                Yoklama Başlat
+                {t('attendance.startSessionTitle')}
               </h1>
               <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-                Yaklaşan oturumlarınız için yoklama başlatın
+                {t('attendance.startSessionDesc')}
               </p>
             </div>
           </div>
@@ -228,11 +240,11 @@ export default function StartSession() {
                 <Calendar className="w-5 h-5 text-white" aria-hidden="true" />
               </div>
               <h2 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">
-                Bugünkü Oturumlar
+                {t('attendance.todayCourseSessions')}
               </h2>
             </div>
             <Badge variant="primary" size="sm" className="bg-gradient-to-r from-mtu-turquoise-500 to-mtu-turquoise-600 text-white border-0">
-              {sessions.length} oturum
+              {t('attendance.sessionCount', { count: sessions.length })}
             </Badge>
           </div>
 
@@ -240,8 +252,8 @@ export default function StartSession() {
             <GlassCard variant="light" padding="lg">
               <EmptyState
                 icon={Clock}
-                title="Başlatılacak Oturum Yok"
-                description="Şu anda yoklama başlatabileceğiniz bir oturum bulunmuyor. Oturumlar saatinden 30 dakika önce görünür."
+                title={t('attendance.noSessionsToStart')}
+                description={t('attendance.noSessionsToStartDesc')}
               />
             </GlassCard>
           ) : (
@@ -275,24 +287,47 @@ export default function StartSession() {
                   <FileText className="w-5 h-5 text-white" aria-hidden="true" />
                 </div>
                 <h2 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">
-                  Sınav Oturumları
+                  {t('attendance.upcomingExamSessions')}
                 </h2>
               </div>
               <Badge variant="error" size="sm" className="bg-gradient-to-r from-red-500 to-red-600 text-white border-0">
-                {upcomingExams.length} sınav
+                {upcomingExams.length} {t('exam.examCount')}
               </Badge>
             </div>
 
             <div className="space-y-3">
-              {upcomingExams.map((exam, index) => (
-                <ExamSessionCard
-                  key={`exam-${exam.id}`}
-                  exam={exam}
-                  index={index}
-                  onStart={() => setExamDurationModal(exam)}
-                  reducedMotion={reducedMotion}
-                />
-              ))}
+              {upcomingExams.map((exam, index) =>
+                exam.hasActiveAttendance && exam.activeAttendanceSessionId ? (
+                  <ActiveSessionCard
+                    key={`exam-active-${exam.id}`}
+                    sessionInfo={{
+                      sessionTemplateId: exam.id,
+                      courseId: exam.courseId,
+                      courseName: `${exam.courseName} (${EXAM_TYPE_LABELS[exam.examType] || exam.examType})`,
+                      courseCode: exam.courseCode,
+                      classroomName: exam.classroomName,
+                      buildingName: exam.buildingName,
+                      sessionType: 'Theoretical' as const,
+                      startTime: exam.startTime,
+                      endTime: exam.endTime,
+                      durationMinutes: exam.durationMinutes,
+                      tolerance: 0,
+                      canStart: false,
+                      minutesUntilStart: 0,
+                      hasActiveSession: true,
+                      activeSessionId: exam.activeAttendanceSessionId,
+                    }}
+                  />
+                ) : (
+                  <ExamSessionCard
+                    key={`exam-${exam.id}`}
+                    exam={exam}
+                    index={index}
+                    onStart={() => setExamDurationModal(exam)}
+                    reducedMotion={reducedMotion}
+                  />
+                )
+              )}
             </div>
           </motion.div>
         )}
@@ -521,23 +556,26 @@ function ExamSessionCard({ exam, index, onStart, reducedMotion }: ExamSessionCar
   const now = new Date();
   const examStart = new Date(exam.startDateTime);
   const examEnd = new Date(exam.endDateTime);
-  const isToday = exam.date === now.toISOString().split('T')[0];
+  const isToday = exam.date === getLocalDateString(now);
   const isPast = examEnd < now;
   const isNow = examStart <= now && examEnd >= now;
   const minutesUntil = Math.round((examStart.getTime() - now.getTime()) / 60000);
 
-  // Sınav bugün veya 30 dk içindeyse başlatılabilir
-  const canStart = isToday && !isPast && minutesUntil <= 30;
+  // Sınav bugün, 30 dk öncesinden veya devam ederken başlatılabilir
+  // Sonuçlandırılmış sınavlarda başlatma engellenir
+  const canStart = isToday && !isPast && !exam.hasFinalizedAttendance && (minutesUntil <= 30 || isNow);
 
   const examTypeLabel = EXAM_TYPE_LABELS[exam.examType] || exam.examTypeName || exam.examType;
 
-  const statusText = isPast
-    ? 'Süresi doldu'
-    : isNow
-      ? 'Şimdi başlatılabilir'
-      : isToday && minutesUntil > 0
-        ? `${minutesUntil} dk sonra`
-        : new Date(exam.startDateTime).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  const statusText = exam.hasFinalizedAttendance
+    ? 'Sonuçlandırıldı'
+    : isPast
+      ? 'Süresi doldu'
+      : isNow
+        ? 'Şimdi başlatılabilir'
+        : isToday && minutesUntil > 0
+          ? `${minutesUntil} dk sonra`
+          : new Date(exam.startDateTime).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
 
   return (
     <motion.div
@@ -551,7 +589,7 @@ function ExamSessionCard({ exam, index, onStart, reducedMotion }: ExamSessionCar
         hover="lift"
         className={cn(
           'border-l-4 border-l-red-400 dark:border-l-red-500',
-          !canStart && 'opacity-60'
+          (!canStart || exam.hasFinalizedAttendance) && 'opacity-60'
         )}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -560,11 +598,13 @@ function ExamSessionCard({ exam, index, onStart, reducedMotion }: ExamSessionCar
             {/* Sıra numarası */}
             <div className={cn(
               'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 text-sm font-bold text-white shadow-md',
-              isPast
+              exam.hasFinalizedAttendance
                 ? 'bg-gradient-to-br from-mtu-navy-500 to-mtu-navy-600 shadow-mtu-navy-500/20'
-                : canStart
-                  ? 'bg-gradient-to-br from-red-400 to-red-500 shadow-red-500/20'
-                  : 'bg-gradient-to-br from-mtu-gold-400 to-mtu-gold-500 shadow-mtu-gold-500/20'
+                : isPast
+                  ? 'bg-gradient-to-br from-mtu-navy-500 to-mtu-navy-600 shadow-mtu-navy-500/20'
+                  : canStart
+                    ? 'bg-gradient-to-br from-red-400 to-red-500 shadow-red-500/20'
+                    : 'bg-gradient-to-br from-mtu-gold-400 to-mtu-gold-500 shadow-mtu-gold-500/20'
             )}>
               {index + 1}
             </div>
@@ -580,7 +620,9 @@ function ExamSessionCard({ exam, index, onStart, reducedMotion }: ExamSessionCar
                   SINAV - {examTypeLabel}
                 </Badge>
                 {/* Status badge */}
-                {isPast ? (
+                {exam.hasFinalizedAttendance ? (
+                  <Badge variant="secondary" size="xs">SONUÇLANDIRILDI</Badge>
+                ) : isPast ? (
                   <Badge variant="secondary" size="xs">SÜRESİ DOLDU</Badge>
                 ) : canStart ? (
                   <Badge variant="success" size="xs" dot dotPulse>HAZIR</Badge>

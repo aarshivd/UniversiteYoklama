@@ -1,5 +1,6 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import { BookOpen, TrendingUp, AlertTriangle, CheckCircle } from 'lucide-react';
 import { StatCard } from '@/components/molecules/StatCard';
@@ -36,6 +37,7 @@ export default function ReportSummary({ summary, isLoading }: Readonly<ReportSum
   }
 
   const getAttendanceVariant = (rate: number): 'turquoise' | 'gold' | 'orange' => {
+  
     if (rate >= 80) return 'turquoise';
     if (rate >= 60) return 'gold';
     return 'orange';

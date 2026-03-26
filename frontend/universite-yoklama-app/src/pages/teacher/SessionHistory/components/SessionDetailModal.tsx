@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -43,6 +44,7 @@ const typeBadgeVariant: Record<string, 'primary' | 'warning'> = {
 
 // Helper functions outside component to avoid recreating on each render
 const formatDate = (dateString: string) => {
+  
   const date = new Date(dateString);
   return date.toLocaleDateString('tr-TR', {
     day: '2-digit',
@@ -52,6 +54,7 @@ const formatDate = (dateString: string) => {
 };
 
 const formatTime = (dateString: string) => {
+  
   const date = new Date(dateString);
   return date.toLocaleTimeString('tr-TR', {
     hour: '2-digit',
@@ -71,7 +74,9 @@ export default function SessionDetailModal({
 
   // Keyboard escape handler
   useEffect(() => {
+  
     const handleKeyDown = (e: KeyboardEvent) => {
+  
       if (e.key === 'Escape' && isOpen) {
         onClose();
       }
@@ -82,6 +87,7 @@ export default function SessionDetailModal({
 
   // Filter records - safe with optional chaining
   const filteredRecords = session?.records.filter(record => {
+  
     const matchesSearch =
       record.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       record.studentNumber.includes(searchQuery);
@@ -101,6 +107,7 @@ export default function SessionDetailModal({
 
   // Render session content
   const renderSessionContent = () => {
+  
     if (!session) return null;
 
     const typeConfig = sessionTypeConfig[session.sessionType];
@@ -224,6 +231,7 @@ export default function SessionDetailModal({
           {/* Status filter tabs */}
           <div className="flex gap-1 p-1 bg-mtu-navy-50/50 dark:bg-white/5 rounded-lg">
             {(['all', 'Present', 'Absent', 'Excused'] as const).map((status) => {
+  
               const isSelected = filterStatus === status;
               return (
                 <button
@@ -253,6 +261,7 @@ export default function SessionDetailModal({
             </div>
           ) : (
             filteredRecords.map((record) => {
+  
               const recConfig = attendanceStatusConfig[record.status];
               return (
                 <div
@@ -305,6 +314,7 @@ export default function SessionDetailModal({
 
   // Determine content to render
   const renderModalContent = () => {
+  
     if (isLoading) {
       return renderLoadingContent();
     }

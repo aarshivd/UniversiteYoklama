@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // FACULTY TABLE — Dual-theme with row numbering, MTU colors & colorful cells
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -23,6 +25,7 @@ interface FacultyTableProps {
 
 // Row number color: turquoise if dean assigned, orange if not
 const getRowNumberClass = (hasDean: boolean): string => {
+  
   if (hasDean) return 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20';
   return 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
 };
@@ -35,6 +38,7 @@ export default function FacultyTable({
   onDelete,
   onAssignDean,
 }: Readonly<FacultyTableProps>) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   if (isLoading) {
@@ -80,8 +84,8 @@ export default function FacultyTable({
               <th className="text-left py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">Fakülte</th>
               <th className="text-left py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">Dekan</th>
               <th className="text-center py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">Bölüm</th>
-              <th className="text-center py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">Öğrenci</th>
-              <th className="text-right py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">İşlemler</th>
+              <th className="text-center py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">{t('courses.students')}</th>
+              <th className="text-right py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">{t('common.actions')}</th>
             </tr>
           </thead>
           <tbody>

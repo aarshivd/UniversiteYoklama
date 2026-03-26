@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // ALFAADMIN DASHBOARD
 // University-wide overview dashboard for AlfaAdmin (Rektör) — Glassmorphism
@@ -24,6 +26,7 @@ import RoleDistributionChart from './components/RoleDistributionChart';
 import { useAlfaAdminDashboard } from './hooks/useAlfaAdminDashboard';
 
 export default function AlfaAdminDashboard() {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   const containerVariants = useMemo(() => ({
@@ -52,9 +55,9 @@ export default function AlfaAdminDashboard() {
 
   const getGreeting = () => {
     const hour = today.getHours();
-    if (hour < 12) return 'Günaydın';
-    if (hour < 18) return 'İyi günler';
-    return 'İyi akşamlar';
+    if (hour < 12) return t('dashboard.greeting');
+    if (hour < 18) return t('dashboard.greeting');
+    return t('dashboard.greeting');
   };
 
   // Loading state

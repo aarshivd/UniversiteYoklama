@@ -1,5 +1,6 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import {
   Activity,
@@ -33,13 +34,21 @@ const itemVariants = {
 // COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════════
 
+const formatCompactNumber = (num: number) => {
+  
+  if (num >= 10000) {
+    return new Intl.NumberFormat('tr-TR', { notation: 'compact', compactDisplay: 'short' }).format(num);
+  }
+  return num.toLocaleString('tr-TR');
+};
+
 export default function LogStats({ summary }: Readonly<LogStatsProps>) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
       <motion.div variants={itemVariants}>
         <StatCard
           title="Toplam Kayıt"
-          value={summary.totalLogs.toLocaleString('tr-TR')}
+          value={formatCompactNumber(summary.totalLogs)}
           subtitle="Tüm zamanlar"
           icon={Activity}
           variant="navy"
@@ -49,7 +58,7 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
       <motion.div variants={itemVariants}>
         <StatCard
           title="Bugün"
-          value={summary.todayLogs.toLocaleString('tr-TR')}
+          value={formatCompactNumber(summary.todayLogs)}
           subtitle="Son 24 saat"
           icon={Calendar}
           variant="turquoise"
@@ -59,7 +68,7 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
       <motion.div variants={itemVariants}>
         <StatCard
           title="Başarılı"
-          value={summary.successCount.toLocaleString('tr-TR')}
+          value={formatCompactNumber(summary.successCount)}
           subtitle="Tamamlanan işlemler"
           icon={CheckCircle}
           variant="success"
@@ -69,7 +78,7 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
       <motion.div variants={itemVariants}>
         <StatCard
           title="Başarısız"
-          value={summary.failureCount.toLocaleString('tr-TR')}
+          value={formatCompactNumber(summary.failureCount)}
           subtitle="Hatalı işlemler"
           icon={XCircle}
           variant="danger"
@@ -79,7 +88,7 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
       <motion.div variants={itemVariants}>
         <StatCard
           title="Ders İşlemleri"
-          value={summary.courseActions.toLocaleString('tr-TR')}
+          value={formatCompactNumber(summary.courseActions)}
           subtitle="Ders yönetimi"
           icon={BookOpen}
           variant="gold"
@@ -89,7 +98,7 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
       <motion.div variants={itemVariants}>
         <StatCard
           title="Yoklama İşlemleri"
-          value={summary.attendanceActions.toLocaleString('tr-TR')}
+          value={formatCompactNumber(summary.attendanceActions)}
           subtitle="Oturum & yoklama"
           icon={ClipboardList}
           variant="orange"

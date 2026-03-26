@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // DEPARTMENT COMPARISON CHART COMPONENT
 // Glassmorphism horizontal bar chart with row numbering, dual-theme
@@ -13,6 +14,7 @@ import type { DepartmentChartData } from '../types';
 
 // Attendance-based bar gradient using MTU corporate colors
 const getBarGradient = (rate: number): string => {
+  
   if (rate >= 80) return 'linear-gradient(to right, #12A7CD, #0e86a4)';   // turquoise
   if (rate >= 60) return 'linear-gradient(to right, #B99C71, #9a7d52)';   // gold
   if (rate >= 40) return 'linear-gradient(to right, #EF7F1A, #c66514)';   // orange
@@ -88,6 +90,7 @@ export default function DepartmentComparisonChart({
       {/* Horizontal Bar Chart */}
       <div className="space-y-4">
         {data.map((item, index) => {
+  
           // Normalize width relative to max value for better visualization
           const normalizedWidth = maxValue > 0 ? (item.attendanceRate / maxValue) * 100 : 0;
           const gradient = getBarGradient(item.attendanceRate);

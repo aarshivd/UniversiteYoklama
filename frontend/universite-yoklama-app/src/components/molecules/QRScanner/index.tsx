@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useEffect, useRef, useState, forwardRef } from 'react';
 import { motion } from 'framer-motion';
 import { Camera, X, AlertCircle, CheckCircle2 } from 'lucide-react';

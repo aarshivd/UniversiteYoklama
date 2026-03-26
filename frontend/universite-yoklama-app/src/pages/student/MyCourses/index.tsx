@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, AlertTriangle, Info, List, CalendarDays, Clock, MapPin, GraduationCap } from 'lucide-react';
@@ -31,7 +33,9 @@ const itemVariants = {
 };
 
 export default function MyCourses() {
+  const { t } = useTranslation();
   const { user } = useAuth();
+  
   const { courses, calendarSessions, exams, examCalendarSessions, examWeekInfo, isLoading, error, refetch } = useStudentCourses(user?.id);
   const { currentSemester } = useCurrentSemester();
   const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
@@ -55,7 +59,7 @@ export default function MyCourses() {
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-            Dersler yükleniyor...
+            {t('common.loading')}
           </p>
         </div>
       </div>
@@ -71,11 +75,11 @@ export default function MyCourses() {
             <AlertTriangle className="w-8 h-8 text-mtu-orange-600 dark:text-mtu-orange-400" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
-            Bir Hata Oluştu
+            {t('dashboard.errorOccurred')}
           </h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="turquoise" onClick={() => refetch()}>
-            Tekrar Dene
+            {t('auth.retry')}
           </Button>
         </div>
       </div>
@@ -111,10 +115,10 @@ export default function MyCourses() {
                   </div>
                   <div>
                     <h1 className="text-2xl font-bold text-white">
-                      Programım
+                      {t('courses.mySchedule')}
                     </h1>
                     <p className="text-mtu-gray-300 dark:text-mtu-gray-400 mt-0.5">
-                      {courses.length} ders kayıtlı
+                      {t('courses.registeredCount', { count: String(courses.length) })}
                     </p>
                   </div>
                 </div>
@@ -130,10 +134,10 @@ export default function MyCourses() {
                         ? 'bg-white/25 text-white shadow-sm'
                         : 'text-white/60 hover:text-white hover:bg-white/10'
                     )}
-                    title="Liste Görünümü"
+                    title={t('courses.listView')}
                   >
                     <List className="w-4 h-4" />
-                    <span className="hidden sm:inline">Liste</span>
+                    <span className="hidden sm:inline">{t('courses.listView')}</span>
                   </button>
                   <button
                     type="button"
@@ -144,10 +148,10 @@ export default function MyCourses() {
                         ? 'bg-white/25 text-white shadow-sm'
                         : 'text-white/60 hover:text-white hover:bg-white/10'
                     )}
-                    title="Program Görünümü"
+                    title={t('courses.scheduleView')}
                   >
                     <CalendarDays className="w-4 h-4" />
-                    <span className="hidden sm:inline">Program</span>
+                    <span className="hidden sm:inline">{t('courses.schedule')}</span>
                   </button>
                 </div>
               </div>
@@ -173,10 +177,10 @@ export default function MyCourses() {
                   </div>
                   <div>
                     <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
-                      Sınav Haftası — {examWeekInfo.examTypeLabel}
+                      {t('exam.examWeek')} — {examWeekInfo.examTypeLabel}
                     </span>
                     <p className="text-xs text-blue-500 dark:text-blue-400">
-                      Bu hafta dersler yerine sınav programı görüntülenir
+                      {t('exam.examWeekDescList')}
                     </p>
                   </div>
                 </div>
@@ -190,10 +194,10 @@ export default function MyCourses() {
                       <GraduationCap className="w-8 h-8 text-red-500 dark:text-red-400" />
                     </div>
                     <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">
-                      Sınav bulunamadı
+                      {t('exam.notFound')}
                     </h2>
                     <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                      Bu hafta için planlanmış sınavınız bulunmuyor
+                      {t('exam.noExamsThisWeek')}
                     </p>
                   </div>
                 ) : (
@@ -243,10 +247,10 @@ export default function MyCourses() {
                       <BookOpen className="w-8 h-8 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                     </div>
                     <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">
-                      Ders bulunamadı
+                      {t('courses.notFound')}
                     </h2>
                     <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                      Henüz kayıtlı olduğunuz ders bulunmuyor
+                      {t('courses.noCoursesEnrolled')}
                     </p>
                   </div>
                 ) : (
@@ -272,10 +276,10 @@ export default function MyCourses() {
                   <CalendarDays className="w-8 h-8 text-mtu-navy-500 dark:text-mtu-navy-300" />
                 </div>
                 <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-1">
-                  Program bulunamadı
+                  {t('courses.scheduleNotFound')}
                 </h2>
                 <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                  Henüz haftalık programınızda oturum bulunmuyor
+                  {t('courses.noScheduleSessions')}
                 </p>
               </div>
             ) : (
@@ -305,7 +309,7 @@ export default function MyCourses() {
             className="fixed bottom-4 right-4 px-4 py-2 rounded-full bg-mtu-turquoise-500 text-white text-sm flex items-center gap-2 shadow-lg"
           >
             <Spinner size="sm" className="text-white" />
-            Güncelleniyor...
+            {t('common.loading')}
           </motion.div>
         )}
       </motion.div>

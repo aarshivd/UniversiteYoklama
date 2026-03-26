@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // FACULTY PERFORMANCE TABLE — Attendance-focused sortable DataTable (Fixed)
 // Correct Column interface: id/header/accessor/cell
@@ -78,6 +79,7 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
       accessor: 'attendanceRate',
       sortable: true,
       cell: (_value, row) => {
+  
         const variant = getAttendanceVariant(row.attendanceRate);
         const colorMap = { success: 'success', warning: 'warning', danger: 'error' } as const;
         return (
@@ -99,6 +101,7 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
       sortable: true,
       align: 'center',
       cell: (_value, row) => {
+  
         if (row.studentsAtRisk === 0) {
           return <Badge variant="success" size="sm">Sorunsuz</Badge>;
         }

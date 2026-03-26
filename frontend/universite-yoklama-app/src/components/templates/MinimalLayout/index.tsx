@@ -1,5 +1,6 @@
 'use client';
 
+
 import { Outlet } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { APP_CONFIG } from '@/utils/constants';
@@ -15,6 +16,7 @@ export function MinimalLayout() {
             alt={APP_CONFIG.UNIVERSITY_NAME}
             className="h-8"
             onError={(e) => {
+  
               e.currentTarget.style.display = 'none';
             }}
           />

@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
@@ -15,6 +16,7 @@ import {
   MessageSquare,
   Download,
   FileImage,
+  GraduationCap,
 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
@@ -71,9 +73,11 @@ const statusConfig: Record<ExcuseStatus, {
 export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDetailModalProps>) {
   // ESC tuşu ile kapatma
   useEffect(() => {
+  
     if (!excuse) return;
 
     const handleEscape = (e: KeyboardEvent) => {
+  
       if (e.key === 'Escape') onClose();
     };
 
@@ -110,10 +114,16 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
             <div className={`sticky top-0 z-10 p-6 pb-4 border-b border-mtu-navy-100/50 dark:border-white/10 rounded-t-2xl ${config.headerGradient}`}>
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-2">
+                  <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <Badge variant="outline" size="sm">
                       {excuse.courseCode}
                     </Badge>
+                    {excuse.isExam && (
+                      <Badge variant="error" size="sm" className="flex items-center gap-1 border-red-400 text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-500/10">
+                        <GraduationCap className="w-3 h-3" />
+                        {excuse.examTypeName ? `${excuse.examTypeName} Sınavı` : 'Sınav'}
+                      </Badge>
+                    )}
                     <Badge variant={config.variant} size="sm" className="flex items-center gap-1">
                       <StatusIcon className="w-3 h-3" />
                       {config.label}
@@ -192,8 +202,10 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
                 {excuse.files && excuse.files.length > 0 ? (
                   <div className="space-y-2">
                     {excuse.files.map((file) => {
+  
                       const isPreviewable = file.contentType?.startsWith('image/') || file.contentType === 'application/pdf';
                       const handleOpen = async () => {
+  
                         try {
                           const blob = await fileUploadApi.downloadExcuseFile(file.id);
 

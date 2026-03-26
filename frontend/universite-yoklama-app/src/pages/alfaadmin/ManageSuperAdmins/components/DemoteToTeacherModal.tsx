@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // DEMOTE TO TEACHER MODAL — Admin → Teacher
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -21,11 +23,13 @@ interface DemoteToTeacherModalProps {
 }
 
 export default function DemoteToTeacherModal({ user, onClose }: DemoteToTeacherModalProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
     mutationFn: (id: number) => alfaAdminApi.demoteAdminToTeacher(id),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'superadmins'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'admins'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'teachers'] });
@@ -34,6 +38,7 @@ export default function DemoteToTeacherModal({ user, onClose }: DemoteToTeacherM
       onClose();
     },
     onError: (error: any) => {
+  
       toast.error(error?.response?.data?.message || 'Tenzil işlemi başarısız');
     },
   });
@@ -51,7 +56,7 @@ export default function DemoteToTeacherModal({ user, onClose }: DemoteToTeacherM
               <h4 className="text-mtu-gold-700 dark:text-mtu-gold-400 font-medium mb-1">Dikkat!</h4>
               <p className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm">
                 Bu işlem danışmanlık yetkisini kaldırır. Kullanıcı
-                <Badge variant="secondary" size="sm" className="mx-1">Öğretmen</Badge>
+                <Badge variant="secondary" size="sm" className="mx-1">{t('courses.teacher')}</Badge>
                 rolüne düşürülecektir.
               </p>
             </div>
@@ -100,13 +105,13 @@ export default function DemoteToTeacherModal({ user, onClose }: DemoteToTeacherM
         <div className="p-4 rounded-xl bg-red-50/80 dark:bg-red-500/10 border border-red-200/50 dark:border-red-500/20">
           <p className="text-center text-mtu-gray-600 dark:text-mtu-gray-300">
             <strong className="text-mtu-navy-900 dark:text-white">{user.firstName} {user.lastName}</strong> danışmanlık yetkisi kaldırılacak ve{' '}
-            <Badge variant="secondary" size="sm">Öğretmen</Badge> rolüne düşürülecektir.
+            <Badge variant="secondary" size="sm">{t('courses.teacher')}</Badge> rolüne düşürülecektir.
           </p>
         </div>
 
         {/* Footer */}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200/50 dark:border-white/10">
-          <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>İptal</Button>
+          <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('common.cancel')}</Button>
           <Button variant="danger" onClick={() => mutation.mutate(user.id)} disabled={mutation.isPending}>
             <UserMinus className="w-4 h-4 mr-2" />
             {mutation.isPending ? 'Düşürülüyor...' : 'Öğretmene Düşür'}

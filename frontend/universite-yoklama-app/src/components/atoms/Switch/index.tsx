@@ -1,5 +1,6 @@
 'use client';
 
+
 import { forwardRef, useId, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
@@ -120,6 +121,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
     },
     ref
   ) => {
+  
     const generatedId = useId();
     const switchId = id || generatedId;
     const [isChecked, setIsChecked] = useState(checked || false);
@@ -127,12 +129,14 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
 
     // Controlled component: sync internal state with checked prop
     useEffect(() => {
+  
       if (checked !== undefined) {
         setIsChecked(checked);
       }
     }, [checked]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  
       setIsChecked(e.target.checked);
       onChange?.(e);
     };
@@ -152,6 +156,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
     };
 
     const renderIcon = (icon: LucideIcon | React.ReactNode, isOn: boolean) => {
+  
       if (!showIcons) return null;
       
       const iconClass = cn(iconSize[size || 'md'], isOn ? 'text-mtu-turquoise-600' : 'text-mtu-gray-400');

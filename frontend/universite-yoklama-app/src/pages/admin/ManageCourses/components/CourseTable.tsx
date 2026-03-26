@@ -1,5 +1,6 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import {
   BookOpen,
@@ -48,6 +49,7 @@ export default function CourseTable({
   }
 
   const getCourseTypeLabel = (type: string) => {
+  
     switch (type) {
       case 'Theoretical':
         return { label: 'Teorik', variant: 'primary' as const };
@@ -61,6 +63,7 @@ export default function CourseTable({
   };
 
   const formatSchedule = (course: Course) => {
+  
     if (course.scheduleSummary) return course.scheduleSummary;
     if (!course.sessionTemplates || course.sessionTemplates.length === 0)
       return 'Program yok';
@@ -68,6 +71,7 @@ export default function CourseTable({
     return course.sessionTemplates
       .slice(0, 2)
       .map((t) => {
+  
         const day = DAYS_OF_WEEK.find((d) => d.value === t.dayOfWeek)?.label || '';
         return `${day.slice(0, 3)} ${t.startTime}`;
       })
@@ -104,6 +108,7 @@ export default function CourseTable({
         </thead>
         <tbody>
           {courses.map((course, index) => {
+  
             const typeInfo = getCourseTypeLabel(course.courseType);
             return (
               <motion.tr

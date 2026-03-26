@@ -1,10 +1,12 @@
 'use client';
 
+
 import { AlertTriangle, XCircle, BookOpen, TrendingDown, Beaker } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { ProgressBar } from '@/components/atoms/ProgressBar';
 import { cn } from '@/utils/cn';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { StudentRiskCourse } from '@/types/dashboard.types';
 
 interface RiskAlertProps {
@@ -13,13 +15,8 @@ interface RiskAlertProps {
 
 const isExceeded = (level: string) => level === 'Exceeded';
 
-const getRiskLabel = (level: string) => {
-  if (level === 'Exceeded') return 'Kaldı';
-  if (level === 'Critical') return 'Kritik';
-  return 'Dikkat';
-};
-
 const getRiskColors = (level: string) => {
+
   if (level === 'Exceeded') return {
     text: 'text-red-600 dark:text-red-400',
     bg: 'bg-red-100/60 dark:bg-red-500/15',
@@ -50,15 +47,22 @@ const getRiskColors = (level: string) => {
 };
 
 export default function RiskAlert({ riskCourses }: Readonly<RiskAlertProps>) {
+  const { t } = useTranslation();
+
   if (riskCourses.length === 0) {
     return null;
   }
+
+  const getRiskLabel = (level: string) => {
+    if (level === 'Exceeded') return t('risk.exceeded');
+    if (level === 'Critical') return t('risk.critical');
+    return t('risk.attention');
+  };
 
   const exceededCount = riskCourses.filter((c) => isExceeded(c.riskLevel)).length;
   const criticalCount = riskCourses.filter((c) => c.riskLevel === 'Critical').length;
   const warningCount = riskCourses.filter((c) => c.riskLevel === 'Warning').length;
 
-  // Determine card-level severity
   const hasExceeded = exceededCount > 0;
   const hasCritical = criticalCount > 0;
 
@@ -109,31 +113,32 @@ export default function RiskAlert({ riskCourses }: Readonly<RiskAlertProps>) {
               className={cn('text-lg font-bold mb-1', headingColor)}
             >
               {hasExceeded
-                ? 'Devamsızlıktan Kaldığınız Dersler!'
+                ? t('risk.exceededCourses')
                 : hasCritical
-                  ? 'Devamsızlık Limiti Doldu!'
-                  : 'Devamsızlık Uyarısı'}
+                  ? t('risk.criticalLimit')
+                  : t('risk.warningTitle')}
             </h3>
             <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-300 mb-4">
               {exceededCount > 0 && (
-                <span className="text-red-600 dark:text-red-400 font-semibold">{exceededCount} dersten kaldınız</span>
+                <span className="text-red-600 dark:text-red-400 font-semibold">{t('risk.failedCount', { count: exceededCount })}</span>
               )}
               {exceededCount > 0 && (criticalCount > 0 || warningCount > 0) && ', '}
               {criticalCount > 0 && (
-                <span className="text-mtu-orange-600 dark:text-mtu-orange-400 font-semibold">{criticalCount} kritik</span>
+                <span className="text-mtu-orange-600 dark:text-mtu-orange-400 font-semibold">{t('risk.criticalCount', { count: criticalCount })}</span>
               )}
-              {criticalCount > 0 && warningCount > 0 && ' ve '}
+              {criticalCount > 0 && warningCount > 0 && ' ' + t('common.and') + ' '}
               {warningCount > 0 && (
-                <span className="text-mtu-gold-600 dark:text-mtu-gold-400 font-semibold">{warningCount} dikkat</span>
+                <span className="text-mtu-gold-600 dark:text-mtu-gold-400 font-semibold">{t('risk.warningCount', { count: warningCount })}</span>
               )}
-              {' '}durumunda dersiniz var.
+              {' '}{t('risk.statusSuffix')}
               {hasExceeded
-                ? ' Lütfen danışmanınızla iletişime geçin.'
-                : ' Devamsızlık limitine dikkat edin!'}
+                ? ' ' + t('risk.contactAdvisor')
+                : ' ' + t('risk.watchLimit')}
             </p>
 
             <ul className="space-y-2" role="list" aria-labelledby="risk-alert-heading">
               {riskCourses.map((course) => {
+
                 const colors = getRiskColors(course.riskLevel);
                 const isLab = course.riskType !== 'Theoretical';
                 const exceeded = isExceeded(course.riskLevel);
@@ -148,7 +153,7 @@ export default function RiskAlert({ riskCourses }: Readonly<RiskAlertProps>) {
                       `border ${colors.border}`,
                       exceeded && colors.ring
                     )}
-                    aria-label={`${course.courseName}, ${getRiskLabel(course.riskLevel)}, ${course.remainingAbsences > 0 ? `${course.remainingAbsences} hak kaldı` : 'Limit aşıldı'}`}
+                    aria-label={`${course.courseName}, ${getRiskLabel(course.riskLevel)}, ${course.remainingAbsences > 0 ? t('risk.remainingAriaLabel', { count: course.remainingAbsences }) : t('risk.limitExceededAriaLabel')}`}
                   >
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-3">
@@ -173,12 +178,12 @@ export default function RiskAlert({ riskCourses }: Readonly<RiskAlertProps>) {
                             {isLab ? (
                               <span className="inline-flex items-center gap-0.5 text-xs font-medium px-1.5 py-0.5 rounded-full bg-mtu-orange-100 text-mtu-orange-700 border border-mtu-orange-200 dark:bg-mtu-orange-500/20 dark:text-mtu-orange-300 dark:border-mtu-orange-500/30">
                                 <Beaker className="w-2.5 h-2.5" aria-hidden="true" />
-                                Uygulama
+                                {t('risk.practical')}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-0.5 text-xs font-medium px-1.5 py-0.5 rounded-full bg-mtu-navy-100 text-mtu-navy-700 border border-mtu-navy-200 dark:bg-mtu-navy-700/50 dark:text-mtu-navy-200 dark:border-mtu-navy-600/50">
                                 <BookOpen className="w-2.5 h-2.5" aria-hidden="true" />
-                                Teorik
+                                {t('risk.theoretical')}
                               </span>
                             )}
                           </div>
@@ -201,10 +206,10 @@ export default function RiskAlert({ riskCourses }: Readonly<RiskAlertProps>) {
                           </div>
                           <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
                             {exceeded
-                              ? 'Dersten kaldınız!'
+                              ? t('risk.failed')
                               : course.remainingAbsences > 0
-                                ? `${course.remainingAbsences} hak kaldı`
-                                : 'Hak kalmadı!'}
+                                ? t('risk.remainingRights', { count: course.remainingAbsences })
+                                : t('risk.noRights')}
                           </p>
                         </div>
 

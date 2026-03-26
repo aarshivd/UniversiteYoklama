@@ -12,7 +12,9 @@ export interface SessionSummary {
   courseName: string;
   courseCode: string;
   classroomName: string;
-  sessionType: 'Theoretical' | 'Practical';
+  sessionType: 'Theoretical' | 'Practical' | 'Midterm' | 'Final' | 'Makeup';
+  examSessionId?: number;
+  examType?: string;
   startTime: string;
   endTime: string;
   totalStudents: number;
@@ -30,7 +32,7 @@ export interface SessionFilters {
   courseId: number | null;
   startDate: string | null;
   endDate: string | null;
-  sessionType: 'all' | 'Theoretical' | 'Practical';
+  sessionType: 'all' | 'Theoretical' | 'Practical' | 'Midterm' | 'Final' | 'Makeup';
   status: 'all' | SessionStatus;
 }
 
@@ -106,6 +108,21 @@ export const sessionTypeConfig = {
     label: 'Uygulama',
     color: 'text-mtu-orange-600 dark:text-mtu-orange-400',
     bgColor: 'bg-mtu-orange-50/60 dark:bg-mtu-orange-500/15',
+  },
+  Midterm: {
+    label: 'Vize Sınavı',
+    color: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-red-50/60 dark:bg-red-500/15',
+  },
+  Final: {
+    label: 'Final Sınavı',
+    color: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-red-50/60 dark:bg-red-500/15',
+  },
+  Makeup: {
+    label: 'Bütünleme Sınavı',
+    color: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-red-50/60 dark:bg-red-500/15',
   },
 };
 

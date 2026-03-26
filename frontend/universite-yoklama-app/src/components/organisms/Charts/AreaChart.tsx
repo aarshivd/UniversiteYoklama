@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useMemo } from 'react';
 import {
   AreaChart as RechartsAreaChart,
@@ -65,6 +66,7 @@ export function AreaChart({
 }: AreaChartProps) {
   // Process area configs with default colors
   const processedAreas = useMemo(() => {
+  
     return areas.map((area, index) => ({
       ...area,
       color: area.color || MTU_CHART_COLORS.series[index % MTU_CHART_COLORS.series.length],

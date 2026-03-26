@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // REMOVE DEAN MODAL — Demote SuperAdmin to Admin with department selection
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -26,6 +28,7 @@ interface RemoveDeanModalProps {
 }
 
 export default function RemoveDeanModal({ user, onClose }: RemoveDeanModalProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const { setValue, watch, handleSubmit, formState: { errors } } = useForm<RemoveDeanFormData>({
@@ -45,6 +48,7 @@ export default function RemoveDeanModal({ user, onClose }: RemoveDeanModalProps)
     mutationFn: (data: RemoveDeanFormData) =>
       alfaAdminApi.removeDean(user!.id, data.targetDepartmentId),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'superadmins'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'admins'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'faculties'] });
@@ -53,6 +57,7 @@ export default function RemoveDeanModal({ user, onClose }: RemoveDeanModalProps)
       onClose();
     },
     onError: (error: any) => {
+  
       toast.error(error?.response?.data?.message || 'Dekanlık kaldırılamadı');
     },
   });
@@ -122,6 +127,7 @@ export default function RemoveDeanModal({ user, onClose }: RemoveDeanModalProps)
               <Select
                 value={selectedDepartmentId?.toString() || ''}
                 onChange={(val) => {
+  
                   const stringVal = String(val);
                   setValue('targetDepartmentId', stringVal ? Number.parseInt(stringVal, 10) : 0);
                 }}
@@ -160,7 +166,7 @@ export default function RemoveDeanModal({ user, onClose }: RemoveDeanModalProps)
 
         {/* Footer */}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200/50 dark:border-white/10">
-          <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>İptal</Button>
+          <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('common.cancel')}</Button>
           <Button type="submit" variant="danger" disabled={mutation.isPending || departments.length === 0}>
             <UserMinus className="w-4 h-4 mr-2" />
             {mutation.isPending ? 'Kaldırılıyor...' : 'Dekanlığı Kaldır'}

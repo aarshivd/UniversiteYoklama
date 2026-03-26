@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
@@ -60,24 +61,28 @@ export function DependentSelect({
 
   // Filter child options based on parent selection
   const filteredChildOptions = useMemo(() => {
+  
     if (!internalParentValue) return [];
     return childOptions.filter((opt) => opt.parentId === internalParentValue);
   }, [childOptions, internalParentValue]);
 
   // Reset child when parent changes
   useEffect(() => {
+  
     if (parentValue !== internalParentValue) {
       setInternalParentValue(parentValue);
     }
   }, [parentValue, internalParentValue]);
 
   useEffect(() => {
+  
     if (childValue !== internalChildValue) {
       setInternalChildValue(childValue);
     }
   }, [childValue, internalChildValue]);
 
   const handleParentChange = (value: string | number) => {
+  
     setInternalParentValue(value);
     setInternalChildValue(undefined); // Reset child
     onParentChange?.(value);
@@ -85,6 +90,7 @@ export function DependentSelect({
   };
 
   const handleChildChange = (value: string | number) => {
+  
     setInternalChildValue(value);
     onChildChange?.(value);
   };

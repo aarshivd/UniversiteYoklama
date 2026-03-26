@@ -1,5 +1,6 @@
 'use client';
 
+
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend
@@ -7,6 +8,7 @@ import {
 import { BarChart3 } from 'lucide-react';
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { ChartTooltip, percentageFormatter } from '@/components/organisms/Charts/ChartTooltip';
+import { useTranslation } from '@/hooks/useTranslation';
 import { CHART_COLORS } from '../types';
 import type { CourseComparisonData } from '../types';
 
@@ -21,8 +23,10 @@ export default function CourseComparisonChart({
   isLoading = false,
   reducedMotion = false,
 }: Readonly<CourseComparisonChartProps>) {
+  const { t } = useTranslation();
   // Loading state
   if (isLoading) {
+  
     return (
       <div className="h-64" aria-busy="true">
         <Skeleton variant="glass" height="100%" className="rounded-lg" />
@@ -32,10 +36,11 @@ export default function CourseComparisonChart({
 
   // Empty state
   if (data.length === 0) {
+  
     return (
       <div className="flex flex-col items-center justify-center h-64 text-mtu-gray-500 dark:text-mtu-gray-400">
         <BarChart3 className="w-12 h-12 mb-4" aria-hidden="true" />
-        <p>Grafik verisi bulunamadı</p>
+        <p>{t('report.noCourseData')}</p>
       </div>
     );
   }
@@ -74,14 +79,14 @@ export default function CourseComparisonChart({
           />
           <Bar
             dataKey="theoretical"
-            name="Teorik"
+            name={t('teacher.theoretical')}
             fill={CHART_COLORS.theoretical}
             radius={[4, 4, 0, 0]}
             isAnimationActive={!reducedMotion}
           />
           <Bar
             dataKey="practical"
-            name="Uygulama"
+            name={t('teacher.practical')}
             fill={CHART_COLORS.practical}
             radius={[4, 4, 0, 0]}
             isAnimationActive={!reducedMotion}

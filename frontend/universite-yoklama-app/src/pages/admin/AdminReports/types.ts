@@ -35,7 +35,7 @@ export interface DepartmentComparisonData {
 
 export interface ExportConfig {
   format: 'excel' | 'pdf';
-  reportType: 'general' | 'courses' | 'students' | 'risk' | 'sessions';
+  reportType: 'general' | 'courses' | 'students' | 'risk' | 'sessions' | 'exams';
   includeCharts: boolean;
 }
 
@@ -62,6 +62,7 @@ export const REPORT_TYPES = [
   { value: 'students', label: 'Öğrenci Raporu', description: 'Tüm öğrencilerin ders bazlı katılım durumu' },
   { value: 'risk', label: 'Risk Raporu', description: 'Risk analizi ve devamsız öğrenci detayları' },
   { value: 'sessions', label: 'Oturum Raporu', description: 'Her dersin tüm oturum detayları' },
+  { value: 'exams', label: 'Sınav Raporu', description: 'Sınav yoklama detayları (Vize/Final/Bütünleme)' },
 ] as const;
 
 export const RISK_COLORS: Record<RiskLevel, string> = {

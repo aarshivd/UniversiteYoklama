@@ -1,5 +1,6 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import { CheckCircle, XCircle, History } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
@@ -16,6 +17,7 @@ interface RecentActivityProps {
 }
 
 const getStatusConfig = (item: StudentRecentAttendance) => {
+  
   // "Sınıf Dışında" treated as absent (backend counts isAbsent = true)
   const status = item.status === 'Sınıf Dışında' ? 'Katılmadı' : item.status;
 
@@ -83,6 +85,7 @@ export default function RecentActivity({ activities, isLoading }: Readonly<Recen
   const reducedMotion = usePrefersReducedMotion();
 
   const renderContent = () => {
+  
     if (isLoading) {
       return <ActivitySkeleton />;
     }
@@ -94,6 +97,7 @@ export default function RecentActivity({ activities, isLoading }: Readonly<Recen
     return (
       <div className="space-y-2" aria-labelledby="recent-activity-heading">
         {activities.slice(0, 8).map((activity, index) => {
+  
           const config = getStatusConfig(activity);
           const StatusIcon = config.icon;
           let formattedDate = '';

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, MapPin, Users, Calendar, BookOpen, Beaker, Zap, MessageSquare } from 'lucide-react';
@@ -17,10 +19,13 @@ function getDayLabel(dayOfWeek: number): string {
 }
 
 export default function TeacherCalendarSessionModal({ session, onClose }: Readonly<TeacherCalendarSessionModalProps>) {
+  const { t } = useTranslation();
   useEffect(() => {
+  
     if (!session) return;
 
     const handleEscape = (e: KeyboardEvent) => {
+  
       if (e.key === 'Escape') onClose();
     };
 
@@ -92,12 +97,12 @@ export default function TeacherCalendarSessionModal({ session, onClose }: Readon
                         className={`flex items-center gap-1 ${badgeClass}`}
                       >
                         <TypeIcon className="w-2.5 h-2.5" />
-                        {isTheoretical ? 'Teorik' : 'Uygulama'}
+                        {isTheoretical ? t('teacher.theoretical') : t('teacher.practical')}
                       </Badge>
                       {session.isOneTime && (
                         <Badge variant="warning" size="xs" className="flex items-center gap-1">
                           <Zap className="w-2.5 h-2.5" />
-                          Tek Seferlik
+                          {t('teacher.oneTime')}
                         </Badge>
                       )}
                     </div>
@@ -111,7 +116,7 @@ export default function TeacherCalendarSessionModal({ session, onClose }: Readon
                 <button
                   type="button"
                   onClick={onClose}
-                  aria-label="Kapat"
+                  aria-label={t('common.close')}
                   className="p-1.5 rounded-lg text-mtu-gray-400 hover:text-mtu-navy-900 hover:bg-mtu-navy-100/60 dark:hover:text-white dark:hover:bg-white/10 transition-colors shrink-0 mt-0.5"
                 >
                   <X className="w-4 h-4" />
@@ -127,7 +132,7 @@ export default function TeacherCalendarSessionModal({ session, onClose }: Readon
                   <Calendar className="w-4.5 h-4.5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
                 </div>
                 <div>
-                  <p className="text-[10px] uppercase tracking-wide text-mtu-gray-400 dark:text-mtu-gray-500 mb-0.5">Gün & Saat</p>
+                  <p className="text-[10px] uppercase tracking-wide text-mtu-gray-400 dark:text-mtu-gray-500 mb-0.5">{t('teacher.dayAndTime')}</p>
                   <p className="text-sm font-semibold text-mtu-navy-900 dark:text-white">
                     {getDayLabel(session.dayOfWeek)}
                     <span className="text-mtu-gray-500 dark:text-mtu-gray-400 font-normal mx-1.5">·</span>
@@ -145,7 +150,7 @@ export default function TeacherCalendarSessionModal({ session, onClose }: Readon
                     <MapPin className="w-4.5 h-4.5 text-mtu-navy-600 dark:text-mtu-navy-200" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[10px] uppercase tracking-wide text-mtu-gray-400 dark:text-mtu-gray-500 mb-0.5">Derslik</p>
+                    <p className="text-[10px] uppercase tracking-wide text-mtu-gray-400 dark:text-mtu-gray-500 mb-0.5">{t('exam.classroom')}</p>
                     <p className="text-sm font-semibold text-mtu-navy-900 dark:text-white truncate">
                       {session.classroomName}
                       {session.buildingName && (
@@ -164,8 +169,8 @@ export default function TeacherCalendarSessionModal({ session, onClose }: Readon
                   <Users className="w-4.5 h-4.5 text-mtu-gold-600 dark:text-mtu-gold-400" />
                 </div>
                 <div>
-                  <p className="text-[10px] uppercase tracking-wide text-mtu-gray-400 dark:text-mtu-gray-500 mb-0.5">Öğrenci Sayısı</p>
-                  <p className="text-sm font-semibold text-mtu-navy-900 dark:text-white">{session.studentCount} öğrenci</p>
+                  <p className="text-[10px] uppercase tracking-wide text-mtu-gray-400 dark:text-mtu-gray-500 mb-0.5">{t('teacher.studentCount')}</p>
+                  <p className="text-sm font-semibold text-mtu-navy-900 dark:text-white">{session.studentCount} {t('teacher.studentsLabel')}</p>
                 </div>
               </div>
 
@@ -174,7 +179,7 @@ export default function TeacherCalendarSessionModal({ session, onClose }: Readon
                 <div className="p-3 rounded-xl bg-mtu-gold-50 border border-mtu-gold-200/60 dark:bg-mtu-gold-500/10 dark:border-mtu-gold-500/20">
                   <div className="flex items-center gap-2 mb-1.5">
                     <MessageSquare className="w-3.5 h-3.5 text-mtu-gold-600 dark:text-mtu-gold-400" />
-                    <span className="text-[10px] uppercase tracking-wide text-mtu-gold-600 dark:text-mtu-gold-400">Notlar</span>
+                    <span className="text-[10px] uppercase tracking-wide text-mtu-gold-600 dark:text-mtu-gold-400">{t('teacher.notes')}</span>
                   </div>
                   <p className="text-sm text-mtu-gold-800 dark:text-mtu-gold-200 whitespace-pre-wrap">{session.notes}</p>
                 </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { motion } from 'framer-motion';
 import { Lock, ShieldCheck, AlertCircle, ArrowRight } from 'lucide-react';
 
@@ -33,6 +35,7 @@ export default function SecurityStep({
   isLoading = false,
   apiError = null,
 }: SecurityStepProps) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   return (
@@ -58,17 +61,17 @@ export default function SecurityStep({
       <Input
         variant="glass-light"
         type="password"
-        label="Şifre"
+        label={t('auth.password')}
         leftIcon={Lock}
-        placeholder="Şifrenizi belirleyin"
+        placeholder={t('auth.passwordPlaceholder')}
         value={data.password}
         onChange={(e) => onChange('password', e.target.value)}
         error={errors.password}
-        aria-label="Şifre"
+        aria-label={t('auth.password')}
         aria-describedby="password-requirements"
       />
       <div id="password-requirements" className="sr-only">
-        Şifre en az 6 karakter, 1 büyük harf, 1 küçük harf ve 1 rakam içermelidir
+        {t('auth.passwordRequirements')}
       </div>
 
       {/* Password Strength Indicator */}
@@ -87,13 +90,13 @@ export default function SecurityStep({
       <Input
         variant="glass-light"
         type="password"
-        label="Şifre Tekrar"
+        label={t('auth.confirmPassword')}
         leftIcon={ShieldCheck}
-        placeholder="Şifrenizi tekrar girin"
+        placeholder={t('auth.passwordPlaceholder')}
         value={data.confirmPassword}
         onChange={(e) => onChange('confirmPassword', e.target.value)}
         error={errors.confirmPassword}
-        aria-label="Şifre tekrarı"
+        aria-label={t('auth.confirmPassword')}
       />
 
       {/* Submit Button */}
@@ -105,9 +108,9 @@ export default function SecurityStep({
         rightIcon={ArrowRight}
         onClick={onNext}
         isLoading={isLoading}
-        loadingText="Kayıt yapılıyor..."
+        loadingText={t('registerPage.registerBtnLoading')}
       >
-        Kayıt Ol
+        {t('auth.register')}
       </Button>
     </div>
   );

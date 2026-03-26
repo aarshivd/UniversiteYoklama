@@ -41,6 +41,7 @@ export function FileUpload({
   const hasError = !!error;
 
   const handleFileSelect = (file: File) => {
+  
     if (disabled) return;
 
     // Check file size
@@ -55,6 +56,7 @@ export function FileUpload({
     if (file.type.startsWith('image/') && showPreview) {
       const reader = new FileReader();
       reader.onloadend = () => {
+  
         setPreview(reader.result as string);
       };
       reader.readAsDataURL(file);
@@ -64,6 +66,7 @@ export function FileUpload({
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  
     const file = e.target.files?.[0];
     if (file) {
       handleFileSelect(file);
@@ -71,6 +74,7 @@ export function FileUpload({
   };
 
   const handleDrop = (e: React.DragEvent) => {
+  
     e.preventDefault();
     setIsDragging(false);
 
@@ -83,6 +87,7 @@ export function FileUpload({
   };
 
   const handleDragOver = (e: React.DragEvent) => {
+  
     e.preventDefault();
     if (!disabled) {
       setIsDragging(true);
@@ -90,10 +95,12 @@ export function FileUpload({
   };
 
   const handleDragLeave = () => {
+  
     setIsDragging(false);
   };
 
   const handleRemove = () => {
+  
     onChange?.(null);
     setPreview(null);
     if (inputRef.current) {
@@ -102,6 +109,7 @@ export function FileUpload({
   };
 
   const formatFileSize = (bytes: number): string => {
+  
     if (bytes === 0) return '0 B';
     const k = 1024;
     const sizes = ['B', 'KB', 'MB', 'GB'];
@@ -110,6 +118,7 @@ export function FileUpload({
   };
 
   const getFileIcon = (file: File) => {
+  
     if (file.type.startsWith('image/')) return <ImageIcon className="h-5 w-5" />;
     if (file.type === 'application/pdf') return <FileText className="h-5 w-5" />;
     return <FileIcon className="h-5 w-5" />;

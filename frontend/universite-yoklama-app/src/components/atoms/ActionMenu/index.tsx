@@ -1,5 +1,6 @@
 'use client';
 
+
 import React, {
   createContext,
   useContext,
@@ -53,13 +54,14 @@ export function ActionMenu({ children, defaultOpen = false, onOpenChange }: Read
   const triggerRef = useRef<HTMLElement | null>(null);
 
   const setIsOpen = (open: boolean) => {
+  
     setIsOpenInternal(open);
     onOpenChange?.(open);
   };
 
   return (
     <ActionMenuContext.Provider value={{ isOpen, setIsOpen, triggerRef }}>
-      <div className="relative inline-block">{children}</div>
+      <div className="relative inline-flex items-center">{children}</div>
     </ActionMenuContext.Provider>
   );
 }
@@ -77,6 +79,7 @@ export function ActionMenuTrigger({ children, asChild = false }: Readonly<Action
   const { isOpen, setIsOpen, triggerRef } = useActionMenuContext();
 
   const handleClick = (e: MouseEvent) => {
+  
     e.stopPropagation();
     e.preventDefault();
     setIsOpen(!isOpen);
@@ -85,6 +88,7 @@ export function ActionMenuTrigger({ children, asChild = false }: Readonly<Action
   if (asChild && React.isValidElement(children)) {
     return React.cloneElement(children as ReactElement<{ onClick?: (e: MouseEvent) => void; ref?: RefObject<HTMLElement> }>, {
       onClick: (e: MouseEvent) => {
+  
         handleClick(e);
         // Call original onClick if exists
         const originalOnClick = (children as ReactElement<{ onClick?: (e: MouseEvent) => void }>).props.onClick;
@@ -133,11 +137,13 @@ export function ActionMenuContent({
 
   // Handle client-side mounting for Portal
   useEffect(() => {
+  
     setMounted(true);
   }, []);
 
   // Calculate position based on trigger element
   useEffect(() => {
+  
     if (isOpen && triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
       const scrollY = window.scrollY;
@@ -159,7 +165,9 @@ export function ActionMenuContent({
 
   // Close on click outside
   useEffect(() => {
+  
     const handleClickOutside = (event: globalThis.MouseEvent) => {
+  
       const target = event.target as Node;
 
       if (
@@ -174,6 +182,7 @@ export function ActionMenuContent({
 
     // Close on escape
     const handleEscape = (event: KeyboardEvent) => {
+  
       if (event.key === 'Escape') {
         setIsOpen(false);
       }
@@ -181,6 +190,7 @@ export function ActionMenuContent({
 
     // Close on scroll
     const handleScroll = () => {
+  
       setIsOpen(false);
     };
 
@@ -189,6 +199,7 @@ export function ActionMenuContent({
       document.addEventListener('keydown', handleEscape);
       window.addEventListener('scroll', handleScroll, true);
       return () => {
+  
         document.removeEventListener('mousedown', handleClickOutside);
         document.removeEventListener('keydown', handleEscape);
         window.removeEventListener('scroll', handleScroll, true);
@@ -244,9 +255,11 @@ export interface ActionMenuItemProps {
 
 export const ActionMenuItem = forwardRef<HTMLButtonElement, ActionMenuItemProps>(
   ({ children, onClick, disabled = false, className, variant = 'default' }, ref) => {
+  
     const context = useContext(ActionMenuContext);
 
     const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
+  
       e.stopPropagation();
       if (disabled) return;
       onClick?.();
@@ -263,10 +276,10 @@ export const ActionMenuItem = forwardRef<HTMLButtonElement, ActionMenuItemProps>
         ripple={false}
         fullWidth
         className={cn(
-          'justify-start px-3 py-2 rounded-lg font-normal',
-          'hover:bg-white/10 focus:bg-white/10',
-          variant === 'danger' && 'text-red-400 hover:text-red-300 focus:text-red-300 hover:bg-red-500/10',
-          variant === 'default' && 'text-white',
+          'justify-start text-left px-3 py-2 rounded-lg font-medium transition-colors',
+          'hover:bg-mtu-navy-50 dark:hover:bg-white/10 focus:bg-mtu-navy-50 dark:focus:bg-white/10',
+          variant === 'danger' && 'text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 focus:text-red-700 dark:focus:text-red-300 hover:bg-red-50 dark:hover:bg-red-500/10',
+          variant === 'default' && 'text-mtu-navy-700 dark:text-white hover:text-mtu-navy-900',
           className
         )}
         role="menuitem"

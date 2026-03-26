@@ -5,6 +5,7 @@ import { AlertTriangle, UserX, BookOpen, CheckCircle } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { cn } from '@/utils/cn';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { RiskData } from '../types';
 
 interface RiskAnalysisProps {
@@ -18,6 +19,7 @@ export default function RiskAnalysis({
   isLoading = false,
   reducedMotion = false,
 }: Readonly<RiskAnalysisProps>) {
+  const { t } = useTranslation();
   // Loading state
   if (isLoading) {
     return (
@@ -47,9 +49,9 @@ export default function RiskAnalysis({
         <div className="w-16 h-16 rounded-full bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/10 flex items-center justify-center mb-4">
           <CheckCircle className="w-8 h-8 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
         </div>
-        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">Riskli Öğrenci Yok</h3>
+        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">{t('report.noRiskStudents')}</h3>
         <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-center">
-          Tüm derslerinizde öğrenciler iyi durumda
+          {t('report.noRiskDesc')}
         </p>
       </div>
     );
@@ -85,7 +87,7 @@ export default function RiskAnalysis({
             <UserX className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" aria-hidden="true" />
           </div>
           <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{totalAtRisk}</p>
-          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Toplam Riskli</p>
+          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('report.totalAtRisk')}</p>
         </motion.div>
         <motion.div
           className="p-3 rounded-xl glass-inner bg-mtu-gold-50/60 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/30 dark:border-mtu-gold-500/20 text-center"
@@ -102,7 +104,7 @@ export default function RiskAnalysis({
             <AlertTriangle className="w-4 h-4 text-mtu-gold-600 dark:text-mtu-gold-400" aria-hidden="true" />
           </div>
           <p className="text-xl font-bold text-mtu-gold-600 dark:text-mtu-gold-400">{totalWarning}</p>
-          <p className="text-xs text-mtu-gold-500 dark:text-mtu-gold-400/70">Uyarı</p>
+          <p className="text-xs text-mtu-gold-500 dark:text-mtu-gold-400/70">{t('report.warning')}</p>
         </motion.div>
         <motion.div
           className="p-3 rounded-xl glass-inner bg-mtu-orange-50/60 dark:bg-mtu-orange-500/10 border border-mtu-orange-200/30 dark:border-mtu-orange-500/20 text-center"
@@ -119,7 +121,7 @@ export default function RiskAnalysis({
             <AlertTriangle className="w-4 h-4 text-mtu-orange-600 dark:text-mtu-orange-400" aria-hidden="true" />
           </div>
           <p className="text-xl font-bold text-mtu-orange-600 dark:text-mtu-orange-400">{totalCritical}</p>
-          <p className="text-xs text-mtu-orange-500 dark:text-mtu-orange-400/70">Kritik</p>
+          <p className="text-xs text-mtu-orange-500 dark:text-mtu-orange-400/70">{t('report.critical')}</p>
         </motion.div>
       </motion.div>
 
@@ -187,12 +189,12 @@ export default function RiskAnalysis({
                 <div className="flex items-center gap-2 shrink-0">
                   {course.warningCount > 0 && (
                     <Badge variant="warning" size="xs">
-                      {course.warningCount} uyarı
+                      {t('report.warningBadge', { count: String(course.warningCount) })}
                     </Badge>
                   )}
                   {course.criticalCount > 0 && (
                     <Badge variant="error" size="xs">
-                      {course.criticalCount} kritik
+                      {t('report.criticalBadge', { count: String(course.criticalCount) })}
                     </Badge>
                   )}
                 </div>
@@ -201,8 +203,8 @@ export default function RiskAnalysis({
               {/* Risk distribution progress bar */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-mtu-gray-500 dark:text-mtu-gray-400">Risk dağılımı</span>
-                  <span className="text-mtu-navy-600 dark:text-mtu-navy-300 font-medium">{course.totalAtRisk} öğrenci</span>
+                  <span className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('report.riskDistribution')}</span>
+                  <span className="text-mtu-navy-600 dark:text-mtu-navy-300 font-medium">{t('report.riskStudentsCount', { count: String(course.totalAtRisk) })}</span>
                 </div>
                 <div className="h-2 bg-mtu-navy-100/30 dark:bg-white/5 rounded-full overflow-hidden flex">
                   {course.criticalCount > 0 && (
@@ -226,13 +228,13 @@ export default function RiskAnalysis({
                   {course.criticalCount > 0 && (
                     <div className="flex items-center gap-1">
                       <div className="w-2 h-2 rounded-full bg-mtu-orange-500" />
-                      <span className="text-mtu-orange-600 dark:text-mtu-orange-400">Kritik %{Math.round(criticalPercent)}</span>
+                      <span className="text-mtu-orange-600 dark:text-mtu-orange-400">{t('report.criticalPercent', { percent: String(Math.round(criticalPercent)) })}</span>
                     </div>
                   )}
                   {course.warningCount > 0 && (
                     <div className="flex items-center gap-1">
                       <div className="w-2 h-2 rounded-full bg-mtu-gold-500" />
-                      <span className="text-mtu-gold-600 dark:text-mtu-gold-400">Uyarı %{Math.round(warningPercent)}</span>
+                      <span className="text-mtu-gold-600 dark:text-mtu-gold-400">{t('report.warningPercent', { percent: String(Math.round(warningPercent)) })}</span>
                     </div>
                   )}
                 </div>
@@ -243,7 +245,7 @@ export default function RiskAnalysis({
       </motion.div>
 
       {data.length > 5 && (
-        <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 text-center">ve {data.length - 5} ders daha...</p>
+        <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 text-center">{t('report.moreCoursesCount', { count: String(data.length - 5) })}</p>
       )}
     </div>
   );

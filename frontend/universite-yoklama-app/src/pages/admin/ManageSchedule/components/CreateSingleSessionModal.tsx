@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -63,6 +64,7 @@ export default function CreateSingleSessionModal({
   // Auto-fill teacher when course changes
   const watchedCourseId = watch('courseId');
   useEffect(() => {
+  
     if (watchedCourseId) {
       const course = courses.find((c) => c.id === watchedCourseId);
       if (course) {
@@ -73,6 +75,7 @@ export default function CreateSingleSessionModal({
 
   const createMutation = useMutation({
     mutationFn: async (data: SingleSessionFormData) => {
+  
       const course = courses.find((c) => c.id === data.courseId);
       if (!course) throw new Error('Ders bulunamadı');
 
@@ -114,21 +117,25 @@ export default function CreateSingleSessionModal({
       return coursesApi.createSingleSession(data.courseId, createDto);
     },
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['all-courses-schedule'] });
       toast.success('Tek seferlik oturum başarıyla oluşturuldu');
       reset();
       onSuccess();
     },
     onError: (error: Error) => {
+  
       toast.error(error.message || 'Oturum oluşturulurken bir hata oluştu');
     },
   });
 
   const onSubmit = (data: SingleSessionFormData) => {
+  
     createMutation.mutate(data);
   };
 
   const handleClose = () => {
+  
     reset();
     onClose();
   };

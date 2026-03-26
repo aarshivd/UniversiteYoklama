@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState, useCallback, useMemo } from 'react';
 import { DndContext, DragOverlay, pointerWithin, type DragStartEvent, type DragEndEvent, type DragOverEvent } from '@dnd-kit/core';
 import { motion } from 'framer-motion';
@@ -35,6 +37,7 @@ import ConflictPanel from './ConflictPanel';
 import SimpleCourseCreateModal from './SimpleCourseCreateModal';
 import DnDCourseEditModal from './DnDCourseEditModal';
 import ConflictReportModal from './ConflictReportModal';
+import PrintableCourseSchedule from './PrintableCourseSchedule';
 
 // Types
 import type { Teacher, Classroom, DnDDraftCourse, UnscheduledSession, ScheduledSession } from '../types';
@@ -48,6 +51,7 @@ export default function DnDScheduleView({
   teachers,
   classrooms,
 }: DnDScheduleViewProps) {
+  const { t } = useTranslation();
   const dnd = useDnDSchedule();
 
   // Modal states
@@ -80,8 +84,14 @@ export default function DnDScheduleView({
     [dnd.semesters]
   );
 
+  const selectedSemesterName = useMemo(() => {
+  
+    return dnd.semesters.find((s: any) => s.id === dnd.state.targetSemesterId)?.name || '2025-2026 GÜZ DÖNEMİ';
+  }, [dnd.semesters, dnd.state.targetSemesterId]);
+
   // ─── DnD HANDLERS ───────────────────────────────────────────────────────
   const handleDragStart = useCallback((event: DragStartEvent) => {
+  
     const { active } = event;
     const data = active.data.current;
 
@@ -93,6 +103,7 @@ export default function DnDScheduleView({
   }, []);
 
   const handleDragOver = useCallback((event: DragOverEvent) => {
+  
     const { over } = event;
     if (over?.data.current?.type === 'calendar-cell') {
       setActiveOverCellId(over.id as string);
@@ -103,6 +114,7 @@ export default function DnDScheduleView({
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
+  
       const { active, over } = event;
 
       setActiveSession(null);
@@ -138,6 +150,7 @@ export default function DnDScheduleView({
   );
 
   const handleDragCancel = useCallback(() => {
+  
     setActiveSession(null);
     setActiveOverCellId(null);
   }, []);
@@ -153,6 +166,7 @@ export default function DnDScheduleView({
       classroomName: string,
       buildingName: string
     ) => {
+  
       if (timeAssignData?.isMove) {
         dnd.moveSession(
           sessionTempId,
@@ -181,6 +195,7 @@ export default function DnDScheduleView({
 
   // ─── ACTION HANDLERS ────────────────────────────────────────────────────
   const handleValidate = async () => {
+  
     const result = await dnd.validateBatch();
     if (result && !result.isValid) {
       setShowConflictModal(true);
@@ -188,6 +203,7 @@ export default function DnDScheduleView({
   };
 
   const handleApply = async () => {
+  
     await dnd.applyBatch();
   };
 
@@ -249,7 +265,7 @@ export default function DnDScheduleView({
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-xl p-4 glass-light bg-gradient-to-r from-mtu-navy-50/70 to-mtu-turquoise-50/30 dark:from-mtu-navy-800/50 dark:to-mtu-turquoise-900/20 border border-mtu-navy-200/40 dark:border-mtu-turquoise-500/15 shadow-sm"
+              className="rounded-2xl p-4 shadow-[0_8px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)] backdrop-blur-2xl bg-gradient-to-r from-white/90 to-blue-50/80 dark:from-white/10 dark:to-white/5 border border-mtu-navy-300/40 dark:border-white/10"
             >
               <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-3 sm:gap-4">
                 {/* Actions */}
@@ -262,6 +278,14 @@ export default function DnDScheduleView({
                       onClick={dnd.enterEditMode}
                     >
                       Düzenle
+                    </Button>
+                    <Button
+                      variant="outline-turquoise"
+                      size="sm"
+                      onClick={() => window.print()}
+                      disabled={dnd.scheduledCount === 0}
+                    >
+                      Programı İndir
                     </Button>
                   </div>
                 ) : (
@@ -412,7 +436,7 @@ export default function DnDScheduleView({
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-mtu-turquoise-500" />
                 </div>
                 <span className="text-xs font-medium text-mtu-navy-700 dark:text-mtu-turquoise-300">
-                  Düzenleme modu aktif — değişikliklerinizi kaydetmek için <strong>Onayla</strong> butonuna basın veya <strong>İptal</strong> ile çıkın.
+                  Düzenleme modu aktif — değişikliklerinizi kaydetmek için <strong>{t('common.confirm')}</strong> butonuna basın veya <strong>{t('common.cancel')}</strong> ile çıkın.
                 </span>
               </motion.div>
             )}
@@ -530,6 +554,7 @@ export default function DnDScheduleView({
         teachers={teachers}
         classrooms={classrooms}
         onSave={(courseTempId, updates) => {
+  
           dnd.updateCourse(courseTempId, updates);
         }}
       />
@@ -558,6 +583,7 @@ export default function DnDScheduleView({
         isOpen={showClearConfirm === 'all'}
         onClose={() => setShowClearConfirm(null)}
         onConfirm={() => {
+  
           dnd.clearAll();
           setShowClearConfirm(null);
         }}
@@ -572,6 +598,7 @@ export default function DnDScheduleView({
         isOpen={showClearConfirm === 'unlocked'}
         onClose={() => setShowClearConfirm(null)}
         onConfirm={() => {
+  
           dnd.clearUnlocked();
           setShowClearConfirm(null);
         }}
@@ -580,6 +607,11 @@ export default function DnDScheduleView({
         confirmText="Kaldır"
         cancelText="İptal"
         variant="warning"
+      />
+
+      <PrintableCourseSchedule 
+        scheduledSessions={dnd.state.scheduledSessions} 
+        semesterName={selectedSemesterName}
       />
     </DndContext>
   );

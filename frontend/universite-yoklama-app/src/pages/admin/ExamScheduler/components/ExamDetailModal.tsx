@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import {
   BookOpen,
   Clock,
@@ -41,6 +43,7 @@ export default function ExamDetailModal({
   onEdit,
   onDelete,
 }: ExamDetailModalProps) {
+  const { t } = useTranslation();
   const typeConfig = EXAM_TYPE_CONFIG[exam.examType];
 
   // -----------------------------------------------------------------------
@@ -48,6 +51,7 @@ export default function ExamDetailModal({
   // -----------------------------------------------------------------------
 
   const formatDate = (): string => {
+  
     if (exam.date) {
       try {
         return new Date(exam.date).toLocaleDateString('tr-TR', {
@@ -73,6 +77,7 @@ export default function ExamDetailModal({
   };
 
   const formatTimeRange = (): string => {
+  
     const start = exam.startTime?.slice(0, 5) || '';
     const end = exam.endTime?.slice(0, 5) || '';
     if (start && end) return `${start} - ${end}`;
@@ -164,7 +169,7 @@ export default function ExamDetailModal({
             <div className="flex items-center gap-3">
               <MapPin className="w-5 h-5 text-mtu-navy-500 dark:text-mtu-navy-300 shrink-0" />
               <div>
-                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Derslik</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('exam.classroom')}</p>
                 <p className="text-mtu-navy-800 dark:text-white font-medium">
                   {exam.classroomName}
                 </p>

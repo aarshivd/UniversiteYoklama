@@ -1,9 +1,10 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
 import { motion } from 'framer-motion';
 import {
   Calendar, Clock, Users, BookOpen, Building,
-  ChevronLeft, ChevronRight, Beaker
+  ChevronLeft, ChevronRight, Beaker, GraduationCap
 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
@@ -29,9 +30,12 @@ const statusBadgeVariant: Record<string, 'primary' | 'success' | 'error'> = {
 };
 
 // Badge variant mapping for session type
-const typeBadgeVariant: Record<string, 'primary' | 'warning'> = {
+const typeBadgeVariant: Record<string, 'primary' | 'warning' | 'error'> = {
   Theoretical: 'primary',
   Practical: 'warning',
+  Midterm: 'error',
+  Final: 'error',
+  Makeup: 'error',
 };
 
 export default function SessionTable({
@@ -43,6 +47,7 @@ export default function SessionTable({
   isLoading,
   reducedMotion = false,
 }: Readonly<SessionTableProps>) {
+  const { t } = useTranslation();
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('tr-TR', {
@@ -82,9 +87,9 @@ export default function SessionTable({
         <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/10 flex items-center justify-center">
           <Calendar className="w-7 h-7 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
         </div>
-        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">Oturum Bulunamadı</h3>
+        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">{t('teacher.sessionNotFound')}</h3>
         <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-          Seçili kriterlere uygun oturum bulunmuyor
+          {t('teacher.sessionNotFoundDesc')}
         </p>
       </div>
     );
@@ -120,15 +125,17 @@ export default function SessionTable({
                       {session.courseCode}
                     </Badge>
                     <Badge
-                      variant={typeBadgeVariant[session.sessionType]}
+                      variant={typeBadgeVariant[session.sessionType] || 'primary'}
                       size="xs"
                     >
-                      {session.sessionType === 'Theoretical' ? (
+                      {['Midterm', 'Final', 'Makeup'].includes(session.sessionType) ? (
+                        <GraduationCap className="w-3 h-3 inline mr-1" aria-hidden="true" />
+                      ) : session.sessionType === 'Theoretical' ? (
                         <BookOpen className="w-3 h-3 inline mr-1" aria-hidden="true" />
                       ) : (
                         <Beaker className="w-3 h-3 inline mr-1" aria-hidden="true" />
                       )}
-                      {typeConfig.label}
+                      {typeConfig?.label || session.sessionType}
                     </Badge>
                     <Badge
                       variant={statusBadgeVariant[session.status]}
@@ -193,9 +200,9 @@ export default function SessionTable({
                     size="sm"
                     onClick={() => onViewDetail(session.id)}
                     className="text-mtu-turquoise-600 dark:text-mtu-turquoise-400 hover:bg-mtu-turquoise-50/60 dark:hover:bg-mtu-turquoise-500/10"
-                    aria-label={`${session.courseName} oturumunun detaylarını gör`}
+                    aria-label={`${session.courseName} ${t('teacher.detail')}`}
                   >
-                    Detay
+                    {t('teacher.detail')}
                   </Button>
                 </div>
               </div>
@@ -206,9 +213,9 @@ export default function SessionTable({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <nav className="flex items-center justify-between pt-4 border-t border-mtu-navy-200/30 dark:border-white/10" aria-label="Sayfalama">
+        <nav className="flex items-center justify-between pt-4 border-t border-mtu-navy-200/30 dark:border-white/10" aria-label={t('teacher.pagination')}>
           <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400" aria-live="polite">
-            Sayfa {currentPage} / {totalPages}
+            {t('teacher.pageOf', { current: String(currentPage), total: String(totalPages) })}
           </p>
           <div className="flex gap-2">
             <Button
@@ -217,7 +224,7 @@ export default function SessionTable({
               onClick={() => onPageChange(currentPage - 1)}
               disabled={currentPage === 1}
               className="border-mtu-navy-200/50 dark:border-white/20 text-mtu-navy-700 dark:text-white hover:bg-mtu-navy-50/50 dark:hover:bg-white/10 disabled:opacity-50"
-              aria-label="Önceki sayfa"
+              aria-label={t('teacher.previousPage')}
             >
               <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             </Button>
@@ -227,7 +234,7 @@ export default function SessionTable({
               onClick={() => onPageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
               className="border-mtu-navy-200/50 dark:border-white/20 text-mtu-navy-700 dark:text-white hover:bg-mtu-navy-50/50 dark:hover:bg-white/10 disabled:opacity-50"
-              aria-label="Sonraki sayfa"
+              aria-label={t('teacher.nextPage')}
             >
               <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </Button>

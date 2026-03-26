@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { motion } from 'framer-motion';
 import { BookOpen, Users, TrendingUp, Activity } from 'lucide-react';
 import { StatCard } from '@/components/molecules/StatCard';
@@ -20,6 +22,7 @@ export default function StatsGrid({
   isLoading,
   reducedMotion = false,
 }: Readonly<StatsGridProps>) {
+  const { t } = useTranslation();
   const itemVariants = reducedMotion
     ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
     : { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } };
@@ -40,6 +43,7 @@ export default function StatsGrid({
   }
 
   const getAttendanceVariant = (rate: number) => {
+  
     if (rate >= 80) return 'gradient' as const;
     if (rate >= 60) return 'gold' as const;
     return 'orange' as const;
@@ -54,34 +58,34 @@ export default function StatsGrid({
 
   const stats = [
     {
-      title: 'Toplam Ders',
+      title: t('dashboard.totalCourses'),
       value: statistics.totalCourses.toString(),
-      subtitle: `${statistics.todaySessions} bugün`,
+      subtitle: t('dashboard.sessionsToday', { count: statistics.todaySessions }),
       icon: BookOpen,
       variant: 'navy' as const,
     },
     {
-      title: 'Toplam Öğrenci',
+      title: t('dashboard.totalStudents'),
       value: statistics.totalStudents.toString(),
-      subtitle: 'Tüm derslerde',
+      subtitle: t('dashboard.allStudents'),
       icon: Users,
       variant: 'turquoise' as const,
     },
     {
-      title: 'Ortalama Katılım',
+      title: t('dashboard.avgAttendance'),
       value: `%${statistics.averageAttendanceRate.toFixed(1)}`,
-      subtitle: 'Bu dönem',
+      subtitle: t('dashboard.thisSemester'),
       icon: TrendingUp,
       variant: getAttendanceVariant(statistics.averageAttendanceRate),
       trend: performance ? {
         value: parseFloat(trendValue.toFixed(1)),
-        label: 'geçen aya göre',
+        label: t('dashboard.vsPrevMonth'),
       } : undefined,
     },
     {
-      title: 'Aktif Oturum',
+      title: t('dashboard.activeSessions'),
       value: statistics.activeSessionsCount.toString(),
-      subtitle: statistics.activeSessionsCount > 0 ? 'Şu anda aktif' : 'Aktif oturum yok',
+      subtitle: statistics.activeSessionsCount > 0 ? t('dashboard.nowActive') : t('dashboard.noActiveSessionsNow'),
       icon: Activity,
       variant: statistics.activeSessionsCount > 0 ? 'orange' as const : 'navy' as const,
     },

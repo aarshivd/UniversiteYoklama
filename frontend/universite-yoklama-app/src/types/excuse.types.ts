@@ -60,6 +60,12 @@ export interface Excuse {
   courseCode?: string;
   teacherName?: string;
   sessionType?: string;
+
+  // Sınav bilgileri
+  isExam: boolean;
+  examType?: string;
+  examTypeName?: string;
+
   sessionDate: string;
   sessionStartTime: string;
   sessionEndTime: string;
@@ -104,6 +110,11 @@ export interface ExcusableAttendance {
   courseCode?: string;
   teacherName?: string;
   sessionType?: string;
+
+  // Sınav bilgileri
+  isExam: boolean;
+  examType?: string;
+  examTypeName?: string;
 
   // Oturum bilgileri
   sessionDate: string;

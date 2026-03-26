@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
@@ -16,9 +18,11 @@ export default function RequestFilters({
   filters,
   onChange,
 }: Readonly<RequestFiltersProps>) {
+  const { t } = useTranslation();
   const hasFilters = filters.status || filters.departmentId;
 
   const clearFilters = () => {
+  
     onChange({
       search: filters.search,
       status: undefined,
@@ -56,7 +60,7 @@ export default function RequestFilters({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Status Filter */}
         <div>
-          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Durum</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('common.status')}</label>
           <Select
             value={filters.status || ''}
             onChange={(val) =>

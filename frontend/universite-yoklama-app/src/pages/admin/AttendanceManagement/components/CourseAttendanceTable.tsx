@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { BookOpen, Eye } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
@@ -19,6 +21,7 @@ export default function CourseAttendanceTable({
   isLoading,
   onCourseSelect,
 }: CourseAttendanceTableProps) {
+  const { t } = useTranslation();
   const columns: Column<AdminCourseOverview>[] = [
     {
       id: 'courseCode',
@@ -49,6 +52,7 @@ export default function CourseAttendanceTable({
       width: '100px',
       align: 'center',
       cell: (_val, row) => {
+  
         const config = getCourseTypeConfig(row.courseType);
         return (
           <Badge variant={config.badgeVariant} size="sm">
@@ -86,6 +90,7 @@ export default function CourseAttendanceTable({
       width: '120px',
       align: 'center',
       cell: (_val, row) => {
+  
         const rate = row.attendanceRate ?? 0;
         return (
           <div className="flex items-center justify-center gap-2">
@@ -114,6 +119,7 @@ export default function CourseAttendanceTable({
       width: '110px',
       align: 'center',
       cell: (_val, row) => {
+  
         const completed = row.completedSessionsCount;
         const planned = row.plannedTotalSessionsCount || row.totalSessionsCount;
         const pct = planned > 0 ? Math.round((completed / planned) * 100) : 0;
@@ -141,6 +147,7 @@ export default function CourseAttendanceTable({
       width: '80px',
       align: 'center',
       cell: (_val, row) => {
+  
         if (row.studentsAtRisk > 0) {
           return (
             <Badge
@@ -176,7 +183,7 @@ export default function CourseAttendanceTable({
             <BookOpen className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-bold">Ders Listesi</h3>
+            <h3 className="text-mtu-navy-900 dark:text-white font-bold">{t('admin.courseList')}</h3>
             <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
               <span className="text-mtu-turquoise-500 font-semibold">{courses.length}</span> ders — oturumları görüntülemek için satıra tıklayın
             </p>
@@ -202,6 +209,7 @@ export default function CourseAttendanceTable({
         emptyDescription="Seçili dönemde ders kaydı bulunmamaktadır."
         variant="glass"
         rowClassName={(row) => {
+  
           const rate = row.attendanceRate ?? 0;
           const borderColor = rate >= 80
             ? 'border-l-emerald-400/60'

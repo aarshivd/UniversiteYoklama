@@ -1,6 +1,8 @@
 'use client';
 
+
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import type { IDetectedBarcode } from '@yudiel/react-qr-scanner';
@@ -36,6 +38,7 @@ type CameraPermission = 'granted' | 'denied' | 'prompt';
 export default function QRScannerPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useTranslation();
   const [cameraPermission, setCameraPermission] = useState<CameraPermission>('prompt');
 
   const {
@@ -57,7 +60,9 @@ export default function QRScannerPage() {
   } = useQRScanner();
 
   useEffect(() => {
+  
     const checkPermission = async () => {
+  
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
         stream.getTracks().forEach(track => track.stop());
@@ -70,6 +75,7 @@ export default function QRScannerPage() {
   }, []);
 
   const onScan = useCallback((detectedCodes: IDetectedBarcode[]) => {
+  
     if (scanState !== 'scanning' || detectedCodes.length === 0) return;
     const firstCode = detectedCodes[0];
     if (!firstCode) return;
@@ -80,11 +86,12 @@ export default function QRScannerPage() {
   }, [scanState, handleScan]);
 
   const getLocationBadge = () => {
+  
     if (locationLoading) {
       return (
         <Badge variant="secondary" size="sm" className="bg-mtu-turquoise-500/20 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 border-mtu-turquoise-500/30">
           <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-          Konum alınıyor
+          {t('attendance.locationGetting')}
         </Badge>
       );
     }
@@ -92,7 +99,7 @@ export default function QRScannerPage() {
       return (
         <Badge variant="error" size="sm">
           <XCircle className="w-3 h-3 mr-1" />
-          Konum hatası
+          {t('attendance.locationError')}
         </Badge>
       );
     }
@@ -100,14 +107,14 @@ export default function QRScannerPage() {
       return (
         <Badge variant={locationIsValid ? 'success' : 'warning'} size="sm">
           <CheckCircle2 className="w-3 h-3 mr-1" />
-          {locationIsValid ? 'Konum hazır' : 'Düşük hassasiyet'}
+          {locationIsValid ? t('attendance.locationReady') : t('attendance.lowAccuracy')}
         </Badge>
       );
     }
     return (
       <Badge variant="warning" size="sm">
         <MapPin className="w-3 h-3 mr-1" />
-        Konum bekleniyor
+        {t('attendance.locationWaiting')}
       </Badge>
     );
   };
@@ -136,18 +143,17 @@ export default function QRScannerPage() {
             >
               <CameraOff className="w-10 h-10 text-mtu-orange-500 dark:text-mtu-orange-400" />
             </motion.div>
-            <h2 className="text-2xl font-bold text-mtu-navy-900 dark:text-white mb-3">Kamera İzni Gerekli</h2>
+            <h2 className="text-2xl font-bold text-mtu-navy-900 dark:text-white mb-3">{t('attendance.cameraPermissionTitle')}</h2>
             <p className="text-mtu-gray-600 dark:text-mtu-gray-400 mb-6 text-sm leading-relaxed">
-              QR kod taramak için kamera erişimine izin vermeniz gerekmektedir.
-              Tarayıcı ayarlarından kamera iznini açın.
+              {t('attendance.cameraPermissionDesc')}
             </p>
             <div className="flex flex-col gap-3">
               <Button variant="turquoise" size="lg" onClick={() => globalThis.location.reload()} className="w-full">
                 <Camera className="w-5 h-5 mr-2" />
-                Tekrar Dene
+                {t('attendance.retryCamera')}
               </Button>
               <Button variant="ghost" size="md" onClick={() => navigate('/student/dashboard')} className="text-mtu-gray-500 hover:text-mtu-navy-700 dark:hover:text-white">
-                Ana Sayfaya Dön
+                {t('attendance.goHome')}
               </Button>
             </div>
           </GlassCard>
@@ -197,10 +203,10 @@ export default function QRScannerPage() {
               </div>
               <div>
                 <h1 className="text-base font-bold text-mtu-navy-900 dark:text-white leading-tight">
-                  QR Yoklama
+                  {t('attendance.scanQRTitle')}
                 </h1>
                 <p className="text-[11px] text-mtu-gray-500 dark:text-mtu-gray-400 leading-tight">
-                  Yoklama tarama sistemi
+                  {t('attendance.scanQRSubtitle')}
                 </p>
               </div>
             </div>
@@ -259,7 +265,7 @@ export default function QRScannerPage() {
                         <div className="flex items-center justify-center h-full bg-mtu-gray-100 dark:bg-mtu-navy-800">
                           <div className="text-center">
                             <Loader2 className="w-8 h-8 text-mtu-turquoise-500 animate-spin mx-auto mb-2" />
-                            <p className="text-xs text-mtu-gray-500">Kamera başlatılıyor...</p>
+                            <p className="text-xs text-mtu-gray-500">{t('attendance.cameraStarting')}</p>
                           </div>
                         </div>
                       }
@@ -267,10 +273,11 @@ export default function QRScannerPage() {
                       <Scanner
                         onScan={onScan}
                         onError={(error) => {
+  
                           console.error('[Scanner Error]:', error);
                         }}
                         formats={['qr_code']}
-                        scanDelay={150}
+                        scanDelay={50}
                         sound={false}
                         constraints={{ facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }}
                         components={{ finder: false }}
@@ -331,18 +338,18 @@ export default function QRScannerPage() {
 
                       <h3 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2 text-center">
                         {canStartScanning
-                          ? 'Taramaya Hazır'
+                          ? t('attendance.readyToScan')
                           : locationLoading
-                            ? 'Konum Alınıyor...'
-                            : 'Konum Gerekli'
+                            ? t('attendance.gettingLocation')
+                            : t('attendance.locationRequired')
                         }
                       </h3>
                       <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 text-center max-w-[260px] leading-relaxed">
                         {canStartScanning
-                          ? 'Aşağıdaki butona tıklayarak QR kod taramasını başlatın'
+                          ? t('attendance.readyToScanDesc')
                           : locationLoading
-                            ? 'Konum bilgisi alınıyor, lütfen bekleyin...'
-                            : 'QR tarama için konum erişimi gereklidir'
+                            ? t('attendance.gettingLocationDesc')
+                            : t('attendance.locationRequiredDesc')
                         }
                       </p>
 
@@ -360,11 +367,11 @@ export default function QRScannerPage() {
                           </span>
                           <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-mtu-navy-100/60 dark:bg-mtu-navy-500/10 text-mtu-navy-600 dark:text-mtu-navy-300 text-xs font-medium">
                             <Camera className="w-3 h-3" />
-                            Kamera
+                            {t('attendance.camera')}
                           </span>
                           <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-mtu-gold-100/60 dark:bg-mtu-gold-500/10 text-mtu-gold-600 dark:text-mtu-gold-400 text-xs font-medium">
                             <Shield className="w-3 h-3" />
-                            Güvenli
+                            {t('attendance.safe')}
                           </span>
                         </motion.div>
                       )}
@@ -377,7 +384,7 @@ export default function QRScannerPage() {
                         >
                           <XCircle className="w-4 h-4 text-mtu-orange-500 shrink-0" />
                           <span className="text-mtu-orange-700 dark:text-mtu-orange-300 text-xs">
-                            Konum alınamadı. Tarayıcı ayarlarından konum iznini açın.
+                            {t('attendance.locationDenied')}
                           </span>
                         </motion.div>
                       )}
@@ -409,8 +416,8 @@ export default function QRScannerPage() {
                         <Loader2 className="w-12 h-12 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                       </motion.div>
                     </div>
-                    <p className="text-mtu-navy-900 dark:text-white font-semibold text-lg">Yoklama kaydediliyor</p>
-                    <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-sm mt-1">Lütfen bekleyin...</p>
+                    <p className="text-mtu-navy-900 dark:text-white font-semibold text-lg">{t('attendance.recordingAttendance')}</p>
+                    <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-sm mt-1">{t('attendance.pleaseWait')}</p>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -454,15 +461,15 @@ export default function QRScannerPage() {
                   )}
                   <span className="relative z-10 flex items-center justify-center gap-2">
                     <Camera className="w-5 h-5" />
-                    Taramayı Başlat
+                    {t('attendance.startScan')}
                   </span>
                 </button>
 
                 {!canStartScanning && (
                   <p className="text-center text-mtu-gray-400 dark:text-mtu-gray-500 text-xs">
                     {locationLoading
-                      ? 'Konum alınıyor...'
-                      : 'Konum doğrulandığında tarama aktif olacak'
+                      ? t('attendance.locationGettingShort')
+                      : t('attendance.locationValidating')
                     }
                   </p>
                 )}
@@ -485,7 +492,7 @@ export default function QRScannerPage() {
                       transition={{ duration: 1.2, repeat: Infinity }}
                     />
                     <span className="text-sm font-semibold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
-                      Aktif Tarama
+                      {t('attendance.activeScan')}
                     </span>
                     <motion.div
                       className="flex gap-0.5"
@@ -496,7 +503,7 @@ export default function QRScannerPage() {
                     </motion.div>
                   </div>
                   <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 text-center mb-4">
-                    QR kodu çerçevenin içine hizalayın
+                    {t('attendance.alignQR')}
                   </p>
                   <Button
                     variant="outline"
@@ -504,7 +511,7 @@ export default function QRScannerPage() {
                     onClick={stopScanning}
                     className="w-full border-mtu-gray-300 dark:border-white/15 text-mtu-navy-700 dark:text-white/80 hover:bg-mtu-navy-50/50 dark:hover:bg-white/8"
                   >
-                    İptal
+                    {t('common.cancel')}
                   </Button>
                 </GlassCard>
               </motion.div>
@@ -524,8 +531,8 @@ export default function QRScannerPage() {
                   <div className="flex items-center justify-center gap-3 py-2">
                     <Loader2 className="w-5 h-5 text-mtu-turquoise-500 animate-spin" />
                     <div>
-                      <p className="text-mtu-navy-900 dark:text-white font-medium text-sm">Yoklama kaydediliyor...</p>
-                      <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-xs">Bu işlem birkaç saniye sürebilir</p>
+                      <p className="text-mtu-navy-900 dark:text-white font-medium text-sm">{t('attendance.recordingAttendance')}...</p>
+                      <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-xs">{t('attendance.recordingAttendanceDesc')}</p>
                     </div>
                   </div>
                 </GlassCard>
@@ -543,12 +550,12 @@ export default function QRScannerPage() {
         >
           <span className="flex items-center gap-1">
             <MapPin className="w-3 h-3" />
-            Konum otomatik gönderilir
+            {t('attendance.locationAutoSent')}
           </span>
           <span className="w-1 h-1 rounded-full bg-mtu-gray-300 dark:bg-mtu-gray-600" />
           <span className="flex items-center gap-1">
             <Shield className="w-3 h-3" />
-            Güvenli bağlantı
+            {t('attendance.secureConnection')}
           </span>
         </motion.div>
       </main>

@@ -1,5 +1,6 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/utils/cn';
@@ -357,6 +358,7 @@ export function StepsProgress({
     <div className={cn('w-full', className)}>
       <div className="flex items-center justify-between">
         {steps.map((_step, index) => {
+  
           const isActive = index === currentStep;
           const isCompleted = index < currentStep;
 

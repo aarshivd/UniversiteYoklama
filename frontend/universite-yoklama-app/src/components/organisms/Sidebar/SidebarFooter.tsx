@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { motion, AnimatePresence } from 'framer-motion';
 import { LogOut, Settings, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
@@ -7,6 +9,7 @@ import { Link } from 'react-router-dom';
 import { cn } from '@/utils/cn';
 import { useAuth } from '@/contexts/AuthContext';
 import { Avatar } from '@/components/atoms/Avatar';
+
 import { getRoleLabel } from '@/utils/formatters';
 
 interface SidebarFooterProps {
@@ -14,6 +17,7 @@ interface SidebarFooterProps {
 }
 
 export function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
+  const { t } = useTranslation();
   const { user, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -96,7 +100,7 @@ export function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
                   className="flex items-center gap-3 px-3 py-2 rounded-lg text-mtu-navy-600 hover:bg-mtu-turquoise-50 hover:text-mtu-turquoise-700 dark:text-mtu-gray-300 dark:hover:bg-mtu-turquoise-500/10 dark:hover:text-mtu-turquoise-300 transition-colors"
                 >
                   <Settings className="h-4 w-4" />
-                  <span className="text-sm">Ayarlar</span>
+                  <span className="text-sm">{t('nav.settings')}</span>
                 </Link>
 
                 <button
@@ -107,7 +111,7 @@ export function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
                   className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-300 dark:hover:bg-red-500/15 dark:hover:text-red-200 transition-colors"
                 >
                   <LogOut className="h-4 w-4" />
-                  <span className="text-sm">Çıkış Yap</span>
+                  <span className="text-sm">{t('auth.logout')}</span>
                 </button>
               </div>
             </motion.div>

@@ -117,8 +117,11 @@ export function getAttendanceColor(rate: number): string {
 // COURSE TYPE CONFIG
 // ═══════════════════════════════════════════════════════════════════════════════
 
-export function getCourseTypeConfig(courseType: string) {
-  if (courseType === 'Theoretical') return { label: 'Teorik', badgeVariant: 'info' as const };
-  if (courseType === 'Practical') return { label: 'Uygulama', badgeVariant: 'warning' as const };
-  return { label: 'Karma', badgeVariant: 'secondary' as const };
+export function getCourseTypeConfig(courseType: string): { label: string; badgeVariant: 'info' | 'warning' | 'error' | 'secondary'; className?: string } {
+  if (courseType === 'Theoretical') return { label: 'Teorik', badgeVariant: 'info' };
+  if (courseType === 'Practical') return { label: 'Uygulama', badgeVariant: 'warning' };
+  if (courseType === 'Midterm') return { label: 'Vize Sınavı', badgeVariant: 'error', className: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/30' };
+  if (courseType === 'Final') return { label: 'Final Sınavı', badgeVariant: 'warning', className: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30' };
+  if (courseType === 'Makeup') return { label: 'Bütünleme Sınavı', badgeVariant: 'info', className: 'bg-mtu-turquoise-50 text-mtu-turquoise-700 border-mtu-turquoise-200 dark:bg-mtu-turquoise-500/10 dark:text-mtu-turquoise-400 dark:border-mtu-turquoise-500/30' };
+  return { label: 'Karma', badgeVariant: 'secondary' };
 }

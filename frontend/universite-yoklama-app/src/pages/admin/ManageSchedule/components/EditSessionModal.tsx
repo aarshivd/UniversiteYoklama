@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -31,6 +32,7 @@ const editSessionSchema = z.object({
   teacherId: z.number().optional(),
   date: z.string().optional(),
 }).refine((data) => {
+  
   const [startH = 0, startM = 0] = data.startTime.split(':').map(Number);
   const [endH = 0, endM = 0] = data.endTime.split(':').map(Number);
   return (endH * 60 + endM) > (startH * 60 + startM);
@@ -38,6 +40,7 @@ const editSessionSchema = z.object({
   message: 'Bitiş zamanı başlangıç zamanından sonra olmalıdır',
   path: ['endTime'],
 }).refine((data) => {
+  
   const [startH = 0, startM = 0] = data.startTime.split(':').map(Number);
   const [endH = 0, endM = 0] = data.endTime.split(':').map(Number);
   const duration = (endH * 60 + endM) - (startH * 60 + startM);
@@ -98,6 +101,7 @@ export default function EditSessionModal({
 
   // Reset form when session changes
   useEffect(() => {
+  
     if (session) {
       reset({
         startTime: session.startTime.slice(0, 5),
@@ -111,12 +115,14 @@ export default function EditSessionModal({
 
   // Get teacherId from courses
   const getTeacherId = (): number => {
+  
     const course = courses.find((c) => c.id === session.courseId);
     return course?.teacherId || 0;
   };
 
   // ── Conflict check helper ─────────────────────────────────────────────────
   const checkConflict = async (data: EditSessionFormData): Promise<boolean> => {
+  
     const teacherId = data.teacherId || getTeacherId();
     if (!teacherId) return true; // skip if no teacher found
 
@@ -160,6 +166,7 @@ export default function EditSessionModal({
   // ── Override mutation (haftalık şablon oturumları için) ────────────────────
   const overrideMutation = useMutation({
     mutationFn: async (data: EditSessionFormData) => {
+  
       if (!session.templateId) {
         throw new Error('Bu oturum düzenlenemez (şablon bulunamadı)');
       }
@@ -182,12 +189,14 @@ export default function EditSessionModal({
       });
     },
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['all-courses-schedule'] });
       queryClient.invalidateQueries({ queryKey: ['session-overrides'] });
       toast.success('Oturum bu hafta için başarıyla düzenlendi');
       onSuccess();
     },
     onError: (error: Error) => {
+  
       if (error.message !== 'Çakışma nedeniyle işlem iptal edildi') {
         toast.error(error.message || 'Oturum düzenlenirken bir hata oluştu');
       }
@@ -197,6 +206,7 @@ export default function EditSessionModal({
   // ── Single session mutation (tek seferlik oturumlar için) ─────────────────
   const singleSessionMutation = useMutation({
     mutationFn: async (data: EditSessionFormData) => {
+  
       if (!session.singleSessionId) {
         throw new Error('Bu oturum düzenlenemez (tek seferlik oturum bulunamadı)');
       }
@@ -217,12 +227,14 @@ export default function EditSessionModal({
       });
     },
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['all-courses-schedule'] });
       queryClient.invalidateQueries({ queryKey: ['session-overrides'] });
       toast.success('Tek seferlik oturum başarıyla güncellendi');
       onSuccess();
     },
     onError: (error: any) => {
+  
       if (error.message === 'Çakışma nedeniyle işlem iptal edildi') return;
       const msg = error.response?.data?.error || error.response?.data?.message || error.message || 'Oturum düzenlenirken bir hata oluştu';
       toast.error(msg);
@@ -230,6 +242,7 @@ export default function EditSessionModal({
   });
 
   const onSubmit = (data: EditSessionFormData) => {
+  
     if (isOneTime) {
       singleSessionMutation.mutate(data);
     } else {
@@ -238,6 +251,7 @@ export default function EditSessionModal({
   };
 
   const handleClose = () => {
+  
     reset();
     onClose();
   };

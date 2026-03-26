@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useMemo } from 'react';
 import {
   LineChart as RechartsLineChart,
@@ -72,6 +73,7 @@ export function LineChart({
 }: LineChartProps) {
   // Process line configs with default colors
   const processedLines = useMemo(() => {
+  
     return lines.map((line, index) => ({
       ...line,
       color: line.color || MTU_CHART_COLORS.series[index % MTU_CHART_COLORS.series.length],

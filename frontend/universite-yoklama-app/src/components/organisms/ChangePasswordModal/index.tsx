@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -77,6 +78,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
   const newPassword = watch('newPassword');
 
   const handleClose = () => {
+  
     reset();
     setIsSuccess(false);
     setApiError(null);
@@ -84,6 +86,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
   };
 
   const onSubmit = async (data: ChangePasswordFormData) => {
+  
     setIsSubmitting(true);
     setApiError(null);
 

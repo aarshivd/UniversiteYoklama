@@ -1,5 +1,8 @@
 'use client';
 
+
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -31,6 +34,7 @@ interface LocationState {
 // COMPONENT
 // ============================================================================
 export default function ResetPasswordPage() {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const { resetPassword, isLoading } = useAuth();
@@ -43,6 +47,7 @@ export default function ResetPasswordPage() {
 
   // Redirect if no state
   useEffect(() => {
+
     if (!state?.email || !state?.verificationCode) {
       navigate('/forgot-password', { replace: true });
     }
@@ -61,20 +66,21 @@ export default function ResetPasswordPage() {
 
   // Validate form
   const validateForm = (): boolean => {
+
     const newErrors: Record<string, string> = {};
 
     if (!password) {
-      newErrors.password = 'Şifre gereklidir';
+      newErrors.password = t('auth.passwordRequired');
     } else if (password.length < 6) {
-      newErrors.password = 'Şifre en az 6 karakter olmalıdır';
+      newErrors.password = t('auth.passwordMinLength');
     } else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
-      newErrors.password = 'Şifre en az bir büyük harf, bir küçük harf ve bir rakam içermelidir';
+      newErrors.password = t('auth.passwordComplexity');
     }
 
     if (!confirmPassword) {
-      newErrors.confirmPassword = 'Şifre tekrarı gereklidir';
+      newErrors.confirmPassword = t('auth.confirmPasswordRequired');
     } else if (password !== confirmPassword) {
-      newErrors.confirmPassword = 'Şifreler eşleşmiyor';
+      newErrors.confirmPassword = t('auth.passwordsNotMatch');
     }
 
     setErrors(newErrors);
@@ -83,6 +89,7 @@ export default function ResetPasswordPage() {
 
   // Handle submit
   const handleSubmit = async () => {
+
     if (!validateForm() || !state) return;
 
     setApiError(null);
@@ -96,7 +103,7 @@ export default function ResetPasswordPage() {
       });
 
       if (!response.success) {
-        setApiError(response.message || 'Şifre değiştirilemedi.');
+        setApiError(response.message || t('auth.passwordChangeFailed'));
       } else {
         // Redirect to login page — user must login manually
         navigate('/login', { state: { passwordResetSuccess: true }, replace: true });
@@ -104,7 +111,7 @@ export default function ResetPasswordPage() {
     } catch (error: unknown) {
       const message = handleApiError(error, {
         showToast: false,
-        defaultMessage: 'Şifre değiştirilemedi. Lütfen tekrar deneyin.',
+        defaultMessage: t('auth.passwordChangeFailedRetry'),
       });
       setApiError(message);
     } finally {
@@ -124,10 +131,10 @@ export default function ResetPasswordPage() {
         <Link
           to="/forgot-password"
           className="flex items-center gap-1 text-mtu-navy-400 hover:text-mtu-navy-700 transition-colors text-sm mb-4"
-          aria-label="Şifremi unuttum sayfasına geri dön"
+          aria-label={t('auth.backToForgotPassword')}
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Geri</span>
+          <span>{t('common.back')}</span>
         </Link>
 
         {/* Title */}
@@ -135,9 +142,9 @@ export default function ResetPasswordPage() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-100 mb-4">
             <KeyRound className="w-8 h-8 text-mtu-turquoise-600" aria-hidden="true" />
           </div>
-          <h2 className="text-xl font-bold text-mtu-navy-800">Yeni Şifre Belirle</h2>
+          <h2 className="text-xl font-bold text-mtu-navy-800">{t('auth.newPasswordTitle')}</h2>
           <p className="text-mtu-navy-400 text-sm mt-1">
-            Hesabınız için yeni bir şifre oluşturun
+            {t('auth.newPasswordDesc')}
           </p>
         </div>
       </div>
@@ -165,20 +172,21 @@ export default function ResetPasswordPage() {
         <Input
           variant="glass-light"
           type="password"
-          label="Yeni Şifre"
+          label={t('auth.newPassword')}
           leftIcon={Lock}
-          placeholder="Yeni şifrenizi girin"
+          placeholder={t('auth.passwordPlaceholder')}
           value={password}
           onChange={(e) => {
+
             setPassword(e.target.value);
             if (errors.password) setErrors((prev) => ({ ...prev, password: '' }));
           }}
           error={errors.password}
-          aria-label="Yeni şifre"
+          aria-label={t('auth.newPassword')}
           aria-describedby="password-requirements"
         />
         <div id="password-requirements" className="sr-only">
-          Şifre en az 6 karakter, 1 büyük harf, 1 küçük harf ve 1 rakam içermelidir
+          {t('auth.passwordRequirements')}
         </div>
 
         {/* Password Strength Indicator */}
@@ -197,16 +205,17 @@ export default function ResetPasswordPage() {
         <Input
           variant="glass-light"
           type="password"
-          label="Şifre Tekrar"
+          label={t('auth.confirmPassword')}
           leftIcon={ShieldCheck}
-          placeholder="Şifrenizi tekrar girin"
+          placeholder={t('auth.passwordPlaceholder')}
           value={confirmPassword}
           onChange={(e) => {
+
             setConfirmPassword(e.target.value);
             if (errors.confirmPassword) setErrors((prev) => ({ ...prev, confirmPassword: '' }));
           }}
           error={errors.confirmPassword}
-          aria-label="Şifre tekrarı"
+          aria-label={t('auth.confirmPassword')}
         />
 
         {/* Submit Button */}
@@ -217,20 +226,20 @@ export default function ResetPasswordPage() {
           size="lg"
           onClick={handleSubmit}
           isLoading={isSubmitting || isLoading}
-          loadingText="Şifre değiştiriliyor..."
+          loadingText={t('auth.passwordChanging')}
         >
-          Şifreyi Değiştir
+          {t('auth.changePasswordBtn')}
         </Button>
       </div>
 
       {/* Login Link */}
       <p className="text-center text-mtu-navy-400 text-sm mt-6">
-        Şifrenizi hatırladınız mı?{' '}
+        {t('auth.rememberPassword')}{' '}
         <Link
           to="/login"
           className="text-mtu-turquoise-600 hover:text-mtu-turquoise-500 hover:underline transition-colors font-medium"
         >
-          Giriş Yap
+          {t('auth.loginButton')}
         </Link>
       </p>
     </div>

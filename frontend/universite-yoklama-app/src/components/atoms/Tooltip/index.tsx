@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // TOOLTIP COMPONENT
 // Accessible tooltip with reduced motion support
@@ -141,6 +142,7 @@ export interface TooltipProps extends Omit<HTMLMotionProps<'div'>, 'content'> {
 
 const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
   (props, _ref) => {
+  
     // Get context values
     const context = useTooltipContext();
 
@@ -175,12 +177,14 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
 
     // Portal mount check
     useEffect(() => {
+  
       setMounted(true);
       return () => setMounted(false);
     }, []);
 
     // Position calculation
     const calculatePosition = useCallback(() => {
+  
       if (!triggerRef.current || !tooltipRef.current) return;
 
       const triggerRect = triggerRef.current.getBoundingClientRect();
@@ -253,10 +257,12 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
 
     // Show/hide handlers
     const showTooltip = useCallback(() => {
+  
       if (disabled) return;
 
       if (delay > 0) {
         timeoutRef.current = setTimeout(() => {
+  
           setIsVisible(true);
         }, delay);
       } else {
@@ -265,6 +271,7 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
     }, [disabled, delay]);
 
     const hideTooltip = useCallback(() => {
+  
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
@@ -273,6 +280,7 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
 
     // Position update effect
     useEffect(() => {
+  
       if (isVisible) {
         setTimeout(calculatePosition, 0);
       }
@@ -280,7 +288,9 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
 
     // Cleanup timeout on unmount
     useEffect(() => {
+  
       return () => {
+  
         if (timeoutRef.current) {
           clearTimeout(timeoutRef.current);
         }
@@ -289,14 +299,17 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
 
     // Event handlers
     const handleMouseEnter = () => {
+  
       if (trigger === 'hover') showTooltip();
     };
 
     const handleMouseLeave = () => {
+  
       if (trigger === 'hover') hideTooltip();
     };
 
     const handleClick = () => {
+  
       if (trigger === 'click') {
         if (isVisible) {
           hideTooltip();
@@ -307,14 +320,17 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
     };
 
     const handleFocus = () => {
+  
       if (trigger === 'focus' || trigger === 'hover') showTooltip();
     };
 
     const handleBlur = () => {
+  
       if (trigger === 'focus' || trigger === 'hover') hideTooltip();
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
+  
       if (e.key === 'Escape' && isVisible) {
         hideTooltip();
       }
@@ -322,6 +338,7 @@ const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
 
     // Arrow component
     const Arrow = () => {
+  
       if (!showArrow) return null;
 
       const arrowClasses = {

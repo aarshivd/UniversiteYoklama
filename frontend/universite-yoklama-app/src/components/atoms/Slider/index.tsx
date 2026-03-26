@@ -1,5 +1,6 @@
 'use client';
 
+
 import React, { forwardRef, useState, useId, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cva } from 'class-variance-authority';
@@ -27,7 +28,6 @@ export interface SliderProps {
   className?: string;
   id?: string;
 }
-
 
 const trackVariants = cva(
   'absolute w-full rounded-full transition-all duration-300',

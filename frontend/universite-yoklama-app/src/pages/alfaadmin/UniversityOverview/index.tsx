@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // UNIVERSITY OVERVIEW PAGE
 // Detailed university statistics for AlfaAdmin — Glassmorphism
@@ -66,6 +67,7 @@ export default function UniversityOverview() {
 
   // Loading state
   if (isLoading && !overview) {
+  
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">

@@ -1,5 +1,6 @@
 'use client';
 
+
 import React, { forwardRef, useState, useRef, useId, useMemo, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -466,7 +467,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                     )}
 
                     {/* Options */}
-                    <div className="py-1 overflow-y-auto" style={{ maxHeight: dropdownPosition.maxHeight - (searchable ? 56 : 0) }}>
+                    <div className="py-1 overflow-y-auto scrollbar-hide" style={{ maxHeight: dropdownPosition.maxHeight - (searchable ? 56 : 0) }}>
                       {Object.keys(groupedOptions).length === 0 ? (
                         <div className="px-4 py-8 text-center text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                           Sonuç bulunamadı
@@ -705,7 +706,8 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
             id={selectId}
             type="button"
             disabled={disabled}
-            onClick={() => { setIsOpen(!isOpen); setIsFocused(!isFocused); }}
+            onClick={() => {
+   setIsOpen(!isOpen); setIsFocused(!isFocused); }}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
             onKeyDown={handleKeyDown}
@@ -737,8 +739,10 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
                 <motion.span
                   role="button"
                   tabIndex={0}
-                  onClick={(e) => { e.stopPropagation(); handleClear(); }}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); handleClear(); } }}
+                  onClick={(e) => {
+   e.stopPropagation(); handleClear(); }}
+                  onKeyDown={(e) => {
+   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); handleClear(); } }}
                   className="p-1 text-mtu-gray-400 hover:text-mtu-red-500 transition-colors cursor-pointer"
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
@@ -772,7 +776,8 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    onClick={() => { setIsOpen(false); setSearchQuery(''); }}
+                    onClick={() => {
+   setIsOpen(false); setSearchQuery(''); }}
                   />
 
                   <motion.div
@@ -821,7 +826,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
                       </div>
                     )}
 
-                    <div className="py-1 overflow-y-auto" style={{ maxHeight: dropdownPosition.maxHeight - (searchable ? 56 : 0) }}>
+                    <div className="py-1 overflow-y-auto scrollbar-hide" style={{ maxHeight: dropdownPosition.maxHeight - (searchable ? 56 : 0) }}>
                       {filteredOptions.length === 0 ? (
                         <div className="px-4 py-8 text-center text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                           Sonuç bulunamadı

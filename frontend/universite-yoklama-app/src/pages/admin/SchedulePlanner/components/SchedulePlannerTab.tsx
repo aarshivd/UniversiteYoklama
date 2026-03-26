@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Calendar, Info } from 'lucide-react';
@@ -54,23 +55,27 @@ export default function SchedulePlannerTab({
 
   // Handlers
   const handleSemesterChange = (value: string | number) => {
+  
     const id = parseInt(String(value));
     planner.setTargetSemester(id || null);
   };
 
   const handleAddNewCourse = () => {
+  
     setEditingCourse(null);
     setIsNewCourse(true);
     setShowEditModal(true);
   };
 
   const handleEditCourse = (course: DraftCourse) => {
+  
     setEditingCourse(course);
     setIsNewCourse(false);
     setShowEditModal(true);
   };
 
   const handleSaveCourse = (course: DraftCourse) => {
+  
     if (isNewCourse) {
       planner.addCourse(course);
     } else {
@@ -79,6 +84,7 @@ export default function SchedulePlannerTab({
   };
 
   const handleValidate = async () => {
+  
     const result = await planner.validateBatch();
     if (result && !result.isValid) {
       setShowConflictModal(true);
@@ -86,6 +92,7 @@ export default function SchedulePlannerTab({
   };
 
   const handleApply = async () => {
+  
     const success = await planner.applyBatch();
     if (success) {
       // State cleared by hook
@@ -93,10 +100,12 @@ export default function SchedulePlannerTab({
   };
 
   const handleClear = () => {
+  
     setShowClearConfirm(true);
   };
 
   const confirmClear = () => {
+  
     planner.clearAll();
     setShowClearConfirm(false);
   };
@@ -275,6 +284,7 @@ export default function SchedulePlannerTab({
       <DraftCourseEditModal
         isOpen={showEditModal}
         onClose={() => {
+  
           setShowEditModal(false);
           setEditingCourse(null);
         }}
@@ -302,7 +312,6 @@ export default function SchedulePlannerTab({
         title="Tüm Taslakları Temizle"
         description={`${planner.totalCourses} ders ve ${planner.totalSessions} oturum taslağı silinecek. Bu işlem geri alınamaz.`}
         confirmText="Temizle"
-        cancelText="İptal"
         variant="danger"
       />
     </div>

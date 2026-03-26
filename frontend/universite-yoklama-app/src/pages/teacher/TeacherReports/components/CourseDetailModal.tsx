@@ -1,8 +1,10 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, Users, TrendingUp, Clock, Eye } from 'lucide-react';
+import { Calendar, Users, TrendingUp, Clock, Eye, GraduationCap } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
@@ -26,6 +28,7 @@ interface CourseDetailModalProps {
 }
 
 const getAttendanceColor = (rate: number) => {
+  
   if (rate >= 80) return CHART_COLORS.success;
   if (rate >= 60) return CHART_COLORS.warning;
   return CHART_COLORS.danger;
@@ -39,19 +42,28 @@ export default function CourseDetailModal({
   onClose,
   onSessionSelect,
 }: CourseDetailModalProps) {
+  const { t } = useTranslation();
   const { data: sessions, isLoading } = useQuery({
     queryKey: ['teacher-course-sessions', teacherId, courseId],
     queryFn: () => reportsApi.getTeacherCourseSessions(teacherId, courseId),
     staleTime: 60 * 1000,
   });
 
-  // Compute stats from sessions
+  // Sınav yoklamalarını ders istatistiklerinden çıkar
+  const courseSessions = useMemo(() => {
+  
+    if (!sessions) return [];
+    return sessions.filter(s => !s.examSessionId);
+  }, [sessions]);
+
+  // Compute stats from course sessions only (excluding exams)
   const stats = useMemo(() => {
-    if (!sessions || sessions.length === 0) {
+  
+    if (courseSessions.length === 0) {
       return { totalSessions: 0, avgAttendance: 0, lowestAttendance: 0, totalStudents: 0 };
     }
 
-    const completedSessions = sessions.filter(s => s.isCompleted);
+    const completedSessions = courseSessions.filter(s => s.isCompleted);
     const rates = completedSessions.map(s =>
       s.enrolledStudentsCount > 0
         ? (s.attendedStudentsCount / s.enrolledStudentsCount) * 100
@@ -59,20 +71,20 @@ export default function CourseDetailModal({
     );
     const avg = rates.length > 0 ? rates.reduce((a, b) => a + b, 0) / rates.length : 0;
     const lowest = rates.length > 0 ? Math.min(...rates) : 0;
-    const enrolled = sessions[0]?.enrolledStudentsCount ?? 0;
+    const enrolled = courseSessions[0]?.enrolledStudentsCount ?? 0;
 
     return {
-      totalSessions: sessions.length,
+      totalSessions: courseSessions.length,
       avgAttendance: Math.round(avg * 10) / 10,
       lowestAttendance: Math.round(lowest * 10) / 10,
       totalStudents: enrolled,
     };
-  }, [sessions]);
+  }, [courseSessions]);
 
   const columns: Column<TeacherSessionSummary>[] = [
     {
       id: 'sessionDate',
-      header: 'Tarih',
+      header: t('report.dateColumn'),
       accessor: 'sessionDate',
       sortable: true,
       width: '110px',
@@ -88,7 +100,7 @@ export default function CourseDetailModal({
     },
     {
       id: 'time',
-      header: 'Saat',
+      header: t('report.timeColumn'),
       accessor: 'startTime',
       width: '110px',
       cell: (_val, row) => (
@@ -99,20 +111,31 @@ export default function CourseDetailModal({
     },
     {
       id: 'sessionType',
-      header: 'Tip',
+      header: t('report.typeColumn'),
       accessor: 'sessionType',
       sortable: true,
       width: '90px',
       align: 'center',
-      cell: (_val, row) => (
-        <Badge variant={row.sessionType === 'Theoretical' ? 'primary' : 'warning'} size="sm">
-          {row.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama'}
-        </Badge>
-      ),
+      cell: (_val, row) => {
+  
+        if (row.examSessionId) {
+          return (
+            <Badge variant="error" size="sm" className="flex items-center gap-1">
+              <GraduationCap className="w-3 h-3" />
+              {row.examTypeName || t('report.examBadge')}
+            </Badge>
+          );
+        }
+        return (
+          <Badge variant={row.sessionType === 'Theoretical' ? 'primary' : 'warning'} size="sm">
+            {row.sessionType === 'Theoretical' ? t('teacher.theoretical') : t('teacher.practical')}
+          </Badge>
+        );
+      },
     },
     {
       id: 'classroom',
-      header: 'Sınıf',
+      header: t('report.classroomColumn'),
       accessor: 'classroomName',
       width: '130px',
       cell: (_val, row) => (
@@ -126,12 +149,13 @@ export default function CourseDetailModal({
     },
     {
       id: 'attendance',
-      header: 'Katılım',
+      header: t('report.attendanceColumn'),
       accessor: 'attendedStudentsCount',
       sortable: true,
       width: '160px',
       align: 'center',
       cell: (_val, row) => {
+  
         const rate = row.enrolledStudentsCount > 0
           ? (row.attendedStudentsCount / row.enrolledStudentsCount) * 100
           : 0;
@@ -158,13 +182,13 @@ export default function CourseDetailModal({
     },
     {
       id: 'status',
-      header: 'Durum',
+      header: t('common.status'),
       accessor: 'isCompleted',
       width: '90px',
       align: 'center',
       cell: (_val, row) => (
         <Badge variant={row.isCompleted ? 'success' : 'warning'} size="sm">
-          {row.isCompleted ? 'Tamamlandı' : 'Aktif'}
+          {row.isCompleted ? t('teacher.completed') : t('common.active')}
         </Badge>
       ),
     },
@@ -181,6 +205,7 @@ export default function CourseDetailModal({
   ];
 
   const handleExportExcel = () => {
+  
     if (!sessions || sessions.length === 0) return;
     const headers = ['Tarih', 'Saat', 'Tip', 'Sınıf', 'Bina', 'Katılan', 'Kayıtlı', 'Katılım %', 'Durum'];
     const data = sessions.map((s: any) => [
@@ -221,7 +246,7 @@ export default function CourseDetailModal({
                   <Calendar className="w-4.5 h-4.5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400">Toplam Oturum</p>
+                  <p className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400">{t('common.totalSessions')}</p>
                   <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{stats.totalSessions}</p>
                 </div>
               </div>
@@ -232,7 +257,7 @@ export default function CourseDetailModal({
                   <Users className="w-4.5 h-4.5 text-mtu-navy-500 dark:text-mtu-navy-300" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400">Kayıtlı Öğrenci</p>
+                  <p className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400">{t('report.studentCount')}</p>
                   <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{stats.totalStudents}</p>
                 </div>
               </div>
@@ -243,7 +268,7 @@ export default function CourseDetailModal({
                   <TrendingUp className="w-4.5 h-4.5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400">Ort. Katılım</p>
+                  <p className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400">{t('report.avgAttendanceLabel')}</p>
                   <p className="text-xl font-bold" style={{ color: getAttendanceColor(stats.avgAttendance) }}>
                     %{stats.avgAttendance}
                   </p>
@@ -256,7 +281,7 @@ export default function CourseDetailModal({
                   <Clock className="w-4.5 h-4.5 text-mtu-orange-500 dark:text-mtu-orange-400" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400">En Düşük</p>
+                  <p className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400">{t('report.lowestAttendance')}</p>
                   <p className="text-xl font-bold" style={{ color: getAttendanceColor(stats.lowestAttendance) }}>
                     %{stats.lowestAttendance}
                   </p>
@@ -273,8 +298,8 @@ export default function CourseDetailModal({
             sortable
             defaultSort={{ column: 'sessionDate', direction: 'desc' }}
             onRowClick={(row) => onSessionSelect(row.sessionId)}
-            emptyTitle="Oturum bulunamadı"
-            emptyDescription="Bu ders için henüz yoklama oturumu oluşturulmamış."
+            emptyTitle={t('teacher.noSessions')}
+            emptyDescription={t('teacher.noSessionsDesc')}
             variant="glass"
             maxHeight="400px"
             stickyHeader
@@ -290,7 +315,7 @@ export default function CourseDetailModal({
               onClick={handleExportExcel}
               disabled={!sessions?.length}
             >
-              Excel İndir
+              {t('report.exportExcel')}
             </Button>
           </div>
         </div>

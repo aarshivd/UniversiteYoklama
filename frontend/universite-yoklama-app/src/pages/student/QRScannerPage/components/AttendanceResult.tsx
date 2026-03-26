@@ -1,9 +1,11 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import { CheckCircle, XCircle, MapPin, ArrowRight, Home, AlertTriangle, Clock } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { AttendanceResponse } from '../types';
 
 interface AttendanceResultProps {
@@ -12,66 +14,80 @@ interface AttendanceResultProps {
   onGoToDashboard: () => void;
 }
 
-/**
- * 3 states:
- * - success + isLocationValid        → turquoise "Yoklama Kaydedildi" (pending — öğretmen onayı bekleniyor)
- * - success + !isLocationValid       → gold      "Yoklama Alındı"     (dışarıdan, pending)
- * - !success                         → orange    "Yoklama Başarısız"
- */
-const getResultConfig = (result: AttendanceResponse) => {
-  if (result.success && result.isLocationValid !== false) {
-    return {
-      level: 'inside' as const,
-      gradient: 'from-mtu-turquoise-500/20 to-mtu-turquoise-600/10',
-      border: 'border-mtu-turquoise-500/30',
-      iconBg: 'bg-mtu-turquoise-500/20',
-      icon: CheckCircle,
-      iconColor: 'text-mtu-turquoise-400 dark:text-mtu-turquoise-300',
-      title: 'Yoklama Kaydedildi!',
-      subtitle: 'Öğretmen onayı bekleniyor',
-      titleColor: 'text-mtu-turquoise-300',
-      locationLabel: 'Sınıf İçinde',
-      locationBadge: 'success' as const,
-      locationIcon: Home,
-      primaryButton: 'turquoise' as const,
-    };
-  }
-  if (result.success && result.isLocationValid === false) {
-    return {
-      level: 'tolerance' as const,
-      gradient: 'from-mtu-gold-500/20 to-mtu-gold-600/10',
-      border: 'border-mtu-gold-500/30',
-      iconBg: 'bg-mtu-gold-500/20',
-      icon: AlertTriangle,
-      iconColor: 'text-mtu-gold-400 dark:text-mtu-gold-300',
-      title: 'Yoklama Alındı',
-      subtitle: 'Öğretmen onayı bekleniyor',
-      titleColor: 'text-mtu-gold-300',
-      locationLabel: 'Derslik Dışında',
-      locationBadge: 'warning' as const,
-      locationIcon: MapPin,
-      primaryButton: 'primary' as const,
-    };
-  }
-  return {
-    level: 'outside' as const,
-    gradient: 'from-mtu-orange-500/20 to-mtu-orange-600/10',
-    border: 'border-mtu-orange-500/30',
-    iconBg: 'bg-mtu-orange-500/20',
-    icon: XCircle,
-    iconColor: 'text-mtu-orange-400 dark:text-mtu-orange-300',
-    title: 'Yoklama Başarısız',
-    subtitle: undefined,
-    titleColor: 'text-mtu-orange-300',
-    locationLabel: 'Doğrulama Hatası',
-    locationBadge: 'error' as const,
-    locationIcon: XCircle,
-    primaryButton: 'turquoise' as const,
-  };
-};
+type ResultLevel = 'inside' | 'tolerance' | 'outside';
+
+interface ResultConfig {
+  level: ResultLevel;
+  gradient: string;
+  border: string;
+  iconBg: string;
+  icon: typeof CheckCircle;
+  iconColor: string;
+  title: string;
+  subtitle: string | undefined;
+  titleColor: string;
+  locationLabel: string;
+  locationBadge: 'success' | 'warning' | 'error';
+  locationIcon: typeof Home;
+  primaryButton: 'turquoise' | 'primary';
+}
 
 export default function AttendanceResult({ result, onClose, onGoToDashboard }: Readonly<AttendanceResultProps>) {
-  const config = getResultConfig(result);
+  const { t } = useTranslation();
+
+  const getResultConfig = (): ResultConfig => {
+    if (result.success && result.isLocationValid !== false) {
+      return {
+        level: 'inside',
+        gradient: 'from-mtu-turquoise-500/20 to-mtu-turquoise-600/10',
+        border: 'border-mtu-turquoise-500/30',
+        iconBg: 'bg-mtu-turquoise-500/20',
+        icon: CheckCircle,
+        iconColor: 'text-mtu-turquoise-400 dark:text-mtu-turquoise-300',
+        title: t('attendance.attendanceRecorded'),
+        subtitle: t('attendance.teacherApprovalPending'),
+        titleColor: 'text-mtu-turquoise-300',
+        locationLabel: t('attendance.insideClass'),
+        locationBadge: 'success',
+        locationIcon: Home,
+        primaryButton: 'turquoise',
+      };
+    }
+    if (result.success && result.isLocationValid === false) {
+      return {
+        level: 'tolerance',
+        gradient: 'from-mtu-gold-500/20 to-mtu-gold-600/10',
+        border: 'border-mtu-gold-500/30',
+        iconBg: 'bg-mtu-gold-500/20',
+        icon: AlertTriangle,
+        iconColor: 'text-mtu-gold-400 dark:text-mtu-gold-300',
+        title: t('attendance.attendanceReceived'),
+        subtitle: t('attendance.teacherApprovalPending'),
+        titleColor: 'text-mtu-gold-300',
+        locationLabel: t('attendance.outsideClass'),
+        locationBadge: 'warning',
+        locationIcon: MapPin,
+        primaryButton: 'primary',
+      };
+    }
+    return {
+      level: 'outside',
+      gradient: 'from-mtu-orange-500/20 to-mtu-orange-600/10',
+      border: 'border-mtu-orange-500/30',
+      iconBg: 'bg-mtu-orange-500/20',
+      icon: XCircle,
+      iconColor: 'text-mtu-orange-400 dark:text-mtu-orange-300',
+      title: t('attendance.attendanceFailed'),
+      subtitle: undefined,
+      titleColor: 'text-mtu-orange-300',
+      locationLabel: t('attendance.verificationError'),
+      locationBadge: 'error',
+      locationIcon: XCircle,
+      primaryButton: 'turquoise',
+    };
+  };
+
+  const config = getResultConfig();
   const ResultIcon = config.icon;
   const LocationIcon = config.locationIcon;
 
@@ -152,7 +168,7 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
             <div className="flex items-center gap-2">
               <LocationIcon className={`w-4 h-4 ${config.iconColor}`} />
               <div className="text-left">
-                <p className="text-xs text-mtu-gray-400">{'Dersliğe uzaklık'}</p>
+                <p className="text-xs text-mtu-gray-400">{t('attendance.distanceFromClass')}</p>
                 <p className="text-sm font-bold text-white">
                   {result.distanceFromClassroom.toFixed(0)}{'m'}
                 </p>
@@ -189,7 +205,7 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
               onClick={onGoToDashboard}
               className="w-full"
             >
-              {'Dashboard\'a Dön'}
+              {t('attendance.goToDashboard')}
               <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           ) : (
@@ -200,7 +216,7 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
                 onClick={onClose}
                 className="w-full"
               >
-                {'Tekrar Dene'}
+                {t('attendance.tryAgain')}
               </Button>
               <Button
                 variant="ghost"
@@ -208,7 +224,7 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
                 onClick={onGoToDashboard}
                 className="w-full text-mtu-gray-400 hover:text-white"
               >
-                {'Dashboard\'a Dön'}
+                {t('attendance.goToDashboard')}
               </Button>
             </>
           )}

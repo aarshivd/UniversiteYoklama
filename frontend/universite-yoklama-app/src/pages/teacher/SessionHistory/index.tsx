@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
 import { motion } from 'framer-motion';
 import { RefreshCw, History } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -19,6 +20,7 @@ import SessionDetailModal from './components/SessionDetailModal';
 import { useSessionHistory } from './hooks/useSessionHistory';
 
 export default function SessionHistory() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const reducedMotion = usePrefersReducedMotion();
 
@@ -61,7 +63,7 @@ export default function SessionHistory() {
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" aria-hidden="true" />
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-            Oturum geçmişi yükleniyor...
+            {t('teacher.loadingSessionHistory')}
           </p>
         </div>
       </output>
@@ -77,11 +79,11 @@ export default function SessionHistory() {
             <RefreshCw className="w-8 h-8 text-mtu-orange-600 dark:text-mtu-orange-400" aria-hidden="true" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
-            Bir Hata Oluştu
+            {t('dashboard.errorOccurred')}
           </h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="turquoise" onClick={() => refetch()}>
-            Tekrar Dene
+            {t('auth.retry')}
           </Button>
         </div>
       </div>
@@ -103,10 +105,10 @@ export default function SessionHistory() {
         <div>
           <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
             <History className="w-7 h-7 text-mtu-turquoise-400" aria-hidden="true" />
-            Oturum Geçmişi
+            {t('attendance.sessionHistory')}
           </h1>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
-            Geçmiş yoklama oturumlarını görüntüleyin
+            {t('teacher.sessionHistoryDesc')}
           </p>
         </div>
       </motion.header>
@@ -129,7 +131,7 @@ export default function SessionHistory() {
       </motion.div>
 
       {/* Sessions Table */}
-      <motion.section variants={itemVariants} aria-label="Oturum listesi">
+      <motion.section variants={itemVariants} aria-label={t('teacher.sessionListAria')}>
         <GlassCard variant="light" padding="md">
           <SessionTable
             sessions={sessions}
@@ -157,7 +159,7 @@ export default function SessionHistory() {
             className={cn('w-4 h-4', !reducedMotion && 'animate-spin')}
             aria-hidden="true"
           />
-          Güncelleniyor...
+          {t('teacher.updating')}
         </motion.div>
       )}
 

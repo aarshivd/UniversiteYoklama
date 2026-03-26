@@ -19,12 +19,15 @@ export default function DeviceFilters({ filters, onChange, onRefresh, isRefreshi
   // Always hold the latest filters in a ref to avoid stale closures in debounce
   const filtersRef = useRef(filters);
   useEffect(() => {
+  
     filtersRef.current = filters;
   }, [filters]);
 
   // Debounce search input (300ms) — reads from ref, never stale
   useEffect(() => {
+  
     const timer = setTimeout(() => {
+  
       if (searchValue !== filtersRef.current.search) {
         onChange({ ...filtersRef.current, search: searchValue, page: 1 });
       }
@@ -34,10 +37,12 @@ export default function DeviceFilters({ filters, onChange, onRefresh, isRefreshi
 
   // Sync if parent resets search externally
   useEffect(() => {
+  
     setSearchValue(filters.search);
   }, [filters.search]);
 
   const handleRefresh = useCallback(() => {
+  
     onRefresh?.();
   }, [onRefresh]);
 
@@ -55,6 +60,7 @@ export default function DeviceFilters({ filters, onChange, onRefresh, isRefreshi
         <Select
           value={filters.hasDevice === undefined ? '' : String(filters.hasDevice)}
           onChange={(val) => {
+  
             const strVal = String(val);
             onChange({
               ...filtersRef.current,

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useMemo } from 'react';
 import { Calendar } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -22,11 +24,14 @@ export default function WeeklyCalendar({
   onCellClick,
   weekStartDate,
 }: WeeklyCalendarProps) {
+  const { t } = useTranslation();
   // Group sessions by day and hour
   const sessionGrid = useMemo(() => {
+  
     const grid: Map<string, CalendarSession[]> = new Map();
 
     sessions.forEach((session) => {
+  
       const startHour = Number.parseInt(session.startTime.split(':')[0] ?? '0', 10);
       const key = `${session.dayOfWeek}-${startHour}`;
 
@@ -40,6 +45,7 @@ export default function WeeklyCalendar({
   }, [sessions]);
 
   const getSessionsForCell = (dayOfWeek: number, hour: number) => {
+  
     return sessionGrid.get(`${dayOfWeek}-${hour}`) || [];
   };
 
@@ -47,6 +53,7 @@ export default function WeeklyCalendar({
   // weekStartDate is Monday (dayOfWeek=1)
   // DAYS_OF_WEEK order: Pzt(1), Sal(2), ..., Cmt(6), Paz(0)
   const getDayDate = (dayValue: number): string => {
+  
     if (!weekStartDate) return '';
     // dayValue: 0=Pazar, 1=Pazartesi, ..., 6=Cumartesi
     // weekStartDate is Monday, so offset: Pzt=0, Sal=1, Çar=2, Per=3, Cum=4, Cmt=5, Paz=6
@@ -72,6 +79,7 @@ export default function WeeklyCalendar({
               <span className="text-xs text-mtu-gray-500">Saat</span>
             </div>
             {DAYS_OF_WEEK.slice(0, 7).map((day) => {
+  
               const dateStr = getDayDate(day.value);
               return (
                 <div
@@ -118,7 +126,7 @@ export default function WeeklyCalendar({
       <div className="p-4 border-t border-mtu-navy-100/30 dark:border-white/10 flex items-center gap-6 flex-wrap">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-mtu-turquoise-400 dark:bg-mtu-turquoise-500/60 ring-2 ring-mtu-turquoise-200 dark:ring-mtu-turquoise-500/20" />
-          <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">Teorik</span>
+          <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">{t('attendance.theoretical')}</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-mtu-orange-400 dark:bg-mtu-orange-500/60 ring-2 ring-mtu-orange-200 dark:ring-mtu-orange-500/20" />
@@ -130,11 +138,15 @@ export default function WeeklyCalendar({
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-mtu-orange-500 dark:bg-mtu-orange-500/70 ring-2 ring-mtu-orange-200 dark:ring-mtu-orange-500/30" />
-          <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">İptal</span>
+          <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">{t('common.cancel')}</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-mtu-gold-500 dark:bg-mtu-gold-400/60 ring-2 ring-mtu-gold-200 dark:ring-mtu-gold-400/20" />
           <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">Tek Seferlik</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-red-400 dark:bg-red-500/60 ring-2 ring-red-200 dark:ring-red-500/20" />
+          <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">Sınav</span>
         </div>
         <div className="ml-auto text-xs text-mtu-gray-500">
           {sessions.length} oturum gösteriliyor

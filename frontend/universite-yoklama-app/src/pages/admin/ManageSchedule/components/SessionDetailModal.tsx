@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import {
   BookOpen,
   Clock,
@@ -8,6 +10,7 @@ import {
   Calendar,
   Edit2,
   Building2,
+  Info,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -33,8 +36,10 @@ export default function SessionDetailModal({
   onCancel,
   onUndoCancel,
 }: SessionDetailModalProps) {
+  const { t } = useTranslation();
   const dayName = DAYS_OF_WEEK.find((d) => d.value === session.dayOfWeek)?.label || '';
-  const colors = SESSION_TYPE_COLORS[session.sessionType];
+  const colors = (session.isExam ? SESSION_TYPE_COLORS.Exam : SESSION_TYPE_COLORS[session.sessionType])!;
+  const isExam = !!session.isExam;
 
   return (
     <Modal
@@ -53,13 +58,19 @@ export default function SessionDetailModal({
             <h2 className="text-xl font-bold text-mtu-navy-800 dark:text-white">{session.courseName}</h2>
             <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{session.courseCode}</p>
             <div className="flex items-center gap-2 mt-1">
-              <Badge
-                variant={session.sessionType === 'Theoretical' ? 'info' : 'warning'}
-                size="sm"
-              >
-                {SESSION_TYPE_LABELS[session.sessionType]}
-              </Badge>
-              {session.isOneTime && (
+              {isExam ? (
+                <Badge variant="error" size="sm">
+                  {session.examTypeName} Sınavı
+                </Badge>
+              ) : (
+                <Badge
+                  variant={session.sessionType === 'Theoretical' ? 'info' : 'warning'}
+                  size="sm"
+                >
+                  {SESSION_TYPE_LABELS[session.sessionType]}
+                </Badge>
+              )}
+              {session.isOneTime && !isExam && (
                 <Badge variant="warning" size="sm">
                   Tek Seferlik
                 </Badge>
@@ -102,7 +113,7 @@ export default function SessionDetailModal({
             <div className="flex items-center gap-3">
               <MapPin className="w-5 h-5 text-mtu-navy-500 dark:text-mtu-navy-300" />
               <div>
-                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Derslik</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('exam.classroom')}</p>
                 <p className="text-mtu-navy-800 dark:text-white font-medium">{session.classroomName}</p>
                 {session.buildingName && (
                   <p className="text-sm text-mtu-gray-500 flex items-center gap-1">
@@ -117,7 +128,7 @@ export default function SessionDetailModal({
               <div className="flex items-center gap-3">
                 <User className="w-5 h-5 text-mtu-gold-500 dark:text-mtu-gold-400" />
                 <div>
-                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Öğretmen</p>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.teacher')}</p>
                   <p className="text-mtu-navy-800 dark:text-white font-medium">{session.teacherName}</p>
                 </div>
               </div>
@@ -146,38 +157,47 @@ export default function SessionDetailModal({
         </GlassCard>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10 flex-wrap">
-          <Button
-            variant="danger"
-            onClick={onDelete}
-          >
-            Sil
-          </Button>
-
-          {/* Cancel/Undo Cancel - only for template (weekly) sessions */}
-          {!session.isOneTime && !session.isCancelled && onCancel && (
+        {isExam ? (
+          <div className="flex items-center gap-2 px-4 py-3 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20">
+            <Info className="w-4 h-4 text-red-500 dark:text-red-400 shrink-0" />
+            <p className="text-sm text-red-600 dark:text-red-400">
+              Bu sınav oturumunu düzenlemek için Sınav Planlama sayfasını kullanın.
+            </p>
+          </div>
+        ) : (
+          <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10 flex-wrap">
             <Button
-              variant="action"
-              onClick={onCancel}
+              variant="danger"
+              onClick={onDelete}
             >
-              Bu Hafta İptal Et
+              Sil
             </Button>
-          )}
-          {!session.isOneTime && session.isCancelled && onUndoCancel && (
-            <Button
-              variant="success"
-              onClick={onUndoCancel}
-            >
-              İptali Geri Al
-            </Button>
-          )}
 
-          {!session.isCancelled && (
-            <Button variant="primary" onClick={onEdit}>
-              {session.isOneTime ? 'Düzenle' : 'Bu Hafta Düzenle'}
-            </Button>
-          )}
-        </div>
+            {/* Cancel/Undo Cancel - only for template (weekly) sessions */}
+            {!session.isOneTime && !session.isCancelled && onCancel && (
+              <Button
+                variant="action"
+                onClick={onCancel}
+              >
+                Bu Hafta İptal Et
+              </Button>
+            )}
+            {!session.isOneTime && session.isCancelled && onUndoCancel && (
+              <Button
+                variant="success"
+                onClick={onUndoCancel}
+              >
+                İptali Geri Al
+              </Button>
+            )}
+
+            {!session.isCancelled && (
+              <Button variant="primary" onClick={onEdit}>
+                {session.isOneTime ? 'Düzenle' : 'Bu Hafta Düzenle'}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </Modal>
   );

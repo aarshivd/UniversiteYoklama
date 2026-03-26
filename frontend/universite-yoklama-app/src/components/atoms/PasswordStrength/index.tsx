@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cva } from 'class-variance-authority';
@@ -117,6 +118,7 @@ export function PasswordStrength({
   const isGlass = variant === 'glass' || variant === 'minimal';
 
   const passwordAnalysis = useMemo(() => {
+  
     if (!password) return null;
 
     // Check requirements
@@ -410,6 +412,7 @@ export interface PasswordPreviewProps {
 
 export function PasswordPreview({ password, showStrength = true, className }: PasswordPreviewProps) {
   const strength = useMemo(() => {
+  
     if (!password) return -1;
     let score = 0;
     if (password.length >= 6) score++;

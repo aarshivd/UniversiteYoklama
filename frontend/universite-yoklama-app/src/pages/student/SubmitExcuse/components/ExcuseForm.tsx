@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useEffect, useMemo } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -35,6 +37,7 @@ export default function ExcuseForm({
   onSubmit,
   isSubmitting,
 }: Readonly<ExcuseFormProps>) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   const {
@@ -51,6 +54,7 @@ export default function ExcuseForm({
 
   // Update fileIds when files change
   useEffect(() => {
+  
     const successIds = uploadedFiles
       .filter((f) => f.status === 'success' && f.fileId > 0)
       .map((f) => f.fileId);
@@ -59,6 +63,7 @@ export default function ExcuseForm({
 
   // Collect error messages for screen reader announcement
   const errorMessages = useMemo(() => {
+  
     return Object.values(errors)
       .map((error) => error?.message)
       .filter(Boolean)
@@ -68,6 +73,7 @@ export default function ExcuseForm({
   const hasErrors = Object.keys(errors).length > 0;
 
   const handleFormSubmit = (data: ExcuseFormData) => {
+  
     onSubmit(data);
   };
 
@@ -84,13 +90,13 @@ export default function ExcuseForm({
     <form
       onSubmit={handleSubmit(handleFormSubmit)}
       className="space-y-6"
-      aria-label="Mazeret başvuru formu"
+      aria-label={t('excuse.formAriaLabel')}
       noValidate
     >
       {/* Error summary for screen readers */}
       {hasErrors && (
         <div role="alert" aria-live="assertive" className="sr-only">
-          Form hataları: {errorMessages}
+          {t('excuse.formErrors')}: {errorMessages}
         </div>
       )}
 
@@ -131,13 +137,13 @@ export default function ExcuseForm({
             <Textarea
               {...field}
               id="reason"
-              label="Mazeret Açıklaması"
+              label={t('excuse.reasonLabel')}
               variant="default"
               rows={5}
               disabled={isSubmitting}
-              placeholder="Devamsızlığınızın nedenini detaylı olarak açıklayınız..."
+              placeholder={t('excuse.reasonPlaceholder')}
               error={errors.reason?.message}
-              hint="Açıklama veya belge zorunludur (en az biri) • Maksimum 2000 karakter"
+              hint={t('excuse.reasonHint')}
               showCharCount
               maxLength={2000}
             />
@@ -172,18 +178,18 @@ export default function ExcuseForm({
           {isSubmitting ? (
             <>
               <Loader2 className={cn('w-5 h-5 mr-2', !reducedMotion && 'animate-spin')} aria-hidden="true" />
-              Gönderiliyor...
+              {t('excuse.submitting')}
             </>
           ) : (
             <>
-              Mazeret Gönder
+              {t('excuse.submit')}
             </>
           )}
         </Button>
 
         {sessions.length === 0 && !isLoadingSessions && !sessionsError && (
           <p id="submit-hint" className="mt-3 text-xs text-center text-mtu-gray-500 dark:text-mtu-gray-400" role="status">
-            Mazeret bildirebileceğiniz devamsızlık olmadığı için form gönderilemez.
+            {t('excuse.noAbsencesHint')}
           </p>
         )}
       </motion.div>

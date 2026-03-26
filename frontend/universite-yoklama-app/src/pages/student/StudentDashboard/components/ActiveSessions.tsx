@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { QrCode, Clock, MapPin } from 'lucide-react';
@@ -18,6 +19,7 @@ interface ActiveSessionsProps {
 }
 
 const formatTime = (seconds: number): { mins: number; secs: number; formatted: string } => {
+  
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
   return {
@@ -37,12 +39,14 @@ function CountdownTimer({ initialSeconds, onExpire }: Readonly<CountdownTimerPro
   const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
+  
     if (seconds <= 0) {
       onExpire?.();
       return;
     }
 
     const timer = setInterval(() => {
+  
       setSeconds((prev) => prev - 1);
     }, 1000);
 
@@ -57,7 +61,7 @@ function CountdownTimer({ initialSeconds, onExpire }: Readonly<CountdownTimerPro
       role="timer"
       aria-live="polite"
       aria-atomic="true"
-      aria-label={`Kalan süre: ${mins} dakika ${secs} saniye${isUrgent ? ', acil!' : ''}`}
+      aria-label={`${mins}:${secs.toString().padStart(2,'0')}${isUrgent ? '!' : ''}`}
       className={cn(
         'font-mono text-lg font-bold',
         isUrgent
@@ -66,17 +70,13 @@ function CountdownTimer({ initialSeconds, onExpire }: Readonly<CountdownTimerPro
       )}
     >
       <span aria-hidden="true">{formatted}</span>
-      <span className="sr-only">
-        {isUrgent && 'Uyarı: '}
-        Kalan süre {mins} dakika {secs} saniye
-      </span>
     </div>
   );
 }
 
-function SessionsSkeleton() {
+function SessionsSkeleton({ loadingLabel }: { loadingLabel: string }) {
   return (
-    <div className="space-y-4" role="status" aria-label="Oturumlar yükleniyor">
+    <div className="space-y-4" role="status" aria-label={loadingLabel}>
       {[1, 2].map((i) => (
         <div
           key={i}
@@ -100,7 +100,7 @@ function SessionsSkeleton() {
   );
 }
 
-function EmptySessions() {
+function EmptySessions({ emptyTitle, emptyDesc }: { emptyTitle: string; emptyDesc: string }) {
   return (
     <div className="text-center py-8" role="status" aria-live="polite">
       <div
@@ -110,10 +110,10 @@ function EmptySessions() {
         <QrCode className="w-8 h-8 text-mtu-turquoise-400 dark:text-mtu-turquoise-400" />
       </div>
       <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
-        Aktif Oturum Yok
+        {emptyTitle}
       </h3>
       <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-        Şu anda katılabileceğin yoklama oturumu bulunmuyor
+        {emptyDesc}
       </p>
     </div>
   );
@@ -126,6 +126,7 @@ export default function ActiveSessions({
 }: Readonly<ActiveSessionsProps>) {
   const navigate = useNavigate();
   const reducedMotion = usePrefersReducedMotion();
+  const { t } = useTranslation();
 
   if (isLoading) {
     return (
@@ -133,11 +134,11 @@ export default function ActiveSessions({
         {/* Colored header strip */}
         <div className="px-6 py-4 bg-gradient-to-r from-mtu-navy-500/15 via-mtu-turquoise-500/10 to-transparent dark:from-mtu-navy-600/25 dark:via-mtu-turquoise-500/15 dark:to-transparent border-b border-mtu-navy-200/20 dark:border-mtu-navy-600/20">
           <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
-            Aktif Oturumlar
+            {t('attendance.activeSessions')}
           </h2>
         </div>
         <div className="p-6 bg-mtu-navy-50/30 dark:bg-transparent">
-          <SessionsSkeleton />
+          <SessionsSkeleton loadingLabel={t('attendance.loadingSessionsAria')} />
         </div>
       </GlassCard>
     );
@@ -153,12 +154,15 @@ export default function ActiveSessions({
               <QrCode className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-300" />
             </div>
             <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
-              Aktif Oturumlar
+              {t('attendance.activeSessions')}
             </h2>
           </div>
         </div>
         <div className="p-6 bg-mtu-navy-50/40 dark:bg-transparent">
-          <EmptySessions />
+          <EmptySessions
+            emptyTitle={t('attendance.noActiveSessions')}
+            emptyDesc={t('attendance.noActiveSessionsDesc')}
+          />
         </div>
       </GlassCard>
     );
@@ -182,17 +186,17 @@ export default function ActiveSessions({
               aria-hidden="true"
             />
             <h2 id="active-sessions-heading" className="text-xl font-bold text-white">
-              Aktif Oturumlar
+              {t('attendance.activeSessions')}
             </h2>
-            <span className="sr-only">(Canlı)</span>
+            <span className="sr-only">({t('attendance.liveLabel')})</span>
           </div>
           <Badge
             variant="glass"
             size="sm"
             className="bg-white/20 text-white border-white/30"
-            aria-label={`${sessions.length} aktif oturum`}
+            aria-label={t('attendance.activeCount', { count: sessions.length })}
           >
-            {sessions.length} aktif
+            {t('attendance.activeCount', { count: sessions.length })}
           </Badge>
         </div>
       </div>
@@ -251,10 +255,10 @@ export default function ActiveSessions({
                         })
                       }
                       className="shadow-lg shadow-mtu-turquoise-500/40"
-                      aria-label={`${session.courseName} yoklaması için QR kodu tara`}
+                      aria-label={t('attendance.scanQRForCourse', { courseName: session.courseName })}
                     >
                       <QrCode className="w-4 h-4 mr-1" aria-hidden="true" />
-                      QR Tara
+                      {t('attendance.scanQR')}
                     </Button>
                   </div>
                 </div>

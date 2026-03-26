@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // ATTENDANCE TREND CHART COMPONENT
 // SVG-based chart with multi-color data points by attendance rate
@@ -14,6 +15,7 @@ import type { TrendDataPoint } from '../types';
 
 // Text color class based on attendance rate (dual-theme)
 const getRiskTextClass = (rate: number): string => {
+  
   if (rate >= 70) return 'text-emerald-600 dark:text-emerald-400';
   if (rate >= 50) return 'text-amber-600 dark:text-amber-400';
   return 'text-red-600 dark:text-red-400';
@@ -97,6 +99,7 @@ export default function AttendanceTrendChart({
 
           {/* Grid lines */}
           {[0, 25, 50, 75, 100].map((tick) => {
+  
             const y =
               padding.top + chartHeight - ((tick - minValue) / valueRange) * chartHeight;
             return (

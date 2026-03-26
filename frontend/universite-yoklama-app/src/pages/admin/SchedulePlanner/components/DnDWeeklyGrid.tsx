@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useMemo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { useDraggable } from '@dnd-kit/core';
@@ -40,10 +41,11 @@ function DroppableCell({
     <div
       ref={setNodeRef}
       className={cn(
-        'h-8 border-b border-r border-mtu-navy-100/20 dark:border-white/5',
-        'transition-colors duration-150',
-        active &&
-          'bg-mtu-turquoise-100/40 dark:bg-mtu-turquoise-500/15 border-mtu-turquoise-300/50'
+        'h-8 border-b border-r border-mtu-navy-200/30 dark:border-white/10',
+        'transition-colors duration-200',
+        active 
+          ? 'bg-mtu-turquoise-100/60 dark:bg-white/10 border-mtu-turquoise-400/50 shadow-inner' 
+          : 'hover:bg-mtu-navy-50/50 dark:hover:bg-white/5'
       )}
     />
   );
@@ -102,28 +104,27 @@ function PlacedSessionBlock({
       {...(disabled ? {} : listeners)}
       {...(disabled ? {} : attributes)}
       className={cn(
-        'rounded-lg overflow-hidden',
-        'border shadow-sm',
+        'rounded-xl overflow-hidden',
         'select-none touch-none',
-        'transition-shadow duration-150',
-        isCompact ? 'px-1.5 py-0.5' : 'px-2 py-1.5',
+        'transition-all duration-300 ease-out',
+        isCompact ? 'px-2 py-1' : 'px-3 py-2',
         isLocked
           ? cn(
-              'cursor-default',
+              'cursor-default opacity-95 backdrop-blur-xl relative ring-1 ring-inset',
               isTheoretical
-                ? 'bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/8 border-mtu-gold-300/50 dark:border-mtu-gold-500/20'
-                : 'bg-mtu-orange-50/40 dark:bg-mtu-orange-500/8 border-mtu-gold-300/50 dark:border-mtu-gold-500/20',
-              'opacity-70'
+                ? 'bg-gradient-to-br from-[#12a7cd]/80 to-[#0a2357]/80 dark:from-[#12a7cd]/60 dark:to-[#0a2357]/70 ring-[#e8ca74]/50 shadow-sm'
+                : 'bg-gradient-to-br from-[#eb8f3b]/80 to-[#7f1d1d]/80 dark:from-[#eb8f3b]/60 dark:to-[#7f1d1d]/70 ring-[#e8ca74]/50 shadow-sm'
             )
           : cn(
-              isEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-default',
+              isEditMode ? 'cursor-grab active:cursor-grabbing hover:scale-[1.02] hover:shadow-xl' : 'cursor-default',
+              'backdrop-blur-xl shadow-lg relative ring-1 ring-inset',
               isTheoretical
-                ? 'bg-mtu-turquoise-100/90 dark:bg-mtu-turquoise-500/20 border-mtu-turquoise-300/70 dark:border-mtu-turquoise-500/40 hover:shadow-md hover:shadow-mtu-turquoise-500/15'
-                : 'bg-mtu-orange-100/90 dark:bg-mtu-orange-500/20 border-mtu-orange-300/70 dark:border-mtu-orange-500/40 hover:shadow-md hover:shadow-mtu-orange-500/15'
+                ? 'bg-gradient-to-br from-[#12a7cd] to-[#0a2357]/90 dark:from-[#12a7cd] dark:to-[#0a2357]/90 text-white border-none ring-white/30 shadow-[#12a7cd]/40'
+                : 'bg-gradient-to-br from-[#eb8f3b] to-[#991b1b]/90 dark:from-[#eb8f3b] dark:to-[#991b1b]/90 text-white border-none ring-white/30 shadow-[#eb8f3b]/40'
             ),
         hasConflict &&
-          'ring-2 ring-red-400/60 dark:ring-red-500/50 border-red-300 dark:border-red-500/50 shadow-md shadow-red-500/20 animate-pulse',
-        isDragging && 'opacity-40 scale-95'
+          'ring-2 ring-red-400 dark:ring-red-500 border-red-400 shadow-[0_0_20px_rgba(239,68,68,0.6)] animate-pulse',
+        isDragging && 'opacity-50 scale-95 z-[99]'
       )}
     >
       {/* Remove button — only for unlocked in edit mode */}
@@ -131,12 +132,13 @@ function PlacedSessionBlock({
         <button
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
+  
             e.stopPropagation();
             onUnschedule(session.tempId);
           }}
-          className="absolute top-1 right-1 p-0.5 rounded-full bg-white/70 dark:bg-mtu-navy-800/70 hover:bg-red-100 dark:hover:bg-red-500/20 text-mtu-gray-400 hover:text-red-500 transition-colors z-20"
+          className="absolute top-1 right-1 p-0.5 rounded-full bg-black/20 hover:bg-red-500/80 text-white/80 hover:text-white transition-colors z-20"
         >
-          <X className="w-3 h-3" />
+          <X className="w-3.5 h-3.5" />
         </button>
       )}
 
@@ -161,19 +163,22 @@ function PlacedSessionBlock({
       )}
 
       {/* Content — adaptive sizing based on span */}
-      <div className={cn('flex flex-col overflow-hidden', isCompact ? 'gap-0 pr-4' : 'gap-0.5 pr-5')}>
-        <div className="flex items-center gap-1">
+      <div className={cn('flex flex-col relative z-10', isCompact ? 'gap-0 pr-4' : 'gap-1 pr-6')}>
+        <div className="flex items-center gap-1.5 flex-wrap">
           <span className={cn(
-            'font-bold truncate',
-            isCompact ? 'text-[9px]' : 'text-[11px]',
-            isLocked ? 'text-mtu-gray-500 dark:text-mtu-gray-400' : 'text-mtu-navy-900 dark:text-white'
+            'font-bold truncate tracking-wide',
+            isCompact ? 'text-[10px]' : 'text-[12px]',
+            isLocked ? 'text-white drop-shadow-sm' : 'text-white drop-shadow-md'
           )}>
             {session.courseCode}
           </span>
           <Badge
             variant={isTheoretical ? 'primary' : 'warning'}
             size="xs"
-            className={cn(isCompact ? '!text-[7px] !px-0.5 !py-0' : '!text-[9px] !px-1 !py-0')}
+            className={cn(
+              isCompact ? '!text-[8px] !px-1 tracking-wider' : '!text-[9px] !px-1.5 tracking-wider',
+              'bg-white/20 text-white border-white/30 backdrop-blur-sm shadow-sm'
+            )}
           >
             {isTheoretical ? 'T' : 'U'}
           </Badge>
@@ -181,30 +186,30 @@ function PlacedSessionBlock({
 
         {spanSlots >= 2 && (
           <div className={cn(
-            'flex items-center gap-1 text-[10px]',
-            isLocked ? 'text-mtu-gray-400' : 'text-mtu-gray-600 dark:text-mtu-gray-400'
+            'flex items-center gap-1 text-[11px] font-medium',
+            isLocked ? 'text-white/90' : 'text-white/90 drop-shadow-sm'
           )}>
-            <Clock className="w-2.5 h-2.5 shrink-0" />
+            <Clock className="w-3 h-3 shrink-0" />
             {session.startTime}-{session.endTime}
           </div>
         )}
 
         {spanSlots >= 3 && (
           <div className={cn(
-            'flex items-center gap-1 text-[10px]',
-            isLocked ? 'text-mtu-gray-400' : 'text-mtu-gray-500 dark:text-mtu-gray-500'
+            'flex items-center gap-1 text-[11px]',
+            isLocked ? 'text-white/80' : 'text-white/80 drop-shadow-sm'
           )}>
-            <User className="w-2.5 h-2.5 shrink-0" />
+            <User className="w-3 h-3 shrink-0" />
             <span className="truncate">{session.teacherName}</span>
           </div>
         )}
 
         {spanSlots >= 4 && session.classroomName && (
           <div className={cn(
-            'flex items-center gap-1 text-[10px]',
-            isLocked ? 'text-mtu-gray-400' : 'text-mtu-gray-500 dark:text-mtu-gray-500'
+            'flex items-center gap-1 text-[11px]',
+            isLocked ? 'text-[#e8ca74] font-semibold drop-shadow-sm' : 'text-yellow-100 font-semibold drop-shadow-sm'
           )}>
-            <MapPin className="w-2.5 h-2.5 shrink-0" />
+            <MapPin className="w-3 h-3 shrink-0" />
             <span className="truncate">{session.classroomName}</span>
           </div>
         )}
@@ -236,6 +241,7 @@ export default function DnDWeeklyGrid({
 }: DnDWeeklyGridProps) {
   // Çakışmalı oturum ID'leri ve mesajları
   const conflictSessionIds = useMemo(() => {
+  
     const ids = new Set<string>();
     for (const c of conflicts) {
       ids.add(c.session1Id);
@@ -245,6 +251,7 @@ export default function DnDWeeklyGrid({
   }, [conflicts]);
 
   const conflictMessagesBySessionId = useMemo(() => {
+  
     const map = new Map<string, string[]>();
     for (const c of conflicts) {
       for (const sid of [c.session1Id, c.session2Id]) {
@@ -257,6 +264,7 @@ export default function DnDWeeklyGrid({
 
   // Her gün için oturumları grupla
   const sessionsByDay = useMemo(() => {
+  
     const map = new Map<number, ScheduledSession[]>();
     for (const day of DND_DAYS) {
       map.set(
@@ -269,6 +277,7 @@ export default function DnDWeeklyGrid({
 
   // Zaman → slot index
   const timeToSlotIndex = (time: string): number => {
+  
     const idx = DND_TIME_SLOTS.indexOf(time);
     if (idx >= 0) return idx;
     // Fallback: hesapla
@@ -279,19 +288,19 @@ export default function DnDWeeklyGrid({
   };
 
   return (
-    <div className="rounded-xl border border-mtu-navy-200/40 dark:border-mtu-turquoise-500/15 glass-light bg-gradient-to-br from-white/70 to-mtu-navy-50/30 dark:from-mtu-navy-800/40 dark:to-mtu-navy-900/30 shadow-sm overflow-hidden">
+    <div className="rounded-2xl border border-mtu-navy-300/40 dark:border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)] overflow-hidden backdrop-blur-2xl bg-gradient-to-br from-white/80 to-blue-50/50 dark:from-mtu-navy-900/80 dark:to-[#0f172a]/90">
       {/* Scrollable container */}
       <div className="overflow-x-auto">
         <div className="min-w-[800px]">
           {/* Header Row */}
-          <div className="grid grid-cols-[64px_repeat(6,1fr)] border-b border-mtu-navy-200/40 dark:border-white/10">
-            <div className="p-2.5 text-center text-xs font-bold text-mtu-navy-600 dark:text-mtu-turquoise-300 bg-gradient-to-b from-mtu-navy-100/60 to-mtu-navy-50/30 dark:from-mtu-navy-800/60 dark:to-mtu-navy-800/30">
+          <div className="grid grid-cols-[64px_repeat(6,1fr)] border-b border-mtu-navy-300/40 dark:border-white/10">
+            <div className="p-3 text-center text-xs font-black tracking-widest uppercase text-mtu-navy-700 dark:text-mtu-turquoise-300 bg-gradient-to-b from-mtu-navy-100/80 to-mtu-navy-50/50 dark:from-[#0f172a]/60 dark:to-[#020617]/40">
               Saat
             </div>
             {DND_DAYS.map((day) => (
               <div
                 key={day.value}
-                className="p-2.5 text-center text-xs font-bold text-mtu-turquoise-700 dark:text-mtu-turquoise-300 bg-gradient-to-b from-mtu-turquoise-100/50 to-mtu-turquoise-50/20 dark:from-mtu-turquoise-500/15 dark:to-mtu-turquoise-500/5 border-l border-mtu-navy-100/20 dark:border-white/5"
+                className="p-3 text-center text-xs font-black tracking-widest uppercase text-[#0a2357] dark:text-[#e8ca74] bg-gradient-to-b from-blue-100/60 to-transparent dark:from-white/5 dark:to-transparent border-l border-mtu-navy-200/40 dark:border-white/10"
               >
                 {day.label}
               </div>
@@ -305,7 +314,7 @@ export default function DnDWeeklyGrid({
               {DND_TIME_SLOTS.map((slot) => (
                 <div
                   key={slot}
-                  className="h-8 flex items-center justify-end pr-2 text-[10px] font-medium text-mtu-navy-500 dark:text-mtu-turquoise-400/70 border-b border-r border-mtu-navy-100/20 dark:border-white/5 bg-mtu-navy-50/40 dark:bg-mtu-navy-800/40"
+                  className="h-8 flex items-center justify-end pr-3 text-[11px] font-bold text-mtu-navy-600 dark:text-[#e8ca74]/80 border-b border-r border-mtu-navy-200/40 dark:border-white/10 bg-mtu-navy-50/50 dark:bg-white/5"
                 >
                   {slot}
                 </div>
@@ -314,12 +323,14 @@ export default function DnDWeeklyGrid({
 
             {/* Day columns */}
             {DND_DAYS.map((day) => {
+  
               const daySessions = sessionsByDay.get(day.value) || [];
 
               return (
-                <div key={day.value} className="relative border-l border-mtu-navy-100/20 dark:border-white/5">
+                <div key={day.value} className="relative border-l border-mtu-navy-200/40 dark:border-white/10">
                   {/* Drop cells */}
                   {DND_TIME_SLOTS.map((slot) => {
+  
                     const cellId = `cell-${day.value}-${slot}`;
                     const isHighlighted = activeOverCellId === cellId;
 
@@ -335,6 +346,7 @@ export default function DnDWeeklyGrid({
 
                   {/* Placed sessions overlay — skip out-of-range sessions */}
                   {daySessions.map((session) => {
+  
                     const topIdx = timeToSlotIndex(session.startTime);
                     const bottomIdx = timeToSlotIndex(session.endTime);
                     const spanSlots = Math.max(bottomIdx - topIdx, 1);

@@ -1,5 +1,6 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import { RefreshCw, Users, BookOpen } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -77,6 +78,7 @@ export default function CourseStudents() {
 
   // Loading state
   if (isLoadingCourses && courses.length === 0) {
+  
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
@@ -91,6 +93,7 @@ export default function CourseStudents() {
 
   // Error state
   if (error && students.length === 0) {
+  
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">

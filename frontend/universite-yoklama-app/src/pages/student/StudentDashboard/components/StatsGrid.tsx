@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { motion } from 'framer-motion';
 import { BookOpen, TrendingUp, AlertTriangle, CalendarCheck } from 'lucide-react';
 import { StatCard } from '@/components/molecules/StatCard';
@@ -11,9 +13,11 @@ interface StatsGridProps {
 }
 
 export default function StatsGrid({ statistics }: Readonly<StatsGridProps>) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   const getAttendanceVariant = (rate: number) => {
+  
     if (rate >= 80) return 'turquoise' as const;
     if (rate >= 60) return 'gold' as const;
     return 'danger' as const;
@@ -21,30 +25,30 @@ export default function StatsGrid({ statistics }: Readonly<StatsGridProps>) {
 
   const stats = [
     {
-      title: 'Toplam Ders',
+      title: t('dashboard.totalCourses'),
       value: statistics.totalCourses.toString(),
-      subtitle: `${statistics.todayScheduleCount} ders bugün`,
+      subtitle: t('dashboard.sessionsToday', { count: statistics.todayScheduleCount }),
       icon: BookOpen,
       variant: 'navy' as const,
     },
     {
-      title: 'Katılım Oranı',
+      title: t('dashboard.attendanceRateTitle'),
       value: `%${statistics.attendanceRate.toFixed(1)}`,
-      subtitle: `${statistics.attendedSessions}/${statistics.totalSessions} oturum`,
+      subtitle: `${statistics.attendedSessions}/${statistics.totalSessions}`,
       icon: TrendingUp,
       variant: getAttendanceVariant(statistics.attendanceRate),
     },
     {
-      title: 'Riskli Dersler',
+      title: t('dashboard.riskyCoursesTitle'),
       value: statistics.coursesAtRisk.toString(),
-      subtitle: statistics.coursesAtRisk > 0 ? 'Dikkat gerekli!' : 'Sorun yok',
+      subtitle: statistics.coursesAtRisk > 0 ? t('dashboard.needsAttention') : t('dashboard.noIssues'),
       icon: AlertTriangle,
       variant: statistics.coursesAtRisk > 0 ? ('danger' as const) : ('success' as const),
     },
     {
-      title: 'Bugünkü Dersler',
+      title: t('dashboard.todayCoursesTitle'),
       value: statistics.todayScheduleCount.toString(),
-      subtitle: 'programda ders var',
+      subtitle: t('dashboard.inScheduleToday'),
       icon: CalendarCheck,
       variant: statistics.todayScheduleCount > 0 ? ('gold' as const) : ('default' as const),
     },
@@ -54,7 +58,7 @@ export default function StatsGrid({ statistics }: Readonly<StatsGridProps>) {
     <div
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6"
       role="region"
-      aria-label="Dashboard İstatistikleri"
+      aria-label={t('dashboard.statistics')}
     >
       {stats.map((stat, index) => (
         <motion.div

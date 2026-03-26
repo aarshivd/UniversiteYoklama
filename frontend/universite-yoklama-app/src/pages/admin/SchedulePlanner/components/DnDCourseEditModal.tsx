@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useEffect } from 'react';
 import { Modal } from '@/components/organisms/Modal';
 import { Button } from '@/components/atoms/Button';
@@ -47,6 +48,7 @@ export default function DnDCourseEditModal({
   });
 
   useEffect(() => {
+  
     if (course) {
       setFormData({
         courseCode: course.courseCode,
@@ -85,6 +87,7 @@ export default function DnDCourseEditModal({
   ];
 
   const handleTeacherChange = (value: string | number) => {
+  
     const id = parseInt(String(value));
     const teacher = teachers.find((t) => t.id === id);
     setFormData((prev) => ({
@@ -95,6 +98,7 @@ export default function DnDCourseEditModal({
   };
 
   const validate = (): boolean => {
+  
     const newErrors: Record<string, string> = {};
     if (!formData.courseName.trim()) newErrors.courseName = 'Ders adı gereklidir';
     if (!formData.courseCode.trim()) newErrors.courseCode = 'Ders kodu gereklidir';
@@ -104,6 +108,7 @@ export default function DnDCourseEditModal({
   };
 
   const handleSave = () => {
+  
     if (!validate() || !course) return;
     const thClassroom = classrooms.find((c) => c.id === formData.theoreticalClassroomId);
     const prClassroom = classrooms.find((c) => c.id === formData.practicalClassroomId);
@@ -227,6 +232,7 @@ export default function DnDCourseEditModal({
                   <RadioGroup
                     value={absenceMode.theoretical}
                     onChange={(val) => {
+  
                       const mode = val as 'count' | 'percentage';
                       setAbsenceMode((prev) => ({ ...prev, theoretical: mode }));
                       if (mode === 'count') {
@@ -289,6 +295,7 @@ export default function DnDCourseEditModal({
                   <RadioGroup
                     value={absenceMode.practical}
                     onChange={(val) => {
+  
                       const mode = val as 'count' | 'percentage';
                       setAbsenceMode((prev) => ({ ...prev, practical: mode }));
                       if (mode === 'count') {

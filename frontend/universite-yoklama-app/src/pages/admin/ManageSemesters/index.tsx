@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -111,6 +112,7 @@ export default function ManageSemesters() {
   const [showExamDates, setShowExamDates] = useState(false);
 
   const handleOpenForm = (semester?: Semester) => {
+  
     if (semester) {
       setEditingSemester(semester);
       const hasExamDates = semester.midtermStartDate || semester.finalStartDate || semester.makeupStartDate;
@@ -146,12 +148,14 @@ export default function ManageSemesters() {
   };
 
   const handleCloseForm = () => {
+  
     setShowFormModal(false);
     setEditingSemester(null);
     reset();
   };
 
   const onSubmit = async (data: CreateSemesterFormData) => {
+  
     try {
       const examDates = {
         midtermStartDate: data.midtermStartDate || undefined,
@@ -188,6 +192,7 @@ export default function ManageSemesters() {
   };
 
   const handleDelete = async () => {
+  
     if (!deletingSemester) return;
     try {
       await deleteSemester(deletingSemester.id);
@@ -198,6 +203,7 @@ export default function ManageSemesters() {
   };
 
   const handleSetCurrent = async () => {
+  
     if (!settingCurrentId) return;
     try {
       await setCurrentSemester(settingCurrentId);
@@ -209,6 +215,7 @@ export default function ManageSemesters() {
 
   // Status badge variant
   const getStatusVariant = (status: string): 'success' | 'warning' | 'secondary' => {
+  
     switch (status) {
       case 'Aktif':
         return 'success';

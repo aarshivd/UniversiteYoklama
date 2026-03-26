@@ -1,5 +1,6 @@
 'use client';
 
+
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
@@ -22,6 +23,7 @@ export function AuthLayout() {
 
   // Redirect authenticated users to dashboard
   if (!isLoading && isAuthenticated && user) {
+  
     const state = location.state as LocationState | null;
     const from = state?.from?.pathname;
     const redirectTo = from || getDashboardPath(user.userType);

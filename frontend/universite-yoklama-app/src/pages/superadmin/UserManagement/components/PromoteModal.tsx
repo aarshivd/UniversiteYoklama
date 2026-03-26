@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // PROMOTE MODAL COMPONENT
 // Glassmorphism modal for promoting teacher to department advisor
@@ -52,6 +53,7 @@ export default function PromoteModal({
     mutationFn: (data: PromoteTeacherFormData) =>
       superAdminApi.assignDepartmentAdvisor(data.departmentId, user!.id),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['superadmin', 'promotable-teachers'] });
       queryClient.invalidateQueries({ queryKey: ['superadmin', 'departments'] });
       queryClient.invalidateQueries({ queryKey: ['superadmin', 'admins'] });
@@ -60,11 +62,13 @@ export default function PromoteModal({
       onClose();
     },
     onError: (error) => {
+  
       handleApiError(error, { defaultMessage: 'Yükseltme işlemi başarısız' });
     },
   });
 
   const onSubmit = (data: PromoteTeacherFormData) => {
+  
     mutation.mutate(data);
   };
 
@@ -140,6 +144,7 @@ export default function PromoteModal({
           <Select
             value={selectedDepartmentId?.toString() || ''}
             onChange={(val) => {
+  
               const stringVal = String(val);
               setValue('departmentId', stringVal ? Number.parseInt(stringVal, 10) : 0);
             }}

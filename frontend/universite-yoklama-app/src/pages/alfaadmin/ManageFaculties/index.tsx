@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // MANAGE FACULTIES PAGE
 // CRUD operations for faculties (AlfaAdmin) — Glassmorphism
@@ -59,19 +60,24 @@ export default function ManageFaculties() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => alfaAdminApi.deleteFaculty(id),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'faculties'] });
       toast.success('Fakülte başarıyla silindi');
       setDeletingFaculty(null);
     },
     onError: (error: any) => {
+  
       toast.error(error?.response?.data?.message || 'Fakülte silinemedi');
     },
   });
 
   const handleView = (faculty: FacultyDetail) => setViewingFaculty(faculty);
-  const handleEdit = (faculty: FacultyDetail) => { setViewingFaculty(null); setEditingFaculty(faculty); };
-  const handleDelete = (faculty: FacultyDetail) => { setViewingFaculty(null); setDeletingFaculty(faculty); };
-  const handleAssignDean = (faculty: FacultyDetail) => { setViewingFaculty(null); setAssigningDeanFaculty(faculty); };
+  const handleEdit = (faculty: FacultyDetail) => {
+   setViewingFaculty(null); setEditingFaculty(faculty); };
+  const handleDelete = (faculty: FacultyDetail) => {
+   setViewingFaculty(null); setDeletingFaculty(faculty); };
+  const handleAssignDean = (faculty: FacultyDetail) => {
+   setViewingFaculty(null); setAssigningDeanFaculty(faculty); };
 
   // Date
   const formattedDate = format(new Date(), 'd MMMM yyyy, EEEE', { locale: tr });

@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -17,6 +18,7 @@ export function HeaderProfile() {
   const [isOpen, setIsOpen] = useState(false);
 
   const handleSwitchInterface = () => {
+  
     setIsOpen(false);
     // Arayüz değiştirildiğinde otomatik tercih sıfırlanır
     localStorage.removeItem('mtu_auto_interface');
@@ -144,6 +146,7 @@ export function HeaderProfile() {
               <button
                 type="button"
                 onClick={() => {
+  
                   setIsOpen(false);
                   logout();
                 }}

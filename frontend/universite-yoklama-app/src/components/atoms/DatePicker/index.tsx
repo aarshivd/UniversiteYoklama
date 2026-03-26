@@ -1,5 +1,6 @@
 'use client';
 
+
 import React, { forwardRef, useState, useRef, useId, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -163,15 +164,15 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
 
       const dmyMatch = trimmed.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);
       if (dmyMatch) {
-        day = parseInt(dmyMatch[1], 10);
-        month = parseInt(dmyMatch[2], 10) - 1;
-        year = parseInt(dmyMatch[3], 10);
+        day = parseInt(dmyMatch[1]!, 10);
+        month = parseInt(dmyMatch[2]!, 10) - 1;
+        year = parseInt(dmyMatch[3]!, 10);
       } else {
         const ymdMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
         if (ymdMatch) {
-          year = parseInt(ymdMatch[1], 10);
-          month = parseInt(ymdMatch[2], 10) - 1;
-          day = parseInt(ymdMatch[3], 10);
+          year = parseInt(ymdMatch[1]!, 10);
+          month = parseInt(ymdMatch[2]!, 10) - 1;
+          day = parseInt(ymdMatch[3]!, 10);
         } else {
           return null;
         }
@@ -190,13 +191,101 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
       return date;
     }, [minDate, maxDate]);
 
-    // Auto-format digit input: strips non-digits and inserts dots after day and month
+    // Cursor position ref for restoring after React re-render
+    const cursorPosRef = useRef<number | null>(null);
+
+    useEffect(() => {
+      if (cursorPosRef.current !== null && inputRef.current) {
+        const pos = cursorPosRef.current;
+        inputRef.current.setSelectionRange(pos, pos);
+        cursorPosRef.current = null;
+      }
+    });
+
+    // Segment-aware date input: prevents digit shifting when editing day/month
     const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const digits = e.target.value.replace(/\D/g, '').slice(0, 8);
-      let formatted = digits;
-      if (digits.length > 2) formatted = digits.slice(0, 2) + '.' + digits.slice(2);
-      if (digits.length > 4) formatted = digits.slice(0, 2) + '.' + digits.slice(2, 4) + '.' + digits.slice(4);
-      setInputText(formatted);
+      const newVal = e.target.value;
+      const cursorPos = e.target.selectionStart ?? 0;
+      const oldVal = inputText;
+
+      // If user is typing into an empty field, use simple progressive formatting
+      if (oldVal.length === 0 || newVal.length > oldVal.length + 1) {
+        const digits = newVal.replace(/\D/g, '').slice(0, 8);
+        let formatted = digits;
+        if (digits.length > 2) formatted = digits.slice(0, 2) + '.' + digits.slice(2);
+        if (digits.length > 4) formatted = digits.slice(0, 2) + '.' + digits.slice(2, 4) + '.' + digits.slice(4);
+        setInputText(formatted);
+        return;
+      }
+
+      // Determine if this is a deletion (newVal shorter) or insertion (newVal longer)
+      const isDeletion = newVal.length < oldVal.length;
+
+      if (isDeletion) {
+        // Figure out what position was deleted
+        const deletePos = cursorPos; // cursor is now at the position AFTER deletion
+
+        // If user deleted a dot separator, restore it and move cursor before the dot
+        if (deletePos < oldVal.length && (oldVal[deletePos] === '.' || oldVal[deletePos + 1] === '.')) {
+          // Check if a dot was removed
+          const oldDots = (oldVal.match(/\./g) || []).length;
+          const newDots = (newVal.match(/\./g) || []).length;
+          if (newDots < oldDots) {
+            // Dot was deleted — restore original and just move cursor
+            setInputText(oldVal);
+            cursorPosRef.current = Math.max(0, deletePos);
+            return;
+          }
+        }
+
+        // For digit deletion: replace the deleted digit position with empty and rebuild
+        // Work with the old value segments
+        const oldParts = oldVal.split('.');
+        let segmentStart = 0;
+        let targetSegment = -1;
+        let posInSegment = -1;
+
+        for (let s = 0; s < oldParts.length; s++) {
+          const segEnd = segmentStart + oldParts[s]!.length;
+          if (deletePos >= segmentStart && deletePos < segEnd) {
+            targetSegment = s;
+            posInSegment = deletePos - segmentStart;
+            break;
+          }
+          segmentStart = segEnd + 1; // +1 for dot
+        }
+
+        if (targetSegment >= 0 && posInSegment >= 0) {
+          // Remove the digit at posInSegment within the target segment
+          const seg = oldParts[targetSegment]!;
+          oldParts[targetSegment] = seg.slice(0, posInSegment) + seg.slice(posInSegment + 1);
+          const result = oldParts.join('.');
+          setInputText(result);
+          cursorPosRef.current = deletePos;
+          return;
+        }
+
+        // Fallback: just accept the new value
+        setInputText(newVal);
+        cursorPosRef.current = cursorPos;
+      } else {
+        // Insertion: extract only digits from new value and rebuild with dots
+        const digits = newVal.replace(/\D/g, '').slice(0, 8);
+        let formatted = digits;
+        if (digits.length > 2) formatted = digits.slice(0, 2) + '.' + digits.slice(2);
+        if (digits.length > 4) formatted = digits.slice(0, 2) + '.' + digits.slice(2, 4) + '.' + digits.slice(4);
+        setInputText(formatted);
+
+        // Adjust cursor: if we inserted a dot, move cursor past it
+        let newCursor = cursorPos;
+        if (formatted.length > newVal.length) {
+          // Dots were inserted, adjust cursor
+          const dotsBeforeCursor = (formatted.slice(0, cursorPos + 1).match(/\./g) || []).length;
+          const oldDotsBeforeCursor = (newVal.slice(0, cursorPos).match(/\./g) || []).length;
+          newCursor = cursorPos + (dotsBeforeCursor - oldDotsBeforeCursor);
+        }
+        cursorPosRef.current = newCursor;
+      }
     };
 
     // Handle blur on the text input: commit or revert

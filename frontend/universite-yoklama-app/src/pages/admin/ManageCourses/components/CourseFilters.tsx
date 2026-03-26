@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { Search, Filter, X } from 'lucide-react';
 import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
@@ -19,6 +21,7 @@ export default function CourseFilters({
   onChange,
   teachers,
 }: CourseFiltersProps) {
+  const { t } = useTranslation();
   const activeFilterCount = [
     filters.search,
     filters.teacherId,
@@ -26,6 +29,7 @@ export default function CourseFilters({
   ].filter(Boolean).length;
 
   const clearFilters = () => {
+  
     onChange({
       search: '',
       teacherId: null,
@@ -34,7 +38,7 @@ export default function CourseFilters({
   };
 
   const teacherOptions = [
-    { value: '', label: 'Tüm Öğretmenler' },
+    { value: '', label: t('admin.allTeachersFilter') },
     ...teachers.map((t) => ({
       value: t.id.toString(),
       label: `${t.firstName} ${t.lastName}`,
@@ -42,7 +46,7 @@ export default function CourseFilters({
   ];
 
   const courseTypeOptions = [
-    { value: '', label: 'Tüm Tipler' },
+    { value: '', label: t('admin.allTypesFilter') },
     ...COURSE_TYPES.map((t) => ({ value: t.value, label: t.label })),
   ];
 
@@ -56,7 +60,7 @@ export default function CourseFilters({
           glow
           value={filters.search}
           onChange={(e) => onChange({ ...filters, search: e.target.value })}
-          placeholder="Ders adı, kodu veya öğretmen ara..."
+          placeholder={t('admin.searchCourse')}
           className="pl-10"
         />
       </div>
@@ -67,6 +71,7 @@ export default function CourseFilters({
           variant="glass-light"
           value={filters.teacherId?.toString() || ''}
           onChange={(val) => {
+  
             const strVal = typeof val === 'number' ? val.toString() : val;
             onChange({ ...filters, teacherId: strVal ? parseInt(strVal, 10) : null });
           }}
@@ -92,7 +97,7 @@ export default function CourseFilters({
           <>
             <Badge variant="primary" size="sm" className="flex items-center gap-1">
               <Filter className="w-3 h-3" />
-              {activeFilterCount} Filtre
+              {activeFilterCount} {t('admin.filterCount')}
             </Badge>
             <Button
               variant="ghost"
@@ -101,7 +106,7 @@ export default function CourseFilters({
               className="text-mtu-gray-400 hover:text-white"
             >
               <X className="w-4 h-4 mr-1" />
-              Temizle
+              {t('admin.clearFilters')}
             </Button>
           </>
         )}

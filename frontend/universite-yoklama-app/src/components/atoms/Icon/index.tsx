@@ -1,5 +1,6 @@
 'use client';
 
+
 import React, { forwardRef } from 'react';
 import { motion, type Transition } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
@@ -229,6 +230,7 @@ export interface AnimatedIconProps extends IconProps {
 
 export const Icon = forwardRef<HTMLSpanElement, IconProps>(
   ({ icon: IconComponent, size, color, className, 'aria-label': ariaLabel, ...props }, ref) => {
+  
     return (
       <span
         ref={ref}
@@ -250,6 +252,7 @@ Icon.displayName = 'Icon';
 
 export const AnimatedIcon = forwardRef<HTMLSpanElement, AnimatedIconProps>(
   ({ animation = 'none', duration, repeat, ...props }, ref) => {
+  
     const baseAnimationProps = animation !== 'none' ? animatedIconVariants[animation] : undefined;
 
     return (
@@ -293,6 +296,7 @@ export const IconContainer = forwardRef<HTMLDivElement, IconContainerProps>(
     },
     ref
   ) => {
+  
     const iconSize =
       size === 'xs' ? 'sm' : size === 'sm' ? 'md' : size === 'md' ? 'lg' : size === 'lg' ? 'xl' : '2xl';
 
@@ -312,6 +316,7 @@ export const IconContainer = forwardRef<HTMLDivElement, IconContainerProps>(
         onKeyDown={
           onClick && !disabled
             ? (e) => {
+  
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
                   onClick();
@@ -348,6 +353,7 @@ export interface IconButtonProps extends IconContainerProps {
 
 export const IconButton = forwardRef<HTMLDivElement, IconButtonProps>(
   ({ tooltip, loading, variant = 'default', icon, ...props }, ref) => {
+  
     return (
       <div className="relative group">
         <IconContainer
@@ -427,6 +433,7 @@ export interface IconWithBadgeProps extends IconContainerProps {
 
 export const IconWithBadge = forwardRef<HTMLDivElement, IconWithBadgeProps>(
   ({ badge, badgeColor = 'default', showBadge = true, ...props }, ref) => {
+  
     const badgeColorClasses = {
       default: 'bg-mtu-navy-500 text-white',
       success: 'bg-emerald-500 text-white',
@@ -464,6 +471,7 @@ export const createIconPreset = (
   icon: LucideIcon,
   defaultProps: Partial<IconContainerProps> = {}
 ) => {
+  
   return forwardRef<HTMLDivElement, Omit<IconContainerProps, 'icon'>>((props, ref) => (
     <IconContainer ref={ref} icon={icon} {...defaultProps} {...props} />
   )) as React.ForwardRefExoticComponent<Omit<IconContainerProps, 'icon'> & React.RefAttributes<HTMLDivElement>>;

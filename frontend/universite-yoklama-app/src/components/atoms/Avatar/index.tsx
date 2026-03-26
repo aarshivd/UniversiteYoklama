@@ -1,5 +1,6 @@
 'use client';
 
+
 import React, { forwardRef, useState } from 'react';
 import { User } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -77,6 +78,7 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
     },
     ref
   ) => {
+  
     const [imageError, setImageError] = useState(false);
     const initials = getInitials(name);
     const bgColor = getAvatarColor(name);

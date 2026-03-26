@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // DEPARTMENT TABLE COMPONENT
 // Card-based list with glassmorphism, numbering, and colorful badges
@@ -37,10 +38,12 @@ export default function DepartmentTable({
   onDelete,
 }: DepartmentTableProps) {
   if (isLoading) {
+  
     return <DepartmentTableSkeleton />;
   }
 
   if (departments.length === 0) {
+  
     return (
       <GlassCard variant="light" padding="lg">
         <div className="flex flex-col items-center justify-center py-12 text-center">

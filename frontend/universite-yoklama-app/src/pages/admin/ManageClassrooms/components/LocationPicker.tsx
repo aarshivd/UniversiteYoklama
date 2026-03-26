@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -34,6 +35,7 @@ export default function LocationPicker({
 
   // Reset to default center on mount if no valid location
   useEffect(() => {
+  
     if (value.latitude === 0 && value.longitude === 0) {
       onChange(DEFAULT_CENTER);
     }
@@ -44,11 +46,13 @@ export default function LocationPicker({
 
   // Round coordinate to 6 decimal places (0.111m precision)
   const roundCoordinate = (coord: number): number => {
+  
     return Math.round(coord * 1000000) / 1000000;
   };
 
   // Get current location
   const getCurrentLocation = useCallback(() => {
+  
     if (!navigator.geolocation) {
       setError('Tarayıcınız konum hizmetlerini desteklemiyor');
       return;
@@ -59,6 +63,7 @@ export default function LocationPicker({
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
+  
         onChange({
           latitude: roundCoordinate(position.coords.latitude),
           longitude: roundCoordinate(position.coords.longitude),
@@ -66,6 +71,7 @@ export default function LocationPicker({
         setIsGettingLocation(false);
       },
       (_err) => {
+  
         setError('Konum alınamadı. Lütfen konum izinlerini kontrol edin.');
         setIsGettingLocation(false);
       },
@@ -79,6 +85,7 @@ export default function LocationPicker({
 
   // Handle manual input
   const handleLatitudeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  
     const lat = parseFloat(e.target.value);
     if (!isNaN(lat) && lat >= -90 && lat <= 90) {
       onChange({ ...value, latitude: roundCoordinate(lat) });
@@ -86,6 +93,7 @@ export default function LocationPicker({
   };
 
   const handleLongitudeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  
     const lng = parseFloat(e.target.value);
     if (!isNaN(lng) && lng >= -180 && lng <= 180) {
       onChange({ ...value, longitude: roundCoordinate(lng) });
@@ -94,6 +102,7 @@ export default function LocationPicker({
 
   // Open in maps
   const openInMaps = () => {
+  
     const url = `https://www.google.com/maps?q=${value.latitude},${value.longitude}`;
     window.open(url, '_blank');
   };

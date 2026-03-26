@@ -67,8 +67,24 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
 };
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// PAGE SIZE OPTIONS
+// PAGE SIZE OPTIONS & HELPERS
 // ═══════════════════════════════════════════════════════════════════════════════
+
+const getPlatformInfo = (userAgent?: string) => {
+  if (!userAgent) return { label: 'Sistem', icon: Globe, colorClass: 'text-mtu-gray-400' };
+
+  const ua = userAgent.toLowerCase();
+  
+  if (ua.includes('mobile') || ua.includes('android') || ua.includes('iphone') || ua.includes('okhttp') || ua.includes('dart') || ua.includes('cfnetwork')) {
+    return { label: 'Mobil', icon: Smartphone, colorClass: 'text-mtu-orange-500 dark:text-mtu-orange-400' };
+  }
+  
+  if (ua.includes('postman') || ua.includes('curl') || ua.includes('insomnia')) {
+    return { label: 'Araç', icon: Activity, colorClass: 'text-mtu-gray-500' };
+  }
+
+  return { label: 'Web', icon: Globe, colorClass: 'text-mtu-turquoise-500 dark:text-mtu-turquoise-400' };
+};
 
 const PAGE_SIZE_OPTIONS = [
   { value: '10', label: '10' },
@@ -169,7 +185,7 @@ export default function AuditLogTable({
                 Durum
               </th>
               <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-navy-600 dark:text-mtu-navy-300">
-                IP Adresi
+                IP & Cihaz
               </th>
               <th className="text-right py-3 px-4 text-xs font-semibold uppercase tracking-wider text-mtu-navy-600 dark:text-mtu-navy-300">
                 Detay
@@ -261,13 +277,25 @@ export default function AuditLogTable({
                     </Badge>
                   </td>
 
-                  {/* IP Address */}
+                  {/* IP Address & Platform */}
                   <td className="py-4 px-4 align-middle">
-                    <div className="flex items-center gap-2">
-                      <Globe className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0" />
-                      <span className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm font-mono">
-                        {log.ipAddress || '-'}
-                      </span>
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center gap-2">
+                        <Globe className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0" />
+                        <span className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm font-mono">
+                          {log.ipAddress || '-'}
+                        </span>
+                      </div>
+                      {(() => {
+                        const platform = getPlatformInfo(log.userAgent);
+                        const PlatformIcon = platform.icon;
+                        return (
+                          <div className="flex items-center gap-1.5 pl-0.5">
+                            <PlatformIcon className={cn('w-3.5 h-3.5', platform.colorClass)} />
+                            <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 font-medium">{platform.label}</span>
+                          </div>
+                        );
+                      })()}
                     </div>
                   </td>
 

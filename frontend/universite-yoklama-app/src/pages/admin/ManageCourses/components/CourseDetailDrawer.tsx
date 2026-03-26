@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -36,7 +38,9 @@ export default function CourseDetailDrawer({
   onDelete,
   onManageStudents,
 }: CourseDetailDrawerProps) {
+  const { t } = useTranslation();
   // Fetch enrolled students count
+
   const { data: students = [], isLoading: loadingStudents } = useQuery({
     queryKey: ['course-students', course.id],
     queryFn: () => coursesApi.getStudents(course.id),
@@ -87,9 +91,9 @@ export default function CourseDetailDrawer({
                   {course.isActive ? (
                     <>
                       <CheckCircle className="w-3 h-3 mr-1" />
-                      Aktif
+                      {t('common.active')}
                     </>
-                  ) : 'Pasif'}
+                  ) : t('common.inactive')}
                 </Badge>
                 <h2 className="text-xl font-bold text-mtu-navy-800 dark:text-white flex items-center gap-2">
                   <BookOpen className="w-5 h-5 text-mtu-turquoise-400" />
@@ -112,14 +116,14 @@ export default function CourseDetailDrawer({
                 <p className="text-2xl font-bold text-mtu-navy-800 dark:text-white">
                   {loadingStudents ? <Spinner size="sm" /> : students.length}
                 </p>
-                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Öğrenci</p>
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.students')}</p>
               </GlassCard>
               <GlassCard variant="light" padding="md" className="text-center">
                 <Calendar className="w-6 h-6 text-mtu-primary-400 mx-auto mb-2" />
                 <p className="text-2xl font-bold text-mtu-navy-800 dark:text-white">
                   {course.sessionTemplates?.length || 0}
                 </p>
-                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Oturum</p>
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.sessionsCount')}</p>
               </GlassCard>
             </div>
 
@@ -127,15 +131,15 @@ export default function CourseDetailDrawer({
             <GlassCard variant="light" padding="md">
               <div className="flex items-center gap-3 mb-4">
                 <User className="w-5 h-5 text-mtu-turquoise-400" />
-                <h3 className="text-mtu-navy-800 dark:text-white font-medium">Öğretmen</h3>
+                <h3 className="text-mtu-navy-800 dark:text-white font-medium">{t('courses.teacher')}</h3>
               </div>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-mtu-turquoise-500/20 flex items-center justify-center text-mtu-turquoise-400 font-medium">
                   {course.teacherName?.charAt(0) || 'T'}
                 </div>
                 <div>
-                  <p className="text-mtu-navy-800 dark:text-white font-medium">{course.teacherName || 'Atanmadı'}</p>
-                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Dersin Sorumlusu</p>
+                  <p className="text-mtu-navy-800 dark:text-white font-medium">{course.teacherName || t('admin.notAssigned')}</p>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.courseInstructor')}</p>
                 </div>
               </div>
             </GlassCard>
@@ -144,7 +148,7 @@ export default function CourseDetailDrawer({
             <GlassCard variant="light" padding="md">
               <div className="flex items-center gap-3 mb-4">
                 <Calendar className="w-5 h-5 text-mtu-turquoise-400" />
-                <h3 className="text-mtu-navy-800 dark:text-white font-medium">Ders Programı</h3>
+                <h3 className="text-mtu-navy-800 dark:text-white font-medium">{t('admin.courseSchedule')}</h3>
               </div>
               {course.sessionTemplates && course.sessionTemplates.length > 0 ? (
                 <div className="space-y-3">
@@ -180,7 +184,7 @@ export default function CourseDetailDrawer({
                   ))}
                 </div>
               ) : (
-                <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-sm">Henüz oturum eklenmemiş</p>
+                <p className="text-mtu-gray-500 dark:text-mtu-gray-400 text-sm">{t('admin.noSessionsAdded')}</p>
               )}
             </GlassCard>
 
@@ -188,7 +192,7 @@ export default function CourseDetailDrawer({
             <GlassCard variant="light" padding="md">
               <div className="flex items-center gap-3 mb-4">
                 <AlertTriangle className="w-5 h-5 text-mtu-gold-400" />
-                <h3 className="text-mtu-navy-800 dark:text-white font-medium">Devamsızlık Limitleri</h3>
+                <h3 className="text-mtu-navy-800 dark:text-white font-medium">{t('admin.absenceLimits')}</h3>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-3 glass-inner text-center">
@@ -206,7 +210,7 @@ export default function CourseDetailDrawer({
                         )
                         : '-'}
                   </p>
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Teorik</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('attendance.theoretical')}</p>
                 </div>
                 <div className="p-3 glass-inner text-center">
                   <p className="text-2xl font-bold text-mtu-navy-800 dark:text-white">
@@ -223,7 +227,7 @@ export default function CourseDetailDrawer({
                         )
                         : '-'}
                   </p>
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Uygulama</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.practical')}</p>
                 </div>
               </div>
             </GlassCard>
@@ -236,17 +240,17 @@ export default function CourseDetailDrawer({
                 onClick={onManageStudents}
               >
 
-                Öğrencileri Yönet
+                {t('admin.manageStudents')}
               </Button>
               <div className="grid grid-cols-2 gap-3">
                 <Button variant="outline" onClick={onEdit}>
-                  Düzenle
+                  {t('admin.editCourse')}
                 </Button>
                 <Button
                   variant="danger"
                   onClick={onDelete}
                 >
-                  Sil
+                  {t('admin.deleteCourse')}
                 </Button>
               </div>
             </div>

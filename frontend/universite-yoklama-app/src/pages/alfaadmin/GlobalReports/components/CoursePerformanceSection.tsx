@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // COURSE PERFORMANCE SECTION — Top 5 / Bottom 5 with course type badges & color
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -18,12 +19,14 @@ interface CoursePerformanceSectionProps {
 }
 
 const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
+  
   if (rate >= 80) return 'success';
   if (rate >= 60) return 'warning';
   return 'error';
 };
 
 const getCourseTypeBadge = (courseType?: string) => {
+  
   if (!courseType) return null;
   const lower = courseType.toLowerCase();
   if (lower.includes('teorik') || lower === 'theoretical') {
@@ -62,6 +65,7 @@ export default function CoursePerformanceSection({
     courses: FacultyCourseAttendance[],
     type: 'top' | 'bottom'
   ) => {
+  
     if (isLoading) {
       return (
         <div className="space-y-3">

@@ -33,6 +33,7 @@ export interface ScheduledExam extends DraftExam {
   startDateTime: string;
   endDateTime: string;
   isScheduled: true;
+  isLocked?: boolean;
 }
 
 // --- DnD Conflict ---
@@ -64,23 +65,26 @@ export interface ExamDateRange {
 }
 
 // --- Exam Type Config ---
-export const EXAM_TYPE_CONFIG: Record<ExamType, { label: string; color: string; bgClass: string; borderClass: string }> = {
+export const EXAM_TYPE_CONFIG: Record<ExamType, { label: string; color: string; bgClass: string; borderClass: string; textClass: string }> = {
   Midterm: {
     label: 'Vize',
     color: 'mtu-turquoise',
-    bgClass: 'bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10',
-    borderClass: 'border-mtu-turquoise-300 dark:border-mtu-turquoise-500/30',
+    bgClass: 'bg-gradient-to-br from-mtu-turquoise-50 to-mtu-turquoise-100/40 dark:from-mtu-turquoise-500/10 dark:to-mtu-turquoise-900/30',
+    borderClass: 'border-l-4 border-l-mtu-turquoise-500 border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/30',
+    textClass: 'text-mtu-turquoise-800 dark:text-mtu-turquoise-300',
   },
   Final: {
     label: 'Final',
     color: 'mtu-navy',
-    bgClass: 'bg-mtu-navy-50 dark:bg-mtu-navy-500/10',
-    borderClass: 'border-mtu-navy-300 dark:border-mtu-navy-500/30',
+    bgClass: 'bg-gradient-to-br from-indigo-50 to-mtu-navy-100/40 dark:from-indigo-500/10 dark:to-mtu-navy-900/30',
+    borderClass: 'border-l-4 border-l-indigo-500 border-indigo-200/50 dark:border-indigo-500/30',
+    textClass: 'text-indigo-800 dark:text-indigo-300',
   },
   Makeup: {
-    label: 'Butunleme',
+    label: 'Bütünleme',
     color: 'mtu-gold',
-    bgClass: 'bg-mtu-gold-50 dark:bg-mtu-gold-500/10',
-    borderClass: 'border-mtu-gold-300 dark:border-mtu-gold-500/30',
+    bgClass: 'bg-gradient-to-br from-mtu-gold-50 to-mtu-gold-100/40 dark:from-mtu-gold-500/10 dark:to-mtu-gold-900/30',
+    borderClass: 'border-l-4 border-l-mtu-gold-500 border-mtu-gold-200/50 dark:border-mtu-gold-500/30',
+    textClass: 'text-mtu-gold-800 dark:text-mtu-gold-300',
   },
 };

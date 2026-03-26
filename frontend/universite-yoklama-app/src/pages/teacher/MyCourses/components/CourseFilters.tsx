@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { Search, X } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { cn } from '@/utils/cn';
@@ -18,6 +20,7 @@ export default function CourseFilters({
   onSearchChange,
   onClearFilters,
 }: Readonly<CourseFiltersProps>) {
+  const { t } = useTranslation();
   return (
     <div role="search" aria-label="Ders filtreleri">
       <div className="relative">
@@ -27,7 +30,7 @@ export default function CourseFilters({
         />
         <input
           type="text"
-          placeholder="Ders adı veya kodu ile ara..."
+          placeholder={t('admin.searchCourse')}
           value={filters.search}
           onChange={(e) => onSearchChange(e.target.value)}
           className={cn(

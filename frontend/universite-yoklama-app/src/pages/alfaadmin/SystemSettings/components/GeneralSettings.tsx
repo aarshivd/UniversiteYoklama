@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -27,15 +28,18 @@ export default function GeneralSettings() {
   });
 
   useEffect(() => {
+  
     if (settings?.general) reset(settings.general);
   }, [settings?.general, reset]);
 
   const onSubmit = (data: GeneralSettingsFormData) => {
+  
     saveGeneralSettings(data);
   };
 
   // Timezone seçeneklerini API'den gelen listeye göre oluştur
   const timezoneOptions = useMemo(() => {
+  
     if (timezones.length > 0) {
       return timezones.map(tz => ({
         value: tz.id,

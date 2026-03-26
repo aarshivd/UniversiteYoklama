@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, Users, TrendingUp, AlertTriangle, Eye } from 'lucide-react';
@@ -28,18 +30,26 @@ export default function SessionListModal({
   onClose,
   onSessionSelect,
 }: SessionListModalProps) {
+  const { t } = useTranslation();
   const { data: sessions, isLoading } = useQuery({
     queryKey: ['admin-course-sessions', courseId],
     queryFn: () => reportsApi.getAdminCourseSessions(courseId),
     staleTime: 60 * 1000,
   });
 
+  // Filter out exam sessions — exams have their own section
+  const regularSessions = useMemo(
+    () => sessions?.filter(s => !s.examSessionId) ?? [],
+    [sessions],
+  );
+
   const stats = useMemo(() => {
-    if (!sessions || sessions.length === 0) {
+  
+    if (regularSessions.length === 0) {
       return { totalSessions: 0, avgAttendance: 0, lowestAttendance: 0, totalStudents: 0 };
     }
 
-    const completedSessions = sessions.filter(s => s.isCompleted);
+    const completedSessions = regularSessions.filter(s => s.isCompleted);
     const rates = completedSessions.map(s =>
       s.enrolledStudentsCount > 0
         ? (s.attendedStudentsCount / s.enrolledStudentsCount) * 100
@@ -47,15 +57,15 @@ export default function SessionListModal({
     );
     const avg = rates.length > 0 ? rates.reduce((a, b) => a + b, 0) / rates.length : 0;
     const lowest = rates.length > 0 ? Math.min(...rates) : 0;
-    const enrolled = sessions[0]?.enrolledStudentsCount ?? 0;
+    const enrolled = regularSessions[0]?.enrolledStudentsCount ?? 0;
 
     return {
-      totalSessions: sessions.length,
+      totalSessions: regularSessions.length,
       avgAttendance: Math.round(avg * 10) / 10,
       lowestAttendance: Math.round(lowest * 10) / 10,
       totalStudents: enrolled,
     };
-  }, [sessions]);
+  }, [regularSessions]);
 
   const columns: Column<CourseSessionSummary>[] = [
     {
@@ -93,6 +103,7 @@ export default function SessionListModal({
       width: '100px',
       align: 'center',
       cell: (_val, row) => {
+  
         const config = getCourseTypeConfig(row.sessionType);
         return (
           <Badge variant={config.badgeVariant} size="sm">
@@ -123,6 +134,10 @@ export default function SessionListModal({
       width: '160px',
       align: 'center',
       cell: (_val, row) => {
+  
+        if (!row.isCompleted) {
+          return <Badge variant="warning" size="sm">Devam Ediyor</Badge>;
+        }
         const rate = row.enrolledStudentsCount > 0
           ? (row.attendedStudentsCount / row.enrolledStudentsCount) * 100
           : 0;
@@ -146,18 +161,6 @@ export default function SessionListModal({
           </div>
         );
       },
-    },
-    {
-      id: 'status',
-      header: 'Durum',
-      accessor: 'isCompleted',
-      width: '100px',
-      align: 'center',
-      cell: (_val, row) => (
-        <Badge variant={row.isCompleted ? 'success' : 'warning'} size="sm">
-          {row.isCompleted ? 'Tamamlandı' : 'Aktif'}
-        </Badge>
-      ),
     },
     {
       id: 'actions',
@@ -188,7 +191,7 @@ export default function SessionListModal({
                   <Calendar className="w-4 h-4 text-mtu-navy-600 dark:text-mtu-navy-300" />
                 </div>
                 <div>
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Toplam Oturum</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('common.totalSessions')}</p>
                   <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{stats.totalSessions}</p>
                 </div>
               </div>
@@ -240,7 +243,7 @@ export default function SessionListModal({
 
           {/* Sessions Table */}
           <DataTable<CourseSessionSummary>
-            data={sessions || []}
+            data={regularSessions}
             columns={columns}
             rowKey="sessionId"
             sortable
@@ -252,6 +255,7 @@ export default function SessionListModal({
             maxHeight="400px"
             stickyHeader
             rowClassName={(row) => {
+  
               const rate = row.enrolledStudentsCount > 0
                 ? (row.attendedStudentsCount / row.enrolledStudentsCount) * 100
                 : 0;

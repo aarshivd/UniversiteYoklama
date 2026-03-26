@@ -1,5 +1,6 @@
 'use client';
 
+
 import React, { forwardRef, useState, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cva } from 'class-variance-authority';
@@ -210,7 +211,6 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
       document.addEventListener('touchmove', handleTouchMove);
       document.addEventListener('touchend', handleTouchEnd);
     };
-
 
     return (
       <div className={cn('w-full space-y-3', className)} ref={ref}>

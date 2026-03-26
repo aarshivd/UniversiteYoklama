@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { Search, Filter, X } from 'lucide-react';
 import { format, parse } from 'date-fns';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -27,6 +29,7 @@ export default function AuditLogFilters({
   filters,
   onChange,
 }: Readonly<AuditLogFiltersProps>) {
+  const { t } = useTranslation();
   const hasFilters =
     filters.category ||
     filters.action ||
@@ -35,6 +38,7 @@ export default function AuditLogFilters({
     filters.isSuccess !== undefined;
 
   const clearFilters = () => {
+  
     onChange({
       searchTerm: filters.searchTerm,
       category: undefined,
@@ -120,7 +124,7 @@ export default function AuditLogFilters({
 
         {/* Success Status */}
         <div>
-          <label className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400 mb-1.5 block">Durum</label>
+          <label className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400 mb-1.5 block">{t('common.status')}</label>
           <Select
             value={filters.isSuccess === undefined ? '' : String(filters.isSuccess)}
             onChange={(val) =>

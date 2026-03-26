@@ -1,9 +1,11 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
-import { Clock, CheckCircle, XCircle, FileText, Calendar, ChevronRight } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, FileText, Calendar, ChevronRight, GraduationCap } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import type { StudentExcuse, ExcuseStatus } from '../types';
 
@@ -13,8 +15,7 @@ interface ExcuseCardProps {
   onClick: () => void;
 }
 
-const statusConfig: Record<ExcuseStatus, {
-  label: string;
+const statusStyle: Record<ExcuseStatus, {
   variant: 'warning' | 'success' | 'error';
   icon: typeof Clock;
   borderClass: string;
@@ -24,7 +25,6 @@ const statusConfig: Record<ExcuseStatus, {
   codeBadgeClass: string;
 }> = {
   Pending: {
-    label: 'Beklemede',
     variant: 'warning',
     icon: Clock,
     borderClass: 'border-l-4 border-l-mtu-gold-400',
@@ -34,7 +34,6 @@ const statusConfig: Record<ExcuseStatus, {
     codeBadgeClass: 'border-mtu-gold-400 text-mtu-gold-700 dark:text-mtu-gold-400 bg-mtu-gold-50 dark:bg-transparent',
   },
   Approved: {
-    label: 'Onaylandı',
     variant: 'success',
     icon: CheckCircle,
     borderClass: 'border-l-4 border-l-mtu-turquoise-500',
@@ -44,7 +43,6 @@ const statusConfig: Record<ExcuseStatus, {
     codeBadgeClass: 'border-mtu-turquoise-500 text-mtu-turquoise-700 dark:text-mtu-turquoise-400 bg-mtu-turquoise-50 dark:bg-transparent',
   },
   Rejected: {
-    label: 'Reddedildi',
     variant: 'error',
     icon: XCircle,
     borderClass: 'border-l-4 border-l-mtu-orange-500',
@@ -56,8 +54,15 @@ const statusConfig: Record<ExcuseStatus, {
 };
 
 export default function ExcuseCard({ excuse, index, onClick }: Readonly<ExcuseCardProps>) {
-  const config = statusConfig[excuse.status];
-  const StatusIcon = config.icon;
+  const { t } = useTranslation();
+  const style = statusStyle[excuse.status];
+  const StatusIcon = style.icon;
+  const statusLabel: Record<ExcuseStatus, string> = {
+    Pending: t('excuse.pending'),
+    Approved: t('excuse.approved'),
+    Rejected: t('excuse.rejected'),
+  };
+  const config = { ...style, label: statusLabel[excuse.status] };
 
   return (
     <motion.div
@@ -89,6 +94,12 @@ export default function ExcuseCard({ excuse, index, onClick }: Readonly<ExcuseCa
                 <Badge variant="outline" size="xs" className={config.codeBadgeClass}>
                   {excuse.courseCode}
                 </Badge>
+                {excuse.isExam && (
+                  <Badge variant="error" size="xs" className="flex items-center gap-1 border-red-400 text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-500/10">
+                    <GraduationCap className="w-3 h-3" />
+                    {excuse.examTypeName ? t('excuse.examType', { type: excuse.examTypeName }) : t('excuse.exam')}
+                  </Badge>
+                )}
                 <Badge variant={config.variant} size="xs" className="flex items-center gap-1">
                   <StatusIcon className="w-3 h-3" />
                   {config.label}
@@ -115,7 +126,7 @@ export default function ExcuseCard({ excuse, index, onClick }: Readonly<ExcuseCa
               {excuse.files && excuse.files.length > 0 && (
                 <div className="flex items-center gap-1 mt-2 text-xs text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
                   <FileText className="w-3 h-3" />
-                  {excuse.files.length === 1 ? 'Belge ekli' : `${excuse.files.length} belge ekli`}
+                  {excuse.files.length === 1 ? t('excuse.documentAttached') : t('excuse.documentsAttached', { count: String(excuse.files.length) })}
                 </div>
               )}
             </div>
@@ -125,7 +136,7 @@ export default function ExcuseCard({ excuse, index, onClick }: Readonly<ExcuseCa
 
           {/* Submission Date */}
           <div className="mt-4 pt-3 border-t border-mtu-gray-200/60 dark:border-white/10 text-xs text-mtu-gray-500 dark:text-mtu-gray-500 pl-14">
-            {'Gönderilme: '}{format(new Date(excuse.submittedAt), 'd MMM yyyy HH:mm', { locale: tr })}
+            {t('excuse.submittedAt')}{': '}{format(new Date(excuse.submittedAt), 'd MMM yyyy HH:mm', { locale: tr })}
           </div>
         </div>
       </button>

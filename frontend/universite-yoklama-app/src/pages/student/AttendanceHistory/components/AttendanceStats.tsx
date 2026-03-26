@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { CheckCircle, XCircle, FileText } from 'lucide-react';
 import { StatCard, type StatCardProps } from '@/components/molecules/StatCard';
 import { getAttendanceColorKey } from '@/utils/chartHelpers';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { AttendanceStatsSummary } from '../types';
 
 interface AttendanceStatsProps {
@@ -12,35 +13,36 @@ interface AttendanceStatsProps {
 }
 
 export default function AttendanceStats({ stats }: Readonly<AttendanceStatsProps>) {
+  const { t } = useTranslation();
   const attendanceVariant: 'turquoise' | 'orange' =
     getAttendanceColorKey(stats.attendanceRate) === 'success' ? 'turquoise' : 'orange';
 
   const items: StatCardProps[] = [
     {
-      title: 'Katılım Oranı',
+      title: t('dashboard.attendanceRateTitle'),
       value: `%${stats.attendanceRate.toFixed(1)}`,
-      subtitle: `${stats.totalSessions} toplam oturum`,
+      subtitle: t('attendance.totalSessions', { count: stats.totalSessions }),
       icon: CheckCircle,
       variant: attendanceVariant,
     },
     {
-      title: 'Katılınan',
+      title: t('attendance.attended'),
       value: stats.presentCount.toString(),
-      subtitle: 'oturum',
+      subtitle: t('attendance.sessionsLabel'),
       icon: CheckCircle,
       variant: 'turquoise',
     },
     {
-      title: 'Kaçırılan',
+      title: t('attendance.notAttended'),
       value: stats.absentCount.toString(),
-      subtitle: 'oturum',
+      subtitle: t('attendance.sessionsLabel'),
       icon: XCircle,
       variant: 'orange',
     },
     {
-      title: 'Mazeretli',
+      title: t('attendance.excused'),
       value: stats.excusedCount.toString(),
-      subtitle: 'oturum',
+      subtitle: t('attendance.sessionsLabel'),
       icon: FileText,
       variant: 'gold',
     },

@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useMemo, useCallback } from 'react';
 import {
   BarChart as RechartsBarChart,
@@ -74,6 +75,7 @@ export function BarChart({
 
   // Process bar configs with default colors
   const processedBars = useMemo(() => {
+  
     return bars.map((bar, index) => ({
       ...bar,
       color: bar.color || MTU_CHART_COLORS.series[index % MTU_CHART_COLORS.series.length],
@@ -94,6 +96,7 @@ export function BarChart({
   const handleBarClick = useCallback(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (data: any, index: number) => {
+  
       if (onBarClick && data?.payload) {
         onBarClick(data.payload as Record<string, unknown>, index);
       }
@@ -104,6 +107,7 @@ export function BarChart({
   // Wrapper for label formatter to match Recharts LabelList signature
   const labelFormatter = useCallback(
     (value: unknown): string => {
+  
       if (value === undefined || value === null || value === false) return '';
       if (typeof value === 'number') {
         return yAxisFormatter ? yAxisFormatter(value) : String(value);

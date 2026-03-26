@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // ASSIGN DEAN MODAL — Dual-theme with MTU colors
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -27,6 +29,7 @@ interface AssignDeanModalProps {
 }
 
 export default function AssignDeanModal({ faculty, promotableAdmins, onClose, onSuccess }: AssignDeanModalProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const { setValue, watch, handleSubmit, formState: { errors } } = useForm<AssignDeanFormData>({
@@ -38,6 +41,7 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
   const mutation = useMutation({
     mutationFn: (data: AssignDeanFormData) => alfaAdminApi.assignDean(faculty!.id, data.superAdminId),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'faculties'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'superadmins'] });
       toast.success('Dekan başarıyla atandı');
@@ -45,6 +49,7 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
       onSuccess?.();
     },
     onError: (error: any) => {
+  
       toast.error(error?.response?.data?.message || 'Dekan atanamadı');
     },
   });
@@ -92,6 +97,7 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
             <Select
               value={selectedAdminId?.toString() || ''}
               onChange={(val) => {
+  
                 const numericVal = typeof val === 'number' ? val : Number.parseInt(val, 10);
                 setValue('superAdminId', Number.isNaN(numericVal) ? 0 : numericVal);
               }}
@@ -114,7 +120,7 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
 
         {/* Footer */}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200/50 dark:border-white/10">
-          <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>İptal</Button>
+          <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('common.cancel')}</Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending || promotableAdmins.length === 0}>
             {mutation.isPending ? 'Atanıyor...' : 'Dekan Olarak Ata'}
           </Button>

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // FACULTY DETAIL DRAWER — Dual-theme with colorful stat boxes
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -20,6 +22,7 @@ interface FacultyDetailDrawerProps {
 }
 
 export default function FacultyDetailDrawer({ faculty, onClose, onEdit, onDelete, onAssignDean }: FacultyDetailDrawerProps) {
+  const { t } = useTranslation();
   if (!faculty) return null;
 
   return (
@@ -80,7 +83,7 @@ export default function FacultyDetailDrawer({ faculty, onClose, onEdit, onDelete
                 <Users className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
               </div>
               <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{faculty.studentCount || 0}</p>
-              <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">Öğrenci</p>
+              <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">{t('courses.students')}</p>
             </div>
             {/* Öğretmen */}
             <div className="p-3 rounded-xl bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10 border border-mtu-orange-100/50 dark:border-mtu-orange-500/15 text-center">
@@ -88,7 +91,7 @@ export default function FacultyDetailDrawer({ faculty, onClose, onEdit, onDelete
                 <User className="w-5 h-5 text-mtu-orange-500 dark:text-mtu-orange-400" />
               </div>
               <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{faculty.teacherCount || 0}</p>
-              <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">Öğretmen</p>
+              <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">{t('courses.teacher')}</p>
             </div>
             {/* Ders */}
             <div className="p-3 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-100/50 dark:border-mtu-gold-500/15 text-center">
@@ -96,7 +99,7 @@ export default function FacultyDetailDrawer({ faculty, onClose, onEdit, onDelete
                 <BookOpen className="w-5 h-5 text-mtu-gold-500 dark:text-mtu-gold-400" />
               </div>
               <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{faculty.courseCount || 0}</p>
-              <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">Ders</p>
+              <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">{t('courses.title')}</p>
             </div>
           </div>
         </GlassCard>

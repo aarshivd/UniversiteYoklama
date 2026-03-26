@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -27,6 +28,7 @@ import { sessionTypeConfig } from '../StartSession/types';
 // Type guard for session type
 type SessionType = 'Theoretical' | 'Practical';
 const isValidSessionType = (type: string): type is SessionType => {
+  
   return type === 'Theoretical' || type === 'Practical';
 };
 
@@ -117,8 +119,10 @@ export default function ActiveSession() {
   // Sync verifiedIds when attendedStudents changes (new QR scans auto-checked)
   // Preserves manual unchecks by tracking them in manuallyRemoved
   useEffect(() => {
+  
     const serverIds = (session?.attendedStudents || []).map(s => s.studentId);
     setVerifiedIds(prev => {
+  
       const next = new Set(prev);
       for (const id of serverIds) {
         if (!manuallyRemoved.has(id)) {
@@ -130,7 +134,9 @@ export default function ActiveSession() {
   }, [session?.attendedStudents, manuallyRemoved]);
 
   const toggleStudent = (studentId: number) => {
+  
     setVerifiedIds(prev => {
+  
       const next = new Set(prev);
       if (next.has(studentId)) {
         next.delete(studentId);
@@ -138,6 +144,7 @@ export default function ActiveSession() {
       } else {
         next.add(studentId);
         setManuallyRemoved(prev2 => {
+  
           const next2 = new Set(prev2);
           next2.delete(studentId);
           return next2;
@@ -148,6 +155,7 @@ export default function ActiveSession() {
   };
 
   const toggleAll = () => {
+  
     const allChecked = verifiedIds.size === (session?.attendedStudents?.length ?? 0);
     if (allChecked) {
       setVerifiedIds(new Set());
@@ -159,10 +167,12 @@ export default function ActiveSession() {
   };
 
   const handleFinalize = () => {
+  
     setIsConfirmFinalizeOpen(true);
   };
 
   const handleConfirmFinalize = () => {
+  
     finalizeAttendance(Array.from(verifiedIds));
   };
 

@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useEffect, useState, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -7,6 +8,7 @@ import { X, Clock, Users, RefreshCw } from 'lucide-react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { cn } from '@/utils/cn';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { FullScreenQRProps } from '../types';
 
 export default function FullScreenQR({
@@ -22,6 +24,7 @@ export default function FullScreenQR({
   onRefreshQR,
   isRefreshing,
 }: FullScreenQRProps) {
+  const { t } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const titleId = useId();
@@ -30,17 +33,20 @@ export default function FullScreenQR({
 
   // Generate QR code
   useEffect(() => {
+  
     const generateQR = async () => {
+  
       if (!canvasRef.current || !qrCodeData || !isOpen) return;
 
       try {
         const QRCode = (await import('qrcode')).default;
         await QRCode.toCanvas(canvasRef.current, qrCodeData, {
-          width: 800,
-          margin: 2,
-          errorCorrectionLevel: 'M',
+          width: 1000,
+          margin: 1,
+          errorCorrectionLevel: 'H',
+          version: 10,
           color: {
-            dark: '#262F59',
+            dark: '#000000',
             light: '#ffffff',
           },
         });
@@ -64,9 +70,11 @@ export default function FullScreenQR({
 
   // Update timer
   useEffect(() => {
+  
     if (!isOpen) return;
 
     const updateTimer = () => {
+  
       const now = new Date().getTime();
       const expiry = new Date(expiryTime).getTime();
       const remaining = Math.max(0, Math.floor((expiry - now) / 1000));
@@ -81,6 +89,7 @@ export default function FullScreenQR({
 
   // Format time
   const formatTime = (seconds: number) => {
+  
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
@@ -127,7 +136,7 @@ export default function FullScreenQR({
               className="p-2.5 rounded-xl bg-mtu-navy-100/50 hover:bg-mtu-navy-200/70 text-mtu-navy-500
                 dark:bg-white/5 dark:hover:bg-white/10 dark:text-mtu-gray-400
                 transition-colors"
-              aria-label="Tam ekran modunu kapat"
+              aria-label={t('attendance.closeFullscreenAria')}
             >
               <X className="w-6 h-6" aria-hidden="true" />
             </button>
@@ -141,20 +150,20 @@ export default function FullScreenQR({
                 border border-mtu-turquoise-200/40 dark:border-mtu-navy-700
                 shadow-[0_8px_40px_rgba(18,167,205,0.06)]
                 dark:shadow-none dark:bg-mtu-navy-900"
-              aria-label={`Yoklama QR kodu. Oturum kodu: ${sessionCode}`}
+              aria-label={t('attendance.qrCodeAria', { code: sessionCode })}
             >
               <canvas
                 ref={canvasRef}
                 width={800}
                 height={800}
-                className="block w-[min(70vh,80vw)] max-w-[700px] h-auto"
-                aria-label={`Yoklama QR kodu. Oturum kodu: ${sessionCode}`}
+                className="block w-[min(65vh,80vw)] max-w-[800px] h-auto"
+                aria-label={t('attendance.qrCodeAria', { code: sessionCode })}
               />
             </div>
 
             {/* Session code below QR */}
-            <div className="mt-4 sm:mt-6 text-center" aria-label={`Oturum kodu: ${sessionCode}`}>
-              <p className="text-xs text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-[0.2em] font-medium mb-1">Oturum Kodu</p>
+            <div className="mt-4 sm:mt-6 text-center" aria-label={t('attendance.sessionCodeAria', { code: sessionCode })}>
+              <p className="text-xs text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-[0.2em] font-medium mb-1">{t('attendance.sessionCode')}</p>
               <p className="text-3xl sm:text-5xl font-mono font-bold text-mtu-navy-900 dark:text-white tracking-[0.15em] sm:tracking-[0.25em]">
                 {sessionCode}
               </p>
@@ -166,9 +175,9 @@ export default function FullScreenQR({
             bg-white/80 dark:bg-mtu-navy-950/80 backdrop-blur-sm px-6 sm:px-10 py-3 sm:py-4">
             <div className="flex items-center justify-between max-w-5xl mx-auto">
               {/* Stats */}
-              <div className="flex items-center gap-4 sm:gap-8" aria-label="Oturum istatistikleri">
+              <div className="flex items-center gap-4 sm:gap-8" aria-label={t('attendance.sessionStats')}>
                 {/* Timer */}
-                <div className="flex items-center gap-2" aria-label={`Kalan süre: ${formatTime(remainingSeconds)}`}>
+                <div className="flex items-center gap-2" aria-label={t('attendance.remainingTimeAria2', { time: formatTime(remainingSeconds) })}>
                   <Clock
                     className={cn(
                       'w-5 h-5',
@@ -177,7 +186,7 @@ export default function FullScreenQR({
                     aria-hidden="true"
                   />
                   <div>
-                    <p className="text-[10px] text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-wider leading-none mb-0.5">Süre</p>
+                    <p className="text-[10px] text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-wider leading-none mb-0.5">{t('attendance.duration')}</p>
                     <p className={cn(
                       'text-lg sm:text-xl font-bold leading-none tabular-nums',
                       remainingSeconds < 60 ? 'text-red-500' : 'text-mtu-navy-900 dark:text-white'
@@ -188,10 +197,10 @@ export default function FullScreenQR({
                 </div>
 
                 {/* Attendance */}
-                <div className="flex items-center gap-2" aria-label={`Katılım: ${presentCount} / ${totalStudents}`}>
+                <div className="flex items-center gap-2" aria-label={t('attendance.attendanceFractionAria', { present: String(presentCount), total: String(totalStudents) })}>
                   <Users className="w-5 h-5 text-mtu-turquoise-500" aria-hidden="true" />
                   <div>
-                    <p className="text-[10px] text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-wider leading-none mb-0.5">Katılım</p>
+                    <p className="text-[10px] text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-wider leading-none mb-0.5">{t('attendance.attendance')}</p>
                     <p className="text-lg sm:text-xl font-bold text-mtu-navy-900 dark:text-white leading-none tabular-nums">
                       {presentCount}<span className="text-mtu-gray-300 dark:text-mtu-gray-600 mx-0.5">/</span>{totalStudents}
                     </p>
@@ -199,14 +208,14 @@ export default function FullScreenQR({
                 </div>
 
                 {/* Rate */}
-                <div className="hidden sm:flex items-center gap-2" aria-label={`Katılım oranı: %${attendanceRate}`}>
+                <div className="hidden sm:flex items-center gap-2" aria-label={t('attendance.attendanceRateAria', { rate: String(attendanceRate) })}>
                   <div className={cn(
                     'w-2.5 h-2.5 rounded-full',
                     attendanceRate >= 80 ? 'bg-emerald-500' :
                     attendanceRate >= 50 ? 'bg-amber-500' : 'bg-red-500'
                   )} aria-hidden="true" />
                   <div>
-                    <p className="text-[10px] text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-wider leading-none mb-0.5">Oran</p>
+                    <p className="text-[10px] text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-wider leading-none mb-0.5">{t('attendance.rate')}</p>
                     <p className="text-lg sm:text-xl font-bold text-mtu-navy-900 dark:text-white leading-none tabular-nums">
                       %{attendanceRate}
                     </p>
@@ -222,7 +231,7 @@ export default function FullScreenQR({
                     <span className={`${prefersReducedMotion ? '' : 'animate-ping'} absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75`}></span>
                     <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                   </span>
-                  <span className="text-emerald-600 dark:text-emerald-400 text-sm font-semibold">Canlı</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 text-sm font-semibold">{t('attendance.liveLabel')}</span>
                 </output>
 
                 <button
@@ -235,14 +244,14 @@ export default function FullScreenQR({
                     dark:bg-mtu-turquoise-500/10 dark:text-mtu-turquoise-400 dark:border-mtu-turquoise-500/20
                     dark:hover:bg-mtu-turquoise-500/20
                     disabled:opacity-50 transition-colors"
-                  aria-label={isRefreshing ? 'QR kod yenileniyor' : 'QR kodu yenile'}
+                  aria-label={isRefreshing ? t('attendance.refreshingQR') : t('attendance.refreshQR')}
                   aria-busy={isRefreshing}
                 >
                   <RefreshCw
                     className={cn('w-4 h-4', isRefreshing && !prefersReducedMotion && 'animate-spin')}
                     aria-hidden="true"
                   />
-                  Yenile
+                  {t('common.refresh')}
                 </button>
               </div>
             </div>
@@ -250,7 +259,7 @@ export default function FullScreenQR({
 
           {/* ESC hint */}
           <p className="absolute bottom-14 sm:bottom-16 right-6 sm:right-10 text-mtu-gray-300 dark:text-mtu-gray-600 text-xs hidden sm:block">
-            ESC ile kapat
+            {t('attendance.escToClose')}
           </p>
         </motion.div>
       )}

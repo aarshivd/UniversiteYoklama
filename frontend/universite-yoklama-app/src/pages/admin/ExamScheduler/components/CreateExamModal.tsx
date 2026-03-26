@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -31,17 +32,18 @@ import type { Classroom } from '@/types/classroom.types';
 
 const createExamSchema = z
   .object({
-    courseId: z.number({ required_error: 'Ders secimi gereklidir' }).min(1, 'Ders secimi gereklidir'),
+    courseId: z.number().min(1, 'Ders secimi gereklidir'),
     classroomId: z
-      .number({ required_error: 'Derslik secimi gereklidir' })
+      .number()
       .min(1, 'Derslik secimi gereklidir'),
-    teacherId: z.number().optional(),
+    teacherId: z.number().min(1, 'Gözetmen seçimi zorunludur'),
     date: z.string().min(1, 'Tarih gereklidir'),
     startTime: z.string().regex(/^\d{2}:\d{2}$/, 'Gecerli bir saat giriniz'),
     endTime: z.string().regex(/^\d{2}:\d{2}$/, 'Gecerli bir saat giriniz'),
 })
   .refine(
     (data) => {
+  
       const [startH = 0, startM = 0] = data.startTime.split(':').map(Number);
       const [endH = 0, endM = 0] = data.endTime.split(':').map(Number);
       return endH * 60 + endM > startH * 60 + startM;
@@ -53,6 +55,7 @@ const createExamSchema = z
   )
   .refine(
     (data) => {
+  
       const [startH = 0, startM = 0] = data.startTime.split(':').map(Number);
       const [endH = 0, endM = 0] = data.endTime.split(':').map(Number);
       const duration = endH * 60 + endM - (startH * 60 + startM);
@@ -99,9 +102,11 @@ export default function CreateExamModal({
   onSubmit,
   isLoading,
 }: CreateExamModalProps) {
+  const { t } = useTranslation();
   const typeConfig = EXAM_TYPE_CONFIG[examType];
   const [conflictMessages, setConflictMessages] = useState<string[]>([]);
   const [isCheckingConflict, setIsCheckingConflict] = useState(false);
+  const endTimePickerRef = useRef<HTMLButtonElement>(null);
 
   const {
     control,
@@ -112,6 +117,7 @@ export default function CreateExamModal({
     formState: { errors },
   } = useForm<CreateExamFormData>({
     resolver: zodResolver(createExamSchema),
+    mode: 'onBlur',
     defaultValues: {
       courseId: undefined,
       classroomId: undefined,
@@ -156,6 +162,7 @@ export default function CreateExamModal({
   const watchedCourseId = watch('courseId');
 
   useEffect(() => {
+  
     if (watchedCourseId) {
       const courseStatus = courseStatuses.find((cs) => cs.courseId === watchedCourseId);
       if (courseStatus?.teacherName) {
@@ -179,6 +186,7 @@ export default function CreateExamModal({
   // -----------------------------------------------------------------------
 
   const handleFormSubmit = async (data: CreateExamFormData) => {
+  
     const startDateTime = `${data.date}T${data.startTime}:00`;
     const endDateTime = `${data.date}T${data.endTime}:00`;
 
@@ -223,6 +231,7 @@ export default function CreateExamModal({
   };
 
   const handleClose = () => {
+  
     reset();
     setConflictMessages([]);
     onClose();
@@ -236,12 +245,12 @@ export default function CreateExamModal({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title={`${typeConfig.label} Sinavi Ekle`}
+      title={`${typeConfig.label} ${t('admin.examScheduler.addExam')}`}
       size="xl"
     >
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
         {/* Ders Secimi */}
-        <FormField label="Ders" error={errors.courseId?.message} required>
+        <FormField label={t('common.course')} error={errors.courseId?.message} required>
           <Controller
             name="courseId"
             control={control}
@@ -250,7 +259,7 @@ export default function CreateExamModal({
                 value={field.value}
                 onChange={(val) => field.onChange(val)}
                 options={courseOptions}
-                placeholder="Ders secin"
+                placeholder={t('admin.examScheduler.selectCourse')}
                 searchable
               />
             )}
@@ -258,7 +267,7 @@ export default function CreateExamModal({
         </FormField>
 
         {/* Tarih */}
-        <FormField label="Sinav Tarihi" error={errors.date?.message} required>
+        <FormField label={t('admin.examScheduler.date')} error={errors.date?.message} required>
           <Controller
             name="date"
             control={control}
@@ -270,7 +279,7 @@ export default function CreateExamModal({
                 size="md"
                 clearable
                 floatingLabel={false}
-                placeholder="Sinav tarihini secin"
+                placeholder={t('admin.examScheduler.selectDate')}
                 minDate={minDate}
                 maxDate={maxDate}
               />
@@ -280,7 +289,7 @@ export default function CreateExamModal({
 
         {/* Saat Araligi */}
         <div className="grid grid-cols-2 gap-4">
-          <FormField label="Baslangic Saati" error={errors.startTime?.message} required>
+          <FormField label={t('admin.examScheduler.startTime')} error={errors.startTime?.message} required>
             <Controller
               name="startTime"
               control={control}
@@ -288,6 +297,7 @@ export default function CreateExamModal({
                 <TimePicker
                   value={field.value}
                   onChange={field.onChange}
+                  onTabOut={() => endTimePickerRef.current?.click()}
                   variant="glass"
                   size="md"
                   placeholder="09:00"
@@ -296,12 +306,13 @@ export default function CreateExamModal({
             />
           </FormField>
 
-          <FormField label="Bitis Saati" error={errors.endTime?.message} required>
+          <FormField label={t('admin.examScheduler.endTime')} error={errors.endTime?.message} required>
             <Controller
               name="endTime"
               control={control}
               render={({ field }) => (
                 <TimePicker
+                  ref={endTimePickerRef}
                   value={field.value}
                   onChange={field.onChange}
                   variant="glass"
@@ -314,7 +325,7 @@ export default function CreateExamModal({
         </div>
 
         {/* Derslik */}
-        <FormField label="Derslik" error={errors.classroomId?.message} required>
+        <FormField label={t('admin.examScheduler.classroom')} error={errors.classroomId?.message} required>
           <Controller
             name="classroomId"
             control={control}
@@ -323,7 +334,7 @@ export default function CreateExamModal({
                 value={field.value}
                 onChange={(val) => field.onChange(val)}
                 options={classroomOptions}
-                placeholder="Derslik secin"
+                placeholder={t('admin.examScheduler.selectClassroom')}
                 searchable
               />
             )}
@@ -331,7 +342,7 @@ export default function CreateExamModal({
         </FormField>
 
         {/* Ogretmen */}
-        <FormField label="Gozetmen">
+        <FormField label={t('admin.examScheduler.invigilator')} required error={errors.teacherId?.message}>
           <Controller
             name="teacherId"
             control={control}
@@ -340,9 +351,8 @@ export default function CreateExamModal({
                 value={field.value}
                 onChange={(val) => field.onChange(val)}
                 options={teacherOptions}
-                placeholder="Gozetmen secin (opsiyonel)"
+                placeholder={t('admin.examScheduler.selectTeacher')}
                 searchable
-                clearable
               />
             )}
           />
@@ -354,7 +364,7 @@ export default function CreateExamModal({
             <div className="flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />
               <div>
-                <p className="text-sm font-medium text-red-700 dark:text-red-300 mb-1">Cakisma Tespit Edildi</p>
+                <p className="text-sm font-medium text-red-700 dark:text-red-300 mb-1">{t('admin.examScheduler.conflictDetected')}</p>
                 <ul className="text-xs text-red-600 dark:text-red-400 space-y-1">
                   {conflictMessages.map((msg, i) => (
                     <li key={i}>• {msg}</li>
@@ -368,21 +378,21 @@ export default function CreateExamModal({
         {/* Actions */}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button type="button" variant="ghost" onClick={handleClose} disabled={isLoading || isCheckingConflict}>
-            Iptal
+            {t('common.cancel')}
           </Button>
           <Button type="submit" variant="primary" disabled={isLoading || isCheckingConflict}>
             {isCheckingConflict ? (
               <>
                 <Spinner size="sm" className="mr-2" />
-                Kontrol ediliyor...
+                {t('admin.examScheduler.checking')}
               </>
             ) : isLoading ? (
               <>
                 <Spinner size="sm" className="mr-2" />
-                Olusturuluyor...
+                {t('admin.examScheduler.creating')}
               </>
             ) : (
-              'Olustur'
+              t('admin.examScheduler.create')
             )}
           </Button>
         </div>

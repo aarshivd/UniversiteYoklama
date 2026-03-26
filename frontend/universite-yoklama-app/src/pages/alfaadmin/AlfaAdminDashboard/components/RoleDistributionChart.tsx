@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // ROLE DISTRIBUTION CHART — Dual-theme donut chart with glassmorphism
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -30,6 +31,7 @@ export default function RoleDistributionChart({
   // Calculate SVG pie chart segments
   const segments = data.reduce<{ start: number; end: number; color: string; name: string; value: number; percentage: number }[]>(
     (acc, item) => {
+  
       const percentage = (item.value / total) * 100;
       const start = acc.at(-1)?.end ?? 0;
       const end = start + percentage;
@@ -48,6 +50,7 @@ export default function RoleDistributionChart({
 
   // Convert percentage to SVG arc coordinates
   const polarToCartesian = (centerX: number, centerY: number, radius: number, angleInDegrees: number) => {
+  
     const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
     return {
       x: centerX + radius * Math.cos(angleInRadians),
@@ -56,6 +59,7 @@ export default function RoleDistributionChart({
   };
 
   const describeArc = (x: number, y: number, radius: number, startAngle: number, endAngle: number) => {
+  
     const start = polarToCartesian(x, y, radius, endAngle);
     const end = polarToCartesian(x, y, radius, startAngle);
     const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1';
@@ -90,6 +94,7 @@ export default function RoleDistributionChart({
             aria-label={`Kullanıcı dağılımı pasta grafiği. Toplam ${total} kullanıcı.`}
           >
             {segments.map((segment, index) => {
+  
               const startAngle = (segment.start / 100) * 360;
               const endAngle = (segment.end / 100) * 360;
 

@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -75,12 +76,14 @@ export default function DeviceRequests() {
     mutationFn: (requestId: number) =>
       devicesApi.admin.approveRequest(requestId, {}),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['device-requests'] });
       queryClient.invalidateQueries({ queryKey: ['device-stats'] });
       toast.success('Talep onaylandı');
       setSelectedRequest(null);
     },
     onError: (error: unknown) => {
+  
       handleApiError(error, { defaultMessage: 'Talep onaylanamadı' });
     },
   });
@@ -97,6 +100,7 @@ export default function DeviceRequests() {
       adminNotes?: string;
     }) => devicesApi.admin.rejectRequest(requestId, { reason, adminNotes }),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['device-requests'] });
       queryClient.invalidateQueries({ queryKey: ['device-stats'] });
       toast.success('Talep reddedildi');
@@ -104,20 +108,24 @@ export default function DeviceRequests() {
       setSelectedRequest(null);
     },
     onError: (error: unknown) => {
+  
       handleApiError(error, { defaultMessage: 'Talep reddedilemedi' });
     },
   });
 
   // Handlers
   const handleApprove = (request: DeviceChangeRequest) => {
+  
     approveMutation.mutate(request.id);
   };
 
   const handleReject = (request: DeviceChangeRequest) => {
+  
     setRejectingRequest(request);
   };
 
   const handleConfirmReject = (reason: string, adminNotes?: string) => {
+  
     if (rejectingRequest) {
       rejectMutation.mutate({
         requestId: rejectingRequest.id,

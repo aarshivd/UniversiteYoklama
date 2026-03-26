@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
 import { Filter } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Select } from '@/components/atoms/Select';
@@ -20,6 +21,7 @@ export default function SessionFilters({
   onReset,
   courses,
 }: SessionFiltersProps) {
+  const { t } = useTranslation();
   const hasActiveFilters =
     filters.courseId !== null ||
     filters.startDate !== null ||
@@ -31,6 +33,7 @@ export default function SessionFilters({
     key: K,
     value: SessionFiltersType[K]
   ) => {
+  
     onFiltersChange({ ...filters, [key]: value });
   };
 
@@ -49,7 +52,7 @@ export default function SessionFilters({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-mtu-navy-600 dark:text-mtu-navy-300">
           <Filter className="w-4 h-4" aria-hidden="true" />
-          <span className="font-medium">Filtreler</span>
+          <span className="font-medium">{t('reports.filters')}</span>
         </div>
         {hasActiveFilters && (
           <Button
@@ -57,9 +60,9 @@ export default function SessionFilters({
             size="sm"
             onClick={onReset}
             className="text-mtu-gray-400 hover:text-mtu-orange-500 dark:hover:text-mtu-orange-400"
-            aria-label="Filtreleri temizle"
+            aria-label={t('attendance.clearFilters')}
           >
-            Temizle
+            {t('common.clear')}
           </Button>
         )}
       </div>
@@ -69,7 +72,7 @@ export default function SessionFilters({
         {/* Course Filter */}
         <Select
           options={[
-            { value: '', label: 'Tüm Dersler' },
+            { value: '', label: t('attendance.allCourses') },
             ...courses.map(c => ({
               value: c.id.toString(),
               label: `${c.courseCode} - ${c.courseName}`,
@@ -79,7 +82,7 @@ export default function SessionFilters({
           onChange={(val) => updateFilter('courseId', val ? Number.parseInt(String(val), 10) : null)}
           variant="glass-light"
           size="md"
-          placeholder="Tüm Dersler"
+          placeholder={t('attendance.allCourses')}
           clearable
           searchable
         />
@@ -88,7 +91,7 @@ export default function SessionFilters({
         <DatePicker
           value={parseDate(filters.startDate)}
           onChange={(date) => updateFilter('startDate', formatDate(date))}
-          placeholder="Başlangıç tarihi"
+          placeholder={t('attendance.startDate')}
           variant="glass-light"
           size="md"
           clearable
@@ -98,7 +101,7 @@ export default function SessionFilters({
         <DatePicker
           value={parseDate(filters.endDate)}
           onChange={(date) => updateFilter('endDate', formatDate(date))}
-          placeholder="Bitiş tarihi"
+          placeholder={t('attendance.endDate')}
           variant="glass-light"
           size="md"
           clearable
@@ -107,30 +110,33 @@ export default function SessionFilters({
         {/* Session Type */}
         <Select
           options={[
-            { value: 'all', label: 'Tüm Tipler' },
-            { value: 'Theoretical', label: 'Teorik' },
-            { value: 'Practical', label: 'Uygulama' },
+            { value: 'all', label: t('teacher.allSessionTypes') },
+            { value: 'Theoretical', label: t('teacher.theoretical') },
+            { value: 'Practical', label: t('teacher.practical') },
+            { value: 'Midterm', label: t('teacher.midtermExam') },
+            { value: 'Final', label: t('teacher.finalExam') },
+            { value: 'Makeup', label: t('teacher.makeupExam') },
           ]}
           value={filters.sessionType}
           onChange={(val) => updateFilter('sessionType', String(val) as SessionFiltersType['sessionType'])}
           variant="glass-light"
           size="md"
-          placeholder="Tüm Tipler"
+          placeholder={t('teacher.allSessionTypes')}
         />
 
         {/* Status */}
         <Select
           options={[
-            { value: 'all', label: 'Tüm Durumlar' },
-            { value: 'Completed', label: 'Tamamlandı' },
-            { value: 'Active', label: 'Aktif' },
-            { value: 'Cancelled', label: 'İptal' },
+            { value: 'all', label: t('attendance.allStatuses') },
+            { value: 'Completed', label: t('teacher.completed') },
+            { value: 'Active', label: t('common.active') },
+            { value: 'Cancelled', label: t('teacher.cancelled') },
           ]}
           value={filters.status}
           onChange={(val) => updateFilter('status', String(val) as SessionFiltersType['status'])}
           variant="glass-light"
           size="md"
-          placeholder="Tüm Durumlar"
+          placeholder={t('attendance.allStatuses')}
         />
       </div>
     </div>

@@ -1,5 +1,6 @@
 'use client';
 
+
 // SuperAdmin Dönem Yönetimi sayfası
 // Admin'deki ManageSemesters ile aynı yapıyı kullanır (hook ve types paylaşılır)
 // Fark: SuperAdmin yetkisi gereklidir (backend'de Roles = "SuperAdmin" kontrolü)
@@ -106,6 +107,7 @@ export default function SuperAdminManageSemesters() {
   });
 
   const handleOpenForm = (semester?: Semester) => {
+  
     if (semester) {
       setEditingSemester(semester);
       reset({
@@ -138,12 +140,14 @@ export default function SuperAdminManageSemesters() {
   };
 
   const handleCloseForm = () => {
+  
     setShowFormModal(false);
     setEditingSemester(null);
     reset();
   };
 
   const onSubmit = async (data: CreateSemesterFormData) => {
+  
     try {
       const examDates = {
         midtermStartDate: data.midtermStartDate || undefined,
@@ -179,6 +183,7 @@ export default function SuperAdminManageSemesters() {
   };
 
   const handleDelete = async () => {
+  
     if (!deletingSemester) return;
     try {
       await deleteSemester(deletingSemester.id);
@@ -189,6 +194,7 @@ export default function SuperAdminManageSemesters() {
   };
 
   const handleSetCurrent = async () => {
+  
     if (!settingCurrentId) return;
     try {
       await setCurrentSemester(settingCurrentId);
@@ -199,6 +205,7 @@ export default function SuperAdminManageSemesters() {
   };
 
   const getStatusVariant = (status: string): 'success' | 'warning' | 'secondary' => {
+  
     switch (status) {
       case 'Aktif':
         return 'success';

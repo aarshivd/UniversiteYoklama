@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // DEPARTMENT OVERVIEW COMPONENT
 // Glassmorphism department list with color-coded rows
@@ -15,6 +16,7 @@ import type { DepartmentAttendanceSummary } from '../types';
 
 // Row number color-coded by attendance rate (dual-theme)
 const getRowNumberClass = (rate: number): string => {
+  
   if (rate >= 70) return 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-500/20';
   if (rate >= 50) return 'bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-200/50 dark:border-amber-500/20';
   return 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200/50 dark:border-red-500/20';
@@ -22,6 +24,7 @@ const getRowNumberClass = (rate: number): string => {
 
 // Text color based on attendance rate (dual-theme)
 const getRiskTextClass = (rate: number): string => {
+  
   if (rate >= 70) return 'text-emerald-600 dark:text-emerald-400';
   if (rate >= 50) return 'text-amber-600 dark:text-amber-400';
   return 'text-red-600 dark:text-red-400';

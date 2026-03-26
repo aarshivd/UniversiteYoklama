@@ -1,10 +1,13 @@
 'use client';
 
+
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTranslation } from '@/hooks/useTranslation';
 import { getNavigationByRole } from '@/utils/navigation';
+
 import type { UserRole } from '@/utils/constants';
 import type { NavSection, NavItem } from '@/utils/navigation';
 
@@ -116,11 +119,12 @@ function MobileNavItemComponent({ item, isActive }: MobileNavItemProps) {
 // ============================================================================
 export function MobileNav() {
   const { user, activeInterface } = useAuth();
+  const { t } = useTranslation();
   const location = useLocation();
 
   if (!user) return null;
 
-  const navigation = getNavigationByRole(user.userType as UserRole, activeInterface);
+  const navigation = getNavigationByRole(user.userType as UserRole, t, activeInterface);
   const mobileNavItems = getMobileNavItems(navigation);
 
   return (

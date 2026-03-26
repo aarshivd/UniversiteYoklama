@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // PROMOTE TO ADMIN MODAL — Teacher → Admin (Department Advisor)
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -44,6 +45,7 @@ export default function PromoteToAdminModal({ user, onClose }: PromoteToAdminMod
     mutationFn: (data: PromoteToAdminFormData) =>
       alfaAdminApi.promoteTeacherToAdmin(user!.id, data.departmentId),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'superadmins'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'admins'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'teachers'] });
@@ -52,6 +54,7 @@ export default function PromoteToAdminModal({ user, onClose }: PromoteToAdminMod
       onClose();
     },
     onError: (error: any) => {
+  
       toast.error(error?.response?.data?.message || 'Terfi işlemi başarısız');
     },
   });
@@ -117,6 +120,7 @@ export default function PromoteToAdminModal({ user, onClose }: PromoteToAdminMod
             <Select
               value={selectedDepartmentId?.toString() || ''}
               onChange={(val) => {
+  
                 const stringVal = String(val);
                 setValue('departmentId', stringVal ? Number.parseInt(stringVal, 10) : 0);
               }}

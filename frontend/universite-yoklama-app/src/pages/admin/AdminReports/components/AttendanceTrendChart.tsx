@@ -1,6 +1,8 @@
 'use client';
 
+
 import { useMemo } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import {
   AreaChart,
   MTU_CHART_COLORS,
@@ -16,21 +18,24 @@ interface AttendanceTrendChartProps {
   dateRange?: ReportFilters['dateRange'];
 }
 
-const DATE_RANGE_LABELS: Record<string, string> = {
-  week: 'Son 7 Gün',
-  month: 'Son 30 Gün',
-  semester: 'Bu Dönem',
-  year: 'Bu Yıl',
-  custom: 'Özel Tarih Aralığı',
-};
-
 export default function AttendanceTrendChart({
   data,
   isLoading,
   dateRange = 'week',
 }: AttendanceTrendChartProps) {
+  const { t } = useTranslation();
+
+  const DATE_RANGE_LABELS: Record<string, string> = {
+    week: t('admin.last7Days'),
+    month: t('admin.last30Days'),
+    semester: t('admin.thisSemester'),
+    year: t('admin.thisYear'),
+    custom: t('admin.customDateRange'),
+  };
+
   // Calculate average rate for reference line
   const avgRate = useMemo(() => {
+
     if (data.length === 0) return 0;
     const rates = data.map(d => d.rate);
     return Math.round((rates.reduce((sum, r) => sum + r, 0) / rates.length) * 10) / 10;
@@ -38,6 +43,7 @@ export default function AttendanceTrendChart({
 
   // Transform data for recharts - format dates as short Turkish labels
   const chartData = useMemo(() => {
+
     return data.map(d => ({
       date: d.date,
       rate: d.rate,
@@ -45,18 +51,18 @@ export default function AttendanceTrendChart({
     }));
   }, [data]);
 
-  const subtitle = DATE_RANGE_LABELS[dateRange] || 'Son 7 Gün';
+  const subtitle = DATE_RANGE_LABELS[dateRange] || t('admin.last7Days');
 
   return (
     <AreaChart
-      title="Katılım Trendi"
-      subtitle={`${subtitle} • Ortalama: %${avgRate}`}
+      title={t('admin.attendanceTrend')}
+      subtitle={`${subtitle} • ${t('admin.average')}: %${avgRate}`}
       loading={isLoading}
       data={chartData}
       areas={[
         {
           dataKey: 'rate',
-          name: 'Katılım Oranı (%)',
+          name: t('admin.attendanceRate'),
           color: MTU_CHART_COLORS.primary,
         },
       ]}
@@ -69,7 +75,7 @@ export default function AttendanceTrendChart({
         avgRate > 0
           ? {
             y: avgRate,
-            label: `Ort: %${avgRate}`,
+            label: `${t('admin.avg')}: %${avgRate}`,
             color: MTU_CHART_COLORS.warning,
           }
           : undefined

@@ -1,8 +1,10 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
-import { tr } from 'date-fns/locale';
+import { tr, enUS, ar, fr } from 'date-fns/locale';
 import { Calendar, Sparkles } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { SemesterSelector } from '@/components/molecules/SemesterSelector';
@@ -24,14 +26,18 @@ export default function WelcomeBanner({
   setSelectedSemesterId,
   hasSemesters,
 }: Readonly<WelcomeBannerProps>) {
+  const { t, language } = useTranslation();
+  const dateFnsLocaleMap = { tr, en: enUS, ar, fr } as const;
+  const dateFnsLocale = dateFnsLocaleMap[language as keyof typeof dateFnsLocaleMap] ?? tr;
   const today = new Date();
-  const formattedDate = format(today, "d MMMM yyyy, EEEE", { locale: tr });
+  const formattedDate = format(today, "d MMMM yyyy, EEEE", { locale: dateFnsLocale });
 
   const getGreeting = () => {
     const hour = today.getHours();
-    if (hour < 12) return 'Günaydın';
-    if (hour < 18) return 'İyi günler';
-    return 'İyi akşamlar';
+    if (hour < 6) return t('dashboard.goodNight');
+    if (hour < 12) return t('dashboard.greeting');
+    if (hour < 18) return t('dashboard.goodDay');
+    return t('dashboard.goodEvening');
   };
 
   return (
@@ -62,7 +68,7 @@ export default function WelcomeBanner({
               transition={reducedMotion ? { duration: 0 } : { delay: 0.1 }}
               className="text-2xl sm:text-3xl font-bold text-white mb-1"
             >
-              Hoş Geldiniz, {userName}
+              {t('dashboard.welcome')}, {userName}
             </motion.h1>
 
             {departmentName && (

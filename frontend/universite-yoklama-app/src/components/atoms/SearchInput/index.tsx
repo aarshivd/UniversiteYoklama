@@ -1,9 +1,11 @@
 'use client';
 
+
 import React, { forwardRef, useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cva } from 'class-variance-authority';
 import { Search, X, Loader2, History, TrendingUp, Sparkles, AlertCircle, type LucideIcon } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/utils/cn';
 
 export interface SearchSuggestion {
@@ -101,7 +103,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
       onSearch,
       onSelect,
       suggestions = [],
-      placeholder = 'Ara...',
+      placeholder,
       label,
       error,
       loading = false,
@@ -117,6 +119,8 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
     },
     ref
   ) => {
+    const { t } = useTranslation();
+    const finalPlaceholder = placeholder || t('components.searchInput.placeholder');
     const [isFocused, setIsFocused] = useState(false);
     const [localValue, setLocalValue] = useState(value);
     const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -256,11 +260,11 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
     const getCategoryLabel = (category: string) => {
       switch (category) {
         case 'recent':
-          return 'Son Aramalar';
+          return t('components.searchInput.recentSearches');
         case 'trending':
           return 'Trend Olan';
         case 'results':
-          return 'Arama Sonuçları';
+          return t('components.searchInput.searchResults');
         default:
           return category;
       }
@@ -315,7 +319,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
             >
               <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-mtu-turquoise-500/10 text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
                 <Sparkles className="w-3 h-3 animate-pulse" />
-                <span className="text-xs font-medium">Arıyor...</span>
+                <span className="text-xs font-medium">{t('common.search')}</span>
               </div>
             </motion.div>
           )}
@@ -329,7 +333,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
             onFocus={() => setIsFocused(true)}
             onBlur={() => setTimeout(() => setIsFocused(false), 200)}
             onKeyDown={handleKeyDown}
-            placeholder={placeholder}
+            placeholder={finalPlaceholder}
             disabled={disabled}
             className={cn(
               searchInputVariants({ variant: hasError ? 'default' : variant, size }),
@@ -344,7 +348,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
               <motion.button
                 type="button"
                 onClick={handleClear}
-                aria-label="Temizle"
+                aria-label={t('common.clear')}
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.8 }}

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // FACULTY OVERVIEW CARDS — Dual-theme with row numbering & colorful stats
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -15,6 +17,7 @@ import type { FacultyAttendanceSummary } from '@/types/admin.types';
 
 // Row number color-coded by attendance rate (dual-theme)
 const getRowNumberClass = (rate: number): string => {
+  
   if (rate >= ATTENDANCE_THRESHOLDS.SAFE) return 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20';
   if (rate >= ATTENDANCE_THRESHOLDS.WARNING) return 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
   return 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200/50 dark:border-red-500/20';
@@ -22,6 +25,7 @@ const getRowNumberClass = (rate: number): string => {
 
 // Text color based on attendance rate (dual-theme)
 const getRiskTextClass = (rate: number): string => {
+  
   if (rate >= ATTENDANCE_THRESHOLDS.SAFE) return 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400';
   if (rate >= ATTENDANCE_THRESHOLDS.WARNING) return 'text-mtu-orange-600 dark:text-mtu-orange-400';
   return 'text-red-600 dark:text-red-400';
@@ -36,6 +40,7 @@ export default function FacultyOverviewCards({
   faculties,
   isLoading,
 }: Readonly<FacultyOverviewCardsProps>) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   if (isLoading) {
@@ -149,14 +154,14 @@ export default function FacultyOverviewCards({
                     <Users className="w-3.5 h-3.5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                   </div>
                   <p className="text-lg text-mtu-navy-900 dark:text-white font-bold">{faculty.studentCount}</p>
-                  <p className="text-xs text-mtu-gray-500 font-medium">Öğrenci</p>
+                  <p className="text-xs text-mtu-gray-500 font-medium">{t('courses.students')}</p>
                 </div>
                 <div className="p-2 rounded-lg bg-mtu-gold-50/50 dark:bg-white/5 border border-mtu-gold-100/50 dark:border-white/5">
                   <div className="flex items-center justify-center mb-1">
                     <BookOpen className="w-3.5 h-3.5 text-mtu-gold-500 dark:text-mtu-gold-400" />
                   </div>
                   <p className="text-lg text-mtu-navy-900 dark:text-white font-bold">{faculty.courseCount}</p>
-                  <p className="text-xs text-mtu-gray-500 font-medium">Ders</p>
+                  <p className="text-xs text-mtu-gray-500 font-medium">{t('courses.title')}</p>
                 </div>
               </div>
 

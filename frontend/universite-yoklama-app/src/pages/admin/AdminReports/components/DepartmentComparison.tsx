@@ -1,7 +1,9 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import { Building2, Users, BookOpen, TrendingUp } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { CHART_COLORS } from '../types';
 import type { DepartmentAttendanceSummary } from '@/types/admin.types';
@@ -15,6 +17,8 @@ export default function DepartmentComparison({
   departments,
   isLoading,
 }: DepartmentComparisonProps) {
+  const { t } = useTranslation();
+
   if (isLoading) {
     return (
       <GlassCard variant="light" padding="md">
@@ -40,6 +44,7 @@ export default function DepartmentComparison({
     : 100;
 
   const getBarColor = (rate: number) => {
+  
     if (rate >= 80) return CHART_COLORS.success;
     if (rate >= 60) return CHART_COLORS.warning;
     return CHART_COLORS.danger;
@@ -53,8 +58,8 @@ export default function DepartmentComparison({
           <Building2 className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
         </div>
         <div>
-          <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Bölüm Karşılaştırması</h3>
-          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Katılım oranlarına göre</p>
+          <h3 className="text-mtu-navy-900 dark:text-white font-semibold">{t('admin.departmentComparison')}</h3>
+          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.byAttendanceRates')}</p>
         </div>
       </div>
 
@@ -100,16 +105,16 @@ export default function DepartmentComparison({
               <div className="flex items-center gap-4 mt-2 text-xs text-mtu-gray-500">
                 <div className="flex items-center gap-1">
                   <Users className="w-3 h-3" />
-                  <span>{dept.studentCount} öğrenci</span>
+                  <span>{t('admin.studentCount', { count: dept.studentCount })}</span>
                 </div>
                 <div className="flex items-center gap-1">
                   <BookOpen className="w-3 h-3" />
-                  <span>{dept.courseCount} ders</span>
+                  <span>{t('admin.courseCount', { count: dept.courseCount })}</span>
                 </div>
                 {dept.studentsAtRisk > 0 && (
                   <div className="flex items-center gap-1 text-mtu-orange-500 dark:text-mtu-orange-400">
                     <TrendingUp className="w-3 h-3" />
-                    <span>{dept.studentsAtRisk} risk</span>
+                    <span>{t('admin.riskCount', { count: dept.studentsAtRisk })}</span>
                   </div>
                 )}
               </div>
@@ -119,7 +124,7 @@ export default function DepartmentComparison({
       ) : (
         <div className="flex flex-col items-center justify-center py-8 text-center">
           <Building2 className="w-10 h-10 text-mtu-gray-500 mb-3" />
-          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Bölüm verisi bulunamadı</p>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.noDepartmentData')}</p>
         </div>
       )}
 
@@ -131,21 +136,21 @@ export default function DepartmentComparison({
               className="w-3 h-3 rounded-full"
               style={{ backgroundColor: CHART_COLORS.success }}
             />
-            <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">%80+</span>
+            <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.rateLegend80')}</span>
           </div>
           <div className="flex items-center gap-2">
             <div
               className="w-3 h-3 rounded-full"
               style={{ backgroundColor: CHART_COLORS.warning }}
             />
-            <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">%60-79</span>
+            <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.rateLegend60_79')}</span>
           </div>
           <div className="flex items-center gap-2">
             <div
               className="w-3 h-3 rounded-full"
               style={{ backgroundColor: CHART_COLORS.danger }}
             />
-            <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">%60 altı</span>
+            <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.rateLegendBelow60')}</span>
           </div>
         </div>
       )}

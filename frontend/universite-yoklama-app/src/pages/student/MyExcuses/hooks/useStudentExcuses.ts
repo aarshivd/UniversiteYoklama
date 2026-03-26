@@ -28,7 +28,8 @@ export function useStudentExcuses(studentId: number | undefined): UseStudentExcu
     queryKey: ['student-excuses', studentId],
     queryFn: () => excusesApi.getMyExcuses(),
     enabled: !!studentId,
-    staleTime: 30000,
+    staleTime: 5000,
+    refetchOnMount: 'always',
   });
 
   // Transform and filter excuses
@@ -40,6 +41,9 @@ export function useStudentExcuses(studentId: number | undefined): UseStudentExcu
       courseName: excuse.courseName || '',
       sessionDate: excuse.sessionDate,
       sessionType: excuse.sessionType || 'Theoretical',
+      isExam: excuse.isExam ?? false,
+      examType: excuse.examType,
+      examTypeName: excuse.examTypeName,
       reason: excuse.reason || '',
       files: excuse.files || [],
       status: excuse.status || 'Pending',

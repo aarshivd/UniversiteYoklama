@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -34,6 +36,7 @@ import { useManageTeachers } from './hooks/useManageTeachers';
 import type { Teacher, TeacherFilters as FilterType } from './types';
 
 export default function ManageTeachers() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   // Accessibility: Reduced motion support
@@ -67,65 +70,74 @@ export default function ManageTeachers() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => usersApi.delete(id),
     onSuccess: () => {
+
       queryClient.invalidateQueries({ queryKey: ['admin-teachers'] });
-      toast.success('Öğretmen başarıyla silindi');
+      toast.success(t('admin.teacherDeleteSuccess'));
       setDeletingTeacher(null);
       setDetailDrawerTeacher(null);
     },
     onError: (error: ApiError) => {
-      toast.error(error.response?.data?.error || error.response?.data?.message || 'Öğretmen silinemedi');
+
+      toast.error(error.response?.data?.error || error.response?.data?.message || t('admin.teacherDeleteError'));
     },
   });
 
   // Handlers
   const handleFilterChange = (newFilters: FilterType) => {
+  
     setFilters(newFilters);
     setPage(1);
   };
 
   const handleDelete = (teacher: Teacher) => {
+  
     setDeletingTeacher(teacher);
   };
 
   const handleAssignCourses = (teacher: Teacher) => {
+  
     setAssignCoursesTeacher(teacher);
     setDetailDrawerTeacher(null);
   };
 
   const handleViewDetails = (teacher: Teacher) => {
+  
     setDetailDrawerTeacher(teacher);
   };
 
   const handleExportExcel = async () => {
+
     if (!teachers || teachers.length === 0) return;
-    toast.info('Excel hazırlanıyor...');
+    toast.info(t('admin.teacherExcelPreparing'));
     try {
       const allCourses = await Promise.all(teachers.map(t => coursesApi.getByTeacher(t.id)));
-      const headers = ['Ad Soyad', 'E-posta', 'Bölüm', 'Ders Kodu', 'Ders Adı'];
+      const headers = [t('admin.teacherColumnName'), t('auth.email'), t('admin.studentColumnDepartment'), t('admin.studentColumnCode'), t('admin.studentColumnCourseName')];
       const data: string[][] = [];
       teachers.forEach((t, i) => {
+
         const name = t.fullName || `${t.firstName} ${t.lastName}`.trim();
         const courses = allCourses[i] ?? [];
         if (!courses.length) {
           data.push([name, t.email, t.departmentName || '-', '-', '-']);
         } else {
           courses.forEach(c => {
+
             data.push([name, t.email, t.departmentName || '-', c.courseCode, c.courseName]);
           });
         }
       });
       const wb = XLSX.utils.book_new();
       const ws = createStyledSheet({
-        title: 'Öğretmen Listesi',
+        title: t('admin.teacherExcelTemplate'),
         headers,
         data,
         percentCols: [],
       });
       XLSX.utils.book_append_sheet(wb, ws, 'Öğretmenler');
       XLSX.writeFile(wb, `Ogretmen_Listesi_${new Date().toISOString().split('T')[0]}.xlsx`);
-      toast.success('Excel indirildi');
+      toast.success(t('admin.teacherExcelExported'));
     } catch {
-      toast.error('Excel oluşturulamadı');
+      toast.error(t('admin.teacherExcelError'));
     }
   };
 
@@ -252,6 +264,7 @@ export default function ManageTeachers() {
         isOpen={!!deletingTeacher}
         onClose={() => setDeletingTeacher(null)}
         onConfirm={() => {
+  
           if (deletingTeacher) {
             deleteMutation.mutate(deletingTeacher.id);
           }

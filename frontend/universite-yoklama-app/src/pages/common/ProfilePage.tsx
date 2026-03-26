@@ -1,3 +1,4 @@
+import { useTranslation } from '@/hooks/useTranslation';
 import { motion } from 'framer-motion';
 import { User, Mail, Building2, GraduationCap, Shield, Calendar, Edit2, Hash } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -39,9 +40,11 @@ function ProfileField({ icon, label, value }: ProfileFieldProps) {
 }
 
 export default function ProfilePage() {
+  const { t } = useTranslation();
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
+  
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <Spinner size="lg" />
@@ -50,14 +53,15 @@ export default function ProfilePage() {
   }
 
   if (!user) {
+
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <p className="text-mtu-gray-500">Kullanıcı bilgisi bulunamadı.</p>
+        <p className="text-mtu-gray-500">{t('profile.userNotFound')}</p>
       </div>
     );
   }
 
-  const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'İsimsiz Kullanıcı';
+  const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || t('profile.unnamedUser');
 
   return (
     <motion.div
@@ -69,14 +73,14 @@ export default function ProfilePage() {
       {/* Header */}
       <motion.div variants={itemVariants} className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">Profilim</h1>
+          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{t('profile.myProfile')}</h1>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-            Hesap bilgilerinizi görüntüleyin
+            {t('profile.viewAccountInfo')}
           </p>
         </div>
         <Button variant="outline" size="sm" disabled>
           <Edit2 className="h-4 w-4 mr-2" />
-          Düzenle
+          {t('common.edit')}
         </Button>
       </motion.div>
 
@@ -103,39 +107,39 @@ export default function ProfilePage() {
       <motion.div variants={itemVariants} className="grid gap-4 md:grid-cols-2">
         <ProfileField
           icon={<User className="h-5 w-5 text-mtu-turquoise-500" />}
-          label="Ad Soyad"
+          label={t('profile.fullName')}
           value={fullName}
         />
         <ProfileField
           icon={<Mail className="h-5 w-5 text-mtu-turquoise-500" />}
-          label="E-posta"
+          label={t('auth.email')}
           value={user.email}
         />
         {user.studentNumber && (
           <ProfileField
             icon={<Hash className="h-5 w-5 text-mtu-turquoise-500" />}
-            label="Öğrenci Numarası"
+            label={t('auth.studentNumber')}
             value={user.studentNumber}
           />
         )}
         <ProfileField
           icon={<Shield className="h-5 w-5 text-mtu-turquoise-500" />}
-          label="Rol"
+          label={t('profile.role')}
           value={getRoleLabel(user.userType)}
         />
         <ProfileField
           icon={<Building2 className="h-5 w-5 text-mtu-turquoise-500" />}
-          label="Fakülte"
+          label={t('auth.faculty')}
           value={user.facultyName}
         />
         <ProfileField
           icon={<GraduationCap className="h-5 w-5 text-mtu-turquoise-500" />}
-          label="Bölüm"
+          label={t('auth.department')}
           value={user.departmentName}
         />
         <ProfileField
           icon={<Calendar className="h-5 w-5 text-mtu-turquoise-500" />}
-          label="Kayıt Tarihi"
+          label={t('profile.registrationDate')}
           value={user.createdDate ? formatDateLong(user.createdDate) : undefined}
         />
       </motion.div>

@@ -1,9 +1,12 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import {
   FileText,
   User,
   BookOpen,
+  GraduationCap,
   Clock,
   MapPin,
   Calendar,
@@ -33,7 +36,9 @@ export default function ExcuseDetailModal({
   onApprove,
   onReject,
 }: ExcuseDetailModalProps) {
+  const { t } = useTranslation();
   const formatDate = (dateString?: string) => {
+  
     if (!dateString) return '-';
     return new Date(dateString).toLocaleDateString('tr-TR', {
       day: 'numeric',
@@ -43,11 +48,13 @@ export default function ExcuseDetailModal({
   };
 
   const formatTime = (timeString?: string) => {
+  
     if (!timeString) return '-';
     return timeString.slice(0, 5);
   };
 
   const handleFileOpen = async (fileId: number, originalFileName: string, contentType: string) => {
+  
     const isPreviewable = contentType.startsWith('image/') || contentType === 'application/pdf';
 
     try {
@@ -130,16 +137,22 @@ export default function ExcuseDetailModal({
         {/* Session Info */}
         <GlassCard variant="light" padding="md" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10">
-              <BookOpen className="w-4 h-4 text-mtu-navy-600 dark:text-mtu-navy-300" />
+            <div className={`p-1.5 rounded-lg bg-linear-to-br ${excuse.isExam ? 'from-red-100 to-red-50 dark:from-red-500/20 dark:to-red-400/10' : 'from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10'}`}>
+              {excuse.isExam ? (
+                <GraduationCap className="w-4 h-4 text-red-600 dark:text-red-400" />
+              ) : (
+                <BookOpen className="w-4 h-4 text-mtu-navy-600 dark:text-mtu-navy-300" />
+              )}
             </div>
-            <h4 className="text-mtu-navy-900 dark:text-white font-medium">Oturum Bilgileri</h4>
+            <h4 className="text-mtu-navy-900 dark:text-white font-medium">
+              {excuse.isExam ? `${excuse.examTypeName || 'Sınav'} Sınavı Bilgileri` : 'Oturum Bilgileri'}
+            </h4>
           </div>
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <BookOpen className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
               <div>
-                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Ders</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.title')}</p>
                 <p className="text-mtu-navy-900 dark:text-white">
                   {excuse.courseName} ({excuse.courseCode})
                 </p>
@@ -164,7 +177,7 @@ export default function ExcuseDetailModal({
             <div className="flex items-center gap-3">
               <MapPin className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" />
               <div>
-                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Derslik</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('exam.classroom')}</p>
                 <p className="text-mtu-navy-900 dark:text-white">
                   {excuse.classroomName} - {excuse.buildingName}
                 </p>
@@ -193,6 +206,7 @@ export default function ExcuseDetailModal({
                   </span>
                 </div>
                 {excuse.files.map((file) => {
+  
                   const isPreviewable = file.contentType?.startsWith('image/') || file.contentType === 'application/pdf';
                   return (
                     <div

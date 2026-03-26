@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, Loader2, Zap, SlidersHorizontal, MapPin, Timer } from 'lucide-react';
@@ -29,12 +30,14 @@ export default function DurationModal({
   session,
   isStarting,
 }: DurationModalProps) {
+  const { t } = useTranslation();
   const [durationType, setDurationType] = useState<DurationType>('lesson');
   const [presetDuration, setPresetDuration] = useState<number>(15);
   const [customDuration, setCustomDuration] = useState<string>('15');
 
   // Reset state when modal opens
   useEffect(() => {
+  
     if (isOpen && session) {
       const dur = session.durationMinutes ?? 0;
       setDurationType(dur >= 5 && dur <= 120 ? 'lesson' : 'preset');
@@ -52,6 +55,7 @@ export default function DurationModal({
 
   // Ders bitiş saatine kalan süreyi hesapla
   const parseTimeToMinutes = (time: string) => {
+  
     const [h, m] = time.split(':').map(Number);
     return (h || 0) * 60 + (m || 0);
   };
@@ -71,15 +75,16 @@ export default function DurationModal({
   const isValid = effectiveDuration >= 1 && effectiveDuration <= 120;
 
   const handleConfirm = () => {
+  
     if (isValid) {
       onConfirm(effectiveDuration);
     }
   };
 
   const tabs: { key: DurationType; icon: typeof Timer; label: string; disabled?: boolean }[] = [
-    { key: 'lesson', icon: Timer, label: lessonDuration > 0 ? `${lessonDuration} dk` : 'Ders', disabled: lessonDuration < 5 || lessonDuration > 120 },
-    { key: 'preset', icon: Zap, label: 'Hızlı' },
-    { key: 'custom', icon: SlidersHorizontal, label: 'Özel' },
+    { key: 'lesson', icon: Timer, label: lessonDuration > 0 ? `${lessonDuration} ${t('attendance.minutesAbbr')}` : t('attendance.durationTabLesson'), disabled: lessonDuration < 5 || lessonDuration > 120 },
+    { key: 'preset', icon: Zap, label: t('attendance.durationTabPreset') },
+    { key: 'custom', icon: SlidersHorizontal, label: t('attendance.durationTabCustom') },
   ];
 
   const progressPercent = Math.min(100, Math.max(0, ((customDurationNum - 5) / (120 - 5)) * 100));
@@ -87,8 +92,9 @@ export default function DurationModal({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={isStarting ? () => {} : onClose}
-      title="Yoklama Başlat"
+      onClose={isStarting ? () => {
+  } : onClose}
+      title={t('attendance.startSessionTitle')}
       size="lg"
       footer={
         <div className="flex items-center justify-between w-full">
@@ -105,11 +111,11 @@ export default function DurationModal({
             )} aria-hidden="true" />
             {isValid ? (
               <>
-                <span className="text-sm font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">{effectiveDuration} dk</span>
-                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">süreyle açık</span>
+                <span className="text-sm font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">{effectiveDuration} {t('attendance.minutesAbbr')}</span>
+                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('attendance.opensFor')}</span>
               </>
             ) : (
-              <span className="text-xs text-red-500 dark:text-red-400 font-medium">5–120 dk arası olmalı</span>
+              <span className="text-xs text-red-500 dark:text-red-400 font-medium">{t('attendance.durationRange')}</span>
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -119,7 +125,7 @@ export default function DurationModal({
               onClick={onClose}
               disabled={isStarting}
             >
-              İptal
+              {t('common.cancel')}
             </Button>
             <Button
               variant="turquoise"
@@ -131,11 +137,11 @@ export default function DurationModal({
               {isStarting ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-1.5 animate-spin" aria-hidden="true" />
-                  Başlatılıyor...
+                  {t('attendance.starting')}
                 </>
               ) : (
                 <>
-                  Başlat
+                  {t('attendance.startBtn')}
                 </>
               )}
             </Button>
@@ -158,7 +164,7 @@ export default function DurationModal({
             {lessonDuration > 0 && (
               <Badge variant="warning" size="sm">
                 <Timer className="w-3 h-3 mr-0.5" aria-hidden="true" />
-                {lessonDuration} dk
+                {lessonDuration} {t('attendance.minutesAbbr')}
               </Badge>
             )}
           </div>
@@ -184,6 +190,7 @@ export default function DurationModal({
         {/* Duration Type Tabs - pill style with gradient active */}
         <div className="flex gap-1.5 p-1 rounded-xl bg-mtu-navy-100/50 dark:bg-white/5 border border-mtu-navy-200/30 dark:border-white/10">
           {tabs.map((tab) => {
+  
             const Icon = tab.icon;
             return (
               <button
@@ -222,13 +229,13 @@ export default function DurationModal({
               <div className="relative px-8 py-5 rounded-2xl bg-gradient-to-br from-mtu-turquoise-50 to-mtu-turquoise-100/50 dark:from-mtu-turquoise-500/10 dark:to-mtu-turquoise-500/5 border-2 border-mtu-turquoise-200 dark:border-mtu-turquoise-500/30 shadow-lg shadow-mtu-turquoise-500/10">
                 <div className="flex items-baseline gap-1.5">
                   <span className="text-6xl font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400 tabular-nums">{lessonDuration}</span>
-                  <span className="text-xl text-mtu-turquoise-400 dark:text-mtu-turquoise-500">dk</span>
+                  <span className="text-xl text-mtu-turquoise-400 dark:text-mtu-turquoise-500">{t('attendance.minutesAbbr')}</span>
                 </div>
               </div>
               <div className="text-sm text-left leading-relaxed">
-                <p className="font-semibold text-mtu-navy-700 dark:text-white">Ders Süresi</p>
+                <p className="font-semibold text-mtu-navy-700 dark:text-white">{t('attendance.lessonDurationLabel')}</p>
                 <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-0.5">
-                  Ders süresinin tamamı<br />kadar açık kalacak
+                  {t('attendance.lessonDurationDesc')}
                 </p>
               </div>
             </motion.div>
@@ -257,7 +264,7 @@ export default function DurationModal({
                         : 'bg-white/60 dark:bg-white/5 text-mtu-navy-600 dark:text-mtu-gray-300 border-mtu-navy-200/40 dark:border-white/10 hover:border-mtu-turquoise-300 dark:hover:border-mtu-turquoise-500/30 hover:bg-mtu-turquoise-50/50 dark:hover:bg-mtu-turquoise-500/10 hover:scale-[1.02]'
                     )}
                   >
-                    {d} <span className="text-xs font-normal opacity-70">dk</span>
+                    {d} <span className="text-xs font-normal opacity-70">{t('attendance.minutesAbbr')}</span>
                   </button>
                 ))}
               </div>
@@ -283,6 +290,7 @@ export default function DurationModal({
                     value={customDuration}
                     onChange={(e) => setCustomDuration(e.target.value)}
                     onBlur={() => {
+  
                       const v = parseInt(customDuration, 10);
                       if (isNaN(v)) setCustomDuration('15');
                       else setCustomDuration(String(Math.min(Math.max(v, 5), 120)));
@@ -296,7 +304,7 @@ export default function DurationModal({
                         : 'text-red-500 dark:text-red-400 border-red-300 dark:border-red-500/30'
                     )}
                   />
-                  <span className="absolute right-3.5 bottom-2.5 text-sm text-mtu-gray-400 dark:text-mtu-gray-500">dk</span>
+                  <span className="absolute right-3.5 bottom-2.5 text-sm text-mtu-gray-400 dark:text-mtu-gray-500">{t('attendance.minutesAbbr')}</span>
                 </div>
                 <div className="flex flex-col gap-2">
                   <button
@@ -324,8 +332,8 @@ export default function DurationModal({
                   />
                 </div>
                 <div className="flex justify-between text-xs text-mtu-gray-400 dark:text-mtu-gray-500 mt-1.5">
-                  <span>5 dk</span>
-                  <span>120 dk</span>
+                  <span>5 {t('attendance.minutesAbbr')}</span>
+                  <span>120 {t('attendance.minutesAbbr')}</span>
                 </div>
               </div>
             </motion.div>
@@ -337,7 +345,7 @@ export default function DurationModal({
           <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20">
             <Clock className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />
             <p className="text-xs text-amber-700 dark:text-amber-400">
-              Ders bitimine <strong>{remainingSessionMinutes} dk</strong> kaldığı için süre kısıtlandı
+              {t('attendance.durationCapped', { mins: String(remainingSessionMinutes) })}
             </p>
           </div>
         )}

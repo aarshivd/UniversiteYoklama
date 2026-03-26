@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -40,6 +42,7 @@ export default function CourseStudentsModal({
   course,
   onClose,
 }: CourseStudentsModalProps) {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddPanel, setShowAddPanel] = useState(false);
   const [selectedStudents, setSelectedStudents] = useState<Set<number>>(new Set());
@@ -50,6 +53,7 @@ export default function CourseStudentsModal({
 
   // Clear selection when switching panels
   useEffect(() => {
+  
     setSelectedStudents(new Set());
   }, [showAddPanel]);
 
@@ -94,6 +98,7 @@ export default function CourseStudentsModal({
     mutationFn: (studentId: number) =>
       coursesApi.assignStudent(course.id, studentId),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['course-students', course.id] });
       toast.success('Öğrenci eklendi');
     },
@@ -105,6 +110,7 @@ export default function CourseStudentsModal({
     mutationFn: (studentIds: number[]) =>
       coursesApi.bulkAssignStudents({ courseId: course.id, studentIds }),
     onSuccess: (result) => {
+  
       queryClient.invalidateQueries({ queryKey: ['course-students', course.id] });
       setBulkResult(result);
       setSelectedStudents(new Set());
@@ -119,6 +125,7 @@ export default function CourseStudentsModal({
     mutationFn: (studentId: number) =>
       coursesApi.removeStudent(course.id, studentId),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['course-students', course.id] });
       toast.success('Öğrenci dersten çıkarıldı');
     },
@@ -130,6 +137,7 @@ export default function CourseStudentsModal({
     mutationFn: (file: File) =>
       coursesApi.importStudentsFromExcel(course.id, file),
     onSuccess: (result) => {
+  
       queryClient.invalidateQueries({ queryKey: ['course-students', course.id] });
       setImportResult(result);
       const successCount = result.successCount || (result.assigned + result.reactivated);
@@ -142,6 +150,7 @@ export default function CourseStudentsModal({
       }
     },
     onError: (error: any) => {
+  
       const msg = error.response?.data?.error || error.response?.data?.message || 'Excel içe aktarma başarısız';
       toast.error(msg);
     },
@@ -149,6 +158,7 @@ export default function CourseStudentsModal({
 
   // Handle Excel file selection
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -171,6 +181,7 @@ export default function CourseStudentsModal({
 
   // Excel Template Download — MTÜ kurumsal stil
   const handleTemplateDownload = () => {
+  
     const wb = XLSX.utils.book_new();
     const ws = createStyledSheet({
       title: 'Toplu Öğrenci Kayıt Şablonu — Malatya Turgut Özal Üniversitesi',
@@ -190,6 +201,7 @@ export default function CourseStudentsModal({
 
   // XLSX Export handler — kayıtlı öğrenciler
   const handleExportCSV = () => {
+  
     if (enrolledStudents.length === 0) {
       toast.warning('Dışa aktarılacak öğrenci yok');
       return;
@@ -199,7 +211,7 @@ export default function CourseStudentsModal({
     const ws = createStyledSheet({
       title: `${course.courseName} — Kayıtlı Öğrenciler`,
       subtitle: `Ders Kodu: ${course.courseCode}`,
-      headers: ['#', 'Öğrenci No', 'Ad', 'Soyad', 'E-posta'],
+      headers: ['#', 'Öğrenci No', 'Ad', 'Soyad', t('auth.email')],
       data: enrolledStudents.map((s, i) => [
         i + 1,
         s.studentNumber || '-',
@@ -217,6 +229,7 @@ export default function CourseStudentsModal({
 
   // Select all handler
   const handleSelectAll = () => {
+  
     if (selectedStudents.size === filteredAvailable.length) {
       setSelectedStudents(new Set());
     } else {
@@ -226,6 +239,7 @@ export default function CourseStudentsModal({
 
   // Toggle single student selection
   const handleToggleStudent = (studentId: number) => {
+  
     const newSelected = new Set(selectedStudents);
     if (newSelected.has(studentId)) {
       newSelected.delete(studentId);
@@ -237,6 +251,7 @@ export default function CourseStudentsModal({
 
   // Handle bulk assign
   const handleBulkAssign = () => {
+  
     if (selectedStudents.size > 0) {
       bulkAssignMutation.mutate([...selectedStudents]);
     }
@@ -362,7 +377,7 @@ export default function CourseStudentsModal({
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-3">
               <div className="text-center p-2 rounded-lg bg-white/5">
                 <p className="text-lg font-bold text-mtu-navy-800 dark:text-white">{importResult.totalRows}</p>
-                <p className="text-xs text-mtu-gray-400">Toplam</p>
+                <p className="text-xs text-mtu-gray-400">{t('common.total')}</p>
               </div>
               <div className="text-center p-2 rounded-lg bg-mtu-turquoise-500/10">
                 <p className="text-lg font-bold text-mtu-turquoise-500 dark:text-mtu-turquoise-400">{importResult.assigned}</p>
@@ -483,6 +498,7 @@ export default function CourseStudentsModal({
                         className="flex items-center justify-between p-3 glass-inner hover:bg-white/10 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-mtu-turquoise-500/50"
                         onClick={() => handleToggleStudent(student.id)}
                         onKeyDown={(e) => {
+  
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
                             handleToggleStudent(student.id);
@@ -509,6 +525,7 @@ export default function CourseStudentsModal({
                           variant="ghost"
                           size="sm"
                           onClick={(e) => {
+  
                             e.stopPropagation();
                             assignMutation.mutate(student.id);
                           }}

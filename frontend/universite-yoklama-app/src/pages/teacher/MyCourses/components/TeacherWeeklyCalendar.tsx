@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useMemo } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
@@ -8,6 +9,7 @@ import type { TeacherCalendarSession } from '../types';
 import { DAYS_OF_WEEK, TIME_SLOTS, getWeekRange } from '../types';
 import { isWeekExamWeek, type ExamWeekInfo } from '@/utils/examWeek';
 import type { Semester } from '@/types/semester.types';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface TeacherWeeklyCalendarProps {
   sessions: TeacherCalendarSession[];
@@ -26,23 +28,28 @@ export default function TeacherWeeklyCalendar({
   weekOffset = 0,
   onWeekChange,
 }: Readonly<TeacherWeeklyCalendarProps>) {
+  const { t } = useTranslation();
   const weekRange = useMemo(() => getWeekRange(weekOffset), [weekOffset]);
 
   // Detect if this week is an exam week
   const weekExamInfo = useMemo<ExamWeekInfo>(() => {
+  
     return isWeekExamWeek(weekRange.start, weekRange.end, semester);
   }, [weekRange, semester]);
 
   // During exam weeks: show only exam sessions; otherwise show regular sessions
   const filteredSessions = useMemo(() => {
+  
     if (weekExamInfo.isExamWeek) {
       return examSessions.filter((session) => {
+  
         if (!session.date) return false;
         const sessionDate = new Date(session.date);
         return sessionDate >= weekRange.start && sessionDate <= weekRange.end;
       });
     }
     return sessions.filter((session) => {
+  
       if (!session.isOneTime || !session.date) return true;
       const sessionDate = new Date(session.date);
       return sessionDate >= weekRange.start && sessionDate <= weekRange.end;
@@ -50,9 +57,11 @@ export default function TeacherWeeklyCalendar({
   }, [sessions, examSessions, weekRange, weekExamInfo]);
 
   const sessionGrid = useMemo(() => {
+  
     const grid = new Map<string, TeacherCalendarSession[]>();
 
     filteredSessions.forEach((session) => {
+  
       const startHour = Number.parseInt(session.startTime.split(':')[0] ?? '0', 10);
       const key = `${session.dayOfWeek}-${startHour}`;
 
@@ -66,6 +75,7 @@ export default function TeacherWeeklyCalendar({
   }, [filteredSessions]);
 
   const getSessionsForCell = (dayOfWeek: number, hour: number) => {
+  
     return sessionGrid.get(`${dayOfWeek}-${hour}`) || [];
   };
 
@@ -77,7 +87,7 @@ export default function TeacherWeeklyCalendar({
           <div className="p-2 rounded-lg bg-gradient-to-br from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-sm">
             <Calendar className="w-4 h-4" />
           </div>
-          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Haftalık Program</h3>
+          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">{t('teacher.weeklySchedule')}</h3>
         </div>
 
         {/* Week Navigation */}
@@ -106,13 +116,13 @@ export default function TeacherWeeklyCalendar({
                 onClick={() => onWeekChange(0)}
                 className="text-xs px-2.5 py-1 rounded-lg bg-mtu-turquoise-500/15 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 hover:bg-mtu-turquoise-500/25 transition-colors font-medium cursor-pointer"
               >
-                Bu Hafta
+                {t('teacher.thisWeek')}
               </button>
             )}
           </div>
         )}
 
-        <Badge variant="info" size="sm">{filteredSessions.length} oturum</Badge>
+        <Badge variant="info" size="sm">{t('attendance.sessionCount', { count: String(filteredSessions.length) })}</Badge>
       </div>
 
       {/* Exam Week Banner */}
@@ -123,10 +133,10 @@ export default function TeacherWeeklyCalendar({
           </div>
           <div>
             <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
-              Sınav Haftası — {weekExamInfo.examTypeLabel}
+              {t('teacher.examWeekBanner', { examTypeLabel: weekExamInfo.examTypeLabel ?? '' })}
             </span>
             <p className="text-xs text-blue-500 dark:text-blue-400">
-              Bu hafta sadece sınav oturumları görüntülenir
+              {t('teacher.examWeekCalendarNote')}
             </p>
           </div>
         </div>
@@ -138,7 +148,7 @@ export default function TeacherWeeklyCalendar({
           {/* Days Header */}
           <div className="grid grid-cols-8 border-b border-mtu-navy-100/30 dark:border-white/8 bg-mtu-navy-50/20 dark:bg-white/3">
             <div className="p-3 border-r border-mtu-navy-100/20 dark:border-white/5">
-              <span className="text-xs font-medium text-mtu-navy-400 dark:text-mtu-gray-500 uppercase tracking-wider">Saat</span>
+              <span className="text-xs font-medium text-mtu-navy-400 dark:text-mtu-gray-500 uppercase tracking-wider">{t('teacher.hourLabel')}</span>
             </div>
             {DAYS_OF_WEEK.map((day, index) => (
               <div
@@ -166,6 +176,7 @@ export default function TeacherWeeklyCalendar({
                   key={`${day.value}-${slot.hour}`}
                   sessions={getSessionsForCell(day.value, slot.hour)}
                   onSessionClick={onSessionClick}
+                  studentsLabel={t('teacher.studentsLabel')}
                 />
               ))}
             </div>
@@ -177,19 +188,19 @@ export default function TeacherWeeklyCalendar({
       <div className="px-5 py-3.5 border-t border-mtu-navy-100/30 dark:border-white/8 flex items-center gap-5 flex-wrap bg-mtu-navy-50/20 dark:bg-white/3">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-mtu-turquoise-400 shadow-[0_0_6px_rgba(18,167,205,0.4)]" />
-          <span className="text-xs font-medium text-mtu-turquoise-700 dark:text-mtu-turquoise-400">Teorik</span>
+          <span className="text-xs font-medium text-mtu-turquoise-700 dark:text-mtu-turquoise-400">{t('teacher.theoretical')}</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-mtu-orange-400 shadow-[0_0_6px_rgba(239,127,26,0.4)]" />
-          <span className="text-xs font-medium text-mtu-orange-700 dark:text-mtu-orange-400">Uygulama</span>
+          <span className="text-xs font-medium text-mtu-orange-700 dark:text-mtu-orange-400">{t('teacher.practical')}</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-mtu-gold-400 shadow-[0_0_6px_rgba(185,156,113,0.4)]" />
-          <span className="text-xs font-medium text-mtu-gold-700 dark:text-mtu-gold-400">Tek Seferlik</span>
+          <span className="text-xs font-medium text-mtu-gold-700 dark:text-mtu-gold-400">{t('teacher.oneTime')}</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-red-400 shadow-[0_0_6px_rgba(239,68,68,0.4)]" />
-          <span className="text-xs font-medium text-red-700 dark:text-red-400">Sınav</span>
+          <span className="text-xs font-medium text-red-700 dark:text-red-400">{t('teacher.examLabel')}</span>
         </div>
       </div>
     </div>

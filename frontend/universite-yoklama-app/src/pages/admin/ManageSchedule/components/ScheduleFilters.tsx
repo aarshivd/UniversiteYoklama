@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { Filter } from 'lucide-react';
 import { Select } from '@/components/atoms/Select';
 import { Button } from '@/components/atoms/Button';
@@ -21,10 +23,12 @@ export default function ScheduleFilters({
   classrooms,
   onChange,
 }: ScheduleFiltersProps) {
+  const { t } = useTranslation();
   const hasFilters =
     filters.courseId || filters.teacherId || filters.classroomId || filters.sessionType;
 
   const clearFilters = () => {
+  
     onChange({
       courseId: undefined,
       teacherId: undefined,
@@ -85,10 +89,11 @@ export default function ScheduleFilters({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Course Filter */}
         <div>
-          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Ders</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('courses.title')}</label>
           <Select
             value={filters.courseId?.toString() || ''}
             onChange={(val) => {
+  
               const strVal = typeof val === 'number' ? val.toString() : val;
               onChange({ ...filters, courseId: strVal ? Number.parseInt(strVal, 10) : undefined });
             }}
@@ -98,10 +103,11 @@ export default function ScheduleFilters({
 
         {/* Teacher Filter */}
         <div>
-          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Öğretmen</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('courses.teacher')}</label>
           <Select
             value={filters.teacherId?.toString() || ''}
             onChange={(val) => {
+  
               const strVal = typeof val === 'number' ? val.toString() : val;
               onChange({ ...filters, teacherId: strVal ? Number.parseInt(strVal, 10) : undefined });
             }}
@@ -111,10 +117,11 @@ export default function ScheduleFilters({
 
         {/* Classroom Filter */}
         <div>
-          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Derslik</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('exam.classroom')}</label>
           <Select
             value={filters.classroomId?.toString() || ''}
             onChange={(val) => {
+  
               const strVal = typeof val === 'number' ? val.toString() : val;
               onChange({ ...filters, classroomId: strVal ? Number.parseInt(strVal, 10) : undefined });
             }}
@@ -128,6 +135,7 @@ export default function ScheduleFilters({
           <Select
             value={filters.sessionType || ''}
             onChange={(val) => {
+  
               const strVal = typeof val === 'number' ? val.toString() : val;
               onChange({
                 ...filters,

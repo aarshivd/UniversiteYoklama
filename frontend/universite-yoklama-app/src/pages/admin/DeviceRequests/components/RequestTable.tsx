@@ -1,5 +1,6 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import {
   Smartphone,
@@ -40,6 +41,7 @@ export default function RequestTable({
   // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
   const formatDate = (dateString: string) => {
+  
     return new Date(dateString).toLocaleDateString('tr-TR', {
       day: 'numeric',
       month: 'short',
@@ -95,6 +97,7 @@ export default function RequestTable({
         </thead>
         <tbody>
           {requests.map((request, index) => {
+  
             return (
               <motion.tr
                 key={request.id}

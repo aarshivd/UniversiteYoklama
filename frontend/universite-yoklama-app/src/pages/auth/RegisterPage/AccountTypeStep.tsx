@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { motion } from 'framer-motion';
 import { GraduationCap, BookOpen, ArrowRight } from 'lucide-react';
 
@@ -26,30 +28,30 @@ interface AccountTypeOption {
 }
 
 // ============================================================================
-// CONSTANTS
-// ============================================================================
-const accountTypes: AccountTypeOption[] = [
-  {
-    value: 'Student',
-    icon: GraduationCap,
-    title: 'Öğrenci',
-    description: 'Öğrenci olarak kayıt ol ve derslerine yoklama ver',
-  },
-  {
-    value: 'Teacher',
-    icon: BookOpen,
-    title: 'Öğretim Görevlisi',
-    description: 'Öğretim görevlisi olarak kayıt ol ve derslerini yönet',
-  },
-];
-
-// ============================================================================
 // COMPONENT
 // ============================================================================
 export default function AccountTypeStep({ data, onChange, onNext, errors }: StepProps) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
+  // Build account types with translations
+  const accountTypes: AccountTypeOption[] = [
+    {
+      value: 'Student',
+      icon: GraduationCap,
+      title: t('roles.Student'),
+      description: t('auth.studentRegisterDesc'),
+    },
+    {
+      value: 'Teacher',
+      icon: BookOpen,
+      title: t('roles.Teacher'),
+      description: t('auth.teacherRegisterDesc'),
+    },
+  ];
+
   const handleSelect = (type: UserType) => {
+
     onChange('userType', type);
   };
 
@@ -58,6 +60,7 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
       {/* Account Type Options */}
       <div className="space-y-3">
         {accountTypes.map((option) => {
+  
           const Icon = option.icon;
           const isSelected = data.userType === option.value;
 
@@ -158,7 +161,7 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
         onClick={onNext}
         disabled={!data.userType}
       >
-        Devam Et
+        {t('auth.continueBtn') || t('common.next')}
       </Button>
     </div>
   );

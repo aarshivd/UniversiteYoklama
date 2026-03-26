@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -7,7 +8,6 @@ import {
   Trash2,
   Edit2,
   Eye,
-  Wand2,
   CalendarSearch,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -21,6 +21,7 @@ import { EXAM_TYPE_CONFIG } from '../types';
 import CreateExamModal from './CreateExamModal';
 import EditExamModal from './EditExamModal';
 import ExamDetailModal from './ExamDetailModal';
+import PrintableExamSchedule from './PrintableExamSchedule';
 import type { ExamType, ExamDateRange } from '../types';
 import type { ExamSession } from '@/types/exam.types';
 import type { Teacher } from '@/types/user.types';
@@ -32,6 +33,7 @@ import type { Classroom } from '@/types/classroom.types';
 
 interface ExamListViewProps {
   semesterId: number;
+  semesterName?: string;
   examType: ExamType;
   examDateRange: ExamDateRange;
   teachers: Teacher[];
@@ -57,6 +59,7 @@ const listItemVariants = {
 
 export default function ExamListView({
   semesterId,
+  semesterName,
   examType,
   examDateRange,
   teachers,
@@ -76,10 +79,8 @@ export default function ExamListView({
     createExam,
     updateExam,
     deleteExam,
-    autoCreateExams,
     isCreating,
     isDeleting,
-    isAutoCreating,
   } = useExamScheduler(semesterId, examType);
 
   const typeConfig = EXAM_TYPE_CONFIG[examType];
@@ -89,6 +90,7 @@ export default function ExamListView({
   // -----------------------------------------------------------------------
 
   const handleDelete = async () => {
+  
     if (!deletingExam) return;
     try {
       await deleteExam(deletingExam.id);
@@ -103,6 +105,7 @@ export default function ExamListView({
   // -----------------------------------------------------------------------
 
   const formatExamDate = (exam: ExamSession): string => {
+  
     if (exam.date) {
       try {
         return new Date(exam.date).toLocaleDateString('tr-TR', {
@@ -126,6 +129,7 @@ export default function ExamListView({
   };
 
   const formatTimeRange = (exam: ExamSession): string => {
+  
     const start = exam.startTime?.slice(0, 5) || '';
     const end = exam.endTime?.slice(0, 5) || '';
     if (start && end) return `${start} - ${end}`;
@@ -166,18 +170,11 @@ export default function ExamListView({
               <Plus className="w-4 h-4 mr-1.5" />
               Sinav Ekle
             </Button>
-            <Button
-              variant="outline"
-              onClick={() => autoCreateExams()}
-              disabled={isAutoCreating}
-            >
-              {isAutoCreating ? (
-                <Spinner size="sm" className="mr-1.5" />
-              ) : (
-                <Wand2 className="w-4 h-4 mr-1.5" />
-              )}
-              Otomatik Olustur
-            </Button>
+            {exams.length > 0 && (
+              <Button variant="outline-turquoise" onClick={() => window.print()}>
+                Programı İndir
+              </Button>
+            )}
           </div>
 
           <Badge variant="secondary" size="md">
@@ -195,10 +192,7 @@ export default function ExamListView({
               label: 'Sinav Ekle',
               onClick: () => setShowCreateModal(true),
             }}
-            secondaryAction={{
-              label: 'Otomatik Olustur',
-              onClick: () => autoCreateExams(),
-            }}
+
           />
         ) : (
           <div className="space-y-2">
@@ -318,10 +312,12 @@ export default function ExamListView({
           onClose={() => setViewingExam(null)}
           exam={viewingExam}
           onEdit={() => {
+  
             setEditingExam(viewingExam);
             setViewingExam(null);
           }}
           onDelete={() => {
+  
             setDeletingExam(viewingExam);
             setViewingExam(null);
           }}
@@ -344,6 +340,14 @@ export default function ExamListView({
         variant="danger"
         isLoading={isDeleting}
       />
+
+      {exams.length > 0 && (
+        <PrintableExamSchedule 
+          scheduledExams={exams as any} 
+          examType={examType} 
+          semesterName={semesterName}
+        />
+      )}
     </>
   );
 }

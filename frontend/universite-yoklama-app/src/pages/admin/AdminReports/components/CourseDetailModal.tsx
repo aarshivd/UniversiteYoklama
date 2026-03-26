@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, Users, TrendingUp, Clock, Eye } from 'lucide-react';
@@ -25,6 +27,7 @@ interface CourseDetailModalProps {
 }
 
 const getAttendanceColor = (rate: number) => {
+  
   if (rate >= 80) return CHART_COLORS.success;
   if (rate >= 60) return CHART_COLORS.warning;
   return CHART_COLORS.danger;
@@ -37,19 +40,27 @@ export default function CourseDetailModal({
   onClose,
   onSessionSelect,
 }: CourseDetailModalProps) {
+  const { t } = useTranslation();
   const { data: sessions, isLoading } = useQuery({
     queryKey: ['admin-course-sessions', courseId],
     queryFn: () => reportsApi.getAdminCourseSessions(courseId),
     staleTime: 60 * 1000,
   });
 
-  // Compute stats from sessions
+  // Filter out exam sessions — exams have their own section
+  const regularSessions = useMemo(
+    () => sessions?.filter(s => !s.examSessionId) ?? [],
+    [sessions],
+  );
+
+  // Compute stats from regular sessions only
   const stats = useMemo(() => {
-    if (!sessions || sessions.length === 0) {
+  
+    if (regularSessions.length === 0) {
       return { totalSessions: 0, avgAttendance: 0, lowestAttendance: 0, totalStudents: 0 };
     }
 
-    const completedSessions = sessions.filter(s => s.isCompleted);
+    const completedSessions = regularSessions.filter(s => s.isCompleted);
     const rates = completedSessions.map(s =>
       s.enrolledStudentsCount > 0
         ? (s.attendedStudentsCount / s.enrolledStudentsCount) * 100
@@ -57,20 +68,20 @@ export default function CourseDetailModal({
     );
     const avg = rates.length > 0 ? rates.reduce((a, b) => a + b, 0) / rates.length : 0;
     const lowest = rates.length > 0 ? Math.min(...rates) : 0;
-    const enrolled = sessions[0]?.enrolledStudentsCount ?? 0;
+    const enrolled = regularSessions[0]?.enrolledStudentsCount ?? 0;
 
     return {
-      totalSessions: sessions.length,
+      totalSessions: regularSessions.length,
       avgAttendance: Math.round(avg * 10) / 10,
       lowestAttendance: Math.round(lowest * 10) / 10,
       totalStudents: enrolled,
     };
-  }, [sessions]);
+  }, [regularSessions]);
 
   const columns: Column<CourseSessionSummary>[] = [
     {
       id: 'sessionDate',
-      header: 'Tarih',
+      header: t('common.date'),
       accessor: 'sessionDate',
       sortable: true,
       width: '110px',
@@ -86,7 +97,7 @@ export default function CourseDetailModal({
     },
     {
       id: 'time',
-      header: 'Saat',
+      header: t('common.time'),
       accessor: 'startTime',
       width: '110px',
       cell: (_val, row) => (
@@ -97,20 +108,20 @@ export default function CourseDetailModal({
     },
     {
       id: 'sessionType',
-      header: 'Tip',
+      header: t('admin.type'),
       accessor: 'sessionType',
       sortable: true,
-      width: '90px',
+      width: '100px',
       align: 'center',
       cell: (_val, row) => (
         <Badge variant={row.sessionType === 'Theoretical' ? 'info' : 'warning'} size="sm">
-          {row.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama'}
+          {row.sessionType === 'Theoretical' ? t('courses.theoretical') : t('courses.practical')}
         </Badge>
       ),
     },
     {
       id: 'classroom',
-      header: 'Sınıf',
+      header: t('admin.classroom'),
       accessor: 'classroomName',
       width: '130px',
       cell: (_val, row) => (
@@ -124,12 +135,16 @@ export default function CourseDetailModal({
     },
     {
       id: 'attendance',
-      header: 'Katılım',
+      header: t('admin.attendance'),
       accessor: 'attendedStudentsCount',
       sortable: true,
       width: '160px',
       align: 'center',
       cell: (_val, row) => {
+
+        if (!row.isCompleted) {
+          return <Badge variant="warning" size="sm">{t('admin.inProgress')}</Badge>;
+        }
         const rate = row.enrolledStudentsCount > 0
           ? (row.attendedStudentsCount / row.enrolledStudentsCount) * 100
           : 0;
@@ -155,18 +170,6 @@ export default function CourseDetailModal({
       },
     },
     {
-      id: 'status',
-      header: 'Durum',
-      accessor: 'isCompleted',
-      width: '90px',
-      align: 'center',
-      cell: (_val, row) => (
-        <Badge variant={row.isCompleted ? 'success' : 'warning'} size="sm">
-          {row.isCompleted ? 'Tamamlandı' : 'Aktif'}
-        </Badge>
-      ),
-    },
-    {
       id: 'actions',
       header: '',
       accessor: () => null,
@@ -179,36 +182,38 @@ export default function CourseDetailModal({
   ];
 
   const handleExportExcel = () => {
-    if (!sessions) return;
+
+    if (regularSessions.length === 0) return;
     const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
-    const headers = ['#', 'Tarih', 'Saat', 'Tip', 'Sınıf', 'Bina', 'Katılan', 'Kayıtlı', 'Katılım (%)', 'Durum'];
-    const data = sessions.map((s, i) => {
-      const rate = s.enrolledStudentsCount > 0
+    const headers = ['#', t('common.date'), t('common.time'), t('admin.type'), t('admin.classroom'), t('admin.building'), t('admin.attended'), t('admin.enrolled'), t('admin.attendancePercentage'), t('common.status')];
+    const data = regularSessions.map((s, i) => {
+
+      const rate = s.isCompleted && s.enrolledStudentsCount > 0
         ? parseFloat(((s.attendedStudentsCount / s.enrolledStudentsCount) * 100).toFixed(1))
         : 0;
       return [
         i + 1,
         new Date(s.sessionDate).toLocaleDateString('tr-TR'),
         `${s.startTime}-${s.endTime}`,
-        s.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama',
+        s.sessionType === 'Theoretical' ? t('courses.theoretical') : t('courses.practical'),
         s.classroomName,
         s.buildingName || '-',
-        s.attendedStudentsCount,
+        s.isCompleted ? s.attendedStudentsCount : '-',
         s.enrolledStudentsCount,
-        rate,
-        s.isCompleted ? 'Tamamlandı' : 'Aktif',
+        s.isCompleted ? rate : '-',
+        s.isCompleted ? t('admin.completed') : t('admin.inProgress'),
       ] as (string | number)[];
     });
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, createStyledSheet({
-      title: `${courseCode} — Oturum Detayları`,
+      title: `${courseCode} — ${t('admin.sessionDetails')}`,
       subtitle: courseName,
       headers,
       data,
       percentCols: [8],
       attendanceCol: 8,
-    }), 'Oturumlar');
-    XLSX.writeFile(wb, `${courseCode}_Oturumlar_${dateStr}.xlsx`);
+    }), t('admin.sessions'));
+    XLSX.writeFile(wb, `${courseCode}_${t('admin.sessions')}_${dateStr}.xlsx`);
   };
 
   return (
@@ -224,21 +229,21 @@ export default function CourseDetailModal({
             <GlassCard variant="colored" padding="sm" className="border-mtu-turquoise-500/20">
               <div className="flex items-center gap-2 mb-1">
                 <Calendar className="w-4 h-4 text-mtu-turquoise-400" />
-                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Toplam Oturum</span>
+                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('common.totalSessions')}</span>
               </div>
               <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{stats.totalSessions}</p>
             </GlassCard>
             <GlassCard variant="colored" padding="sm" className="border-mtu-turquoise-500/20">
               <div className="flex items-center gap-2 mb-1">
                 <Users className="w-4 h-4 text-mtu-turquoise-400" />
-                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Kayıtlı Öğrenci</span>
+                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.enrolledStudents')}</span>
               </div>
               <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{stats.totalStudents}</p>
             </GlassCard>
             <GlassCard variant="colored" padding="sm" className="border-mtu-turquoise-300 dark:border-mtu-turquoise-500/20">
               <div className="flex items-center gap-2 mb-1">
                 <TrendingUp className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
-                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Ort. Katılım</span>
+                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.avgAttendance')}</span>
               </div>
               <p className="text-xl font-bold" style={{ color: getAttendanceColor(stats.avgAttendance) }}>
                 %{stats.avgAttendance}
@@ -247,7 +252,7 @@ export default function CourseDetailModal({
             <GlassCard variant="colored" padding="sm" className="border-mtu-orange-300 dark:border-mtu-orange-500/20">
               <div className="flex items-center gap-2 mb-1">
                 <Clock className="w-4 h-4 text-mtu-orange-500 dark:text-mtu-orange-400" />
-                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">En Düşük</span>
+                <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.lowestAttendance')}</span>
               </div>
               <p className="text-xl font-bold" style={{ color: getAttendanceColor(stats.lowestAttendance) }}>
                 %{stats.lowestAttendance}
@@ -257,14 +262,14 @@ export default function CourseDetailModal({
 
           {/* Sessions Table */}
           <DataTable<CourseSessionSummary>
-            data={sessions || []}
+            data={regularSessions}
             columns={columns}
             rowKey="sessionId"
             sortable
             defaultSort={{ column: 'sessionDate', direction: 'desc' }}
             onRowClick={(row) => onSessionSelect(row.sessionId)}
-            emptyTitle="Oturum bulunamadı"
-            emptyDescription="Bu ders için henüz yoklama oturumu oluşturulmamış."
+            emptyTitle={t('admin.noSessionsFound')}
+            emptyDescription={t('admin.noSessionsForCourse')}
             variant="glass"
             maxHeight="400px"
             stickyHeader
@@ -278,9 +283,9 @@ export default function CourseDetailModal({
               variant="secondary"
               size="sm"
               onClick={handleExportExcel}
-              disabled={!sessions?.length}
+              disabled={regularSessions.length === 0}
             >
-              Excel İndir
+              {t('admin.downloadExcel')}
             </Button>
           </div>
         </div>

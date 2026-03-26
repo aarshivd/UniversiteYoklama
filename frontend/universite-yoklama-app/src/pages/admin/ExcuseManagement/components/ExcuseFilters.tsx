@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { Search, X } from 'lucide-react';
 import { format, parse } from 'date-fns';
 import { Input } from '@/components/atoms/Input';
@@ -20,10 +22,12 @@ export default function ExcuseFilters({
   courses,
   onChange,
 }: ExcuseFiltersProps) {
+  const { t } = useTranslation();
   const hasFilters =
     filters.status || filters.courseId || filters.startDate || filters.endDate;
 
   const clearFilters = () => {
+  
     onChange({
       search: filters.search,
       status: undefined,
@@ -71,7 +75,7 @@ export default function ExcuseFilters({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Status Filter */}
         <div>
-          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Durum</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('common.status')}</label>
           <Select
             value={filters.status || ''}
             onChange={(val) =>
@@ -83,10 +87,11 @@ export default function ExcuseFilters({
 
         {/* Course Filter */}
         <div>
-          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Ders</label>
+          <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('courses.title')}</label>
           <Select
             value={filters.courseId?.toString() || ''}
             onChange={(val) => {
+  
               const parsed = typeof val === 'number' ? val : (val ? parseInt(val, 10) : undefined);
               onChange({ ...filters, courseId: parsed && !Number.isNaN(parsed) ? parsed : undefined });
             }}

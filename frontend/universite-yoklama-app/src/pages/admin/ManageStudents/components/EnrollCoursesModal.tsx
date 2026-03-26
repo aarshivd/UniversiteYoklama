@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -72,6 +73,7 @@ export default function EnrollCoursesModal({
   const enrollMutation = useMutation({
     mutationFn: (courseId: number) => coursesApi.assignStudent(courseId, student.id),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['student-enrolled-courses', student.id] });
       queryClient.invalidateQueries({ queryKey: ['admin-students'] });
       toast.success('Öğrenci derse kaydedildi');
@@ -83,6 +85,7 @@ export default function EnrollCoursesModal({
   const unenrollMutation = useMutation({
     mutationFn: (courseId: number) => coursesApi.removeStudent(courseId, student.id),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['student-enrolled-courses', student.id] });
       queryClient.invalidateQueries({ queryKey: ['admin-students'] });
       toast.success('Ders kaydı silindi');

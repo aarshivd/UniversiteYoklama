@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend
@@ -21,8 +23,10 @@ export default function AttendanceTrendChart({
   isLoading = false,
   reducedMotion = false,
 }: Readonly<AttendanceTrendChartProps>) {
+  const { t } = useTranslation();
   // Loading state
   if (isLoading) {
+  
     return (
       <div className="h-64" aria-busy="true">
         <Skeleton variant="glass" height="100%" className="rounded-lg" />
@@ -32,10 +36,11 @@ export default function AttendanceTrendChart({
 
   // Empty state
   if (data.length === 0) {
+  
     return (
       <div className="flex flex-col items-center justify-center h-64 text-mtu-gray-500 dark:text-mtu-gray-400">
         <TrendingUp className="w-12 h-12 mb-4" aria-hidden="true" />
-        <p>Trend verisi bulunamadı</p>
+        <p>{t('report.noTrendData')}</p>
       </div>
     );
   }
@@ -79,7 +84,7 @@ export default function AttendanceTrendChart({
           <Line
             type="monotone"
             dataKey="attendanceRate"
-            name="Katılım Oranı"
+            name={t('common.attendanceRate')}
             stroke={CHART_COLORS.trend}
             strokeWidth={2}
             dot={{ fill: CHART_COLORS.trend, strokeWidth: 2, r: 4 }}

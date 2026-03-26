@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { CalendarDays, List, GripVertical } from 'lucide-react';
@@ -33,6 +34,7 @@ export default function SchedulePlanner() {
   const [viewMode, setViewMode] = useState<ViewMode>('dnd');
 
   const fetchData = useCallback(async () => {
+  
     try {
       setIsLoading(true);
       const [teachersData, classroomsData] = await Promise.all([
@@ -49,6 +51,7 @@ export default function SchedulePlanner() {
   }, []);
 
   useEffect(() => {
+  
     fetchData();
   }, [fetchData]);
 

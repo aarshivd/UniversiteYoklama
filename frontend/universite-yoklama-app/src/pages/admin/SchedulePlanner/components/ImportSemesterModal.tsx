@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Download, BookOpen, CheckSquare, Square } from 'lucide-react';
@@ -41,6 +42,7 @@ export default function ImportSemesterModal({
   }));
 
   const handleSemesterChange = async (value: string | number) => {
+  
     const id = parseInt(String(value));
     setSelectedSemesterId(id);
     setSelectedCourseIds(new Set());
@@ -60,7 +62,9 @@ export default function ImportSemesterModal({
   };
 
   const toggleCourse = (courseId: number) => {
+  
     setSelectedCourseIds((prev) => {
+  
       const next = new Set(prev);
       if (next.has(courseId)) {
         next.delete(courseId);
@@ -72,6 +76,7 @@ export default function ImportSemesterModal({
   };
 
   const toggleAll = () => {
+  
     if (!templates) return;
     if (selectedCourseIds.size === templates.courses.length) {
       setSelectedCourseIds(new Set());
@@ -81,18 +86,21 @@ export default function ImportSemesterModal({
   };
 
   const handleImportAll = async () => {
+  
     if (!selectedSemesterId) return;
     await onImport(selectedSemesterId);
     handleClose();
   };
 
   const handleImportSelected = async () => {
+  
     if (!selectedSemesterId || selectedCourseIds.size === 0) return;
     await onImport(selectedSemesterId, Array.from(selectedCourseIds));
     handleClose();
   };
 
   const handleClose = () => {
+  
     setSelectedSemesterId(null);
     setTemplates(null);
     setSelectedCourseIds(new Set());

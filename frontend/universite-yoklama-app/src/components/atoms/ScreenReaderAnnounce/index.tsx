@@ -55,8 +55,10 @@ export function AnnounceProvider({
 
   // Clear messages after delay
   useEffect(() => {
+  
     if (politeMessage || assertiveMessage) {
       const timer = setTimeout(() => {
+  
         setPoliteMessage('');
         setAssertiveMessage('');
       }, clearDelay);
@@ -65,6 +67,7 @@ export function AnnounceProvider({
   }, [politeMessage, assertiveMessage, clearDelay, announcementId]);
 
   const announce = useCallback((message: string, politeness: Politeness = 'polite') => {
+  
     // Clear first to ensure re-announcement of same message
     if (politeness === 'polite') {
       setPoliteMessage('');
@@ -74,6 +77,7 @@ export function AnnounceProvider({
 
     // Use requestAnimationFrame to ensure DOM update
     requestAnimationFrame(() => {
+  
       if (politeness === 'polite') {
         setPoliteMessage(message);
       } else {
@@ -84,10 +88,12 @@ export function AnnounceProvider({
   }, []);
 
   const announceSuccess = useCallback((message: string) => {
+  
     announce(message, 'polite');
   }, [announce]);
 
   const announceError = useCallback((message: string) => {
+  
     announce(message, 'assertive');
   }, [announce]);
 

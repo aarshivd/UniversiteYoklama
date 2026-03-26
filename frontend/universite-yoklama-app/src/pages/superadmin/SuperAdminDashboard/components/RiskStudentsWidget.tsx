@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // RISK STUDENTS WIDGET COMPONENT
 // Shows students at risk with session type badges and prominent absence counts
@@ -14,6 +15,7 @@ import { COURSE_TYPE_COLORS } from '../types';
 
 // Risk-based gradient icon container classes — 3-tier
 const getRiskIconContainerClass = (riskLevel: string): string => {
+  
   if (riskLevel === 'Exceeded') {
     return 'bg-linear-to-br from-red-100 to-red-50 dark:from-red-500/20 dark:to-red-400/10 border border-red-200/50 dark:border-red-500/20';
   }
@@ -25,6 +27,7 @@ const getRiskIconContainerClass = (riskLevel: string): string => {
 
 // Risk-based icon color — 3-tier
 const getRiskIconColor = (riskLevel: string): string => {
+  
   if (riskLevel === 'Exceeded') return 'text-red-600 dark:text-red-400';
   if (riskLevel === 'Critical') return 'text-mtu-orange-600 dark:text-mtu-orange-400';
   return 'text-mtu-gold-600 dark:text-mtu-gold-400';
@@ -32,6 +35,7 @@ const getRiskIconColor = (riskLevel: string): string => {
 
 // Risk-based number badge color — 3-tier
 const getRiskNumberClass = (riskLevel: string): string => {
+  
   if (riskLevel === 'Exceeded') return 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200/50 dark:border-red-500/20';
   if (riskLevel === 'Critical') return 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
   return 'bg-mtu-gold-100 dark:bg-mtu-gold-500/20 text-mtu-gold-600 dark:text-mtu-gold-400 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20';
@@ -39,6 +43,7 @@ const getRiskNumberClass = (riskLevel: string): string => {
 
 // Remaining absences box styling
 const getRemainingAbsenceClass = (remaining: number): { bg: string; text: string } => {
+  
   if (remaining <= 1) return {
     bg: 'bg-red-100/80 dark:bg-red-500/15 border border-red-200/50 dark:border-red-500/20',
     text: 'text-red-600 dark:text-red-400',
@@ -74,6 +79,7 @@ export default function RiskStudentsWidget({
   // Get top 5 most at risk students
   const topRiskStudents = [...students]
     .sort((a, b) => {
+  
       const riskOrder = { Exceeded: 0, Critical: 1, Warning: 2 };
       const aOrder = riskOrder[a.riskLevel as keyof typeof riskOrder] ?? 5;
       const bOrder = riskOrder[b.riskLevel as keyof typeof riskOrder] ?? 5;
@@ -136,6 +142,7 @@ export default function RiskStudentsWidget({
       ) : (
         <div className="divide-y divide-mtu-gray-100 dark:divide-white/5 max-h-[350px] overflow-y-auto">
           {topRiskStudents.map((student, index) => {
+  
             const absenceStyle = getRemainingAbsenceClass(student.remainingAbsences);
             const courseTypeConfig = student.sessionType === 'Theoretical'
               ? COURSE_TYPE_COLORS.Theoretical

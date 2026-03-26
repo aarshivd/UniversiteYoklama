@@ -1,5 +1,6 @@
 'use client';
 
+
 import {
   createContext,
   useContext,
@@ -7,6 +8,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   type ReactNode,
 } from 'react';
 import { STORAGE_KEYS } from '@/utils/constants';
@@ -86,9 +88,32 @@ export function SidebarProvider({ children }: SidebarProviderProps) {
   // Mobile menu açıkken scroll'u kilitle
   useScrollLock(isMobileOpen);
 
+  // Ref to track print preview state
+  const isPrintingRef = useRef(false);
+
+  useEffect(() => {
+  
+    const handleBeforePrint = () => {
+   isPrintingRef.current = true; };
+    // Firefox might fire afterprint early or sometimes resize hits first.
+    // We delay release slightly to ensure resize events from print ending are caught.
+    const handleAfterPrint = () => {
+   setTimeout(() => {
+   isPrintingRef.current = false; }, 100); };
+    
+    window.addEventListener('beforeprint', handleBeforePrint);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+  
+      window.removeEventListener('beforeprint', handleBeforePrint);
+      window.removeEventListener('afterprint', handleAfterPrint);
+    };
+  }, []);
+
   // Mobile'a geçişte sidebar'ı kapat
   useEffect(() => {
-    if (!isDesktop) {
+  
+    if (!isDesktop && !isPrintingRef.current) {
       setIsCollapsed(true);
       setIsMobileOpen(false);
     }
@@ -99,12 +124,15 @@ export function SidebarProvider({ children }: SidebarProviderProps) {
   // =========================================================================
 
   const setCollapsed = useCallback((collapsed: boolean) => {
+  
     setIsCollapsed(collapsed);
     setToStorage(STORAGE_KEYS.SIDEBAR_COLLAPSED, collapsed);
   }, []);
 
   const toggleCollapsed = useCallback(() => {
+  
     setIsCollapsed((prev) => {
+  
       const newValue = !prev;
       setToStorage(STORAGE_KEYS.SIDEBAR_COLLAPSED, newValue);
       return newValue;
@@ -112,14 +140,17 @@ export function SidebarProvider({ children }: SidebarProviderProps) {
   }, []);
 
   const setMobileOpen = useCallback((open: boolean) => {
+  
     setIsMobileOpen(open);
   }, []);
 
   const toggleMobileOpen = useCallback(() => {
+  
     setIsMobileOpen((prev) => !prev);
   }, []);
 
   const setHovered = useCallback((hovered: boolean) => {
+  
     setIsHovered(hovered);
   }, []);
 

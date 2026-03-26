@@ -1,6 +1,7 @@
 'use client';
 
 import { Menu, Sun, Moon } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSidebar } from '@/contexts/SidebarContext';
@@ -91,24 +92,62 @@ export function Header() {
             </button>
           )}
 
-          {/* Theme Toggle */}
+          {/* Modern Theme Switch Toggle (BTK Akademi style) */}
           <button
             type="button"
             onClick={toggleTheme}
             className={cn(
-              'p-2 rounded-xl',
-              'text-mtu-navy-600 dark:text-mtu-gray-300',
-              'hover:bg-mtu-navy-50 hover:text-mtu-navy-700 dark:hover:bg-white/10',
-              'transition-colors'
+              'relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-500',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mtu-turquoise-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-mtu-navy-900',
+              'shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]',
+              resolvedTheme === 'dark' 
+                ? 'bg-mtu-navy-800 border-[1px] border-mtu-navy-700' 
+                : 'bg-gradient-to-r from-sky-100 to-blue-50 border-[1px] border-blue-200 shadow-blue-100/50'
             )}
             aria-label={resolvedTheme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
             title={resolvedTheme === 'dark' ? 'Açık Tema' : 'Koyu Tema'}
           >
-            {resolvedTheme === 'dark' ? (
-              <Sun className="h-5 w-5" />
-            ) : (
-              <Moon className="h-5 w-5" />
-            )}
+            {/* Background Track Icons */}
+            <span className="absolute left-2 flex h-full items-center justify-center pointer-events-none">
+              <Sun className={cn("h-4 w-4 transition-all duration-300", resolvedTheme === 'dark' ? 'text-mtu-navy-400/70 scale-100 opacity-100' : 'scale-75 opacity-0 text-transparent')} />
+            </span>
+            <span className="absolute right-2 flex h-full items-center justify-center pointer-events-none">
+              <Moon className={cn("h-4 w-4 transition-all duration-300", resolvedTheme === 'dark' ? 'scale-75 opacity-0 text-transparent' : 'text-blue-400/70 scale-100 opacity-100')} />
+            </span>
+
+            {/* Thumb Tracker Base */}
+            <span
+              className={cn(
+                'absolute top-[3px] left-1 inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white shadow-md transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]',
+                resolvedTheme === 'dark' 
+                  ? 'translate-x-[32px] bg-mtu-navy-950 shadow-[0px_2px_4px_rgba(0,0,0,0.5)] border border-mtu-navy-700' 
+                  : 'translate-x-0 border border-amber-200'
+              )}
+            >
+              <AnimatePresence mode="wait">
+                {resolvedTheme === 'dark' ? (
+                  <motion.div
+                    key="dark"
+                    initial={{ opacity: 0, scale: 0.5, rotate: -45 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.5, rotate: 45 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <Moon className="h-3.5 w-3.5 text-amber-200 drop-shadow-[0_0_2px_rgba(253,230,138,0.5)] fill-amber-200/20" />
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="light"
+                    initial={{ opacity: 0, scale: 0.5, rotate: 45 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.5, rotate: -45 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <Sun className="h-4 w-4 text-amber-500 fill-amber-500/20" />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </span>
           </button>
 
           {/* Notifications */}

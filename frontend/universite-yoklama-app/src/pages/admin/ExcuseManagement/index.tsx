@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -76,6 +77,7 @@ export default function ExcuseManagement() {
 
   // Shared invalidation: mazeret sonrası tüm ilgili cache'leri temizle
   const invalidateExcuseRelatedQueries = () => {
+  
     queryClient.invalidateQueries({ queryKey: ['admin-excuses'] });
     queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
     queryClient.invalidateQueries({ queryKey: ['admin-reports'] });
@@ -87,6 +89,7 @@ export default function ExcuseManagement() {
     mutationFn: (excuseId: number) =>
       excusesApi.review(excuseId, { isApproved: true }),
     onSuccess: () => {
+  
       invalidateExcuseRelatedQueries();
       toast.success('Mazeret onaylandı');
       setSelectedExcuse(null);
@@ -100,6 +103,7 @@ export default function ExcuseManagement() {
     mutationFn: ({ excuseId, reason }: { excuseId: number; reason: string }) =>
       excusesApi.review(excuseId, { isApproved: false, adminResponse: reason }),
     onSuccess: () => {
+  
       invalidateExcuseRelatedQueries();
       toast.success('Mazeret reddedildi');
       setSelectedExcuse(null);
@@ -110,16 +114,19 @@ export default function ExcuseManagement() {
 
   // Handlers
   const handleConfirm = () => {
+  
     if (confirmAction) {
       approveMutation.mutate(confirmAction.excuse.id);
     }
   };
 
   const handleRejectClick = (excuse: Excuse) => {
+  
     setRejectReasonModal({ excuse });
   };
 
   const handleRejectConfirm = (reason: string) => {
+  
     if (rejectReasonModal?.excuse) {
       rejectMutation.mutate({ excuseId: rejectReasonModal.excuse.id, reason });
     }

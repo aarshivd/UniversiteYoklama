@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -52,7 +53,9 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
 
   // Generate QR code on canvas
   useEffect(() => {
+  
     const generateQR = async () => {
+  
       if (!canvasRef.current || !session?.qrCodeData) return;
 
       try {
@@ -60,6 +63,8 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
         await QRCode.toCanvas(canvasRef.current, session.qrCodeData, {
           width: 200,
           margin: 2,
+          errorCorrectionLevel: 'H',
+          version: 10,
           color: {
             dark: '#262F59',
             light: '#ffffff',
@@ -75,9 +80,11 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
 
   // Timer countdown
   useEffect(() => {
+  
     if (!session?.qrCodeExpiry) return;
 
     const updateTimer = () => {
+  
       const now = Date.now();
       const expiry = new Date(session.qrCodeExpiry).getTime();
       setRemainingSeconds(Math.max(0, Math.floor((expiry - now) / 1000)));
@@ -89,6 +96,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
   }, [session?.qrCodeExpiry]);
 
   const formatTime = (seconds: number) => {
+  
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
@@ -96,6 +104,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
 
   // Print handler
   const handlePrint = async () => {
+  
     if (!session) return;
 
     try {
@@ -165,6 +174,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
 
   // Copy session code
   const copySessionCode = async () => {
+  
     if (!session?.sessionCode) return;
     try {
       await navigator.clipboard.writeText(session.sessionCode);

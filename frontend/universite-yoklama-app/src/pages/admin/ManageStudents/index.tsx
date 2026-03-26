@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -45,6 +46,7 @@ const itemVariants = {
 };
 
 export default function ManageStudents() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   // Filters state
@@ -73,49 +75,58 @@ export default function ManageStudents() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => usersApi.delete(id),
     onSuccess: () => {
+
       queryClient.invalidateQueries({ queryKey: ['admin-students'] });
-      toast.success('Öğrenci başarıyla silindi');
+      toast.success(t('admin.studentDeleteSuccess'));
       setDeletingStudent(null);
       setDetailDrawerStudent(null);
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.error || error.response?.data?.message || 'Öğrenci silinemedi');
+
+      toast.error(error.response?.data?.error || error.response?.data?.message || t('admin.studentDeleteError'));
     },
   });
 
   // Handlers
   const handleFilterChange = (newFilters: FilterType) => {
+  
     setFilters(newFilters);
     setPage(1);
   };
 
   const handleDelete = (student: Student) => {
+  
     setDeletingStudent(student);
   };
 
   const handleEnrollCourses = (student: Student) => {
+  
     setEnrollCoursesStudent(student);
     setDetailDrawerStudent(null);
   };
 
   const handleViewDetails = (student: Student) => {
+  
     setDetailDrawerStudent(student);
   };
 
   const handleExportExcel = async () => {
+
     if (!students || students.length === 0) return;
-    toast.info('Excel hazırlanıyor...');
+    toast.info(t('admin.studentExcelPreparing'));
     try {
       const allCourses = await Promise.all(students.map(s => coursesApi.getByStudent(s.id)));
-      const headers = ['Ad Soyad', 'Öğrenci No', 'E-posta', 'Bölüm', 'Ders Kodu', 'Ders Adı', 'Öğretmen'];
+      const headers = [t('admin.studentColumnName'), t('admin.studentColumnNumber'), t('auth.email'), t('admin.studentColumnDepartment'), t('admin.studentColumnCode'), t('admin.studentColumnCourseName'), t('admin.studentColumnTeacher')];
       const data: string[][] = [];
       students.forEach((s, i) => {
+
         const name = s.fullName || `${s.firstName ?? ''} ${s.lastName ?? ''}`.trim() || '-';
         const courses = allCourses[i] ?? [];
         if (!courses.length) {
           data.push([name, s.studentNumber || '-', s.email, s.departmentName || '-', '-', '-', '-']);
         } else {
           courses.forEach(c => {
+
             data.push([name, s.studentNumber || '-', s.email, s.departmentName || '-',
               c.courseCode, c.courseName, c.teacherName || '-']);
           });
@@ -123,16 +134,16 @@ export default function ManageStudents() {
       });
       const wb = XLSX.utils.book_new();
       const ws = createStyledSheet({
-        title: 'Öğrenci Listesi',
+        title: t('admin.studentExcelTemplate'),
         headers,
         data,
         percentCols: [],
       });
       XLSX.utils.book_append_sheet(wb, ws, 'Öğrenciler');
       XLSX.writeFile(wb, `Ogrenci_Listesi_${new Date().toISOString().split('T')[0]}.xlsx`);
-      toast.success('Excel indirildi');
+      toast.success(t('admin.studentExcelExported'));
     } catch {
-      toast.error('Excel oluşturulamadı');
+      toast.error(t('admin.studentExcelError'));
     }
   };
 
@@ -142,7 +153,7 @@ export default function ManageStudents() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-400">Öğrenciler yükleniyor...</p>
+          <p className="text-mtu-gray-400">{t('admin.studentListLoading')}</p>
         </div>
       </div>
     );
@@ -156,11 +167,11 @@ export default function ManageStudents() {
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-orange-500/10 flex items-center justify-center">
             <RefreshCw className="w-8 h-8 text-mtu-orange-500" />
           </div>
-          <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">Bir Hata Oluştu</h2>
+          <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">{t('admin.errorTitle')}</h2>
           <p className="text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="primary" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4 mr-2" />
-            Tekrar Dene
+            {t('admin.retryButton')}
           </Button>
         </div>
       </div>
@@ -184,7 +195,7 @@ export default function ManageStudents() {
             <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
               <Users className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
             </div>
-            Öğrenci Yönetimi
+            {t('admin.studentManagement')}
           </h1>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
             Sistemde kayıtlı tüm öğrencileri yönetin
@@ -260,6 +271,7 @@ export default function ManageStudents() {
         isOpen={!!deletingStudent}
         onClose={() => setDeletingStudent(null)}
         onConfirm={() => {
+  
           if (deletingStudent) {
             deleteMutation.mutate(deletingStudent.id);
           }

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
@@ -55,22 +57,22 @@ export interface StepProps {
 // ============================================================================
 const TOTAL_STEPS = 4;
 
-const stepTitles: Record<number, { title: string; subtitle: string }> = {
-  1: { title: 'Hesap Türü', subtitle: 'Nasıl kayıt olmak istiyorsunuz?' },
-  2: { title: 'Kişisel Bilgiler', subtitle: 'Bilgilerinizi doldurun' },
-  3: { title: 'Güvenlik', subtitle: 'Şifrenizi oluşturun' },
-  4: { title: 'Doğrulama', subtitle: 'E-postanızı doğrulayın' },
-};
-
-// Helper function to safely get step title
-const getStepTitle = (step: number) => {
-  return stepTitles[step] ?? { title: '', subtitle: '' };
-};
-
 // ============================================================================
 // COMPONENT
 // ============================================================================
 export default function RegisterPage() {
+  const { t } = useTranslation();
+
+  const stepTitles: Record<number, { title: string; subtitle: string }> = {
+    1: { title: t('auth.register'), subtitle: t('roles.studentDesc') },
+    2: { title: t('profile.personalInfo'), subtitle: t('auth.firstName') + ' ' + t('auth.lastName') },
+    3: { title: t('auth.verificationCode'), subtitle: t('auth.codeHint') },
+    4: { title: t('auth.password'), subtitle: t('auth.confirmPassword') },
+  };
+
+  const getStepTitle = (step: number) => {
+    return stepTitles[step] ?? { title: '', subtitle: '' };
+  };
   const navigate = useNavigate();
   const { register, verifyEmail, isLoading } = useAuth();
 
@@ -116,10 +118,12 @@ export default function RegisterPage() {
     key: K,
     value: RegisterFormState[K]
   ) => {
+  
     setFormData((prev) => ({ ...prev, [key]: value }));
     // Clear error for this field
     if (errors[key]) {
       setErrors((prev) => {
+  
         const next = { ...prev };
         delete next[key];
         return next;
@@ -130,8 +134,9 @@ export default function RegisterPage() {
 
   // Validate step 1
   const validateStep1 = (): boolean => {
+
     if (!formData.userType) {
-      setErrors({ userType: 'Hesap türü seçiniz' });
+      setErrors({ userType: t('registerPage.accountTypeError') });
       return false;
     }
     return true;
@@ -139,38 +144,39 @@ export default function RegisterPage() {
 
   // Validate step 2
   const validateStep2 = (): boolean => {
+
     const newErrors: Partial<Record<keyof RegisterFormState, string>> = {};
 
     if (!formData.firstName.trim()) {
-      newErrors.firstName = 'Ad gereklidir';
+      newErrors.firstName = t('registerPage.firstNameError');
     } else if (!/^[a-zA-ZğüşöçıİĞÜŞÖÇ\s]+$/.test(formData.firstName)) {
-      newErrors.firstName = 'Ad sadece harf içermelidir';
+      newErrors.firstName = t('registerPage.firstNameLettersOnly');
     }
 
     if (!formData.lastName.trim()) {
-      newErrors.lastName = 'Soyad gereklidir';
+      newErrors.lastName = t('registerPage.lastNameError');
     } else if (!/^[a-zA-ZğüşöçıİĞÜŞÖÇ\s]+$/.test(formData.lastName)) {
-      newErrors.lastName = 'Soyad sadece harf içermelidir';
+      newErrors.lastName = t('registerPage.lastNameLettersOnly');
     }
 
     if (!formData.email.trim()) {
-      newErrors.email = 'E-posta gereklidir';
+      newErrors.email = t('auth.emailRequired');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Geçerli bir e-posta adresi giriniz';
+      newErrors.email = t('auth.emailInvalid');
     } else if (!formData.email.toLowerCase().endsWith('@ozal.edu.tr')) {
-      newErrors.email = 'Sadece @ozal.edu.tr uzantılı e-posta adresleri ile kayıt olunabilir';
+      newErrors.email = t('auth.emailDomainOnlyRegister');
     }
 
     if (formData.userType === 'Student' && !formData.studentNumber.trim()) {
-      newErrors.studentNumber = 'Öğrenci numarası gereklidir';
+      newErrors.studentNumber = t('auth.studentNumberRequired');
     }
 
     if (!formData.facultyId) {
-      newErrors.facultyId = 'Fakülte seçimi gereklidir';
+      newErrors.facultyId = t('auth.facultyRequired');
     }
 
     if (!formData.departmentId) {
-      newErrors.departmentId = 'Bölüm seçimi gereklidir';
+      newErrors.departmentId = t('auth.departmentRequired');
     }
 
     setErrors(newErrors);
@@ -179,20 +185,21 @@ export default function RegisterPage() {
 
   // Validate step 3
   const validateStep3 = (): boolean => {
+
     const newErrors: Partial<Record<keyof RegisterFormState, string>> = {};
 
     if (!formData.password) {
-      newErrors.password = 'Şifre gereklidir';
+      newErrors.password = t('auth.passwordRequired');
     } else if (formData.password.length < 6) {
-      newErrors.password = 'Şifre en az 6 karakter olmalıdır';
+      newErrors.password = t('auth.passwordMinLength');
     } else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(formData.password)) {
-      newErrors.password = 'Şifre en az bir büyük harf, bir küçük harf ve bir rakam içermelidir';
+      newErrors.password = t('auth.passwordComplexity');
     }
 
     if (!formData.confirmPassword) {
-      newErrors.confirmPassword = 'Şifre tekrarı gereklidir';
+      newErrors.confirmPassword = t('auth.confirmPasswordRequired');
     } else if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Şifreler eşleşmiyor';
+      newErrors.confirmPassword = t('auth.passwordsNotMatch');
     }
 
     setErrors(newErrors);
@@ -201,6 +208,7 @@ export default function RegisterPage() {
 
   // Handle next step
   const handleNext = async () => {
+  
     setApiError(null);
 
     // Validate current step
@@ -234,13 +242,13 @@ export default function RegisterPage() {
               setDirection(1);
               setCurrentStep(4);
             } else {
-              setApiError(response.message || 'Kayıt işlemi başarısız oldu.');
+              setApiError(response.message || t('auth.registrationFailed'));
               isValid = false;
             }
           } catch (error: unknown) {
             const message = handleApiError(error, {
               showToast: false,
-              defaultMessage: 'Kayıt sırasında bir hata oluştu. Lütfen tekrar deneyin.',
+              defaultMessage: t('auth.registrationError'),
             });
             setApiError(message);
             isValid = false;
@@ -262,6 +270,7 @@ export default function RegisterPage() {
 
   // Handle back step
   const handleBack = () => {
+  
     if (currentStep > 1) {
       setDirection(-1);
       setCurrentStep((prev) => prev - 1);
@@ -272,6 +281,7 @@ export default function RegisterPage() {
 
   // Handle verification complete
   const handleVerificationComplete = async (code: string): Promise<{ success: boolean; message?: string }> => {
+  
     setIsSubmitting(true);
     setApiError(null);
 
@@ -301,6 +311,7 @@ export default function RegisterPage() {
 
   // Handle resend code
   const handleResendCode = async (): Promise<{ success: boolean; message?: string }> => {
+  
     try {
       const response = await register({
         firstName: formData.firstName,
@@ -337,6 +348,7 @@ export default function RegisterPage() {
 
   // Render current step
   const renderStep = () => {
+  
     switch (currentStep) {
       case 1:
         return <AccountTypeStep {...stepProps} />;
@@ -369,19 +381,19 @@ export default function RegisterPage() {
             <button
               onClick={handleBack}
               className="flex items-center gap-1 text-mtu-navy-400 hover:text-mtu-navy-700 transition-colors text-sm"
-              aria-label="Önceki adıma geri dön"
+              aria-label={t('auth.prevStepBack')}
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              <span>Geri</span>
+              <span>{t('common.back')}</span>
             </button>
           ) : (
             <Link
               to="/login"
               className="flex items-center gap-1 text-mtu-navy-400 hover:text-mtu-navy-700 transition-colors text-sm"
-              aria-label="Giriş sayfasına git"
+              aria-label={t('auth.backToLogin')}
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              <span>Giriş Yap</span>
+              <span>{t('auth.loginButton')}</span>
             </Link>
           )}
 
@@ -400,6 +412,7 @@ export default function RegisterPage() {
           />
           <div className="flex items-center justify-center gap-2" aria-hidden="true">
             {Array.from({ length: TOTAL_STEPS }, (_, i) => i + 1).map((step) => {
+  
               const isActive = currentStep === step;
               const isCompleted = currentStep > step;
               const stepScale = isActive && !reducedMotion ? 1.2 : 1;
@@ -457,12 +470,12 @@ export default function RegisterPage() {
       {/* Login Link - Only on step 1 */}
       {currentStep === 1 && (
         <p className="text-center text-mtu-navy-400 text-sm mt-6">
-          Zaten hesabınız var mı?{' '}
+          {t('auth.haveAccount')}{' '}
           <Link
             to="/login"
             className="text-mtu-turquoise-600 hover:text-mtu-turquoise-500 hover:underline transition-colors font-medium"
           >
-            Giriş Yap
+            {t('auth.loginButton')}
           </Link>
         </p>
       )}

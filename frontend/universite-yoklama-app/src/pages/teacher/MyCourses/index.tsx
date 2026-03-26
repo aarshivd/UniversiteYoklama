@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -27,7 +29,9 @@ import { useTeacherCourses } from './hooks/useTeacherCourses';
 import type { TeacherCourse, TeacherCalendarSession, ViewMode } from './types';
 
 export default function MyCourses() {
+  const { t } = useTranslation();
   const { user } = useAuth();
+  
   const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [selectedCourse, setSelectedCourse] = useState<TeacherCourse | null>(null);
@@ -76,7 +80,7 @@ export default function MyCourses() {
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-            Dersler yükleniyor...
+            {t('common.loading')}
           </p>
         </div>
       </div>
@@ -92,7 +96,7 @@ export default function MyCourses() {
             <AlertTriangle className="w-8 h-8 text-mtu-orange-500" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
-            Bir Hata Oluştu
+            {t('dashboard.errorOccurred')}
           </h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <button
@@ -100,7 +104,7 @@ export default function MyCourses() {
             onClick={() => refetch()}
             className="px-4 py-2 rounded-xl bg-mtu-turquoise-500 text-white text-sm font-medium hover:bg-mtu-turquoise-600 transition-colors"
           >
-            Tekrar Dene
+            {t('auth.retry')}
           </button>
         </GlassCard>
       </div>
@@ -121,10 +125,10 @@ export default function MyCourses() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">
-              Programım
+              {t('teacher.myScheduleTitle')}
             </h1>
             <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-              Derslerinizi ve haftalık programınızı yönetin
+              {t('teacher.myScheduleDesc')}
             </p>
           </div>
         </div>
@@ -140,10 +144,10 @@ export default function MyCourses() {
                 ? 'bg-gradient-to-r from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-md shadow-mtu-turquoise-500/25'
                 : 'text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-700 dark:hover:text-white hover:bg-white/50 dark:hover:bg-white/5'
             )}
-            title="Liste Görünümü"
+            title={t('teacher.listView')}
           >
             <List className="w-4 h-4" />
-            <span className="hidden sm:inline">Liste</span>
+            <span className="hidden sm:inline">{t('teacher.listLabel')}</span>
           </button>
           <button
             type="button"
@@ -154,10 +158,10 @@ export default function MyCourses() {
                 ? 'bg-gradient-to-r from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-md shadow-mtu-turquoise-500/25'
                 : 'text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-700 dark:hover:text-white hover:bg-white/50 dark:hover:bg-white/5'
             )}
-            title="Program Görünümü"
+            title={t('teacher.scheduleView')}
           >
             <CalendarDays className="w-4 h-4" />
-            <span className="hidden sm:inline">Program</span>
+            <span className="hidden sm:inline">{t('courses.schedule')}</span>
           </button>
         </div>
       </div>
@@ -180,10 +184,10 @@ export default function MyCourses() {
                 </div>
                 <div>
                   <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
-                    Sınav Haftası — {examWeekInfo.examTypeLabel}
+                    {t('teacher.examWeekBanner', { examTypeLabel: examWeekInfo.examTypeLabel ?? '' })}
                   </span>
                   <p className="text-xs text-blue-500 dark:text-blue-400">
-                    Bu hafta dersler yerine sınav programı görüntülenir
+                    {t('teacher.examWeekListNote')}
                   </p>
                 </div>
               </div>
@@ -194,8 +198,8 @@ export default function MyCourses() {
               exams.length === 0 ? (
                 <EmptyState
                   icon={GraduationCap}
-                  title="Sınav Bulunamadı"
-                  description="Bu hafta için planlanmış sınavınız bulunmuyor."
+                  title={t('teacher.noExamsFound')}
+                  description={t('teacher.noExamsDesc')}
                 />
               ) : (
                 <div className="space-y-3">
@@ -252,16 +256,16 @@ export default function MyCourses() {
                 {filteredCourses.length === 0 ? (
                   <EmptyState
                     icon={BookOpen}
-                    title="Ders Bulunamadı"
+                    title={t('teacher.noCourseFound')}
                     description={
                       filters.search
-                        ? 'Arama kriterlerinize uygun ders bulunamadı.'
-                        : 'Henüz kayıtlı dersiniz bulunmuyor.'
+                        ? t('teacher.noCourseSearchDesc')
+                        : t('teacher.noCourseDesc')
                     }
                     action={
                       filters.search
                         ? {
-                            label: 'Filtreleri Temizle',
+                            label: t('attendance.clearFilters'),
                             onClick: handleClearFilters,
                           }
                         : undefined
@@ -288,8 +292,8 @@ export default function MyCourses() {
           calendarSessions.length === 0 && examCalendarSessions.length === 0 ? (
             <EmptyState
               icon={CalendarDays}
-              title="Program Bulunamadı"
-              description="Henüz haftalık programınızda oturum bulunmuyor."
+              title={t('teacher.noScheduleFound')}
+              description={t('teacher.noScheduleDesc')}
             />
           ) : (
             <TeacherWeeklyCalendar
@@ -312,7 +316,7 @@ export default function MyCourses() {
           className="fixed bottom-4 right-4 px-4 py-2.5 rounded-full bg-gradient-to-r from-mtu-turquoise-500 to-mtu-navy-600 text-white text-sm flex items-center gap-2 shadow-lg shadow-mtu-turquoise-500/25"
         >
           <Spinner size="sm" className="text-white" />
-          Güncelleniyor...
+          {t('teacher.updating')}
         </motion.div>
       )}
 

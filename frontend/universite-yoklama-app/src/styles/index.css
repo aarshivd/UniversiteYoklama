@@ -449,3 +449,81 @@ body {
   background-color: var(--color-mtu-navy-950);
   color: var(--color-mtu-gray-100);
 }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   RTL (RIGHT-TO-LEFT) SUPPORT - Arabic Language
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* Base RTL direction */
+[dir="rtl"] {
+  text-align: right;
+}
+
+/* Flip horizontal flex layouts */
+[dir="rtl"] .flex-row,
+[dir="rtl"] .flex {
+  /* Tailwind flex already respects dir, but explicit reversals for custom layouts */
+}
+
+/* Mirror sidebar positioning */
+[dir="rtl"] [data-sidebar] {
+  right: 0;
+  left: auto;
+}
+
+/* Swap margin/padding for common patterns */
+[dir="rtl"] .ml-auto { margin-left: initial; margin-right: auto; }
+[dir="rtl"] .mr-auto { margin-right: initial; margin-left: auto; }
+
+/* Icon positioning adjustments */
+[dir="rtl"] .rotate-icon-rtl {
+  transform: scaleX(-1);
+}
+
+/* Toast notifications positioning */
+[dir="rtl"] [data-toast-container] {
+  left: 1rem;
+  right: auto;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   TEXT OVERFLOW PROTECTION - Multi-Language Safety
+   Prevents layout breaks with longer translations (AR, EN)
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* Ensure all text containers handle overflow gracefully */
+@utility text-safe {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* Multi-line safe text (clamp to N lines) */
+@utility text-safe-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+@utility text-safe-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   SCROLLBAR UTILITIES
+   ════════════════════════════════════════════════════════════════════════════ */
+
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

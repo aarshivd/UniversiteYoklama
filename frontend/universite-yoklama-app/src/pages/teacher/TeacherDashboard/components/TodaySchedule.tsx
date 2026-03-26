@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, MapPin, Users, Calendar } from 'lucide-react';
 import { parse, isBefore, isAfter, isWithinInterval } from 'date-fns';
@@ -20,8 +21,10 @@ interface TodayScheduleProps {
 }
 
 const getSessionStatus = (startTime: string, endTime: string, hasActiveSession: boolean, status: TodayScheduleItem['status']) => {
+  
   // Time-based canStart check — 30 minutes before session start
   const computeCanStart = (statusVal: string): boolean => {
+  
     if (statusVal === 'InProgress') return true;
     if (statusVal !== 'Upcoming') return false;
     try {
@@ -74,6 +77,7 @@ export default function TodaySchedule({
   isLoading,
   reducedMotion = false,
 }: Readonly<TodayScheduleProps>) {
+  const { t } = useTranslation();
   if (isLoading) {
     return (
       <GlassCard variant="light" padding="lg" shadow="sm" className="h-full">
@@ -97,24 +101,25 @@ export default function TodaySchedule({
             <Calendar className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
           </div>
           <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
-            Bugünkü Programınız
+            {t('dashboard.teacherScheduleTitle')}
           </h2>
         </div>
         <Badge variant="default" size="sm">
-          {schedule.length} ders
+          {t('dashboard.lessonsCount', { count: schedule.length })}
         </Badge>
       </div>
 
       {schedule.length === 0 ? (
         <EmptyState
           icon={Calendar}
-          title="Program Boş"
-          description="Bugün için planlanmış ders bulunmuyor."
+          title={t('dashboard.scheduleEmpty')}
+          description={t('dashboard.noScheduleToday')}
         />
       ) : (
         <div className="space-y-3 max-h-64 lg:max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
           <AnimatePresence>
             {schedule.map((item, index) => {
+  
               const status = getSessionStatus(item.startTime, item.endTime, item.hasActiveSession, item.status);
 
               return (
@@ -149,7 +154,7 @@ export default function TodaySchedule({
                           variant={item.sessionType === 'Theoretical' ? 'primary' : item.sessionType === 'Extra' ? 'warning' : 'error'}
                           size="xs"
                         >
-                          {item.sessionType === 'Theoretical' ? 'Teorik' : item.sessionType === 'Extra' ? 'Ek Ders' : 'Uygulama'}
+                          {item.sessionType === 'Theoretical' ? t('attendance.theoretical') : item.sessionType === 'Extra' ? t('attendance.extra') : t('attendance.practical')}
                         </Badge>
                       </div>
 
@@ -168,7 +173,7 @@ export default function TodaySchedule({
                         </span>
                         <span className="flex items-center gap-1">
                           <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                          {item.studentCount} öğrenci
+                          {t('dashboard.studentsCount', { count: item.studentCount })}
                         </span>
                       </div>
                     </div>
@@ -180,7 +185,7 @@ export default function TodaySchedule({
                           variant="success"
                           size="sm"
                         >
-                          Aktif
+                          {t('attendance.activeSession')}
                         </Button>
                       ) : status.canStart ? (
                         <Button
@@ -188,7 +193,7 @@ export default function TodaySchedule({
                           size="sm"
                           onClick={() => onStartSession(item.courseId)}
                         >
-                          Başlat
+                          {t('attendance.startBtn')}
                         </Button>
                       ) : null}
                     </div>

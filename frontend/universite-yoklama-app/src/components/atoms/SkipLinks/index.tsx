@@ -63,6 +63,7 @@ export function SkipLinks({ links = defaultSkipLinks, className }: SkipLinksProp
               'transition-colors hover:bg-mtu-navy-700'
             )}
             onClick={(e) => {
+  
               const target = document.getElementById(link.id);
               if (target) {
                 e.preventDefault();

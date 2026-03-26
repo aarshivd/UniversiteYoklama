@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
@@ -29,6 +31,7 @@ const RESEND_COOLDOWN = 60;
 // COMPONENT
 // ============================================================================
 export default function ForgotPasswordPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { forgotPassword, verifyResetCode, isLoading } = useAuth();
 
@@ -70,6 +73,7 @@ export default function ForgotPasswordPage() {
 
   // Countdown effect
   useEffect(() => {
+  
     if (step === 2 && countdown > 0) {
       const timer = setTimeout(() => setCountdown((prev) => prev - 1), 1000);
       return () => clearTimeout(timer);
@@ -80,14 +84,15 @@ export default function ForgotPasswordPage() {
 
   // Validate step 1
   const validateStep1 = (): boolean => {
+
     const newErrors: Record<string, string> = {};
 
     if (!email.trim()) {
-      newErrors.email = 'E-posta adresi gereklidir';
+      newErrors.email = t('auth.emailRequired');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      newErrors.email = 'Geçerli bir e-posta adresi giriniz';
+      newErrors.email = t('auth.emailInvalid');
     } else if (!email.toLowerCase().endsWith('@ozal.edu.tr')) {
-      newErrors.email = 'Sadece @ozal.edu.tr uzantılı e-posta adresleri kullanılabilir';
+      newErrors.email = t('auth.emailDomainOnly');
     }
 
     setErrors(newErrors);
@@ -96,6 +101,7 @@ export default function ForgotPasswordPage() {
 
   // Handle send code
   const handleSendCode = async () => {
+  
     if (!validateStep1()) return;
 
     setApiError(null);
@@ -110,12 +116,12 @@ export default function ForgotPasswordPage() {
         setCountdown(RESEND_COOLDOWN);
         setCanResend(false);
       } else {
-        setApiError(response.message || 'Kod gönderilemedi.');
+        setApiError(response.message || t('auth.codeSendFailed'));
       }
     } catch (error: unknown) {
       const message = handleApiError(error, {
         showToast: false,
-        defaultMessage: 'Kod gönderilemedi. Lütfen tekrar deneyin.',
+        defaultMessage: t('auth.codeSendFailedRetry'),
       });
       setApiError(message);
     } finally {
@@ -125,6 +131,7 @@ export default function ForgotPasswordPage() {
 
   // Handle verify code
   const handleVerifyCode = async (code: string) => {
+  
     setApiError(null);
     setIsVerifying(true);
 
@@ -140,12 +147,12 @@ export default function ForgotPasswordPage() {
           },
         });
       } else {
-        setApiError(response.message || 'Kod doğrulanamadı.');
+        setApiError(response.message || t('auth.codeVerifyFailed'));
       }
     } catch (error: unknown) {
       const message = handleApiError(error, {
         showToast: false,
-        defaultMessage: 'Kod doğrulanamadı.',
+        defaultMessage: t('auth.codeVerifyFailed'),
       });
       setApiError(message);
     } finally {
@@ -155,6 +162,7 @@ export default function ForgotPasswordPage() {
 
   // Handle resend code
   const handleResend = async () => {
+  
     if (!canResend || isResending) return;
 
     setApiError(null);
@@ -167,12 +175,12 @@ export default function ForgotPasswordPage() {
         setCountdown(RESEND_COOLDOWN);
         setCanResend(false);
       } else {
-        setApiError(response.message || 'Kod gönderilemedi.');
+        setApiError(response.message || t('auth.codeSendFailed'));
       }
     } catch (error: unknown) {
       const message = handleApiError(error, {
         showToast: false,
-        defaultMessage: 'Kod gönderilemedi. Lütfen tekrar deneyin.',
+        defaultMessage: t('auth.codeSendFailedRetry'),
       });
       setApiError(message);
     } finally {
@@ -182,6 +190,7 @@ export default function ForgotPasswordPage() {
 
   // Handle back
   const handleBack = () => {
+  
     if (step === 2) {
       setDirection(-1);
       setStep(1);
@@ -208,7 +217,7 @@ export default function ForgotPasswordPage() {
               aria-label="Giriş sayfasına git"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              <span>Giriş Yap</span>
+              <span>{t('auth.loginButton')}</span>
             </Link>
           ) : (
             <button
@@ -218,7 +227,7 @@ export default function ForgotPasswordPage() {
               aria-label="Önceki adıma geri dön"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              <span>Geri</span>
+              <span>{t('common.back')}</span>
             </button>
           )}
 
@@ -235,6 +244,7 @@ export default function ForgotPasswordPage() {
           />
           <div className="flex items-center justify-center gap-2" aria-hidden="true">
             {[1, 2].map((s) => {
+  
               const isActive = step === s;
               const stepScale = isActive && !reducedMotion ? 1.2 : 1;
 
@@ -258,12 +268,12 @@ export default function ForgotPasswordPage() {
         {/* Title */}
         <div className="text-center">
           <h2 className="text-xl font-bold text-mtu-navy-800">
-            {step === 1 ? 'Şifremi Unuttum' : 'Kodu Doğrula'}
+            {step === 1 ? t('auth.forgotPassword') : t('auth.verifyCode')}
           </h2>
           <p className="text-mtu-navy-400 text-sm mt-1">
             {step === 1
-              ? 'Şifre sıfırlama kodu için e-posta adresinizi girin'
-              : 'E-postanıza gönderilen kodu girin'}
+              ? t('auth.forgotPasswordDesc')
+              : t('auth.enterCodeSentDesc')}
           </p>
         </div>
       </div>
@@ -307,12 +317,13 @@ export default function ForgotPasswordPage() {
               {/* Email Input */}
               <Input
                 variant="glass-light"
-                label="E-posta"
+                label={t('auth.email')}
                 type="email"
                 leftIcon={Mail}
                 placeholder="ornek@ozal.edu.tr"
                 value={email}
                 onChange={(e) => {
+  
                   setEmail(e.target.value);
                   if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
                 }}
@@ -327,9 +338,9 @@ export default function ForgotPasswordPage() {
                 size="lg"
                 onClick={handleSendCode}
                 isLoading={isSubmitting || isLoading}
-                loadingText="Gönderiliyor..."
+                loadingText={t('auth.sending')}
               >
-                Kod Gönder
+                {t('auth.sendCode')}
               </Button>
             </div>
           ) : (
@@ -342,7 +353,7 @@ export default function ForgotPasswordPage() {
                 <p className="text-mtu-navy-600 text-sm">
                   <span className="font-medium text-mtu-turquoise-600">{maskedEmail}</span>
                   <br />
-                  adresine doğrulama kodu gönderdik.
+                  {t('auth.codeSentToEmail')}
                 </p>
               </div>
 
@@ -353,12 +364,12 @@ export default function ForgotPasswordPage() {
                 error={!!apiError}
                 isLoading={isVerifying || isLoading}
                 autoSubmit
-                aria-label="6 haneli doğrulama kodu"
+                aria-label={t('auth.codeHint')}
               />
 
               {/* Resend Code */}
               <div className="text-center">
-                <p className="text-mtu-gray-500 text-sm mb-2">Kodu almadınız mı?</p>
+                <p className="text-mtu-gray-500 text-sm mb-2">{t('auth.didntReceiveCode')}</p>
                 <Button
                   type="button"
                   variant="ghost"
@@ -367,10 +378,10 @@ export default function ForgotPasswordPage() {
                   onClick={handleResend}
                   disabled={!canResend || isResending}
                   isLoading={isResending}
-                  loadingText="Gönderiliyor..."
+                  loadingText={t('auth.sending')}
                   className="text-mtu-navy-400 hover:text-mtu-navy-700"
                 >
-                  {canResend ? 'Tekrar Gönder' : `Tekrar gönder (${countdown}s)`}
+                  {canResend ? t('auth.resendCode') : `${t('auth.resendCode')} (${countdown}s)`}
                 </Button>
               </div>
             </div>
@@ -381,12 +392,12 @@ export default function ForgotPasswordPage() {
       {/* Login Link - Only on step 1 */}
       {step === 1 && (
         <p className="text-center text-mtu-navy-400 text-sm mt-6">
-          Şifrenizi hatırladınız mı?{' '}
+          {t('auth.rememberPassword')}{' '}
           <Link
             to="/login"
             className="text-mtu-turquoise-600 hover:text-mtu-turquoise-500 hover:underline transition-colors font-medium"
           >
-            Giriş Yap
+            {t('auth.loginButton')}
           </Link>
         </p>
       )}

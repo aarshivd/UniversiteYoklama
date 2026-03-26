@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Trash2, AlertCircle } from 'lucide-react';
 import { useFieldArray, useWatch } from 'react-hook-form';
@@ -24,6 +26,7 @@ export default function SessionTemplatesEditor({
   classrooms,
   setValue,
 }: SessionTemplatesEditorProps) {
+  const { t } = useTranslation();
   const { fields, append, remove } = useFieldArray({
     control,
     name: 'sessionTemplates',
@@ -32,6 +35,7 @@ export default function SessionTemplatesEditor({
   const watchedTemplates = useWatch({ control, name: 'sessionTemplates' });
 
   const addTemplate = () => {
+  
     append({
       sessionType: 'Theoretical',
       dayOfWeek: 1,
@@ -110,11 +114,12 @@ export default function SessionTemplatesEditor({
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
                 {/* Session Type */}
                 <div>
-                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Tip</label>
+                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('courses.courseType')}</label>
                   <Select
                     variant="glass-light"
                     value={watchedTemplates?.[index]?.sessionType ?? field.sessionType}
                     onChange={(val) => {
+  
                       const stringValue = String(val);
                       setValue(`sessionTemplates.${index}.sessionType` as any, stringValue as any);
                     }}
@@ -130,6 +135,7 @@ export default function SessionTemplatesEditor({
                     searchable
                     value={(watchedTemplates?.[index]?.dayOfWeek ?? field.dayOfWeek).toString()}
                     onChange={(val) => {
+  
                       const stringValue = String(val);
                       const dayOfWeek = Number.parseInt(stringValue, 10);
                       setValue(`sessionTemplates.${index}.dayOfWeek` as any, dayOfWeek);
@@ -140,12 +146,13 @@ export default function SessionTemplatesEditor({
 
                 {/* Classroom */}
                 <div>
-                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Derslik</label>
+                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('exam.classroom')}</label>
                   <Select
                     variant="glass-light"
                     searchable
                     value={(watchedTemplates?.[index]?.classroomId ?? field.classroomId).toString()}
                     onChange={(val) => {
+  
                       const stringValue = String(val);
                       const classroomId = Number.parseInt(stringValue, 10);
                       setValue(`sessionTemplates.${index}.classroomId` as any, classroomId);
@@ -160,6 +167,7 @@ export default function SessionTemplatesEditor({
                   <TimePicker
                     value={watchedTemplates?.[index]?.startTime ?? field.startTime}
                     onChange={(time) => {
+  
                       setValue(`sessionTemplates.${index}.startTime` as any, time);
                     }}
                     variant="glass"
@@ -176,6 +184,7 @@ export default function SessionTemplatesEditor({
                   <TimePicker
                     value={watchedTemplates?.[index]?.endTime ?? field.endTime}
                     onChange={(time) => {
+  
                       setValue(`sessionTemplates.${index}.endTime` as any, time);
                     }}
                     variant="glass"

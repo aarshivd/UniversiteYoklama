@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // PROMOTE TO DEAN MODAL — Promote Admin to SuperAdmin (Dean)
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -45,6 +46,7 @@ export default function PromoteToDeanModal({ user, facultiesWithoutDean, onClose
     mutationFn: (data: PromoteToDeanFormData) =>
       alfaAdminApi.assignDean(data.facultyId, user!.id),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'superadmins'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'admins'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'faculties'] });
@@ -54,6 +56,7 @@ export default function PromoteToDeanModal({ user, facultiesWithoutDean, onClose
       onClose();
     },
     onError: (error: any) => {
+  
       toast.error(error?.response?.data?.message || 'Dekanlık ataması başarısız');
     },
   });
@@ -116,6 +119,7 @@ export default function PromoteToDeanModal({ user, facultiesWithoutDean, onClose
             <Select
               value={selectedFacultyId?.toString() || ''}
               onChange={(val) => {
+  
                 const stringVal = String(val);
                 setValue('facultyId', stringVal ? Number.parseInt(stringVal, 10) : 0);
               }}

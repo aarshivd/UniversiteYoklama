@@ -3,6 +3,7 @@
 import { BookOpen, Users, Calendar, TrendingUp, AlertTriangle, UserX } from 'lucide-react';
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { StatCard } from '@/components/molecules/StatCard';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { ReportSummary as ReportSummaryType } from '../types';
 
 interface ReportSummaryProps {
@@ -15,6 +16,7 @@ export default function ReportSummary({
   summary,
   isLoading = false,
 }: Readonly<ReportSummaryProps>) {
+  const { t } = useTranslation();
   if (isLoading) {
     return (
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3" aria-busy="true">
@@ -26,41 +28,41 @@ export default function ReportSummary({
   }
 
   return (
-    <section aria-label="Rapor istatistikleri">
+    <section aria-label={t('report.statsLabel')}>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         <StatCard
           variant="turquoise"
-          title="Toplam Ders"
+          title={t('report.totalCourses')}
           value={summary.totalCourses}
           icon={BookOpen}
         />
         <StatCard
           variant="navy"
-          title="Toplam Öğrenci"
+          title={t('report.totalStudents')}
           value={summary.totalStudents}
           icon={Users}
         />
         <StatCard
           variant="gold"
-          title="Toplam Oturum"
+          title={t('report.totalSessions')}
           value={summary.totalSessions}
           icon={Calendar}
         />
         <StatCard
           variant="turquoise"
-          title="Ort. Katılım"
+          title={t('report.avgAttendance')}
           value={`%${summary.averageAttendanceRate.toFixed(0)}`}
           icon={TrendingUp}
         />
         <StatCard
           variant="orange"
-          title="Riskli Dersler"
+          title={t('report.coursesAtRisk')}
           value={summary.coursesAtRisk}
           icon={AlertTriangle}
         />
         <StatCard
           variant="orange"
-          title="Riskli Öğrenci"
+          title={t('report.studentsAtRisk')}
           value={summary.studentsAtRisk}
           icon={UserX}
         />

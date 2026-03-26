@@ -1,5 +1,6 @@
 'use client';
 
+
 import { forwardRef } from 'react';
 import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -86,6 +87,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
     },
     ref
   ) => {
+  
     // Accessibility: Reduced motion support
     const reducedMotion = usePrefersReducedMotion();
     const motionConfig = safeScaleVariants(reducedMotion);
@@ -113,6 +115,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
           <motion.button
             type="button"
             onClick={(e) => {
+  
               e.stopPropagation();
               onRemove?.();
             }}

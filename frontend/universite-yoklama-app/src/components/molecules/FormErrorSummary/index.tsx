@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useEffect, useRef } from 'react';
 import type { FieldErrors, FieldValues } from 'react-hook-form';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -35,6 +36,7 @@ export function FormErrorSummary({
 
   // Auto-focus and scroll into view
   useEffect(() => {
+  
     if (errors.length > 0 && autoFocus && containerRef.current) {
       containerRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
       containerRef.current.focus();
@@ -42,6 +44,7 @@ export function FormErrorSummary({
   }, [errors, autoFocus]);
 
   const handleErrorClick = (field: string) => {
+  
     onErrorClick?.(field);
 
     // Try to focus the field

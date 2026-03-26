@@ -1,10 +1,11 @@
 'use client';
 
+
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
-import { Calendar, Clock, MapPin, AlertCircle, CheckCircle, BookOpen, Beaker, TimerOff } from 'lucide-react';
+import { Calendar, Clock, MapPin, AlertCircle, CheckCircle, BookOpen, Beaker, TimerOff, GraduationCap } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { cn } from '@/utils/cn';
@@ -34,6 +35,7 @@ export default function SessionSelector({
 
   // Split into active and expired groups
   const { activeSessions, expiredSessions } = useMemo(() => {
+  
     const active: ExcusableAttendance[] = [];
     const expired: ExcusableAttendance[] = [];
     for (const session of sessions) {
@@ -88,13 +90,17 @@ export default function SessionSelector({
   }
 
   const renderSession = (session: ExcusableAttendance, isExpiredSession: boolean) => {
+  
     const isSelected = !isExpiredSession && session.attendanceRecordId === selectedId;
     const sessionDate = new Date(session.sessionDate);
     const deadlineDate = new Date(session.excuseDeadline);
     const isUrgent = !isExpiredSession && session.remainingDays <= 2;
-    const isTheoretical = session.sessionType === 'Theoretical' || session.sessionType === 'Teorik';
-    const sessionTypeLabel = isTheoretical ? 'Teorik' : 'Uygulama';
-    const TypeIcon = isTheoretical ? BookOpen : Beaker;
+    const isExam = !!session.isExam || !!session.examType;
+    const isTheoretical = !isExam && (session.sessionType === 'Theoretical' || session.sessionType === 'Teorik');
+    const sessionTypeLabel = isExam
+      ? (session.examTypeName ? `${session.examTypeName} Sınavı` : 'Sınav')
+      : (isTheoretical ? 'Teorik' : 'Uygulama');
+    const TypeIcon = isExam ? GraduationCap : (isTheoretical ? BookOpen : Beaker);
 
     return (
       <motion.button
@@ -135,9 +141,11 @@ export default function SessionSelector({
                 size="xs"
                 className={cn(
                   'flex items-center gap-1',
-                  isTheoretical
-                    ? 'border-mtu-turquoise-400 text-mtu-turquoise-700 dark:text-mtu-turquoise-400 bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10'
-                    : 'border-mtu-orange-400 text-mtu-orange-700 dark:text-mtu-orange-400 bg-mtu-orange-50 dark:bg-mtu-orange-500/10'
+                  isExam
+                    ? 'border-red-400 text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-500/10'
+                    : isTheoretical
+                      ? 'border-mtu-turquoise-400 text-mtu-turquoise-700 dark:text-mtu-turquoise-400 bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10'
+                      : 'border-mtu-orange-400 text-mtu-orange-700 dark:text-mtu-orange-400 bg-mtu-orange-50 dark:bg-mtu-orange-500/10'
                 )}
               >
                 <TypeIcon className="w-3 h-3" />

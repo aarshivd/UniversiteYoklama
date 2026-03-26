@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useEffect, useMemo } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -32,6 +34,7 @@ export default function ClassroomForm({
   onClose,
   onSuccess,
 }: ClassroomFormProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const isEditing = !!classroom;
 
@@ -55,6 +58,7 @@ export default function ClassroomForm({
   });
 
   useEffect(() => {
+  
     if (classroom) {
       reset({
         name: classroom.name,
@@ -79,6 +83,7 @@ export default function ClassroomForm({
 
   // Reset to default center if location is invalid
   const resetToDefaultLocation = () => {
+  
     setValue('latitude', DEFAULT_CENTER.latitude);
     setValue('longitude', DEFAULT_CENTER.longitude);
   };
@@ -90,12 +95,14 @@ export default function ClassroomForm({
   const createMutation = useMutation({
     mutationFn: (data: ClassroomFormData) => classroomsApi.create(data),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['admin-classrooms'] });
       toast.success('Derslik başarıyla oluşturuldu');
       handleClose();
       onSuccess();
     },
     onError: (error: any) => {
+  
       toast.error(error.response?.data?.error || error.response?.data?.message || 'Derslik oluşturulamadı');
     },
   });
@@ -105,22 +112,26 @@ export default function ClassroomForm({
     mutationFn: (data: ClassroomFormData) =>
       classroomsApi.update(classroom!.id, data),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['admin-classrooms'] });
       toast.success('Derslik başarıyla güncellendi');
       handleClose();
       onSuccess();
     },
     onError: (error: any) => {
+  
       toast.error(error.response?.data?.error || error.response?.data?.message || 'Derslik güncellenemedi');
     },
   });
 
   const handleClose = () => {
+  
     reset();
     onClose();
   };
 
   const onSubmit = handleSubmit((data) => {
+  
     if (isEditing) {
       updateMutation.mutate(data);
     } else {
@@ -132,6 +143,7 @@ export default function ClassroomForm({
 
   // Tolerance warning message (shown but doesn't block)
   const toleranceWarning = useMemo(() => {
+  
     if (currentTolerance < 10) {
       return 'Minimum tolerans değeri 10 metredir';
     }
@@ -184,7 +196,7 @@ export default function ClassroomForm({
               <div className="p-2 rounded-xl bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10">
                 <MapPin className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-300" />
               </div>
-              <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">Konum</h3>
+              <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">{t('admin.location')}</h3>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{locationDisplay}</span>
@@ -214,6 +226,7 @@ export default function ClassroomForm({
                       longitude: lngField.value,
                     }}
                     onChange={(loc) => {
+  
                       latField.onChange(loc.latitude);
                       lngField.onChange(loc.longitude);
                     }}
@@ -252,6 +265,7 @@ export default function ClassroomForm({
                       type="number"
                       value={field.value}
                       onChange={(e) => {
+  
                         const val = parseInt(e.target.value, 10);
                         if (!Number.isNaN(val)) {
                           field.onChange(val);

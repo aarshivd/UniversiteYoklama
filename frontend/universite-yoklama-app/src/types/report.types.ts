@@ -270,6 +270,9 @@ export interface TeacherSessionSummary {
   classroomName: string;
   buildingName: string;
   isCompleted: boolean;
+  examSessionId?: number;
+  examType?: string;
+  examTypeName?: string;
 }
 
 /**
@@ -367,6 +370,9 @@ export interface CourseSessionSummary {
   classroomName: string;
   buildingName: string;
   isCompleted: boolean;
+  examSessionId?: number;
+  examType?: string;
+  examTypeName?: string;
 }
 
 /**
@@ -558,4 +564,50 @@ export interface ReportFilter {
   sessionType?: SessionType;
   riskLevel?: RiskLevel;
   semesterId?: number;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// EXAM ATTENDANCE REPORTS
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Sınav yoklama raporu
+ * Backend: ExamAttendanceReportDto
+ */
+export interface ExamAttendanceReport {
+  examSessionId: number;
+  courseId: number;
+  attendanceSessionId?: number;
+  courseName: string;
+  courseCode: string;
+  examType: string;
+  examTypeName: string;
+  examDate: string;
+  timeRange: string;
+  classroomName: string;
+  teacherName?: string;
+  enrolledCount: number;
+  attendedCount: number;
+  attendanceRate: number;
+  isFinalized: boolean;
+  outOfClassCount: number;
+  excusedCount: number;
+  students: ExamStudentAttendance[];
+}
+
+/**
+ * Sınav öğrenci yoklama bilgisi
+ * Backend: ExamStudentAttendanceDto
+ */
+export interface ExamStudentAttendance {
+  studentNumber: string;
+  studentName: string;
+  isPresent: boolean;
+  attendanceTime?: string;
+  status: string;
+  isLocationValid: boolean;
+  distanceFromClassroom?: number;
+  isExcused: boolean;
+  excuseReason?: string;
+  excuseStatus?: string;
 }

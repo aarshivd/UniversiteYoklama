@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useEffect, useMemo, useId } from 'react';
 import { motion, AnimatePresence, useReducedMotion, type Variants } from 'framer-motion';
 import { User, Clock, Check, X, Search, CheckCircle, CheckSquare, MapPin } from 'lucide-react';
@@ -9,11 +10,13 @@ import { Checkbox } from '@/components/atoms/Checkbox';
 import { Input } from '@/components/atoms/Input';
 import { Spinner } from '@/components/atoms/Spinner';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { LiveAttendanceListProps, AttendanceTab, AttendedStudent, NotAttendedStudent } from '../types';
 import { attendanceStatusConfig } from '../types';
 
 // Map AttendanceStatus to Badge variant
 const getStatusVariant = (status: string): 'success' | 'error' | 'warning' | 'info' => {
+  
   switch (status) {
     case 'Present':
       return 'success';
@@ -30,6 +33,7 @@ const getStatusVariant = (status: string): 'success' | 'error' | 'warning' | 'in
 
 // Helper function for tab button classes
 const getTabButtonClasses = (isActive: boolean, variant: 'success' | 'error') => {
+  
   const activeClasses = variant === 'success'
     ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30 dark:bg-emerald-500/20 dark:text-emerald-400'
     : 'bg-red-500/10 text-red-600 border-red-500/30 dark:bg-red-500/20 dark:text-red-400';
@@ -54,6 +58,7 @@ interface AttendedStudentItemProps {
   prefersReducedMotion: boolean | null;
   index: number;
   formatTime: (time: string) => string;
+  newLabel: string;
 }
 
 function AttendedStudentItem({
@@ -65,6 +70,7 @@ function AttendedStudentItem({
   prefersReducedMotion,
   index,
   formatTime,
+  newLabel,
 }: AttendedStudentItemProps) {
   const statusConfig = attendanceStatusConfig[student.status];
 
@@ -101,7 +107,7 @@ function AttendedStudentItem({
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           <p className="font-medium text-mtu-navy-900 dark:text-white truncate">{student.fullName}</p>
-          {isNew && <Badge variant="success" size="xs">Yeni</Badge>}
+          {isNew && <Badge variant="success" size="xs">{newLabel}</Badge>}
         </div>
         <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">{student.studentNumber}</p>
       </div>
@@ -131,9 +137,10 @@ function AttendedStudentItem({
 interface NotAttendedStudentItemProps {
   student: NotAttendedStudent;
   prefersReducedMotion: boolean | null;
+  pendingLabel: string;
 }
 
-function NotAttendedStudentItem({ student, prefersReducedMotion }: NotAttendedStudentItemProps) {
+function NotAttendedStudentItem({ student, prefersReducedMotion, pendingLabel }: NotAttendedStudentItemProps) {
   return (
     <motion.li
       key={student.studentId}
@@ -153,7 +160,7 @@ function NotAttendedStudentItem({ student, prefersReducedMotion }: NotAttendedSt
       </div>
 
       <Badge variant="error" size="xs">
-        Bekleniyor
+        {pendingLabel}
       </Badge>
     </motion.li>
   );
@@ -171,6 +178,7 @@ export default function LiveAttendanceList({
   onFinalize,
   isEnding,
 }: LiveAttendanceListProps) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<AttendanceTab>('present');
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, 300);
@@ -184,6 +192,7 @@ export default function LiveAttendanceList({
 
   // Clear new attendee animations after delay
   useEffect(() => {
+  
     if (newAttendeeIds.length > 0) {
       const timer = setTimeout(onClearNewAttendees, 3000);
       return () => clearTimeout(timer);
@@ -212,11 +221,13 @@ export default function LiveAttendanceList({
   );
 
   const formatTime = (timeString: string) => {
+  
     const date = new Date(timeString);
     return date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
   };
 
   const handleTabKeyDown = (e: React.KeyboardEvent) => {
+  
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
       setActiveTab(activeTab === 'present' ? 'absent' : 'present');
@@ -232,12 +243,12 @@ export default function LiveAttendanceList({
       };
 
   return (
-    <div className="h-full flex flex-col" role="region" aria-label="Katılım listesi">
+    <div className="h-full flex flex-col" role="region" aria-label={t('attendance.attendanceList')}>
       {/* Tabs */}
       <div
         className="flex gap-2 p-1 bg-mtu-navy-100/50 dark:bg-white/5 rounded-xl mb-4"
         role="tablist"
-        aria-label="Katılım durumu filtreleri"
+        aria-label={t('attendance.filterByStatus')}
       >
         <button
           type="button"
@@ -249,10 +260,10 @@ export default function LiveAttendanceList({
           onClick={() => setActiveTab('present')}
           onKeyDown={handleTabKeyDown}
           className={getTabButtonClasses(activeTab === 'present', 'success')}
-          aria-label={`Katılan öğrencileri göster, ${attendedStudents.length} öğrenci`}
+          aria-label={t('attendance.showAttended', { count: String(attendedStudents.length) })}
         >
           <Check className="w-4 h-4" aria-hidden="true" />
-          <span>Katılanlar</span>
+          <span>{t('attendance.attended')}</span>
           <Badge variant="success" size="xs" aria-hidden="true">
             {attendedStudents.length}
           </Badge>
@@ -267,10 +278,10 @@ export default function LiveAttendanceList({
           onClick={() => setActiveTab('absent')}
           onKeyDown={handleTabKeyDown}
           className={getTabButtonClasses(activeTab === 'absent', 'error')}
-          aria-label={`Katılmayan öğrencileri göster, ${notAttendedStudents.length} öğrenci`}
+          aria-label={t('attendance.showNotAttended', { count: String(notAttendedStudents.length) })}
         >
           <X className="w-4 h-4" aria-hidden="true" />
-          <span>Katılmayanlar</span>
+          <span>{t('attendance.notAttended')}</span>
           <Badge variant="error" size="xs" aria-hidden="true">
             {notAttendedStudents.length}
           </Badge>
@@ -281,11 +292,11 @@ export default function LiveAttendanceList({
       {activeTab === 'present' && attendedStudents.length > 0 && (
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">
-            {verifiedIds.size} / {attendedStudents.length} seçili
+            {t('attendance.selectedCount', { verified: String(verifiedIds.size), total: String(attendedStudents.length) })}
           </span>
           <Button variant="ghost" size="sm" onClick={onToggleAll} className="text-xs">
             <CheckSquare className="w-3.5 h-3.5 mr-1" />
-            {allChecked ? 'Tümünü Kaldır' : 'Tümünü Seç'}
+            {allChecked ? t('attendance.deselectAll') : t('common.selectAll')}
           </Button>
         </div>
       )}
@@ -298,15 +309,15 @@ export default function LiveAttendanceList({
         />
         <Input
           type="search"
-          placeholder="İsim veya numara ile ara..."
+          placeholder={t('attendance.searchPlaceholder')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-10 bg-mtu-navy-50/40 border-mtu-navy-200/20 text-mtu-navy-900 placeholder:text-mtu-gray-400 dark:bg-white/5 dark:border-white/10 dark:text-white dark:placeholder:text-mtu-gray-500 h-10"
-          aria-label="Öğrenci ara"
+          aria-label={t('attendance.searchStudents')}
           aria-describedby="search-hint"
         />
         <span id="search-hint" className="sr-only">
-          İsim veya öğrenci numarası ile filtreleme yapabilirsiniz
+          {t('attendance.searchHint')}
         </span>
       </div>
 
@@ -321,7 +332,7 @@ export default function LiveAttendanceList({
           {activeTab === 'present' ? (
             filteredAttended.length === 0 ? (
               <div className="text-center py-8 text-mtu-gray-500" role="status">
-                {searchQuery ? 'Aramanızla eşleşen öğrenci bulunamadı' : 'Henüz katılım yok'}
+                {searchQuery ? t('attendance.noSearchResults') : t('attendance.noAttendances')}
               </div>
             ) : (
               <ul className="space-y-2 list-none">
@@ -336,13 +347,14 @@ export default function LiveAttendanceList({
                     prefersReducedMotion={prefersReducedMotion}
                     index={index}
                     formatTime={formatTime}
+                    newLabel={t('common.new')}
                   />
                 ))}
               </ul>
             )
           ) : filteredNotAttended.length === 0 ? (
             <div className="text-center py-8 text-mtu-gray-500" role="status">
-              {searchQuery ? 'Aramanızla eşleşen öğrenci bulunamadı' : 'Tüm öğrenciler katılım yaptı!'}
+              {searchQuery ? t('attendance.noSearchResults') : t('attendance.allAttended')}
             </div>
           ) : (
             <ul className="space-y-2 list-none">
@@ -351,6 +363,7 @@ export default function LiveAttendanceList({
                   key={student.studentId}
                   student={student}
                   prefersReducedMotion={prefersReducedMotion}
+                  pendingLabel={t('attendance.statusPending')}
                 />
               ))}
             </ul>
@@ -370,17 +383,17 @@ export default function LiveAttendanceList({
           {isEnding ? (
             <>
               <Spinner size="sm" className="mr-2" />
-              Sonlandırılıyor...
+              {t('attendance.ending')}
             </>
           ) : (
             <>
               <CheckCircle className="w-5 h-5 mr-2" />
-              Yoklamayı Sonlandır ({verifiedIds.size} onaylı)
+              {t('attendance.endSessionWithCount', { count: String(verifiedIds.size) })}
             </>
           )}
         </Button>
         <p className="text-xs text-mtu-gray-500 text-center mt-2">
-          Seçtiğiniz öğrencilerin yoklaması onaylanır, seçilmeyenler devamsız olarak işaretlenir
+          {t('attendance.finalizeHint')}
         </p>
       </div>
     </div>

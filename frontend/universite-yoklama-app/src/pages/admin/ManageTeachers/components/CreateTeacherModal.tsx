@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -28,6 +30,7 @@ export default function CreateTeacherModal({
   onClose,
   onSuccess,
 }: CreateTeacherModalProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const {
@@ -48,6 +51,7 @@ export default function CreateTeacherModal({
 
   const createMutation = useMutation({
     mutationFn: (data: CreateTeacherFormData) => {
+  
       return usersApi.create({
         email: data.email,
         password: data.password,
@@ -57,22 +61,26 @@ export default function CreateTeacherModal({
       });
     },
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['admin-teachers'] });
       toast.success('Öğretmen başarıyla oluşturuldu');
       handleClose();
       onSuccess();
     },
     onError: (error: ApiError) => {
+  
       toast.error(error.response?.data?.error || error.response?.data?.message || 'Öğretmen oluşturulamadı');
     },
   });
 
   const handleClose = () => {
+  
     reset();
     onClose();
   };
 
   const onSubmit = handleSubmit((data) => {
+  
     createMutation.mutate(data);
   });
 
@@ -111,7 +119,7 @@ export default function CreateTeacherModal({
           </div>
 
           <FormField
-            label="E-posta"
+            label={t('auth.email')}
             error={errors.email?.message}
             required
             className="mt-4"

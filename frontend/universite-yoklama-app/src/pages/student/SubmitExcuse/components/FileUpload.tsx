@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, File, FileText, Image, X, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
@@ -17,6 +18,7 @@ interface FileUploadProps {
 }
 
 const formatFileSize = (bytes: number): string => {
+  
   if (bytes === 0) return '0 Bytes';
   const k = 1024;
   const sizes = ['Bytes', 'KB', 'MB', 'GB'];
@@ -25,6 +27,7 @@ const formatFileSize = (bytes: number): string => {
 };
 
 const getFileIcon = (type: string) => {
+  
   if (type.startsWith('image/')) return Image;
   if (type === 'application/pdf') return FileText;
   return File;
@@ -107,6 +110,7 @@ function FileItem({
             variant="ghost"
             size="sm"
             onClick={(e) => {
+  
               e.stopPropagation();
               onRemove(index);
             }}
@@ -134,12 +138,14 @@ export default function FileUpload({
   const isDropzoneDisabled = disabled || isAtMax;
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
+  
     e.preventDefault();
     e.stopPropagation();
   }, []);
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
+  
       e.preventDefault();
       e.stopPropagation();
       if (isDropzoneDisabled) return;
@@ -151,6 +157,7 @@ export default function FileUpload({
 
   const handleFileChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
+  
       const file = e.target.files?.item(0);
       if (file) onUpload(file);
       e.target.value = '';
@@ -159,6 +166,7 @@ export default function FileUpload({
   );
 
   const handleClick = useCallback(() => {
+  
     if (!isDropzoneDisabled && inputRef.current) {
       inputRef.current.click();
     }
@@ -166,6 +174,7 @@ export default function FileUpload({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+  
       if ((e.key === 'Enter' || e.key === ' ') && !isDropzoneDisabled) {
         e.preventDefault();
         inputRef.current?.click();

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState, useEffect } from 'react';
 import { User, Mail, Hash, ArrowRight } from 'lucide-react';
 
@@ -31,6 +33,7 @@ export default function PersonalInfoStep({
   errors,
   isLoading = false,
 }: PersonalInfoStepProps) {
+  const { t } = useTranslation();
   // State for faculties and departments
   const [faculties, setFaculties] = useState<SelectOption[]>([]);
   const [departments, setDepartments] = useState<SelectOption[]>([]);
@@ -39,7 +42,9 @@ export default function PersonalInfoStep({
 
   // Load faculties on mount
   useEffect(() => {
+  
     const loadFaculties = async () => {
+  
       setLoadingFaculties(true);
       try {
         const facultyData = await authApi.getFaculties();
@@ -61,8 +66,10 @@ export default function PersonalInfoStep({
 
   // Load departments when faculty changes
   useEffect(() => {
+  
     if (data.facultyId) {
       const loadDepartments = async () => {
+  
         setLoadingDepartments(true);
         try {
           const departmentData = await authApi.getDepartments(data.facultyId!);
@@ -87,6 +94,7 @@ export default function PersonalInfoStep({
 
   // Handle faculty change - clear department when faculty changes
   const handleFacultyChange = (value: string | number) => {
+  
     onChange('facultyId', value as number);
     onChange('departmentId', null);
   };
@@ -96,9 +104,9 @@ export default function PersonalInfoStep({
       {/* First Name */}
       <Input
         variant="glass-light"
-        label="Ad"
+        label={t('auth.firstName')}
         leftIcon={User}
-        placeholder="Adınız"
+        placeholder={t('registerPage.firstNamePlaceholder')}
         value={data.firstName}
         onChange={(e) => onChange('firstName', e.target.value)}
         error={errors.firstName}
@@ -107,9 +115,9 @@ export default function PersonalInfoStep({
       {/* Last Name */}
       <Input
         variant="glass-light"
-        label="Soyad"
+        label={t('auth.lastName')}
         leftIcon={User}
-        placeholder="Soyadınız"
+        placeholder={t('registerPage.lastNamePlaceholder')}
         value={data.lastName}
         onChange={(e) => onChange('lastName', e.target.value)}
         error={errors.lastName}
@@ -118,10 +126,10 @@ export default function PersonalInfoStep({
       {/* Email */}
       <Input
         variant="glass-light"
-        label="E-posta"
+        label={t('auth.email')}
         type="email"
         leftIcon={Mail}
-        placeholder="ornek@ozal.edu.tr"
+        placeholder={t('auth.emailPlaceholder')}
         value={data.email}
         onChange={(e) => onChange('email', e.target.value)}
         error={errors.email}
@@ -131,9 +139,9 @@ export default function PersonalInfoStep({
       {data.userType === 'Student' && (
         <Input
           variant="glass-light"
-          label="Öğrenci Numarası"
+          label={t('auth.studentNumber')}
           leftIcon={Hash}
-          placeholder="Öğrenci numaranız"
+          placeholder={t('registerPage.studentNumberPlaceholder')}
           value={data.studentNumber}
           onChange={(e) => onChange('studentNumber', e.target.value)}
           error={errors.studentNumber}
@@ -143,35 +151,35 @@ export default function PersonalInfoStep({
       {/* Faculty Select */}
       <Select
         variant="glass-light"
-        label="Fakülte"
+        label={t('auth.faculty')}
         options={faculties}
         value={data.facultyId || undefined}
         onChange={handleFacultyChange}
-        placeholder={loadingFaculties ? 'Yükleniyor...' : 'Fakülte seçin...'}
+        placeholder={loadingFaculties ? t('registerPage.selectFacultyLoading') : t('registerPage.selectFacultyPlaceholder')}
         searchable
         disabled={loadingFaculties}
         error={errors.facultyId}
-        aria-label="Fakülte seçimi"
+        aria-label={t('auth.faculty')}
       />
 
       {/* Department Select */}
       <Select
         variant="glass-light"
-        label="Bölüm"
+        label={t('auth.department')}
         options={departments}
         value={data.departmentId || undefined}
         onChange={(value) => onChange('departmentId', value as number)}
         placeholder={
           loadingDepartments
-            ? 'Yükleniyor...'
+            ? t('registerPage.selectDepartmentLoading')
             : !data.facultyId
-            ? 'Önce fakülte seçin'
-            : 'Bölüm seçin...'
+            ? t('registerPage.selectDepartmentFirst')
+            : t('registerPage.selectDepartmentPlaceholder')
         }
         searchable
         disabled={!data.facultyId || loadingDepartments}
         error={errors.departmentId}
-        aria-label="Bölüm seçimi"
+        aria-label={t('auth.department')}
       />
 
       {/* Continue Button */}
@@ -185,7 +193,7 @@ export default function PersonalInfoStep({
         isLoading={isLoading}
         disabled={loadingFaculties || loadingDepartments}
       >
-        Devam Et
+        {t('auth.continueBtn') || t('common.next')}
       </Button>
     </div>
   );

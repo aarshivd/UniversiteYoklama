@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -21,10 +22,12 @@ export default function NotificationSettings() {
   });
 
   useEffect(() => {
+  
     if (settings?.notifications) reset(settings.notifications);
   }, [settings?.notifications, reset]);
 
   const onSubmit = (data: NotificationSettingsFormData) => {
+  
     saveNotificationSettings(data);
   };
 

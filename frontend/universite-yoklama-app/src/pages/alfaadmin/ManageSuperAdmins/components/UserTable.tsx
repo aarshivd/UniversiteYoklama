@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // USER TABLE — Dual-theme glassmorphism with row numbering, role-colored badges
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -36,6 +38,7 @@ interface UserTableProps {
 }
 
 const getRowNumberClass = (role: AlfaUnifiedUser['role']): string => {
+  
   switch (role) {
     case 'SuperAdmin':
       return 'bg-mtu-gold-100 dark:bg-mtu-gold-500/20 text-mtu-gold-700 dark:text-mtu-gold-400 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20';
@@ -47,6 +50,7 @@ const getRowNumberClass = (role: AlfaUnifiedUser['role']): string => {
 };
 
 const getAvatarClass = (role: AlfaUnifiedUser['role']): string => {
+  
   switch (role) {
     case 'SuperAdmin':
       return 'from-mtu-gold-500 to-mtu-gold-700';
@@ -58,6 +62,7 @@ const getAvatarClass = (role: AlfaUnifiedUser['role']): string => {
 };
 
 const getRoleIcon = (role: AlfaUnifiedUser['role']) => {
+  
   switch (role) {
     case 'SuperAdmin':
       return <Shield className="w-3 h-3 mr-1" />;
@@ -77,6 +82,7 @@ export default function UserTable({
   onPromoteToAdmin,
   onDemoteToTeacher,
 }: Readonly<UserTableProps>) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   if (isLoading) return <TableSkeleton />;
@@ -121,11 +127,12 @@ export default function UserTable({
               <th className="text-left py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">Kullanıcı</th>
               <th className="text-center py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider hidden md:table-cell">Rol</th>
               <th className="text-left py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider hidden lg:table-cell">Fakülte / Bölüm</th>
-              <th className="text-right py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">İşlemler</th>
+              <th className="text-right py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">{t('common.actions')}</th>
             </tr>
           </thead>
           <tbody>
             {users.map((user, index) => {
+  
               const roleConfig = ROLE_CONFIG[user.role];
               return (
                 <motion.tr

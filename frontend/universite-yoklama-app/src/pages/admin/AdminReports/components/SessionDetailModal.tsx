@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, MapPin, Clock, CheckCircle, XCircle, AlertCircle, FileText } from 'lucide-react';
 import * as XLSX from 'xlsx-js-style';
@@ -21,28 +23,31 @@ interface SessionDetailModalProps {
 }
 
 const getAttendanceColor = (rate: number) => {
+  
   if (rate >= 80) return CHART_COLORS.success;
   if (rate >= 60) return CHART_COLORS.warning;
   return CHART_COLORS.danger;
 };
 
-const getStatusBadge = (student: SessionStudentAttendanceItem) => {
+const getStatusBadge = (student: SessionStudentAttendanceItem, t: (key: string) => string) => {
+
   if (student.isPresent && student.isLocationValid) {
-    return <Badge variant="success" size="sm">Katıldı</Badge>;
+    return <Badge variant="success" size="sm">{t('attendance.present')}</Badge>;
   }
   if (student.isPresent && !student.isLocationValid) {
-    return <Badge variant="warning" size="sm">Sınıf Dışı</Badge>;
+    return <Badge variant="warning" size="sm">{t('attendance.outsideClass')}</Badge>;
   }
   if (student.isExcused) {
-    return <Badge variant="default" size="sm">Mazeretli</Badge>;
+    return <Badge variant="default" size="sm">{t('attendance.excused')}</Badge>;
   }
-  return <Badge variant="error" size="sm">Katılmadı</Badge>;
+  return <Badge variant="error" size="sm">{t('attendance.absent')}</Badge>;
 };
 
 export default function SessionDetailModal({
   sessionId,
   onClose,
 }: SessionDetailModalProps) {
+  const { t } = useTranslation();
   const { data: report, isLoading } = useQuery({
     queryKey: ['admin-session-details', sessionId],
     queryFn: () => reportsApi.getAdminSessionAttendanceDetails(sessionId),
@@ -52,7 +57,7 @@ export default function SessionDetailModal({
   const columns: Column<SessionStudentAttendanceItem>[] = [
     {
       id: 'studentNumber',
-      header: 'Numara',
+      header: t('admin.studentNumber'),
       accessor: 'studentNumber',
       sortable: true,
       width: '110px',
@@ -62,7 +67,7 @@ export default function SessionDetailModal({
     },
     {
       id: 'studentName',
-      header: 'Ad Soyad',
+      header: t('admin.studentName'),
       accessor: 'studentName',
       sortable: true,
       cell: (_val, row) => (
@@ -71,21 +76,22 @@ export default function SessionDetailModal({
     },
     {
       id: 'status',
-      header: 'Durum',
+      header: t('common.status'),
       accessor: 'attendanceStatus',
       sortable: true,
       width: '110px',
       align: 'center',
-      cell: (_val, row) => getStatusBadge(row),
+      cell: (_val, row) => getStatusBadge(row, t),
     },
     {
       id: 'attendanceTime',
-      header: 'Saat',
+      header: t('common.time'),
       accessor: 'attendanceTime',
       sortable: true,
       width: '80px',
       align: 'center',
       cell: (_val, row) => {
+
         if (!row.attendanceTime) return <span className="text-mtu-gray-500">-</span>;
         return (
           <span className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm">
@@ -99,11 +105,12 @@ export default function SessionDetailModal({
     },
     {
       id: 'location',
-      header: 'Konum',
+      header: t('admin.location'),
       accessor: 'isLocationValid',
       width: '80px',
       align: 'center',
       cell: (_val, row) => {
+
         if (!row.isPresent) return <span className="text-mtu-gray-500">-</span>;
         return row.isLocationValid ? (
           <CheckCircle className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 mx-auto" />
@@ -114,12 +121,13 @@ export default function SessionDetailModal({
     },
     {
       id: 'distance',
-      header: 'Mesafe',
+      header: t('admin.distance'),
       accessor: 'distanceFromClassroom',
       sortable: true,
       width: '80px',
       align: 'center',
       cell: (_val, row) => {
+
         if (row.distanceFromClassroom == null || !row.isPresent) {
           return <span className="text-mtu-gray-500">-</span>;
         }
@@ -134,16 +142,17 @@ export default function SessionDetailModal({
     },
     {
       id: 'excuse',
-      header: 'Mazeret',
+      header: t('admin.excuse'),
       accessor: 'isExcused',
       width: '80px',
       align: 'center',
       cell: (_val, row) => {
+
         if (!row.isExcused) return <span className="text-mtu-gray-500">-</span>;
         return (
           <span title={row.excuseReason ?? ''}>
             <Badge variant="default" size="sm">
-              {row.excuseStatus === 'Approved' ? 'Onaylı' : 'Bekliyor'}
+              {row.excuseStatus === 'Approved' ? t('common.approved') : t('common.pending')}
             </Badge>
           </span>
         );
@@ -152,34 +161,35 @@ export default function SessionDetailModal({
   ];
 
   const handleExportExcel = () => {
+
     if (!report) return;
     const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
     const sessionDateStr = new Date(report.sessionDate).toLocaleDateString('tr-TR').replace(/\./g, '-');
-    const headers = ['#', 'Öğrenci No', 'Ad Soyad', 'Durum', 'Katılım Saati', 'Konum', 'Mesafe (m)', 'Mazeretli', 'Mazeret Nedeni'];
+    const headers = ['#', t('admin.studentNumber'), t('admin.studentName'), t('common.status'), t('admin.attendanceTime'), t('admin.location'), t('admin.distanceInMeters'), t('admin.excused'), t('admin.excuseReason')];
     const data = report.studentAttendances.map((s, i) => [
       i + 1,
       s.studentNumber,
       s.studentName,
-      s.isPresent && s.isLocationValid ? 'Katıldı' :
-        s.isPresent && !s.isLocationValid ? 'Sınıf Dışı' :
-          s.isExcused ? 'Mazeretli' : 'Katılmadı',
+      s.isPresent && s.isLocationValid ? t('attendance.present') :
+        s.isPresent && !s.isLocationValid ? t('attendance.outsideClass') :
+          s.isExcused ? t('attendance.excused') : t('attendance.absent'),
       s.attendanceTime
         ? new Date(s.attendanceTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
         : '-',
-      s.isPresent ? (s.isLocationValid ? 'Geçerli' : 'Geçersiz') : '-',
+      s.isPresent ? (s.isLocationValid ? t('admin.valid') : t('admin.invalid')) : '-',
       s.distanceFromClassroom != null ? Math.round(s.distanceFromClassroom) : '-',
-      s.isExcused ? 'Evet' : 'Hayır',
+      s.isExcused ? t('common.yes') : t('common.no'),
       s.excuseReason ?? '-',
     ] as (string | number)[]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, createStyledSheet({
-      title: `${report.courseCode} — Oturum Yoklama Detayı`,
+      title: `${report.courseCode} — ${t('admin.sessionAttendanceDetail')}`,
       subtitle: `${new Date(report.sessionDate).toLocaleDateString('tr-TR')} | ${report.startTime}-${report.endTime}`,
       headers,
       data,
       percentCols: [],
-    }), 'Öğrenciler');
-    XLSX.writeFile(wb, `Oturum_${report.courseCode}_${sessionDateStr}_${dateStr}.xlsx`);
+    }), t('admin.students'));
+    XLSX.writeFile(wb, `${t('admin.session')}_${report.courseCode}_${sessionDateStr}_${dateStr}.xlsx`);
   };
 
   const sessionDate = report ? new Date(report.sessionDate).toLocaleDateString('tr-TR', {
@@ -206,30 +216,30 @@ export default function SessionDetailModal({
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-mtu-turquoise-400 shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Ders</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.title')}</p>
                   <p className="text-sm text-mtu-navy-900 dark:text-white truncate">{report.courseName}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-mtu-turquoise-400 shrink-0" />
                 <div>
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Saat</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('common.time')}</p>
                   <p className="text-sm text-mtu-navy-900 dark:text-white">{report.startTime} - {report.endTime}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-mtu-turquoise-400 shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Sınıf</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.classroom')}</p>
                   <p className="text-sm text-mtu-navy-900 dark:text-white truncate">{report.classroomName} - {report.buildingName}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-mtu-turquoise-400 shrink-0" />
                 <div>
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Tip</p>
-                  <Badge variant={report.sessionType === 'Theoretical' ? 'info' : 'warning'} size="sm">
-                    {report.sessionType === 'Theoretical' ? 'Teorik' : 'Uygulama'}
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.courseType')}</p>
+                  <Badge variant={report.sessionType === 'Theoretical' ? 'info' : report.sessionType === 'Practical' ? 'warning' : 'error'} size="sm">
+                    {report.sessionType === 'Theoretical' ? t('courses.theoretical') : report.sessionType === 'Practical' ? t('courses.practical') : report.sessionType === 'Midterm' ? t('exam.midterm') : report.sessionType === 'Final' ? t('exam.final') : report.sessionType === 'Makeup' ? t('exam.makeup') : report.sessionType}
                   </Badge>
                 </div>
               </div>
@@ -248,7 +258,7 @@ export default function SessionDetailModal({
                   showValue
                   className="mx-auto mb-1"
                 />
-                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Katılım</p>
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.attendance')}</p>
               </div>
             </GlassCard>
             <GlassCard variant="light" padding="sm" className="border border-mtu-turquoise-200 dark:border-mtu-turquoise-500/20">
@@ -256,7 +266,7 @@ export default function SessionDetailModal({
                 <CheckCircle className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                 <div>
                   <p className="text-lg font-bold text-mtu-turquoise-500 dark:text-mtu-turquoise-400">{report.attendedStudentsCount}</p>
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Katıldı</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('attendance.present')}</p>
                 </div>
               </div>
             </GlassCard>
@@ -265,7 +275,7 @@ export default function SessionDetailModal({
                 <XCircle className="w-5 h-5 text-mtu-orange-500 dark:text-mtu-orange-400" />
                 <div>
                   <p className="text-lg font-bold text-mtu-orange-500 dark:text-mtu-orange-400">{report.absentStudentsCount}</p>
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Katılmadı</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('attendance.absent')}</p>
                 </div>
               </div>
             </GlassCard>
@@ -274,7 +284,7 @@ export default function SessionDetailModal({
                 <AlertCircle className="w-5 h-5 text-mtu-orange-500 dark:text-mtu-orange-400" />
                 <div>
                   <p className="text-lg font-bold text-mtu-orange-500 dark:text-mtu-orange-400">{report.outOfClassStudentsCount}</p>
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Sınıf Dışı</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('attendance.outsideClass')}</p>
                 </div>
               </div>
             </GlassCard>
@@ -283,7 +293,7 @@ export default function SessionDetailModal({
                 <FileText className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                 <div>
                   <p className="text-lg font-bold text-mtu-turquoise-500 dark:text-mtu-turquoise-400">{report.excusedStudentsCount}</p>
-                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Mazeretli</p>
+                  <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('attendance.excused')}</p>
                 </div>
               </div>
             </GlassCard>
@@ -296,8 +306,8 @@ export default function SessionDetailModal({
             rowKey="studentId"
             sortable
             defaultSort={{ column: 'studentNumber', direction: 'asc' }}
-            emptyTitle="Öğrenci bulunamadı"
-            emptyDescription="Bu oturumda kayıtlı öğrenci bilgisi yok."
+            emptyTitle={t('admin.noStudentsFound')}
+            emptyDescription={t('admin.noStudentsInSession')}
             variant="glass"
             maxHeight="350px"
             stickyHeader
@@ -311,7 +321,7 @@ export default function SessionDetailModal({
               size="sm"
               onClick={handleExportExcel}
             >
-              Excel İndir
+              {t('admin.downloadExcel')}
             </Button>
           </div>
         </div>

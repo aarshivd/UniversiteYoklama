@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { SessionType } from '@/types/course.types';
+import type { ExamType } from '@/types/exam.types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // MANAGE SCHEDULE TYPES
@@ -30,6 +31,10 @@ export interface CalendarSession {
   hasOverride?: boolean;
   overrideId?: number;
   isCancelled?: boolean;
+  isExam?: boolean;
+  examSessionId?: number;
+  examType?: ExamType;
+  examTypeName?: string;
 }
 
 /**
@@ -198,7 +203,7 @@ export const TIME_SLOTS = Array.from({ length: 13 }, (_, i) => {
 /**
  * Oturum tipi renkleri
  */
-export const SESSION_TYPE_COLORS = {
+export const SESSION_TYPE_COLORS: Record<string, { bg: string; border: string; text: string }> = {
   Theoretical: {
     bg: 'bg-mtu-turquoise-200/80 dark:bg-blue-500/25 shadow-sm shadow-mtu-turquoise-200/30 dark:shadow-blue-500/10',
     border: 'border-mtu-turquoise-400/60 dark:border-blue-400/50',
@@ -209,12 +214,18 @@ export const SESSION_TYPE_COLORS = {
     border: 'border-mtu-orange-400/60 dark:border-orange-400/50',
     text: 'text-mtu-orange-800 dark:text-orange-300',
   },
+  Exam: {
+    bg: 'bg-red-200/80 dark:bg-red-500/25 shadow-sm shadow-red-200/30 dark:shadow-red-500/10',
+    border: 'border-red-400/60 dark:border-red-400/50',
+    text: 'text-red-800 dark:text-red-300',
+  },
 };
 
 /**
  * Oturum tipi etiketleri
  */
-export const SESSION_TYPE_LABELS = {
+export const SESSION_TYPE_LABELS: Record<string, string> = {
   Theoretical: 'Teorik',
   Practical: 'Uygulama',
+  Exam: 'Sınav',
 };

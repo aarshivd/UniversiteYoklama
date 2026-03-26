@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { motion } from 'framer-motion';
 import {
   Users,
@@ -34,29 +36,33 @@ const itemVariants = {
 
 // Helper functions for variant selection
 const getAttendanceVariant = (rate: number) => {
+  
   if (rate >= 80) return 'turquoise';
   if (rate >= 60) return 'gold';
   return 'orange';
 };
 
 const getRiskVariant = (count: number) => {
+  
   if (count > 10) return 'orange';
   if (count > 5) return 'gold';
   return 'turquoise';
 };
 
 const getExcuseVariant = (count: number) => {
+  
   return count > 10 ? 'orange' : 'navy';
 };
 
-const getAttendanceLabel = (rate: number) => {
-  if (rate >= 80) return 'İyi seviye';
-  if (rate >= 60) return 'Orta seviye';
-  return 'Düşük seviye';
+const getAttendanceLabel = (t: (key: string) => string, rate: number) => {
+
+  if (rate >= 80) return t('admin.attendanceLevelGood');
+  if (rate >= 60) return t('admin.attendanceLevelMedium');
+  return t('admin.attendanceLevelLow');
 };
 
 export default function ReportSummary({ summary }: ReportSummaryProps) {
-
+  const { t } = useTranslation();
   return (
     <div className="space-y-6">
       {/* Department Info */}
@@ -74,7 +80,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <motion.div variants={itemVariants}>
           <StatCard
-            title="Toplam Öğrenci"
+            title={t('admin.totalStudents')}
             value={summary.totalStudents}
             icon={GraduationCap}
             variant="turquoise"
@@ -83,7 +89,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
 
         <motion.div variants={itemVariants}>
           <StatCard
-            title="Toplam Öğretmen"
+            title={t('admin.totalTeachers')}
             value={summary.totalTeachers}
             icon={Users}
             variant="navy"
@@ -92,7 +98,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
 
         <motion.div variants={itemVariants}>
           <StatCard
-            title="Toplam Ders"
+            title={t('admin.totalCourses')}
             value={summary.totalCourses}
             icon={BookOpen}
             variant="gold"
@@ -101,7 +107,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
 
         <motion.div variants={itemVariants}>
           <StatCard
-            title="Toplam Oturum"
+            title={t('common.totalSessions')}
             value={summary.totalSessions}
             icon={Calendar}
             variant="orange"
@@ -113,27 +119,27 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <motion.div variants={itemVariants}>
           <StatCard
-            title="Genel Katılım Oranı"
+            title={t('admin.overallAttendanceRate')}
             value={`%${summary.attendanceRate.toFixed(1)}`}
             icon={TrendingUp}
             variant={summary.attendanceRate >= 80 ? 'gradient' : getAttendanceVariant(summary.attendanceRate)}
-            subtitle={getAttendanceLabel(summary.attendanceRate)}
+            subtitle={getAttendanceLabel(t, summary.attendanceRate)}
           />
         </motion.div>
 
         <motion.div variants={itemVariants}>
           <StatCard
-            title="Riskli Öğrenci"
+            title={t('admin.studentsAtRisk')}
             value={summary.studentsAtRisk}
             icon={AlertTriangle}
             variant={getRiskVariant(summary.studentsAtRisk)}
-            subtitle={summary.totalStudents > 0 ? `Toplam öğrencinin %${((summary.studentsAtRisk / summary.totalStudents) * 100).toFixed(1)}'i` : undefined}
+            subtitle={summary.totalStudents > 0 ? t('admin.percentageOfTotal', { percentage: ((summary.studentsAtRisk / summary.totalStudents) * 100).toFixed(1) }) : undefined}
           />
         </motion.div>
 
         <motion.div variants={itemVariants}>
           <StatCard
-            title="Bekleyen Mazeret"
+            title={t('admin.pendingExcuses')}
             value={summary.pendingExcuses}
             icon={FileText}
             variant={getExcuseVariant(summary.pendingExcuses)}

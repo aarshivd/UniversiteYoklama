@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useEffect } from 'react';
 import { Modal } from '@/components/organisms/Modal';
 import { Button } from '@/components/atoms/Button';
@@ -63,6 +64,7 @@ export default function SimpleCourseCreateModal({
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
+  
     if (isOpen) {
       setFormData(initialFormData);
       setErrors({});
@@ -86,6 +88,7 @@ export default function SimpleCourseCreateModal({
   ];
 
   const validate = (): boolean => {
+  
     const newErrors: Record<string, string> = {};
 
     if (!formData.courseCode.trim()) newErrors.courseCode = 'Ders kodu gereklidir';
@@ -135,6 +138,7 @@ export default function SimpleCourseCreateModal({
   };
 
   const handleSave = () => {
+  
     if (!validate()) return;
 
     const teacher = teachers.find((t) => t.id === formData.teacherId);
@@ -186,6 +190,7 @@ export default function SimpleCourseCreateModal({
     type: 'theoretical' | 'practical',
     mode: LimitMode
   ) => {
+  
     setFormData((prev) => ({
       ...prev,
       [`${type}LimitMode`]: mode,

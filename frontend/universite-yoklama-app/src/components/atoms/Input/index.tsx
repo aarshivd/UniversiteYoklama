@@ -1,5 +1,6 @@
 'use client';
 
+
 import { forwardRef, useState, useId, useRef, useEffect, isValidElement, createElement } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -154,6 +155,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     },
     ref
   ) => {
+  
     const [showPassword, setShowPassword] = useState(false);
     const [isFocused, setIsFocused] = useState(false);
     const [hasValue, setHasValue] = useState(
@@ -170,6 +172,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
     // Update hasValue when value changes
     useEffect(() => {
+  
       setHasValue(!!(value || inputRef.current?.value));
     }, [value]);
 
@@ -187,17 +190,20 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     );
 
     const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+  
       setIsFocused(true);
       onFocus?.(e);
     };
 
     const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+  
       setIsFocused(false);
       setHasValue(!!e.target.value);
       onBlur?.(e);
     };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  
       setHasValue(!!e.target.value);
       onChange?.(e);
     };
@@ -238,6 +244,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
           <input
             ref={(node) => {
+  
               inputRef.current = node;
               if (ref) {
                 if (typeof ref === 'function') ref(node);

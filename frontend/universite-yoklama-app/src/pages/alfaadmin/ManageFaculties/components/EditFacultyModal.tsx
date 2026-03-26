@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // EDIT FACULTY MODAL — Dual-theme glassmorphism
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -26,6 +28,7 @@ interface EditFacultyModalProps {
 }
 
 export default function EditFacultyModal({ isOpen, onClose, faculty, onSuccess }: EditFacultyModalProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<UpdateFacultyFormData>({
@@ -33,6 +36,7 @@ export default function EditFacultyModal({ isOpen, onClose, faculty, onSuccess }
   });
 
   useEffect(() => {
+  
     if (faculty) {
       reset({ name: faculty.name, code: faculty.code || '' });
     }
@@ -44,12 +48,14 @@ export default function EditFacultyModal({ isOpen, onClose, faculty, onSuccess }
       code: data.code || undefined,
     }),
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'faculties'] });
       toast.success('Fakülte başarıyla güncellendi');
       onClose();
       onSuccess?.();
     },
     onError: (error: any) => {
+  
       toast.error(error?.response?.data?.message || 'Fakülte güncellenemedi');
     },
   });
@@ -72,7 +78,7 @@ export default function EditFacultyModal({ isOpen, onClose, faculty, onSuccess }
           <Input {...register('code')} placeholder="Fakülte kodu (Opsiyonel)" />
         </FormField>
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200/50 dark:border-white/10">
-          <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>İptal</Button>
+          <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('common.cancel')}</Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending}>
             {mutation.isPending ? 'Güncelleniyor...' : 'Güncelle'}
           </Button>

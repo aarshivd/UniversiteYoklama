@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useMemo } from 'react';
 import { Calendar, Clock, Users, BookOpen, MapPin, Beaker, AlertTriangle, Zap } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
@@ -20,14 +22,12 @@ const sessionTypeColors = {
     bg: 'bg-mtu-turquoise-100/60 dark:bg-mtu-turquoise-500/15',
     border: 'border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/25',
     text: 'text-mtu-turquoise-700 dark:text-mtu-turquoise-400',
-    label: 'Teorik',
     icon: BookOpen,
   },
   Practical: {
     bg: 'bg-mtu-orange-100/60 dark:bg-mtu-orange-500/15',
     border: 'border-mtu-orange-200/50 dark:border-mtu-orange-500/25',
     text: 'text-mtu-orange-700 dark:text-mtu-orange-400',
-    label: 'Uygulama',
     icon: Beaker,
   },
 } as const;
@@ -37,7 +37,9 @@ export default function CourseSessionsModal({
   isOpen,
   onClose,
 }: Readonly<CourseSessionsModalProps>) {
+  const { t } = useTranslation();
   const sessionsByDay = useMemo(() => {
+  
     if (!course?.sessionTemplates?.length) return [];
 
     const grouped: Record<number, SessionTemplate[]> = {};
@@ -58,6 +60,7 @@ export default function CourseSessionsModal({
   }, [course?.sessionTemplates]);
 
   const singleSessions = useMemo(() => {
+  
     if (!course?.singleSessions?.length) return [];
     return [...course.singleSessions].sort((a, b) =>
       a.startDateTime.localeCompare(b.startDateTime)
@@ -85,25 +88,25 @@ export default function CourseSessionsModal({
 
           <div className="flex items-center gap-1.5 text-sm text-mtu-navy-600 dark:text-mtu-gray-400">
             <Users className="w-4 h-4 text-mtu-turquoise-500" aria-hidden="true" />
-            <span className="font-medium">{course.studentCount}</span> öğrenci
+            <span className="font-medium">{course.studentCount}</span> {t('teacher.studentsLabel')}
           </div>
 
           <div className="flex items-center gap-1.5 text-sm text-mtu-navy-600 dark:text-mtu-gray-400">
             <BookOpen className="w-4 h-4 text-mtu-navy-400 dark:text-mtu-navy-300" aria-hidden="true" />
-            <span className="font-medium">{course.totalSessionCount}</span> oturum
+            <span className="font-medium">{course.totalSessionCount}</span> {t('teacher.sessionsLabel')}
           </div>
 
           {course.hasActiveSession && (
             <Badge variant="success" size="sm" className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-mtu-turquoise-400 animate-pulse" />
-              Aktif Oturum
+              {t('teacher.activeSession')}
             </Badge>
           )}
 
           {course.riskStudentsCount > 0 && (
             <span className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-mtu-orange-100/80 dark:bg-mtu-orange-500/15 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/25">
               <AlertTriangle className="w-3 h-3" aria-hidden="true" />
-              {course.riskStudentsCount} Riskli
+              {t('teacher.riskStudents', { count: String(course.riskStudentsCount) })}
             </span>
           )}
 
@@ -121,7 +124,7 @@ export default function CourseSessionsModal({
               <div className="p-1 rounded-md bg-mtu-turquoise-100/80 dark:bg-mtu-turquoise-500/20">
                 <Calendar className="w-3.5 h-3.5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
               </div>
-              Haftalık Program
+              {t('teacher.weeklySchedule')}
             </h3>
             <div className="space-y-3">
               {sessionsByDay.map(({ dayOfWeek, dayName: name, sessions }) => (
@@ -136,6 +139,7 @@ export default function CourseSessionsModal({
                   </div>
                   <div className="divide-y divide-mtu-navy-100/15 dark:divide-white/5">
                     {sessions.map((session, idx) => {
+  
                       const typeStyle = sessionTypeColors[session.sessionType] || sessionTypeColors.Theoretical;
                       const TypeIcon = typeStyle.icon;
 
@@ -153,7 +157,7 @@ export default function CourseSessionsModal({
 
                           <span className={cn('px-2.5 py-0.5 rounded-md text-xs font-semibold border flex items-center gap-1', typeStyle.bg, typeStyle.border)}>
                             <TypeIcon className={cn('w-3 h-3', typeStyle.text)} aria-hidden="true" />
-                            <span className={typeStyle.text}>{typeStyle.label}</span>
+                            <span className={typeStyle.text}>{session.sessionType === 'Practical' ? t('teacher.practical') : t('teacher.theoretical')}</span>
                           </span>
 
                           <div className="flex items-center gap-1.5 text-sm text-mtu-gray-600 dark:text-mtu-gray-400 ml-auto">
@@ -180,10 +184,11 @@ export default function CourseSessionsModal({
               <div className="p-1 rounded-md bg-mtu-gold-100/80 dark:bg-mtu-gold-500/20">
                 <Zap className="w-3.5 h-3.5 text-mtu-gold-600 dark:text-mtu-gold-400" aria-hidden="true" />
               </div>
-              Tek Seferlik Oturumlar
+              {t('teacher.singleSessions')}
             </h3>
             <div className="space-y-2">
               {singleSessions.map((session: SingleSession) => {
+  
                 const typeStyle = sessionTypeColors[session.sessionType] || sessionTypeColors.Theoretical;
                 const TypeIcon = typeStyle.icon;
                 const dateStr = session.date || session.startDateTime?.split('T')[0] || '';
@@ -217,7 +222,7 @@ export default function CourseSessionsModal({
 
                     <span className={cn('px-2.5 py-0.5 rounded-md text-xs font-semibold border flex items-center gap-1', typeStyle.bg, typeStyle.border)}>
                       <TypeIcon className={cn('w-3 h-3', typeStyle.text)} aria-hidden="true" />
-                      <span className={typeStyle.text}>{typeStyle.label}</span>
+                      <span className={typeStyle.text}>{session.sessionType === 'Practical' ? t('teacher.practical') : t('teacher.theoretical')}</span>
                     </span>
 
                     <div className="flex items-center gap-1.5 text-sm text-mtu-gray-600 dark:text-mtu-gray-400 ml-auto">
@@ -225,9 +230,9 @@ export default function CourseSessionsModal({
                       <span>{session.classroomName}</span>
                     </div>
 
-                    {session.isCurrentlyActive && <Badge variant="success" size="xs">Aktif</Badge>}
-                    {session.isPast && <Badge variant="default" size="xs">Tamamlandı</Badge>}
-                    {session.isUpcoming && <Badge variant="info" size="xs">Yaklaşan</Badge>}
+                    {session.isCurrentlyActive && <Badge variant="success" size="xs">{t('common.active')}</Badge>}
+                    {session.isPast && <Badge variant="default" size="xs">{t('exam.completed')}</Badge>}
+                    {session.isUpcoming && <Badge variant="info" size="xs">{t('teacher.upcoming')}</Badge>}
 
                     {session.notes && (
                       <div className="w-full text-xs text-mtu-gold-600 dark:text-mtu-gold-400/80 mt-1 pl-6 italic">
@@ -248,7 +253,7 @@ export default function CourseSessionsModal({
               <Calendar className="w-6 h-6 text-mtu-turquoise-400" aria-hidden="true" />
             </div>
             <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-              Bu derse ait oturum bilgisi bulunmuyor.
+              {t('teacher.noSessionInfo')}
             </p>
           </div>
         )}
@@ -257,12 +262,12 @@ export default function CourseSessionsModal({
         {(course.theoreticalAbsenceLimit || course.practicalAbsenceLimit) && (
           <section className="pt-4 border-t border-mtu-navy-100/30 dark:border-white/8">
             <h3 className="text-sm font-semibold text-mtu-navy-700 dark:text-mtu-gray-300 mb-3">
-              Devamsızlık Limitleri
+              {t('teacher.absenceLimits')}
             </h3>
             <div className="flex gap-3 flex-wrap">
               {course.theoreticalAbsenceLimit && (
                 <div className="px-4 py-2.5 rounded-xl bg-mtu-turquoise-50/80 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/60 dark:border-mtu-turquoise-500/20">
-                  <span className="text-xs text-mtu-turquoise-600 dark:text-mtu-turquoise-400">Teorik:</span>
+                  <span className="text-xs text-mtu-turquoise-600 dark:text-mtu-turquoise-400">{t('teacher.theoreticalLabel')}</span>
                   <span className="ml-1.5 text-sm font-bold text-mtu-turquoise-700 dark:text-mtu-turquoise-300">
                     {course.theoreticalAbsenceLimit}
                   </span>
@@ -270,7 +275,7 @@ export default function CourseSessionsModal({
               )}
               {course.practicalAbsenceLimit && (
                 <div className="px-4 py-2.5 rounded-xl bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10 border border-mtu-orange-200/60 dark:border-mtu-orange-500/20">
-                  <span className="text-xs text-mtu-orange-600 dark:text-mtu-orange-400">Uygulama:</span>
+                  <span className="text-xs text-mtu-orange-600 dark:text-mtu-orange-400">{t('teacher.practicalLabel')}</span>
                   <span className="ml-1.5 text-sm font-bold text-mtu-orange-700 dark:text-mtu-orange-300">
                     {course.practicalAbsenceLimit}
                   </span>

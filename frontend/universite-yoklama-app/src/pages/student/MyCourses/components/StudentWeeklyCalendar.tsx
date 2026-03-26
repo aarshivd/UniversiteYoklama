@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useMemo } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import StudentCalendarCell from './StudentCalendarCell';
@@ -26,18 +28,22 @@ export default function StudentWeeklyCalendar({
   weekOffset = 0,
   onWeekChange,
 }: Readonly<StudentWeeklyCalendarProps>) {
+  const { t } = useTranslation();
   const weekRange = useMemo(() => getWeekRange(weekOffset), [weekOffset]);
 
   // Detect if this week is an exam week
   const weekExamInfo = useMemo<ExamWeekInfo>(() => {
+  
     return isWeekExamWeek(weekRange.start, weekRange.end, semester);
   }, [weekRange, semester]);
 
   // During exam weeks: show only exam sessions; otherwise show regular sessions
   const filteredSessions = useMemo(() => {
+  
     if (weekExamInfo.isExamWeek) {
       // Show only exam sessions that fall within this week
       return examSessions.filter((session) => {
+  
         if (!session.date) return false;
         const sessionDate = new Date(session.date);
         return sessionDate >= weekRange.start && sessionDate <= weekRange.end;
@@ -45,6 +51,7 @@ export default function StudentWeeklyCalendar({
     }
     // Normal week: filter one-time sessions to only show in their specific week
     return sessions.filter((session) => {
+  
       if (!session.isOneTime || !session.date) return true;
       const sessionDate = new Date(session.date);
       return sessionDate >= weekRange.start && sessionDate <= weekRange.end;
@@ -53,9 +60,11 @@ export default function StudentWeeklyCalendar({
 
   // Group sessions by day and hour
   const sessionGrid = useMemo(() => {
+  
     const grid = new Map<string, StudentCalendarSession[]>();
 
     filteredSessions.forEach((session) => {
+  
       const startHour = Number.parseInt(session.startTime.split(':')[0] ?? '0', 10);
       const key = `${session.dayOfWeek}-${startHour}`;
 
@@ -69,6 +78,7 @@ export default function StudentWeeklyCalendar({
   }, [filteredSessions]);
 
   const getSessionsForCell = (dayOfWeek: number, hour: number) => {
+  
     return sessionGrid.get(`${dayOfWeek}-${hour}`) || [];
   };
 
@@ -79,7 +89,7 @@ export default function StudentWeeklyCalendar({
         <div className="p-2 rounded-xl bg-mtu-turquoise-500/15 border border-mtu-turquoise-400/20">
           <Calendar className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
         </div>
-        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">Haftalık Program</h3>
+        <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">{t('courses.weeklySchedule')}</h3>
 
         {/* Week Navigation */}
         {onWeekChange && (
@@ -107,7 +117,7 @@ export default function StudentWeeklyCalendar({
                 onClick={() => onWeekChange(0)}
                 className="text-xs px-2.5 py-1 rounded-lg bg-mtu-turquoise-500/15 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 hover:bg-mtu-turquoise-500/25 transition-colors font-medium cursor-pointer"
               >
-                Bu Hafta
+                {t('courses.thisWeek')}
               </button>
             )}
           </div>
@@ -122,10 +132,10 @@ export default function StudentWeeklyCalendar({
           </div>
           <div>
             <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
-              Sınav Haftası — {weekExamInfo.examTypeLabel}
+              {t('exam.examWeek')} — {weekExamInfo.examTypeLabel}
             </span>
             <p className="text-xs text-blue-500 dark:text-blue-400">
-              Bu hafta sadece sınav oturumları görüntülenir
+              {t('exam.examWeekDesc')}
             </p>
           </div>
         </div>
@@ -137,7 +147,7 @@ export default function StudentWeeklyCalendar({
           {/* Days Header */}
           <div className="grid grid-cols-8 border-b border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10 bg-gradient-to-r from-mtu-turquoise-50/40 via-mtu-navy-50/30 to-mtu-turquoise-50/20 dark:from-mtu-turquoise-500/5 dark:via-mtu-navy-800/30 dark:to-transparent">
             <div className="p-3 border-r border-mtu-navy-100/50 dark:border-white/10">
-              <span className="text-xs font-medium text-mtu-navy-500 dark:text-mtu-gray-400">Saat</span>
+              <span className="text-xs font-medium text-mtu-navy-500 dark:text-mtu-gray-400">{t('courses.timeHeader')}</span>
             </div>
             {DAYS_OF_WEEK.map((day, index) => (
               <div
@@ -179,22 +189,22 @@ export default function StudentWeeklyCalendar({
       <div className="p-4 border-t border-mtu-navy-100/50 dark:border-white/10 flex items-center gap-6 flex-wrap">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-mtu-turquoise-500/60" />
-          <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Teorik</span>
+          <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.theoretical')}</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-mtu-orange-500/60" />
-          <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Uygulama</span>
+          <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.practical')}</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-mtu-gold-500/60" />
-          <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Tek Seferlik</span>
+          <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.oneTime')}</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-red-500/60" />
-          <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Sınav</span>
+          <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('excuse.exam')}</span>
         </div>
         <div className="ml-auto text-xs text-mtu-gray-500">
-          {filteredSessions.length} oturum
+          {t('courses.sessionCount', { count: String(filteredSessions.length) })}
         </div>
       </div>
     </div>

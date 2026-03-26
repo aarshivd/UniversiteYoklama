@@ -3,9 +3,10 @@
 import { motion } from 'framer-motion';
 import { Calendar, Sun, Moon, CloudSun } from 'lucide-react';
 import { format } from 'date-fns';
-import { tr } from 'date-fns/locale';
+import { tr, enUS, ar, fr } from 'date-fns/locale';
 import { cn } from '@/utils/cn';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface WelcomeBannerProps {
   readonly userName: string;
@@ -13,15 +14,19 @@ interface WelcomeBannerProps {
   readonly className?: string;
 }
 
-const getGreeting = () => {
-  const hour = new Date().getHours();
-  if (hour < 6) return { text: 'İyi Geceler', icon: Moon };
-  if (hour < 12) return { text: 'Günaydın', icon: Sun };
-  if (hour < 18) return { text: 'İyi Günler', icon: CloudSun };
-  return { text: 'İyi Akşamlar', icon: Moon };
-};
-
 export default function WelcomeBanner({ userName, rightSlot, className }: Readonly<WelcomeBannerProps>) {
+  const { t, language } = useTranslation();
+  const dateFnsLocaleMap = { tr, en: enUS, ar, fr } as const;
+  const dateFnsLocale = dateFnsLocaleMap[language as keyof typeof dateFnsLocaleMap] ?? tr;
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 6) return { text: t('dashboard.goodNight'), icon: Moon };
+    if (hour < 12) return { text: t('dashboard.greeting'), icon: Sun };
+    if (hour < 18) return { text: t('dashboard.goodDay'), icon: CloudSun };
+    return { text: t('dashboard.goodEvening'), icon: Moon };
+  };
+
   const greeting = getGreeting();
   const GreetingIcon = greeting.icon;
   const today = new Date();
@@ -84,7 +89,7 @@ export default function WelcomeBanner({ userName, rightSlot, className }: Readon
             transition={reducedMotion ? { duration: 0 } : { delay: 0.3 }}
             className="text-mtu-navy-100/90 text-sm md:text-base"
           >
-            Bugünkü derslerini ve yoklama durumunu takip et
+            {t('dashboard.studentGreetingDesc')}
           </motion.p>
         </div>
 
@@ -100,13 +105,13 @@ export default function WelcomeBanner({ userName, rightSlot, className }: Readon
             <Calendar className="w-5 h-5 text-mtu-gold-300 shrink-0" aria-hidden="true" />
             <div>
               <p className="text-sm text-mtu-navy-200/90">
-                {format(today, 'EEEE', { locale: tr })}
+                {format(today, 'EEEE', { locale: dateFnsLocale })}
               </p>
               <time
                 dateTime={today.toISOString()}
                 className="text-lg font-semibold text-white block"
               >
-                {format(today, 'd MMMM yyyy', { locale: tr })}
+                {format(today, 'd MMMM yyyy', { locale: dateFnsLocale })}
               </time>
             </div>
           </div>

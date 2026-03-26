@@ -1,5 +1,6 @@
 'use client';
 
+
 import { forwardRef, useState, useRef, useCallback, createElement, isValidElement } from 'react';
 import type { ReactNode, MouseEvent } from 'react';
 import { motion, type HTMLMotionProps, AnimatePresence } from 'framer-motion';
@@ -272,6 +273,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref
   ) => {
+  
     // Accessibility: Reduced motion support
     const reducedMotion = usePrefersReducedMotion();
     const springTransition = safeSpringTransition(reducedMotion);
@@ -280,6 +282,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const buttonRef = useRef<HTMLButtonElement>(null);
     const mergedRef = useCallback(
       (instance: HTMLButtonElement | null) => {
+  
         if (ref) {
           if (typeof ref === 'function') ref(instance);
           else ref.current = instance;
@@ -290,6 +293,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     );
 
     const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
+  
       // Only show ripple if reduced motion is not preferred
       if (ripple && !reducedMotion && !disabled && !isLoading && buttonRef.current) {
         const rect = buttonRef.current.getBoundingClientRect();
@@ -299,6 +303,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
         setRipples(prev => [...prev, { x, y, id }]);
         setTimeout(() => {
+  
           setRipples(prev => prev.filter(r => r.id !== id));
         }, 600);
       }
@@ -414,6 +419,7 @@ export interface IconButtonProps extends Omit<ButtonProps, 'children' | 'leftIco
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
   ({ icon, size = 'icon', ...props }, ref) => {
+  
     const IconComponent = typeof icon === 'function'
       ? createElement(icon as LucideIcon, {
           className: size === 'icon-sm' ? 'h-4 w-4' : size === 'icon-xl' ? 'h-6 w-6' : 'h-5 w-5'

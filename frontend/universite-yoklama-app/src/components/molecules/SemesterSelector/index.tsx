@@ -1,6 +1,7 @@
 'use client';
 
-import { Calendar, CheckCircle } from 'lucide-react';
+
+import { Calendar } from 'lucide-react';
 import { Select } from '@/components/atoms/Select';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
@@ -42,6 +43,7 @@ export interface SemesterSelectorProps {
  */
 function getStatusVariant(status: Semester['status']): 'success' | 'warning' | 'default' {
   switch (status) {
+  
     case 'Aktif':
       return 'success';
     case 'Gelecek':
@@ -59,6 +61,7 @@ function getStatusVariant(status: Semester['status']): 'success' | 'warning' | '
 function getSemesterLabel(semester: Semester, showCurrentBadge: boolean): string {
   let label = semester.name;
   if (showCurrentBadge && semester.isCurrent) {
+  
     label += ' (Aktif)';
   }
   return label;
@@ -99,6 +102,7 @@ export function SemesterSelector({
 
   // Loading state
   if (isLoading) {
+  
     return (
       <div className={cn('flex items-center gap-2', className)}>
         <Spinner size="sm" />
@@ -109,6 +113,7 @@ export function SemesterSelector({
 
   // Error state
   if (isError) {
+  
     return (
       <div className={cn('flex items-center gap-2 text-mtu-orange-600 dark:text-mtu-orange-400', className)}>
         <Calendar className="w-4 h-4" />
@@ -119,10 +124,11 @@ export function SemesterSelector({
 
   // Seçenekleri oluştur
   const options = [
-    ...(includeAllOption ? [{ value: '', label: 'Tüm Dönemler' }] : []),
+    ...(includeAllOption ? [{ value: '', label: 'Tüm Dönemler', icon: <Calendar className="w-4 h-4 text-mtu-turquoise-500" /> }] : []),
     ...semesters.map((semester) => ({
       value: semester.id.toString(),
       label: getSemesterLabel(semester, showCurrentBadge),
+      icon: <Calendar className="w-4 h-4 text-mtu-turquoise-500" />
     })),
   ];
 
@@ -139,43 +145,18 @@ export function SemesterSelector({
         </label>
       )}
 
-      {/* Select veya Compact View */}
-      {compact ? (
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => {
-            // Compact modda bir sonraki döneme geç
-            const currentIndex = semesters.findIndex((s) => s.id === value);
-            const nextIndex = (currentIndex + 1) % semesters.length;
-            onChange(semesters[nextIndex]?.id || null);
-          }}
-          className={cn(
-            'flex items-center gap-2 px-3 py-2 rounded-lg',
-            'bg-mtu-navy-50/80 hover:bg-mtu-navy-100 dark:bg-white/5 dark:hover:bg-white/10 transition-colors',
-            'border border-mtu-navy-200/50 dark:border-white/10',
-            disabled && 'opacity-50 cursor-not-allowed'
-          )}
-        >
-          <Calendar className="w-4 h-4 text-mtu-turquoise-400" />
-          {selectedSemester && (
-            <>
-              <span className="text-sm text-mtu-navy-900 dark:text-white">{selectedSemester.semesterCode}</span>
-              {selectedSemester.isCurrent && (
-                <CheckCircle className="w-3 h-3 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
-              )}
-            </>
-          )}
-        </button>
-      ) : (
-        <Select
-          value={value?.toString() || ''}
-          onChange={(val) => onChange(val ? parseInt(String(val), 10) : null)}
-          options={options}
-          disabled={disabled || semesters.length === 0}
-          placeholder="Dönem seçin..."
-        />
-      )}
+      {/* Her Durumda Select Gösteriyoruz (Buton yerine tam görünür Select) */}
+      <Select
+        value={value?.toString() || ''}
+        onChange={(val) => onChange(val ? parseInt(String(val), 10) : null)}
+        options={options}
+        disabled={disabled || semesters.length === 0}
+        placeholder="Dönem seçin..."
+        variant="glass-light"
+        size={compact ? 'sm' : 'md'}
+        searchable={false}
+        className={cn(compact && 'min-w-[200px]')}
+      />
 
       {/* Seçili dönem bilgisi */}
       {selectedSemester && !compact && (

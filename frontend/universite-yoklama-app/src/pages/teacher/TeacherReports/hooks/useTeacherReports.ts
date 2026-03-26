@@ -176,7 +176,8 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
 
   // Build trend data from real sessions grouped by month
   const trendData = useMemo<TrendData[]>(() => {
-    const allSessions = sessionQueries.flatMap(q => q.data || []);
+    // Sınav yoklamalarını trend hesabından çıkar
+    const allSessions = sessionQueries.flatMap(q => q.data || []).filter(s => !s.examSessionId);
     if (allSessions.length === 0) return [];
 
     // Group by year-month

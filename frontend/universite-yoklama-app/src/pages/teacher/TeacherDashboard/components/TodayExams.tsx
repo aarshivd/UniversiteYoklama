@@ -1,24 +1,27 @@
 'use client';
 
+
 import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, MapPin, GraduationCap, CalendarDays } from 'lucide-react';
+import { Clock, MapPin, GraduationCap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { examApi } from '@/services/api';
+import { getLocalDateString } from '@/utils/date';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCurrentSemester } from '@/hooks/useSemesters';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
-import { EmptyState } from '@/components/molecules/EmptyState';
 import { Skeleton } from '@/components/atoms/Skeleton';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface TodayExamsProps {
   readonly reducedMotion?: boolean;
 }
 
 export default function TodayExams({ reducedMotion = false }: Readonly<TodayExamsProps>) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { currentSemester } = useCurrentSemester();
   const navigate = useNavigate();
@@ -32,11 +35,13 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
 
   // Filter to today's exams for this teacher
   const todayExams = useMemo(() => {
+  
     if (!allExams.length || !user?.id) return [];
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getLocalDateString();
     return allExams
-      .filter(exam => exam.teacherId === user.id)
+      .filter(exam => exam.teacherId === user.id || exam.courseTeacherId === user.id)
       .filter(exam => {
+  
         const examDate = (exam.date || exam.startDateTime?.split('T')[0]) ?? '';
         return examDate === todayStr;
       })
@@ -65,17 +70,18 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
             <GraduationCap className="w-5 h-5 text-red-600 dark:text-red-400" />
           </div>
           <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
-            Bugünkü Sınavlar
+            {t('exam.todayExams')}
           </h2>
         </div>
         <Badge variant="error" size="sm">
-          {todayExams.length} sınav
+          {todayExams.length} {t('exam.examCount')}
         </Badge>
       </div>
 
       <div className="space-y-3 max-h-64 lg:max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
         <AnimatePresence>
           {todayExams.map((exam, index) => {
+  
             const now = new Date();
             const startTime = new Date(exam.startDateTime);
             const endTime = new Date(exam.endDateTime);
@@ -102,10 +108,10 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
                         {exam.examTypeName}
                       </Badge>
                       {isPast && (
-                        <Badge variant="default" size="xs">Tamamlandı</Badge>
+                        <Badge variant="default" size="xs">{t('exam.completed')}</Badge>
                       )}
                       {canStart && !isPast && (
-                        <Badge variant="warning" size="xs" dot dotPulse>Başlatılabilir</Badge>
+                        <Badge variant="warning" size="xs" dot dotPulse>{t('exam.canStart')}</Badge>
                       )}
                     </div>
                     <h3 className="font-semibold text-mtu-navy-900 dark:text-white truncate mb-2">
@@ -130,7 +136,7 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
                         size="sm"
                         onClick={() => navigate('/teacher/start-session')}
                       >
-                        Yoklama Başlat
+                        {t('attendance.startSession')}
                       </Button>
                     )}
                   </div>

@@ -1,21 +1,25 @@
 'use client';
 
+
 import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, MapPin, GraduationCap } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { examApi, coursesApi } from '@/services/api';
+import { getLocalDateString } from '@/utils/date';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCurrentSemester } from '@/hooks/useSemesters';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Skeleton } from '@/components/atoms/Skeleton';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface TodayExamsProps {
   readonly reducedMotion?: boolean;
 }
 
 export default function TodayExams({ reducedMotion = false }: Readonly<TodayExamsProps>) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { currentSemester } = useCurrentSemester();
 
@@ -36,12 +40,14 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
 
   // Filter to today's exams for this student's enrolled courses
   const todayExams = useMemo(() => {
+  
     if (!allExams.length || !enrolledCourses.length) return [];
     const enrolledCourseIds = new Set(enrolledCourses.map(c => c.id));
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getLocalDateString();
     return allExams
       .filter(exam => enrolledCourseIds.has(exam.courseId))
       .filter(exam => {
+  
         const examDate = (exam.date || exam.startDateTime?.split('T')[0]) ?? '';
         return examDate === todayStr;
       })
@@ -70,17 +76,18 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
             <GraduationCap className="w-5 h-5 text-red-600 dark:text-red-400" />
           </div>
           <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
-            Bugünkü Sınavlar
+            {t('exam.todayExams')}
           </h2>
         </div>
         <Badge variant="error" size="sm">
-          {todayExams.length} sınav
+          {todayExams.length} {t('exam.examCount')}
         </Badge>
       </div>
 
       <div className="space-y-3 max-h-64 lg:max-h-80 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
         <AnimatePresence>
           {todayExams.map((exam, index) => {
+  
             const now = new Date();
             const endTime = new Date(exam.endDateTime);
             const isPast = now > endTime;
@@ -102,8 +109,13 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
                     <Badge variant="error" size="xs">
                       {exam.examTypeName}
                     </Badge>
-                    {isPast && (
-                      <Badge variant="default" size="xs">Tamamlandı</Badge>
+                    {exam.hasActiveAttendance && (
+                      <Badge variant="success" size="xs" dot dotPulse>
+                        {t('exam.attendanceOngoing')}
+                      </Badge>
+                    )}
+                    {isPast && !exam.hasActiveAttendance && (
+                      <Badge variant="default" size="xs">{t('exam.completed')}</Badge>
                     )}
                   </div>
                   <h3 className="font-semibold text-mtu-navy-900 dark:text-white truncate mb-2">

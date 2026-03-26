@@ -1,8 +1,9 @@
 'use client';
 
-import { forwardRef } from 'react';
+import { forwardRef, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, Users, Clock, MapPin, ChevronRight } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/utils/cn';
 
 import { GlassCard } from '../GlassCard';
@@ -25,13 +26,6 @@ export interface CourseCardProps {
   className?: string;
 }
 
-const statusConfig = {
-  active: { label: 'Aktif', variant: 'success' as const },
-  upcoming: { label: 'Yaklaşan', variant: 'info' as const },
-  completed: { label: 'Tamamlandı', variant: 'default' as const },
-  cancelled: { label: 'İptal', variant: 'error' as const },
-};
-
 export const CourseCard = forwardRef<HTMLDivElement, CourseCardProps>(
   (
     {
@@ -50,6 +44,15 @@ export const CourseCard = forwardRef<HTMLDivElement, CourseCardProps>(
     },
     ref
   ) => {
+    const { t } = useTranslation();
+
+    const statusConfig = useMemo(() => ({
+      active: { label: t('common.active'), variant: 'success' as const },
+      upcoming: { label: t('attendance.statusUpcoming'), variant: 'info' as const },
+      completed: { label: t('common.success'), variant: 'default' as const },
+      cancelled: { label: t('components.courseCard.cancelled'), variant: 'error' as const },
+    }), [t]);
+
     const statusInfo = statusConfig[status];
 
     return (

@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -20,10 +21,12 @@ export default function AttendanceSettings() {
   });
 
   useEffect(() => {
+  
     if (settings?.attendance) reset(settings.attendance);
   }, [settings?.attendance, reset]);
 
   const onSubmit = (data: AttendanceSettingsFormData) => {
+  
     saveAttendanceSettings(data);
   };
 

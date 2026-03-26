@@ -1,5 +1,6 @@
 'use client';
 
+
 import { motion } from 'framer-motion';
 import {
   Building2,
@@ -147,7 +148,8 @@ export default function ClassroomTable({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    onClick={(e) => { e.stopPropagation(); onViewDetails(classroom); }}
+                    onClick={(e) => {
+   e.stopPropagation(); onViewDetails(classroom); }}
                     title="Detay"
                   >
                     <Eye className="w-4 h-4" />
@@ -155,7 +157,8 @@ export default function ClassroomTable({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    onClick={(e) => { e.stopPropagation(); onEdit(classroom); }}
+                    onClick={(e) => {
+   e.stopPropagation(); onEdit(classroom); }}
                     title="Düzenle"
                   >
                     <Edit2 className="w-4 h-4" />
@@ -163,7 +166,8 @@ export default function ClassroomTable({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    onClick={(e) => { e.stopPropagation(); onDelete(classroom); }}
+                    onClick={(e) => {
+   e.stopPropagation(); onDelete(classroom); }}
                     className="text-red-500 hover:text-red-400 hover:bg-red-500/10"
                     title="Sil"
                   >

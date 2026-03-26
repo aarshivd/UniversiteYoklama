@@ -19,11 +19,13 @@ export default function WebAuthnPromptBanner() {
   });
 
   useEffect(() => {
+  
     const wasDismissed = localStorage.getItem(DISMISS_KEY);
     setDismissed(wasDismissed === 'true');
   }, []);
 
   const handleDismiss = () => {
+  
     setDismissed(true);
     localStorage.setItem(DISMISS_KEY, 'true');
   };

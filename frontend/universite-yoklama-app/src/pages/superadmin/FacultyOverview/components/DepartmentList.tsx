@@ -1,5 +1,6 @@
 'use client';
 
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // DEPARTMENT LIST COMPONENT
 // Glassmorphism department cards with row numbering, colorful badges, dual-theme
@@ -18,6 +19,7 @@ import DepartmentDetailModal from './DepartmentDetailModal';
 
 /** Map attendance rate to CircularProgress color */
 const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
+  
   if (rate >= 70) return 'success';
   if (rate >= 50) return 'warning';
   return 'error';

@@ -1,5 +1,6 @@
 'use client';
 
+
 import {
   createContext,
   useContext,
@@ -17,6 +18,7 @@ import { authApi } from '@/services/api/authApi';
 import { getErrorMessage } from '@/types/api.types';
 import { queryClient } from '@/lib/queryClient';
 import type {
+
   User,
   AuthTokens,
   AuthState,
@@ -283,6 +285,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
    * Navigation fonksiyonunu ayarla (AuthNavigationBridge tarafından çağrılır)
    */
   const setNavigate = useCallback((navigate: (path: string) => void) => {
+  
     navigateRef.current = navigate;
   }, []);
 
@@ -290,6 +293,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
    * Yönlendirme yap - React Router varsa onu kullan, yoksa fallback
    */
   const navigateTo = useCallback((path: string) => {
+  
     if (navigateRef.current) {
       navigateRef.current(path);
     } else {
@@ -302,6 +306,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Initialize auth state from storage
   // ──────────────────────────────────────────────────────────────────────────
   useEffect(() => {
+  
     const { user, tokens } = loadFromStorage();
 
     if (user && tokens) {
@@ -318,7 +323,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Multi-tab session synchronization
   // ──────────────────────────────────────────────────────────────────────────
   useEffect(() => {
+  
     const handleStorageChange = (event: StorageEvent) => {
+  
       // Auth event değişikliği (başka sekmeden)
       if (event.key === STORAGE_KEYS.AUTH_EVENT && event.newValue) {
         const [eventType] = event.newValue.split(':');
@@ -353,7 +360,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // API Client logout event handler
   // ──────────────────────────────────────────────────────────────────────────
   useEffect(() => {
+  
     const handleApiLogout = (event: Event) => {
+  
       const customEvent = event as CustomEvent<{ reason: string }>;
       queryClient.clear();
       dispatch({ type: 'LOGOUT' });
@@ -372,6 +381,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Session expiry check
   // ──────────────────────────────────────────────────────────────────────────
   const checkSessionExpiry = useCallback(() => {
+  
     if (!state.isAuthenticated) return;
 
     // localStorage'dan güncel expiry oku (activity tracking ile güncelleniyor)
@@ -402,6 +412,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Session expiry timer
   useEffect(() => {
+  
     if (!state.isAuthenticated) return;
 
     // İlk kontrol
@@ -409,6 +420,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     // Periyodik kontrol
     const intervalId = setInterval(() => {
+  
       checkSessionExpiry();
     }, TOKEN_CONFIG.CHECK_INTERVAL_MS);
 
@@ -423,6 +435,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
    * Session uyarısını kapat ve süreyi yenile (kullanıcı çalışmaya devam edebilir)
    */
   const dismissSessionWarning = useCallback(() => {
+  
     // Kullanıcı aktif - inactivity timeout'u sıfırla
     const newExpiresAt = Date.now() + TOKEN_CONFIG.INACTIVITY_TIMEOUT_MS;
     localStorage.setItem(STORAGE_KEYS.TOKEN_EXPIRES_AT, String(newExpiresAt));
@@ -433,6 +446,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
    * Session'ı uzat - Backend refresh token desteklemediği için yeniden giriş gerekli
    */
   const extendSession = useCallback(() => {
+  
     // Mevcut route'u kaydet
     const currentPath = window.location.pathname;
     localStorage.setItem(STORAGE_KEYS.LAST_ROUTE, currentPath);
@@ -449,6 +463,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // ──────────────────────────────────────────────────────────────────────────
   const login = useCallback(
     async (credentials: LoginCredentials): Promise<LoginResponse> => {
+  
       clearStorage();
       queryClient.clear();
       dispatch({ type: 'AUTH_START' });
@@ -515,6 +530,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // ──────────────────────────────────────────────────────────────────────────
   const setAuthFromExternal = useCallback(
     (token: string, user: User) => {
+  
       const expiresAt = Date.now() + TOKEN_CONFIG.EXPIRY_SECONDS * 1000;
       const tokens: AuthTokens = {
         accessToken: token,
@@ -532,6 +548,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // LOGOUT
   // ──────────────────────────────────────────────────────────────────────────
   const logout = useCallback(() => {
+  
     queryClient.clear();
     clearStorage();
     sessionStorage.removeItem('mtu_active_interface');
@@ -545,6 +562,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // REGISTER - Step 1: Send verification code
   // ──────────────────────────────────────────────────────────────────────────
   const register = useCallback(async (data: RegisterData): Promise<SendCodeResponse> => {
+  
     dispatch({ type: 'AUTH_START' });
 
     try {
@@ -563,6 +581,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // ──────────────────────────────────────────────────────────────────────────
   const verifyEmail = useCallback(
     async (data: VerifyEmailData): Promise<LoginResponse> => {
+  
       dispatch({ type: 'AUTH_START' });
 
       try {
@@ -583,6 +602,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // FORGOT PASSWORD
   // ──────────────────────────────────────────────────────────────────────────
   const forgotPassword = useCallback(async (data: ForgotPasswordData): Promise<SendCodeResponse> => {
+  
     dispatch({ type: 'AUTH_START' });
 
     try {
@@ -600,6 +620,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // VERIFY RESET CODE
   // ──────────────────────────────────────────────────────────────────────────
   const verifyResetCode = useCallback(async (email: string, code: string): Promise<SendCodeResponse> => {
+  
     try {
       const response = await authApi.verifyResetCode(email, code);
       return response;
@@ -614,6 +635,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // ──────────────────────────────────────────────────────────────────────────
   const resetPassword = useCallback(
     async (data: ResetPasswordData): Promise<LoginResponse> => {
+  
       dispatch({ type: 'AUTH_START' });
 
       try {
@@ -635,6 +657,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // ──────────────────────────────────────────────────────────────────────────
   const updateUser = useCallback(
     (user: Partial<User>) => {
+  
       dispatch({ type: 'UPDATE_USER', payload: user });
 
       // Storage'ı güncelle
@@ -650,6 +673,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // CLEAR ERROR
   // ──────────────────────────────────────────────────────────────────────────
   const clearError = useCallback(() => {
+  
     dispatch({ type: 'CLEAR_ERROR' });
   }, []);
 
@@ -657,6 +681,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
    * Aktif arayüzü değiştir (dual-role kullanıcılar için)
    */
   const setActiveInterface = useCallback((mode: 'primary' | 'teacher') => {
+  
     dispatch({ type: 'SET_INTERFACE', activeInterface: mode });
   }, []);
 

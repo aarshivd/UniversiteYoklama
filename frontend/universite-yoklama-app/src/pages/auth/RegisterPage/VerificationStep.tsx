@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Mail, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -37,6 +39,7 @@ export default function VerificationStep({
   onBack,
   isLoading = false,
 }: VerificationStepProps) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   // State
@@ -50,6 +53,7 @@ export default function VerificationStep({
 
   // Countdown timer for resend
   useEffect(() => {
+  
     if (countdown > 0) {
       const timer = setTimeout(() => setCountdown((prev) => prev - 1), 1000);
       return () => clearTimeout(timer);
@@ -60,6 +64,7 @@ export default function VerificationStep({
 
   // Handle OTP complete
   const handleVerify = async (otpCode: string) => {
+  
     setError(null);
     setSuccess(null);
     setIsVerifying(true);
@@ -67,11 +72,11 @@ export default function VerificationStep({
     try {
       const result = await onVerify(otpCode);
       if (!result.success) {
-        setError(result.message || 'Doğrulama başarısız oldu.');
+        setError(result.message || t('auth.verificationFailed'));
       }
       // Success is handled by parent - redirect happens automatically
     } catch (err: unknown) {
-      const message = (err as Error).message || 'Bir hata oluştu.';
+      const message = (err as Error).message || t('common.error');
       setError(message);
     } finally {
       setIsVerifying(false);
@@ -80,6 +85,7 @@ export default function VerificationStep({
 
   // Handle resend code
   const handleResend = async () => {
+  
     if (!canResend || isResending) return;
 
     setError(null);
@@ -89,15 +95,15 @@ export default function VerificationStep({
     try {
       const result = await onResend();
       if (result.success) {
-        setSuccess(result.message || 'Kod tekrar gönderildi.');
+        setSuccess(result.message || t('auth.resendCodeSent'));
         setCountdown(RESEND_COOLDOWN);
         setCanResend(false);
         setCode(''); // Reset _code state
       } else {
-        setError(result.message || 'Kod gönderilemedi.');
+        setError(result.message || t('auth.codeSendFailed'));
       }
     } catch (err: unknown) {
-      const message = (err as Error).message || 'Bir hata oluştu.';
+      const message = (err as Error).message || t('common.error');
       setError(message);
     } finally {
       setIsResending(false);
@@ -125,7 +131,7 @@ export default function VerificationStep({
         <p className="text-mtu-navy-600 text-sm">
           <span className="font-medium text-mtu-turquoise-600">{maskedEmail}</span>
           <br />
-          adresine 6 haneli doğrulama kodu gönderdik.
+          {t('auth.codeSentToEmail')}
         </p>
       </motion.div>
 
@@ -176,7 +182,7 @@ export default function VerificationStep({
 
       {/* Resend Code */}
       <div className="text-center">
-        <p className="text-mtu-gray-500 text-sm mb-2">Kodu almadınız mı?</p>
+        <p className="text-mtu-gray-500 text-sm mb-2">{t('auth.didntReceiveCode')}</p>
         <Button
           type="button"
           variant="ghost"
@@ -185,10 +191,10 @@ export default function VerificationStep({
           onClick={handleResend}
           disabled={!canResend || isResending}
           isLoading={isResending}
-          loadingText="Gönderiliyor..."
+          loadingText={t('auth.sending')}
           className="text-mtu-navy-400 hover:text-mtu-navy-700"
         >
-          {canResend ? 'Tekrar Gönder' : `Tekrar gönder (${countdown}s)`}
+          {canResend ? t('auth.resendCode') : `${t('auth.resendCode')} (${countdown}s)`}
         </Button>
       </div>
 
@@ -200,17 +206,16 @@ export default function VerificationStep({
         className="text-center"
       >
         <p className="text-mtu-gray-400 text-xs">
-          Spam klasörünüzü de kontrol etmeyi unutmayın.
+          {t('auth.checkSpamFolder')}
           <br />
-          Sorun devam ederse{' '}
+          {t('auth.ifProblemContinues')}{' '}
           <button
             type="button"
             onClick={onBack}
             className="text-mtu-turquoise-600 hover:underline"
           >
-            geri dönün
-          </button>{' '}
-          ve bilgilerinizi kontrol edin.
+            {t('auth.goBackAndCheck')}
+          </button>
         </p>
       </motion.div>
     </div>

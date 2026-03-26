@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -26,6 +27,7 @@ export function GuestRoute({ children }: GuestRouteProps) {
   const [initialCheckDone, setInitialCheckDone] = useState(false);
 
   useEffect(() => {
+  
     if (!isLoading && !initialCheckDone) {
       setInitialCheckDone(true);
     }

@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -59,6 +60,7 @@ export default function CreateTemplateModal({
 
   const createMutation = useMutation({
     mutationFn: async (data: SessionTemplateFormData) => {
+  
       // Önce dersi al
       const course = await coursesApi.getById(data.courseId);
       if (!course) throw new Error('Ders bulunamadı');
@@ -96,22 +98,26 @@ export default function CreateTemplateModal({
       return coursesApi.update(course.id, updateDto);
     },
     onSuccess: () => {
+  
       queryClient.invalidateQueries({ queryKey: ['all-courses-schedule'] });
       toast.success('Oturum şablonu başarıyla oluşturuldu');
       handleClose();
       onSuccess();
     },
     onError: (error: any) => {
+  
       toast.error(error.response?.data?.error || error.response?.data?.message || 'Oturum şablonu oluşturulamadı');
     },
   });
 
   const handleClose = () => {
+  
     reset();
     onClose();
   };
 
   const onSubmit = handleSubmit(async (data) => {
+  
     // Çakışma kontrolü
     const course = courses.find(c => c.id === data.courseId);
     if (course) {
@@ -197,6 +203,7 @@ export default function CreateTemplateModal({
                   <Select
                     value={field.value?.toString() || ''}
                     onChange={(val) => {
+  
                       const strVal = typeof val === 'number' ? val.toString() : val;
                       field.onChange(strVal ? Number.parseInt(strVal, 10) : undefined);
                     }}
@@ -248,6 +255,7 @@ export default function CreateTemplateModal({
                   <Select
                     value={field.value.toString()}
                     onChange={(val) => {
+  
                       const strVal = typeof val === 'number' ? val.toString() : val;
                       field.onChange(Number.parseInt(strVal, 10));
                     }}
@@ -314,6 +322,7 @@ export default function CreateTemplateModal({
                 <Select
                   value={field.value?.toString() || ''}
                   onChange={(val) => {
+  
                     const strVal = typeof val === 'number' ? val.toString() : val;
                     field.onChange(strVal ? Number.parseInt(strVal, 10) : undefined);
                   }}
