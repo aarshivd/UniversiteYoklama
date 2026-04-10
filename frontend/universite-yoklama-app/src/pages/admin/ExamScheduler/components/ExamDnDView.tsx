@@ -29,6 +29,7 @@ import ExamPalette from './ExamPalette';
 import ExamDnDCalendarGrid from './ExamDnDCalendarGrid';
 import ExamTimeAssignModal from './ExamTimeAssignModal';
 import ExamConflictPanel from './ExamConflictPanel';
+import ExamConflictReportModal from './ExamConflictReportModal';
 import PrintableExamSchedule from './PrintableExamSchedule';
 
 // Types
@@ -73,6 +74,7 @@ export default function ExamDnDView({
 
   // Modal states
   const [showClearConfirm, setShowClearConfirm] = useState<'all' | 'unlocked' | null>(null);
+  const [showConflictReport, setShowConflictReport] = useState(false);
 
   // DnD states
   const [activeExam, setActiveExam] = useState<DraftExam | ScheduledExam | null>(null);
@@ -178,8 +180,10 @@ export default function ExamDnDView({
 
   // ─── ACTION HANDLERS ────────────────────────────────────────────────────
   const handleValidate = async () => {
-  
-    await dnd.validateBatch();
+    const result = await dnd.validateBatch();
+    if (result && !result.isValid && result.conflicts.length > 0) {
+      setShowConflictReport(true);
+    }
   };
 
   const handleApply = async () => {
@@ -202,7 +206,7 @@ export default function ExamDnDView({
           <div className="flex flex-col items-center justify-center py-16 gap-3">
             <Spinner size="lg" />
             <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-              Mevcut sınavlar yükleniyor...
+              {t('exam.loadingExams')}
             </p>
           </div>
         )}
@@ -227,7 +231,7 @@ export default function ExamDnDView({
                       onClick={dnd.enterEditMode}
                       disabled={dnd.isLoadingStatuses}
                     >
-                      Düzenle
+                      {t('common.edit')}
                     </Button>
                     <Button
                       variant="outline-turquoise"
@@ -235,7 +239,7 @@ export default function ExamDnDView({
                       onClick={() => window.print()}
                       disabled={dnd.scheduledCount === 0}
                     >
-                      Programı İndir
+                      {t('exam.downloadProgram')}
                     </Button>
                   </div>
                 ) : (
@@ -250,10 +254,10 @@ export default function ExamDnDView({
                       {dnd.state.isValidating ? (
                         <>
                           <Spinner size="xs" variant="white" />
-                          Doğrulanıyor...
+                          {t('exam.validating')}
                         </>
                       ) : (
-                        'Kontrol Et'
+                        t('exam.check')
                       )}
                     </Button>
 
@@ -270,10 +274,10 @@ export default function ExamDnDView({
                       {dnd.state.isApplying ? (
                         <>
                           <Spinner size="xs" variant="white" />
-                          Uygulanıyor...
+                          {t('exam.applying')}
                         </>
                       ) : (
-                        'Onayla'
+                        t('exam.approve')
                       )}
                     </Button>
 
@@ -284,7 +288,7 @@ export default function ExamDnDView({
                       disabled={dnd.totalExams === 0}
                       onClick={() => setShowClearConfirm('all')}
                     >
-                      Temizle
+                      {t('exam.clearAll')}
                     </Button>
 
                     <Button
@@ -293,7 +297,7 @@ export default function ExamDnDView({
                       onClick={() => dnd.exitEditMode(true)}
                       className="border-mtu-navy-300 dark:border-mtu-navy-500/40 text-mtu-navy-600 dark:text-mtu-navy-300 bg-mtu-navy-50/40 dark:bg-mtu-navy-700/20 hover:bg-mtu-navy-100/60 dark:hover:bg-mtu-navy-600/30"
                     >
-                      İptal
+                      {t('common.cancel')}
                     </Button>
                   </div>
                 )}
@@ -304,24 +308,24 @@ export default function ExamDnDView({
                 <div className="flex items-center gap-2 flex-wrap">
                   <Badge variant="navy" size="sm">
                     <ClipboardCheck className="w-3 h-3" />
-                    {dnd.totalExams} Sınav
+                    {dnd.totalExams} {t('exam.examCount')}
                   </Badge>
                   <Badge variant="primary" size="sm">
                     <Clock className="w-3 h-3" />
-                    {dnd.scheduledCount}/{dnd.totalExams} Yerleşti
+                    {dnd.scheduledCount}/{dnd.totalExams} {t('exam.placed')}
                   </Badge>
 
                   {dnd.isEditMode && (
                     <Badge variant="orange" size="sm">
                       <Pencil className="w-3 h-3" />
-                      Düzenleme Modu
+                      {t('exam.editMode')}
                     </Badge>
                   )}
 
                   {!dnd.state.validationResult && dnd.state.isDirty && dnd.totalExams > 0 && (
                     <Badge variant="orange" size="sm">
                       <AlertTriangle className="w-3 h-3" />
-                      Doğrulama Bekleniyor
+                      {t('exam.validationPending')}
                     </Badge>
                   )}
 
@@ -329,22 +333,25 @@ export default function ExamDnDView({
                     <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/60 dark:border-emerald-500/30">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                       <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                        Doğrulama Başarılı
+                        {t('exam.validationSuccess')}
                       </span>
                     </div>
                   )}
                   {dnd.state.validationResult?.isValid === false && (
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200/60 dark:border-red-500/30">
+                    <button
+                      onClick={() => setShowConflictReport(true)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200/60 dark:border-red-500/30 hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors cursor-pointer"
+                    >
                       <AlertTriangle className="w-4 h-4 text-red-500" />
                       <span className="text-xs font-semibold text-red-700 dark:text-red-400">
-                        {dnd.state.validationResult.conflictCount} Çakışma
+                        {dnd.state.validationResult.conflictCount} {t('exam.conflict')}
                       </span>
-                    </div>
+                    </button>
                   )}
                   {dnd.hasConflicts && (
                     <Badge variant="warning" size="sm">
                       <AlertTriangle className="w-3 h-3" />
-                      {dnd.state.conflicts.length} Çakışma
+                      {dnd.state.conflicts.length} {t('exam.conflict')}
                     </Badge>
                   )}
                 </div>
@@ -370,7 +377,11 @@ export default function ExamDnDView({
             )}
 
             {/* Conflict Panel */}
-            <ExamConflictPanel conflicts={dnd.state.conflicts} />
+            <ExamConflictPanel
+              conflicts={dnd.state.conflicts}
+              onShowDetailReport={() => setShowConflictReport(true)}
+              hasValidationConflicts={!!dnd.state.validationResult && !dnd.state.validationResult.isValid}
+            />
 
             {/* Main Layout: Palette + Calendar */}
             <div
@@ -418,11 +429,10 @@ export default function ExamDnDView({
                       <Calendar className="w-8 h-8 text-mtu-turquoise-500" />
                     </div>
                     <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
-                      Sınav Ekleyerek Başlayın
+                      {t('exam.startByAddingExam')}
                     </h3>
                     <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 text-center max-w-md">
-                      Sol panelden sınavları bu takvime
-                      sürükleyip bırakarak programınızı oluşturun.
+                      {t('exam.startByAddingExamDesc')}
                     </p>
                   </div>
                 )}
@@ -481,17 +491,24 @@ export default function ExamDnDView({
           dnd.clearAll();
           setShowClearConfirm(null);
         }}
-        title="Tüm Taslakları Temizle"
-        description={`${dnd.totalExams} sınav taslağı silinecek. Bu işlem geri alınamaz.`}
-        confirmText="Temizle"
-        cancelText="İptal"
+        title={t('exam.clearAll')}
+        description={`${dnd.totalExams} ${t('exam.examCount')} — ${t('exam.confirmExitDesc')}`}
+        confirmText={t('exam.clearAll')}
+        cancelText={t('common.cancel')}
         variant="danger"
       />
 
+      <ExamConflictReportModal
+        isOpen={showConflictReport}
+        onClose={() => setShowConflictReport(false)}
+        validationResult={dnd.state.validationResult}
+        examType={examType}
+      />
+
       {dnd.state.scheduledExams.length > 0 && (
-        <PrintableExamSchedule 
-          scheduledExams={dnd.state.scheduledExams} 
-          examType={examType} 
+        <PrintableExamSchedule
+          scheduledExams={dnd.state.scheduledExams}
+          examType={examType}
           semesterName={semesterName}
         />
       )}

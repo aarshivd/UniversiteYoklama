@@ -18,11 +18,11 @@ import {
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { formatDistanceToNow, isValid, parseISO } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { ActivityLog } from '../types';
 import { activityTypeColors, activityTypeBgColors } from '../types';
+import { getCurrentDateFnsLocale } from '@/utils/date';
 
 // Subtle row background tints per activity type
 const activityRowBg: Record<string, string> = {
@@ -58,7 +58,7 @@ function safeFormatTimestamp(timestamp: string, t: ReturnType<typeof useTranslat
   try {
     const date = parseISO(timestamp);
     if (!isValid(date)) return t('admin.unknownTime');
-    return formatDistanceToNow(date, { addSuffix: true, locale: tr });
+    return formatDistanceToNow(date, { addSuffix: true, locale: getCurrentDateFnsLocale() });
   } catch {
     return t('admin.unknownTime');
   }

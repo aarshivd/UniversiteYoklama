@@ -5,13 +5,13 @@ import { motion } from 'framer-motion';
 import { FileText, ChevronRight, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { cn } from '@/utils/cn';
 import type { PendingExcuseItem } from '../types';
+import { getCurrentDateFnsLocale } from '@/utils/date';
 
 interface PendingExcusesProps {
   readonly excuses: readonly PendingExcuseItem[];
@@ -122,7 +122,7 @@ export default function PendingExcuses({
                   <div className="flex items-center gap-2 mt-1 text-xs text-mtu-gray-500">
                     <Clock className="w-3 h-3" aria-hidden="true" />
                     <span>
-                      {format(parseISO(excuse.submittedAt), 'd MMM', { locale: tr })}
+                      {format(parseISO(excuse.submittedAt), 'd MMM', { locale: getCurrentDateFnsLocale() })}
                     </span>
                     {excuse.hasDocument && (
                       <Badge variant="default" size="xs">

@@ -4,7 +4,6 @@
 import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import {
   X,
   Clock,
@@ -22,6 +21,7 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { fileUploadApi } from '@/services/api/fileUploadApi';
 import type { StudentExcuse, ExcuseStatus } from '../types';
+import { getCurrentDateFnsLocale } from '@/utils/date';
 
 interface ExcuseDetailModalProps {
   excuse: StudentExcuse | null;
@@ -161,7 +161,7 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
                     </p>
                     <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
                       {excuse.reviewedAt
-                        ? `${format(new Date(excuse.reviewedAt), 'd MMMM yyyy HH:mm', { locale: tr })}`
+                        ? `${format(new Date(excuse.reviewedAt), 'd MMMM yyyy HH:mm', { locale: getCurrentDateFnsLocale() })}`
                         : 'Henüz incelenmedi'
                       }
                     </p>
@@ -177,7 +177,7 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
                 <div>
                   <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{'Oturum Tarihi'}</p>
                   <p className="text-sm font-medium text-mtu-navy-900 dark:text-white">
-                    {format(new Date(excuse.sessionDate), 'd MMMM yyyy, EEEE', { locale: tr })}
+                    {format(new Date(excuse.sessionDate), 'd MMMM yyyy, EEEE', { locale: getCurrentDateFnsLocale() })}
                   </p>
                 </div>
               </div>

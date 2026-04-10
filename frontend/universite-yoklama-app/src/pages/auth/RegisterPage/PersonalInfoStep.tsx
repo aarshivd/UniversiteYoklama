@@ -106,7 +106,7 @@ export default function PersonalInfoStep({
         variant="glass-light"
         label={t('auth.firstName')}
         leftIcon={User}
-        placeholder={t('registerPage.firstNamePlaceholder')}
+        placeholder={t('auth.firstNamePlaceholder')}
         value={data.firstName}
         onChange={(e) => onChange('firstName', e.target.value)}
         error={errors.firstName}
@@ -117,7 +117,7 @@ export default function PersonalInfoStep({
         variant="glass-light"
         label={t('auth.lastName')}
         leftIcon={User}
-        placeholder={t('registerPage.lastNamePlaceholder')}
+        placeholder={t('auth.lastNamePlaceholder')}
         value={data.lastName}
         onChange={(e) => onChange('lastName', e.target.value)}
         error={errors.lastName}
@@ -141,7 +141,7 @@ export default function PersonalInfoStep({
           variant="glass-light"
           label={t('auth.studentNumber')}
           leftIcon={Hash}
-          placeholder={t('registerPage.studentNumberPlaceholder')}
+          placeholder={t('auth.studentNumberPlaceholder')}
           value={data.studentNumber}
           onChange={(e) => onChange('studentNumber', e.target.value)}
           error={errors.studentNumber}
@@ -155,7 +155,7 @@ export default function PersonalInfoStep({
         options={faculties}
         value={data.facultyId || undefined}
         onChange={handleFacultyChange}
-        placeholder={loadingFaculties ? t('registerPage.selectFacultyLoading') : t('registerPage.selectFacultyPlaceholder')}
+        placeholder={loadingFaculties ? t('common.loading') : t('auth.selectFacultyPlaceholder')}
         searchable
         disabled={loadingFaculties}
         error={errors.facultyId}
@@ -171,10 +171,10 @@ export default function PersonalInfoStep({
         onChange={(value) => onChange('departmentId', value as number)}
         placeholder={
           loadingDepartments
-            ? t('registerPage.selectDepartmentLoading')
+            ? t('common.loading')
             : !data.facultyId
-            ? t('registerPage.selectDepartmentFirst')
-            : t('registerPage.selectDepartmentPlaceholder')
+            ? t('auth.selectDeptFirst')
+            : t('auth.selectDepartmentPlaceholder')
         }
         searchable
         disabled={!data.facultyId || loadingDepartments}

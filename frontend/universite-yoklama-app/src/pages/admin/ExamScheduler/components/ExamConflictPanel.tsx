@@ -1,17 +1,21 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, User, Building2, ChevronDown, ChevronUp } from 'lucide-react';
+import { AlertTriangle, User, Building2, ChevronDown, ChevronUp, FileSearch } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { cn } from '@/utils/cn';
 import type { ExamLocalConflict } from '../types';
 
 interface ExamConflictPanelProps {
   conflicts: ExamLocalConflict[];
+  onShowDetailReport?: () => void;
+  hasValidationConflicts?: boolean;
 }
 
-export default function ExamConflictPanel({ conflicts }: ExamConflictPanelProps) {
+export default function ExamConflictPanel({ conflicts, onShowDetailReport, hasValidationConflicts }: ExamConflictPanelProps) {
+  const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
 
   const counts = useMemo(() => {
@@ -56,6 +60,18 @@ export default function ExamConflictPanel({ conflicts }: ExamConflictPanelProps)
               <Building2 className="w-3 h-3" />
               {counts.classroom}
             </Badge>
+          )}
+          {hasValidationConflicts && onShowDetailReport && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onShowDetailReport();
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-red-500 to-red-600 dark:from-red-600 dark:to-red-700 text-white hover:from-red-600 hover:to-red-700 dark:hover:from-red-500 dark:hover:to-red-600 transition-all shadow-sm shadow-red-500/30 hover:shadow-md hover:shadow-red-500/40"
+            >
+              <FileSearch className="w-3.5 h-3.5" />
+              {t('exam.conflictDetails')}
+            </button>
           )}
           {isExpanded ? (
             <ChevronUp className="w-4 h-4 text-mtu-orange-500" />

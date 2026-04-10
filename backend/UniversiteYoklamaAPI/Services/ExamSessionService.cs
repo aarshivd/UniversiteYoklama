@@ -569,6 +569,36 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(e => e.Teacher)
                 .ToListAsync();
 
+            // Duplicate course+type kontrolü (unique constraint koruması)
+            foreach (var draft in request.Exams)
+            {
+                var duplicateExam = existingExams.FirstOrDefault(e =>
+                    e.CourseId == draft.CourseId &&
+                    e.ExamType == request.ExamType &&
+                    (!draft.OriginalExamId.HasValue || e.Id != draft.OriginalExamId.Value));
+
+                if (duplicateExam != null)
+                {
+                    var draftCourseName = await GetCourseNameAsync(draft.CourseId);
+                    var examTypeName = request.ExamType switch
+                    {
+                        "Midterm" => "Vize",
+                        "Final" => "Final",
+                        "Makeup" => "Bütünleme",
+                        _ => request.ExamType
+                    };
+                    conflicts.Add(new ExamBatchConflictDto
+                    {
+                        ConflictType = "DuplicateCourseExam",
+                        Severity = "Error",
+                        Message = $"{draftCourseName} dersi için bu dönemde zaten bir {examTypeName} sınavı mevcut.",
+                        Exam1TempId = draft.TempId,
+                        Exam1CourseName = draftCourseName,
+                        ResourceName = draftCourseName
+                    });
+                }
+            }
+
             foreach (var draft in request.Exams)
             {
                 foreach (var existing in existingExams)
@@ -742,6 +772,21 @@ namespace UniversiteYoklamaAPI.Services
                     }
 
                     createNew:
+                    // ─── Duplicate güvenlik kontrolü ──────────────────────
+                    var existingForCourse = await _context.ExamSessions
+                        .AnyAsync(e => e.CourseId == draft.CourseId
+                            && e.SemesterId == request.SemesterId
+                            && e.ExamType == request.ExamType
+                            && e.IsActive);
+
+                    if (existingForCourse)
+                    {
+                        _logger.LogWarning(
+                            "Ders {CourseId} için {ExamType} sınavı zaten mevcut, atlıyor",
+                            draft.CourseId, request.ExamType);
+                        continue;
+                    }
+
                     // ─── YENİ SINAV OLUŞTUR ───────────────────────────────
                     var exam = new ExamSession
                     {
@@ -788,12 +833,14 @@ namespace UniversiteYoklamaAPI.Services
                 await transaction.RollbackAsync();
                 _logger.LogError(ex, "Toplu sınav uygulama hatası");
 
+                var innerMsg = ex.InnerException?.Message ?? ex.Message;
+
                 return new ExamBatchApplyResultDto
                 {
                     Success = false,
                     ExamsCreated = 0,
                     ExamsUpdated = 0,
-                    ErrorMessage = "Toplu sınav uygulanırken bir hata oluştu."
+                    ErrorMessage = $"Toplu sınav uygulanırken bir hata oluştu: {innerMsg}"
                 };
             }
         }

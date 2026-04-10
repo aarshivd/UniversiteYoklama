@@ -463,6 +463,7 @@ export default function DraftCourseEditModal({
                       })
                     }
                     options={dayOptions}
+                    searchable
                   />
                   <div>
                     <Select
@@ -470,6 +471,7 @@ export default function DraftCourseEditModal({
                       value={(st.classroomId ?? 0).toString()}
                       onChange={(val) => handleClassroomChange(st.tempId, val)}
                       options={classroomOptions}
+                      searchable
                     />
                     {errors[`classroom-${st.tempId}`] && (
                       <p className="text-xs text-red-500 mt-1">

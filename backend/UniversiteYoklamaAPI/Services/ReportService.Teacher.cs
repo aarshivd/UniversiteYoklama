@@ -35,7 +35,7 @@ namespace UniversiteYoklamaAPI.Services
             var sessionsQuery = _context.AttendanceSessions
                 .Include(s => s.AttendanceRecords)
                 .Include(s => s.Classroom)
-                .Where(s => s.CourseId == courseId);
+                .Where(s => s.CourseId == courseId && !s.ExamSessionId.HasValue);
 
             // Dönem/tarih filtresi uygula
             sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
@@ -310,7 +310,7 @@ namespace UniversiteYoklamaAPI.Services
                 var sessionsQuery = _context.AttendanceSessions
                     .Include(s => s.AttendanceRecords)
                     .Include(s => s.Classroom)
-                    .Where(s => s.CourseId == course.Id);
+                    .Where(s => s.CourseId == course.Id && !s.ExamSessionId.HasValue);
 
                 // Dönem/tarih filtresi uygula
                 sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
@@ -523,8 +523,8 @@ namespace UniversiteYoklamaAPI.Services
                 DepartmentName = course.Department?.Name ?? "Belirtilmemiş",
                 CourseType = course.CourseType,
                 EnrolledStudentsCount = course.StudentCourses.Count(sc => sc.IsActive),
-                TotalSessionsCount = course.AttendanceSessions.Count,
-                CompletedSessionsCount = course.AttendanceSessions.Count(s => !s.IsActive)
+                TotalSessionsCount = course.AttendanceSessions.Count(s => !s.ExamSessionId.HasValue),
+                CompletedSessionsCount = course.AttendanceSessions.Count(s => !s.ExamSessionId.HasValue && !s.IsActive)
             }).OrderBy(c => c.CourseCode).ToList();
         }
 
@@ -551,7 +551,7 @@ namespace UniversiteYoklamaAPI.Services
             var sessions = await _context.AttendanceSessions
                 .Include(s => s.Classroom)
                 .Include(s => s.AttendanceRecords)
-                .Where(s => s.CourseId == courseId)
+                .Where(s => s.CourseId == courseId && !s.ExamSessionId.HasValue)
                 .OrderByDescending(s => s.StartTime)
                 .ToListAsync();
 

@@ -663,6 +663,9 @@ namespace UniversiteYoklamaAPI.DTOs
         public string ClassroomName { get; set; } = string.Empty;
         public string BuildingName { get; set; } = string.Empty;
         public bool IsCompleted { get; set; }
+        public int? ExamSessionId { get; set; }
+        public string? ExamType { get; set; }
+        public string? ExamTypeName { get; set; }
     }
 
     /// <summary>
@@ -900,5 +903,51 @@ namespace UniversiteYoklamaAPI.DTOs
         public int StudentsAtRisk { get; set; }
         public DateTime? LastSessionDate { get; set; }
         public List<CourseSessionSummaryForReportDto> Sessions { get; set; } = new();
+    }
+
+    // ============================================
+    // SINAV YOKLAMA RAPORU DTO'LARI
+    // ============================================
+
+    /// <summary>
+    /// Sınav yoklama raporu — her ExamSession için bir kayıt
+    /// </summary>
+    public class ExamAttendanceReportDto
+    {
+        public int ExamSessionId { get; set; }
+        public int CourseId { get; set; }
+        public int? AttendanceSessionId { get; set; }
+        public string CourseName { get; set; } = string.Empty;
+        public string CourseCode { get; set; } = string.Empty;
+        public string ExamType { get; set; } = string.Empty;
+        public string ExamTypeName { get; set; } = string.Empty;
+        public string ExamDate { get; set; } = string.Empty;
+        public string TimeRange { get; set; } = string.Empty;
+        public string ClassroomName { get; set; } = string.Empty;
+        public string? TeacherName { get; set; }
+        public int EnrolledCount { get; set; }
+        public int AttendedCount { get; set; }
+        public double AttendanceRate { get; set; }
+        public bool IsFinalized { get; set; }
+        public int OutOfClassCount { get; set; }
+        public int ExcusedCount { get; set; }
+        public List<ExamStudentAttendanceDto> Students { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Sınav yoklama öğrenci detayı
+    /// </summary>
+    public class ExamStudentAttendanceDto
+    {
+        public string StudentNumber { get; set; } = string.Empty;
+        public string StudentName { get; set; } = string.Empty;
+        public bool IsPresent { get; set; }
+        public string? AttendanceTime { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public bool IsLocationValid { get; set; }
+        public double? DistanceFromClassroom { get; set; }
+        public bool IsExcused { get; set; }
+        public string? ExcuseReason { get; set; }
+        public string? ExcuseStatus { get; set; }
     }
 }

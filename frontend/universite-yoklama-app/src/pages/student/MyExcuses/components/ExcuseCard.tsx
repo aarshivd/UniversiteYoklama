@@ -4,10 +4,10 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import { Clock, CheckCircle, XCircle, FileText, Calendar, ChevronRight, GraduationCap } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import type { StudentExcuse, ExcuseStatus } from '../types';
+import { getCurrentDateFnsLocale } from '@/utils/date';
 
 interface ExcuseCardProps {
   excuse: StudentExcuse;
@@ -114,7 +114,7 @@ export default function ExcuseCard({ excuse, index, onClick }: Readonly<ExcuseCa
               {/* Date */}
               <div className="flex items-center gap-1 text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                 <Calendar className="w-3.5 h-3.5" />
-                {format(new Date(excuse.sessionDate), 'd MMMM yyyy', { locale: tr })}
+                {format(new Date(excuse.sessionDate), 'd MMMM yyyy', { locale: getCurrentDateFnsLocale() })}
               </div>
 
               {/* Reason Preview */}
@@ -136,7 +136,7 @@ export default function ExcuseCard({ excuse, index, onClick }: Readonly<ExcuseCa
 
           {/* Submission Date */}
           <div className="mt-4 pt-3 border-t border-mtu-gray-200/60 dark:border-white/10 text-xs text-mtu-gray-500 dark:text-mtu-gray-500 pl-14">
-            {t('excuse.submittedAt')}{': '}{format(new Date(excuse.submittedAt), 'd MMM yyyy HH:mm', { locale: tr })}
+            {t('excuse.submittedAt')}{': '}{format(new Date(excuse.submittedAt), 'd MMM yyyy HH:mm', { locale: getCurrentDateFnsLocale() })}
           </div>
         </div>
       </button>

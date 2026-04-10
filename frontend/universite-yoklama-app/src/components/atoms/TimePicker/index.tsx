@@ -504,15 +504,15 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                         onClick={(e) => e.stopPropagation()}
                         onChange={(e) => {
                           const raw = e.target.value.replace(/\D/g, '');
+                          if (raw.length > 2) return;
                           setHourInputText(raw);
-                          if (raw.length > 0) {
+                          // Only commit when 2 valid digits are entered
+                          if (raw.length === 2) {
                             const val = parseInt(raw, 10);
                             const maxHour = format === '24h' ? 23 : 12;
                             if (!isNaN(val) && val >= 0 && val <= maxHour) {
                               handleHourSelect(val);
                             }
-                          }
-                          if (raw.length === 2) {
                             setTimeout(() => {
                               minuteInputRef.current?.focus();
                               minuteInputRef.current?.select();
@@ -573,8 +573,10 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                         onClick={(e) => e.stopPropagation()}
                         onChange={(e) => {
                           const raw = e.target.value.replace(/\D/g, '');
+                          if (raw.length > 2) return;
                           setMinuteInputText(raw);
-                          if (raw.length > 0) {
+                          // Only commit when 2 valid digits are entered
+                          if (raw.length === 2) {
                             const val = parseInt(raw, 10);
                             if (!isNaN(val) && val >= 0 && val <= 59) {
                               handleMinuteSelect(val);

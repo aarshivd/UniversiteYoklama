@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
+import { useTranslation } from '@/hooks/useTranslation';
 import { getRiskColor } from '@/utils/chartHelpers';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { UniversityAttendanceOverview } from '@/types/admin.types';
@@ -44,6 +45,7 @@ export default function UniversityStatsCard({
   overview,
   isLoading,
 }: Readonly<UniversityStatsCardProps>) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   if (isLoading || !overview) {
@@ -52,52 +54,52 @@ export default function UniversityStatsCard({
 
   const stats: StatItem[] = [
     {
-      title: 'FAKÜLTELER',
+      title: t('alfaAdmin.overview.stats.faculties'),
       value: overview.totalFaculties.toLocaleString('tr-TR'),
       icon: Building,
       iconBg: 'bg-mtu-turquoise-400/30',
       iconColor: 'text-mtu-turquoise-300',
-      subtitle: 'Toplam fakülte',
+      subtitle: t('alfaAdmin.overview.stats.totalFaculties'),
     },
     {
-      title: 'BÖLÜMLER',
+      title: t('alfaAdmin.overview.stats.departments'),
       value: overview.totalDepartments.toLocaleString('tr-TR'),
       icon: Building2,
       iconBg: 'bg-white/15',
       iconColor: 'text-white',
-      subtitle: 'Toplam bölüm',
+      subtitle: t('alfaAdmin.overview.stats.totalDepartments'),
     },
     {
-      title: 'DERSLER',
+      title: t('alfaAdmin.overview.stats.courses'),
       value: overview.totalCourses.toLocaleString('tr-TR'),
       icon: BookOpen,
       iconBg: 'bg-mtu-gold-400/30',
       iconColor: 'text-mtu-gold-300',
-      subtitle: 'Aktif ders',
+      subtitle: t('alfaAdmin.overview.stats.activeCourses'),
     },
     {
-      title: 'ÖĞRENCİLER',
+      title: t('alfaAdmin.overview.stats.students'),
       value: overview.totalStudents.toLocaleString('tr-TR'),
       icon: GraduationCap,
       iconBg: 'bg-mtu-turquoise-400/30',
       iconColor: 'text-mtu-turquoise-300',
-      subtitle: 'Kayıtlı öğrenci',
+      subtitle: t('alfaAdmin.overview.stats.enrolledStudents'),
     },
     {
-      title: 'ÖĞRETMENLER',
+      title: t('alfaAdmin.overview.stats.teachers'),
       value: overview.totalTeachers.toLocaleString('tr-TR'),
       icon: Users,
       iconBg: 'bg-mtu-orange-400/30',
       iconColor: 'text-mtu-orange-300',
-      subtitle: 'Aktif öğretmen',
+      subtitle: t('alfaAdmin.overview.stats.activeTeachers'),
     },
     {
-      title: 'OTURUMLAR',
+      title: t('alfaAdmin.overview.stats.sessions'),
       value: overview.totalSessions.toLocaleString('tr-TR'),
       icon: TrendingUp,
       iconBg: 'bg-mtu-gold-400/30',
       iconColor: 'text-mtu-gold-300',
-      subtitle: 'Toplam oturum',
+      subtitle: t('alfaAdmin.overview.stats.totalSessions'),
     },
   ];
 
@@ -113,11 +115,11 @@ export default function UniversityStatsCard({
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">
             <BarChart3 className="w-5 h-5 text-mtu-turquoise-400" />
-            <h2 className="text-lg font-semibold text-white">Genel İstatistikler</h2>
+            <h2 className="text-lg font-semibold text-white">{t('alfaAdmin.overview.stats.generalStats')}</h2>
           </div>
           <div className="hidden sm:flex items-center gap-3">
             <div className="text-right">
-              <p className="text-sm text-white/70 font-medium">Genel Katılım</p>
+              <p className="text-sm text-white/70 font-medium">{t('alfaAdmin.overview.stats.overallAttendance')}</p>
               <p className={`text-base font-bold ${getAttendanceTextClass(overview.overallAttendanceRate)}`}>
                 %{overview.overallAttendanceRate.toFixed(1)}
               </p>

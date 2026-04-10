@@ -18,11 +18,11 @@ import {
   isBefore,
   isAfter,
 } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Calendar, ChevronLeft, ChevronRight, AlertCircle, X } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { getCurrentDateFnsLocale } from '@/utils/date';
 
 export interface DatePickerProps extends VariantProps<typeof datePickerVariants> {
   value?: Date;
@@ -615,7 +615,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                         className="text-center"
                       >
                         <div className="text-sm font-semibold text-mtu-navy-900 dark:text-white">
-                          {format(viewDate, 'MMMM yyyy', { locale: tr })}
+                          {format(viewDate, 'MMMM yyyy', { locale: getCurrentDateFnsLocale() })}
                         </div>
                       </motion.div>
 
@@ -823,7 +823,7 @@ DatePicker.displayName = 'DatePicker';
 export const formatDateDisplay = (date: Date | string | null | undefined): string => {
   if (!date) return '';
   const dateObj = typeof date === 'string' ? new Date(date) : date;
-  return format(dateObj, 'dd MMMM yyyy', { locale: tr });
+  return format(dateObj, 'dd MMMM yyyy', { locale: getCurrentDateFnsLocale() });
 };
 
 // Range Date Picker Component

@@ -162,5 +162,11 @@ namespace UniversiteYoklamaAPI.Services
         Task<List<TeacherSessionSummaryDto>> GetTeacherCourseSessionsSummaryAsync(
             int teacherId, int courseId, int? departmentId = null);
 
+        /// <summary>
+        /// Dönemdeki tüm sınavların yoklama raporu
+        /// </summary>
+        Task<List<ExamAttendanceReportDto>> GetExamAttendanceReportAsync(
+            int semesterId, int? departmentId = null);
+
     }
 }

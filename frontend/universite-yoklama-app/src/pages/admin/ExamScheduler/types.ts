@@ -76,9 +76,9 @@ export const EXAM_TYPE_CONFIG: Record<ExamType, { label: string; color: string; 
   Final: {
     label: 'Final',
     color: 'mtu-navy',
-    bgClass: 'bg-gradient-to-br from-indigo-50 to-mtu-navy-100/40 dark:from-indigo-500/10 dark:to-mtu-navy-900/30',
-    borderClass: 'border-l-4 border-l-indigo-500 border-indigo-200/50 dark:border-indigo-500/30',
-    textClass: 'text-indigo-800 dark:text-indigo-300',
+    bgClass: 'bg-gradient-to-br from-mtu-navy-50 to-mtu-navy-100/40 dark:from-mtu-navy-500/10 dark:to-mtu-navy-900/30',
+    borderClass: 'border-l-4 border-l-mtu-navy-500 border-mtu-navy-200/50 dark:border-mtu-navy-500/30',
+    textClass: 'text-mtu-navy-800 dark:text-mtu-navy-300',
   },
   Makeup: {
     label: 'Bütünleme',

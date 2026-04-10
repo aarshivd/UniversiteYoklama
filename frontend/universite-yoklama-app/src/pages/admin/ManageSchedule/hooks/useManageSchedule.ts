@@ -70,9 +70,10 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
 
   // Detect exam week
   const examWeekInfo = useMemo<ExamWeekInfo>(() => {
-    if (!weekStartDate || !weekEnd) return NO_EXAM_WEEK;
-    return isWeekExamWeek(weekStartDate, weekEnd, currentSemester);
-  }, [weekStartDate, weekEnd, currentSemester]);
+    if (!weekStartDate) return NO_EXAM_WEEK;
+    const end = addDays(weekStartDate, 6);
+    return isWeekExamWeek(weekStartDate, end, currentSemester);
+  }, [weekStartDate?.getTime(), currentSemester?.id]);
 
   // Build calendar sessions from courses' session templates and single sessions
   const calendarSessions: CalendarSession[] = courses.flatMap((course: Course) => {

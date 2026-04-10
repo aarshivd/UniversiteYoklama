@@ -177,7 +177,7 @@ export default function VerificationStep({
         error={!!error}
         isLoading={isVerifying || isLoading}
         autoSubmit
-        aria-label="6 haneli doğrulama kodu"
+        aria-label={t('auth.codeHint')}
       />
 
       {/* Resend Code */}

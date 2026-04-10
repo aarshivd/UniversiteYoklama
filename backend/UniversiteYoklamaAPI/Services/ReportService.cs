@@ -191,7 +191,7 @@ namespace UniversiteYoklamaAPI.Services
 
             var sessions = await _context.AttendanceSessions
                 .Include(s => s.AttendanceRecords)
-                .Where(s => s.CourseId == courseId)
+                .Where(s => s.CourseId == courseId && !s.ExamSessionId.HasValue)
                 .ToListAsync();
 
             var theoreticalSessions = sessions.Where(s => s.SessionType == "Theoretical").ToList();
@@ -375,7 +375,7 @@ namespace UniversiteYoklamaAPI.Services
 
                 // Öğrencinin bu dersteki toplam devamsızlığını hesapla
                 var totalAbsences = await _context.AttendanceSessions
-                    .Where(s => s.CourseId == session.CourseId && s.Id != sessionId)
+                    .Where(s => s.CourseId == session.CourseId && s.Id != sessionId && !s.ExamSessionId.HasValue)
                     .SelectMany(s => s.AttendanceRecords)
                     .CountAsync(ar => ar.StudentId == student.Id && (!ar.IsPresent || !ar.IsLocationValid));
 
@@ -540,7 +540,7 @@ namespace UniversiteYoklamaAPI.Services
             return courses.Select(course =>
             {
                 var enrolledCount = course.StudentCourses.Count(sc => sc.IsActive);
-                var allSessions = course.AttendanceSessions.ToList();
+                var allSessions = course.AttendanceSessions.Where(s => !s.ExamSessionId.HasValue).ToList();
                 var courseSessionIds = allSessions.Select(s => s.Id).ToHashSet();
 
                 // Katılım oranı: TÜM oturumlar üzerinden hesapla
@@ -624,7 +624,7 @@ namespace UniversiteYoklamaAPI.Services
             var sessions = await _context.AttendanceSessions
                 .Include(s => s.Classroom)
                 .Include(s => s.AttendanceRecords)
-                .Where(s => s.CourseId == courseId)
+                .Where(s => s.CourseId == courseId && !s.ExamSessionId.HasValue)
                 .OrderByDescending(s => s.StartTime)
                 .ToListAsync();
 
@@ -642,7 +642,9 @@ namespace UniversiteYoklamaAPI.Services
                 SessionType = session.SessionType ?? "Theoretical",
                 ClassroomName = session.Classroom?.Name ?? "Belirtilmemiş",
                 BuildingName = session.Classroom?.BuildingName ?? "",
-                IsCompleted = session.EndTime < DateTime.UtcNow
+                IsCompleted = session.EndTime < DateTime.UtcNow,
+                ExamSessionId = session.ExamSessionId,
+                ExamType = session.ExamType
             }).ToList();
         }
 
@@ -681,6 +683,115 @@ namespace UniversiteYoklamaAPI.Services
                 .OrderByDescending(r => r.OverallRiskLevel)
                 .ThenBy(r => r.StudentNumber)
                 .ToList();
+        }
+
+        // =====================================================================
+        // SINAV YOKLAMA RAPORU
+        // =====================================================================
+
+        public async Task<List<ExamAttendanceReportDto>> GetExamAttendanceReportAsync(
+            int semesterId, int? departmentId = null)
+        {
+            // 1. Dönemdeki aktif sınavları çek
+            var examSessionsQuery = _context.ExamSessions
+                .Include(e => e.Course)
+                    .ThenInclude(c => c!.StudentCourses)
+                .Include(e => e.Classroom)
+                .Include(e => e.Teacher)
+                .Include(e => e.Course!.Teacher)
+                .Where(e => e.SemesterId == semesterId && e.IsActive);
+
+            // Department bazlı filtreleme
+            if (departmentId.HasValue)
+            {
+                examSessionsQuery = examSessionsQuery
+                    .Where(e => e.Course!.DepartmentId == departmentId.Value);
+            }
+
+            var examSessions = await examSessionsQuery
+                .OrderBy(e => e.StartDateTime)
+                .ToListAsync();
+
+            if (examSessions.Count == 0)
+                return new List<ExamAttendanceReportDto>();
+
+            // 2. İlgili sınavların attendance session'larını toplu çek
+            var examSessionIds = examSessions.Select(e => e.Id).ToList();
+
+            var attendanceSessions = await _context.AttendanceSessions
+                .Include(a => a.AttendanceRecords)
+                    .ThenInclude(r => r.Student)
+                .Include(a => a.AttendanceRecords)
+                    .ThenInclude(r => r.Excuse)
+                .Where(a => a.ExamSessionId.HasValue && examSessionIds.Contains(a.ExamSessionId.Value))
+                .ToListAsync();
+
+            var attendanceByExamId = attendanceSessions
+                .GroupBy(a => a.ExamSessionId!.Value)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            // 3. DTO'ları oluştur
+            var result = new List<ExamAttendanceReportDto>();
+
+            foreach (var exam in examSessions)
+            {
+                var course = exam.Course!;
+                var enrolledCount = course.StudentCourses.Count(sc => sc.IsActive);
+                var teacher = exam.Teacher ?? course.Teacher;
+                var teacherName = teacher != null ? $"{teacher.FirstName} {teacher.LastName}" : null;
+
+                var dto = new ExamAttendanceReportDto
+                {
+                    ExamSessionId = exam.Id,
+                    CourseId = course.Id,
+                    CourseName = course.CourseName,
+                    CourseCode = course.CourseCode,
+                    ExamType = exam.ExamType,
+                    ExamTypeName = exam.ExamTypeName,
+                    ExamDate = exam.StartDateTime.ToString("yyyy-MM-dd"),
+                    TimeRange = $"{exam.StartDateTime:HH:mm} - {exam.EndDateTime:HH:mm}",
+                    ClassroomName = exam.Classroom?.Name ?? "",
+                    TeacherName = teacherName,
+                    EnrolledCount = enrolledCount,
+                };
+
+                if (attendanceByExamId.TryGetValue(exam.Id, out var attSession))
+                {
+                    dto.AttendanceSessionId = attSession.Id;
+                    dto.IsFinalized = attSession.IsFinalized;
+
+                    var records = attSession.AttendanceRecords.ToList();
+                    dto.AttendedCount = records.Count(r => r.IsPresent);
+                    dto.OutOfClassCount = records.Count(r => r.IsPresent && !r.IsLocationValid);
+                    dto.ExcusedCount = records.Count(r => r.IsExcused);
+                    dto.AttendanceRate = enrolledCount > 0
+                        ? Math.Round(dto.AttendedCount * 100.0 / enrolledCount, 1)
+                        : 0;
+
+                    dto.Students = records.Select(r => new ExamStudentAttendanceDto
+                    {
+                        StudentNumber = r.Student?.StudentNumber ?? "",
+                        StudentName = r.Student != null ? $"{r.Student.FirstName} {r.Student.LastName}" : "",
+                        IsPresent = r.IsPresent,
+                        AttendanceTime = r.Timestamp != default ? r.Timestamp.ToString("o") : null,
+                        Status = r.IsExcused ? "Mazeretli"
+                               : r.IsPresent && r.IsLocationValid ? "Katıldı"
+                               : r.IsPresent && !r.IsLocationValid ? "Sınıf Dışında"
+                               : "Katılmadı",
+                        IsLocationValid = r.IsLocationValid,
+                        DistanceFromClassroom = r.DistanceFromClassroom.HasValue
+                            ? (double)r.DistanceFromClassroom.Value
+                            : null,
+                        IsExcused = r.IsExcused,
+                        ExcuseReason = r.Excuse?.Reason,
+                        ExcuseStatus = r.Excuse?.Status.ToString(),
+                    }).OrderBy(s => s.StudentNumber).ToList();
+                }
+
+                result.Add(dto);
+            }
+
+            return result;
         }
     }
 }

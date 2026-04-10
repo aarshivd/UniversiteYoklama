@@ -8,8 +8,10 @@ import { useQuery } from '@tanstack/react-query';
 import { alfaAdminApi } from '@/services/api';
 import type { RoleDistributionData } from '../types';
 import { ROLE_COLORS } from '../types';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export function useAlfaAdminDashboard() {
+  const { t } = useTranslation();
   // Fetch overview report
   const {
     data: overview,
@@ -76,31 +78,31 @@ export function useAlfaAdminDashboard() {
 
     return [
       {
-        name: 'Öğrenci',
+        name: t('alfaAdmin.student'),
         value: roleDistribution.studentCount,
         color: ROLE_COLORS.student,
         percentage: (roleDistribution.studentCount / total) * 100,
       },
       {
-        name: 'Öğretmen',
+        name: t('alfaAdmin.teacher'),
         value: roleDistribution.teacherCount,
         color: ROLE_COLORS.teacher,
         percentage: (roleDistribution.teacherCount / total) * 100,
       },
       {
-        name: 'Danışman',
+        name: t('alfaAdmin.admin'),
         value: roleDistribution.adminCount,
         color: ROLE_COLORS.admin,
         percentage: (roleDistribution.adminCount / total) * 100,
       },
       {
-        name: 'Dekan',
+        name: t('alfaAdmin.dean'),
         value: roleDistribution.superAdminCount,
         color: ROLE_COLORS.superAdmin,
         percentage: (roleDistribution.superAdminCount / total) * 100,
       },
       {
-        name: 'Rektör',
+        name: t('roles.AlfaAdmin'),
         value: roleDistribution.alfaAdminCount,
         color: ROLE_COLORS.alfaAdmin,
         percentage: (roleDistribution.alfaAdminCount / total) * 100,

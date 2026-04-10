@@ -9,6 +9,7 @@ import { AlertTriangle, Building, Users, TrendingDown, TrendingUp } from 'lucide
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
+import { useTranslation } from '@/hooks/useTranslation';
 import { getAttendanceColor, ATTENDANCE_THRESHOLDS } from '@/utils/chartHelpers';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { FacultyAttendanceSummary } from '@/types/admin.types';
@@ -32,6 +33,7 @@ export default function RiskAnalysisPanel({
   studentsAtRisk,
   isLoading,
 }: Readonly<RiskAnalysisPanelProps>) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   if (isLoading) {
@@ -61,8 +63,8 @@ export default function RiskAnalysisPanel({
             <AlertTriangle className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" />
           </div>
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Devamsızlık Durumu</h3>
-            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">Fakülte bazlı devamsızlık durumu</p>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">{t('alfaAdmin.overview.risk.title')}</h3>
+            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{t('alfaAdmin.overview.risk.subtitle')}</p>
           </div>
         </div>
       </div>
@@ -74,19 +76,19 @@ export default function RiskAnalysisPanel({
           <div className="p-3 rounded-xl bg-red-50/80 dark:bg-red-500/10 border border-red-200/50 dark:border-red-500/20 text-center">
             <TrendingDown className="w-5 h-5 text-red-500 dark:text-red-400 mx-auto mb-1.5" />
             <p className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{criticalFaculties.length}</p>
-            <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">Kritik Fakülte</p>
+            <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">{t('alfaAdmin.overview.risk.criticalFaculty')}</p>
           </div>
           {/* Warning */}
           <div className="p-3 rounded-xl bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20 text-center">
             <AlertTriangle className="w-5 h-5 text-mtu-orange-500 dark:text-mtu-orange-400 mx-auto mb-1.5" />
             <p className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{warningFaculties.length}</p>
-            <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">Uyarı</p>
+            <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">{t('alfaAdmin.overview.risk.warning')}</p>
           </div>
           {/* Risk Students */}
           <div className="p-3 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20 text-center">
             <Users className="w-5 h-5 text-mtu-gold-500 dark:text-mtu-gold-400 mx-auto mb-1.5" />
             <p className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{totalRiskStudents}</p>
-            <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">Devamsız Öğrenci</p>
+            <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">{t('alfaAdmin.overview.risk.absentStudent')}</p>
           </div>
         </div>
 
@@ -94,7 +96,7 @@ export default function RiskAnalysisPanel({
         {lowAttendanceFaculties.length > 0 ? (
           <div className="space-y-2.5">
             <h4 className="text-sm font-semibold text-mtu-navy-800 dark:text-mtu-gray-300 mb-3">
-              Düşük Katılımlı Fakülteler
+              {t('alfaAdmin.overview.risk.lowAttendanceFaculties')}
             </h4>
             {lowAttendanceFaculties.map((faculty, index) => (
               <motion.div
@@ -116,9 +118,9 @@ export default function RiskAnalysisPanel({
                     <Building className="w-4 h-4 text-mtu-orange-500 dark:text-mtu-orange-400" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm text-mtu-navy-900 dark:text-white font-medium truncate">{faculty.facultyName || faculty.facultyCode || 'İsimsiz Fakülte'}</p>
+                    <p className="text-sm text-mtu-navy-900 dark:text-white font-medium truncate">{faculty.facultyName || faculty.facultyCode || t('alfaAdmin.overview.risk.unnamedFaculty')}</p>
                     <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
-                      {faculty.studentsAtRisk} devamsız öğrenci
+                      {t('alfaAdmin.overview.risk.absentStudentsCount', { count: faculty.studentsAtRisk })}
                     </p>
                   </div>
                 </div>
@@ -145,9 +147,9 @@ export default function RiskAnalysisPanel({
             <div className="p-4 rounded-full bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/20 w-16 h-16 mx-auto mb-4 flex items-center justify-center border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
               <TrendingUp className="w-8 h-8 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
             </div>
-            <p className="text-mtu-navy-900 dark:text-white font-medium">Tüm Fakülteler İyi Durumda</p>
+            <p className="text-mtu-navy-900 dark:text-white font-medium">{t('alfaAdmin.overview.risk.allGood')}</p>
             <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400 mt-1">
-              Kritik seviyede fakülte bulunmuyor
+              {t('alfaAdmin.overview.risk.noCritical')}
             </p>
           </div>
         )}

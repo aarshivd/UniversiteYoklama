@@ -691,6 +691,32 @@ namespace UniversiteYoklamaAPI.Controllers
                     "Oturum detayları alınırken hata oluştu."));
             }
         }
+        /// <summary>
+        /// Dönemdeki sınavların yoklama raporu
+        /// </summary>
+        [HttpGet("Admin/exam-attendance")]
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponseDto<List<ExamAttendanceReportDto>>>> GetExamAttendanceReport(
+            [FromQuery] int semesterId)
+        {
+            try
+            {
+                var departmentId = GetCurrentUserDepartmentId();
+                if (!departmentId.HasValue)
+                {
+                    return Forbid("Bölüm bilgisi olmayan danışman sınav yoklama raporunu alamaz.");
+                }
+
+                var report = await _reportService.GetExamAttendanceReportAsync(semesterId, departmentId);
+                return Ok(ApiResponseDto<List<ExamAttendanceReportDto>>.SuccessResult(report));
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, ApiResponseDto<List<ExamAttendanceReportDto>>.ErrorResult(
+                    "Sınav yoklama raporu alınırken hata oluştu."));
+            }
+        }
+
         // ============================================
         // ÖĞRETİM GÖREVLİSİ RAPOR SAYFASI ENDPOINTS
         // ============================================

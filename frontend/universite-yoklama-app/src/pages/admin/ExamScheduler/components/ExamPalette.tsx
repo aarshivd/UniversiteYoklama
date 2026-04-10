@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDraggable } from '@dnd-kit/core';
 import {
@@ -54,8 +55,8 @@ function DraggableExamCard({
           : cn(
               'cursor-grab active:cursor-grabbing hover:scale-[1.02] shadow-sm hover:shadow-md border-none',
               examType === 'Midterm' && 'bg-gradient-to-r from-[#12a7cd] to-[#12a7cd]/80 dark:from-[#12a7cd] dark:to-[#12a7cd]/90 text-white ring-white/30',
-              examType === 'Final' && 'bg-gradient-to-r from-emerald-500 to-emerald-600/90 dark:from-emerald-600 dark:to-emerald-700/90 text-white ring-white/30',
-              examType === 'Makeup' && 'bg-gradient-to-r from-[#eb8f3b] to-[#eb8f3b]/80 dark:from-[#eb8f3b] dark:to-[#eb8f3b]/90 text-white ring-white/30'
+              examType === 'Final' && 'bg-gradient-to-r from-mtu-navy-500 to-mtu-navy-600/90 dark:from-mtu-navy-600 dark:to-mtu-navy-700/90 text-white ring-white/30',
+              examType === 'Makeup' && 'bg-gradient-to-r from-mtu-gold-500 to-mtu-gold-600/80 dark:from-mtu-gold-500 dark:to-mtu-gold-600/90 text-white ring-white/30'
             ),
         isDragging && 'opacity-50 scale-95 z-50 shadow-xl'
       )}
@@ -80,7 +81,7 @@ function DraggableExamCard({
       <div className={cn("flex items-center gap-3 text-[10px]", disabled ? "text-mtu-gray-500 dark:text-mtu-gray-400" : "text-white/90 drop-shadow-sm ml-5")}>
         <div className="flex items-center gap-1">
           <User className={cn("w-3 h-3", disabled ? "text-mtu-turquoise-500" : "text-white")} />
-          <span className="truncate max-w-[140px] font-medium">{exam.teacherName || 'Bilinmiyor'}</span>
+          <span className="truncate max-w-[140px] font-medium">{exam.teacherName || '—'}</span>
         </div>
       </div>
     </div>
@@ -102,6 +103,7 @@ function ScheduledExamCard({
   examType: ExamType;
   onUnschedule: () => void;
 }) {
+  const { t } = useTranslation();
   const typeConfig = EXAM_TYPE_CONFIG[examType];
   const startDate = new Date(exam.startDateTime);
   const timeStr = startDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
@@ -129,7 +131,7 @@ function ScheduledExamCard({
           <button
             onClick={onUnschedule}
             className="p-1 rounded bg-white dark:bg-mtu-navy-900 shadow-sm border border-mtu-gray-200 dark:border-white/10 text-mtu-gray-400 hover:text-red-500 hover:border-red-200 transition-colors shrink-0"
-            title="Planlamayı Kaldır"
+            title={t('exam.removeSchedule')}
           >
             <Trash2 className="w-3 h-3" />
           </button>
@@ -177,25 +179,26 @@ export default function ExamPalette({
   totalScheduled,
   totalUnscheduled,
 }: ExamPaletteProps) {
+  const { t } = useTranslation();
   const typeConfig = EXAM_TYPE_CONFIG[examType];
 
   return (
-    <div className="w-full lg:w-[22rem] shrink-0 flex flex-col h-auto lg:h-full max-h-[50vh] lg:max-h-[calc(100vh-10rem)] border-r border-mtu-navy-300/40 dark:border-white/10 bg-gradient-to-br from-white/90 to-emerald-50/80 dark:from-mtu-navy-900/90 dark:to-[#0f172a]/80 backdrop-blur-2xl rounded-l-2xl overflow-hidden">
+    <div className="w-full lg:w-[22rem] shrink-0 flex flex-col h-auto lg:h-full max-h-[50vh] lg:max-h-[calc(100vh-10rem)] border-r border-mtu-navy-300/40 dark:border-white/10 bg-gradient-to-br from-white/90 to-mtu-navy-50/60 dark:from-mtu-navy-900/90 dark:to-[#0f172a]/80 backdrop-blur-2xl rounded-l-2xl overflow-hidden">
       {/* Header */}
       <div className="p-5 border-b border-mtu-navy-300/40 dark:border-white/10 bg-white/60 dark:bg-white/5 backdrop-blur-md relative z-10 shadow-sm">
         <h3 className="text-base font-bold text-mtu-navy-900 dark:text-white flex items-center gap-2">
           <ClipboardCheck className="w-5 h-5 text-mtu-turquoise-500" />
-          {typeConfig.label} Sınavları
+          {typeConfig.label} {t('exam.examsOf')}
         </h3>
         <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
-          İlgili dönemin veritabanına kayıtlı dersleri otomatik olarak listelenmektedir.
+          {t('exam.paletteDesc')}
         </p>
         <div className="flex items-center gap-2 mt-3 flex-wrap">
           <Badge variant="orange" size="sm" className="font-semibold px-2 py-0.5 shadow-sm">
-            {totalUnscheduled} Bekliyor
+            {totalUnscheduled} {t('exam.waiting')}
           </Badge>
           <Badge variant="primary" size="sm" className="font-semibold px-2 py-0.5 shadow-sm">
-            {totalScheduled} Yerleşti
+            {totalScheduled} {t('exam.placed')}
           </Badge>
         </div>
       </div>
@@ -208,7 +211,7 @@ export default function ExamPalette({
           <div className="space-y-3">
             <h4 className="text-xs font-bold text-mtu-navy-500 dark:text-mtu-gray-400 uppercase tracking-widest flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-mtu-orange-400 shadow-[0_0_8px_rgba(251,146,60,0.6)]"></span>
-              Planlanmamış
+              {t('exam.unscheduled')}
             </h4>
             <div className="space-y-2">
               <AnimatePresence>
@@ -237,7 +240,7 @@ export default function ExamPalette({
           <div className="space-y-3">
             <h4 className="text-xs font-bold text-mtu-navy-500 dark:text-mtu-gray-400 uppercase tracking-widest flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]"></span>
-              Planlanmış
+              {t('exam.scheduled')}
             </h4>
             <div className="space-y-2">
               <AnimatePresence>
@@ -268,10 +271,10 @@ export default function ExamPalette({
               <ClipboardCheck className="w-8 h-8 text-mtu-gray-300 dark:text-mtu-gray-600" />
             </div>
             <p className="text-sm font-medium text-mtu-navy-800 dark:text-mtu-gray-200 mb-1">
-              Bu dönemde ders bulunamadı
+              {t('exam.noCourseFound')}
             </p>
             <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
-              Sınav planlaması yapabilmek için ilgili döneme ait kaydedilmiş dersler olmalıdır.
+              {t('exam.noCourseFoundDesc')}
             </p>
           </div>
         )}

@@ -4,12 +4,12 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import { Calendar, Clock, MapPin, AlertCircle, CheckCircle, BookOpen, Beaker, TimerOff, GraduationCap } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { cn } from '@/utils/cn';
 import type { ExcusableAttendance } from '../types';
+import { getCurrentDateFnsLocale } from '@/utils/date';
 
 interface SessionSelectorProps {
   readonly sessions: readonly ExcusableAttendance[];
@@ -110,8 +110,8 @@ export default function SessionSelector({
         aria-checked={isExpiredSession ? undefined : isSelected}
         aria-label={
           isExpiredSession
-            ? `${session.courseName}, ${format(sessionDate, 'd MMMM yyyy', { locale: tr })}, ${sessionTypeLabel}, süresi dolmuş`
-            : `${session.courseName}, ${format(sessionDate, 'd MMMM yyyy', { locale: tr })}, ${sessionTypeLabel}, ${session.remainingDays} gün kaldı`
+            ? `${session.courseName}, ${format(sessionDate, 'd MMMM yyyy', { locale: getCurrentDateFnsLocale() })}, ${sessionTypeLabel}, süresi dolmuş`
+            : `${session.courseName}, ${format(sessionDate, 'd MMMM yyyy', { locale: getCurrentDateFnsLocale() })}, ${sessionTypeLabel}, ${session.remainingDays} gün kaldı`
         }
         aria-disabled={isExpiredSession || disabled}
         onClick={() => !isExpiredSession && !disabled && onSelect(session.attendanceRecordId)}
@@ -176,7 +176,7 @@ export default function SessionSelector({
               <div className="flex items-center gap-2 text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
                 <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
                 <time dateTime={sessionDate.toISOString()}>
-                  {format(sessionDate, 'd MMMM yyyy, EEEE', { locale: tr })}
+                  {format(sessionDate, 'd MMMM yyyy, EEEE', { locale: getCurrentDateFnsLocale() })}
                 </time>
               </div>
               <div className="flex items-center gap-2 text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
@@ -204,7 +204,7 @@ export default function SessionSelector({
               <div className={cn('mt-2 text-xs', isUrgent ? 'text-mtu-orange-600 dark:text-mtu-orange-400' : 'text-mtu-gray-500 dark:text-mtu-gray-500')}>
                 {'Son başvuru: '}
                 <time dateTime={deadlineDate.toISOString()}>
-                  {format(deadlineDate, 'd MMMM yyyy', { locale: tr })}
+                  {format(deadlineDate, 'd MMMM yyyy', { locale: getCurrentDateFnsLocale() })}
                 </time>
               </div>
             )}
@@ -334,7 +334,7 @@ export default function SessionSelector({
           <CheckCircle className="w-3 h-3" aria-hidden="true" />
           {'Seçilen oturum: '}{selectedSession.courseName}{' - '}
           <time dateTime={new Date(selectedSession.sessionDate).toISOString()}>
-            {format(new Date(selectedSession.sessionDate), 'd MMMM', { locale: tr })}
+            {format(new Date(selectedSession.sessionDate), 'd MMMM', { locale: getCurrentDateFnsLocale() })}
           </time>
         </motion.div>
       )}

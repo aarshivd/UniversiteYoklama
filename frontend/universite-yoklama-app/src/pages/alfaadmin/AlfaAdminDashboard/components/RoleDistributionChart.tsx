@@ -7,6 +7,7 @@
 
 import { motion } from 'framer-motion';
 import { PieChart, Users } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { RoleDistributionData } from '../types';
@@ -20,6 +21,7 @@ export default function RoleDistributionChart({
   data,
   isLoading,
 }: Readonly<RoleDistributionChartProps>) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   if (isLoading) {
@@ -79,8 +81,8 @@ export default function RoleDistributionChart({
           <PieChart className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
         </div>
         <div>
-          <h3 className="text-base text-mtu-navy-900 dark:text-white font-semibold">Kullanıcı Dağılımı</h3>
-          <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">{total} toplam kullanıcı</p>
+          <h3 className="text-base text-mtu-navy-900 dark:text-white font-semibold">{t('alfaAdmin.userDistribution')}</h3>
+          <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">{t('alfaAdmin.totalUsersCount', { count: total })}</p>
         </div>
       </div>
 
@@ -91,7 +93,7 @@ export default function RoleDistributionChart({
             viewBox="0 0 100 100"
             className="transform -rotate-90"
             role="img"
-            aria-label={`Kullanıcı dağılımı pasta grafiği. Toplam ${total} kullanıcı.`}
+            aria-label={t('alfaAdmin.userDistributionChartAria', { count: total })}
           >
             {segments.map((segment, index) => {
   

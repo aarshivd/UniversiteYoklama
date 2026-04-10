@@ -3,7 +3,7 @@
 
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Calendar,
   RefreshCw,
@@ -11,16 +11,16 @@ import {
   ChevronRight,
   GraduationCap,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { startOfWeek, addWeeks, subWeeks, addDays, format, isSameWeek } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { ConfirmModal } from '@/components/organisms/Modal';
 import { coursesApi, sessionOverridesApi } from '@/services/api';
+import { examApi } from '@/services/api/examApi';
 import { toast } from '@/components/molecules/Toast';
+import { useCurrentSemester } from '@/hooks/useSemesters';
 
 // Components
 import ScheduleFilters from './components/ScheduleFilters';
@@ -28,12 +28,16 @@ import WeeklyCalendar from './components/WeeklyCalendar';
 import SessionDetailModal from './components/SessionDetailModal';
 import CreateSingleSessionModal from './components/CreateSingleSessionModal';
 import EditSessionModal from './components/EditSessionModal';
+import CreateExamModal from '@/pages/admin/ExamScheduler/components/CreateExamModal';
+import type { CreateExamSessionDto } from '@/types/exam.types';
+import type { ExamDateRange } from '@/pages/admin/ExamScheduler/types';
 
 // Hook
 import { useManageSchedule } from './hooks/useManageSchedule';
 
 // Types
 import type { CalendarSession, ScheduleFilters as FilterType } from './types';
+import { getCurrentDateFnsLocale } from '@/utils/date';
 
 // Animation variants
 const containerVariants = {
@@ -51,7 +55,7 @@ const itemVariants = {
 
 export default function ManageSchedule() {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const { currentSemester } = useCurrentSemester();
 
   // Filters state
   const [filters, setFilters] = useState<FilterType>({
@@ -74,13 +78,14 @@ export default function ManageSchedule() {
   const weekLabel = useMemo(() => {
   
     const weekEnd = addDays(currentWeekStart, 6);
-    const startStr = format(currentWeekStart, 'd MMM', { locale: tr });
-    const endStr = format(weekEnd, 'd MMM yyyy', { locale: tr });
+    const startStr = format(currentWeekStart, 'd MMM', { locale: getCurrentDateFnsLocale() });
+    const endStr = format(weekEnd, 'd MMM yyyy', { locale: getCurrentDateFnsLocale() });
     return `${startStr} - ${endStr}`;
   }, [currentWeekStart]);
 
   // Modal states
   const [showSingleSessionModal, setShowSingleSessionModal] = useState(false);
+  const [showExamModal, setShowExamModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingSession, setEditingSession] = useState<CalendarSession | null>(null);
   const [selectedSession, setSelectedSession] = useState<CalendarSession | null>(null);
@@ -97,6 +102,47 @@ export default function ManageSchedule() {
     refetch,
     examWeekInfo,
   } = useManageSchedule(filters, currentWeekStart);
+
+  // Exam modal data — only fetch when exam week
+  const { data: courseExamStatuses = [] } = useQuery({
+    queryKey: ['course-exam-statuses', currentSemester?.id],
+    queryFn: () => examApi.getCourseExamStatuses(currentSemester!.id),
+    enabled: !!currentSemester?.id && examWeekInfo.isExamWeek,
+    staleTime: 30_000,
+  });
+
+  const examDateRange = useMemo((): ExamDateRange | null => {
+    if (!currentSemester || !examWeekInfo.examType) return null;
+    switch (examWeekInfo.examType) {
+      case 'Midterm':
+        return currentSemester.midtermStartDate && currentSemester.midtermEndDate
+          ? { startDate: currentSemester.midtermStartDate, endDate: currentSemester.midtermEndDate }
+          : null;
+      case 'Final':
+        return currentSemester.finalStartDate && currentSemester.finalEndDate
+          ? { startDate: currentSemester.finalStartDate, endDate: currentSemester.finalEndDate }
+          : null;
+      case 'Makeup':
+        return currentSemester.makeupStartDate && currentSemester.makeupEndDate
+          ? { startDate: currentSemester.makeupStartDate, endDate: currentSemester.makeupEndDate }
+          : null;
+      default:
+        return null;
+    }
+  }, [currentSemester, examWeekInfo.examType]);
+
+  const createExamMutation = useMutation({
+    mutationFn: (dto: CreateExamSessionDto) => examApi.createExam(dto),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['schedule-exam-sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['course-exam-statuses'] });
+      toast.success('Sınav başarıyla oluşturuldu');
+      setShowExamModal(false);
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.error || error?.response?.data?.message || 'Sınav oluşturulamadı');
+    },
+  });
 
   // Handlers
   const handleSessionClick = (session: CalendarSession) => {
@@ -297,8 +343,7 @@ export default function ManageSchedule() {
           {examWeekInfo.isExamWeek ? (
             <Button
               variant="primary"
-              onClick={() => navigate('/admin/exam-scheduler')}
-              className="bg-red-600 hover:bg-red-700"
+              onClick={() => setShowExamModal(true)}
             >
               <GraduationCap className="w-4 h-4 mr-1.5" />
               Ek Sınav
@@ -350,13 +395,13 @@ export default function ManageSchedule() {
       {/* Exam Week Banner */}
       {examWeekInfo.isExamWeek && (
         <motion.div variants={itemVariants}>
-          <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20">
-            <GraduationCap className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />
+          <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200 dark:border-mtu-turquoise-500/20">
+            <GraduationCap className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 shrink-0" />
             <div>
-              <p className="text-sm font-semibold text-red-700 dark:text-red-300">
+              <p className="text-sm font-semibold text-mtu-turquoise-700 dark:text-mtu-turquoise-300">
                 {examWeekInfo.examTypeLabel} Sınav Haftası
               </p>
-              <p className="text-xs text-red-600/70 dark:text-red-400/70">
+              <p className="text-xs text-mtu-turquoise-600/70 dark:text-mtu-turquoise-400/70">
                 Bu hafta sınav haftasıdır. Ek ders eklenemez, yalnızca ek sınav eklenebilir.
               </p>
             </div>
@@ -406,6 +451,22 @@ export default function ManageSchedule() {
           courses={courses}
           teachers={teachers}
           weekStartDate={currentWeekStart}
+        />
+      )}
+
+      {/* Create Exam Modal */}
+      {examWeekInfo.isExamWeek && examWeekInfo.examType && examDateRange && currentSemester && (
+        <CreateExamModal
+          isOpen={showExamModal}
+          onClose={() => setShowExamModal(false)}
+          semesterId={currentSemester.id}
+          examType={examWeekInfo.examType}
+          examDateRange={examDateRange}
+          teachers={teachers}
+          classrooms={classrooms}
+          courseStatuses={courseExamStatuses}
+          onSubmit={(dto) => createExamMutation.mutateAsync(dto)}
+          isLoading={createExamMutation.isPending}
         />
       )}
 

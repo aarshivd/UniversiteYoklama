@@ -295,7 +295,7 @@ export default function DnDScheduleView({
                       variant="secondary"
                       size="sm"
                       onClick={handleValidate}
-                      disabled={dnd.state.isValidating || !hasActionableCourses}
+                      disabled={dnd.state.isValidating || dnd.state.scheduledSessions.length === 0}
                     >
                       {dnd.state.isValidating ? (
                         <>

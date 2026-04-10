@@ -6,10 +6,10 @@ import { useMemo } from 'react';
 import { Calendar } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { addDays, format } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import CalendarCell from './CalendarCell';
 import type { CalendarSession } from '../types';
 import { DAYS_OF_WEEK, TIME_SLOTS } from '../types';
+import { getCurrentDateFnsLocale } from '@/utils/date';
 
 interface WeeklyCalendarProps {
   sessions: CalendarSession[];
@@ -59,7 +59,7 @@ export default function WeeklyCalendar({
     // weekStartDate is Monday, so offset: Pzt=0, Sal=1, Çar=2, Per=3, Cum=4, Cmt=5, Paz=6
     const offset = dayValue === 0 ? 6 : dayValue - 1;
     const date = addDays(weekStartDate, offset);
-    return format(date, 'dd.MM', { locale: tr });
+    return format(date, 'dd.MM', { locale: getCurrentDateFnsLocale() });
   };
 
   return (

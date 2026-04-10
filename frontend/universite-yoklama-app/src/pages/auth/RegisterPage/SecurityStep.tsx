@@ -108,7 +108,7 @@ export default function SecurityStep({
         rightIcon={ArrowRight}
         onClick={onNext}
         isLoading={isLoading}
-        loadingText={t('registerPage.registerBtnLoading')}
+        loadingText={t('auth.sending')}
       >
         {t('auth.register')}
       </Button>

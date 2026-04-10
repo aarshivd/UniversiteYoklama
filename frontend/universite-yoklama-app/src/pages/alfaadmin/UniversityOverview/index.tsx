@@ -10,9 +10,9 @@ import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import { Building, Calendar } from 'lucide-react';
 import { alfaAdminApi } from '@/services/api';
+import { useTranslation } from '@/hooks/useTranslation';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
@@ -22,8 +22,10 @@ import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import UniversityStatsCard from './components/UniversityStatsCard';
 import FacultyComparisonChart from './components/FacultyComparisonChart';
 import RiskAnalysisPanel from './components/RiskAnalysisPanel';
+import { getCurrentDateFnsLocale } from '@/utils/date';
 
 export default function UniversityOverview() {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   const containerVariants = useMemo(() => ({
@@ -63,7 +65,7 @@ export default function UniversityOverview() {
 
   // Date
   const today = new Date();
-  const formattedDate = format(today, 'd MMMM yyyy, EEEE', { locale: tr });
+  const formattedDate = format(today, 'd MMMM yyyy, EEEE', { locale: getCurrentDateFnsLocale() });
 
   // Loading state
   if (isLoading && !overview) {
@@ -72,7 +74,7 @@ export default function UniversityOverview() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">Üniversite verileri yükleniyor...</p>
+          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">{t('alfaAdmin.overview.loadingData')}</p>
         </div>
       </div>
     );
@@ -103,10 +105,10 @@ export default function UniversityOverview() {
                 </div>
                 <div>
                   <h1 className="text-2xl sm:text-3xl font-bold text-white">
-                    Üniversite Özeti
+                    {t('alfaAdmin.overview.title')}
                   </h1>
                   <p className="text-mtu-gray-300 mt-1">
-                    Üniversite geneli detaylı istatistikler ve performans analizi
+                    {t('alfaAdmin.overview.subtitle')}
                   </p>
                 </div>
               </div>
@@ -124,7 +126,7 @@ export default function UniversityOverview() {
                 </div>
                 {overview && (
                   <Badge variant="primary" size="md">
-                    {overview.totalFaculties} fakülte
+                    {t('alfaAdmin.overview.facultyCount', { count: overview.totalFaculties })}
                   </Badge>
                 )}
               </motion.div>

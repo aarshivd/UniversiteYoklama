@@ -52,9 +52,9 @@ export default function FacultyOverviewCards({
       <GlassCard variant="light" padding="lg">
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <Building className="w-12 h-12 text-mtu-gray-400 dark:text-mtu-gray-500 mb-4" />
-          <h3 className="text-lg font-medium text-mtu-navy-900 dark:text-white mb-2">Fakülte Bulunamadı</h3>
+          <h3 className="text-lg font-medium text-mtu-navy-900 dark:text-white mb-2">{t('alfaAdmin.noFacultiesFound')}</h3>
           <p className="text-mtu-gray-600 dark:text-mtu-gray-400">
-            Henüz kayıtlı fakülte bulunmuyor.
+            {t('alfaAdmin.noFacultiesFoundDesc')}
           </p>
         </div>
       </GlassCard>
@@ -73,8 +73,8 @@ export default function FacultyOverviewCards({
             <Building className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-400" />
           </div>
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Fakülte Özeti</h3>
-            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{faculties.length} fakülte</p>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">{t('alfaAdmin.facultySummary')}</h3>
+            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{t('alfaAdmin.facultyCountLabel', { count: faculties.length })}</p>
           </div>
         </div>
       </div>
@@ -98,7 +98,11 @@ export default function FacultyOverviewCards({
                     {index + 1}
                   </span>
                   <div className="min-w-0">
-                    <h4 className="text-base text-mtu-navy-900 dark:text-white font-semibold truncate">{faculty.facultyName || faculty.facultyCode || 'İsimsiz Fakülte'}</h4>
+                    <h4 className="text-base text-mtu-navy-900 dark:text-white font-semibold truncate">
+                      {faculty.facultyCode 
+                        ? t(`alfaAdmin.faculties.${faculty.facultyCode}`, { defaultValue: faculty.facultyName || faculty.facultyCode })
+                        : (faculty.facultyName || t('alfaAdmin.unnamedFaculty'))}
+                    </h4>
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
                       {faculty.facultyCode && (
                         <Badge variant="secondary" size="sm">
@@ -108,7 +112,7 @@ export default function FacultyOverviewCards({
                       {faculty.studentsAtRisk > 0 && (
                         <Badge variant="warning" size="sm">
                           <AlertTriangle className="w-3 h-3 mr-0.5" />
-                          {faculty.studentsAtRisk} devamsız
+                          {t('alfaAdmin.absenceCount', { count: faculty.studentsAtRisk })}
                         </Badge>
                       )}
                     </div>
@@ -147,7 +151,7 @@ export default function FacultyOverviewCards({
                     <Building className="w-3.5 h-3.5 text-mtu-navy-500 dark:text-mtu-navy-400" />
                   </div>
                   <p className="text-lg text-mtu-navy-900 dark:text-white font-bold">{faculty.departmentCount}</p>
-                  <p className="text-xs text-mtu-gray-500 font-medium">Bölüm</p>
+                  <p className="text-xs text-mtu-gray-500 font-medium">{t('alfaAdmin.departmentLabel')}</p>
                 </div>
                 <div className="p-2 rounded-lg bg-mtu-turquoise-50/50 dark:bg-white/5 border border-mtu-turquoise-100/50 dark:border-white/5">
                   <div className="flex items-center justify-center mb-1">
@@ -170,7 +174,7 @@ export default function FacultyOverviewCards({
                 <div className="mt-3 flex items-center gap-2 p-2 rounded-lg bg-red-50/80 dark:bg-red-500/10 border border-red-200/50 dark:border-red-500/20">
                   <AlertTriangle className="w-4 h-4 text-red-500 dark:text-red-400" />
                   <span className="text-sm text-red-600 dark:text-red-400">
-                    {faculty.studentsAtRisk} devamsız öğrenci
+                    {t('alfaAdmin.absenceStudentCount', { count: faculty.studentsAtRisk })}
                   </span>
                 </div>
               )}

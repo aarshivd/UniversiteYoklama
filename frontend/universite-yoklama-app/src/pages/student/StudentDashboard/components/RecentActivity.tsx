@@ -4,12 +4,12 @@
 import { motion } from 'framer-motion';
 import { CheckCircle, XCircle, History } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { cn } from '@/utils/cn';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { StudentRecentAttendance } from '@/types/dashboard.types';
+import { getCurrentDateFnsLocale } from '@/utils/date';
 
 interface RecentActivityProps {
   readonly activities: readonly StudentRecentAttendance[];
@@ -104,7 +104,7 @@ export default function RecentActivity({ activities, isLoading }: Readonly<Recen
           let isoDate = '';
           try {
             const parsedDate = parseISO(activity.sessionDate);
-            formattedDate = format(parsedDate, 'd MMM, EEEE', { locale: tr });
+            formattedDate = format(parsedDate, 'd MMM, EEEE', { locale: getCurrentDateFnsLocale() });
             isoDate = parsedDate.toISOString();
           } catch {
             formattedDate = activity.sessionDate;

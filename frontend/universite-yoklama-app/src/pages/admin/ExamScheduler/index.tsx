@@ -140,10 +140,10 @@ export default function ExamScheduler() {
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-white">
-                  {t('admin.examScheduler.title')}
+                  {t('exam.title')}
                 </h1>
                 <p className="text-white/70 text-sm mt-0.5">
-                  {t('admin.examScheduler.subtitle')}
+                  {t('exam.subtitle')}
                 </p>
               </div>
             </div>
@@ -214,7 +214,7 @@ export default function ExamScheduler() {
           )}>
             <CalendarRange className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-gray-300 shrink-0" />
             <span className="text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-200">
-              {examTypeConfig.label} {t('admin.examScheduler.examDateRange')}:
+              {examTypeConfig.label} {t('exam.examDateRange')}:
             </span>
             <Badge variant="default" size="sm">
               {formatDate(examDateRange.startDate)} - {formatDate(examDateRange.endDate)}
@@ -225,7 +225,7 @@ export default function ExamScheduler() {
             <div className="flex items-center gap-3 text-mtu-gold-600 dark:text-mtu-gold-400">
               <AlertTriangle className="w-5 h-5 shrink-0" />
               <p className="text-sm font-medium">
-                {t('admin.examScheduler.noExamDateRange', { examType: examTypeConfig.label.toLowerCase() })}
+                {t('exam.noExamDateRange', { examType: examTypeConfig.label.toLowerCase() })}
               </p>
             </div>
           </GlassCard>
@@ -260,10 +260,10 @@ export default function ExamScheduler() {
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <ClipboardCheck className="w-12 h-12 text-mtu-navy-300 dark:text-mtu-navy-600 mb-4" />
               <h3 className="text-lg font-semibold text-mtu-navy-700 dark:text-mtu-gray-300 mb-2">
-                {t('admin.examScheduler.selectSemester')}
+                {t('exam.selectSemester')}
               </h3>
               <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                {t('admin.examScheduler.selectSemesterDesc')}
+                {t('exam.selectSemesterDesc')}
               </p>
             </div>
           </GlassCard>

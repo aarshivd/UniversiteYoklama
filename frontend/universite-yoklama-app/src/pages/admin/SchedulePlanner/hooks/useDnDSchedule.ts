@@ -792,8 +792,13 @@ export function useDnDSchedule() {
       return result;
     } catch (error: unknown) {
       setState((prev) => ({ ...prev, isValidating: false }));
-      const message =
-        error instanceof Error ? error.message : 'Doğrulama sırasında hata oluştu';
+      let message = 'Doğrulama sırasında hata oluştu';
+      if (error && typeof error === 'object' && 'response' in error) {
+        const axiosErr = error as any;
+        message = axiosErr.response?.data?.error || axiosErr.response?.data?.message || message;
+      } else if (error instanceof Error) {
+        message = error.message;
+      }
       toast.error(message);
       return null;
     }
@@ -805,6 +810,22 @@ export function useDnDSchedule() {
     if (!request) {
       toast.warning('Uygulanacak ders bulunamadı. Yeni ders ekleyin veya mevcut bir dersin kilidini açın.');
       return false;
+    }
+
+    // Frontend time range validation (06:00-22:00)
+    const minTime = 6 * 60; // 06:00
+    const maxTime = 22 * 60; // 22:00
+    for (const course of request.courses) {
+      for (const st of course.sessionTemplates) {
+        const [sh = 0, sm = 0] = st.startTime.split(':').map(Number);
+        const [eh = 0, em = 0] = st.endTime.split(':').map(Number);
+        const startMin = sh * 60 + sm;
+        const endMin = eh * 60 + em;
+        if (startMin < minTime || endMin > maxTime) {
+          toast.error(`"${course.courseCode}" dersinin oturum saati geçersiz: ${st.startTime} - ${st.endTime}. Saatler 06:00-22:00 aralığında olmalıdır.`);
+          return false;
+        }
+      }
     }
 
     setState((prev) => ({ ...prev, isApplying: true }));
@@ -845,8 +866,13 @@ export function useDnDSchedule() {
       }
     } catch (error: unknown) {
       setState((prev) => ({ ...prev, isApplying: false }));
-      const message =
-        error instanceof Error ? error.message : 'Program uygulanırken hata oluştu';
+      let message = 'Program uygulanırken hata oluştu';
+      if (error && typeof error === 'object' && 'response' in error) {
+        const axiosErr = error as any;
+        message = axiosErr.response?.data?.error || axiosErr.response?.data?.message || message;
+      } else if (error instanceof Error) {
+        message = error.message;
+      }
       toast.error(message);
       return false;
     }

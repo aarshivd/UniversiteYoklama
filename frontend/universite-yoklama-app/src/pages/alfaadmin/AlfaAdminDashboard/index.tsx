@@ -10,7 +10,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
-import { tr } from 'date-fns/locale';
+import { tr, enUS, ar, fr } from 'date-fns/locale';
 import { Crown, RefreshCw, Calendar } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
@@ -26,7 +26,7 @@ import RoleDistributionChart from './components/RoleDistributionChart';
 import { useAlfaAdminDashboard } from './hooks/useAlfaAdminDashboard';
 
 export default function AlfaAdminDashboard() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   const containerVariants = useMemo(() => ({
@@ -51,7 +51,15 @@ export default function AlfaAdminDashboard() {
 
   // Date and greeting
   const today = new Date();
-  const formattedDate = format(today, 'd MMMM yyyy, EEEE', { locale: tr });
+  const getDateLocale = () => {
+    switch (language) {
+      case 'en': return enUS;
+      case 'ar': return ar;
+      case 'fr': return fr;
+      default: return tr;
+    }
+  };
+  const formattedDate = format(today, 'd MMMM yyyy, EEEE', { locale: getDateLocale() });
 
   const getGreeting = () => {
     const hour = today.getHours();
@@ -66,7 +74,7 @@ export default function AlfaAdminDashboard() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">Üniversite verileri yükleniyor...</p>
+          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">{t('alfaAdmin.loadingUniversityData')}</p>
         </div>
       </div>
     );
@@ -114,10 +122,10 @@ export default function AlfaAdminDashboard() {
                     </div>
                     <div>
                       <h1 className="text-2xl sm:text-3xl font-bold text-white">
-                        Üniversite Yönetim Paneli
+                        {t('alfaAdmin.universityManagementPanel')}
                       </h1>
                       <p className="text-mtu-gray-300 mt-1">
-                        Üniversite geneli performans ve yönetim merkezi
+                        {t('alfaAdmin.universityManagementPanelDesc')}
                       </p>
                     </div>
                   </div>
@@ -139,7 +147,7 @@ export default function AlfaAdminDashboard() {
 
                 {overview && (
                   <Badge variant="primary" size="md">
-                    {overview.totalFaculties} fakülte
+                    {t('alfaAdmin.facultyCountBadge', { count: overview.totalFaculties })}
                   </Badge>
                 )}
               </motion.div>
@@ -181,7 +189,7 @@ export default function AlfaAdminDashboard() {
           >
             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-mtu-navy-900/90 backdrop-blur-sm border border-white/10 shadow-lg">
               <RefreshCw className="w-4 h-4 text-mtu-turquoise-400 animate-spin" />
-              <span className="text-sm text-white">Güncelleniyor...</span>
+              <span className="text-sm text-white">{t('alfaAdmin.updating')}</span>
             </div>
           </motion.div>
         )}

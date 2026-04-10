@@ -9,6 +9,7 @@ import { motion } from 'framer-motion';
 import { BarChart3 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
+import { useTranslation } from '@/hooks/useTranslation';
 import { getAttendanceColor, ATTENDANCE_THRESHOLDS } from '@/utils/chartHelpers';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { FacultyAttendanceSummary } from '@/types/admin.types';
@@ -30,6 +31,7 @@ export default function FacultyComparisonChart({
   faculties,
   isLoading,
 }: Readonly<FacultyComparisonChartProps>) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   if (isLoading) {
@@ -49,8 +51,8 @@ export default function FacultyComparisonChart({
             <BarChart3 className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
           </div>
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Fakülte Karşılaştırması</h3>
-            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">Katılım oranlarına göre sıralanmış</p>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">{t('alfaAdmin.overview.comparison.title')}</h3>
+            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{t('alfaAdmin.overview.comparison.subtitle')}</p>
           </div>
         </div>
       </div>
@@ -86,7 +88,7 @@ export default function FacultyComparisonChart({
                   {/* Student count + Attendance badge */}
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 hidden sm:inline">
-                      {faculty.studentCount} öğrenci
+                      {t('alfaAdmin.overview.comparison.students', { count: faculty.studentCount })}
                     </span>
                     <Badge
                       variant={faculty.attendanceRate >= ATTENDANCE_THRESHOLDS.SAFE ? 'success' : faculty.attendanceRate >= ATTENDANCE_THRESHOLDS.WARNING ? 'warning' : 'error'}

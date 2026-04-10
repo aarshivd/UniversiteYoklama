@@ -39,7 +39,7 @@ function DroppableCell({
     <div
       ref={setNodeRef}
       className={cn(
-        'h-8 border-b border-r border-mtu-navy-200/30 dark:border-white/10',
+        'h-9 border-b border-r border-mtu-navy-200/30 dark:border-white/10',
         'transition-colors duration-200',
         active 
           ? 'bg-mtu-turquoise-100/60 dark:bg-white/10 border-mtu-turquoise-400/50 shadow-inner' 
@@ -84,8 +84,8 @@ function PlacedExamBlock({
 
   const style: React.CSSProperties = {
     position: 'absolute',
-    top: `${topSlotIndex * 32}px`,
-    height: `${Math.max(spanSlots, 1) * 32 - 2}px`,
+    top: `${topSlotIndex * 36}px`,
+    height: `${Math.max(spanSlots, 1) * 36 - 2}px`,
     left: '2px',
     right: '2px',
     zIndex: isDragging ? 50 : 10,
@@ -107,8 +107,8 @@ function PlacedExamBlock({
         isEditMode ? 'cursor-grab active:cursor-grabbing hover:scale-[1.02] hover:shadow-xl' : 'cursor-default opacity-90',
         'backdrop-blur-xl shadow-lg ring-1 ring-inset border-none',
         examType === 'Midterm' && 'bg-gradient-to-br from-[#12a7cd] to-[#0a2357]/90 dark:from-[#12a7cd] dark:to-[#0a2357]/90 text-white ring-white/30 shadow-[#12a7cd]/40',
-        examType === 'Final' && 'bg-gradient-to-br from-emerald-500 to-emerald-800/90 dark:from-emerald-600 dark:to-emerald-900/90 text-white ring-white/30 shadow-emerald-500/40',
-        examType === 'Makeup' && 'bg-gradient-to-br from-[#eb8f3b] to-[#991b1b]/90 dark:from-[#eb8f3b] dark:to-[#991b1b]/90 text-white ring-white/30 shadow-[#eb8f3b]/40',
+        examType === 'Final' && 'bg-gradient-to-br from-mtu-navy-500 to-mtu-navy-800/90 dark:from-mtu-navy-600 dark:to-mtu-navy-900/90 text-white ring-white/30 shadow-mtu-navy-500/40',
+        examType === 'Makeup' && 'bg-gradient-to-br from-mtu-gold-500 to-mtu-gold-700/90 dark:from-mtu-gold-500 dark:to-mtu-gold-800/90 text-white ring-white/30 shadow-mtu-gold-500/40',
         hasConflict &&
           'ring-2 ring-red-400/60 dark:ring-red-500/50 border-red-300 dark:border-red-500/50 shadow-md shadow-red-500/20 animate-pulse',
         isDragging && 'opacity-40 scale-95'
@@ -143,46 +143,42 @@ function PlacedExamBlock({
       )}
 
       {/* Content */}
-      <div className={cn('flex flex-col relative z-10', isCompact ? 'gap-0 pr-4' : 'gap-1 pr-6')}>
-        <span
-          className={cn(
-            'font-bold truncate tracking-wide',
-            isCompact ? 'text-[10px]' : 'text-[12px]',
-            'text-white drop-shadow-md'
-          )}
-        >
-          {exam.courseCode}
-        </span>
-
-        {spanSlots >= 2 && (
-          <div
+      <div className={cn('flex flex-col relative z-10 min-w-0 overflow-hidden', isCompact ? 'gap-0.5 pr-4' : 'gap-1 pr-6')}>
+        <div className="flex items-center gap-1.5">
+          <span
             className={cn(
-              'flex items-center gap-1 text-[11px] font-medium text-white/90 drop-shadow-sm'
+              'font-bold truncate tracking-wide min-w-0',
+              isCompact ? 'text-[11px]' : 'text-[12px]',
+              'text-white drop-shadow-md'
             )}
           >
+            {exam.courseCode}
+          </span>
+          {isCompact && (
+            <span className="text-[9px] text-white/80 whitespace-nowrap drop-shadow-sm">
+              {new Date(exam.startDateTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}-
+              {new Date(exam.endDateTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          )}
+        </div>
+
+        {!isCompact && (
+          <div className="flex items-center gap-1 text-[11px] font-medium text-white/90 drop-shadow-sm">
             <Clock className="w-3 h-3 shrink-0" />
             {new Date(exam.startDateTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}-
             {new Date(exam.endDateTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
           </div>
         )}
 
-        {spanSlots >= 3 && exam.teacherName && (
-          <div
-            className={cn(
-              'flex items-center gap-1 text-[11px] text-white/80 drop-shadow-sm'
-            )}
-          >
+        {spanSlots >= 2 && exam.teacherName && (
+          <div className="flex items-center gap-1 text-[11px] text-white/80 drop-shadow-sm">
             <User className="w-3 h-3 shrink-0" />
             <span className="truncate">{exam.teacherName}</span>
           </div>
         )}
 
-        {spanSlots >= 4 && exam.classroomName && (
-          <div
-            className={cn(
-              'flex items-center gap-1 text-[11px] text-yellow-100 font-semibold drop-shadow-sm'
-            )}
-          >
+        {spanSlots >= 3 && exam.classroomName && (
+          <div className="flex items-center gap-1 text-[11px] text-yellow-100 font-semibold drop-shadow-sm">
             <MapPin className="w-3 h-3 shrink-0" />
             <span className="truncate">{exam.classroomName}</span>
           </div>
@@ -286,7 +282,7 @@ export default function ExamDnDCalendarGrid({
   }
 
   return (
-    <div className="rounded-2xl border border-mtu-navy-300/40 dark:border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)] overflow-hidden backdrop-blur-2xl bg-gradient-to-br from-white/80 to-emerald-50/50 dark:from-mtu-navy-900/80 dark:to-[#0f172a]/90">
+    <div className="rounded-2xl border border-mtu-navy-300/40 dark:border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)] overflow-hidden backdrop-blur-2xl bg-gradient-to-br from-white/80 to-mtu-navy-50/30 dark:from-mtu-navy-900/80 dark:to-[#0f172a]/90">
       <div className="overflow-x-auto">
         <div style={{ minWidth: `${Math.max(800, dayCount * 120 + 64)}px` }}>
           {/* Header Row */}
@@ -297,7 +293,7 @@ export default function ExamDnDCalendarGrid({
             {examDays.map((day) => (
               <div
                 key={day.date}
-                className="p-3 text-center text-xs font-black tracking-widest uppercase text-[#0a2357] dark:text-[#e8ca74] bg-gradient-to-b from-emerald-100/60 to-transparent dark:from-white/5 dark:to-transparent border-l border-mtu-navy-200/40 dark:border-white/10"
+                className="p-3 text-center text-xs font-black tracking-widest uppercase text-[#0a2357] dark:text-[#e8ca74] bg-gradient-to-b from-mtu-navy-100/40 to-transparent dark:from-white/5 dark:to-transparent border-l border-mtu-navy-200/40 dark:border-white/10"
               >
                 {day.label}
               </div>
@@ -311,7 +307,7 @@ export default function ExamDnDCalendarGrid({
               {EXAM_TIME_SLOTS.map((slot) => (
                 <div
                   key={slot}
-                  className="h-8 flex items-center justify-end pr-3 text-[11px] font-bold text-mtu-navy-600 dark:text-[#e8ca74]/80 border-b border-r border-mtu-navy-200/40 dark:border-white/10 bg-mtu-navy-50/50 dark:bg-white/5"
+                  className="h-9 flex items-center justify-end pr-3 text-[11px] font-bold text-mtu-navy-600 dark:text-[#e8ca74]/80 border-b border-r border-mtu-navy-200/40 dark:border-white/10 bg-mtu-navy-50/50 dark:bg-white/5"
                 >
                   {slot}
                 </div>

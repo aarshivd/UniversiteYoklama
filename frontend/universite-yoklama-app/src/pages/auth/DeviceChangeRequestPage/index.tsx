@@ -114,11 +114,11 @@ export default function DeviceChangeRequestPage() {
   
     // Validate email
     if (!email.trim()) {
-      setEmailError('E-posta adresi gereklidir');
+      setEmailError(t('auth.emailRequired'));
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setEmailError('Geçerli bir e-posta adresi giriniz');
+      setEmailError(t('auth.emailInvalid'));
       return;
     }
 
@@ -135,12 +135,12 @@ export default function DeviceChangeRequestPage() {
         setCountdown(RESEND_COOLDOWN);
         setCanResend(false);
       } else {
-        setApiError(response.message || 'Kod gönderilemedi.');
+        setApiError(response.message || t('auth.codeSendFailed'));
       }
     } catch (error: unknown) {
       const message = handleApiError(error, {
         showToast: false,
-        defaultMessage: 'Kod gönderilemedi. Lütfen tekrar deneyin.',
+        defaultMessage: t('auth.codeSendFailedRetry'),
       });
       setApiError(message);
     } finally {
@@ -165,12 +165,12 @@ export default function DeviceChangeRequestPage() {
         setDirection(1);
         setStep(3);
       } else {
-        setApiError(response.message || 'Kod doğrulanamadı.');
+        setApiError(response.message || t('auth.codeVerifyFailed'));
       }
     } catch (error: unknown) {
       const message = handleApiError(error, {
         showToast: false,
-        defaultMessage: 'Kod doğrulanamadı.',
+        defaultMessage: t('auth.codeVerifyFailed'),
       });
       setApiError(message);
     } finally {
@@ -193,12 +193,12 @@ export default function DeviceChangeRequestPage() {
         setCountdown(RESEND_COOLDOWN);
         setCanResend(false);
       } else {
-        setApiError(response.message || 'Kod gönderilemedi.');
+        setApiError(response.message || t('auth.codeSendFailed'));
       }
     } catch (error: unknown) {
       const message = handleApiError(error, {
         showToast: false,
-        defaultMessage: 'Kod gönderilemedi. Lütfen tekrar deneyin.',
+        defaultMessage: t('auth.codeSendFailedRetry'),
       });
       setApiError(message);
     } finally {
@@ -219,11 +219,11 @@ export default function DeviceChangeRequestPage() {
     }
     const ext = '.' + file.name.split('.').pop()?.toLowerCase();
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
-      setDocumentError('Desteklenen formatlar: JPG, PNG, PDF, DOC, DOCX');
+      setDocumentError(t('auth.fileFormatError'));
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      setDocumentError('Dosya boyutu en fazla 10MB olabilir');
+      setDocumentError(t('auth.fileSizeError'));
       return;
     }
     setDocument(file);
@@ -234,7 +234,7 @@ export default function DeviceChangeRequestPage() {
   
     // Validate reason
     if (!reason.trim() || reason.trim().length < 10) {
-      setReasonError('Sebep en az 10 karakter olmalıdır');
+      setReasonError(t('auth.reasonMinLength'));
       return;
     }
 
@@ -253,12 +253,12 @@ export default function DeviceChangeRequestPage() {
       if (response.success) {
         setIsSuccess(true);
       } else {
-        setApiError(response.message || 'Talep gönderilemedi.');
+        setApiError(response.message || t('auth.requestSendFailed'));
       }
     } catch (error: unknown) {
       const message = handleApiError(error, {
         showToast: false,
-        defaultMessage: 'Bir hata oluştu. Lütfen tekrar deneyin.',
+        defaultMessage: t('auth.genericError'),
       });
       setApiError(message);
     } finally {
@@ -314,7 +314,7 @@ export default function DeviceChangeRequestPage() {
             className="text-2xl font-bold text-mtu-navy-800 mb-3"
             role="status"
           >
-            Talep Gönderildi!
+            {t('auth.requestSent')}
           </motion.h2>
 
           <motion.p
@@ -323,8 +323,7 @@ export default function DeviceChangeRequestPage() {
             transition={{ duration: reducedMotion ? 0 : 0.3, delay: reducedMotion ? 0 : 0.4 }}
             className="text-mtu-navy-400 mb-6 leading-relaxed"
           >
-            Cihaz değişiklik talebiniz başarıyla gönderildi. Yöneticiniz onayladığında e-posta ile
-            bilgilendirileceksiniz.
+            {t('auth.requestSentDesc')}
           </motion.p>
 
           <motion.div
@@ -337,9 +336,9 @@ export default function DeviceChangeRequestPage() {
               onClick={() => navigate('/login')}
               className="w-full"
               leftIcon={ArrowLeft}
-              aria-label="Giriş sayfasına dön"
+              aria-label={t('auth.goToLoginPage')}
             >
-              Giriş Sayfasına Dön
+              {t('auth.goToLoginPage')}
             </Button>
           </motion.div>
         </div>
@@ -360,7 +359,7 @@ export default function DeviceChangeRequestPage() {
             <Link
               to="/login"
               className="flex items-center gap-1 text-mtu-navy-400 hover:text-mtu-navy-700 transition-colors text-sm"
-              aria-label="Giriş sayfasına git"
+              aria-label={t('auth.backToLogin')}
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>{t('auth.loginButton')}</span>
@@ -370,7 +369,7 @@ export default function DeviceChangeRequestPage() {
               type="button"
               onClick={handleBack}
               className="flex items-center gap-1 text-mtu-navy-400 hover:text-mtu-navy-700 transition-colors text-sm"
-              aria-label="Önceki adıma geri dön"
+              aria-label={t('auth.prevStepBack')}
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>{t('common.back')}</span>
@@ -385,7 +384,7 @@ export default function DeviceChangeRequestPage() {
           <progress
             value={step}
             max={3}
-            aria-label={`Cihaz değişiklik ilerlemesi: Adım ${step} / 3`}
+            aria-label={t('auth.deviceChangeProgress', { step: step, total: 3 })}
             className="sr-only"
           />
           <div className="flex items-center justify-center gap-2" aria-hidden="true">
@@ -415,17 +414,17 @@ export default function DeviceChangeRequestPage() {
         <div className="text-center">
           <h2 className="text-xl font-bold text-mtu-navy-800">
             {step === 1
-              ? 'Cihaz Değişiklik Talebi'
+              ? t('auth.deviceChangeRequest')
               : step === 2
-                ? 'Kodu Doğrula'
-                : 'Talep Oluştur'}
+                ? t('auth.verifyCode')
+                : t('auth.createRequest')}
           </h2>
           <p className="text-mtu-navy-400 text-sm mt-1">
             {step === 1
-              ? 'Kimliğinizi doğrulamak için e-posta adresinizi girin'
+              ? t('auth.verifyIdentityDesc')
               : step === 2
-                ? 'E-postanıza gönderilen 6 haneli kodu girin'
-                : 'Cihaz değişiklik sebebinizi belirtin'}
+                ? t('auth.enterOtpDesc')
+                : t('auth.enterChangeReasonDesc')}
           </p>
         </div>
       </div>
@@ -473,8 +472,7 @@ export default function DeviceChangeRequestPage() {
                 <div className="flex items-start gap-3">
                   <Shield className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
                   <p className="text-amber-700 text-sm leading-relaxed">
-                    Güvenliğiniz için kimliğinizi e-posta ile doğrulamanız gerekmektedir. Kayıtlı
-                    e-posta adresinize 6 haneli doğrulama kodu gönderilecektir.
+                    {t('auth.securityVerificationInfo')}
                   </p>
                 </div>
               </div>
@@ -503,9 +501,9 @@ export default function DeviceChangeRequestPage() {
                 size="lg"
                 onClick={handleSendCode}
                 isLoading={isSubmitting}
-                loadingText="Gönderiliyor..."
+                loadingText={t('auth.sending')}
               >
-                Doğrulama Kodu Gönder
+                {t('auth.sendVerificationCode')}
               </Button>
             </div>
           )}
@@ -521,7 +519,7 @@ export default function DeviceChangeRequestPage() {
                 <p className="text-mtu-navy-600 text-sm">
                   <span className="font-medium text-amber-600">{maskedEmail}</span>
                   <br />
-                  adresine doğrulama kodu gönderdik.
+                  {t('auth.codeSentToEmail')}
                 </p>
               </div>
 
@@ -533,12 +531,12 @@ export default function DeviceChangeRequestPage() {
                 isLoading={isVerifying}
                 autoSubmit
                 variant="light"
-                aria-label="6 haneli doğrulama kodu"
+                aria-label={t('auth.codeHint')}
               />
 
               {/* Resend Code */}
               <div className="text-center">
-                <p className="text-mtu-gray-500 text-sm mb-2">Kodu almadınız mı?</p>
+                <p className="text-mtu-gray-500 text-sm mb-2">{t('auth.didntReceiveCode')}</p>
                 <Button
                   type="button"
                   variant="ghost"
@@ -547,10 +545,10 @@ export default function DeviceChangeRequestPage() {
                   onClick={handleResend}
                   disabled={!canResend || isResending}
                   isLoading={isResending}
-                  loadingText="Gönderiliyor..."
+                  loadingText={t('auth.sending')}
                   className="text-mtu-navy-400 hover:text-mtu-navy-700"
                 >
-                  {canResend ? 'Tekrar Gönder' : `Tekrar gönder (${countdown}s)`}
+                  {canResend ? t('auth.resendCode') : `${t('auth.resendCode')} (${countdown}s)`}
                 </Button>
               </div>
             </div>
@@ -562,7 +560,7 @@ export default function DeviceChangeRequestPage() {
               {/* Reason */}
               <div>
                 <label className="block text-mtu-navy-600 text-sm font-medium mb-2">
-                  Değişiklik Sebebi <span className="text-red-600">*</span>
+                  {t('auth.changeReason')} <span className="text-red-600">*</span>
                 </label>
                 <textarea
                   value={reason}
@@ -572,9 +570,9 @@ export default function DeviceChangeRequestPage() {
                     if (reasonError) setReasonError('');
                   }}
                   rows={4}
-                  placeholder="Neden cihaz değiştirmeniz gerekiyor? (En az 10 karakter)"
+                  placeholder={t('auth.changeReasonPlaceholder')}
                   disabled={isSubmitting}
-                  aria-label="Değişiklik sebebi"
+                  aria-label={t('auth.changeReason')}
                   className={cn(
                     'w-full px-4 py-3 rounded-xl resize-none',
                     'bg-white/70 border text-mtu-navy-800 placeholder:text-mtu-gray-400',
@@ -601,7 +599,7 @@ export default function DeviceChangeRequestPage() {
               {/* Document Upload (Optional) */}
               <div>
                 <label className="block text-mtu-navy-600 text-sm font-medium mb-2">
-                  Belge Yükle <span className="text-mtu-gray-400">(Opsiyonel)</span>
+                  {t('auth.uploadDocument')} <span className="text-mtu-gray-400">({t('common.optional')})</span>
                 </label>
 
                 {!document ? (
@@ -619,10 +617,10 @@ export default function DeviceChangeRequestPage() {
                     </div>
                     <div className="text-center">
                       <p className="text-mtu-navy-500 text-sm">
-                        Dosya seçmek için tıklayın
+                        {t('auth.clickToSelectFile')}
                       </p>
                       <p className="text-mtu-gray-400 text-xs mt-1">
-                        JPG, PNG, PDF, DOC, DOCX — Maks 10MB
+                        {t('auth.allowedFormatsHint')}
                       </p>
                     </div>
                     <input
@@ -631,7 +629,7 @@ export default function DeviceChangeRequestPage() {
                       accept=".jpg,.jpeg,.png,.pdf,.doc,.docx"
                       onChange={(e) => handleFileSelect(e.target.files?.[0] || null)}
                       disabled={isSubmitting}
-                      aria-label="Belge dosyası seç"
+                      aria-label={t('auth.selectDocumentFile')}
                     />
                   </label>
                 ) : (
@@ -650,7 +648,7 @@ export default function DeviceChangeRequestPage() {
                       onClick={() => setDocument(null)}
                       disabled={isSubmitting}
                       className="p-1.5 rounded-lg hover:bg-white/80 transition-colors text-mtu-gray-400 hover:text-red-400"
-                      aria-label="Dosyayı kaldır"
+                      aria-label={t('auth.removeFile')}
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -679,10 +677,10 @@ export default function DeviceChangeRequestPage() {
                 size="lg"
                 onClick={handleSubmitRequest}
                 isLoading={isSubmitting}
-                loadingText="Gönderiliyor..."
+                loadingText={t('auth.sending')}
                 rightIcon={Send}
               >
-                Talep Gönder
+                {t('auth.sendRequest')}
               </Button>
             </div>
           )}
@@ -692,12 +690,12 @@ export default function DeviceChangeRequestPage() {
       {/* Login Link - Only on step 1 */}
       {step === 1 && (
         <p className="text-center text-mtu-navy-400 text-sm mt-6">
-          Giriş sayfasına dönmek ister misiniz?{' '}
+          {t('auth.wantToGoToLogin')}{' '}
           <Link
             to="/login"
             className="text-amber-600 hover:text-amber-500 hover:underline transition-colors font-medium"
           >
-            Giriş Yap
+            {t('auth.loginButton')}
           </Link>
         </p>
       )}

@@ -30,8 +30,19 @@ import {
   getDay,
   set,
 } from 'date-fns';
-import { tr } from 'date-fns/locale';
-import { DAYS_OF_WEEK } from './constants';
+import { tr, enUS, ar, fr } from 'date-fns/locale';
+import { getFromStorage } from './helpers';
+import { STORAGE_KEYS, DAYS_OF_WEEK } from './constants';
+
+export const getCurrentDateFnsLocale = () => {
+  const lang = getFromStorage<string>(STORAGE_KEYS.LANGUAGE, 'tr');
+  switch (lang) {
+    case 'en': return enUS;
+    case 'ar': return ar;
+    case 'fr': return fr;
+    default: return tr;
+  }
+};
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES

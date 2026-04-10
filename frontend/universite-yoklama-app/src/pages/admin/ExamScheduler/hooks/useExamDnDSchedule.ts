@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { examApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import { useAuth } from '@/contexts/AuthContext';
@@ -80,6 +80,7 @@ export function useExamDnDSchedule(
   examDateRange: ExamDateRange | null
 ) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
 
   // ─── STATE ───────────────────────────────────────────────────────────────
   const [isEditMode, setIsEditMode] = useState(() => {
@@ -247,6 +248,51 @@ export function useExamDnDSchedule(
 
     return () => { cancelled = true; };
   }, [semesterId, examType]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ─── AUTO-POPULATE DRAFTS FROM COURSE STATUSES ────────────────────────
+  useEffect(() => {
+    if (courseStatuses.length === 0 || isLoadingExisting || isEditMode) return;
+
+    const existingCourseIds = new Set([
+      ...state.draftExams.map((d) => d.courseId),
+      ...state.scheduledExams.map((s) => s.courseId),
+    ]);
+
+    const newDrafts: DraftExam[] = courseStatuses
+      .filter((cs) => {
+        if (existingCourseIds.has(cs.courseId)) return false;
+        const existingExam =
+          examType === 'Midterm' ? cs.midtermExam :
+          examType === 'Final' ? cs.finalExam :
+          cs.makeupExam;
+        return !existingExam;
+      })
+      .map((cs) => ({
+        tempId: crypto.randomUUID(),
+        courseId: cs.courseId,
+        courseName: cs.courseName,
+        courseCode: cs.courseCode,
+        teacherId: undefined,
+        teacherName: cs.teacherName,
+        isScheduled: false as const,
+      }));
+
+    if (newDrafts.length > 0) {
+      setState((prev) => {
+        // Re-check inside setState to avoid race conditions
+        const currentIds = new Set([
+          ...prev.draftExams.map((d) => d.courseId),
+          ...prev.scheduledExams.map((s) => s.courseId),
+        ]);
+        const filtered = newDrafts.filter((d) => !currentIds.has(d.courseId));
+        if (filtered.length === 0) return prev;
+        return {
+          ...prev,
+          draftExams: [...prev.draftExams, ...filtered],
+        };
+      });
+    }
+  }, [courseStatuses, examType, isLoadingExisting, isEditMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── CONFLICT DETECTION (CLIENT-SIDE) ──────────────────────────────────
   const detectConflicts = useCallback(
@@ -581,6 +627,9 @@ export function useExamDnDSchedule(
           localStorage.removeItem(getStorageKey(user?.id, examType));
         } catch { /* ignore */ }
 
+        // Invalidate course statuses so auto-populate sees fresh data
+        queryClient.invalidateQueries({ queryKey: ['course-exam-statuses-dnd', semesterId] });
+
         // Reload from API
         if (semesterId) {
           loadExamsFromApi(semesterId, examType, false);
@@ -594,12 +643,19 @@ export function useExamDnDSchedule(
       }
     } catch (error: unknown) {
       setState((prev) => ({ ...prev, isApplying: false }));
-      const message =
-        error instanceof Error ? error.message : 'Sınav programı uygulanırken hata oluştu';
+      let message = 'Sınav programı uygulanırken hata oluştu';
+      if (error && typeof error === 'object' && 'response' in error) {
+        const axiosErr = error as { response?: { data?: { message?: string } } };
+        if (axiosErr.response?.data?.message) {
+          message = axiosErr.response.data.message;
+        }
+      } else if (error instanceof Error) {
+        message = error.message;
+      }
       toast.error(message);
       return false;
     }
-  }, [buildBatchRequest, user?.id, examType, semesterId, loadExamsFromApi]);
+  }, [buildBatchRequest, user?.id, examType, semesterId, loadExamsFromApi, queryClient]);
 
   // ─── EDIT MODE ─────────────────────────────────────────────────────────
   const enterEditMode = useCallback(() => {

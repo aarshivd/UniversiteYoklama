@@ -2,12 +2,12 @@
 
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import { Shield, Calendar, AlertTriangle } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { useTranslation } from '@/hooks/useTranslation';
+import { getCurrentDateFnsLocale } from '@/utils/date';
 
 interface WelcomeBannerProps {
   readonly userName: string;
@@ -30,7 +30,7 @@ export default function WelcomeBanner({
 }: Readonly<WelcomeBannerProps>) {
   const { t } = useTranslation();
   const today = new Date();
-  const formattedDate = format(today, 'd MMMM yyyy, EEEE', { locale: tr });
+  const formattedDate = format(today, 'd MMMM yyyy, EEEE', { locale: getCurrentDateFnsLocale() });
 
   const getGreeting = () => {
     const hour = today.getHours();

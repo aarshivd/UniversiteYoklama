@@ -5,13 +5,13 @@ import { useState, useRef, useEffect, forwardRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell } from 'lucide-react';
 import { format } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import { cn } from '@/utils/cn';
 
 import { GlassCard } from '../GlassCard';
 import { Icon } from '../../atoms/Icon';
 import { Badge } from '../../atoms/Badge';
 import { Button, IconButton } from '../../atoms/Button';
+import { getCurrentDateFnsLocale } from '@/utils/date';
 
 export interface Notification {
   readonly id: string;
@@ -196,7 +196,7 @@ export const NotificationBell = forwardRef<HTMLButtonElement, NotificationBellPr
                                       ? new Date(notification.timestamp)
                                       : notification.timestamp,
                                     'dd MMM, HH:mm',
-                                    { locale: tr }
+                                    { locale: getCurrentDateFnsLocale() }
                                   )}
                                 </p>
                               </div>

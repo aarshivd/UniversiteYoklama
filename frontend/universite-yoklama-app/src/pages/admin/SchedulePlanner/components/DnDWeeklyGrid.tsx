@@ -41,7 +41,7 @@ function DroppableCell({
     <div
       ref={setNodeRef}
       className={cn(
-        'h-8 border-b border-r border-mtu-navy-200/30 dark:border-white/10',
+        'h-9 border-b border-r border-mtu-navy-200/30 dark:border-white/10',
         'transition-colors duration-200',
         active 
           ? 'bg-mtu-turquoise-100/60 dark:bg-white/10 border-mtu-turquoise-400/50 shadow-inner' 
@@ -86,8 +86,8 @@ function PlacedSessionBlock({
 
   const style: React.CSSProperties = {
     position: 'absolute',
-    top: `${topSlotIndex * 32}px`, // h-8 = 32px
-    height: `${Math.max(spanSlots, 1) * 32 - 2}px`,
+    top: `${topSlotIndex * 36}px`, // h-9 = 36px
+    height: `${Math.max(spanSlots, 1) * 36 - 2}px`,
     left: '2px',
     right: '2px',
     zIndex: isDragging ? 50 : 10,
@@ -163,28 +163,33 @@ function PlacedSessionBlock({
       )}
 
       {/* Content — adaptive sizing based on span */}
-      <div className={cn('flex flex-col relative z-10', isCompact ? 'gap-0 pr-4' : 'gap-1 pr-6')}>
-        <div className="flex items-center gap-1.5 flex-wrap">
+      <div className={cn('flex flex-col relative z-10 min-w-0 overflow-hidden', isCompact ? 'gap-0 pr-4' : 'gap-0.5 pr-6')}>
+        <div className="flex items-center gap-1 min-w-0">
           <span className={cn(
             'font-bold truncate tracking-wide',
-            isCompact ? 'text-[10px]' : 'text-[12px]',
+            isCompact ? 'text-[11px]' : 'text-[12px]',
             isLocked ? 'text-white drop-shadow-sm' : 'text-white drop-shadow-md'
           )}>
             {session.courseCode}
           </span>
-          <Badge
-            variant={isTheoretical ? 'primary' : 'warning'}
-            size="xs"
-            className={cn(
-              isCompact ? '!text-[8px] !px-1 tracking-wider' : '!text-[9px] !px-1.5 tracking-wider',
-              'bg-white/20 text-white border-white/30 backdrop-blur-sm shadow-sm'
-            )}
-          >
-            {isTheoretical ? 'T' : 'U'}
-          </Badge>
+          {!isCompact && (
+            <Badge
+              variant={isTheoretical ? 'primary' : 'warning'}
+              size="xs"
+              className="!text-[9px] !px-1.5 tracking-wider bg-white/20 text-white border-white/30 backdrop-blur-sm shadow-sm shrink-0"
+            >
+              {isTheoretical ? 'T' : 'U'}
+            </Badge>
+          )}
+          <span className={cn(
+            'whitespace-nowrap drop-shadow-sm shrink-0',
+            isCompact ? 'text-[10px] text-white/80' : 'hidden'
+          )}>
+            {session.startTime}-{session.endTime}
+          </span>
         </div>
 
-        {spanSlots >= 2 && (
+        {!isCompact && (
           <div className={cn(
             'flex items-center gap-1 text-[11px] font-medium',
             isLocked ? 'text-white/90' : 'text-white/90 drop-shadow-sm'
@@ -194,7 +199,7 @@ function PlacedSessionBlock({
           </div>
         )}
 
-        {spanSlots >= 3 && (
+        {spanSlots >= 2 && (
           <div className={cn(
             'flex items-center gap-1 text-[11px]',
             isLocked ? 'text-white/80' : 'text-white/80 drop-shadow-sm'
@@ -204,7 +209,7 @@ function PlacedSessionBlock({
           </div>
         )}
 
-        {spanSlots >= 4 && session.classroomName && (
+        {spanSlots >= 3 && session.classroomName && (
           <div className={cn(
             'flex items-center gap-1 text-[11px]',
             isLocked ? 'text-[#e8ca74] font-semibold drop-shadow-sm' : 'text-yellow-100 font-semibold drop-shadow-sm'
@@ -314,7 +319,7 @@ export default function DnDWeeklyGrid({
               {DND_TIME_SLOTS.map((slot) => (
                 <div
                   key={slot}
-                  className="h-8 flex items-center justify-end pr-3 text-[11px] font-bold text-mtu-navy-600 dark:text-[#e8ca74]/80 border-b border-r border-mtu-navy-200/40 dark:border-white/10 bg-mtu-navy-50/50 dark:bg-white/5"
+                  className="h-9 flex items-center justify-end pr-3 text-[11px] font-bold text-mtu-navy-600 dark:text-[#e8ca74]/80 border-b border-r border-mtu-navy-200/40 dark:border-white/10 bg-mtu-navy-50/50 dark:bg-white/5"
                 >
                   {slot}
                 </div>

@@ -34,11 +34,11 @@ namespace UniversiteYoklamaAPI.Services
             // Dönem tarihlerini çöz
             var (startDate, endDate, semesterId) = await ResolveSemesterDatesAsync(filter);
 
-            // Yoklama oturumlarını getir
+            // Yoklama oturumlarını getir (sınav oturumları hariç)
             var sessionsQuery = _context.AttendanceSessions
                 .Include(s => s.AttendanceRecords)
                 .Include(s => s.Classroom)
-                .Where(s => s.CourseId == courseId);
+                .Where(s => s.CourseId == courseId && !s.ExamSessionId.HasValue);
 
             // Dönem/tarih filtresi uygula
             sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
@@ -307,11 +307,11 @@ namespace UniversiteYoklamaAPI.Services
             if (!isEnrolled)
                 throw new ArgumentException("Öğrenci bu derse kayıtlı değil.");
 
-            // Oturumları tarihe göre artan sırada al (en eski önce)
+            // Oturumları tarihe göre artan sırada al (en eski önce, sınav oturumları hariç)
             var sessions = await _context.AttendanceSessions
                 .Include(s => s.Classroom)
                 .Include(s => s.AttendanceRecords)
-                .Where(s => s.CourseId == courseId)
+                .Where(s => s.CourseId == courseId && !s.ExamSessionId.HasValue)
                 .OrderBy(s => s.StartTime)
                 .ToListAsync();
 
@@ -371,7 +371,7 @@ namespace UniversiteYoklamaAPI.Services
             var sessionsQuery = _context.AttendanceSessions
                 .Include(s => s.AttendanceRecords)
                 .Include(s => s.Classroom)
-                .Where(s => s.CourseId == courseId);
+                .Where(s => s.CourseId == courseId && !s.ExamSessionId.HasValue);
 
             // Dönem/tarih filtresi uygula
             sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
@@ -454,7 +454,7 @@ namespace UniversiteYoklamaAPI.Services
             var query = _context.AttendanceSessions
                 .Include(s => s.Course)
                 .Include(s => s.AttendanceRecords.Where(ar => ar.StudentId == studentId))
-                .Where(s => s.EndTime < DateTime.UtcNow); // Sadece bitmiş oturumlar
+                .Where(s => s.EndTime < DateTime.UtcNow && !s.ExamSessionId.HasValue); // Sadece bitmiş ders oturumları (sınav hariç)
 
             if (courseId.HasValue)
                 query = query.Where(s => s.CourseId == courseId.Value);

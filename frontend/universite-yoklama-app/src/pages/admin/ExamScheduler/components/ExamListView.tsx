@@ -1,6 +1,6 @@
 'use client';
 
-
+import { useTranslation } from '@/hooks/useTranslation';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -65,6 +65,7 @@ export default function ExamListView({
   teachers,
   classrooms,
 }: ExamListViewProps) {
+  const { t } = useTranslation();
   // Modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingExam, setEditingExam] = useState<ExamSession | null>(null);
@@ -145,7 +146,7 @@ export default function ExamListView({
       <div className="flex items-center justify-center py-16">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-400">Sinavlar yukleniyor...</p>
+          <p className="text-mtu-gray-400">{t('common.loading')}</p>
         </div>
       </div>
     );
@@ -168,17 +169,17 @@ export default function ExamListView({
           <div className="flex items-center gap-2 flex-wrap">
             <Button variant="primary" onClick={() => setShowCreateModal(true)}>
               <Plus className="w-4 h-4 mr-1.5" />
-              Sinav Ekle
+              {t('exam.addExam')}
             </Button>
             {exams.length > 0 && (
               <Button variant="outline-turquoise" onClick={() => window.print()}>
-                Programı İndir
+                {t('exam.downloadProgram')}
               </Button>
             )}
           </div>
 
           <Badge variant="secondary" size="md">
-            {exams.length} sinav
+            {exams.length} {t('exam.examCount')}
           </Badge>
         </div>
 
@@ -186,10 +187,10 @@ export default function ExamListView({
         {exams.length === 0 ? (
           <EmptyState
             icon={CalendarSearch}
-            title="Henuz sinav eklenmemis"
-            description={`Bu donem icin ${typeConfig.label} sinavi bulunmuyor. Manuel ekleyebilir veya otomatik olusturabilirsiniz.`}
+            title={t('exam.noExamsAdded')}
+            description={t('exam.noExamsAddedDesc', { examType: typeConfig.label })}
             action={{
-              label: 'Sinav Ekle',
+              label: t('exam.addExam'),
               onClick: () => setShowCreateModal(true),
             }}
 
@@ -250,7 +251,7 @@ export default function ExamListView({
                     variant="ghost"
                     size="sm"
                     onClick={() => setViewingExam(exam)}
-                    title="Detay"
+                    title={t('common.details')}
                   >
                     <Eye className="w-4 h-4" />
                   </Button>
@@ -258,7 +259,7 @@ export default function ExamListView({
                     variant="ghost"
                     size="sm"
                     onClick={() => setEditingExam(exam)}
-                    title="Duzenle"
+                    title={t('common.edit')}
                   >
                     <Edit2 className="w-4 h-4" />
                   </Button>
@@ -266,7 +267,7 @@ export default function ExamListView({
                     variant="ghost"
                     size="sm"
                     onClick={() => setDeletingExam(exam)}
-                    title="Sil"
+                    title={t('common.delete')}
                   >
                     <Trash2 className="w-4 h-4 text-red-400" />
                   </Button>
@@ -329,14 +330,18 @@ export default function ExamListView({
         isOpen={!!deletingExam}
         onClose={() => setDeletingExam(null)}
         onConfirm={handleDelete}
-        title="Sinavi Sil"
+        title={t('exam.deleteExam')}
         description={
           deletingExam
-            ? `"${deletingExam.courseCode} - ${deletingExam.courseName}" dersinin ${EXAM_TYPE_CONFIG[deletingExam.examType]?.label || ''} sinavini silmek istediginize emin misiniz?`
+            ? t('exam.deleteExamConfirm', {
+                courseCode: deletingExam.courseCode,
+                courseName: deletingExam.courseName,
+                examType: EXAM_TYPE_CONFIG[deletingExam.examType]?.label || ''
+              })
             : ''
         }
-        confirmText="Sil"
-        cancelText="Iptal"
+        confirmText={t('common.delete')}
+        cancelText={t('common.cancel')}
         variant="danger"
         isLoading={isDeleting}
       />

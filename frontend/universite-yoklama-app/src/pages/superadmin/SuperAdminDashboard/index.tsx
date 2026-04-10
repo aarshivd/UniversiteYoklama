@@ -10,7 +10,6 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
-import { tr } from 'date-fns/locale';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   LayoutDashboard,
@@ -35,6 +34,7 @@ import RecentActivities from './components/RecentActivities';
 
 // Hook
 import { useSuperAdminDashboard } from './hooks/useSuperAdminDashboard';
+import { getCurrentDateFnsLocale } from '@/utils/date';
 
 export default function SuperAdminDashboard() {
   const { t } = useTranslation();
@@ -70,7 +70,7 @@ export default function SuperAdminDashboard() {
 
   // Date and greeting
   const today = new Date();
-  const formattedDate = format(today, 'd MMMM yyyy, EEEE', { locale: tr });
+  const formattedDate = format(today, 'd MMMM yyyy, EEEE', { locale: getCurrentDateFnsLocale() });
 
   const getGreeting = () => {
     const hour = today.getHours();

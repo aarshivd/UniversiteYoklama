@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // SYSTEM STATS GRID — Unified gradient container with 10 stat items
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -42,6 +44,7 @@ export default function SystemStatsGrid({
   studentsAtRiskCount,
   isLoading,
 }: Readonly<SystemStatsGridProps>) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
   if (isLoading || !overview) {
@@ -50,84 +53,84 @@ export default function SystemStatsGrid({
 
   const stats: UnifiedStatItem[] = [
     {
-      title: 'FAKÜLTELER',
+      title: t('alfaAdmin.statFaculties'),
       value: overview.totalFaculties.toLocaleString('tr-TR'),
       icon: Building,
       iconBg: 'bg-mtu-turquoise-400/30',
       iconColor: 'text-mtu-turquoise-300',
-      subtitle: 'Toplam fakülte',
+      subtitle: t('alfaAdmin.statFacultiesDesc'),
     },
     {
-      title: 'BÖLÜMLER',
+      title: t('alfaAdmin.statDepartments'),
       value: overview.totalDepartments.toLocaleString('tr-TR'),
       icon: Building2,
       iconBg: 'bg-white/15',
       iconColor: 'text-white',
-      subtitle: 'Toplam bölüm',
+      subtitle: t('alfaAdmin.statDepartmentsDesc'),
     },
     {
-      title: 'DERSLER',
+      title: t('alfaAdmin.statCourses'),
       value: overview.totalCourses.toLocaleString('tr-TR'),
       icon: BookOpen,
       iconBg: 'bg-mtu-gold-400/30',
       iconColor: 'text-mtu-gold-300',
-      subtitle: 'Aktif ders',
+      subtitle: t('alfaAdmin.statCoursesDesc'),
     },
     {
-      title: 'ÖĞRENCİLER',
+      title: t('alfaAdmin.statStudents'),
       value: overview.totalStudents.toLocaleString('tr-TR'),
       icon: GraduationCap,
       iconBg: 'bg-mtu-turquoise-400/30',
       iconColor: 'text-mtu-turquoise-300',
-      subtitle: 'Kayıtlı öğrenci',
+      subtitle: t('alfaAdmin.statStudentsDesc'),
     },
     {
-      title: 'ÖĞRETMENLER',
+      title: t('alfaAdmin.statTeachers'),
       value: overview.totalTeachers.toLocaleString('tr-TR'),
       icon: Users,
       iconBg: 'bg-mtu-orange-400/30',
       iconColor: 'text-mtu-orange-300',
-      subtitle: 'Aktif öğretmen',
+      subtitle: t('alfaAdmin.statTeachersDesc'),
     },
     {
-      title: 'DANIŞMANLAR',
+      title: t('alfaAdmin.statAdvisors'),
       value: overview.totalAdmins.toLocaleString('tr-TR'),
       icon: UserCog,
       iconBg: 'bg-white/15',
       iconColor: 'text-white',
-      subtitle: 'Bölüm danışmanı',
+      subtitle: t('alfaAdmin.statAdvisorsDesc'),
     },
     {
-      title: 'DEKANLAR',
+      title: t('alfaAdmin.statDeans'),
       value: overview.totalSuperAdmins.toLocaleString('tr-TR'),
       icon: Shield,
       iconBg: 'bg-mtu-gold-400/30',
       iconColor: 'text-mtu-gold-300',
-      subtitle: 'Fakülte dekanı',
+      subtitle: t('alfaAdmin.statDeansDesc'),
     },
     {
-      title: 'KATILIM',
+      title: t('alfaAdmin.statAttendance'),
       value: `%${overview.overallAttendanceRate.toFixed(1)}`,
       icon: TrendingUp,
       iconBg: 'bg-white/20',
       iconColor: getAttendanceTextClass(overview.overallAttendanceRate),
-      subtitle: 'Genel oran',
+      subtitle: t('alfaAdmin.statAttendanceDesc'),
     },
     {
-      title: 'OTURUMLAR',
+      title: t('alfaAdmin.statSessions'),
       value: overview.totalSessions.toLocaleString('tr-TR'),
       icon: Calendar,
       iconBg: 'bg-mtu-turquoise-400/30',
       iconColor: 'text-mtu-turquoise-300',
-      subtitle: 'Toplam oturum',
+      subtitle: t('alfaAdmin.statSessionsDesc'),
     },
     {
-      title: 'RİSKLİ ÖĞRENCİ',
+      title: t('alfaAdmin.statRiskStudents'),
       value: studentsAtRiskCount.toLocaleString('tr-TR'),
       icon: AlertTriangle,
       iconBg: studentsAtRiskCount > 0 ? 'bg-red-400/30' : 'bg-white/15',
       iconColor: studentsAtRiskCount > 0 ? 'text-red-300' : 'text-white',
-      subtitle: 'Dikkat gerektiren',
+      subtitle: t('alfaAdmin.statRiskStudentsDesc'),
     },
   ];
 
@@ -142,11 +145,11 @@ export default function SystemStatsGrid({
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">
             <BarChart3 className="w-5 h-5 text-mtu-turquoise-400" />
-            <h2 className="text-lg font-semibold text-white">Üniversite İstatistikleri</h2>
+            <h2 className="text-lg font-semibold text-white">{t('alfaAdmin.universityStatistics')}</h2>
           </div>
           <div className="hidden sm:flex items-center gap-3">
             <div className="text-right">
-              <p className="text-sm text-white/70 font-medium">Genel Katılım</p>
+              <p className="text-sm text-white/70 font-medium">{t('alfaAdmin.overallAttendanceLabel')}</p>
               <p className={`text-base font-bold ${getAttendanceTextClass(overview.overallAttendanceRate)}`}>
                 %{overview.overallAttendanceRate.toFixed(1)}
               </p>

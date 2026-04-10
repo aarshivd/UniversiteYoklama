@@ -158,7 +158,7 @@ export default function ClassroomForm({
       isOpen={isOpen}
       onClose={handleClose}
       title={isEditing ? 'Derslik Düzenle' : 'Yeni Derslik Ekle'}
-      size="xl"
+      size="3xl"
     >
       <form onSubmit={onSubmit} className="space-y-6">
         {/* Basic Info */}

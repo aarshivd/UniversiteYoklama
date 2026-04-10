@@ -66,8 +66,8 @@ export default function RegisterPage() {
   const stepTitles: Record<number, { title: string; subtitle: string }> = {
     1: { title: t('auth.register'), subtitle: t('roles.studentDesc') },
     2: { title: t('profile.personalInfo'), subtitle: t('auth.firstName') + ' ' + t('auth.lastName') },
-    3: { title: t('auth.verificationCode'), subtitle: t('auth.codeHint') },
-    4: { title: t('auth.password'), subtitle: t('auth.confirmPassword') },
+    3: { title: t('auth.password'), subtitle: t('auth.confirmPassword') },
+    4: { title: t('auth.verificationCode'), subtitle: t('auth.codeHint') },
   };
 
   const getStepTitle = (step: number) => {
@@ -136,7 +136,7 @@ export default function RegisterPage() {
   const validateStep1 = (): boolean => {
 
     if (!formData.userType) {
-      setErrors({ userType: t('registerPage.accountTypeError') });
+      setErrors({ userType: t('auth.selectAccountTypeErr') });
       return false;
     }
     return true;
@@ -148,15 +148,15 @@ export default function RegisterPage() {
     const newErrors: Partial<Record<keyof RegisterFormState, string>> = {};
 
     if (!formData.firstName.trim()) {
-      newErrors.firstName = t('registerPage.firstNameError');
+      newErrors.firstName = t('auth.firstNameRequired');
     } else if (!/^[a-zA-ZğüşöçıİĞÜŞÖÇ\s]+$/.test(formData.firstName)) {
-      newErrors.firstName = t('registerPage.firstNameLettersOnly');
+      newErrors.firstName = t('auth.firstNameLettersOnly');
     }
 
     if (!formData.lastName.trim()) {
-      newErrors.lastName = t('registerPage.lastNameError');
+      newErrors.lastName = t('auth.lastNameRequired');
     } else if (!/^[a-zA-ZğüşöçıİĞÜŞÖÇ\s]+$/.test(formData.lastName)) {
-      newErrors.lastName = t('registerPage.lastNameLettersOnly');
+      newErrors.lastName = t('auth.lastNameLettersOnly');
     }
 
     if (!formData.email.trim()) {
@@ -292,7 +292,7 @@ export default function RegisterPage() {
       });
 
       if (!response.success) {
-        return { success: false, message: response.message || 'Doğrulama başarısız oldu.' };
+        return { success: false, message: response.message || t('auth.verificationFailed') };
       }
 
       // Redirect to login page — user must login manually for WebAuthn device registration
@@ -301,7 +301,7 @@ export default function RegisterPage() {
     } catch (error: unknown) {
       const message = handleApiError(error, {
         showToast: false,
-        defaultMessage: 'Doğrulama başarısız oldu.',
+        defaultMessage: t('auth.verificationFailed'),
       });
       return { success: false, message };
     } finally {
@@ -325,13 +325,13 @@ export default function RegisterPage() {
       });
 
       if (response.success) {
-        return { success: true, message: 'Doğrulama kodu tekrar gönderildi.' };
+        return { success: true, message: t('auth.resendCodeSent') };
       }
-      return { success: false, message: response.message || 'Kod gönderilemedi.' };
+      return { success: false, message: response.message || t('auth.codeSendFailed') };
     } catch (error: unknown) {
       const message = handleApiError(error, {
         showToast: false,
-        defaultMessage: 'Kod gönderilemedi.',
+        defaultMessage: t('auth.codeSendFailed'),
       });
       return { success: false, message };
     }
@@ -407,7 +407,7 @@ export default function RegisterPage() {
           <progress
             value={currentStep}
             max={TOTAL_STEPS}
-            aria-label={`Kayıt ilerlemesi: Adım ${currentStep} / ${TOTAL_STEPS} - ${getStepTitle(currentStep).title}`}
+            aria-label={t('auth.registrationProgress', { step: currentStep, total: TOTAL_STEPS, stepTitle: getStepTitle(currentStep).title })}
             className="sr-only"
           />
           <div className="flex items-center justify-center gap-2" aria-hidden="true">

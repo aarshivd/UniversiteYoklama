@@ -43,7 +43,7 @@ namespace UniversiteYoklamaAPI.Services
             var sessionsQuery = _context.AttendanceSessions
                 .Include(s => s.AttendanceRecords)
                 .Include(s => s.Classroom)
-                .Where(s => courseIds.Contains(s.CourseId));
+                .Where(s => courseIds.Contains(s.CourseId) && !s.ExamSessionId.HasValue);
 
             // Dönem/tarih filtresi uygula
             sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
@@ -271,7 +271,7 @@ namespace UniversiteYoklamaAPI.Services
                 var courseIds = deptCourses.Select(c => c.Id).ToList();
                 var sessionsQuery = _context.AttendanceSessions
                     .Include(s => s.AttendanceRecords)
-                    .Where(s => courseIds.Contains(s.CourseId));
+                    .Where(s => courseIds.Contains(s.CourseId) && !s.ExamSessionId.HasValue);
 
                 // Dönem/tarih filtresi uygula
                 sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
@@ -339,7 +339,7 @@ namespace UniversiteYoklamaAPI.Services
             {
                 var sessionsQuery = _context.AttendanceSessions
                     .Include(s => s.AttendanceRecords)
-                    .Where(s => s.CourseId == course.Id);
+                    .Where(s => s.CourseId == course.Id && !s.ExamSessionId.HasValue);
 
                 // Dönem/tarih filtresi uygula
                 sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
@@ -453,7 +453,7 @@ namespace UniversiteYoklamaAPI.Services
                 var sessionsQuery = _context.AttendanceSessions
                     .Include(s => s.AttendanceRecords)
                     .Include(s => s.Classroom)
-                    .Where(s => s.CourseId == course.Id);
+                    .Where(s => s.CourseId == course.Id && !s.ExamSessionId.HasValue);
 
                 // Dönem/tarih filtresi uygula
                 sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
@@ -598,7 +598,7 @@ namespace UniversiteYoklamaAPI.Services
             {
                 var sessions = await _context.AttendanceSessions
                     .Include(s => s.AttendanceRecords)
-                    .Where(s => s.CourseId == course.Id)
+                    .Where(s => s.CourseId == course.Id && !s.ExamSessionId.HasValue)
                     .ToListAsync();
 
                 if (!sessions.Any()) continue;
@@ -1001,7 +1001,7 @@ namespace UniversiteYoklamaAPI.Services
             var sessionsQuery = _context.AttendanceSessions
                 .Include(s => s.AttendanceRecords)
                 .Include(s => s.Classroom)
-                .Where(s => courseIds.Contains(s.CourseId));
+                .Where(s => courseIds.Contains(s.CourseId) && !s.ExamSessionId.HasValue);
 
             if (startDate.HasValue)
                 sessionsQuery = sessionsQuery.Where(s => s.StartTime >= startDate.Value);
