@@ -227,11 +227,6 @@ export default function ImportSemesterModal({
                   onClick={handleImportSelected}
                   disabled={isImporting}
                 >
-                  {isImporting ? (
-                    <Spinner size="sm" className="mr-2" />
-                  ) : (
-                    <Download className="w-4 h-4 mr-2" />
-                  )}
                   Seçilenleri İçe Aktar ({selectedCourseIds.size})
                 </Button>
               )}
@@ -240,11 +235,6 @@ export default function ImportSemesterModal({
                 onClick={handleImportAll}
                 disabled={isImporting}
               >
-                {isImporting ? (
-                  <Spinner size="sm" className="mr-2" />
-                ) : (
-                  <Download className="w-4 h-4 mr-2" />
-                )}
                 Tümünü İçe Aktar
               </Button>
             </div>

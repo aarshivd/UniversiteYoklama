@@ -240,13 +240,11 @@ export default function UserDetailDrawer({
             <>
               {onReassign && (
                 <Button variant="outline" className="w-full" onClick={() => onReassign(user)}>
-                  <ArrowRightLeft className="w-4 h-4 mr-2" />
                   Fakülte Değiştir
                 </Button>
               )}
               {onRemoveDean && (
                 <Button variant="danger" className="w-full" onClick={() => onRemoveDean(user)}>
-                  <UserMinus className="w-4 h-4 mr-2" />
                   Dekanlığı Kaldır
                 </Button>
               )}
@@ -257,13 +255,11 @@ export default function UserDetailDrawer({
             <>
               {user.canPromoteToSuperAdmin && onPromote && (
                 <Button variant="primary" className="w-full" onClick={() => onPromote(user)}>
-                  <UserPlus className="w-4 h-4 mr-2" />
                   Dekan Olarak Ata
                 </Button>
               )}
               {onDemoteToTeacher && (
                 <Button variant="danger" className="w-full" onClick={() => onDemoteToTeacher(user)}>
-                  <UserMinus className="w-4 h-4 mr-2" />
                   Öğretmene Düşür
                 </Button>
               )}
@@ -272,7 +268,6 @@ export default function UserDetailDrawer({
           {/* Teacher actions */}
           {user.role === 'Teacher' && onPromoteToAdmin && (
             <Button variant="primary" className="w-full" onClick={() => onPromoteToAdmin(user)}>
-              <UserCog className="w-4 h-4 mr-2" />
               Danışman Olarak Ata
             </Button>
           )}

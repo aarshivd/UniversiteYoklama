@@ -293,16 +293,16 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         /// <summary>
-        /// SuperAdmin'i Admin'e tenzil ettirir (AlfaAdmin tarafından)
+        /// SuperAdmin'i Öğretmene tenzil ettirir (AlfaAdmin tarafından)
         /// </summary>
-        [HttpPost("demote/superadmin-to-admin")]
+        [HttpPost("demote/superadmin-to-teacher")]
         [Authorize(Policy = "AlfaAdminOnly")]
-        public async Task<ActionResult<ApiResponseDto<RoleChangeResultDto>>> DemoteSuperAdminToAdmin([FromBody] DemoteToAdminDto dto)
+        public async Task<ActionResult<ApiResponseDto<RoleChangeResultDto>>> DemoteSuperAdminToTeacher([FromBody] int superAdminId)
         {
             try
             {
                 var currentUserId = GetCurrentUserId();
-                var result = await _roleManagementService.DemoteSuperAdminToAdminAsync(dto, currentUserId);
+                var result = await _roleManagementService.DemoteSuperAdminToTeacherAsync(superAdminId, currentUserId);
 
                 if (!result.Success)
                 {
@@ -313,7 +313,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "SuperAdmin tenzil edilirken hata oluştu");
+                _logger.LogError(ex, "Dekan tenzil edilirken hata oluştu");
                 return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatası"));
             }
         }

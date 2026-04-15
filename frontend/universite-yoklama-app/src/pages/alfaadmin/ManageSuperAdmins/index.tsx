@@ -62,7 +62,7 @@ export default function ManageSuperAdmins() {
   const fixMutation = useMutation({
     mutationFn: () => alfaAdminApi.fixDeanAssignments(),
     onSuccess: (fixedCount: number) => {
-  
+
       if (fixedCount > 0) {
         toast.success(`${fixedCount} dekan ataması düzeltildi.`);
       }
@@ -70,7 +70,7 @@ export default function ManageSuperAdmins() {
   });
 
   useEffect(() => {
-  
+
     fixMutation.mutate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -116,31 +116,31 @@ export default function ManageSuperAdmins() {
 
   // Handlers for drawer actions
   const handlePromoteFromDrawer = (user: AlfaUnifiedUser) => {
-  
+
     setViewingUser(null);
     setPromotingUser(user);
   };
 
   const handleRemoveFromDrawer = (user: AlfaUnifiedUser) => {
-  
+
     setViewingUser(null);
     setRemovingUser(user);
   };
 
   const handleReassignFromDrawer = (user: AlfaUnifiedUser) => {
-  
+
     setViewingUser(null);
     setReassigningUser(user);
   };
 
   const handlePromoteToAdminFromDrawer = (user: AlfaUnifiedUser) => {
-  
+
     setViewingUser(null);
     setPromotingToAdmin(user);
   };
 
   const handleDemoteToTeacherFromDrawer = (user: AlfaUnifiedUser) => {
-  
+
     setViewingUser(null);
     setDemotingToTeacher(user);
   };

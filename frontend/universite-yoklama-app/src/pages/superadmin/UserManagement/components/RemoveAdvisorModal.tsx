@@ -125,7 +125,6 @@ export default function RemoveAdvisorModal({
             onClick={() => mutation.mutate(user.id)}
             disabled={mutation.isPending}
           >
-            <UserMinus className="w-4 h-4 mr-2" />
             {mutation.isPending ? 'Kaldırılıyor...' : 'Danışmanlığı Kaldır'}
           </Button>
         </div>

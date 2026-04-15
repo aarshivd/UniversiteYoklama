@@ -386,7 +386,6 @@ export default function SimpleCourseCreateModal({
           İptal
         </Button>
         <Button variant="primary" onClick={handleSave}>
-          <Plus className="w-4 h-4" />
           Ders Ekle
         </Button>
       </div>

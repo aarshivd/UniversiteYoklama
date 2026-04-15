@@ -107,6 +107,6 @@ export const TOLERANCE_PRESETS = [
  * MTÜ kampüs merkezi (varsayılan konum)
  */
 export const DEFAULT_CENTER: LocationData = {
-  latitude: 36.8969, // Mersin koordinatları
-  longitude: 34.6367,
+  latitude: 38.3561, // MTÜ Rektörlük Binası, Malatya
+  longitude: 38.3096,
 };

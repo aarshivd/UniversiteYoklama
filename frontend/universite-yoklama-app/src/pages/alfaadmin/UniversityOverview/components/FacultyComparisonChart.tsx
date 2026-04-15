@@ -83,7 +83,9 @@ export default function FacultyComparisonChart({
                   </span>
                   {/* Faculty name */}
                   <span className="text-sm text-mtu-navy-900 dark:text-white font-medium truncate flex-1 min-w-0">
-                    {faculty.facultyName}
+                    {faculty.facultyCode
+                      ? t(`alfaAdmin.faculties.${faculty.facultyCode}`, { defaultValue: faculty.facultyName || faculty.facultyCode })
+                      : (faculty.facultyName || t('alfaAdmin.unnamedFaculty'))}
                   </span>
                   {/* Student count + Attendance badge */}
                   <div className="flex items-center gap-2 flex-shrink-0">

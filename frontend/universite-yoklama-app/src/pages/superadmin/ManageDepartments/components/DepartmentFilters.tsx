@@ -41,7 +41,6 @@ export default function DepartmentFilters({
             onClick={clearFilters}
             className="ml-auto text-mtu-gray-500 hover:text-red-500 dark:text-mtu-gray-400 dark:hover:text-red-400"
           >
-            <X className="w-4 h-4 mr-1" />
             Temizle
           </Button>
         )}

@@ -74,7 +74,7 @@ namespace UniversiteYoklamaAPI.Services
         /// <summary>
         /// Fakülte dekanını kaldırır (SuperAdmin'i Admin yapar)
         /// </summary>
-        Task<RoleChangeResultDto> RemoveFacultyDeanAsync(int superAdminId, int targetDepartmentId, int alfaAdminId);
+        Task<RoleChangeResultDto> RemoveFacultyDeanAsync(int superAdminId, int alfaAdminId);
 
         /// <summary>
         /// Dekanı farklı bir fakülteye atar (SuperAdmin kalır, fakülte değişir)

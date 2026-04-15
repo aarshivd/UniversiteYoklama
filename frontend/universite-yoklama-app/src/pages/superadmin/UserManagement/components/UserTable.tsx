@@ -217,7 +217,6 @@ export default function UserTable({
                           onClick={() => onPromote(user)}
                           title="Danışman Olarak Ata"
                         >
-                          <UserPlus className="w-4 h-4 mr-1" />
                           <span className="hidden lg:inline">Yükselt</span>
                         </Button>
                       )}
@@ -228,7 +227,6 @@ export default function UserTable({
                           onClick={() => onRemove(user)}
                           title="Danışmanlığı Kaldır"
                         >
-                          <UserMinus className="w-4 h-4 mr-1" />
                           <span className="hidden lg:inline">Düşür</span>
                         </Button>
                       )}

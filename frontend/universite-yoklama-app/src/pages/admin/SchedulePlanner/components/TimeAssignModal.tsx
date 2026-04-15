@@ -268,7 +268,6 @@ export default function TimeAssignModal({
           İptal
         </Button>
         <Button variant="primary" onClick={handleConfirm}>
-          <MapPin className="w-4 h-4" />
           {isMove ? 'Taşı' : 'Yerleştir'}
         </Button>
       </div>

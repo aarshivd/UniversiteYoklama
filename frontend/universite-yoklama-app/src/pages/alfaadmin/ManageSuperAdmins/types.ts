@@ -112,14 +112,7 @@ export type PromoteToDeanFormData = z.infer<typeof promoteToDeanSchema>;
 // ─────────────────────────────────────────────────────────────────────────────
 // REMOVE DEAN FORM
 // ─────────────────────────────────────────────────────────────────────────────
-
-export const removeDeanSchema = z.object({
-  targetDepartmentId: z.number({
-    message: 'Hedef bölüm seçimi zorunludur',
-  }).min(1, 'Hedef bölüm seçimi zorunludur'),
-});
-
-export type RemoveDeanFormData = z.infer<typeof removeDeanSchema>;
+// No form data needed for Remove Dean anymore as it just demotes to Teacher
 
 // ─────────────────────────────────────────────────────────────────────────────
 // REASSIGN DEAN FORM

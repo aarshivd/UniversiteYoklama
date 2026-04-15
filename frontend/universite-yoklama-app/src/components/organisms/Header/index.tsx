@@ -1,11 +1,14 @@
 'use client';
 
-import { Menu, Sun, Moon } from 'lucide-react';
+import { Menu, Sun, Moon, Globe } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { useIsMobile, useIsDesktop } from '@/hooks/useMediaQuery';
+import { useTranslation } from '@/hooks/useTranslation';
+import { LANGUAGES, type Language } from '@/i18n/types';
+import { ActionMenu, ActionMenuTrigger, ActionMenuContent, ActionMenuItem } from '@/components/atoms/ActionMenu';
 import { HeaderSearch } from './HeaderSearch';
 import { HeaderNotifications } from './HeaderNotifications';
 import { HeaderProfile } from './HeaderProfile';
@@ -13,6 +16,7 @@ import { HeaderProfile } from './HeaderProfile';
 export function Header() {
   const { resolvedTheme, toggleTheme } = useTheme();
   const { isCollapsed, setMobileOpen } = useSidebar();
+  const { language, setLanguage } = useTranslation();
   const isMobile = useIsMobile();
   const isDesktop = useIsDesktop();
 
@@ -149,6 +153,38 @@ export function Header() {
               </AnimatePresence>
             </span>
           </button>
+
+          {/* Language Switcher Dropdown */}
+          <ActionMenu>
+            <ActionMenuTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  'h-8 px-2.5 rounded-xl flex items-center gap-1.5',
+                  'text-mtu-navy-600 dark:text-mtu-gray-300',
+                  'hover:bg-mtu-turquoise-50 dark:hover:bg-white/10',
+                  'transition-colors text-xs font-bold tracking-wide',
+                  'border border-mtu-gold-200/25 dark:border-white/10'
+                )}
+                title={LANGUAGES[language].nativeLabel}
+                aria-label={LANGUAGES[language].nativeLabel}
+              >
+                <Globe className="h-4 w-4" />
+                <span>{language.toUpperCase()}</span>
+              </button>
+            </ActionMenuTrigger>
+            <ActionMenuContent align="end" sideOffset={8}>
+              {(Object.keys(LANGUAGES) as Language[]).map((lang) => (
+                <ActionMenuItem key={lang} onClick={() => setLanguage(lang)}>
+                  <span className="flex items-center gap-2 w-full">
+                    <span className="text-base">{LANGUAGES[lang].flag}</span>
+                    <span>{LANGUAGES[lang].nativeLabel}</span>
+                    {lang === language && <span className="ml-auto text-mtu-turquoise-500">✓</span>}
+                  </span>
+                </ActionMenuItem>
+              ))}
+            </ActionMenuContent>
+          </ActionMenu>
 
           {/* Notifications */}
           <HeaderNotifications />

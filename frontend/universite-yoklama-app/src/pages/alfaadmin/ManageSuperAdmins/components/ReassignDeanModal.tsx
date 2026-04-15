@@ -41,7 +41,7 @@ export default function ReassignDeanModal({ user, facultiesWithoutDean, onClose 
     mutationFn: (data: ReassignDeanFormData) =>
       alfaAdminApi.reassignDean(user!.id, data.newFacultyId),
     onSuccess: () => {
-  
+
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'superadmins'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'faculties'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'promotable-admins'] });
@@ -49,7 +49,7 @@ export default function ReassignDeanModal({ user, facultiesWithoutDean, onClose 
       onClose();
     },
     onError: (error: any) => {
-  
+
       toast.error(error?.response?.data?.message || 'Fakülte değiştirme başarısız');
     },
   });
@@ -123,7 +123,7 @@ export default function ReassignDeanModal({ user, facultiesWithoutDean, onClose 
             <Select
               value={selectedFacultyId?.toString() || ''}
               onChange={(val) => {
-  
+
                 const stringVal = String(val);
                 setValue('newFacultyId', stringVal ? Number.parseInt(stringVal, 10) : 0);
               }}
@@ -155,7 +155,6 @@ export default function ReassignDeanModal({ user, facultiesWithoutDean, onClose 
             İptal
           </Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending || facultiesWithoutDean.length === 0}>
-            <ArrowRightLeft className="w-4 h-4 mr-2" />
             {mutation.isPending ? 'Atanıyor...' : 'Fakülte Değiştir'}
           </Button>
         </div>

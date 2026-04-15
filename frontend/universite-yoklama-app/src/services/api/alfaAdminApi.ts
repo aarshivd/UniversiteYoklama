@@ -277,12 +277,11 @@ export const alfaAdminApi = {
   },
 
   /**
-   * Fakülte dekanını kaldır
+   * Fakülte dekanını kaldır (Öğretmene düşürür)
    * POST /api/alfaadmin/superadmins/{superAdminId}/remove-dean
-   * Backend expects [FromBody] int targetDepartmentId (raw integer)
    */
-  async removeDean(superAdminId: number, targetDepartmentId: number): Promise<void> {
-    await apiClient.post(`/alfaadmin/superadmins/${superAdminId}/remove-dean`, targetDepartmentId);
+  async removeDean(superAdminId: number): Promise<void> {
+    await apiClient.post(`/alfaadmin/superadmins/${superAdminId}/remove-dean`);
   },
 
   /**

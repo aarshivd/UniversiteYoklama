@@ -3,8 +3,13 @@
 
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { Globe } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { AuthNavigationBridge } from '@/components/auth/AuthNavigationBridge';
+import { useTranslation } from '@/hooks/useTranslation';
+import { LANGUAGES, type Language } from '@/i18n/types';
+import { ActionMenu, ActionMenuTrigger, ActionMenuContent, ActionMenuItem } from '@/components/atoms/ActionMenu';
+import { cn } from '@/utils/cn';
 import { getDashboardPath } from '@/utils/formatters';
 import { APP_CONFIG } from '@/utils/constants';
 
@@ -19,6 +24,7 @@ interface LocationState {
 
 export function AuthLayout() {
   const { isAuthenticated, user, isLoading } = useAuth();
+  const { t, language, setLanguage } = useTranslation();
   const location = useLocation();
 
   // Redirect authenticated users to dashboard
@@ -46,14 +52,14 @@ export function AuthLayout() {
           initial={{ opacity: 0, scale: 0.96, y: 24 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.5, ease: 'easeOut' }}
-          className="w-full max-w-md"
+          className="w-full max-w-lg"
         >
-          {/* Logo — large, standalone above card, no background */}
+          {/* Logo — standalone above card */}
           <motion.div
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 0.15, duration: 0.5, ease: 'easeOut' }}
-            className="relative mx-auto w-36 h-36 mb-6"
+            className="relative mx-auto w-32 h-32 mb-6"
           >
             <div className="absolute inset-0 bg-mtu-turquoise-500/8 rounded-full blur-xl pointer-events-none" />
             <img
@@ -64,22 +70,56 @@ export function AuthLayout() {
           </motion.div>
 
           {/* Glass card */}
-          <div className="glass-auth overflow-hidden">
+          <div className="glass-auth overflow-hidden relative">
+            {/* Language Switcher — top left, subtle */}
+            <div className="absolute top-3 left-3 z-10">
+              <ActionMenu>
+                <ActionMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className={cn(
+                      'h-8 px-2.5 rounded-lg flex items-center gap-1.5',
+                      'text-mtu-navy-500 hover:text-mtu-navy-700',
+                      'hover:bg-mtu-navy-50/60',
+                      'transition-colors text-sm font-semibold tracking-wider',
+                      'border border-mtu-navy-200/25'
+                    )}
+                    title={LANGUAGES[language].nativeLabel}
+                    aria-label={LANGUAGES[language].nativeLabel}
+                  >
+                    <Globe className="h-4 w-4" />
+                    <span>{language.toUpperCase()}</span>
+                  </button>
+                </ActionMenuTrigger>
+                <ActionMenuContent align="start" sideOffset={8}>
+                  {(Object.keys(LANGUAGES) as Language[]).map((lang) => (
+                    <ActionMenuItem key={lang} onClick={() => setLanguage(lang)}>
+                      <span className="flex items-center gap-2 w-full">
+                        <span className="text-base">{LANGUAGES[lang].flag}</span>
+                        <span>{LANGUAGES[lang].nativeLabel}</span>
+                        {lang === language && <span className="ml-auto text-mtu-turquoise-500">✓</span>}
+                      </span>
+                    </ActionMenuItem>
+                  ))}
+                </ActionMenuContent>
+              </ActionMenu>
+            </div>
+
             {/* Accent gradient line at top */}
             <div className="h-0.5 bg-gradient-to-r from-mtu-turquoise-400 via-mtu-gold-400 to-mtu-turquoise-400" />
 
-            {/* Branding */}
+            {/* Branding — university name + app title */}
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.35, duration: 0.4 }}
-              className="px-8 pt-8 text-center"
+              className="px-8 pt-7 text-center"
             >
-                <h1 className="text-mtu-navy-800 font-bold text-lg tracking-tight">
-                  {APP_CONFIG.UNIVERSITY_NAME}
+                <h1 className="text-xl font-bold text-mtu-navy-800 tracking-tight">
+                  {t('auth.universityName')}
                 </h1>
-                <p className="text-mtu-turquoise-600 text-xs tracking-[0.3em] uppercase font-semibold mt-1">
-                  Yoklama Sistemi
+                <p className="text-sm font-semibold tracking-[0.2em] uppercase text-mtu-turquoise-600 mt-1.5">
+                  {t('auth.appTitle')}
                 </p>
                 <div className="mt-5 h-px bg-gradient-to-r from-transparent via-mtu-turquoise-400/30 to-transparent" />
               </motion.div>
@@ -102,9 +142,9 @@ export function AuthLayout() {
             transition={{ delay: 0.6 }}
             className="text-center text-mtu-navy-500/50 text-sm mt-6"
           >
-            © {APP_CONFIG.COPYRIGHT_YEAR} {APP_CONFIG.UNIVERSITY_NAME}
+            © {APP_CONFIG.COPYRIGHT_YEAR} {t('auth.universityName')}
             <br />
-            Tüm hakları saklıdır.
+            {t('app.copyright')}
           </motion.p>
         </motion.div>
       </div>

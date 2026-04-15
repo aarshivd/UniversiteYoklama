@@ -50,37 +50,37 @@ export default function EditFacultyModal({ isOpen, onClose, faculty, onSuccess }
     onSuccess: () => {
   
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'faculties'] });
-      toast.success('Fakülte başarıyla güncellendi');
+      toast.success(t('alfaAdmin.facultyMgmt.updateSuccess'));
       onClose();
       onSuccess?.();
     },
     onError: (error: any) => {
   
-      toast.error(error?.response?.data?.message || 'Fakülte güncellenemedi');
+      toast.error(error?.response?.data?.message || t('alfaAdmin.facultyMgmt.updateError'));
     },
   });
 
   if (!faculty) return null;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Fakülte Düzenle" size="xl">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('alfaAdmin.facultyMgmt.editModalTitle')} size="xl">
       <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
         <div className="flex items-center gap-3 p-4 rounded-xl bg-mtu-navy-50/80 dark:bg-mtu-navy-500/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
           <div className="p-2 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
             <Edit className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-400" />
           </div>
-          <p className="text-mtu-gray-600 dark:text-mtu-gray-400 text-sm">Fakülte bilgilerini güncelleyin.</p>
+          <p className="text-mtu-gray-600 dark:text-mtu-gray-400 text-sm">{t('alfaAdmin.facultyMgmt.editModalDesc')}</p>
         </div>
-        <FormField label="Fakülte Adı" error={errors.name?.message} required>
-          <Input {...register('name')} placeholder="Fakülte adı" />
+        <FormField label={t('alfaAdmin.facultyMgmt.facultyNameLabel')} error={errors.name?.message} required>
+          <Input {...register('name')} placeholder={t('alfaAdmin.facultyMgmt.editFacultyNamePlaceholder')} />
         </FormField>
-        <FormField label="Fakülte Kodu" error={errors.code?.message}>
-          <Input {...register('code')} placeholder="Fakülte kodu (Opsiyonel)" />
+        <FormField label={t('alfaAdmin.facultyMgmt.facultyCodeLabel')} error={errors.code?.message}>
+          <Input {...register('code')} placeholder={t('alfaAdmin.facultyMgmt.editFacultyCodePlaceholder')} />
         </FormField>
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200/50 dark:border-white/10">
           <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('common.cancel')}</Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending}>
-            {mutation.isPending ? 'Güncelleniyor...' : 'Güncelle'}
+            {mutation.isPending ? t('alfaAdmin.facultyMgmt.updating') : t('alfaAdmin.facultyMgmt.update')}
           </Button>
         </div>
       </form>

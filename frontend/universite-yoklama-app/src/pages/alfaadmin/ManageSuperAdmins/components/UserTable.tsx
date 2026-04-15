@@ -241,8 +241,8 @@ export default function UserTable({
                           <UserCog className="w-4 h-4" />
                         </Button>
                       )}
-                      {/* Admin → SuperAdmin (Dean) */}
-                      {user.role === 'Admin' && user.canPromoteToSuperAdmin && (
+                      {/* Admin or Teacher → SuperAdmin (Dean) */}
+                      {(user.role === 'Admin' || user.role === 'Teacher') && user.canPromoteToSuperAdmin && (
                         <Button
                           variant="ghost"
                           size="icon-sm"

@@ -345,15 +345,15 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         /// <summary>
-        /// Fakülte dekanını kaldırır (SuperAdmin'i Admin yapar)
+        /// Fakülte dekanını kaldırır (Öğretmene düşürür)
         /// </summary>
         [HttpPost("superadmins/{superAdminId}/remove-dean")]
-        public async Task<ActionResult<ApiResponseDto<RoleChangeResultDto>>> RemoveFacultyDean(int superAdminId, [FromBody] int targetDepartmentId)
+        public async Task<ActionResult<ApiResponseDto<RoleChangeResultDto>>> RemoveFacultyDean(int superAdminId)
         {
             try
             {
                 var currentUserId = GetCurrentUserId();
-                var result = await _alfaAdminService.RemoveFacultyDeanAsync(superAdminId, targetDepartmentId, currentUserId);
+                var result = await _alfaAdminService.RemoveFacultyDeanAsync(superAdminId, currentUserId);
 
                 if (!result.Success)
                 {
@@ -364,22 +364,22 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                _logger.LogWarning(ex, "Dekan kaldırma - geçersiz argüman: SuperAdminId={SuperAdminId}, DepartmentId={DepartmentId}", superAdminId, targetDepartmentId);
+                _logger.LogWarning(ex, "Dekan kaldırma - geçersiz argüman: SuperAdminId={SuperAdminId}", superAdminId);
                 return BadRequest(ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (InvalidOperationException ex)
             {
-                _logger.LogWarning(ex, "Dekan kaldırma - geçersiz işlem: SuperAdminId={SuperAdminId}, DepartmentId={DepartmentId}", superAdminId, targetDepartmentId);
+                _logger.LogWarning(ex, "Dekan kaldırma - geçersiz işlem: SuperAdminId={SuperAdminId}", superAdminId);
                 return BadRequest(ApiResponseDto<RoleChangeResultDto>.ErrorResult("Sunucu hatasi."));
             }
             catch (UnauthorizedAccessException ex)
             {
-                _logger.LogWarning(ex, "Yetkisiz dekan kaldırma denemesi: SuperAdminId={SuperAdminId}, DepartmentId={DepartmentId}", superAdminId, targetDepartmentId);
+                _logger.LogWarning(ex, "Yetkisiz dekan kaldırma denemesi: SuperAdminId={SuperAdminId}", superAdminId);
                 return Unauthorized(ApiResponseDto<RoleChangeResultDto>.ErrorResult("Yetkisiz erişim."));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Dekan kaldırılırken beklenmeyen hata oluştu: SuperAdminId={SuperAdminId}, DepartmentId={DepartmentId}", superAdminId, targetDepartmentId);
+                _logger.LogError(ex, "Dekan kaldırılırken beklenmeyen hata oluştu: SuperAdminId={SuperAdminId}", superAdminId);
                 return StatusCode(500, ApiResponseDto<RoleChangeResultDto>.ErrorResult("İşlem sırasında bir hata oluştu. Lütfen daha sonra tekrar deneyiniz."));
             }
         }

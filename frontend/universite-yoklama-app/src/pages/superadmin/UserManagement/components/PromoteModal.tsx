@@ -192,7 +192,6 @@ export default function PromoteModal({
             variant="turquoise"
             disabled={mutation.isPending || departmentsWithoutAdvisor.length === 0}
           >
-            <UserPlus className="w-4 h-4 mr-2" />
             {mutation.isPending ? 'Atanıyor...' : 'Danışman Olarak Ata'}
           </Button>
         </div>

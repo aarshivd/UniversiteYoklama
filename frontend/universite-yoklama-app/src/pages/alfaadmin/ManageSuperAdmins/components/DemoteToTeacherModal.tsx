@@ -29,7 +29,7 @@ export default function DemoteToTeacherModal({ user, onClose }: DemoteToTeacherM
   const mutation = useMutation({
     mutationFn: (id: number) => alfaAdminApi.demoteAdminToTeacher(id),
     onSuccess: () => {
-  
+
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'superadmins'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'admins'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'teachers'] });
@@ -38,7 +38,7 @@ export default function DemoteToTeacherModal({ user, onClose }: DemoteToTeacherM
       onClose();
     },
     onError: (error: any) => {
-  
+
       toast.error(error?.response?.data?.message || 'Tenzil işlemi başarısız');
     },
   });
@@ -113,7 +113,6 @@ export default function DemoteToTeacherModal({ user, onClose }: DemoteToTeacherM
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200/50 dark:border-white/10">
           <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('common.cancel')}</Button>
           <Button variant="danger" onClick={() => mutation.mutate(user.id)} disabled={mutation.isPending}>
-            <UserMinus className="w-4 h-4 mr-2" />
             {mutation.isPending ? 'Düşürülüyor...' : 'Öğretmene Düşür'}
           </Button>
         </div>

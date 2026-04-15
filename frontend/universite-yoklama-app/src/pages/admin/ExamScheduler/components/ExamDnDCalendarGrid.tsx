@@ -6,9 +6,14 @@ import { useDroppable, useDraggable } from '@dnd-kit/core';
 import { X, AlertTriangle, MapPin, Clock, User } from 'lucide-react';
 import { Tooltip } from '@/components/atoms/Tooltip';
 import { cn } from '@/utils/cn';
+import { useTranslation } from '@/hooks/useTranslation';
 import { EXAM_TIME_SLOTS } from '../hooks/useExamDnDSchedule';
 import type { ScheduledExam, ExamLocalConflict, ExamType } from '../types';
 import type { ExamDay } from '../hooks/useExamDnDSchedule';
+
+/** Slot heights — compact for empty slots, expanded for slots with placed exams */
+const DEFAULT_SLOT_PX = 36;
+const EXPANDED_SLOT_PX = 80;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // DROPPABLE CELL
@@ -18,10 +23,12 @@ function DroppableCell({
   date,
   timeSlot,
   isOver,
+  height,
 }: {
   date: string;
   timeSlot: string;
   isOver: boolean;
+  height: number;
 }) {
   const droppableId = `cell-${date}-${timeSlot}`;
   const { setNodeRef, isOver: cellIsOver } = useDroppable({
@@ -38,11 +45,12 @@ function DroppableCell({
   return (
     <div
       ref={setNodeRef}
+      style={{ height: `${height}px` }}
       className={cn(
-        'h-9 border-b border-r border-mtu-navy-200/30 dark:border-white/10',
+        'border-b border-r border-mtu-navy-200/30 dark:border-white/10',
         'transition-colors duration-200',
-        active 
-          ? 'bg-mtu-turquoise-100/60 dark:bg-white/10 border-mtu-turquoise-400/50 shadow-inner' 
+        active
+          ? 'bg-mtu-turquoise-100/60 dark:bg-white/10 border-mtu-turquoise-400/50 shadow-inner'
           : 'hover:bg-mtu-navy-50/50 dark:hover:bg-white/5'
       )}
     />
@@ -57,8 +65,8 @@ function PlacedExamBlock({
   exam,
   hasConflict,
   conflictMessages,
-  topSlotIndex,
-  spanSlots,
+  topPx,
+  heightPx,
   onUnschedule,
   isEditMode,
   examType,
@@ -66,12 +74,13 @@ function PlacedExamBlock({
   exam: ScheduledExam;
   hasConflict: boolean;
   conflictMessages?: string[];
-  topSlotIndex: number;
-  spanSlots: number;
+  topPx: number;
+  heightPx: number;
   onUnschedule: (id: string) => void;
   isEditMode: boolean;
   examType: ExamType;
 }) {
+  const { t, dateLocale } = useTranslation();
   const disabled = !isEditMode;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `scheduled-exam-${exam.tempId}`,
@@ -84,26 +93,38 @@ function PlacedExamBlock({
 
   const style: React.CSSProperties = {
     position: 'absolute',
-    top: `${topSlotIndex * 36}px`,
-    height: `${Math.max(spanSlots, 1) * 36 - 2}px`,
+    top: `${topPx}px`,
+    height: `${heightPx}px`,
     left: '2px',
     right: '2px',
     zIndex: isDragging ? 50 : 10,
   };
 
-  const isCompact = spanSlots <= 1;
+  const startDate = new Date(exam.startDateTime);
+  const endDate = new Date(exam.endDateTime);
+  const durationMin = Math.round((endDate.getTime() - startDate.getTime()) / 60000);
+  const startTimeStr = startDate.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' });
+  const endTimeStr = endDate.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' });
+
+  const titleText = [
+    `${exam.courseCode} — ${exam.courseName}`,
+    `${startTimeStr}-${endTimeStr} (${durationMin} dk)`,
+    exam.teacherName,
+    exam.classroomName && exam.buildingName ? `${exam.classroomName} (${exam.buildingName})` : exam.classroomName,
+  ].filter(Boolean).join('\n');
 
   return (
     <div
       ref={setNodeRef}
       style={style}
+      title={titleText}
       {...(disabled ? {} : listeners)}
       {...(disabled ? {} : attributes)}
       className={cn(
         'rounded-xl overflow-hidden',
         'select-none touch-none',
         'transition-all duration-300 ease-out relative',
-        isCompact ? 'px-2 py-1' : 'px-3 py-2',
+        'px-3 py-2',
         isEditMode ? 'cursor-grab active:cursor-grabbing hover:scale-[1.02] hover:shadow-xl' : 'cursor-default opacity-90',
         'backdrop-blur-xl shadow-lg ring-1 ring-inset border-none',
         examType === 'Midterm' && 'bg-gradient-to-br from-[#12a7cd] to-[#0a2357]/90 dark:from-[#12a7cd] dark:to-[#0a2357]/90 text-white ring-white/30 shadow-[#12a7cd]/40',
@@ -119,67 +140,54 @@ function PlacedExamBlock({
         <button
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
-  
             e.stopPropagation();
             onUnschedule(exam.tempId);
           }}
-          className="absolute top-1 right-1 p-0.5 rounded-full bg-black/20 hover:bg-red-500/80 text-white/80 hover:text-white transition-colors z-20"
+          className="absolute top-1.5 right-1.5 p-0.5 rounded-full bg-black/20 hover:bg-red-500/80 text-white/80 hover:text-white transition-colors z-20"
         >
-          <X className="w-3.5 h-3.5" />
+          <X className="w-4 h-4" />
         </button>
       )}
 
       {/* Conflict indicator */}
       {hasConflict && (
-        <div className="absolute top-1 left-1 z-20 pointer-events-auto">
+        <div className="absolute top-1.5 left-1.5 z-20 pointer-events-auto">
           <Tooltip
             variant="error"
-            content={conflictMessages?.join(' | ') || 'Çakışma tespit edildi'}
+            content={conflictMessages?.join(' | ') || t('exam.conflictFound')}
             position="right"
           >
-            <AlertTriangle className="w-3.5 h-3.5 text-red-500 cursor-help" />
+            <AlertTriangle className="w-4 h-4 text-red-500 cursor-help" />
           </Tooltip>
         </div>
       )}
 
       {/* Content */}
-      <div className={cn('flex flex-col relative z-10 min-w-0 overflow-hidden', isCompact ? 'gap-0.5 pr-4' : 'gap-1 pr-6')}>
-        <div className="flex items-center gap-1.5">
-          <span
-            className={cn(
-              'font-bold truncate tracking-wide min-w-0',
-              isCompact ? 'text-[11px]' : 'text-[12px]',
-              'text-white drop-shadow-md'
-            )}
-          >
+      <div className="flex flex-col relative z-10 min-w-0 overflow-hidden gap-0.5 pr-6">
+        <div className="flex items-center gap-2">
+          <span className="font-bold truncate tracking-wide min-w-0 text-[13px] text-white drop-shadow-md">
             {exam.courseCode}
           </span>
-          {isCompact && (
-            <span className="text-[9px] text-white/80 whitespace-nowrap drop-shadow-sm">
-              {new Date(exam.startDateTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}-
-              {new Date(exam.endDateTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
-            </span>
-          )}
         </div>
 
-        {!isCompact && (
-          <div className="flex items-center gap-1 text-[11px] font-medium text-white/90 drop-shadow-sm">
-            <Clock className="w-3 h-3 shrink-0" />
-            {new Date(exam.startDateTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}-
-            {new Date(exam.endDateTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
-          </div>
-        )}
+        <div className="flex items-center gap-1 text-[12px] font-medium text-white/90 drop-shadow-sm">
+          <Clock className="w-3.5 h-3.5 shrink-0" />
+          <span>{startTimeStr}-{endTimeStr}</span>
+          <span className="text-white/60 ml-1">({durationMin} dk)</span>
+        </div>
 
-        {spanSlots >= 2 && exam.teacherName && (
-          <div className="flex items-center gap-1 text-[11px] text-white/80 drop-shadow-sm">
-            <User className="w-3 h-3 shrink-0" />
+        {/* Teacher */}
+        {exam.teacherName && (
+          <div className="flex items-center gap-1 text-[12px] text-white/85 drop-shadow-sm">
+            <User className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">{exam.teacherName}</span>
           </div>
         )}
 
-        {spanSlots >= 3 && exam.classroomName && (
-          <div className="flex items-center gap-1 text-[11px] text-yellow-100 font-semibold drop-shadow-sm">
-            <MapPin className="w-3 h-3 shrink-0" />
+        {/* Classroom */}
+        {exam.classroomName && (
+          <div className="flex items-center gap-1 text-[12px] text-yellow-100 font-semibold drop-shadow-sm">
+            <MapPin className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">{exam.classroomName}</span>
           </div>
         )}
@@ -211,6 +219,8 @@ export default function ExamDnDCalendarGrid({
   isEditMode,
   examType,
 }: ExamDnDCalendarGridProps) {
+  const { t } = useTranslation();
+
   // Conflict session IDs & messages
   const conflictExamIds = useMemo(() => {
   
@@ -263,9 +273,32 @@ export default function ExamDnDCalendarGrid({
   };
 
   const getTimeFromDateTime = (dateTimeStr: string): string => {
-  
     const d = new Date(dateTimeStr);
     return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+  };
+
+  // Dynamic slot heights: compact for empty slots, expanded for slots with exams
+  const slotHeights = useMemo(() => {
+    return EXAM_TIME_SLOTS.map((_slot, idx) => {
+      const hasExam = scheduledExams.some((exam) => {
+        const startIdx = timeToSlotIndex(getTimeFromDateTime(exam.startDateTime));
+        const endIdx = timeToSlotIndex(getTimeFromDateTime(exam.endDateTime));
+        return idx >= startIdx && idx < endIdx;
+      });
+      return hasExam ? EXPANDED_SLOT_PX : DEFAULT_SLOT_PX;
+    });
+  }, [scheduledExams]);
+
+  const getCumulativeTop = (slotIndex: number): number => {
+    let top = 0;
+    for (let i = 0; i < slotIndex; i++) top += slotHeights[i];
+    return top;
+  };
+
+  const getSpanHeight = (startIdx: number, spanSlots: number): number => {
+    let h = 0;
+    for (let i = startIdx; i < startIdx + spanSlots && i < slotHeights.length; i++) h += slotHeights[i];
+    return h;
   };
 
   const dayCount = examDays.length;
@@ -275,7 +308,7 @@ export default function ExamDnDCalendarGrid({
     return (
       <div className="flex items-center justify-center h-full min-h-[400px] rounded-2xl border-2 border-dashed border-mtu-navy-300/40 dark:border-white/10 backdrop-blur-xl bg-white/40 dark:bg-[#0f172a]/40 shadow-sm">
         <p className="text-sm font-medium text-mtu-navy-600 dark:text-[#e8ca74]/80">
-          Sınav tarih aralığı bulunamadı
+          {t('exam.noExamDateRange', { examType: '' })}
         </p>
       </div>
     );
@@ -288,7 +321,7 @@ export default function ExamDnDCalendarGrid({
           {/* Header Row */}
           <div style={{ display: 'grid', gridTemplateColumns: gridCols }} className="border-b border-mtu-navy-300/40 dark:border-white/10">
             <div className="p-3 text-center text-xs font-black tracking-widest uppercase text-mtu-navy-700 dark:text-mtu-turquoise-300 bg-gradient-to-b from-mtu-navy-100/80 to-mtu-navy-50/50 dark:from-[#0f172a]/60 dark:to-[#020617]/40">
-              Saat
+              {t('common.time')}
             </div>
             {examDays.map((day) => (
               <div
@@ -304,10 +337,11 @@ export default function ExamDnDCalendarGrid({
           <div style={{ display: 'grid', gridTemplateColumns: gridCols }}>
             {/* Time labels column */}
             <div>
-              {EXAM_TIME_SLOTS.map((slot) => (
+              {EXAM_TIME_SLOTS.map((slot, idx) => (
                 <div
                   key={slot}
-                  className="h-9 flex items-center justify-end pr-3 text-[11px] font-bold text-mtu-navy-600 dark:text-[#e8ca74]/80 border-b border-r border-mtu-navy-200/40 dark:border-white/10 bg-mtu-navy-50/50 dark:bg-white/5"
+                  style={{ height: `${slotHeights[idx]}px` }}
+                  className="flex items-center justify-end pr-3 text-[11px] font-bold text-mtu-navy-600 dark:text-[#e8ca74]/80 border-b border-r border-mtu-navy-200/40 dark:border-white/10 bg-mtu-navy-50/50 dark:bg-white/5"
                 >
                   {slot}
                 </div>
@@ -322,8 +356,7 @@ export default function ExamDnDCalendarGrid({
               return (
                 <div key={day.date} className="relative border-l border-mtu-navy-200/40 dark:border-white/10">
                   {/* Drop cells */}
-                  {EXAM_TIME_SLOTS.map((slot) => {
-  
+                  {EXAM_TIME_SLOTS.map((slot, slotIdx) => {
                     const cellId = `cell-${day.date}-${slot}`;
                     const isHighlighted = activeOverCellId === cellId;
 
@@ -333,13 +366,13 @@ export default function ExamDnDCalendarGrid({
                         date={day.date}
                         timeSlot={slot}
                         isOver={isHighlighted}
+                        height={slotHeights[slotIdx]}
                       />
                     );
                   })}
 
                   {/* Placed exams overlay */}
                   {dayExams.map((exam) => {
-  
                     const startTime = getTimeFromDateTime(exam.startDateTime);
                     const endTime = getTimeFromDateTime(exam.endDateTime);
                     const topIdx = timeToSlotIndex(startTime);
@@ -354,8 +387,8 @@ export default function ExamDnDCalendarGrid({
                         exam={exam}
                         hasConflict={conflictExamIds.has(exam.tempId)}
                         conflictMessages={conflictMessagesByExamId.get(exam.tempId)}
-                        topSlotIndex={topIdx}
-                        spanSlots={spanSlots}
+                        topPx={getCumulativeTop(topIdx)}
+                        heightPx={Math.max(getSpanHeight(topIdx, spanSlots) - 2, DEFAULT_SLOT_PX - 2)}
                         onUnschedule={onUnschedule}
                         isEditMode={isEditMode}
                         examType={examType}

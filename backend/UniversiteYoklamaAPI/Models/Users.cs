@@ -143,6 +143,6 @@ namespace UniversiteYoklamaAPI.Models
         public static readonly string[] AllRoles = { Student, Teacher, Admin, SuperAdmin, AlfaAdmin };
         public static readonly string[] RegistrableRoles = { Student, Teacher }; // Sadece bu roller kayıt olabilir
         public static readonly string[] PromotableToAdmin = { Teacher }; // Admin'e terfi edilebilecek roller
-        public static readonly string[] PromotableToSuperAdmin = { Admin }; // SuperAdmin'e terfi edilebilecek roller
+        public static readonly string[] PromotableToSuperAdmin = { Admin, Teacher }; // SuperAdmin'e (Dekan) terfi edilebilecek roller
     }
 }

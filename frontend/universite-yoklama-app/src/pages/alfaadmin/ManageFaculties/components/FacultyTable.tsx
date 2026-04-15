@@ -41,6 +41,18 @@ export default function FacultyTable({
   const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
+  /** Translate faculty name via alfaAdmin.faculties.CODE, fallback to raw name */
+  const getFacultyDisplayName = (faculty: FacultyDetail): string => {
+    if (faculty.code) {
+      const translated = t(`alfaAdmin.faculties.${faculty.code}`);
+      // If translation key exists (not returning the key itself), use it
+      if (translated && !translated.startsWith('alfaAdmin.faculties.')) {
+        return translated;
+      }
+    }
+    return faculty.name || faculty.code || t('alfaAdmin.facultyMgmt.unnamedFaculty');
+  };
+
   if (isLoading) {
     return <TableSkeleton />;
   }
@@ -52,9 +64,9 @@ export default function FacultyTable({
           <div className="p-4 rounded-full bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/20 w-16 h-16 mx-auto mb-4 flex items-center justify-center border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
             <Building className="w-8 h-8 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
           </div>
-          <h3 className="text-lg font-medium text-mtu-navy-900 dark:text-white mb-2">Fakülte Bulunamadı</h3>
+          <h3 className="text-lg font-medium text-mtu-navy-900 dark:text-white mb-2">{t('alfaAdmin.facultyMgmt.noFacultyFound')}</h3>
           <p className="text-mtu-gray-600 dark:text-mtu-gray-400">
-            Arama kriterlerinize uygun fakülte bulunamadı.
+            {t('alfaAdmin.facultyMgmt.noFacultyFoundDesc')}
           </p>
         </div>
       </GlassCard>
@@ -70,8 +82,8 @@ export default function FacultyTable({
             <Building className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-400" />
           </div>
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Fakülteler</h3>
-            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{faculties.length} fakülte</p>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">{t('alfaAdmin.facultyMgmt.facultiesHeader')}</h3>
+            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{t('alfaAdmin.facultyMgmt.facultyCount', { count: faculties.length })}</p>
           </div>
         </div>
       </div>
@@ -81,11 +93,11 @@ export default function FacultyTable({
         <table className="w-full">
           <thead>
             <tr className="border-b border-mtu-gray-200/50 dark:border-white/10 bg-mtu-gray-50/50 dark:bg-white/5">
-              <th className="text-left py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">Fakülte</th>
-              <th className="text-left py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">Dekan</th>
-              <th className="text-center py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">Bölüm</th>
+              <th className="text-left py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">{t('alfaAdmin.facultyMgmt.columnFaculty')}</th>
+              <th className="text-left py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">{t('alfaAdmin.facultyMgmt.columnDean')}</th>
+              <th className="text-center py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">{t('alfaAdmin.facultyMgmt.columnDepartment')}</th>
               <th className="text-center py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">{t('courses.students')}</th>
-              <th className="text-right py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">{t('common.actions')}</th>
+              <th className="text-right py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">{t('alfaAdmin.facultyMgmt.columnActions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -111,7 +123,7 @@ export default function FacultyTable({
                       <Building className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-mtu-navy-900 dark:text-white font-medium truncate">{faculty.name || faculty.code || 'İsimsiz Fakülte'}</p>
+                      <p className="text-mtu-navy-900 dark:text-white font-medium truncate">{getFacultyDisplayName(faculty)}</p>
                       {faculty.code && (
                         <Badge variant="secondary" size="sm">{faculty.code}</Badge>
                       )}
@@ -129,7 +141,7 @@ export default function FacultyTable({
                       <span className="text-mtu-navy-800 dark:text-mtu-gray-200 text-sm font-medium">{faculty.deanName}</span>
                     </div>
                   ) : (
-                    <Badge variant="warning" size="sm">Atanmamış</Badge>
+                    <Badge variant="warning" size="sm">{t('alfaAdmin.facultyMgmt.notAssigned')}</Badge>
                   )}
                 </td>
 
@@ -154,8 +166,8 @@ export default function FacultyTable({
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => onView(faculty)}
-                      title="Detay"
-                      aria-label={`${faculty.name} fakültesi detaylarını görüntüle`}
+                      title={t('alfaAdmin.facultyMgmt.viewDetail')}
+                      aria-label={t('alfaAdmin.facultyMgmt.viewDetailAria', { name: faculty.name })}
                       className="text-mtu-turquoise-600 dark:text-mtu-turquoise-400 hover:bg-mtu-turquoise-50 dark:hover:bg-mtu-turquoise-500/15"
                     >
                       <Eye className="w-4 h-4" />
@@ -164,8 +176,8 @@ export default function FacultyTable({
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => onEdit(faculty)}
-                      title="Düzenle"
-                      aria-label={`${faculty.name} fakültesini düzenle`}
+                      title={t('common.edit')}
+                      aria-label={t('alfaAdmin.facultyMgmt.editAria', { name: faculty.name })}
                       className="text-mtu-navy-600 dark:text-mtu-navy-400 hover:bg-mtu-navy-50 dark:hover:bg-mtu-navy-500/15"
                     >
                       <Edit className="w-4 h-4" />
@@ -175,8 +187,8 @@ export default function FacultyTable({
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => onAssignDean(faculty)}
-                        title="Dekan Ata"
-                        aria-label={`${faculty.name} fakültesine dekan ata`}
+                        title={t('alfaAdmin.assignDean')}
+                        aria-label={t('alfaAdmin.facultyMgmt.assignDeanAria', { name: faculty.name })}
                         className="text-mtu-gold-600 dark:text-mtu-gold-400 hover:bg-mtu-gold-50 dark:hover:bg-mtu-gold-500/15"
                       >
                         <UserPlus className="w-4 h-4" />
@@ -186,8 +198,8 @@ export default function FacultyTable({
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => onDelete(faculty)}
-                      title="Sil"
-                      aria-label={`${faculty.name} fakültesini sil`}
+                      title={t('common.delete')}
+                      aria-label={t('alfaAdmin.facultyMgmt.deleteAria', { name: faculty.name })}
                       className="text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15"
                     >
                       <Trash2 className="w-4 h-4" />

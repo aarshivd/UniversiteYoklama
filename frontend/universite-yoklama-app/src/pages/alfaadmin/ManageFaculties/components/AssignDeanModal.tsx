@@ -44,28 +44,28 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
   
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'faculties'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'superadmins'] });
-      toast.success('Dekan başarıyla atandı');
+      toast.success(t('alfaAdmin.facultyMgmt.assignDeanSuccess'));
       onClose();
       onSuccess?.();
     },
     onError: (error: any) => {
   
-      toast.error(error?.response?.data?.message || 'Dekan atanamadı');
+      toast.error(error?.response?.data?.message || t('alfaAdmin.facultyMgmt.assignDeanError'));
     },
   });
 
   if (!faculty) return null;
 
   const adminOptions = [
-    { value: '', label: 'Admin seçiniz...' },
+    { value: '', label: t('alfaAdmin.facultyMgmt.assignDeanPlaceholder') },
     ...promotableAdmins.map((a) => ({
       value: a.id.toString(),
-      label: `${a.firstName} ${a.lastName} (${a.departmentName || 'Bölüm yok'})`,
+      label: `${a.firstName} ${a.lastName} (${a.departmentName || t('alfaAdmin.facultyMgmt.assignDeanNoDept')})`,
     })),
   ];
 
   return (
-    <Modal isOpen={true} onClose={onClose} title="Dekan Ata" size="xl">
+    <Modal isOpen={true} onClose={onClose} title={t('alfaAdmin.facultyMgmt.assignDeanTitle')} size="xl">
       <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
         {/* Faculty Info */}
         <div className="p-4 rounded-xl bg-mtu-turquoise-50/50 dark:bg-white/5 border border-mtu-turquoise-200/50 dark:border-white/10">
@@ -84,14 +84,12 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
         <div className="p-4 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20">
           <div className="flex items-start gap-3">
             <UserPlus className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400 flex-shrink-0 mt-0.5" />
-            <p className="text-mtu-gray-700 dark:text-mtu-gray-300 text-sm">
-              Seçilen admin <strong className="text-mtu-navy-900 dark:text-white">Dekan</strong> rolüne yükseltilecek ve bu fakültenin yöneticisi olacaktır.
-            </p>
+            <p className="text-mtu-gray-700 dark:text-mtu-gray-300 text-sm" dangerouslySetInnerHTML={{ __html: t('alfaAdmin.facultyMgmt.assignDeanWarning') }} />
           </div>
         </div>
 
         {/* Admin Selection */}
-        <FormField label="Dekan Olarak Atanacak Admin" error={errors.superAdminId?.message} required>
+        <FormField label={t('alfaAdmin.facultyMgmt.assignDeanLabel')} error={errors.superAdminId?.message} required>
           <div className="relative">
             <User className="w-4 h-4 text-mtu-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
             <Select
@@ -113,7 +111,7 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
           <div className="p-4 rounded-xl bg-red-50/80 dark:bg-red-500/10 border border-red-200/50 dark:border-red-500/20 text-center">
             <div className="flex items-center justify-center gap-2">
               <AlertTriangle className="w-4 h-4 text-red-500 dark:text-red-400" />
-              <p className="text-red-600 dark:text-red-400 text-sm">Uygun admin bulunamadı. Önce bir öğretmeni admin yapmalısınız.</p>
+              <p className="text-red-600 dark:text-red-400 text-sm">{t('alfaAdmin.facultyMgmt.assignDeanNoAdmins')}</p>
             </div>
           </div>
         )}
@@ -122,7 +120,7 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200/50 dark:border-white/10">
           <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('common.cancel')}</Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending || promotableAdmins.length === 0}>
-            {mutation.isPending ? 'Atanıyor...' : 'Dekan Olarak Ata'}
+            {mutation.isPending ? t('alfaAdmin.facultyMgmt.assigning') : t('alfaAdmin.facultyMgmt.assignDeanBtn')}
           </Button>
         </div>
       </form>

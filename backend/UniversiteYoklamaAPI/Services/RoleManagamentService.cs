@@ -215,17 +215,19 @@ namespace UniversiteYoklamaAPI.Services
         {
             try
             {
-                var admin = await _context.Users
-                    .FirstOrDefaultAsync(u => u.Id == dto.AdminId && u.UserType == UserRoles.Admin && u.IsActive);
+                // Both Admin and Teacher can be promoted to SuperAdmin (Dean)
+                var user = await _context.Users
+                    .FirstOrDefaultAsync(u => u.Id == dto.AdminId && (u.UserType == UserRoles.Admin || u.UserType == UserRoles.Teacher) && u.IsActive);
 
-                if (admin == null)
+                if (user == null)
                 {
                     return new RoleChangeResultDto
                     {
                         Success = false,
-                        Message = "Admin bulunamadı veya aktif değil."
+                        Message = "Kullanıcı bulunamadı veya aktif değil."
                     };
                 }
+
 
                 var faculty = await _context.Faculties
                     .FirstOrDefaultAsync(f => f.Id == dto.FacultyId && f.IsActive);
@@ -249,27 +251,27 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                var previousRole = admin.UserType;
-                admin.UserType = UserRoles.SuperAdmin;
-                admin.FacultyId = dto.FacultyId;
-                admin.DepartmentId = null; // SuperAdmin bölüm bağımsız
-                admin.PromotedBy = promoterId;
-                admin.PromotedDate = DateTime.UtcNow;
-                admin.UpdatedDate = DateTime.UtcNow;
+                var previousRole = user.UserType;
+                user.UserType = UserRoles.SuperAdmin;
+                user.FacultyId = dto.FacultyId;
+                user.DepartmentId = null; // SuperAdmin bölüm bağımsız
+                user.PromotedBy = promoterId;
+                user.PromotedDate = DateTime.UtcNow;
+                user.UpdatedDate = DateTime.UtcNow;
 
                 // Fakülteye dekan ata
-                faculty.DeanId = admin.Id;
+                faculty.DeanId = user.Id;
 
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation("Admin {AdminId} SuperAdmin rolüne terfi ettirildi. Fakülte: {FacultyId}, Terfi eden: {PromoterId}", 
-                    dto.AdminId, dto.FacultyId, promoterId);
+                _logger.LogInformation("{UserRole} {UserId} SuperAdmin rolüne terfi ettirildi. Fakülte: {FacultyId}, Terfi eden: {PromoterId}", 
+                    previousRole, dto.AdminId, dto.FacultyId, promoterId);
 
                 return new RoleChangeResultDto
                 {
                     Success = true,
-                    Message = "Admin başarıyla fakülte dekanı olarak atandı.",
-                    UserId = admin.Id,
+                    Message = "Kullanıcı başarıyla fakülte dekanı olarak atandı.",
+                    UserId = user.Id,
                     PreviousRole = previousRole,
                     NewRole = UserRoles.SuperAdmin,
                     ChangedAt = DateTime.UtcNow
@@ -277,7 +279,7 @@ namespace UniversiteYoklamaAPI.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Admin SuperAdmin'e terfi edilirken hata oluştu");
+                _logger.LogError(ex, "Kullanıcı SuperAdmin'e terfi edilirken hata oluştu");
                 return new RoleChangeResultDto
                 {
                     Success = false,
@@ -286,32 +288,20 @@ namespace UniversiteYoklamaAPI.Services
             }
         }
 
-        public async Task<RoleChangeResultDto> DemoteSuperAdminToAdminAsync(DemoteToAdminDto dto, int promoterId)
+        public async Task<RoleChangeResultDto> DemoteSuperAdminToTeacherAsync(int superAdminId, int promoterId)
         {
             try
             {
                 var superAdmin = await _context.Users
                     .Include(u => u.Faculty)
-                    .FirstOrDefaultAsync(u => u.Id == dto.SuperAdminId && u.UserType == UserRoles.SuperAdmin && u.IsActive);
+                    .FirstOrDefaultAsync(u => u.Id == superAdminId && u.UserType == UserRoles.SuperAdmin && u.IsActive);
 
                 if (superAdmin == null)
                 {
                     return new RoleChangeResultDto
                     {
                         Success = false,
-                        Message = "SuperAdmin bulunamadı veya aktif değil."
-                    };
-                }
-
-                var department = await _context.Departments
-                    .FirstOrDefaultAsync(d => d.Id == dto.DepartmentId && d.IsActive);
-
-                if (department == null)
-                {
-                    return new RoleChangeResultDto
-                    {
-                        Success = false,
-                        Message = "Hedef bölüm bulunamadı veya aktif değil."
+                        Message = "Dekan bulunamadı veya aktif değil."
                     };
                 }
 
@@ -322,31 +312,31 @@ namespace UniversiteYoklamaAPI.Services
                 }
 
                 var previousRole = superAdmin.UserType;
-                superAdmin.UserType = UserRoles.Admin;
-                superAdmin.DepartmentId = dto.DepartmentId;
-                superAdmin.FacultyId = department.FacultyId;
+                superAdmin.UserType = UserRoles.Teacher;
+                superAdmin.FacultyId = null;
+                superAdmin.DepartmentId = null;
                 superAdmin.PromotedBy = null;
                 superAdmin.PromotedDate = null;
                 superAdmin.UpdatedDate = DateTime.UtcNow;
 
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation("SuperAdmin {SuperAdminId} Admin rolüne tenzil edildi. İşlemi yapan: {PromoterId}", 
-                    dto.SuperAdminId, promoterId);
+                _logger.LogInformation("Dekan {SuperAdminId} Öğretmen rolüne tenzil edildi. İşlemi yapan: {PromoterId}", 
+                    superAdminId, promoterId);
 
                 return new RoleChangeResultDto
                 {
                     Success = true,
-                    Message = "Dekan başarıyla bölüm danışmanı rolüne tenzil edildi.",
+                    Message = "Dekan başarıyla öğretmen rolüne tenzil edildi.",
                     UserId = superAdmin.Id,
                     PreviousRole = previousRole,
-                    NewRole = UserRoles.Admin,
+                    NewRole = UserRoles.Teacher,
                     ChangedAt = DateTime.UtcNow
                 };
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "SuperAdmin tenzil edilirken hata oluştu");
+                _logger.LogError(ex, "Dekan tenzil edilirken hata oluştu");
                 return new RoleChangeResultDto
                 {
                     Success = false,

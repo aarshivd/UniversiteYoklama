@@ -161,6 +161,7 @@ export default function LocationPicker({
           center={mapCenter}
           zoom={16}
           scrollWheelZoom={true}
+          attributionControl={false}
           style={{ height: '100%', width: '100%' }}
           className="rounded-xl z-0"
         >

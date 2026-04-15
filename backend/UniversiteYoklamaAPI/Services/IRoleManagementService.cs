@@ -42,9 +42,9 @@ namespace UniversiteYoklamaAPI.Services
         Task<RoleChangeResultDto> PromoteAdminToSuperAdminAsync(PromoteToSuperAdminDto dto, int promoterId);
 
         /// <summary>
-        /// SuperAdmin'i Admin'e tenzil ettirir
+        /// SuperAdmin'i (Dekan) Öğretmene tenzil ettirir
         /// </summary>
-        Task<RoleChangeResultDto> DemoteSuperAdminToAdminAsync(DemoteToAdminDto dto, int promoterId);
+        Task<RoleChangeResultDto> DemoteSuperAdminToTeacherAsync(int superAdminId, int promoterId);
 
         /// <summary>
         /// Tüm SuperAdminleri listeler

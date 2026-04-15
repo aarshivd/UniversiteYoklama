@@ -107,6 +107,7 @@ export function useManageSuperAdmins({ filters }: UseManageSuperAdminsOptions) {
       isActive: t.isActive,
       courseCount: t.courseCount,
       canPromoteToAdmin: t.canPromoteToAdmin,
+      canPromoteToSuperAdmin: promotableAdminIds.has(t.id),
     }));
 
     return [...superAdmins, ...admins, ...teachers];

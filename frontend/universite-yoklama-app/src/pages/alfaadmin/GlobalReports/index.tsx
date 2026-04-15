@@ -135,7 +135,6 @@ export default function GlobalReports() {
                   variant="glass"
                   onClick={() => setExportOpen(true)}
                 >
-                  <Download className="w-4 h-4 mr-2" />
                   Dışa Aktar
                 </Button>
               </div>
@@ -164,7 +163,6 @@ export default function GlobalReports() {
                 onClick={() => setFilters(defaultFilters)}
                 className="ml-auto text-mtu-gray-500 hover:text-mtu-navy-900 dark:text-mtu-gray-400 dark:hover:text-white"
               >
-                <X className="w-4 h-4 mr-1" />
                 Temizle
               </Button>
             )}

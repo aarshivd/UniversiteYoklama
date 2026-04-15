@@ -301,7 +301,6 @@ export default function CourseStudentsModal({
               onClick={handleTemplateDownload}
               title="Excel İçe Aktarma Şablonunu İndir"
             >
-              <FileSpreadsheet className="w-4 h-4 mr-1" />
               Şablon
             </Button>
             <Button
@@ -315,7 +314,6 @@ export default function CourseStudentsModal({
                 <Spinner size="xs" />
               ) : (
                 <>
-                  <Upload className="w-4 h-4 mr-1" />
                   Excel ile Kayıt
                 </>
               )}

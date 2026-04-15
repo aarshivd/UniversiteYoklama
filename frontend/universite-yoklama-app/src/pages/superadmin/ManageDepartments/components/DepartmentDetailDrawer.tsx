@@ -210,7 +210,6 @@ export default function DepartmentDetailDrawer({
                       className="flex-1"
                       onClick={() => onEdit(department)}
                     >
-                      <Edit className="w-4 h-4 mr-2" />
                       Düzenle
                     </Button>
                     <Button
@@ -218,7 +217,6 @@ export default function DepartmentDetailDrawer({
                       className="flex-1"
                       onClick={() => onDelete(department)}
                     >
-                      <Trash2 className="w-4 h-4 mr-2" />
                       Sil
                     </Button>
                   </div>

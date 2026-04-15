@@ -497,7 +497,6 @@ export default function DnDScheduleView({
                       size="sm"
                       onClick={() => setShowCreateModal(true)}
                     >
-                      <BookOpen className="w-4 h-4" />
                       Yeni Ders Ekle
                     </Button>
                   </div>

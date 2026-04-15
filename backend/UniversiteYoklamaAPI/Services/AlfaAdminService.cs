@@ -421,11 +421,11 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<List<UserManagementDto>> GetPromotableToSuperAdminAsync()
         {
-            // SuperAdmin'e terfi edilebilecek Admin'ler
+            // SuperAdmin'e (Dekan) terfi edilebilecek Admin ve Öğretmenler
             return await _context.Users
                 .Include(u => u.Faculty)
                 .Include(u => u.Department)
-                .Where(u => u.UserType == UserRoles.Admin && u.IsActive)
+                .Where(u => (u.UserType == UserRoles.Admin || u.UserType == UserRoles.Teacher) && u.IsActive)
                 .Select(u => new UserManagementDto
                 {
                     Id = u.Id,
@@ -446,7 +446,8 @@ namespace UniversiteYoklamaAPI.Services
                     PromotedByName = null,
                     PromotedDate = u.PromotedDate
                 })
-                .OrderBy(u => u.LastName)
+                .OrderBy(u => u.UserType)
+                .ThenBy(u => u.LastName)
                 .ToListAsync();
         }
 
@@ -458,12 +459,9 @@ namespace UniversiteYoklamaAPI.Services
             );
         }
 
-        public async Task<RoleChangeResultDto> RemoveFacultyDeanAsync(int superAdminId, int targetDepartmentId, int alfaAdminId)
+        public async Task<RoleChangeResultDto> RemoveFacultyDeanAsync(int superAdminId, int alfaAdminId)
         {
-            return await _roleManagementService.DemoteSuperAdminToAdminAsync(
-                new DemoteToAdminDto { SuperAdminId = superAdminId, DepartmentId = targetDepartmentId },
-                alfaAdminId
-            );
+            return await _roleManagementService.DemoteSuperAdminToTeacherAsync(superAdminId, alfaAdminId);
         }
 
         public async Task<RoleChangeResultDto> ReassignFacultyDeanAsync(int superAdminId, int newFacultyId, int alfaAdminId)

@@ -250,7 +250,6 @@ export default function SuperAdminManageSemesters() {
             </div>
             <div className="flex items-center gap-2">
               <Button variant="primary" onClick={() => handleOpenForm()}>
-                <Plus className="w-4 h-4 mr-2" />
                 Yeni Dönem
               </Button>
             </div>

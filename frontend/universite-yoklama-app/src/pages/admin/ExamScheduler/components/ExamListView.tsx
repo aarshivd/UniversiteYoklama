@@ -168,7 +168,6 @@ export default function ExamListView({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2 flex-wrap">
             <Button variant="primary" onClick={() => setShowCreateModal(true)}>
-              <Plus className="w-4 h-4 mr-1.5" />
               {t('exam.addExam')}
             </Button>
             {exams.length > 0 && (

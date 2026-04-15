@@ -19,6 +19,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { ConfirmModal } from '@/components/organisms/Modal';
 import { toast } from '@/components/molecules/Toast';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { useTranslation } from '@/hooks/useTranslation';
 
 import FacultyTable from './components/FacultyTable';
 import FacultyFilters from './components/FacultyFilters';
@@ -33,6 +34,7 @@ import type { FacultyDetail } from '@/types/faculty.types';
 import { getCurrentDateFnsLocale } from '@/utils/date';
 
 export default function ManageFaculties() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const reducedMotion = usePrefersReducedMotion();
   const [filters, setFilters] = useState<FilterType>(defaultFilters);
@@ -62,12 +64,12 @@ export default function ManageFaculties() {
     onSuccess: () => {
   
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'faculties'] });
-      toast.success('Fakülte başarıyla silindi');
+      toast.success(t('alfaAdmin.facultyMgmt.deleteSuccess'));
       setDeletingFaculty(null);
     },
     onError: (error: any) => {
   
-      toast.error(error?.response?.data?.message || 'Fakülte silinemedi');
+      toast.error(error?.response?.data?.message || t('alfaAdmin.facultyMgmt.deleteError'));
     },
   });
 
@@ -87,7 +89,7 @@ export default function ManageFaculties() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">Fakülteler yükleniyor...</p>
+          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">{t('alfaAdmin.facultyMgmt.loadingFaculties')}</p>
         </div>
       </div>
     );
@@ -113,10 +115,10 @@ export default function ManageFaculties() {
                 </div>
                 <div>
                   <h1 className="text-2xl sm:text-3xl font-bold text-white">
-                    Fakülte Yönetimi
+                    {t('alfaAdmin.facultyMgmt.pageTitle')}
                   </h1>
                   <p className="text-mtu-gray-300 mt-1">
-                    {stats.total} fakülte • {stats.withDean} dekanlı • {stats.withoutDean} boş
+                    {t('alfaAdmin.facultyMgmt.subtitle', { total: stats.total, withDean: stats.withDean, withoutDean: stats.withoutDean })}
                   </p>
                 </div>
               </div>
@@ -133,11 +135,11 @@ export default function ManageFaculties() {
                   <span className="text-sm text-mtu-gray-200">{formattedDate}</span>
                 </div>
                 <Badge variant="primary" size="md">
-                  {stats.total} fakülte
+                  {t('alfaAdmin.facultyMgmt.facultyBadge', { count: stats.total })}
                 </Badge>
                 <Button variant="primary" onClick={() => setShowCreateModal(true)}>
                 
-                  Yeni Fakülte
+                  {t('alfaAdmin.facultyMgmt.newFaculty')}
                 </Button>
               </motion.div>
             </div>
@@ -164,10 +166,10 @@ export default function ManageFaculties() {
         isOpen={!!deletingFaculty}
         onClose={() => setDeletingFaculty(null)}
         onConfirm={() => deleteMutation.mutate(deletingFaculty!.id)}
-        title="Fakülteyi Sil"
-        description={`"${deletingFaculty?.name}" fakültesini silmek istediğinize emin misiniz?`}
-        confirmText="Sil"
-        cancelText="İptal"
+        title={t('alfaAdmin.facultyMgmt.deleteModalTitle')}
+        description={t('alfaAdmin.facultyMgmt.deleteModalDesc', { name: deletingFaculty?.name || '' })}
+        confirmText={t('alfaAdmin.facultyMgmt.deleteConfirm')}
+        cancelText={t('common.cancel')}
         variant="danger"
         isLoading={deleteMutation.isPending}
       />

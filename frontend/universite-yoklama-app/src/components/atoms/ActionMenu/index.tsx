@@ -146,19 +146,18 @@ export function ActionMenuContent({
   
     if (isOpen && triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
-      const scrollY = window.scrollY;
-      const scrollX = window.scrollX;
 
-      let left = rect.left + scrollX;
+      // position: fixed uses viewport coords — getBoundingClientRect already returns viewport-relative values
+      let left = rect.left;
       if (align === 'end') {
-        left = rect.right + scrollX - 160; // min-width of dropdown
+        left = rect.right - 160; // min-width of dropdown
       } else if (align === 'center') {
-        left = rect.left + scrollX + rect.width / 2 - 80;
+        left = rect.left + rect.width / 2 - 80;
       }
 
       setPosition({
-        top: rect.bottom + scrollY + sideOffset,
-        left: Math.max(8, left), // Prevent going off-screen left
+        top: rect.bottom + sideOffset,
+        left: Math.max(8, left),
       });
     }
   }, [isOpen, triggerRef, align, sideOffset]);

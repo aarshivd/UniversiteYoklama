@@ -52,7 +52,6 @@ export default function UserFilters({ filters, onChange, faculties }: Readonly<U
             onClick={clearFilters}
             className="ml-auto text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-900 dark:hover:text-white"
           >
-            <X className="w-4 h-4 mr-1" />
             Temizle
           </Button>
         )}
@@ -90,6 +89,7 @@ export default function UserFilters({ filters, onChange, faculties }: Readonly<U
             value={filters.facultyId?.toString() || ''}
             onChange={(val) => onChange({ ...filters, facultyId: val === '' ? undefined : Number(val) })}
             options={facultyOptions}
+            searchable
           />
         </div>
 

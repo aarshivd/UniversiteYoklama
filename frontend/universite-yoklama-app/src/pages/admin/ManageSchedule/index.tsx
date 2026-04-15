@@ -2,7 +2,7 @@
 
 
 import { useState, useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Calendar,
@@ -345,7 +345,6 @@ export default function ManageSchedule() {
               variant="primary"
               onClick={() => setShowExamModal(true)}
             >
-              <GraduationCap className="w-4 h-4 mr-1.5" />
               Ek Sınav
             </Button>
           ) : (
@@ -392,22 +391,30 @@ export default function ManageSchedule() {
         </div>
       </motion.div>
 
-      {/* Exam Week Banner */}
-      {examWeekInfo.isExamWeek && (
-        <motion.div variants={itemVariants}>
-          <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200 dark:border-mtu-turquoise-500/20">
-            <GraduationCap className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 shrink-0" />
-            <div>
-              <p className="text-sm font-semibold text-mtu-turquoise-700 dark:text-mtu-turquoise-300">
-                {examWeekInfo.examTypeLabel} Sınav Haftası
-              </p>
-              <p className="text-xs text-mtu-turquoise-600/70 dark:text-mtu-turquoise-400/70">
-                Bu hafta sınav haftasıdır. Ek ders eklenemez, yalnızca ek sınav eklenebilir.
-              </p>
+      {/* Exam Week Banner — AnimatePresence ensures proper re-mount animation */}
+      <AnimatePresence>
+        {examWeekInfo.isExamWeek && (
+          <motion.div
+            key="exam-week-banner"
+            initial={{ opacity: 0, y: -10, height: 0 }}
+            animate={{ opacity: 1, y: 0, height: 'auto' }}
+            exit={{ opacity: 0, y: -10, height: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200 dark:border-mtu-turquoise-500/20">
+              <GraduationCap className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 shrink-0" />
+              <div>
+                <p className="text-sm font-semibold text-mtu-turquoise-700 dark:text-mtu-turquoise-300">
+                  {examWeekInfo.examTypeLabel} Sınav Haftası
+                </p>
+                <p className="text-xs text-mtu-turquoise-600/70 dark:text-mtu-turquoise-400/70">
+                  Bu hafta sınav haftasıdır. Ek ders eklenemez, yalnızca ek sınav eklenebilir.
+                </p>
+              </div>
             </div>
-          </div>
-        </motion.div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Calendar */}
       <motion.div variants={itemVariants}>

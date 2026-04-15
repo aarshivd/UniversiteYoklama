@@ -118,7 +118,11 @@ export default function RiskAnalysisPanel({
                     <Building className="w-4 h-4 text-mtu-orange-500 dark:text-mtu-orange-400" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm text-mtu-navy-900 dark:text-white font-medium truncate">{faculty.facultyName || faculty.facultyCode || t('alfaAdmin.overview.risk.unnamedFaculty')}</p>
+                    <p className="text-sm text-mtu-navy-900 dark:text-white font-medium truncate">
+                      {faculty.facultyCode
+                        ? t(`alfaAdmin.faculties.${faculty.facultyCode}`, { defaultValue: faculty.facultyName || faculty.facultyCode })
+                        : (faculty.facultyName || t('alfaAdmin.overview.risk.unnamedFaculty'))}
+                    </p>
                     <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
                       {t('alfaAdmin.overview.risk.absentStudentsCount', { count: faculty.studentsAtRisk })}
                     </p>
