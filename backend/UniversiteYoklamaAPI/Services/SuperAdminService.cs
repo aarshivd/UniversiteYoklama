@@ -12,7 +12,7 @@ namespace UniversiteYoklamaAPI.Services
         private readonly IRoleManagementService _roleManagementService;
 
         public SuperAdminService(
-            ApplicationDbContext context, 
+            ApplicationDbContext context,
             ILogger<SuperAdminService> logger,
             IRoleManagementService roleManagementService)
         {
@@ -21,13 +21,9 @@ namespace UniversiteYoklamaAPI.Services
             _roleManagementService = roleManagementService;
         }
 
-        // ============================================
-        // BÖLÜM YÖNETİMİ
-        // ============================================
 
         public async Task<DepartmentDetailDto> CreateDepartmentAsync(SuperAdminCreateDepartmentDto dto, int facultyId, int creatorId)
         {
-            // Fakültenin var olup olmadığını kontrol et
             var faculty = await _context.Faculties
                 .FirstOrDefaultAsync(f => f.Id == facultyId && f.IsActive);
 
@@ -36,7 +32,6 @@ namespace UniversiteYoklamaAPI.Services
                 throw new ArgumentException("Fakülte bulunamadı.");
             }
 
-            // Aynı isimde bölüm var mı kontrol et
             var existingDepartment = await _context.Departments
                 .AnyAsync(d => d.FacultyId == facultyId && d.Name.ToLower() == dto.Name.ToLower() && d.IsActive);
 
@@ -57,7 +52,7 @@ namespace UniversiteYoklamaAPI.Services
             _context.Departments.Add(department);
             await _context.SaveChangesAsync();
 
-            _logger.LogInformation("Yeni bölüm oluşturuldu: {DepartmentName}, Fakülte: {FacultyId}, Oluşturan: {CreatorId}", 
+            _logger.LogInformation("Yeni bölüm oluşturuldu: {DepartmentName}, Fakülte: {FacultyId}, Oluşturan: {CreatorId}",
                 dto.Name, facultyId, creatorId);
 
             return new DepartmentDetailDto
@@ -88,9 +83,8 @@ namespace UniversiteYoklamaAPI.Services
                 throw new ArgumentException("Bölüm bulunamadı veya bu fakülteye ait değil.");
             }
 
-            // Aynı isimde başka bölüm var mı kontrol et
             var existingDepartment = await _context.Departments
-                .AnyAsync(d => d.FacultyId == facultyId && d.Id != departmentId && 
+                .AnyAsync(d => d.FacultyId == facultyId && d.Id != departmentId &&
                           d.Name.ToLower() == dto.Name.ToLower() && d.IsActive);
 
             if (existingDepartment)
@@ -134,14 +128,12 @@ namespace UniversiteYoklamaAPI.Services
                 throw new ArgumentException("Bölüm bulunamadı veya bu fakülteye ait değil.");
             }
 
-            // Bölümde aktif ders var mı kontrol et
             var hasCourses = await _context.Courses.AnyAsync(c => c.DepartmentId == departmentId && c.IsActive);
             if (hasCourses)
             {
                 throw new InvalidOperationException("Aktif dersleri olan bölüm silinemez. Önce dersleri kaldırın.");
             }
 
-            // Soft delete
             department.IsActive = false;
             await _context.SaveChangesAsync();
 
@@ -211,9 +203,6 @@ namespace UniversiteYoklamaAPI.Services
             };
         }
 
-        // ============================================
-        // FAKÜLTE RAPORLARI
-        // ============================================
 
         public async Task<FacultyAttendanceOverviewDto> GetFacultyAttendanceOverviewAsync(int facultyId)
         {
@@ -317,7 +306,7 @@ namespace UniversiteYoklamaAPI.Services
                     StudentCount = c.StudentCourses.Count,
                     TotalSessions = c.AttendanceSessions.Count,
                     AttendanceRate = Math.Round(attendanceRate, 2),
-                    StudentsAtRisk = 0, // TODO: Risk hesaplama
+                    StudentsAtRisk = 0,
                     LastSessionDate = c.AttendanceSessions.OrderByDescending(s => s.CreatedDate).FirstOrDefault()?.CreatedDate
                 };
             }).OrderBy(c => c.DepartmentName).ThenBy(c => c.CourseName).ToList();
@@ -364,14 +353,13 @@ namespace UniversiteYoklamaAPI.Services
                 TeacherCount = teacherCount,
                 TotalSessions = sessions,
                 AttendanceRate = Math.Round(attendanceRate, 2),
-                StudentsAtRisk = 0, // TODO: Risk hesaplama
+                StudentsAtRisk = 0,
                 AdminName = admin != null ? $"{admin.FirstName} {admin.LastName}" : null
             };
         }
 
         public async Task<List<FacultyStudentRiskDetailDto>> GetFacultyStudentsAtRiskAsync(int facultyId, int? departmentId = null)
         {
-            // Step 1: Get active departments in this faculty
             var deptQuery = _context.Departments
                 .Where(d => d.FacultyId == facultyId && d.IsActive);
             if (departmentId.HasValue)
@@ -386,7 +374,6 @@ namespace UniversiteYoklamaAPI.Services
 
             if (deptIds.Count == 0) return new List<FacultyStudentRiskDetailDto>();
 
-            // Step 2: Get active courses with absence limits
             var courses = await _context.Courses
                 .Where(c => c.DepartmentId != null && deptIds.Contains(c.DepartmentId.Value) && c.IsActive
                             && (c.TheoreticalAbsenceLimit.HasValue || c.PracticalAbsenceLimit.HasValue))
@@ -399,7 +386,6 @@ namespace UniversiteYoklamaAPI.Services
             var courseIds = courses.Select(c => c.Id).ToList();
             if (courseIds.Count == 0) return new List<FacultyStudentRiskDetailDto>();
 
-            // Step 3: Get active student enrollments with student info
             var enrollments = await _context.StudentCourses
                 .Where(sc => courseIds.Contains(sc.CourseId) && sc.IsActive)
                 .Select(sc => new {
@@ -408,7 +394,6 @@ namespace UniversiteYoklamaAPI.Services
                 })
                 .ToListAsync();
 
-            // Step 4: Get completed sessions (IsActive=false means ended) for these courses
             var sessions = await _context.AttendanceSessions
                 .Where(s => courseIds.Contains(s.CourseId) && !s.IsActive)
                 .Select(s => new { s.Id, s.CourseId, s.SessionType })
@@ -416,18 +401,15 @@ namespace UniversiteYoklamaAPI.Services
 
             var sessionIds = sessions.Select(s => s.Id).ToList();
 
-            // Step 5: Get attendance records (present or excused) for these sessions
             var attendedRecords = await _context.AttendanceRecords
                 .Where(r => sessionIds.Contains(r.SessionId) && (r.IsPresent || r.IsExcused))
                 .Select(r => new { r.StudentId, r.SessionId })
                 .ToListAsync();
 
-            // Build lookup: (CourseId, SessionType) -> Set of session IDs
             var sessionsByCourseType = sessions
                 .GroupBy(s => (s.CourseId, s.SessionType))
                 .ToDictionary(g => g.Key, g => g.Select(s => s.Id).ToHashSet());
 
-            // Build lookup: StudentId -> Set of attended session IDs
             var attendedByStudent = attendedRecords
                 .GroupBy(r => r.StudentId)
                 .ToDictionary(g => g.Key, g => g.Select(r => r.SessionId).ToHashSet());
@@ -443,7 +425,6 @@ namespace UniversiteYoklamaAPI.Services
                 var studentName = $"{enrollment.FirstName} {enrollment.LastName}";
                 var studentNumber = enrollment.StudentNumber ?? "";
 
-                // Theoretical
                 if (course.TheoreticalAbsenceLimit.HasValue)
                 {
                     if (sessionsByCourseType.TryGetValue((enrollment.CourseId, "Theoretical"), out var theorSessions))
@@ -477,7 +458,6 @@ namespace UniversiteYoklamaAPI.Services
                     }
                 }
 
-                // Practical
                 if (course.PracticalAbsenceLimit.HasValue)
                 {
                     if (sessionsByCourseType.TryGetValue((enrollment.CourseId, "Practical"), out var practSessions))
@@ -534,9 +514,6 @@ namespace UniversiteYoklamaAPI.Services
             _ => 0
         };
 
-        // ============================================
-        // KULLANICI YÖNETİMİ
-        // ============================================
 
         public async Task<List<UserManagementDto>> GetFacultyUsersAsync(int facultyId, string? userType = null)
         {
@@ -544,7 +521,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(u => u.Faculty)
                 .Include(u => u.Department)
                 .Include(u => u.Promoter)
-                .Where(u => u.FacultyId == facultyId || 
+                .Where(u => u.FacultyId == facultyId ||
                            (u.Department != null && u.Department.FacultyId == facultyId));
 
             if (!string.IsNullOrEmpty(userType))
@@ -601,9 +578,6 @@ namespace UniversiteYoklamaAPI.Services
             );
         }
 
-        // ============================================
-        // TAM KAPSAMLI RAPOR
-        // ============================================
 
         public async Task<FacultyCompleteReportDto> GetFacultyCompleteReportAsync(int facultyId)
         {
@@ -619,7 +593,6 @@ namespace UniversiteYoklamaAPI.Services
 
             var departmentIds = departments.Select(d => d.Id).ToList();
 
-            // Tüm dersler (oturumları, kayıtları ve öğrenci kayıtlarıyla birlikte)
             var courses = await _context.Courses
                 .Include(c => c.Department)
                 .Include(c => c.Teacher)
@@ -638,7 +611,6 @@ namespace UniversiteYoklamaAPI.Services
             var totalTeachers = await _context.Users
                 .CountAsync(u => u.FacultyId == facultyId && u.UserType == UserRoles.Teacher && u.IsActive);
 
-            // Hiyerarşik yapı oluştur
             var departmentReports = new List<DepartmentCompleteReportDto>();
 
             foreach (var dept in departments)
@@ -656,10 +628,8 @@ namespace UniversiteYoklamaAPI.Services
                     var presentRecords = allRecords.Count(ar => ar.IsPresent);
                     var courseAttendanceRate = totalRecords > 0 ? (double)presentRecords / totalRecords * 100 : 0;
 
-                    // Her oturum için risk hesaplama
                     var enrolledCount = c.StudentCourses.Count(sc => sc.IsActive);
 
-                    // Oturum özetleri
                     var sessionSummaries = c.AttendanceSessions
                         .OrderByDescending(s => s.CreatedDate)
                         .Select(s =>
@@ -682,7 +652,6 @@ namespace UniversiteYoklamaAPI.Services
                             };
                         }).ToList();
 
-                    // Risk: devamsızlık limiti aşan öğrenci sayısı
                     var studentsAtRisk = 0;
                     if (c.AttendanceSessions.Any())
                     {

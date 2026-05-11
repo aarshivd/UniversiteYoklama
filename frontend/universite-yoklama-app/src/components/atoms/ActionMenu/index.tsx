@@ -19,9 +19,6 @@ import { cn } from '@/utils/cn';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CONTEXT
-// ═══════════════════════════════════════════════════════════════════════════════
 
 interface ActionMenuContextType {
   readonly isOpen: boolean;
@@ -39,9 +36,6 @@ function useActionMenuContext() {
   return context;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ACTION MENU (ROOT)
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface ActionMenuProps {
   readonly children: ReactNode;
@@ -66,9 +60,6 @@ export function ActionMenu({ children, defaultOpen = false, onOpenChange }: Read
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ACTION MENU TRIGGER
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface ActionMenuTriggerProps {
   readonly children: ReactElement;
@@ -90,7 +81,6 @@ export function ActionMenuTrigger({ children, asChild = false }: Readonly<Action
       onClick: (e: MouseEvent) => {
   
         handleClick(e);
-        // Call original onClick if exists
         const originalOnClick = (children as ReactElement<{ onClick?: (e: MouseEvent) => void }>).props.onClick;
         if (originalOnClick) originalOnClick(e);
       },
@@ -113,9 +103,6 @@ export function ActionMenuTrigger({ children, asChild = false }: Readonly<Action
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ACTION MENU CONTENT
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface ActionMenuContentProps {
   readonly children: ReactNode;
@@ -135,22 +122,19 @@ export function ActionMenuContent({
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const [mounted, setMounted] = useState(false);
 
-  // Handle client-side mounting for Portal
   useEffect(() => {
   
     setMounted(true);
   }, []);
 
-  // Calculate position based on trigger element
   useEffect(() => {
   
     if (isOpen && triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
 
-      // position: fixed uses viewport coords — getBoundingClientRect already returns viewport-relative values
       let left = rect.left;
       if (align === 'end') {
-        left = rect.right - 160; // min-width of dropdown
+        left = rect.right - 160;
       } else if (align === 'center') {
         left = rect.left + rect.width / 2 - 80;
       }
@@ -162,7 +146,6 @@ export function ActionMenuContent({
     }
   }, [isOpen, triggerRef, align, sideOffset]);
 
-  // Close on click outside
   useEffect(() => {
   
     const handleClickOutside = (event: globalThis.MouseEvent) => {
@@ -179,7 +162,6 @@ export function ActionMenuContent({
       }
     };
 
-    // Close on escape
     const handleEscape = (event: KeyboardEvent) => {
   
       if (event.key === 'Escape') {
@@ -187,7 +169,6 @@ export function ActionMenuContent({
       }
     };
 
-    // Close on scroll
     const handleScroll = () => {
   
       setIsOpen(false);
@@ -206,7 +187,6 @@ export function ActionMenuContent({
     }
   }, [isOpen, setIsOpen, triggerRef]);
 
-  // Don't render on server or before mount
   if (!mounted) return null;
 
   const dropdownContent = (
@@ -236,13 +216,9 @@ export function ActionMenuContent({
     </AnimatePresence>
   );
 
-  // Use Portal to render dropdown at body level
   return createPortal(dropdownContent, document.body);
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ACTION MENU ITEM
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface ActionMenuItemProps {
   readonly children: ReactNode;
@@ -291,9 +267,6 @@ export const ActionMenuItem = forwardRef<HTMLButtonElement, ActionMenuItemProps>
 
 ActionMenuItem.displayName = 'ActionMenuItem';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ACTION MENU SEPARATOR
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface ActionMenuSeparatorProps {
   readonly className?: string;
@@ -309,9 +282,6 @@ export function ActionMenuSeparator({ className }: Readonly<ActionMenuSeparatorP
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ACTION MENU LABEL
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface ActionMenuLabelProps {
   readonly children: ReactNode;
@@ -331,8 +301,6 @@ export function ActionMenuLabel({ children, className }: Readonly<ActionMenuLabe
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// EXPORTS
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export default ActionMenu;
+

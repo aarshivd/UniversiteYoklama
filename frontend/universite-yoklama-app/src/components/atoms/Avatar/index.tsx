@@ -42,7 +42,6 @@ const statusColorClasses = {
   busy: 'bg-red-500',
 };
 
-// Generate consistent color based on name
 function getAvatarColor(name: string): string {
   const colors = [
     'bg-mtu-turquoise-500',
@@ -131,7 +130,7 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
           <User className="w-1/2 h-1/2" aria-hidden="true" />
         )}
 
-        {/* Status Indicator */}
+        {}
         {showStatus && status && (
           <motion.span
             className={cn(
@@ -152,7 +151,6 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
 
 Avatar.displayName = 'Avatar';
 
-// Avatar Group
 export interface AvatarGroupProps {
   children: React.ReactNode;
   max?: number;
@@ -220,3 +218,4 @@ export function AvatarGroup({ children, max = 4, size = 'md', className, animate
     </GroupComponent>
   );
 }
+

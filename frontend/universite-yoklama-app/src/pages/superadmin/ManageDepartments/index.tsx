@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// MANAGE DEPARTMENTS PAGE
-// CRUD operations for departments (SuperAdmin)
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -19,19 +15,16 @@ import { ConfirmModal } from '@/components/organisms/Modal';
 import { toast } from '@/components/molecules/Toast';
 import { handleApiError } from '@/utils/errorHandler';
 
-// Components
 import DepartmentTable from './components/DepartmentTable';
 import DepartmentFilters from './components/DepartmentFilters';
 import CreateDepartmentModal from './components/CreateDepartmentModal';
 import EditDepartmentModal from './components/EditDepartmentModal';
 import DepartmentDetailDrawer from './components/DepartmentDetailDrawer';
 
-// Hook & Types
 import { useManageDepartments } from './hooks/useManageDepartments';
 import { defaultFilters, type DepartmentFilters as FilterType } from './types';
 import type { Department } from '@/types/faculty.types';
 
-// Animation variants
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -48,21 +41,17 @@ const itemVariants = {
 export default function ManageDepartments() {
   const queryClient = useQueryClient();
 
-  // Filters state
   const [filters, setFilters] = useState<FilterType>(defaultFilters);
 
-  // Modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingDepartment, setEditingDepartment] = useState<Department | null>(null);
   const [viewingDepartment, setViewingDepartment] = useState<Department | null>(null);
   const [deletingDepartment, setDeletingDepartment] = useState<Department | null>(null);
 
-  // Fetch data
   const { departments, stats, isLoading, error, refetch } = useManageDepartments({
     filters,
   });
 
-  // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: (id: number) => superAdminApi.deleteDepartment(id),
     onSuccess: () => {
@@ -77,7 +66,6 @@ export default function ManageDepartments() {
     },
   });
 
-  // Handlers
   const handleView = (department: Department) => {
   
     setViewingDepartment(department);
@@ -102,7 +90,6 @@ export default function ManageDepartments() {
     }
   };
 
-  // Loading state
   if (isLoading && departments.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -114,7 +101,6 @@ export default function ManageDepartments() {
     );
   }
 
-  // Error state
   if (error) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -144,7 +130,7 @@ export default function ManageDepartments() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="gradient" padding="lg" shadow="lg">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -173,12 +159,12 @@ export default function ManageDepartments() {
         </GlassCard>
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <DepartmentFilters filters={filters} onChange={setFilters} />
       </motion.div>
 
-      {/* Table */}
+      {}
       <motion.div variants={itemVariants}>
         <DepartmentTable
           departments={departments}
@@ -189,14 +175,14 @@ export default function ManageDepartments() {
         />
       </motion.div>
 
-      {/* Create Modal */}
+      {}
       <CreateDepartmentModal
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         onSuccess={() => refetch()}
       />
 
-      {/* Edit Modal */}
+      {}
       <EditDepartmentModal
         isOpen={!!editingDepartment}
         onClose={() => setEditingDepartment(null)}
@@ -204,7 +190,7 @@ export default function ManageDepartments() {
         onSuccess={() => refetch()}
       />
 
-      {/* Detail Drawer */}
+      {}
       <DepartmentDetailDrawer
         department={viewingDepartment}
         onClose={() => setViewingDepartment(null)}
@@ -212,7 +198,7 @@ export default function ManageDepartments() {
         onDelete={handleDelete}
       />
 
-      {/* Delete Confirmation */}
+      {}
       <ConfirmModal
         isOpen={!!deletingDepartment}
         onClose={() => setDeletingDepartment(null)}
@@ -227,3 +213,4 @@ export default function ManageDepartments() {
     </motion.div>
   );
 }
+

@@ -2,9 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace UniversiteYoklamaAPI.DTOs
 {
-    /// <summary>
-    /// Tek seferlik oturum oluşturma isteği
-    /// </summary>
     public class CreateSingleSessionDto
     {
         [Required(ErrorMessage = "Oturum türü gereklidir.")]
@@ -29,15 +26,9 @@ namespace UniversiteYoklamaAPI.DTOs
         [StringLength(500, ErrorMessage = "Notlar en fazla 500 karakter olabilir.")]
         public string? Notes { get; set; }
 
-        /// <summary>
-        /// Oturum öğretmeni (opsiyonel, belirtilmezse dersin öğretmeni kullanılır)
-        /// </summary>
         public int? TeacherId { get; set; }
     }
 
-    /// <summary>
-    /// Tek seferlik oturum güncelleme isteği
-    /// </summary>
     public class UpdateSingleSessionDto
     {
         [Required(ErrorMessage = "Oturum türü gereklidir.")]
@@ -62,15 +53,9 @@ namespace UniversiteYoklamaAPI.DTOs
         [StringLength(500, ErrorMessage = "Notlar en fazla 500 karakter olabilir.")]
         public string? Notes { get; set; }
 
-        /// <summary>
-        /// Oturum öğretmeni (opsiyonel, belirtilmezse dersin öğretmeni kullanılır)
-        /// </summary>
         public int? TeacherId { get; set; }
     }
 
-    /// <summary>
-    /// Tek seferlik oturum detay bilgisi (Response)
-    /// </summary>
     public class SingleSessionDto
     {
         public int Id { get; set; }
@@ -78,38 +63,29 @@ namespace UniversiteYoklamaAPI.DTOs
         public string CourseName { get; set; } = string.Empty;
         public string CourseCode { get; set; } = string.Empty;
         
-        // Sınıf bilgileri
         public int ClassroomId { get; set; }
         public string ClassroomName { get; set; } = string.Empty;
         public string BuildingName { get; set; } = string.Empty;
         
-        // Oturum bilgileri
         public string SessionType { get; set; } = string.Empty;
         public string SessionTypeName => SessionType == "Theoretical" ? "Teorik" : "Uygulamalı";
         
-        // Zaman bilgileri
         public DateTime StartDateTime { get; set; }
         public DateTime EndDateTime { get; set; }
         public string Date => StartDateTime.ToString("yyyy-MM-dd");
         public string StartTime => StartDateTime.ToString("HH:mm");
         public string EndTime => EndDateTime.ToString("HH:mm");
         
-        /// <summary>
-        /// Gün (0-6): 0=Pazar, 1=Pazartesi, ..., 6=Cumartesi
-        /// </summary>
         public int DayOfWeek => (int)StartDateTime.DayOfWeek;
         public string DayOfWeekName => GetDayOfWeekName();
         
-        // Öğretmen bilgileri
         public int? TeacherId { get; set; }
         public string? TeacherName { get; set; }
 
-        // Ek bilgiler
         public string? Notes { get; set; }
         public bool IsOneTime { get; set; }
         public bool IsActive { get; set; }
         
-        // Durum bilgileri (set by controller using ISystemTimeService)
         public bool IsPast { get; set; }
         public bool IsCurrentlyActive { get; set; }
         public bool IsUpcoming { get; set; }
@@ -118,7 +94,7 @@ namespace UniversiteYoklamaAPI.DTOs
         {
             return DayOfWeek switch
             {
-                0 => "Pazar", // C# DayOfWeek enum'unda 0 Pazar'dır
+                0 => "Pazar",
                 1 => "Pazartesi",
                 2 => "Salı",
                 3 => "Çarşamba",
@@ -130,9 +106,6 @@ namespace UniversiteYoklamaAPI.DTOs
         }
     }
 
-    /// <summary>
-    /// Tek seferlik oturum listesi için özet DTO
-    /// </summary>
     public class SingleSessionListItemDto
     {
         public int Id { get; set; }

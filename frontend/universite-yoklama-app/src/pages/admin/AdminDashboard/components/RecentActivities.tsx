@@ -24,7 +24,6 @@ import type { ActivityLog } from '../types';
 import { activityTypeColors, activityTypeBgColors } from '../types';
 import { getCurrentDateFnsLocale } from '@/utils/date';
 
-// Subtle row background tints per activity type
 const activityRowBg: Record<string, string> = {
   Create: 'bg-mtu-turquoise-50/15 dark:bg-mtu-turquoise-500/3',
   Update: 'bg-mtu-navy-50/15 dark:bg-mtu-navy-500/3',
@@ -53,7 +52,6 @@ const activityIcons: Record<string, ElementType> = {
   End: Square,
 };
 
-// Safe timestamp formatting with validation
 function safeFormatTimestamp(timestamp: string, t: ReturnType<typeof useTranslation>['t']): string {
   try {
     const date = parseISO(timestamp);
@@ -65,7 +63,6 @@ function safeFormatTimestamp(timestamp: string, t: ReturnType<typeof useTranslat
 }
 
 export default function RecentActivities({ activities }: RecentActivitiesProps) {
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
   const { t } = useTranslation();
 
@@ -89,7 +86,7 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
         />
       ) : (
         <div className="relative space-y-4 max-h-72 lg:max-h-96 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-mtu-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
-          {/* Timeline line */}
+          {}
           <div
             className="absolute left-4 top-0 bottom-0 w-0.5 bg-linear-to-b from-mtu-turquoise-400/60 via-mtu-navy-200/40 to-transparent dark:from-mtu-turquoise-500/30 dark:via-mtu-navy-600/15 shadow-[0_0_8px_rgba(18,167,205,0.15)]"
             aria-hidden="true"
@@ -136,3 +133,4 @@ export default function RecentActivities({ activities }: RecentActivitiesProps) 
     </GlassCard>
   );
 }
+

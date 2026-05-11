@@ -1,56 +1,27 @@
-// ═══════════════════════════════════════════════════════════════
-// USE CHART DATA HOOK
-// MTÜ Yoklama Sistemi - Chart Veri Dönüştürme Hook'u
-// ═══════════════════════════════════════════════════════════════
 
 import { useMemo } from 'react';
 
-/**
- * Chart data transformation hook options
- */
+
 export interface UseChartDataOptions {
-  /** Hook'un aktif olup olmadığı */
+
   enabled?: boolean;
-  /** Boş veri kontrolü için minimum öğe sayısı */
+
   minItems?: number;
 }
 
-/**
- * Chart data transformation hook result
- */
+
 export interface UseChartDataResult<R> {
-  /** Dönüştürülmüş chart verisi */
+
   chartData: R[];
-  /** Veri boş mu */
+
   isEmpty: boolean;
-  /** Veri yükleniyor mu */
+
   isLoading: boolean;
-  /** Toplam öğe sayısı */
+
   count: number;
 }
 
-/**
- * Chart verisi dönüştürme hook'u
- *
- * Backend'den gelen veriyi chart komponentlerine uygun formata dönüştürür.
- * Memoization ile performans optimizasyonu sağlar.
- *
- * @example
- * ```tsx
- * const { chartData, isEmpty } = useChartData(
- *   monthlyStats,
- *   transformMonthlyStats,
- *   { enabled: !isLoading }
- * );
- *
- * return (
- *   <LineChart
- *     data={chartData}
- *     loading={isEmpty ? false : isLoading}
- *   />
- * );
- * ```
- */
+
 export function useChartData<T, R>(
   data: T[] | undefined | null,
   transformer: (data: T[]) => R[],
@@ -59,7 +30,6 @@ export function useChartData<T, R>(
   const { enabled = true, minItems = 0 } = options;
 
   const result = useMemo(() => {
-    // Check if data is loading or disabled
     if (!enabled) {
       return {
         chartData: [] as R[],
@@ -69,7 +39,6 @@ export function useChartData<T, R>(
       };
     }
 
-    // Check if data exists
     if (!data || !Array.isArray(data)) {
       return {
         chartData: [] as R[],
@@ -79,10 +48,8 @@ export function useChartData<T, R>(
       };
     }
 
-    // Transform data
     const transformed = transformer(data);
 
-    // Check minimum items
     const isEmpty = transformed.length < minItems;
 
     return {
@@ -96,11 +63,7 @@ export function useChartData<T, R>(
   return result;
 }
 
-/**
- * Filtered chart data hook
- *
- * Veriyi filtreler ve dönüştürür.
- */
+
 export function useFilteredChartData<T, R>(
   data: T[] | undefined | null,
   filter: (item: T) => boolean,
@@ -115,19 +78,15 @@ export function useFilteredChartData<T, R>(
   return useChartData(filteredData, transformer, options);
 }
 
-/**
- * Grouped chart data hook
- *
- * Veriyi gruplar ve her grup için ayrı veri döndürür.
- */
+
 export interface UseGroupedChartDataResult<R> {
-  /** Gruplandırılmış chart verisi */
+
   groupedData: Record<string, R[]>;
-  /** Grup isimleri */
+
   groups: string[];
-  /** Toplam boş mu */
+
   isEmpty: boolean;
-  /** Yükleniyor mu */
+
   isLoading: boolean;
 }
 
@@ -149,7 +108,6 @@ export function useGroupedChartData<T, R>(
       };
     }
 
-    // Group data
     const grouped = data.reduce(
       (acc, item) => {
         const key = groupBy(item);
@@ -162,7 +120,6 @@ export function useGroupedChartData<T, R>(
       {} as Record<string, T[]>
     );
 
-    // Transform each group
     const transformedGroups: Record<string, R[]> = {};
     for (const [key, items] of Object.entries(grouped)) {
       transformedGroups[key] = transformer(items);
@@ -181,11 +138,7 @@ export function useGroupedChartData<T, R>(
   return result;
 }
 
-/**
- * Aggregated chart data hook
- *
- * Veriyi belirli bir alana göre toplar.
- */
+
 export interface AggregatedDataPoint {
   key: string;
   value: number;
@@ -211,7 +164,6 @@ export function useAggregatedChartData<T>(
       };
     }
 
-    // Aggregate data
     const aggregated = data.reduce(
       (acc, item) => {
         const key = keyFn(item);
@@ -228,7 +180,6 @@ export function useAggregatedChartData<T>(
       {} as Record<string, { sum: number; count: number }>
     );
 
-    // Convert to array
     const chartData: AggregatedDataPoint[] = Object.entries(aggregated).map(
       ([key, { sum, count }]) => ({
         key,
@@ -249,17 +200,13 @@ export function useAggregatedChartData<T>(
   return result;
 }
 
-/**
- * Time series chart data hook
- *
- * Zaman serisi verisi için özelleştirilmiş hook.
- */
+
 export interface TimeSeriesOptions extends UseChartDataOptions {
-  /** Tarih alanı */
+
   dateField?: string;
-  /** Değer alanı */
+
   valueField?: string;
-  /** Tarih formatlama fonksiyonu */
+
   dateFormatter?: (date: string) => string;
 }
 
@@ -283,7 +230,6 @@ export function useTimeSeriesChartData<T extends Record<string, unknown>>(
       };
     }
 
-    // Sort by date and add formatted date
     const sortedData = [...data]
       .sort((a, b) => {
         const dateA = new Date(a[dateField] as string).getTime();
@@ -305,3 +251,4 @@ export function useTimeSeriesChartData<T extends Record<string, unknown>>(
 
   return result;
 }
+

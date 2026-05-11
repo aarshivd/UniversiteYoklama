@@ -10,16 +10,13 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { Badge } from '@/components/atoms/Badge';
 import { Select, type SelectOption } from '@/components/atoms/Select';
 
-// Components
 import StudentStats from './components/StudentStats';
 import StudentFilters from './components/StudentFilters';
 import StudentTable from './components/StudentTable';
 import StudentDetailModal from './components/StudentDetailModal';
 
-// Hook
 import { useCourseStudents } from './hooks/useCourseStudents';
 
-// Animation variants
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -58,16 +55,13 @@ export default function CourseStudents() {
     refetch,
   } = useCourseStudents(user?.id);
 
-  // Get selected course
   const selectedCourse = courses.find(c => c.id === selectedCourseId);
 
-  // Course options for Select component
   const courseOptions: SelectOption[] = courses.map(course => ({
     value: course.id,
     label: `${course.courseCode} - ${course.courseName}`,
   }));
 
-  // Student counts for filters
   const studentCounts = {
     all: stats.totalStudents,
     Excellent: stats.excellent,
@@ -76,7 +70,6 @@ export default function CourseStudents() {
     Critical: stats.critical,
   };
 
-  // Loading state
   if (isLoadingCourses && courses.length === 0) {
   
     return (
@@ -91,7 +84,6 @@ export default function CourseStudents() {
     );
   }
 
-  // Error state
   if (error && students.length === 0) {
   
     return (
@@ -120,14 +112,14 @@ export default function CourseStudents() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <Users className="w-7 h-7 text-mtu-turquoise-400" />
-            Ders Öğrencileri
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2 sm:gap-3">
+            <Users className="w-6 h-6 sm:w-7 sm:h-7 text-mtu-turquoise-400 shrink-0" />
+            <span className="truncate">Ders Öğrencileri</span>
           </h1>
-          <p className="text-mtu-gray-400 mt-1">
+          <p className="text-xs sm:text-sm text-mtu-gray-400 mt-1">
             Derslerinize kayıtlı öğrencileri görüntüleyin
           </p>
         </div>
@@ -135,21 +127,21 @@ export default function CourseStudents() {
           variant="outline"
           onClick={() => refetch()}
           disabled={isLoadingStudents}
-          className="border-white/20 text-white hover:bg-white/10"
+          className="border-white/20 text-white hover:bg-white/10 self-start sm:self-auto"
         >
            Yenile
         </Button>
       </motion.div>
 
-      {/* Course Selector */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="light" padding="md">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+            <div className="flex items-center gap-2 shrink-0">
               <BookOpen className="w-5 h-5 text-mtu-gray-400" />
               <span className="font-medium text-white">Ders:</span>
             </div>
-            <div className="flex-1 max-w-md">
+            <div className="flex-1 w-full sm:max-w-md">
               <Select
                 options={courseOptions}
                 value={selectedCourseId || ''}
@@ -159,7 +151,7 @@ export default function CourseStudents() {
               />
             </div>
             {selectedCourse && (
-              <Badge variant="outline" size="sm">
+              <Badge variant="outline" size="sm" className="self-start sm:self-auto">
                 {selectedCourse.studentCount || 0} öğrenci
               </Badge>
             )}
@@ -167,14 +159,14 @@ export default function CourseStudents() {
         </GlassCard>
       </motion.div>
 
-      {/* Stats */}
+      {}
       {!isLoadingStudents && (
         <motion.div variants={itemVariants}>
           <StudentStats stats={stats} />
         </motion.div>
       )}
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="light" padding="md">
           <StudentFilters
@@ -188,7 +180,7 @@ export default function CourseStudents() {
         </GlassCard>
       </motion.div>
 
-      {/* Students Table */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="light" padding="md">
           <StudentTable
@@ -199,7 +191,7 @@ export default function CourseStudents() {
         </GlassCard>
       </motion.div>
 
-      {/* Detail Modal */}
+      {}
       <StudentDetailModal
         isOpen={isDetailModalOpen}
         onClose={closeDetailModal}
@@ -209,3 +201,4 @@ export default function CourseStudents() {
     </motion.div>
   );
 }
+

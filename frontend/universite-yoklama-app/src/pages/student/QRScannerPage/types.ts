@@ -1,23 +1,14 @@
-// QR Scanner Page Types
 
-/**
- * Scanner state machine states
- */
+
 export type ScanState = 'idle' | 'scanning' | 'processing' | 'success' | 'error';
 
-/**
- * Camera permission status
- */
+
 export type CameraPermission = 'granted' | 'denied' | 'prompt';
 
-/**
- * Location status for display
- */
+
 export type LocationStatusType = 'loading' | 'valid' | 'invalid' | 'error' | 'refreshing';
 
-/**
- * Attendance API response
- */
+
 export interface AttendanceResponse {
   success: boolean;
   message: string;
@@ -28,9 +19,7 @@ export interface AttendanceResponse {
   failureReason?: string;
 }
 
-/**
- * QR Scanner internal state
- */
+
 export interface QRScannerState {
   scanState: ScanState;
   torchEnabled: boolean;
@@ -39,9 +28,7 @@ export interface QRScannerState {
   scannedCode: string | null;
 }
 
-/**
- * Location position data
- */
+
 export interface LocationPosition {
   latitude: number;
   longitude: number;
@@ -49,17 +36,13 @@ export interface LocationPosition {
   timestamp: number;
 }
 
-/**
- * Extended location position with validation
- */
+
 export interface ExtendedLocationPosition extends LocationPosition {
   isValid: boolean;
   validationMessage?: string;
 }
 
-/**
- * QR code parsed data from teacher's QR
- */
+
 export interface QRCodeData {
   sessionId: number;
   courseId?: number;
@@ -69,12 +52,11 @@ export interface QRCodeData {
   token?: string;
 }
 
-/**
- * Attendance submission request
- */
+
 export interface AttendanceSubmitRequest {
   sessionId: number;
   sessionCode: string;
   latitude?: number;
   longitude?: number;
 }
+

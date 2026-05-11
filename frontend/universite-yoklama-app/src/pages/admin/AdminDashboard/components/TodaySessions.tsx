@@ -19,8 +19,6 @@ type SessionStatus = 'active' | 'completed' | 'upcoming';
 
 function getSessionStatus(session: TodaySession): SessionStatus {
   if (session.isActive) return 'active';
-  // startTime/endTime are string times like "09:00" or full ISO dates
-  // If not active, determine based on time comparison
   try {
     const now = new Date();
     const endParts = session.endTime.split(':');
@@ -32,7 +30,6 @@ function getSessionStatus(session: TodaySession): SessionStatus {
       if (currentMinutes < endMinutes) return 'upcoming';
     }
   } catch {
-    // fallback
   }
   return 'completed';
 }
@@ -76,7 +73,6 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
 
     return [...sessions].sort((a, b) => {
 
-      // Active first, then upcoming, then completed
       const statusOrder: Record<SessionStatus, number> = { active: 0, upcoming: 1, completed: 2 };
       const statusA = getSessionStatus(a);
       const statusB = getSessionStatus(b);
@@ -153,7 +149,7 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
                       </span>
                       <span className="flex items-center gap-1">
                         <Clock className="w-3 h-3" />
-                        {session.startTime} - {session.endTime}
+                        {session.startTime.includes('T') ? (session.startTime.split('T')[1] ?? '').substring(0, 5) : session.startTime.substring(0, 5)} - {session.endTime.includes('T') ? (session.endTime.split('T')[1] ?? '').substring(0, 5) : session.endTime.substring(0, 5)}
                       </span>
                     </div>
                   </div>
@@ -172,3 +168,4 @@ export default function TodaySessions({ sessions }: TodaySessionsProps) {
     </GlassCard>
   );
 }
+

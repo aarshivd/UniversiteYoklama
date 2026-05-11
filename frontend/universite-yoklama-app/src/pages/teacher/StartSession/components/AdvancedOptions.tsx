@@ -44,7 +44,6 @@ export default function AdvancedOptions({
   const [isOpen, setIsOpen] = useState(false);
   const contentId = 'advanced-options-content';
 
-  // Handler for Switch component
   const handleLocationChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       onLocationRequiredChange(e.target.checked);
@@ -54,7 +53,7 @@ export default function AdvancedOptions({
 
   return (
     <div className="rounded-xl border border-mtu-navy-200/30 dark:border-white/10 overflow-hidden">
-      {/* Toggle button */}
+      {}
       <Button
         type="button"
         variant="ghost"
@@ -73,7 +72,7 @@ export default function AdvancedOptions({
         </span>
       </Button>
 
-      {/* Expandable content */}
+      {}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -85,7 +84,7 @@ export default function AdvancedOptions({
             className="overflow-hidden"
           >
             <div className="p-4 pt-0 space-y-6 border-t border-mtu-navy-200/30 dark:border-white/10">
-              {/* Location required toggle */}
+              {}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
@@ -109,7 +108,7 @@ export default function AdvancedOptions({
                 </p>
               </div>
 
-              {/* Max distance (only if location required) */}
+              {}
               <AnimatePresence>
                 {locationRequired && (
                   <motion.div
@@ -154,7 +153,7 @@ export default function AdvancedOptions({
                 )}
               </AnimatePresence>
 
-              {/* QR Refresh interval */}
+              {}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
@@ -196,3 +195,4 @@ export default function AdvancedOptions({
     </div>
   );
 }
+

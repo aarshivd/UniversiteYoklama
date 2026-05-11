@@ -87,7 +87,7 @@ export default function ScheduleFilters({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Course Filter */}
+        {}
         <div>
           <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('courses.title')}</label>
           <Select
@@ -101,7 +101,7 @@ export default function ScheduleFilters({
           />
         </div>
 
-        {/* Teacher Filter */}
+        {}
         <div>
           <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('courses.teacher')}</label>
           <Select
@@ -115,7 +115,7 @@ export default function ScheduleFilters({
           />
         </div>
 
-        {/* Classroom Filter */}
+        {}
         <div>
           <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('exam.classroom')}</label>
           <Select
@@ -129,7 +129,7 @@ export default function ScheduleFilters({
           />
         </div>
 
-        {/* Session Type Filter */}
+        {}
         <div>
           <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Oturum Tipi</label>
           <Select
@@ -149,3 +149,4 @@ export default function ScheduleFilters({
     </div>
   );
 }
+

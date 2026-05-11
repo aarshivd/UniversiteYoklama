@@ -1,5 +1,3 @@
-// Teacher Dashboard Types
-// Based on backend API response DTOs
 
 import type {
   TodayTeacherSchedule,
@@ -19,7 +17,6 @@ export interface TeacherStatistics {
 }
 
 export interface TodayScheduleItem extends TodayTeacherSchedule {
-  // Extended from base type - already readonly
 }
 
 export interface ActiveSessionItem {
@@ -89,7 +86,6 @@ export interface TeacherDashboardData {
   readonly upcomingCourses: readonly TeacherUpcomingCourse[];
 }
 
-// Status configurations — dual-mode (light + dark)
 export const sessionStatusConfig = {
   Active: {
     label: 'Aktif',
@@ -135,3 +131,4 @@ export const riskLevelConfig = {
     borderColor: 'border-mtu-orange-200/50 dark:border-mtu-orange-500/30',
   },
 } as const;
+

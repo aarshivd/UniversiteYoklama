@@ -7,15 +7,13 @@ namespace UniversiteYoklamaAPI.Services
 {
     public interface IScheduleService
     {
-        // Genişletilmiş oturum listesi
         Task<List<ExpandedSessionDto>> GetExpandedScheduleAsync(
             DateTime startDate, DateTime endDate, List<Course> courses);
 
         Task<List<ExpandedSessionDto>> GetExpandedScheduleAsync(
-            DateTime startDate, DateTime endDate, int? courseId, 
+            DateTime startDate, DateTime endDate, int? courseId,
             int userId, string? userRole, int? departmentId = null);
 
-        // Çakışma kontrolleri
         Task<bool> CheckSessionConflictAsync(
             int courseId, DateTime date, TimeSpan startTime, TimeSpan endTime);
 
@@ -29,11 +27,9 @@ namespace UniversiteYoklamaAPI.Services
             DateTime startDateTime, DateTime endDateTime,
             int? excludeSingleSessionId = null, int? excludeTemplateId = null);
 
-        // Kullanıcı dersleri
         Task<List<Course>> GetTeacherCoursesAsync(int teacherId, DateTime startDate, DateTime endDate);
         Task<List<Course>> GetStudentCoursesAsync(int studentId, DateTime startDate, DateTime endDate);
 
-        // Haftalık program
         Task<WeeklyScheduleDto> GetStudentWeeklyScheduleAsync(int studentId);
         Task<WeeklyScheduleDto> GetTeacherWeeklyScheduleAsync(int teacherId);
         Task<WeeklyScheduleDto> GetDepartmentWeeklyScheduleAsync(int departmentId);
@@ -59,9 +55,20 @@ namespace UniversiteYoklamaAPI.Services
         {
             var expandedSessions = new List<ExpandedSessionDto>();
 
+            var courseIds = courses.Select(c => c.Id).ToList();
+            var exams = courseIds.Count == 0
+                ? new List<ExamSession>()
+                : await _context.ExamSessions
+                    .Include(e => e.Classroom)
+                    .Include(e => e.Course)
+                    .Where(e => e.IsActive
+                                && courseIds.Contains(e.CourseId)
+                                && e.StartDateTime >= startDate
+                                && e.StartDateTime <= endDate.AddDays(1))
+                    .ToListAsync();
+
             foreach (var course in courses)
             {
-                // SessionTemplate'lardan oturumlar oluştur
                 if (course.SessionTemplates != null)
                 {
                     foreach (var template in course.SessionTemplates.Where(st => st.IsActive))
@@ -72,7 +79,47 @@ namespace UniversiteYoklamaAPI.Services
                     }
                 }
 
-                // SingleSession'ları ekle
+                var courseExams = exams.Where(e => e.CourseId == course.Id);
+                foreach (var exam in courseExams)
+                {
+                    var examStartLocal = _timeService.ToLocalTime(exam.StartDateTime);
+                    var examEndLocal = _timeService.ToLocalTime(exam.EndDateTime);
+                    expandedSessions.Add(new ExpandedSessionDto
+                    {
+                        Id = $"exam_{exam.Id}",
+                        CourseId = course.Id,
+                        CourseName = course.CourseName,
+                        CourseCode = course.CourseCode,
+                        TeacherId = exam.TeacherId ?? course.TeacherId,
+                        TeacherName = course.Teacher != null
+                            ? $"{course.Teacher.FirstName} {course.Teacher.LastName}"
+                            : "Bilinmiyor",
+                        ClassroomId = exam.ClassroomId,
+                        ClassroomName = exam.Classroom?.Name ?? "Belirtilmemiş",
+                        BuildingName = exam.Classroom?.BuildingName ?? "",
+                        SessionType = "Exam",
+                        Date = examStartLocal.Date,
+                        StartTime = examStartLocal.TimeOfDay,
+                        EndTime = examEndLocal.TimeOfDay,
+                        StartDateTime = examStartLocal,
+                        EndDateTime = examEndLocal,
+                        IsOneTime = true,
+                        ExamSessionId = exam.Id,
+                        ExamType = exam.ExamType,
+                        ExamTypeName = exam.ExamType switch
+                        {
+                            "Midterm" => "Vize",
+                            "Final" => "Final",
+                            "Makeup" => "Bütünleme",
+                            _ => exam.ExamType,
+                        },
+                        Notes = exam.Notes,
+                        IsPast = examEndLocal < _timeService.GetNow(),
+                        IsCurrentlyActive = examStartLocal <= _timeService.GetNow() && examEndLocal >= _timeService.GetNow(),
+                        IsUpcoming = examStartLocal > _timeService.GetNow(),
+                    });
+                }
+
                 if (course.SingleSessions != null)
                 {
                     var turkeyOffset = _timeService.GetUtcOffset();
@@ -137,7 +184,6 @@ namespace UniversiteYoklamaAPI.Services
             }
             else if (userRole == "Admin")
             {
-                // Admin sadece kendi bölümündeki dersleri görür
                 var query = _context.Courses
                     .Include(c => c.Teacher)
                     .Include(c => c.SessionTemplates.Where(st => st.IsActive))
@@ -146,13 +192,11 @@ namespace UniversiteYoklamaAPI.Services
                         .ThenInclude(ss => ss.Classroom)
                     .Where(c => c.IsActive);
 
-                // Bölüm filtresi
                 if (departmentId.HasValue)
                 {
                     query = query.Where(c => c.DepartmentId == departmentId.Value);
                 }
 
-                // Ders filtresi
                 if (courseId.HasValue)
                 {
                     query = query.Where(c => c.Id == courseId.Value);
@@ -165,7 +209,6 @@ namespace UniversiteYoklamaAPI.Services
                 courses = new List<Course>();
             }
 
-            // Ders filtresi (diğer roller için)
             if (courseId.HasValue && userRole != "Admin")
             {
                 courses = courses.Where(c => c.Id == courseId.Value).ToList();
@@ -179,14 +222,12 @@ namespace UniversiteYoklamaAPI.Services
         {
             var sessions = new List<ExpandedSessionDto>();
 
-            // Başlangıç tarihinden itibaren ilk uygun günü bul
             var current = startDate;
             while ((int)current.DayOfWeek != template.DayOfWeek && current <= endDate)
             {
                 current = current.AddDays(1);
             }
 
-            // Bu template için tüm override'ları önceden yükle (performans için)
             var overrides = await _context.SessionTemplateOverrides
                 .Include(so => so.OverrideClassroom)
                 .Where(so => so.SessionTemplateId == template.Id &&
@@ -195,13 +236,10 @@ namespace UniversiteYoklamaAPI.Services
                             so.OverrideDate <= endDate.Date)
                 .ToDictionaryAsync(so => so.OverrideDate.Date);
 
-            // Her hafta için oturum oluştur
             while (current <= endDate)
             {
-                // Bu tarih için override var mı kontrol et
                 var hasOverride = overrides.TryGetValue(current.Date, out var overrideData);
 
-                // Override değerleri veya template değerlerini kullan
                 var startTime = hasOverride && overrideData!.OverrideStartTime.HasValue
                     ? overrideData.OverrideStartTime.Value
                     : template.StartTime;
@@ -265,7 +303,6 @@ namespace UniversiteYoklamaAPI.Services
             if (course == null)
                 return false;
 
-            // Öğretmen çakışması - SingleSession
             var teacherConflict = await _context.SingleSessions
                 .Include(ss => ss.Course)
                 .AnyAsync(ss => ss.IsActive &&
@@ -278,7 +315,6 @@ namespace UniversiteYoklamaAPI.Services
             if (teacherConflict)
                 return true;
 
-            // Öğretmen çakışması - SessionTemplate (aynı gün)
             var dayOfWeek = (int)date.DayOfWeek;
             var templateTeacherConflict = await _context.SessionTemplates
                 .Include(st => st.Course)
@@ -300,7 +336,6 @@ namespace UniversiteYoklamaAPI.Services
         {
             var result = new ConflictCheckResult();
 
-            // Öğretmen çakışması
             var teacherConflict = await _context.SessionTemplates
                 .Include(st => st.Course)
                 .Include(st => st.Classroom)
@@ -329,7 +364,6 @@ namespace UniversiteYoklamaAPI.Services
                 });
             }
 
-            // Sınıf çakışması
             var classroomConflict = await _context.SessionTemplates
                 .Include(st => st.Course)
                 .Include(st => st.Classroom)
@@ -372,7 +406,6 @@ namespace UniversiteYoklamaAPI.Services
             var startTime = startDateTime.TimeOfDay;
             var endTime = endDateTime.TimeOfDay;
 
-            // SessionTemplate'lerde çakışma kontrolü
             var templateResult = await CheckSessionTemplateConflictAsync(
                 courseId, teacherId, classroomId, dayOfWeek, startTime, endTime,
                 excludeTemplateId);
@@ -384,7 +417,6 @@ namespace UniversiteYoklamaAPI.Services
                 result.ConflictDetails.AddRange(templateResult.ConflictDetails);
             }
 
-            // SingleSession'larda öğretmen çakışması
             var teacherConflict = await _context.SingleSessions
                 .Include(ss => ss.Course)
                 .Include(ss => ss.Classroom)
@@ -404,7 +436,6 @@ namespace UniversiteYoklamaAPI.Services
                     $"({teacherConflict.StartDateTime:dd.MM.yyyy HH:mm}-{teacherConflict.EndDateTime:HH:mm})");
             }
 
-            // SingleSession'larda sınıf çakışması
             var classroomConflict = await _context.SingleSessions
                 .Include(ss => ss.Course)
                 .Include(ss => ss.Classroom)
@@ -467,7 +498,6 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<WeeklyScheduleDto> GetStudentWeeklyScheduleAsync(int studentId)
         {
-            // Öğrenci bilgilerini al
             var student = await _context.Users
                 .Include(u => u.Department)
                 .FirstOrDefaultAsync(u => u.Id == studentId);
@@ -477,7 +507,6 @@ namespace UniversiteYoklamaAPI.Services
                 return new WeeklyScheduleDto { UserId = studentId };
             }
 
-            // Öğrencinin kayıtlı olduğu derslerin oturum şablonlarını al
             var sessionTemplates = await _context.SessionTemplates
                 .Include(st => st.Course)
                     .ThenInclude(c => c.Teacher)
@@ -489,13 +518,24 @@ namespace UniversiteYoklamaAPI.Services
                 .ThenBy(st => st.StartTime)
                 .ToListAsync();
 
-            return BuildWeeklySchedule(studentId, student.FirstName + " " + student.LastName, 
-                "Student", student.DepartmentId, student.Department?.Name, sessionTemplates);
+            var (weekStart, weekEnd) = GetCurrentWeekRange();
+            var weekExams = await _context.ExamSessions
+                .Include(e => e.Classroom)
+                .Include(e => e.Course)
+                    .ThenInclude(c => c!.Teacher)
+                .Where(e => e.IsActive
+                            && e.Course!.IsActive
+                            && e.Course!.StudentCourses.Any(sc => sc.StudentId == studentId && sc.IsActive)
+                            && e.StartDateTime >= weekStart
+                            && e.StartDateTime < weekEnd.AddDays(1))
+                .ToListAsync();
+
+            return BuildWeeklySchedule(studentId, student.FirstName + " " + student.LastName,
+                "Student", student.DepartmentId, student.Department?.Name, sessionTemplates, weekExams);
         }
 
         public async Task<WeeklyScheduleDto> GetTeacherWeeklyScheduleAsync(int teacherId)
         {
-            // Öğretmen bilgilerini al
             var teacher = await _context.Users
                 .Include(u => u.Department)
                 .FirstOrDefaultAsync(u => u.Id == teacherId);
@@ -505,7 +545,6 @@ namespace UniversiteYoklamaAPI.Services
                 return new WeeklyScheduleDto { UserId = teacherId };
             }
 
-            // Öğretmenin derslerinin oturum şablonlarını al
             var sessionTemplates = await _context.SessionTemplates
                 .Include(st => st.Course)
                     .ThenInclude(c => c.Teacher)
@@ -517,13 +556,34 @@ namespace UniversiteYoklamaAPI.Services
                 .ThenBy(st => st.StartTime)
                 .ToListAsync();
 
+            var (weekStart, weekEnd) = GetCurrentWeekRange();
+            var weekExams = await _context.ExamSessions
+                .Include(e => e.Classroom)
+                .Include(e => e.Course)
+                    .ThenInclude(c => c!.Teacher)
+                .Where(e => e.IsActive
+                            && e.Course!.IsActive
+                            && (e.TeacherId == teacherId || e.Course!.TeacherId == teacherId)
+                            && e.StartDateTime >= weekStart
+                            && e.StartDateTime < weekEnd.AddDays(1))
+                .ToListAsync();
+
             return BuildWeeklySchedule(teacherId, teacher.FirstName + " " + teacher.LastName,
-                "Teacher", teacher.DepartmentId, teacher.Department?.Name, sessionTemplates);
+                "Teacher", teacher.DepartmentId, teacher.Department?.Name, sessionTemplates, weekExams);
+        }
+
+        private (DateTime start, DateTime end) GetCurrentWeekRange()
+        {
+            var today = _timeService.GetNow().Date;
+            var dayOfWeek = (int)today.DayOfWeek;
+            var daysFromMonday = dayOfWeek == 0 ? 6 : dayOfWeek - 1;
+            var monday = today.AddDays(-daysFromMonday);
+            var sunday = monday.AddDays(6);
+            return (monday, sunday);
         }
 
         public async Task<WeeklyScheduleDto> GetDepartmentWeeklyScheduleAsync(int departmentId)
         {
-            // Bölüm bilgilerini al
             var department = await _context.Departments.FindAsync(departmentId);
 
             if (department == null)
@@ -531,7 +591,6 @@ namespace UniversiteYoklamaAPI.Services
                 return new WeeklyScheduleDto { UserId = departmentId };
             }
 
-            // Bölümdeki tüm derslerin oturum şablonlarını al
             var sessionTemplates = await _context.SessionTemplates
                 .Include(st => st.Course)
                     .ThenInclude(c => c.Teacher)
@@ -543,15 +602,29 @@ namespace UniversiteYoklamaAPI.Services
                 .ThenBy(st => st.StartTime)
                 .ToListAsync();
 
+            var (weekStart, weekEnd) = GetCurrentWeekRange();
+            var weekExams = await _context.ExamSessions
+                .Include(e => e.Classroom)
+                .Include(e => e.Course)
+                    .ThenInclude(c => c!.Teacher)
+                .Where(e => e.IsActive
+                            && e.Course!.IsActive
+                            && e.Course!.DepartmentId == departmentId
+                            && e.StartDateTime >= weekStart
+                            && e.StartDateTime < weekEnd.AddDays(1))
+                .ToListAsync();
+
             return BuildWeeklySchedule(departmentId, department.Name,
-                "Admin", departmentId, department.Name, sessionTemplates);
+                "Admin", departmentId, department.Name, sessionTemplates, weekExams);
         }
 
         private WeeklyScheduleDto BuildWeeklySchedule(
             int userId, string userName, string userRole,
             int? departmentId, string? departmentName,
-            List<SessionTemplate> sessionTemplates)
+            List<SessionTemplate> sessionTemplates,
+            List<ExamSession>? weekExams = null)
         {
+            weekExams ??= new List<ExamSession>();
             var schedule = new WeeklyScheduleDto
             {
                 UserId = userId,
@@ -562,10 +635,8 @@ namespace UniversiteYoklamaAPI.Services
                 Days = new List<ScheduleDayDto>()
             };
 
-            // Günleri oluştur (Pazartesi'den Pazar'a)
             var dayNames = new[] {"Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi" };
 
-            // Hafta günlerini sırala: 1-6, 0 (Pazartesi'den Pazar'a)
             var orderedDays = new[] { 1, 2, 3, 4, 5, 6, 0 };
 
             foreach (var dayOfWeek in orderedDays)
@@ -574,27 +645,65 @@ namespace UniversiteYoklamaAPI.Services
                     .Where(st => st.DayOfWeek == dayOfWeek)
                     .ToList();
 
+                var sessions = dayTemplates.Select(st => new ScheduleSessionDto
+                {
+                    SessionTemplateId = st.Id,
+                    CourseId = st.CourseId,
+                    CourseName = st.Course?.CourseName ?? "Bilinmiyor",
+                    CourseCode = st.Course?.CourseCode ?? "",
+                    StartTime = st.StartTime.ToString(@"hh\:mm"),
+                    EndTime = st.EndTime.ToString(@"hh\:mm"),
+                    ClassroomId = st.ClassroomId,
+                    ClassroomName = st.Classroom?.Name ?? "Belirtilmemiş",
+                    BuildingName = st.Classroom?.BuildingName ?? "",
+                    SessionType = st.SessionType,
+                    TeacherId = st.Course?.TeacherId,
+                    TeacherName = st.Course?.Teacher != null
+                        ? $"{st.Course.Teacher.FirstName} {st.Course.Teacher.LastName}"
+                        : null
+                }).ToList();
+
+                var dayExams = weekExams
+                    .Where(e => (int)_timeService.ToLocalTime(e.StartDateTime).DayOfWeek == dayOfWeek)
+                    .ToList();
+                foreach (var exam in dayExams)
+                {
+                    var startLocal = _timeService.ToLocalTime(exam.StartDateTime);
+                    var endLocal = _timeService.ToLocalTime(exam.EndDateTime);
+                    sessions.Add(new ScheduleSessionDto
+                    {
+                        SessionTemplateId = 0,
+                        CourseId = exam.CourseId,
+                        CourseName = exam.Course?.CourseName ?? "",
+                        CourseCode = exam.Course?.CourseCode ?? "",
+                        StartTime = startLocal.ToString("HH:mm"),
+                        EndTime = endLocal.ToString("HH:mm"),
+                        ClassroomId = exam.ClassroomId,
+                        ClassroomName = exam.Classroom?.Name ?? "Belirtilmemiş",
+                        BuildingName = exam.Classroom?.BuildingName ?? "",
+                        SessionType = "Exam",
+                        TeacherId = exam.TeacherId ?? exam.Course?.TeacherId,
+                        TeacherName = exam.Course?.Teacher != null
+                            ? $"{exam.Course.Teacher.FirstName} {exam.Course.Teacher.LastName}"
+                            : null,
+                        ExamSessionId = exam.Id,
+                        ExamType = exam.ExamType,
+                        ExamTypeName = exam.ExamType switch
+                        {
+                            "Midterm" => "Vize",
+                            "Final" => "Final",
+                            "Makeup" => "Bütünleme",
+                            _ => exam.ExamType,
+                        },
+                        ExamDate = startLocal.ToString("yyyy-MM-dd"),
+                    });
+                }
+
                 var dayDto = new ScheduleDayDto
                 {
                     DayOfWeek = dayOfWeek,
                     DayName = dayNames[dayOfWeek],
-                    Sessions = dayTemplates.Select(st => new ScheduleSessionDto
-                    {
-                        SessionTemplateId = st.Id,
-                        CourseId = st.CourseId,
-                        CourseName = st.Course?.CourseName ?? "Bilinmiyor",
-                        CourseCode = st.Course?.CourseCode ?? "",
-                        StartTime = st.StartTime.ToString(@"hh\:mm"),
-                        EndTime = st.EndTime.ToString(@"hh\:mm"),
-                        ClassroomId = st.ClassroomId,
-                        ClassroomName = st.Classroom?.Name ?? "Belirtilmemiş",
-                        BuildingName = st.Classroom?.BuildingName ?? "",
-                        SessionType = st.SessionType,
-                        TeacherId = st.Course?.TeacherId,
-                        TeacherName = st.Course?.Teacher != null 
-                            ? $"{st.Course.Teacher.FirstName} {st.Course.Teacher.LastName}" 
-                            : null
-                    }).ToList()
+                    Sessions = sessions.OrderBy(s => s.StartTime).ToList()
                 };
 
                 schedule.Days.Add(dayDto);

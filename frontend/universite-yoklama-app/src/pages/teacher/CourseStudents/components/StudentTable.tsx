@@ -73,7 +73,7 @@ export default function StudentTable({
             `}
           >
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-              {/* Student Info */}
+              {}
               <div className="flex items-center gap-3 flex-1 min-w-0">
                 <div className={`
                   w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0
@@ -100,31 +100,31 @@ export default function StudentTable({
                 </div>
               </div>
 
-              {/* Stats */}
-              <div className="flex items-center gap-4 sm:gap-6 flex-wrap">
-                {/* Attendance Rate */}
+              {}
+              <div className="grid grid-cols-3 sm:flex sm:items-center sm:gap-6 sm:flex-wrap gap-3">
+                {}
                 <div className="text-center">
-                  <div className="flex items-center gap-1 text-mtu-gray-400 text-xs mb-1">
+                  <div className="flex items-center justify-center gap-1 text-mtu-gray-400 text-xs mb-1">
                     <TrendingUp className="w-3 h-3" />
                     <span>Katılım</span>
                   </div>
-                  <p className={`text-lg font-bold ${config.color}`}>
+                  <p className={`text-base sm:text-lg font-bold ${config.color}`}>
                     %{student.attendanceRate.toFixed(0)}
                   </p>
                 </div>
 
-                {/* Sessions */}
+                {}
                 <div className="text-center">
                   <div className="text-xs text-mtu-gray-400 mb-1">Oturum</div>
-                  <p className="text-lg font-bold text-white">
+                  <p className="text-base sm:text-lg font-bold text-white">
                     {student.attendedSessions}/{student.totalSessions}
                   </p>
                 </div>
 
-                {/* Absences */}
+                {}
                 <div className="text-center">
                   <div className="text-xs text-mtu-gray-400 mb-1">Devamsızlık</div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-center gap-2">
                     <span className="text-sm text-blue-400" title="Teorik">
                       T:{student.theoreticalAbsences}
                     </span>
@@ -134,7 +134,7 @@ export default function StudentTable({
                   </div>
                 </div>
 
-                {/* Status Badge */}
+                {}
                 <Badge
                   variant="default"
                   size="sm"
@@ -143,7 +143,7 @@ export default function StudentTable({
                   <span className={config.color}>{config.label}</span>
                 </Badge>
 
-                {/* Last Attendance */}
+                {}
                 {student.lastAttendance && (
                   <div className="text-center hidden lg:block">
                     <div className="flex items-center gap-1 text-mtu-gray-400 text-xs mb-1">
@@ -156,19 +156,20 @@ export default function StudentTable({
                   </div>
                 )}
 
-                {/* View Detail */}
+                {}
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => onViewDetail(student.studentId)}
-                  className="text-mtu-turquoise-400 hover:bg-mtu-turquoise-500/10"
+                  className="text-mtu-turquoise-400 hover:bg-mtu-turquoise-500/10 col-span-3 sm:col-span-1 w-full sm:w-auto"
                 >
-                  <Eye className="w-4 h-4 sm:mr-1" />
+                  <Eye className="w-4 h-4 mr-1" />
+                  <span className="sm:hidden">Detay</span>
                 </Button>
               </div>
             </div>
 
-            {/* Progress bar */}
+            {}
             <div className="mt-3">
               <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
                 <div
@@ -187,3 +188,4 @@ export default function StudentTable({
     </div>
   );
 }
+

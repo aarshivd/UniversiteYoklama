@@ -1,0 +1,21 @@
+{
+  "name": "expo-hardware-dpop",
+  "version": "1.0.0",
+  "description": "Hardware-backed P-256 DPoP key for Android Keystore / iOS Secure Enclave",
+  "main": "src/index",
+  "types": "src/index",
+  "scripts": {
+    "build": "expo-module build"
+  },
+  "peerDependencies": {
+    "expo": "*"
+  },
+  "expo": {
+    "autolinking": {
+      "platforms": {
+        "ios": {},
+        "android": {}
+      }
+    }
+  }
+}

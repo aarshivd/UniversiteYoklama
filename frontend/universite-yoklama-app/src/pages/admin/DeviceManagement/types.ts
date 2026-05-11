@@ -1,15 +1,14 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEVICE MANAGEMENT TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
-import type { StudentDeviceOverview, DeviceStats } from '@/types/device.types';
+import type {
+  StudentDeviceOverview,
+  StudentDeviceGroup,
+  StudentDeviceItem,
+  DeviceStats,
+} from '@/types/device.types';
 
-// Re-export for convenience
-export type { StudentDeviceOverview, DeviceStats };
+export type { StudentDeviceOverview, StudentDeviceGroup, StudentDeviceItem, DeviceStats };
 
-/**
- * Filtre durumu
- */
+
 export interface DeviceManagementFilters {
   search: string;
   hasDevice?: boolean;
@@ -18,18 +17,14 @@ export interface DeviceManagementFilters {
   pageSize: number;
 }
 
-/**
- * Cihaz durumu seçenekleri
- */
+
 export const DEVICE_STATUS_OPTIONS = [
   { value: '', label: 'Tüm Durumlar' },
   { value: 'true', label: 'Cihaz Kayıtlı' },
   { value: 'false', label: 'Cihaz Kayıtsız' },
 ];
 
-/**
- * Durum renkleri
- */
+
 export const CREDENTIAL_STATUS = {
   active: {
     label: 'Aktif',
@@ -44,3 +39,4 @@ export const CREDENTIAL_STATUS = {
     border: 'border-mtu-gray-300 dark:border-mtu-gray-500/50',
   },
 };
+

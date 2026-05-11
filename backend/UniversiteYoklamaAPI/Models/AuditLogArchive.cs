@@ -3,9 +3,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace UniversiteYoklamaAPI.Models
 {
-    /// <summary>
-    /// AuditLog kayıtlarının arşivi. 90 günden eski loglar bu tabloya taşınır.
-    /// </summary>
     public class AuditLogArchive
     {
         [Key]
@@ -50,7 +47,8 @@ namespace UniversiteYoklamaAPI.Models
         [Column(TypeName = "nvarchar(max)")]
         public string? Metadata { get; set; }
 
-        /// <summary>Arşive taşınma tarihi</summary>
+        public bool IsAnonymized { get; set; } = false;
+
         public DateTime ArchivedAt { get; set; } = DateTime.UtcNow;
     }
 }

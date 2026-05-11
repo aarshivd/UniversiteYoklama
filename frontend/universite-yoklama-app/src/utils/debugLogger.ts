@@ -1,11 +1,4 @@
-// ═══════════════════════════════════════════════════════════════
-// DEBUG LOGGER
-// MTÜ Yoklama Sistemi - Geliştirme ve Hata Ayıklama Logger'ı
-// ═══════════════════════════════════════════════════════════════
 
-// ═══════════════════════════════════════════════════════════════
-// TYPES
-// ═══════════════════════════════════════════════════════════════
 
 export type LogLevel = 'debug' | 'log' | 'info' | 'warn' | 'error';
 
@@ -28,21 +21,18 @@ export interface LogEntry {
 }
 
 export interface DebugLoggerConfig {
-  /** Logger aktif mi */
+
   enabled: boolean;
-  /** Konsola yazdır */
+
   consoleOutput: boolean;
-  /** SessionStorage'a kaydet */
+
   persistLogs: boolean;
-  /** Minimum log seviyesi */
+
   minLevel: LogLevel;
-  /** Aktif namespace'ler (boş = hepsi) */
+
   namespaces: LogNamespace[];
 }
 
-// ═══════════════════════════════════════════════════════════════
-// CONSTANTS
-// ═══════════════════════════════════════════════════════════════
 
 const MAX_LOGS = 200;
 const STORAGE_KEY = 'mtu_debug_logs';
@@ -82,9 +72,6 @@ const DEFAULT_CONFIG: DebugLoggerConfig = {
   namespaces: [],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// HELPER FUNCTIONS
-// ═══════════════════════════════════════════════════════════════
 
 function generateLogId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -109,9 +96,6 @@ function shouldLog(
   return true;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// DEBUG LOGGER CLASS
-// ═══════════════════════════════════════════════════════════════
 
 class DebugLogger {
   private logs: LogEntry[] = [];
@@ -122,9 +106,6 @@ class DebugLogger {
     this.loadLogs();
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // CONFIGURATION
-  // ─────────────────────────────────────────────────────────────
 
   private loadConfig(): DebugLoggerConfig {
     if (typeof window === 'undefined') return DEFAULT_CONFIG;
@@ -135,7 +116,6 @@ class DebugLogger {
         return { ...DEFAULT_CONFIG, ...JSON.parse(stored) };
       }
     } catch {
-      // Ignore parse errors
     }
     return DEFAULT_CONFIG;
   }
@@ -146,34 +126,30 @@ class DebugLogger {
     try {
       sessionStorage.setItem(CONFIG_KEY, JSON.stringify(this.config));
     } catch {
-      // Ignore storage errors
     }
   }
 
-  /** Logger yapılandırmasını günceller */
+
   configure(options: Partial<DebugLoggerConfig>): void {
     this.config = { ...this.config, ...options };
     this.saveConfig();
   }
 
-  /** Mevcut yapılandırmayı döndürür */
+
   getConfig(): DebugLoggerConfig {
     return { ...this.config };
   }
 
-  /** Logger'ı etkinleştirir */
+
   enable(): void {
     this.configure({ enabled: true });
   }
 
-  /** Logger'ı devre dışı bırakır */
+
   disable(): void {
     this.configure({ enabled: false });
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // STORAGE
-  // ─────────────────────────────────────────────────────────────
 
   private loadLogs(): void {
     if (typeof window === 'undefined') return;
@@ -197,13 +173,9 @@ class DebugLogger {
       }
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.logs));
     } catch {
-      // Ignore storage errors
     }
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // LOGGING METHODS
-  // ─────────────────────────────────────────────────────────────
 
   private addLog(
     level: LogLevel,
@@ -250,7 +222,6 @@ class DebugLogger {
     }
   }
 
-  // Genel log metodları
   debug(message: string, data?: unknown): void {
     this.addLog('debug', 'general', message, data);
   }
@@ -271,7 +242,6 @@ class DebugLogger {
     this.addLog('error', 'general', message, data);
   }
 
-  // Namespace'li log metodları
   api = {
     debug: (message: string, data?: unknown) =>
       this.addLog('debug', 'api', message, data),
@@ -350,40 +320,34 @@ class DebugLogger {
       this.addLog('error', 'qr', message, data),
   };
 
-  // ─────────────────────────────────────────────────────────────
-  // LOG RETRIEVAL & FILTERING
-  // ─────────────────────────────────────────────────────────────
 
-  /** Tüm logları döndürür */
+
   getLogs(): LogEntry[] {
     return [...this.logs];
   }
 
-  /** Belirli seviyedeki logları döndürür */
+
   getLogsByLevel(level: LogLevel): LogEntry[] {
     return this.logs.filter((log) => log.level === level);
   }
 
-  /** Belirli namespace'deki logları döndürür */
+
   getLogsByNamespace(namespace: LogNamespace): LogEntry[] {
     return this.logs.filter((log) => log.namespace === namespace);
   }
 
-  /** Sadece hataları döndürür */
+
   getErrors(): LogEntry[] {
     return this.getLogsByLevel('error');
   }
 
-  /** Son N logu döndürür */
+
   getRecentLogs(count: number): LogEntry[] {
     return this.logs.slice(-count);
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // UTILITY METHODS
-  // ─────────────────────────────────────────────────────────────
 
-  /** Tüm logları temizler */
+
   clear(): void {
     this.logs = [];
     if (typeof window !== 'undefined') {
@@ -391,12 +355,12 @@ class DebugLogger {
     }
   }
 
-  /** Log sayısını döndürür */
+
   count(): number {
     return this.logs.length;
   }
 
-  /** Logları konsola formatlı yazdırır */
+
   printLogs(filter?: { level?: LogLevel; namespace?: LogNamespace }): void {
     let filteredLogs = this.logs;
 
@@ -421,7 +385,7 @@ class DebugLogger {
     console.groupEnd();
   }
 
-  /** Logları JSON olarak export eder */
+
   exportAsJson(): string {
     return JSON.stringify(
       {
@@ -434,7 +398,7 @@ class DebugLogger {
     );
   }
 
-  /** JSON dosyası olarak indirir */
+
   downloadLogs(): void {
     if (typeof window === 'undefined') return;
 
@@ -451,13 +415,9 @@ class DebugLogger {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// EXPORT & GLOBAL ACCESS
-// ═══════════════════════════════════════════════════════════════
 
 export const debugLogger = new DebugLogger();
 
-// Window'a type-safe ekleme
 declare global {
   interface Window {
     debugLogger: DebugLogger;
@@ -467,3 +427,4 @@ declare global {
 if (typeof window !== 'undefined') {
   window.debugLogger = debugLogger;
 }
+

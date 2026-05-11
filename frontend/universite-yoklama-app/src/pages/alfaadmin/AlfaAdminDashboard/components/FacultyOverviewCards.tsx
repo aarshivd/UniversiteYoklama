@@ -2,9 +2,6 @@
 
 import { useTranslation } from '@/hooks/useTranslation';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// FACULTY OVERVIEW CARDS — Dual-theme with row numbering & colorful stats
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import { Building, Users, BookOpen, AlertTriangle, Shield } from 'lucide-react';
@@ -15,7 +12,6 @@ import { getAttendanceColor, ATTENDANCE_THRESHOLDS } from '@/utils/chartHelpers'
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import type { FacultyAttendanceSummary } from '@/types/admin.types';
 
-// Row number color-coded by attendance rate (dual-theme)
 const getRowNumberClass = (rate: number): string => {
   
   if (rate >= ATTENDANCE_THRESHOLDS.SAFE) return 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20';
@@ -23,7 +19,6 @@ const getRowNumberClass = (rate: number): string => {
   return 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200/50 dark:border-red-500/20';
 };
 
-// Text color based on attendance rate (dual-theme)
 const getRiskTextClass = (rate: number): string => {
   
   if (rate >= ATTENDANCE_THRESHOLDS.SAFE) return 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400';
@@ -61,12 +56,11 @@ export default function FacultyOverviewCards({
     );
   }
 
-  // Sort by attendance rate descending
   const sortedFaculties = [...faculties].sort((a, b) => b.attendanceRate - a.attendanceRate);
 
   return (
     <GlassCard variant="light" padding="none" className="overflow-hidden border-l-4 border-l-mtu-navy-500">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
@@ -79,7 +73,7 @@ export default function FacultyOverviewCards({
         </div>
       </div>
 
-      {/* Faculty Grid */}
+      {}
       <div className="p-4">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {sortedFaculties.map((faculty, index) => (
@@ -90,16 +84,16 @@ export default function FacultyOverviewCards({
               transition={reducedMotion ? { duration: 0 } : { delay: index * 0.05 }}
               className="p-4 rounded-xl bg-mtu-gray-50/50 dark:bg-white/5 hover:bg-mtu-navy-50/50 dark:hover:bg-white/10 transition-colors border border-mtu-gray-200/50 dark:border-white/5"
             >
-              {/* Top row: number + name + progress ring */}
+              {}
               <div className="flex items-start justify-between mb-3 gap-3">
                 <div className="flex items-start gap-3 flex-1 min-w-0">
-                  {/* Row number — color-coded by attendance */}
+                  {}
                   <span className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5 ${getRowNumberClass(faculty.attendanceRate)}`}>
                     {index + 1}
                   </span>
                   <div className="min-w-0">
                     <h4 className="text-base text-mtu-navy-900 dark:text-white font-semibold truncate">
-                      {faculty.facultyCode 
+                      {faculty.facultyCode
                         ? t(`alfaAdmin.faculties.${faculty.facultyCode}`, { defaultValue: faculty.facultyName || faculty.facultyCode })
                         : (faculty.facultyName || t('alfaAdmin.unnamedFaculty'))}
                     </h4>
@@ -134,7 +128,7 @@ export default function FacultyOverviewCards({
                 </div>
               </div>
 
-              {/* Dean Info */}
+              {}
               {faculty.deanName && (
                 <div className="flex items-center gap-2 mb-3 px-2 py-1.5 rounded-lg bg-mtu-gold-50/50 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/30 dark:border-mtu-gold-500/15">
                   <div className="p-1 rounded-md bg-mtu-gold-100 dark:bg-mtu-gold-500/20">
@@ -144,7 +138,7 @@ export default function FacultyOverviewCards({
                 </div>
               )}
 
-              {/* Stats — colorful mini-cards */}
+              {}
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="p-2 rounded-lg bg-mtu-navy-50/50 dark:bg-white/5 border border-mtu-navy-100/50 dark:border-white/5">
                   <div className="flex items-center justify-center mb-1">
@@ -169,7 +163,7 @@ export default function FacultyOverviewCards({
                 </div>
               </div>
 
-              {/* Risk indicator */}
+              {}
               {faculty.studentsAtRisk > 0 && (
                 <div className="mt-3 flex items-center gap-2 p-2 rounded-lg bg-red-50/80 dark:bg-red-500/10 border border-red-200/50 dark:border-red-500/20">
                   <AlertTriangle className="w-4 h-4 text-red-500 dark:text-red-400" />
@@ -224,3 +218,4 @@ function FacultyOverviewSkeleton() {
     </GlassCard>
   );
 }
+

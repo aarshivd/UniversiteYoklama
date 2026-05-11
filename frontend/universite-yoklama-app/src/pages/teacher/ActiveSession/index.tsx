@@ -11,32 +11,28 @@ import { Badge } from '@/components/atoms/Badge';
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { ConfirmModal } from '@/components/organisms/Modal';
 
-// Components
 import QRCodeDisplay from './components/QRCodeDisplay';
 import SessionTimer from './components/SessionTimer';
 import LiveAttendanceList from './components/LiveAttendanceList';
 import AttendanceProgress from './components/AttendanceProgress';
 import SessionControls from './components/SessionControls';
 import FullScreenQR from './components/FullScreenQR';
+import BlockSessionBanner from './components/BlockSessionBanner';
 
-// Hook
 import { useActiveSession } from './hooks/useActiveSession';
 
-// Types
 import { sessionTypeConfig } from '../StartSession/types';
 
-// Type guard for session type
 type SessionType = 'Theoretical' | 'Practical';
 const isValidSessionType = (type: string): type is SessionType => {
   
   return type === 'Theoretical' || type === 'Practical';
 };
 
-// Loading skeleton component
 function ActiveSessionSkeleton() {
   return (
     <div className="space-y-6" role="status" aria-label="Oturum yükleniyor">
-      {/* Header skeleton */}
+      {}
       <div className="flex items-start gap-4">
         <Skeleton shape="rectangle" className="w-10 h-10 rounded-lg" />
         <div className="space-y-2 flex-1">
@@ -50,15 +46,15 @@ function ActiveSessionSkeleton() {
         </div>
       </div>
 
-      {/* Grid skeleton */}
+      {}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left column */}
+        {}
         <div className="space-y-6">
           <Skeleton variant="card" className="h-80" />
           <Skeleton variant="card" className="h-32" />
           <Skeleton variant="card" className="h-40" />
         </div>
-        {/* Right column */}
+        {}
         <div className="lg:col-span-2 space-y-6">
           <Skeleton variant="card" className="h-48" />
           <Skeleton variant="card" className="h-96" />
@@ -72,7 +68,6 @@ function ActiveSessionSkeleton() {
 export default function ActiveSession() {
   const prefersReducedMotion = useReducedMotion();
 
-  // Animation variants - respects reduced motion preference
   const containerVariants = prefersReducedMotion
     ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
     : {
@@ -102,6 +97,7 @@ export default function ActiveSession() {
     error,
     isPollingPaused,
     refreshQR,
+    toggleAutoRefresh,
     finalizeAttendance,
     refetch,
     retryConnection,
@@ -109,22 +105,23 @@ export default function ActiveSession() {
     setIsFullScreenQROpen,
     newAttendees,
     clearNewAttendees,
+    lastRefreshAt,
   } = useActiveSession(numericSessionId);
 
-  // Verified students state (inline checkboxes)
   const [verifiedIds, setVerifiedIds] = useState<Set<number>>(new Set());
   const [manuallyRemoved, setManuallyRemoved] = useState<Set<number>>(new Set());
   const [isConfirmFinalizeOpen, setIsConfirmFinalizeOpen] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'qr' | 'attendance'>('qr');
 
-  // Sync verifiedIds when attendedStudents changes (new QR scans auto-checked)
-  // Preserves manual unchecks by tracking them in manuallyRemoved
   useEffect(() => {
-  
-    const serverIds = (session?.attendedStudents || []).map(s => s.studentId);
+
+    const validIds = (session?.attendedStudents || [])
+      .filter(s => s.isLocationValid)
+      .map(s => s.studentId);
     setVerifiedIds(prev => {
-  
+
       const next = new Set(prev);
-      for (const id of serverIds) {
+      for (const id of validIds) {
         if (!manuallyRemoved.has(id)) {
           next.add(id);
         }
@@ -176,12 +173,10 @@ export default function ActiveSession() {
     finalizeAttendance(Array.from(verifiedIds));
   };
 
-  // Loading state - use skeleton
   if (isLoading && !session) {
     return <ActiveSessionSkeleton />;
   }
 
-  // Error state
   if (error && !session) {
     return (
       <div
@@ -244,7 +239,7 @@ export default function ActiveSession() {
       className="space-y-6"
       aria-label={`${session.courseName} aktif yoklama oturumu`}
     >
-      {/* Connection Lost Banner */}
+      {}
       {isPollingPaused && (
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -267,17 +262,17 @@ export default function ActiveSession() {
         </motion.div>
       )}
 
-      {/* Header */}
-      <motion.header variants={itemVariants} className="flex items-start justify-between gap-4">
-        <div className="flex items-start gap-4">
+      {}
+      <motion.header variants={itemVariants} className="flex items-start justify-between gap-3 sm:gap-4">
+        <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
           <button
             onClick={() => navigate('/teacher/courses')}
-            className="p-2 rounded-lg hover:bg-mtu-navy-100/50 dark:hover:bg-white/10 transition-colors mt-1"
+            className="p-2 rounded-lg hover:bg-mtu-navy-100/50 dark:hover:bg-white/10 transition-colors mt-1 shrink-0"
             aria-label="Derslerim sayfasına dön"
           >
-            <ArrowLeft className="w-6 h-6 text-mtu-gray-400" aria-hidden="true" />
+            <ArrowLeft className="w-5 h-5 sm:w-6 sm:h-6 text-mtu-gray-400" aria-hidden="true" />
           </button>
-          <div>
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap mb-1">
               <Badge variant="outline" size="sm">{session.courseCode}</Badge>
               {typeConfig && (
@@ -304,22 +299,61 @@ export default function ActiveSession() {
                 Aktif
               </Badge>
             </div>
-            <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">
+            <h1 className="text-xl sm:text-2xl font-bold text-mtu-navy-900 dark:text-white truncate">
               {session.courseName}
             </h1>
-            <div className="flex items-center gap-2 mt-1 text-mtu-gray-600 dark:text-mtu-gray-400">
-              <Building className="w-4 h-4" aria-hidden="true" />
-              <span>{session.classroomName}</span>
+            <div className="flex items-center gap-2 mt-1 text-sm sm:text-base text-mtu-gray-600 dark:text-mtu-gray-400">
+              <Building className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{session.classroomName}</span>
             </div>
           </div>
         </div>
       </motion.header>
 
-      {/* Main Content Grid */}
+      {}
+      <div className="lg:hidden flex glass-inner rounded-xl p-1">
+        <button
+          type="button"
+          onClick={() => setMobileTab('qr')}
+          className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+            mobileTab === 'qr'
+              ? 'bg-gradient-to-r from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-md'
+              : 'text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-700 dark:hover:text-white'
+          }`}
+        >
+          QR Kod
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileTab('attendance')}
+          className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+            mobileTab === 'attendance'
+              ? 'bg-gradient-to-r from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-md'
+              : 'text-mtu-gray-500 dark:text-mtu-gray-400 hover:text-mtu-navy-700 dark:hover:text-white'
+          }`}
+        >
+          Katılım ({session.attendedStudents?.length ?? 0})
+        </button>
+      </div>
+
+      {session.blockGroupId && session.blockSize && session.blockSize > 1 && session.blockMembers && (
+        <motion.div variants={itemVariants}>
+          <BlockSessionBanner
+            blockSize={session.blockSize}
+            members={session.blockMembers}
+          />
+        </motion.div>
+      )}
+
+      {}
       <main className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column - QR Code & Controls */}
-        <motion.aside variants={itemVariants} className="lg:col-span-1 space-y-6" aria-label="QR kod ve oturum kontrolleri">
-          {/* QR Code Card */}
+        {}
+        <motion.aside
+          variants={itemVariants}
+          className={`lg:col-span-1 space-y-6 ${mobileTab === 'qr' ? '' : 'hidden lg:block'}`}
+          aria-label="QR kod ve oturum kontrolleri"
+        >
+          {}
           <GlassCard variant="strong" padding="lg">
             <QRCodeDisplay
               qrCodeData={session.qrCodeData}
@@ -328,10 +362,13 @@ export default function ActiveSession() {
               isRefreshing={isRefreshingQR}
               onRefresh={refreshQR}
               onFullScreen={() => setIsFullScreenQROpen(true)}
+              autoRefreshEnabled={session.autoRefreshEnabled}
+              onToggleAutoRefresh={toggleAutoRefresh}
+              lastRefreshAt={lastRefreshAt}
             />
           </GlassCard>
 
-          {/* Session Timer */}
+          {}
           <GlassCard variant="light" padding="md">
             <SessionTimer
               expiryTime={session.qrCodeExpiry}
@@ -339,7 +376,7 @@ export default function ActiveSession() {
             />
           </GlassCard>
 
-          {/* Session Controls */}
+          {}
           <GlassCard variant="light" padding="md">
             <SessionControls
               sessionCode={session.sessionCode}
@@ -353,14 +390,18 @@ export default function ActiveSession() {
           </GlassCard>
         </motion.aside>
 
-        {/* Right Column - Attendance */}
-        <motion.section variants={itemVariants} className="lg:col-span-2 space-y-6" aria-label="Katılım bilgileri">
-          {/* Progress */}
+        {}
+        <motion.section
+          variants={itemVariants}
+          className={`lg:col-span-2 space-y-6 ${mobileTab === 'attendance' ? '' : 'hidden lg:block'}`}
+          aria-label="Katılım bilgileri"
+        >
+          {}
           <GlassCard variant="light" padding="lg">
             <AttendanceProgress stats={stats} />
           </GlassCard>
 
-          {/* Attendance List */}
+          {}
           <GlassCard variant="light" padding="lg" className="min-h-[400px]">
             <LiveAttendanceList
               attendedStudents={session.attendedStudents || []}
@@ -377,20 +418,24 @@ export default function ActiveSession() {
         </motion.section>
       </main>
 
-      {/* Finalize Confirmation Modal */}
+      {}
       <ConfirmModal
         isOpen={isConfirmFinalizeOpen}
         onClose={() => setIsConfirmFinalizeOpen(false)}
         onConfirm={handleConfirmFinalize}
-        title="Yoklamayı Sonlandır"
-        description={`${verifiedIds.size} öğrenci onaylı olarak, ${(session.attendedStudents?.length ?? 0) - verifiedIds.size + (session.notAttendedStudents?.length ?? 0)} öğrenci devamsız olarak işaretlenecektir. Bu işlem geri alınamaz.`}
-        confirmText="Sonlandır"
+        title={session.blockGroupId ? 'Blok Yoklamasını Sonuçlandır' : 'Yoklamayı Sonlandır'}
+        description={
+          session.blockGroupId && session.blockSize && session.blockSize > 1
+            ? `Bu işlem ${session.blockSize} oturumun tamamı için yoklama kaydı oluşturacak. ${verifiedIds.size} öğrenci onaylı, ${(session.attendedStudents?.length ?? 0) - verifiedIds.size + (session.notAttendedStudents?.length ?? 0)} öğrenci devamsız işaretlenecek. Bu işlem geri alınamaz.`
+            : `${verifiedIds.size} öğrenci onaylı olarak, ${(session.attendedStudents?.length ?? 0) - verifiedIds.size + (session.notAttendedStudents?.length ?? 0)} öğrenci devamsız olarak işaretlenecektir. Bu işlem geri alınamaz.`
+        }
+        confirmText={session.blockGroupId ? `Bloku Sonuçlandır (${session.blockSize ?? 0} oturum)` : 'Sonlandır'}
         cancelText="İptal"
         variant="danger"
         isLoading={isEnding}
       />
 
-      {/* Full Screen QR */}
+      {}
       <FullScreenQR
         isOpen={isFullScreenQROpen}
         onClose={() => setIsFullScreenQROpen(false)}
@@ -403,8 +448,11 @@ export default function ActiveSession() {
         totalStudents={stats.totalStudents}
         onRefreshQR={refreshQR}
         isRefreshing={isRefreshingQR}
+        autoRefreshEnabled={session.autoRefreshEnabled}
+        lastRefreshAt={lastRefreshAt}
       />
 
     </motion.div>
   );
 }
+

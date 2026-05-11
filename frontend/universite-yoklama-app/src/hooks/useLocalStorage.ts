@@ -1,19 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 
-// ============================================================================
-// USE LOCAL STORAGE HOOK
-// ============================================================================
-/**
- * Persist state to localStorage with automatic sync across tabs
- * @param key - localStorage key
- * @param initialValue - Default value if key doesn't exist
- * @returns [storedValue, setValue, removeValue]
- */
+
 export function useLocalStorage<T>(
   key: string,
   initialValue: T
 ): [T, (value: T | ((val: T) => T)) => void, () => void] {
-  // Get initial value from localStorage or use initialValue
   const [storedValue, setStoredValue] = useState<T>(() => {
     if (typeof window === 'undefined') {
       return initialValue;
@@ -28,21 +19,16 @@ export function useLocalStorage<T>(
     }
   });
 
-  // Update localStorage when value changes
   const setValue = useCallback(
     (value: T | ((val: T) => T)) => {
       try {
-        // Allow value to be a function so we have same API as useState
         const valueToStore = value instanceof Function ? value(storedValue) : value;
 
-        // Save state
         setStoredValue(valueToStore);
 
-        // Save to localStorage
         if (typeof window !== 'undefined') {
           window.localStorage.setItem(key, JSON.stringify(valueToStore));
 
-          // Dispatch custom event for cross-tab sync
           window.dispatchEvent(
             new CustomEvent('local-storage', {
               detail: { key, value: valueToStore },
@@ -56,7 +42,6 @@ export function useLocalStorage<T>(
     [key, storedValue]
   );
 
-  // Remove from localStorage
   const removeValue = useCallback(() => {
     try {
       setStoredValue(initialValue);
@@ -64,7 +49,6 @@ export function useLocalStorage<T>(
       if (typeof window !== 'undefined') {
         window.localStorage.removeItem(key);
 
-        // Dispatch custom event for cross-tab sync
         window.dispatchEvent(
           new CustomEvent('local-storage', {
             detail: { key, value: null },
@@ -76,13 +60,11 @@ export function useLocalStorage<T>(
     }
   }, [key, initialValue]);
 
-  // Listen for changes from other tabs
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const handleStorageChange = (e: StorageEvent | CustomEvent) => {
       if (e instanceof StorageEvent) {
-        // Native storage event (cross-tab)
         if (e.key === key && e.newValue !== null) {
           try {
             setStoredValue(JSON.parse(e.newValue) as T);
@@ -93,7 +75,6 @@ export function useLocalStorage<T>(
           setStoredValue(initialValue);
         }
       } else {
-        // Custom event (same tab)
         const detail = (e as CustomEvent).detail;
         if (detail.key === key) {
           setStoredValue(detail.value ?? initialValue);
@@ -101,7 +82,6 @@ export function useLocalStorage<T>(
       }
     };
 
-    // Listen to both storage events (cross-tab) and custom events (same tab)
     window.addEventListener('storage', handleStorageChange as EventListener);
     window.addEventListener('local-storage', handleStorageChange as EventListener);
 
@@ -114,15 +94,7 @@ export function useLocalStorage<T>(
   return [storedValue, setValue, removeValue];
 }
 
-// ============================================================================
-// USE SESSION STORAGE HOOK
-// ============================================================================
-/**
- * Similar to useLocalStorage but uses sessionStorage instead
- * @param key - sessionStorage key
- * @param initialValue - Default value if key doesn't exist
- * @returns [storedValue, setValue, removeValue]
- */
+
 export function useSessionStorage<T>(
   key: string,
   initialValue: T
@@ -171,3 +143,4 @@ export function useSessionStorage<T>(
 
   return [storedValue, setValue, removeValue];
 }
+

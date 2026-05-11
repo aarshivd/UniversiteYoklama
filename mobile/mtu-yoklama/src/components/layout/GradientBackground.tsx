@@ -3,25 +3,57 @@ import { type StyleProp, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useTheme } from '@theme/ThemeContext';
+import { getColors } from '@theme/colors';
+import { AnimatedMeshBackground } from './AnimatedMeshBackground';
+import { AnimatedAuroraBackground } from './AnimatedAuroraBackground';
+import { SparkBackground } from './SparkBackground';
 
 interface GradientBackgroundProps {
   children: React.ReactNode;
-  variant?: 'light' | 'dark' | 'auto';
+  /**
+   * 'spark' = MTÜ kimliği + statik diamond mesh + corner glow (DEFAULT, performant)
+   * 'static' = plain linear gradient (token-driven, low cost)
+   * 'animated' = mesh orbs (legacy, animated)
+   * 'aurora' = blobs + base gradient (legacy, animated)
+   * 'light'/'dark'/'auto' = static + theme override
+   */
+  variant?: 'spark' | 'static' | 'animated' | 'aurora' | 'light' | 'dark' | 'auto';
   style?: StyleProp<ViewStyle>;
 }
 
-export function GradientBackground({ children, variant = 'auto', style }: GradientBackgroundProps) {
-  const { colors, theme } = useTheme();
-  const resolvedTheme = variant === 'auto' ? theme : variant;
-  const gradientColors = resolvedTheme === 'light'
-    ? ['#F8FAFC', '#EEF2FF', '#E0E7FF']
-    : ['#0F172A', '#1E293B', '#262F59'];
-  const locations = resolvedTheme === 'light' ? [0, 0.5, 1] : [0, 0.4, 1];
+export function GradientBackground({ children, variant = 'spark', style }: GradientBackgroundProps) {
+  const { theme } = useTheme();
+
+  if (variant === 'spark') {
+    return <SparkBackground>{children}</SparkBackground>;
+  }
+
+  if (variant === 'aurora') {
+    return (
+      <AnimatedAuroraBackground>
+        <StatusBar style={theme === 'light' ? 'dark' : 'light'} />
+        {children}
+      </AnimatedAuroraBackground>
+    );
+  }
+
+  if (variant === 'animated') {
+    return (
+      <AnimatedMeshBackground>
+        <StatusBar style={theme === 'light' ? 'dark' : 'light'} />
+        {children}
+      </AnimatedMeshBackground>
+    );
+  }
+
+  // 'static' / 'light' / 'dark' / 'auto' — plain linear gradient driven by colors token
+  const resolvedTheme = (variant === 'auto' || variant === 'static') ? theme : (variant as 'light' | 'dark');
+  const themeColors = getColors(resolvedTheme);
 
   return (
     <LinearGradient
-      colors={gradientColors}
-      locations={locations}
+      colors={[...themeColors.background.gradient]}
+      locations={[...themeColors.background.gradientLocations]}
       start={{ x: 0, y: 0 }}
       end={{ x: 0, y: 1 }}
       style={[{ flex: 1 }, style]}

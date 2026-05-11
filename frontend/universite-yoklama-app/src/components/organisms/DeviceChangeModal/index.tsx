@@ -7,17 +7,11 @@ import { Modal } from '@/components/organisms/Modal';
 import { Button } from '@/components/atoms/Button';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
-// ════════════════════════════════════════════════════════════════════════════
-// DEVICE CHANGE MODAL
-// Oturum açık öğrenci için cihaz değişiklik talebi yönlendirme modal'ı.
-// Talep oluşturma işlemi /device-change-request sayfasında 3 adımlı
-// OTP doğrulamalı güvenli akış ile yapılır.
-// ════════════════════════════════════════════════════════════════════════════
 
 interface DeviceChangeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Kullanıcı email'i — talep sayfasına pre-fill için */
+
   email?: string;
 }
 
@@ -33,7 +27,7 @@ export function DeviceChangeModal({ isOpen, onClose, email }: DeviceChangeModalP
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="sm">
       <div className="py-2">
-        {/* Icon */}
+        {}
         <div className="flex justify-center mb-4">
           <motion.div
             initial={reducedMotion ? { opacity: 0 } : { scale: 0 }}
@@ -49,7 +43,7 @@ export function DeviceChangeModal({ isOpen, onClose, email }: DeviceChangeModalP
           </motion.div>
         </div>
 
-        {/* Content */}
+        {}
         <div className="text-center mb-6">
           <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
             Cihaz Değişiklik Talebi
@@ -61,7 +55,7 @@ export function DeviceChangeModal({ isOpen, onClose, email }: DeviceChangeModalP
           </p>
         </div>
 
-        {/* Info */}
+        {}
         <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 mb-6">
           <div className="flex items-start gap-2">
             <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" aria-hidden="true" />
@@ -72,7 +66,7 @@ export function DeviceChangeModal({ isOpen, onClose, email }: DeviceChangeModalP
           </div>
         </div>
 
-        {/* Actions */}
+        {}
         <div className="space-y-3">
           <Button
             type="button"
@@ -98,3 +92,4 @@ export function DeviceChangeModal({ isOpen, onClose, email }: DeviceChangeModalP
 }
 
 export default DeviceChangeModal;
+

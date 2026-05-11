@@ -8,7 +8,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 interface SessionTimerProps {
   expiryTime: string;
-  validityDuration: number; // in minutes
+  validityDuration: number;
 }
 
 export default function SessionTimer({
@@ -35,15 +35,12 @@ export default function SessionTimer({
     return () => clearInterval(interval);
   }, [expiryTime]);
 
-  // Calculate percentage
   const totalSeconds = validityDuration * 60;
   const percentage = Math.min(100, (remainingSeconds / totalSeconds) * 100);
 
-  // Determine status
   const isWarning = percentage <= 25 && percentage > 10;
   const isCritical = percentage <= 10;
 
-  // Format time
   const formatTime = (seconds: number) => {
   
     const hours = Math.floor(seconds / 3600);
@@ -56,7 +53,6 @@ export default function SessionTimer({
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Get color based on status
   const getColor = () => {
   
     if (isCritical) return 'text-red-400';
@@ -78,7 +74,6 @@ export default function SessionTimer({
     return 'bg-mtu-turquoise-500/10';
   };
 
-  // SVG parameters
   const size = 120;
   const strokeWidth = 8;
   const radius = (size - strokeWidth) / 2;
@@ -91,14 +86,14 @@ export default function SessionTimer({
       aria-label={t('attendance.sessionTimer')}
     >
       <div className="flex items-center justify-between">
-        {/* Circular Timer */}
+        {}
         <div
           className="relative"
           style={{ width: size, height: size }}
           role="timer"
           aria-label={t('attendance.remainingTimeAria2', { time: formatTime(remainingSeconds) })}
         >
-          {/* Background circle */}
+          {}
           <svg width={size} height={size} className="transform -rotate-90" aria-hidden="true">
             <circle
               cx={size / 2}
@@ -108,7 +103,7 @@ export default function SessionTimer({
               className="stroke-mtu-navy-200/30 dark:stroke-white/10"
               strokeWidth={strokeWidth}
             />
-            {/* Progress circle */}
+            {}
             <circle
               cx={size / 2}
               cy={size / 2}
@@ -123,7 +118,7 @@ export default function SessionTimer({
             />
           </svg>
 
-          {/* Center content */}
+          {}
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <Clock className={`w-5 h-5 ${getColor()} mb-1`} aria-hidden="true" />
             <output className={`text-xl font-bold ${getColor()}`} aria-live="polite">
@@ -132,7 +127,7 @@ export default function SessionTimer({
           </div>
         </div>
 
-        {/* Info */}
+        {}
         <div className="flex-1 ml-4">
           <h4 className="text-sm font-medium text-mtu-gray-600 dark:text-mtu-gray-300">{t('attendance.timeRemaining')}</h4>
           <p className="text-xs text-mtu-gray-500 mt-1">
@@ -169,3 +164,4 @@ export default function SessionTimer({
     </section>
   );
 }
+

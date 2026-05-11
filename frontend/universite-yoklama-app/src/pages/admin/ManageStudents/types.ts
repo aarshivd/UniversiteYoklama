@@ -1,12 +1,7 @@
 import { z } from 'zod';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// MANAGE STUDENTS TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Öğrenci arayüzü (genişletilmiş)
- */
+
 export interface Student {
   id: number;
   email: string;
@@ -24,16 +19,12 @@ export interface Student {
   createdDate?: string;
 }
 
-/**
- * Öğrenci filtreleri
- */
+
 export interface StudentFilters {
   search: string;
 }
 
-/**
- * Öğrenci oluşturma form verisi
- */
+
 export interface CreateStudentFormData {
   email: string;
   firstName: string;
@@ -43,9 +34,7 @@ export interface CreateStudentFormData {
   confirmPassword: string;
 }
 
-/**
- * Öğrenci güncelleme form verisi
- */
+
 export interface UpdateStudentFormData {
   email: string;
   firstName: string;
@@ -53,9 +42,7 @@ export interface UpdateStudentFormData {
   studentNumber: string;
 }
 
-/**
- * Toplu import satırı
- */
+
 export interface ImportRow {
   rowNumber: number;
   email: string;
@@ -66,9 +53,7 @@ export interface ImportRow {
   errors: string[];
 }
 
-/**
- * Import sonucu
- */
+
 export interface ImportResult {
   totalRows: number;
   successCount: number;
@@ -76,9 +61,7 @@ export interface ImportResult {
   errors: { row: number; message: string }[];
 }
 
-/**
- * Kayıtlı ders
- */
+
 export interface EnrolledCourse {
   id: number;
   courseCode: string;
@@ -87,13 +70,8 @@ export interface EnrolledCourse {
   enrolledDate: string;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ZOD SCHEMAS
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Öğrenci oluşturma şeması
- */
+
 export const createStudentSchema = z.object({
   email: z
     .string()
@@ -121,9 +99,7 @@ export const createStudentSchema = z.object({
   path: ['confirmPassword'],
 });
 
-/**
- * Öğrenci güncelleme şeması
- */
+
 export const updateStudentSchema = z.object({
   email: z
     .string()
@@ -143,16 +119,12 @@ export const updateStudentSchema = z.object({
     .max(20, 'Öğrenci numarası en fazla 20 karakter olabilir'),
 });
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CONSTANTS
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Excel şablon sütunları
- */
+
 export const EXCEL_TEMPLATE_COLUMNS = [
   'E-posta',
   'Ad',
   'Soyad',
   'Öğrenci No',
 ];
+

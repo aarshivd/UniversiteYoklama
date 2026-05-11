@@ -203,7 +203,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
       size="6xl"
     >
       <div className="space-y-4">
-        {/* Exam info */}
+        {}
         <div className="flex flex-wrap gap-2 text-sm text-mtu-gray-600 dark:text-mtu-gray-300">
           <span className="flex items-center gap-1">
             <Clock className="w-3.5 h-3.5" />
@@ -217,7 +217,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
           )}
         </div>
 
-        {/* Stats */}
+        {}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           <GlassCard variant="light" padding="sm" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
             <div className="text-center">
@@ -278,7 +278,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
           </GlassCard>
         </div>
 
-        {/* Student Table */}
+        {}
         <DataTable<ExamStudentAttendance & { _index: number }>
           data={tableData}
           columns={columns}
@@ -292,7 +292,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
           stickyHeader
         />
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-2 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
             type="button"
@@ -308,3 +308,4 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
     </Modal>
   );
 }
+

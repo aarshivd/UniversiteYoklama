@@ -10,7 +10,6 @@ import {
   Search,
   UserPlus,
   Trash2,
-  Upload,
   Download,
   CheckCircle,
   XCircle,
@@ -51,19 +50,16 @@ export default function CourseStudentsModal({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
 
-  // Clear selection when switching panels
   useEffect(() => {
   
     setSelectedStudents(new Set());
   }, [showAddPanel]);
 
-  // Fetch enrolled students
   const { data: enrolledStudents = [], isLoading: loadingEnrolled } = useQuery({
     queryKey: ['course-students', course.id],
     queryFn: () => coursesApi.getStudents(course.id),
   });
 
-  // Fetch all students for adding
   const { data: allStudentsPage, isLoading: loadingAll } = useQuery({
     queryKey: ['all-students', { pageSize: 1000 }],
     queryFn: () => usersApi.getStudents({ pageSize: 1000 }),
@@ -71,12 +67,10 @@ export default function CourseStudentsModal({
   });
   const allStudents = allStudentsPage?.items ?? [];
 
-  // Available students (not enrolled)
   const availableStudents = allStudents.filter(
     (s) => !enrolledStudents.find((e) => e.id === s.id)
   );
 
-  // Filtered students
   const filteredEnrolled = enrolledStudents.filter((s) =>
     searchQuery
       ? `${s.firstName} ${s.lastName} ${s.studentNumber}`
@@ -93,7 +87,6 @@ export default function CourseStudentsModal({
       : true
   );
 
-  // Assign student mutation (single)
   const assignMutation = useMutation({
     mutationFn: (studentId: number) =>
       coursesApi.assignStudent(course.id, studentId),
@@ -105,7 +98,6 @@ export default function CourseStudentsModal({
     onError: () => toast.error('Öğrenci eklenemedi'),
   });
 
-  // Bulk assign students mutation
   const bulkAssignMutation = useMutation({
     mutationFn: (studentIds: number[]) =>
       coursesApi.bulkAssignStudents({ courseId: course.id, studentIds }),
@@ -120,7 +112,6 @@ export default function CourseStudentsModal({
     onError: () => toast.error('Toplu kayıt başarısız'),
   });
 
-  // Remove student mutation
   const removeStudentMutation = useMutation({
     mutationFn: (studentId: number) =>
       coursesApi.removeStudent(course.id, studentId),
@@ -132,7 +123,6 @@ export default function CourseStudentsModal({
     onError: () => toast.error('Öğrenci çıkarılamadı'),
   });
 
-  // Excel import mutation
   const importMutation = useMutation({
     mutationFn: (file: File) =>
       coursesApi.importStudentsFromExcel(course.id, file),
@@ -156,13 +146,11 @@ export default function CourseStudentsModal({
     },
   });
 
-  // Handle Excel file selection
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
   
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate file type
     const validTypes = [
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'application/vnd.ms-excel',
@@ -173,13 +161,11 @@ export default function CourseStudentsModal({
     }
 
     importMutation.mutate(file);
-    // Reset file input so same file can be selected again
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   };
 
-  // Excel Template Download — MTÜ kurumsal stil
   const handleTemplateDownload = () => {
   
     const wb = XLSX.utils.book_new();
@@ -199,7 +185,6 @@ export default function CourseStudentsModal({
     toast.success('Şablon dosyası indirildi');
   };
 
-  // XLSX Export handler — kayıtlı öğrenciler
   const handleExportCSV = () => {
   
     if (enrolledStudents.length === 0) {
@@ -227,7 +212,6 @@ export default function CourseStudentsModal({
     toast.success('Öğrenci listesi indirildi');
   };
 
-  // Select all handler
   const handleSelectAll = () => {
   
     if (selectedStudents.size === filteredAvailable.length) {
@@ -237,7 +221,6 @@ export default function CourseStudentsModal({
     }
   };
 
-  // Toggle single student selection
   const handleToggleStudent = (studentId: number) => {
   
     const newSelected = new Set(selectedStudents);
@@ -249,7 +232,6 @@ export default function CourseStudentsModal({
     setSelectedStudents(newSelected);
   };
 
-  // Handle bulk assign
   const handleBulkAssign = () => {
   
     if (selectedStudents.size > 0) {
@@ -265,7 +247,7 @@ export default function CourseStudentsModal({
       size="4xl"
     >
       <div className="space-y-4">
-        {/* Header Stats */}
+        {}
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-4">
             <Badge variant="secondary" size="md">
@@ -279,7 +261,7 @@ export default function CourseStudentsModal({
             )}
           </div>
           <div className="flex gap-2 flex-wrap">
-            {/* Hidden file input for Excel import */}
+            {}
             <input
               ref={fileInputRef}
               type="file"
@@ -329,7 +311,7 @@ export default function CourseStudentsModal({
           </div>
         </div>
 
-        {/* Excel Format Info */}
+        {}
         <div className="flex items-start gap-2 p-3 rounded-lg bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/5 border border-mtu-turquoise-200 dark:border-mtu-turquoise-500/20">
           <Info className="w-4 h-4 text-mtu-turquoise-500 mt-0.5 flex-shrink-0" />
           <p className="text-xs text-mtu-turquoise-700 dark:text-mtu-turquoise-300">
@@ -339,7 +321,7 @@ export default function CourseStudentsModal({
           </p>
         </div>
 
-        {/* Search */}
+        {}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
           <Input
@@ -352,7 +334,7 @@ export default function CourseStudentsModal({
           />
         </div>
 
-        {/* Import Result Panel */}
+        {}
         {importResult && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
@@ -394,7 +376,7 @@ export default function CourseStudentsModal({
                 <p className="text-xs text-mtu-gray-400">Başarısız</p>
               </div>
             </div>
-            {/* Failed rows details */}
+            {}
             {importResult.failedRows && importResult.failedRows.length > 0 && (
               <div className="mt-2">
                 <p className="text-sm text-mtu-orange-500 dark:text-mtu-orange-400 font-medium mb-2 flex items-center gap-1">
@@ -418,7 +400,7 @@ export default function CourseStudentsModal({
 
         <AnimatePresence mode="wait">
           {showAddPanel ? (
-            /* Add Students Panel */
+
             <motion.div
               key="add"
               initial={{ opacity: 0, y: 10 }}
@@ -426,7 +408,7 @@ export default function CourseStudentsModal({
               exit={{ opacity: 0, y: -10 }}
             >
               <GlassCard variant="default" padding="md">
-                {/* Header with Select All and Bulk Action */}
+                {}
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
                     {filteredAvailable.length > 0 && (
@@ -456,7 +438,7 @@ export default function CourseStudentsModal({
                   )}
                 </div>
 
-                {/* Bulk Result Display */}
+                {}
                 {bulkResult && (
                   <div className="mb-3 p-3 rounded-lg bg-mtu-turquoise-500/10 border border-mtu-turquoise-500/30">
                     <p className="text-mtu-navy-800 dark:text-white font-medium mb-2 flex items-center gap-2">
@@ -539,7 +521,7 @@ export default function CourseStudentsModal({
               </GlassCard>
             </motion.div>
           ) : (
-            /* Enrolled Students List */
+
             <motion.div
               key="list"
               initial={{ opacity: 0, y: 10 }}
@@ -617,3 +599,4 @@ export default function CourseStudentsModal({
     </Modal>
   );
 }
+

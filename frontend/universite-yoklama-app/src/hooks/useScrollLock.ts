@@ -1,12 +1,6 @@
 import { useEffect, useCallback, useRef, useState } from 'react';
 
-// ============================================================================
-// USE SCROLL LOCK HOOK
-// ============================================================================
-/**
- * Lock body scroll - useful for modals, drawers, etc.
- * @param locked - Whether scroll should be locked
- */
+
 export function useScrollLock(locked: boolean = false): void {
   useEffect(() => {
     if (!locked) return;
@@ -14,32 +8,22 @@ export function useScrollLock(locked: boolean = false): void {
     const originalOverflow = document.body.style.overflow;
     const originalPaddingRight = document.body.style.paddingRight;
 
-    // Get scrollbar width
     const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
 
-    // Lock scroll
     document.body.style.overflow = 'hidden';
 
-    // Add padding to prevent layout shift
     if (scrollbarWidth > 0) {
       document.body.style.paddingRight = `${scrollbarWidth}px`;
     }
 
     return () => {
-      // Restore original styles
       document.body.style.overflow = originalOverflow;
       document.body.style.paddingRight = originalPaddingRight;
     };
   }, [locked]);
 }
 
-// ============================================================================
-// USE SCROLL LOCK WITH TOGGLE
-// ============================================================================
-/**
- * Lock body scroll with toggle function
- * @returns [isLocked, lock, unlock, toggle]
- */
+
 export function useScrollLockToggle(): [
   boolean,
   () => void,
@@ -65,14 +49,7 @@ export function useScrollLockToggle(): [
   return [isLocked, lock, unlock, toggle];
 }
 
-// ============================================================================
-// USE PREVENT SCROLL
-// ============================================================================
-/**
- * Prevent scroll on a specific element
- * @param enabled - Whether scroll prevention is enabled
- * @returns Ref to attach to the element
- */
+
 export function usePreventScroll<T extends HTMLElement = HTMLElement>(
   enabled: boolean = true
 ) {
@@ -99,13 +76,7 @@ export function usePreventScroll<T extends HTMLElement = HTMLElement>(
   return ref;
 }
 
-// ============================================================================
-// USE LOCK BODY SCROLL ON MOUNT
-// ============================================================================
-/**
- * Lock body scroll on component mount
- * Automatically unlocks on unmount
- */
+
 export function useLockBodyScrollOnMount(): void {
   useEffect(() => {
     const originalOverflow = document.body.style.overflow;
@@ -125,13 +96,7 @@ export function useLockBodyScrollOnMount(): void {
   }, []);
 }
 
-// ============================================================================
-// USE SCROLL POSITION
-// ============================================================================
-/**
- * Get current scroll position
- * @returns { x: number; y: number }
- */
+
 export function useScrollPosition(): { x: number; y: number } {
   const [position, setPosition] = useState({ x: 0, y: 0 });
 
@@ -143,7 +108,6 @@ export function useScrollPosition(): { x: number; y: number } {
       });
     };
 
-    // Set initial position
     handleScroll();
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -156,13 +120,7 @@ export function useScrollPosition(): { x: number; y: number } {
   return position;
 }
 
-// ============================================================================
-// USE SCROLL TO TOP
-// ============================================================================
-/**
- * Scroll to top utility
- * @returns scrollToTop function
- */
+
 export function useScrollToTop(): (behavior?: ScrollBehavior) => void {
   return useCallback((behavior: ScrollBehavior = 'smooth') => {
     window.scrollTo({
@@ -173,24 +131,7 @@ export function useScrollToTop(): (behavior?: ScrollBehavior) => void {
   }, []);
 }
 
-// ============================================================================
-// USE SCROLL INTO VIEW
-// ============================================================================
-/**
- * Scroll element into view
- * @returns Tuple of [ref, scrollIntoView function]
- * @example
- * ```tsx
- * const [ref, scrollIntoView] = useScrollIntoView<HTMLDivElement>();
- *
- * return (
- *   <>
- *     <button onClick={() => scrollIntoView()}>Scroll to element</button>
- *     <div ref={ref}>Target element</div>
- *   </>
- * );
- * ```
- */
+
 export function useScrollIntoView<T extends HTMLElement = HTMLElement>(): [
   React.RefObject<T | null>,
   (options?: ScrollIntoViewOptions) => void
@@ -209,3 +150,4 @@ export function useScrollIntoView<T extends HTMLElement = HTMLElement>(): [
 
   return [ref, scrollIntoView];
 }
+

@@ -14,7 +14,7 @@ import type {
 } from '../types';
 import { defaultFilters } from '../types';
 
-/** Period seçimine göre tarih aralığı hesapla */
+
 function getDateRangeFromPeriod(period: ReportFilters['period']): { startDate?: string; endDate?: string } {
   const now = new Date();
   const fmt = (d: Date) => d.toISOString().split('T')[0];
@@ -40,7 +40,6 @@ function getDateRangeFromPeriod(period: ReportFilters['period']): { startDate?: 
 }
 
 interface UseTeacherReportsResult {
-  // Data
   readonly summary: ReportSummary;
   readonly courseReports: readonly CourseReportData[];
   readonly comparisonData: readonly CourseComparisonData[];
@@ -48,30 +47,23 @@ interface UseTeacherReportsResult {
   readonly riskData: readonly RiskData[];
   readonly courses: readonly Course[];
 
-  // Filters
   readonly filters: ReportFilters;
   readonly setFilters: (filters: ReportFilters) => void;
 
-  // Semester
   readonly selectedSemesterId: number | null;
   readonly setSelectedSemesterId: (id: number | null) => void;
 
-  // Loading states
   readonly isLoading: boolean;
   readonly error: string | null;
 
-  // Actions
   readonly refetch: () => void;
 }
 
 export function useTeacherReports(teacherId: number | undefined): UseTeacherReportsResult {
-  // Local state for filters
   const [filters, setFilters] = useState<ReportFilters>(defaultFilters);
 
-  // Dönem seçimi
   const { selectedSemesterId, setSelectedSemesterId } = useSelectedSemester();
 
-  // Build filter with semester + period date range
   const reportFilter = useMemo(() => {
     const dateRange = getDateRangeFromPeriod(filters.period);
     return {
@@ -80,7 +72,6 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     };
   }, [selectedSemesterId, filters.period]);
 
-  // Fetch courses report data with React Query
   const {
     data: detailedCoursesData,
     isLoading: isReportsLoading,
@@ -90,20 +81,18 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     queryKey: ['teacher-all-courses-report', teacherId, selectedSemesterId, filters.period],
     queryFn: () => reportsApi.getTeacherAllCoursesReport(teacherId!, reportFilter),
     enabled: !!teacherId,
-    staleTime: 60000, // 1 minute
+    staleTime: 60000,
   });
 
-  // Fetch risk summary with React Query (for actual warning/critical counts)
   const {
     data: riskSummaryData,
   } = useQuery({
     queryKey: ['teacher-risk-summary', teacherId, selectedSemesterId, filters.period],
     queryFn: () => reportsApi.getTeacherRiskSummary(teacherId!, reportFilter),
     enabled: !!teacherId,
-    staleTime: 60000, // 1 minute
+    staleTime: 60000,
   });
 
-  // Fetch courses with React Query
   const {
     data: coursesData,
     isLoading: isCoursesLoading,
@@ -111,10 +100,9 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     queryKey: ['teacher-courses', teacherId],
     queryFn: () => coursesApi.getByTeacher(teacherId!),
     enabled: !!teacherId,
-    staleTime: 300000, // 5 minutes
+    staleTime: 300000,
   });
 
-  // Transform detailed courses data to CourseReportData format
   const courseReports = useMemo<CourseReportData[]>(() => {
     if (!detailedCoursesData || detailedCoursesData.length === 0) return [];
 
@@ -134,7 +122,6 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     }));
   }, [detailedCoursesData]);
 
-  // Calculate summary from course reports
   const summary = useMemo<ReportSummary>(() => {
     const totalStudents = courseReports.reduce((sum, c) => sum + c.studentCount, 0);
     const totalSessions = courseReports.reduce((sum, c) => sum + c.totalSessions, 0);
@@ -153,7 +140,6 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     };
   }, [courseReports]);
 
-  // Prepare comparison data for charts
   const comparisonData = useMemo<CourseComparisonData[]>(() => {
     return courseReports.map(course => ({
       courseCode: course.courseCode,
@@ -164,7 +150,6 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     }));
   }, [courseReports]);
 
-  // Fetch per-course sessions for trend calculation
   const sessionQueries = useQueries({
     queries: (detailedCoursesData || []).map((course) => ({
       queryKey: ['teacher-course-sessions-trend', teacherId, course.courseId, selectedSemesterId],
@@ -174,13 +159,10 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     })),
   });
 
-  // Build trend data from real sessions grouped by month
   const trendData = useMemo<TrendData[]>(() => {
-    // Sınav yoklamalarını trend hesabından çıkar
     const allSessions = sessionQueries.flatMap(q => q.data || []).filter(s => !s.examSessionId);
     if (allSessions.length === 0) return [];
 
-    // Group by year-month
     const monthMap = new Map<string, { total: number; attended: number; sessions: number; sortKey: string }>();
 
     allSessions.forEach(s => {
@@ -207,9 +189,7 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
       });
   }, [sessionQueries]);
 
-  // Prepare risk data - use actual API data when available, fallback to course reports
   const riskData = useMemo<RiskData[]>(() => {
-    // If we have risk summary data from API, use it (backend sends courseRisks)
     const riskCourses = riskSummaryData?.courseRisks ?? riskSummaryData?.courseRiskSummaries;
     if (riskCourses && riskCourses.length > 0) {
       return riskCourses
@@ -224,7 +204,6 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
         .sort((a, b) => b.totalAtRisk - a.totalAtRisk);
     }
 
-    // Fallback: derive from course reports
     return courseReports
       .filter(c => c.studentsAtRisk > 0)
       .map(course => ({
@@ -237,7 +216,6 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
       .sort((a, b) => b.totalAtRisk - a.totalAtRisk);
   }, [courseReports, riskSummaryData]);
 
-  // Filter course reports by selected course
   const filteredCourseReports = useMemo(() => {
     if (filters.courseId === null) {
       return courseReports;
@@ -245,10 +223,8 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     return courseReports.filter(c => c.courseId === filters.courseId);
   }, [courseReports, filters.courseId]);
 
-  // Combined loading state
   const isLoading = isReportsLoading || isCoursesLoading;
 
-  // Error handling
   const error = useMemo(() => {
     if (reportsError) {
       return handleApiError(reportsError, {
@@ -259,7 +235,6 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     return null;
   }, [reportsError]);
 
-  // Refetch function
   const handleRefetch = useCallback(() => {
     void refetchReports();
   }, [refetchReports]);
@@ -280,3 +255,4 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     refetch: handleRefetch,
   };
 }
+

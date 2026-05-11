@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TOP COURSES TABLE COMPONENT
-// Glassmorphism table with row numbering, colorful badges, dual-theme
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -15,7 +11,7 @@ import { Button } from '@/components/atoms/Button';
 import { CircularProgress } from '@/components/atoms/ProgressBar';
 import type { FacultyCourseAttendance } from '@/types/admin.types';
 
-/** Map attendance rate to CircularProgress color */
+
 const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
   
   if (rate >= 70) return 'success';
@@ -23,7 +19,7 @@ const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
   return 'error';
 };
 
-/** Map rate to badge variant */
+
 const getAttendanceBadgeVariant = (rate: number): 'success' | 'warning' | 'error' => {
   
   if (rate >= 85) return 'success';
@@ -84,7 +80,7 @@ export default function TopCoursesTable({
 
   return (
     <GlassCard variant="light" padding="none" className="overflow-hidden">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -129,7 +125,7 @@ export default function TopCoursesTable({
         </div>
       </div>
 
-      {/* Table */}
+      {}
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
@@ -163,14 +159,14 @@ export default function TopCoursesTable({
                 transition={{ delay: index * 0.05 }}
                 className="border-b border-mtu-gray-100/50 dark:border-white/5 hover:bg-mtu-turquoise-50/30 dark:hover:bg-white/5 transition-colors"
               >
-                {/* Row Number */}
+                {}
                 <td className="py-4 px-3 text-center">
                   <span className="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center mx-auto bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-700 dark:text-mtu-turquoise-300">
                     {index + 1}
                   </span>
                 </td>
 
-                {/* Course Info */}
+                {}
                 <td className="py-4 px-4">
                   <div>
                     <p className="text-mtu-navy-900 dark:text-white font-medium truncate max-w-[200px]">
@@ -185,21 +181,21 @@ export default function TopCoursesTable({
                   </div>
                 </td>
 
-                {/* Department */}
+                {}
                 <td className="py-4 px-4">
                   <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-300">
                     {course.departmentName}
                   </p>
                 </td>
 
-                {/* Teacher */}
+                {}
                 <td className="py-4 px-4">
                   <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-300">
                     {course.teacherName}
                   </p>
                 </td>
 
-                {/* Student Count + Risk */}
+                {}
                 <td className="py-4 px-4 text-center">
                   <div className="flex items-center justify-center gap-1">
                     <Users className="w-4 h-4 text-mtu-gray-400 dark:text-mtu-gray-500" />
@@ -213,7 +209,7 @@ export default function TopCoursesTable({
                   </div>
                 </td>
 
-                {/* Attendance Rate */}
+                {}
                 <td className="py-4 px-4">
                   <div className="flex flex-col items-center gap-1 min-w-[60px]">
                     <CircularProgress
@@ -277,3 +273,4 @@ function TopCoursesTableSkeleton() {
     </GlassCard>
   );
 }
+

@@ -124,3 +124,4 @@ export interface CourseExamStatus {
   finalExam?: ExamSession;
   makeupExam?: ExamSession;
 }
+

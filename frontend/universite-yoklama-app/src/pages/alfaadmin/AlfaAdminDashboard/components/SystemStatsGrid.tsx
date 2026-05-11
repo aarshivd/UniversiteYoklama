@@ -2,9 +2,6 @@
 
 import { useTranslation } from '@/hooks/useTranslation';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// SYSTEM STATS GRID — Unified gradient container with 10 stat items
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import {
@@ -213,3 +210,4 @@ function StatsGridSkeleton() {
     </GlassCard>
   );
 }
+

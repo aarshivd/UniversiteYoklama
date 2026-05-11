@@ -18,7 +18,7 @@ export function SidebarNav({ sections, isCollapsed }: SidebarNavProps) {
     <nav className="flex-1 overflow-y-auto py-4 px-3 scrollbar-thin scrollbar-thumb-mtu-navy-300/20 dark:scrollbar-thumb-mtu-gray-500/20">
       {sections.map((section) => (
         <div key={section.id} className="mb-4">
-          {/* Section Title */}
+          {}
           {section.title && !isCollapsed && (
             <motion.h3
               initial={{ opacity: 0 }}
@@ -29,7 +29,7 @@ export function SidebarNav({ sections, isCollapsed }: SidebarNavProps) {
             </motion.h3>
           )}
 
-          {/* Section Items */}
+          {}
           <ul className="space-y-1">
             {section.items.map((item) => (
               <SidebarNavItem
@@ -59,7 +59,6 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
     location.pathname === item.href ||
     item.children?.some((child) => location.pathname === child.href);
 
-  // If has children, render expandable
   if (hasChildren) {
     return (
       <li>
@@ -121,7 +120,6 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
     );
   }
 
-  // Regular item - NavLink content
   const navLinkContent = (
     <NavLink
       to={item.href}
@@ -137,7 +135,7 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
         )
       }
     >
-      {/* Active Indicator */}
+      {}
       {isActive && (
         <motion.div
           layoutId="activeIndicator"
@@ -160,14 +158,14 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
         )}
       </AnimatePresence>
 
-      {/* Badge */}
+      {}
       {item.badge && !isCollapsed && (
         <span className="ml-auto px-2 py-0.5 text-xs font-medium rounded-full bg-mtu-orange-500 text-white">
           {item.badge}
         </span>
       )}
 
-      {/* New Indicator */}
+      {}
       {item.isNew && !isCollapsed && (
         <span className="ml-auto px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-mtu-gold-500 text-mtu-navy-900">
           Yeni
@@ -176,7 +174,6 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
     </NavLink>
   );
 
-  // Tooltip content for collapsed state
   const tooltipContent = (
     <span className="flex items-center gap-2">
       {item.label}
@@ -200,3 +197,4 @@ function SidebarNavItem({ item, isCollapsed }: SidebarNavItemProps) {
     </li>
   );
 }
+

@@ -17,7 +17,7 @@ export default function DurationSlider({
 }: Readonly<DurationSliderProps>) {
   return (
     <div className="space-y-4">
-      {/* Quick presets */}
+      {}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Hızlı süre seçenekleri">
         {durationPresets.map((preset) => (
           <Button
@@ -33,7 +33,7 @@ export default function DurationSlider({
         ))}
       </div>
 
-      {/* Slider with integrated label and value display */}
+      {}
       <Slider
         id="duration-slider"
         value={value}
@@ -53,3 +53,4 @@ export default function DurationSlider({
     </div>
   );
 }
+

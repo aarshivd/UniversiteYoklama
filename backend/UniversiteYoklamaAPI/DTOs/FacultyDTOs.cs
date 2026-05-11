@@ -2,9 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace UniversiteYoklamaAPI.DTOs
 {
-    /// <summary>
-    /// Fakülte oluşturma DTO'su
-    /// </summary>
     public class CreateFacultyDto
     {
         [Required(ErrorMessage = "Fakülte adı gereklidir.")]
@@ -27,9 +24,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public int DepartmentCount { get; set; }
     }
 
-    /// <summary>
-    /// Fakülte güncelleme DTO'su
-    /// </summary>
     public class UpdateFacultyDto
     {
         [Required(ErrorMessage = "Fakülte adı gereklidir.")]
@@ -43,9 +37,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool IsActive { get; set; } = true;
     }
 
-    /// <summary>
-    /// Fakülte detay bilgileri (AlfaAdmin için genişletilmiş)
-    /// </summary>
     public class FacultyDetailDto
     {
         public int Id { get; set; }
@@ -161,10 +152,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public int? DepartmentId { get; set; }
     }
 
-    /// <summary>
-    /// Admin tarafından kullanıcı oluşturma DTO'su.
-    /// Fakülte ve bölüm bilgileri admin'in JWT claim'lerinden otomatik alınır.
-    /// </summary>
     public class AdminCreateUserDto
     {
         [System.ComponentModel.DataAnnotations.Required]
@@ -179,15 +166,9 @@ namespace UniversiteYoklamaAPI.DTOs
         [System.ComponentModel.DataAnnotations.Required]
         public required string LastName { get; set; }
 
-        /// <summary>
-        /// "Student" veya "Teacher"
-        /// </summary>
         [System.ComponentModel.DataAnnotations.Required]
         public required string UserType { get; set; }
 
-        /// <summary>
-        /// Sadece Student için zorunlu
-        /// </summary>
         public string? StudentNumber { get; set; }
     }
 }

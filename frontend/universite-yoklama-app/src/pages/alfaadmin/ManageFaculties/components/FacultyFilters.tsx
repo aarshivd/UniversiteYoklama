@@ -1,10 +1,7 @@
 'use client';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// FACULTY FILTERS — Dual-theme glassmorphism
-// ═══════════════════════════════════════════════════════════════════════════════
 
-import { Search, Filter, X } from 'lucide-react';
+import { Search, Filter } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
@@ -69,3 +66,4 @@ export default function FacultyFilters({ filters, onChange }: FacultyFiltersProp
     </GlassCard>
   );
 }
+

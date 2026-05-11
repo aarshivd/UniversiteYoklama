@@ -19,7 +19,6 @@ interface RecentSessionsProps {
   readonly reducedMotion?: boolean;
 }
 
-// Tüm göstergelerde altın→turkuaz→lacivert gradyanı kullan
 const getAttendanceColor = (): 'gradient' => 'gradient';
 
 const formatSessionTime = (startTime: string, endTime: string): string => {
@@ -151,3 +150,4 @@ export default function RecentSessions({
     </GlassCard>
   );
 }
+

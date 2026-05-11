@@ -2,9 +2,6 @@
 
 import { useTranslation } from '@/hooks/useTranslation';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CREATE FACULTY MODAL — Dual-theme glassmorphism
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -76,3 +73,4 @@ export default function CreateFacultyModal({ isOpen, onClose, onSuccess }: Creat
     </Modal>
   );
 }
+

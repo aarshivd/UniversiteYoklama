@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// USER MANAGEMENT PAGE (AlfaAdmin)
-// Unified SuperAdmin + Admin + Teacher management with glassmorphism
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
@@ -23,6 +19,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { StatCard } from '@/components/molecules/StatCard';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { useTranslation } from '@/hooks/useTranslation';
 import { alfaAdminApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 
@@ -39,6 +36,7 @@ import { useManageSuperAdmins } from './hooks/useManageSuperAdmins';
 import { defaultFilters, type AlfaUserFilters, type AlfaUnifiedUser } from './types';
 
 export default function ManageSuperAdmins() {
+  const { t } = useTranslation();
   const [filters, setFilters] = useState<AlfaUserFilters>(defaultFilters);
   const [viewingUser, setViewingUser] = useState<AlfaUnifiedUser | null>(null);
   const [promotingUser, setPromotingUser] = useState<AlfaUnifiedUser | null>(null);
@@ -58,13 +56,12 @@ export default function ManageSuperAdmins() {
 
   const reducedMotion = usePrefersReducedMotion();
 
-  // Fix dean assignments on page load (one-time data fix)
   const fixMutation = useMutation({
     mutationFn: () => alfaAdminApi.fixDeanAssignments(),
     onSuccess: (fixedCount: number) => {
 
       if (fixedCount > 0) {
-        toast.success(`${fixedCount} dekan ataması düzeltildi.`);
+        toast.success(t('alfaAdmin.userManagement.deanAssignmentsFixed', { count: String(fixedCount) }));
       }
     },
   });
@@ -72,7 +69,6 @@ export default function ManageSuperAdmins() {
   useEffect(() => {
 
     fixMutation.mutate();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const containerVariants = useMemo(() => ({
@@ -90,7 +86,7 @@ export default function ManageSuperAdmins() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">Kullanıcılar yükleniyor...</p>
+          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">{t('alfaAdmin.userManagement.loadingUsers')}</p>
         </div>
       </div>
     );
@@ -102,9 +98,9 @@ export default function ManageSuperAdmins() {
         <GlassCard variant="light" padding="lg" className="max-w-md">
           <div className="text-center">
             <AlertTriangle className="w-12 h-12 text-mtu-orange-500 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">Veriler Yüklenemedi</h3>
+            <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">{t('alfaAdmin.userManagement.errorLoadTitle')}</h3>
             <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-              Kullanıcılar yüklenirken bir hata oluştu. Lütfen sayfayı yenileyin.
+              {t('alfaAdmin.userManagement.errorLoadDesc')}
             </p>
           </div>
         </GlassCard>
@@ -114,7 +110,6 @@ export default function ManageSuperAdmins() {
 
   const totalUsers = stats.totalSuperAdmins + stats.totalAdmins + stats.totalTeachers;
 
-  // Handlers for drawer actions
   const handlePromoteFromDrawer = (user: AlfaUnifiedUser) => {
 
     setViewingUser(null);
@@ -147,11 +142,11 @@ export default function ManageSuperAdmins() {
 
   return (
     <motion.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-6">
-      {/* Gradient Header */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="gradient" padding="lg" shadow="lg">
           <div className="relative overflow-hidden">
-            {/* Blur Decorations */}
+            {}
             <div className="absolute -top-10 -right-10 w-40 h-40 bg-mtu-turquoise-400/20 rounded-full blur-3xl" />
             <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-mtu-gold-400/15 rounded-full blur-3xl" />
 
@@ -162,11 +157,11 @@ export default function ManageSuperAdmins() {
                 </div>
                 <div>
                   <div className="flex items-center gap-3 flex-wrap">
-                    <h1 className="text-2xl font-bold text-white">Kullanıcı Yönetimi</h1>
-                    <Badge variant="primary">{totalUsers} kullanıcı</Badge>
+                    <h1 className="text-2xl font-bold text-white">{t('alfaAdmin.userManagement.pageTitle')}</h1>
+                    <Badge variant="primary">{t('alfaAdmin.userManagement.userCount', { count: String(totalUsers) })}</Badge>
                   </div>
                   <p className="text-mtu-gray-200 dark:text-mtu-gray-300 mt-1">
-                    Dekan, danışman ve öğretmen rollerini yönetin
+                    {t('alfaAdmin.userManagement.pageSubtitle')}
                   </p>
                 </div>
               </div>
@@ -175,60 +170,60 @@ export default function ManageSuperAdmins() {
         </GlassCard>
       </motion.div>
 
-      {/* Stats Grid */}
+      {}
       <motion.div variants={itemVariants}>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 lg:gap-4">
           <StatCard
-            title="Dekanlar"
+            title={t('alfaAdmin.userManagement.statDeansTitle')}
             value={stats.totalSuperAdmins}
             icon={Shield}
             variant="gold"
-            subtitle="SuperAdmin"
+            subtitle={t('alfaAdmin.userManagement.statDeansSubtitle')}
           />
           <StatCard
-            title="Aktif Dekan"
+            title={t('alfaAdmin.userManagement.statActiveDeansTitle')}
             value={stats.activeSuperAdmins}
             icon={UserCheck}
             variant="turquoise"
-            subtitle="Görevde"
+            subtitle={t('alfaAdmin.userManagement.statActiveDeansSubtitle')}
           />
           <StatCard
-            title="Danışmanlar"
+            title={t('alfaAdmin.userManagement.statAdminsTitle')}
             value={stats.totalAdmins}
             icon={UserCog}
             variant="navy"
-            subtitle="Admin"
+            subtitle={t('alfaAdmin.userManagement.statAdminsSubtitle')}
           />
           <StatCard
-            title="Öğretmenler"
+            title={t('alfaAdmin.userManagement.statTeachersTitle')}
             value={stats.totalTeachers}
             icon={BookOpen}
             variant="orange"
-            subtitle="Öğretmen"
+            subtitle={t('alfaAdmin.userManagement.statTeachersSubtitle')}
           />
           <StatCard
-            title="Yükseltilebilir"
+            title={t('alfaAdmin.userManagement.statPromotableTitle')}
             value={stats.promotableAdmins}
             icon={UserPlus}
             variant="gold"
-            subtitle="Dekan adayı"
+            subtitle={t('alfaAdmin.userManagement.statPromotableSubtitle')}
           />
           <StatCard
-            title="Dekansız Fakülte"
+            title={t('alfaAdmin.userManagement.statNoDeanTitle')}
             value={stats.facultiesWithoutDean}
             icon={AlertTriangle}
             variant="orange"
-            subtitle="Atama bekliyor"
+            subtitle={t('alfaAdmin.userManagement.statNoDeanSubtitle')}
           />
         </div>
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <UserFilters filters={filters} onChange={setFilters} faculties={faculties} />
       </motion.div>
 
-      {/* User Table */}
+      {}
       <motion.div variants={itemVariants}>
         <UserTable
           users={users}
@@ -241,7 +236,7 @@ export default function ManageSuperAdmins() {
         />
       </motion.div>
 
-      {/* Detail Drawer */}
+      {}
       <UserDetailDrawer
         user={viewingUser}
         onClose={() => setViewingUser(null)}
@@ -252,30 +247,30 @@ export default function ManageSuperAdmins() {
         onDemoteToTeacher={handleDemoteToTeacherFromDrawer}
       />
 
-      {/* Promote to Dean Modal */}
+      {}
       <PromoteToDeanModal
         user={promotingUser}
         facultiesWithoutDean={facultiesWithoutDean}
         onClose={() => setPromotingUser(null)}
       />
 
-      {/* Remove Dean Modal */}
+      {}
       <RemoveDeanModal user={removingUser} onClose={() => setRemovingUser(null)} />
 
-      {/* Reassign Dean Modal */}
+      {}
       <ReassignDeanModal
         user={reassigningUser}
         facultiesWithoutDean={facultiesWithoutDean}
         onClose={() => setReassigningUser(null)}
       />
 
-      {/* Promote Teacher to Admin Modal */}
+      {}
       <PromoteToAdminModal
         user={promotingToAdmin}
         onClose={() => setPromotingToAdmin(null)}
       />
 
-      {/* Demote Admin to Teacher Modal */}
+      {}
       <DemoteToTeacherModal
         user={demotingToTeacher}
         onClose={() => setDemotingToTeacher(null)}
@@ -283,3 +278,4 @@ export default function ManageSuperAdmins() {
     </motion.div>
   );
 }
+

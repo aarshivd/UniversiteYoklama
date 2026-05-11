@@ -155,7 +155,6 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
     const hasError = !!error;
     const hasValue = !!value;
 
-    // Parse user-typed date: accepts dd.MM.yyyy, dd/MM/yyyy, yyyy-MM-dd
     const parseInputDate = useCallback((text: string): Date | null => {
       const trimmed = text.trim();
       if (!trimmed) return null;
@@ -191,7 +190,6 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
       return date;
     }, [minDate, maxDate]);
 
-    // Cursor position ref for restoring after React re-render
     const cursorPosRef = useRef<number | null>(null);
 
     useEffect(() => {
@@ -202,13 +200,11 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
       }
     });
 
-    // Segment-aware date input: prevents digit shifting when editing day/month
     const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const newVal = e.target.value;
       const cursorPos = e.target.selectionStart ?? 0;
       const oldVal = inputText;
 
-      // If user is typing into an empty field, use simple progressive formatting
       if (oldVal.length === 0 || newVal.length > oldVal.length + 1) {
         const digits = newVal.replace(/\D/g, '').slice(0, 8);
         let formatted = digits;
@@ -218,28 +214,21 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
         return;
       }
 
-      // Determine if this is a deletion (newVal shorter) or insertion (newVal longer)
       const isDeletion = newVal.length < oldVal.length;
 
       if (isDeletion) {
-        // Figure out what position was deleted
-        const deletePos = cursorPos; // cursor is now at the position AFTER deletion
+        const deletePos = cursorPos;
 
-        // If user deleted a dot separator, restore it and move cursor before the dot
         if (deletePos < oldVal.length && (oldVal[deletePos] === '.' || oldVal[deletePos + 1] === '.')) {
-          // Check if a dot was removed
           const oldDots = (oldVal.match(/\./g) || []).length;
           const newDots = (newVal.match(/\./g) || []).length;
           if (newDots < oldDots) {
-            // Dot was deleted — restore original and just move cursor
             setInputText(oldVal);
             cursorPosRef.current = Math.max(0, deletePos);
             return;
           }
         }
 
-        // For digit deletion: replace the deleted digit position with empty and rebuild
-        // Work with the old value segments
         const oldParts = oldVal.split('.');
         let segmentStart = 0;
         let targetSegment = -1;
@@ -252,11 +241,10 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
             posInSegment = deletePos - segmentStart;
             break;
           }
-          segmentStart = segEnd + 1; // +1 for dot
+          segmentStart = segEnd + 1;
         }
 
         if (targetSegment >= 0 && posInSegment >= 0) {
-          // Remove the digit at posInSegment within the target segment
           const seg = oldParts[targetSegment]!;
           oldParts[targetSegment] = seg.slice(0, posInSegment) + seg.slice(posInSegment + 1);
           const result = oldParts.join('.');
@@ -265,21 +253,17 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
           return;
         }
 
-        // Fallback: just accept the new value
         setInputText(newVal);
         cursorPosRef.current = cursorPos;
       } else {
-        // Insertion: extract only digits from new value and rebuild with dots
         const digits = newVal.replace(/\D/g, '').slice(0, 8);
         let formatted = digits;
         if (digits.length > 2) formatted = digits.slice(0, 2) + '.' + digits.slice(2);
         if (digits.length > 4) formatted = digits.slice(0, 2) + '.' + digits.slice(2, 4) + '.' + digits.slice(4);
         setInputText(formatted);
 
-        // Adjust cursor: if we inserted a dot, move cursor past it
         let newCursor = cursorPos;
         if (formatted.length > newVal.length) {
-          // Dots were inserted, adjust cursor
           const dotsBeforeCursor = (formatted.slice(0, cursorPos + 1).match(/\./g) || []).length;
           const oldDotsBeforeCursor = (newVal.slice(0, cursorPos).match(/\./g) || []).length;
           newCursor = cursorPos + (dotsBeforeCursor - oldDotsBeforeCursor);
@@ -288,7 +272,6 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
       }
     };
 
-    // Handle blur on the text input: commit or revert
     const handleInputBlur = useCallback(() => {
       setIsFocused(false);
       const trimmed = inputText.trim();
@@ -303,12 +286,10 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
         setViewDate(parsed);
         setInputText(format(parsed, 'dd.MM.yyyy'));
       } else {
-        // Revert to current value
         setInputText(value ? format(value, 'dd.MM.yyyy') : '');
       }
     }, [inputText, parseInputDate, onChange, value]);
 
-    // Calculate dropdown position relative to viewport
     const updateDropdownPosition = useCallback(() => {
       if (triggerRef.current) {
         const rect = triggerRef.current.getBoundingClientRect();
@@ -331,7 +312,6 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
       }
     }, []);
 
-    // Update position when dropdown opens or window resizes/scrolls
     useEffect(() => {
       if (isOpen) {
         updateDropdownPosition();
@@ -344,7 +324,6 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
       }
     }, [isOpen, updateDropdownPosition]);
 
-    // ESC key listener
     useEffect(() => {
       if (!isOpen) return;
 
@@ -363,7 +342,6 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
       };
     }, [isOpen]);
 
-    // Sync inputText and viewDate when value prop changes externally
     useEffect(() => {
       if (value) {
         setViewDate(value);
@@ -439,7 +417,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
         )}
 
         <div className="relative">
-          {/* Split trigger: text input on the left, calendar icon button on the right */}
+          {}
           <div
             ref={triggerRef}
             className={cn(
@@ -537,7 +515,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
             </div>
           </div>
 
-          {/* Focus glow effect */}
+          {}
           {(isFocused || isOpen) && !hasError && (
             <motion.div
               className="absolute inset-0 rounded-xl pointer-events-none"
@@ -550,12 +528,12 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
             />
           )}
 
-          {/* Portal for dropdown - renders outside DOM hierarchy to avoid overflow clipping */}
+          {}
           {typeof document !== 'undefined' && createPortal(
             <AnimatePresence>
               {isOpen && dropdownPosition && (
                 <>
-                  {/* Backdrop */}
+                  {}
                   <motion.div
                     className="fixed inset-0 z-9990"
                     initial={{ opacity: 0 }}
@@ -564,7 +542,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                     onClick={() => setIsOpen(false)}
                   />
 
-                  {/* Calendar Popup */}
+                  {}
                   <motion.div
                     initial={{ opacity: 0, y: -12, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -590,7 +568,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                     aria-modal="true"
                     aria-label="Tarih seçici"
                   >
-                    {/* Header */}
+                    {}
                     <div className="flex items-center justify-between mb-4">
                       <motion.button
                         type="button"
@@ -635,7 +613,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                       </motion.button>
                     </div>
 
-                    {/* Month/Year Quick Select */}
+                    {}
                     <div className="grid grid-cols-3 gap-2 mb-4">
                       <motion.button
                         type="button"
@@ -679,7 +657,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                       </motion.button>
                     </div>
 
-                    {/* Weekdays */}
+                    {}
                     <div className="grid grid-cols-7 gap-1 mb-2">
                       {WEEKDAYS.map((day, index) => (
                         <motion.div
@@ -694,7 +672,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                       ))}
                     </div>
 
-                    {/* Days Grid */}
+                    {}
                     <motion.div
                       className="grid grid-cols-7 gap-1"
                       layout
@@ -740,7 +718,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                       </AnimatePresence>
                     </motion.div>
 
-                    {/* Footer Actions */}
+                    {}
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -785,7 +763,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
           )}
         </div>
 
-        {/* Error message */}
+        {}
         <AnimatePresence>
           {hasError && (
             <motion.p
@@ -801,7 +779,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
           )}
         </AnimatePresence>
 
-        {/* Hint message */}
+        {}
         {!hasError && hint && (
           <motion.p
             initial={{ opacity: 0 }}
@@ -819,14 +797,12 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
 
 DatePicker.displayName = 'DatePicker';
 
-// Helper function to format date for display
 export const formatDateDisplay = (date: Date | string | null | undefined): string => {
   if (!date) return '';
   const dateObj = typeof date === 'string' ? new Date(date) : date;
   return format(dateObj, 'dd MMMM yyyy', { locale: getCurrentDateFnsLocale() });
 };
 
-// Range Date Picker Component
 export interface DateRangePickerProps {
   startDate?: Date;
   endDate?: Date;
@@ -909,3 +885,4 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
     </div>
   );
 };
+

@@ -40,7 +40,6 @@ const getRiskConfig = (t: (key: string) => string): { level: RiskLevel; icon: ty
   { level: 'Low', icon: Info, label: t('admin.riskLow'), color: RISK_COLORS.Low },
 ];
 
-// Helper function to get risk count by level
 const getRiskCount = (
   level: RiskLevel,
   breakdown: { critical: number; high: number; medium: number; low: number }
@@ -57,7 +56,6 @@ const getRiskCount = (
   return countMap[level];
 };
 
-// Helper function to get attendance color based on rate
 const getAttendanceRateColor = (rate: number): string => {
   
   if (rate >= 70) return RISK_COLORS.Low;
@@ -111,7 +109,7 @@ export default function RiskAnalysisPanel({
 
   return (
     <GlassCard variant="light" padding="md">
-      {/* Header */}
+      {}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-mtu-orange-100 dark:bg-mtu-orange-500/20 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20">
@@ -126,7 +124,7 @@ export default function RiskAnalysisPanel({
         </div>
       </div>
 
-      {/* Risk Breakdown Grid */}
+      {}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {riskConfig.map(({ level, icon: Icon, label, color }) => {
 
@@ -150,7 +148,7 @@ export default function RiskAnalysisPanel({
                 <span className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{count || 0}</span>
                 <span className="text-xs text-mtu-gray-500">%{isNaN(percentage) ? 0 : percentage}</span>
               </div>
-              {/* Mini progress bar */}
+              {}
               <div className="mt-2 h-1 rounded-full bg-mtu-navy-100/50 dark:bg-white/10 overflow-hidden">
                 <motion.div
                   className="h-full rounded-full"
@@ -165,7 +163,7 @@ export default function RiskAnalysisPanel({
         })}
       </div>
 
-      {/* Risk Distribution Visual */}
+      {}
       {riskBreakdown.total > 0 && (
         <div className="mb-6 p-4 rounded-xl bg-mtu-navy-50/50 dark:bg-white/5">
           <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mb-3">{t('admin.riskDistribution')}</p>
@@ -192,7 +190,7 @@ export default function RiskAnalysisPanel({
         </div>
       )}
 
-      {/* Top Risk Students */}
+      {}
       <div>
         <div className="flex items-center justify-between mb-3">
           <p className="text-sm font-medium text-mtu-navy-900 dark:text-white">{t('admin.topAtRiskStudents')}</p>
@@ -211,12 +209,12 @@ export default function RiskAnalysisPanel({
                 transition={{ delay: index * 0.1 }}
                 className="flex items-center gap-3 p-3 rounded-lg bg-mtu-navy-50/50 dark:bg-white/5 hover:bg-mtu-navy-100/50 dark:hover:bg-white/10 transition-colors"
               >
-                {/* Avatar */}
+                {}
                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-mtu-turquoise-400 to-mtu-turquoise-600 flex items-center justify-center text-white font-medium shadow-sm">
                   {student.studentName.charAt(0)}
                 </div>
 
-                {/* Info */}
+                {}
                 <div className="flex-1 min-w-0">
                   <p className="text-mtu-navy-900 dark:text-white font-medium truncate">{student.studentName}</p>
                   <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 truncate">
@@ -224,7 +222,7 @@ export default function RiskAnalysisPanel({
                   </p>
                 </div>
 
-                {/* Attendance */}
+                {}
                 <div className="text-right">
                   <ProgressRing
                     value={student.attendanceRate ?? 0}
@@ -234,7 +232,7 @@ export default function RiskAnalysisPanel({
                   />
                 </div>
 
-                {/* Risk Badge */}
+                {}
                 <Badge
                   variant={getRiskBadgeVariant(student.riskLevel)}
                   size="sm"
@@ -254,3 +252,4 @@ export default function RiskAnalysisPanel({
     </GlassCard>
   );
 }
+

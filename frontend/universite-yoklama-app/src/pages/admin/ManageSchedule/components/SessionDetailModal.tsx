@@ -49,7 +49,7 @@ export default function SessionDetailModal({
       size="xl"
     >
       <div className="space-y-6">
-        {/* Header */}
+        {}
         <div className="flex items-center gap-4">
           <div className={`w-14 h-14 rounded-xl flex items-center justify-center ${colors.bg}`}>
             <BookOpen className={`w-7 h-7 ${colors.text}`} />
@@ -89,7 +89,7 @@ export default function SessionDetailModal({
           </div>
         </div>
 
-        {/* Details */}
+        {}
         <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
@@ -156,7 +156,7 @@ export default function SessionDetailModal({
           </div>
         </GlassCard>
 
-        {/* Actions */}
+        {}
         {isExam ? (
           <div className="flex items-center gap-2 px-4 py-3 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20">
             <Info className="w-4 h-4 text-red-500 dark:text-red-400 shrink-0" />
@@ -173,7 +173,7 @@ export default function SessionDetailModal({
               Sil
             </Button>
 
-            {/* Cancel/Undo Cancel - only for template (weekly) sessions */}
+            {}
             {!session.isOneTime && !session.isCancelled && onCancel && (
               <Button
                 variant="action"
@@ -202,3 +202,4 @@ export default function SessionDetailModal({
     </Modal>
   );
 }
+

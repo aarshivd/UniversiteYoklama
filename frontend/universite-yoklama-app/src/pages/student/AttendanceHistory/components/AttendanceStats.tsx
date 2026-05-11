@@ -63,3 +63,4 @@ export default function AttendanceStats({ stats }: Readonly<AttendanceStatsProps
     </div>
   );
 }
+

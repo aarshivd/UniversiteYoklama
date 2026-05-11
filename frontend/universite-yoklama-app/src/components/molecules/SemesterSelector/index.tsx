@@ -9,38 +9,30 @@ import { useSemesters } from '@/hooks/useSemesters';
 import { cn } from '@/utils/cn';
 import type { Semester } from '@/types/semester.types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface SemesterSelectorProps {
-  /** Seçili dönem ID */
+
   value: number | null;
-  /** Dönem değiştiğinde çağrılır */
+
   onChange: (semesterId: number | null) => void;
-  /** Aktif dönem badge'i göster */
+
   showCurrentBadge?: boolean;
-  /** "Tüm Dönemler" seçeneği ekle */
+
   includeAllOption?: boolean;
-  /** Ek CSS sınıfları */
+
   className?: string;
-  /** Label göster */
+
   showLabel?: boolean;
-  /** Label metni */
+
   label?: string;
-  /** Compact mod (sadece ikon) */
+
   compact?: boolean;
-  /** Disabled durumu */
+
   disabled?: boolean;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// HELPERS
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Dönem durumuna göre badge varyantı
- */
+
 function getStatusVariant(status: Semester['status']): 'success' | 'warning' | 'default' {
   switch (status) {
   
@@ -55,9 +47,7 @@ function getStatusVariant(status: Semester['status']): 'success' | 'warning' | '
   }
 }
 
-/**
- * Dönem seçenek label'ı oluştur
- */
+
 function getSemesterLabel(semester: Semester, showCurrentBadge: boolean): string {
   let label = semester.name;
   if (showCurrentBadge && semester.isCurrent) {
@@ -67,26 +57,8 @@ function getSemesterLabel(semester: Semester, showCurrentBadge: boolean): string
   return label;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Dönem seçici bileşeni
- * Tüm sayfalarda dönem filtrelemesi için kullanılır
- *
- * @example
- * ```tsx
- * const [semesterId, setSemesterId] = useState<number | null>(null);
- *
- * <SemesterSelector
- *   value={semesterId}
- *   onChange={setSemesterId}
- *   showCurrentBadge
- *   includeAllOption
- * />
- * ```
- */
+
 export function SemesterSelector({
   value,
   onChange,
@@ -100,7 +72,6 @@ export function SemesterSelector({
 }: SemesterSelectorProps) {
   const { semesters, isLoading, isError } = useSemesters();
 
-  // Loading state
   if (isLoading) {
   
     return (
@@ -111,7 +82,6 @@ export function SemesterSelector({
     );
   }
 
-  // Error state
   if (isError) {
   
     return (
@@ -122,7 +92,6 @@ export function SemesterSelector({
     );
   }
 
-  // Seçenekleri oluştur
   const options = [
     ...(includeAllOption ? [{ value: '', label: 'Tüm Dönemler', icon: <Calendar className="w-4 h-4 text-mtu-turquoise-500" /> }] : []),
     ...semesters.map((semester) => ({
@@ -132,12 +101,11 @@ export function SemesterSelector({
     })),
   ];
 
-  // Seçili dönem bilgisi
   const selectedSemester = semesters.find((s) => s.id === value);
 
   return (
     <div className={cn('flex flex-col gap-1', className)}>
-      {/* Label */}
+      {}
       {showLabel && (
         <label className="text-sm font-medium text-mtu-gray-600 dark:text-mtu-gray-400 flex items-center gap-2">
           <Calendar className="w-4 h-4" />
@@ -145,7 +113,7 @@ export function SemesterSelector({
         </label>
       )}
 
-      {/* Her Durumda Select Gösteriyoruz (Buton yerine tam görünür Select) */}
+      {}
       <Select
         value={value?.toString() || ''}
         onChange={(val) => onChange(val ? parseInt(String(val), 10) : null)}
@@ -158,7 +126,7 @@ export function SemesterSelector({
         className={cn(compact && 'min-w-[200px]')}
       />
 
-      {/* Seçili dönem bilgisi */}
+      {}
       {selectedSemester && !compact && (
         <div className="flex items-center gap-2 mt-1">
           <Badge variant={getStatusVariant(selectedSemester.status)} size="sm">
@@ -175,3 +143,4 @@ export function SemesterSelector({
 }
 
 export default SemesterSelector;
+

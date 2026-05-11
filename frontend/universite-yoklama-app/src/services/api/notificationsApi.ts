@@ -1,9 +1,6 @@
 import apiClient from './apiClient';
 import type { ApiResponse } from '@/types/api.types';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 
 export interface BackendNotification {
   id: number;
@@ -19,9 +16,6 @@ export interface UnreadCountResponse {
   count: number;
 }
 
-// ============================================================================
-// API ENDPOINTS
-// ============================================================================
 
 const ENDPOINTS = {
   GET_ALL: '/notifications',
@@ -32,9 +26,6 @@ const ENDPOINTS = {
   DELETE_ALL: '/notifications',
 };
 
-// ============================================================================
-// API SERVICE
-// ============================================================================
 
 export const notificationsApi = {
   getAll: async (page = 1, pageSize = 20): Promise<BackendNotification[]> => {
@@ -70,3 +61,4 @@ export const notificationsApi = {
 };
 
 export default notificationsApi;
+

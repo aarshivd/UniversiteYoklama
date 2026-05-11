@@ -6,12 +6,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Spinner } from '@/components/atoms/Spinner';
 import { Button } from '@/components/atoms/Button';
 
-// Local components
 import AttendanceStats from './components/AttendanceStats';
 import AttendanceFilters from './components/AttendanceFilters';
 import AttendanceTable from './components/AttendanceTable';
 
-// Local hook
 import { useAttendanceHistory } from './hooks/useAttendanceHistory';
 
 const containerVariants = {
@@ -40,7 +38,6 @@ export default function AttendanceHistory() {
     refetch,
   } = useAttendanceHistory(user?.id);
 
-  // Loading state
   if (isLoading && records.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -54,7 +51,6 @@ export default function AttendanceHistory() {
     );
   }
 
-  // Error state
   if (error && records.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -82,7 +78,7 @@ export default function AttendanceHistory() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div variants={itemVariants} className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
@@ -95,12 +91,12 @@ export default function AttendanceHistory() {
         </div>
       </motion.div>
 
-      {/* Stats */}
+      {}
       <motion.div variants={itemVariants}>
         <AttendanceStats stats={stats} isLoading={isLoading} />
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <AttendanceFilters
           filter={filter}
@@ -109,12 +105,12 @@ export default function AttendanceHistory() {
         />
       </motion.div>
 
-      {/* Records */}
+      {}
       <motion.div variants={itemVariants}>
         <AttendanceTable records={records} isLoading={isLoading} />
       </motion.div>
 
-      {/* Loading overlay for refetch */}
+      {}
       {isLoading && records.length > 0 && (
         <motion.div
           initial={{ opacity: 0 }}
@@ -128,3 +124,4 @@ export default function AttendanceHistory() {
     </motion.div>
   );
 }
+

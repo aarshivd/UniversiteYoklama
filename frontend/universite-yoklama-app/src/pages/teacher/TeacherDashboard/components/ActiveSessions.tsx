@@ -110,7 +110,7 @@ export default function ActiveSessions({
                   </div>
                 </div>
 
-                {/* Attendance Progress */}
+                {}
                 <div className="mt-3">
                   <ProgressBar
                     value={session.attendedCount}
@@ -139,3 +139,4 @@ export default function ActiveSessions({
     </GlassCard>
   );
 }
+

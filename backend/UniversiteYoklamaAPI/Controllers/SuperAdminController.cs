@@ -6,10 +6,6 @@ using UniversiteYoklamaAPI.Services;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
-    /// <summary>
-    /// SuperAdmin (Dekan) işlemleri için controller
-    /// Fakülte bazında bölüm yönetimi, raporlama ve kullanıcı yönetimi
-    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     [Authorize(Policy = "SuperAdminOnly")]
@@ -44,13 +40,7 @@ namespace UniversiteYoklamaAPI.Controllers
             return facultyId;
         }
 
-        // ============================================
-        // BÖLÜM YÖNETİMİ
-        // ============================================
 
-        /// <summary>
-        /// Fakülte içinde yeni bölüm oluşturur
-        /// </summary>
         [HttpPost("departments")]
         public async Task<ActionResult<ApiResponseDto<DepartmentDetailDto>>> CreateDepartment([FromBody] SuperAdminCreateDepartmentDto dto)
         {
@@ -73,9 +63,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Fakültedeki tüm bölümleri listeler
-        /// </summary>
         [HttpGet("departments")]
         public async Task<ActionResult<ApiResponseDto<List<DepartmentDetailDto>>>> GetDepartments()
         {
@@ -92,9 +79,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Bölüm detaylarını getirir
-        /// </summary>
         [HttpGet("departments/{departmentId}")]
         public async Task<ActionResult<ApiResponseDto<DepartmentDetailDto>>> GetDepartmentDetail(int departmentId)
         {
@@ -117,9 +101,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Bölüm bilgilerini günceller
-        /// </summary>
         [HttpPut("departments/{departmentId}")]
         public async Task<ActionResult<ApiResponseDto<DepartmentDetailDto>>> UpdateDepartment(int departmentId, [FromBody] SuperAdminUpdateDepartmentDto dto)
         {
@@ -140,9 +121,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Bölümü siler (soft delete)
-        /// </summary>
         [HttpDelete("departments/{departmentId}")]
         public async Task<ActionResult<ApiResponseDto<bool>>> DeleteDepartment(int departmentId)
         {
@@ -167,13 +145,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // FAKÜLTE RAPORLARI
-        // ============================================
 
-        /// <summary>
-        /// Fakülte genel devamsızlık özetini getirir
-        /// </summary>
         [HttpGet("reports/overview")]
         public async Task<ActionResult<ApiResponseDto<FacultyAttendanceOverviewDto>>> GetFacultyOverview()
         {
@@ -194,9 +166,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Fakültedeki tüm derslerin devamsızlık detaylarını getirir
-        /// </summary>
         [HttpGet("reports/courses")]
         public async Task<ActionResult<ApiResponseDto<List<FacultyCourseAttendanceDto>>>> GetCoursesAttendance([FromQuery] int? departmentId = null)
         {
@@ -213,9 +182,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Bölüm bazında devamsızlık özetini getirir
-        /// </summary>
         [HttpGet("reports/departments/{departmentId}")]
         public async Task<ActionResult<ApiResponseDto<DepartmentAttendanceSummaryDto>>> GetDepartmentAttendance(int departmentId)
         {
@@ -238,9 +204,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Fakültedeki risk altındaki öğrencileri listeler
-        /// </summary>
         [HttpGet("reports/students-at-risk")]
         public async Task<ActionResult<ApiResponseDto<List<FacultyStudentRiskDetailDto>>>> GetStudentsAtRisk([FromQuery] int? departmentId = null)
         {
@@ -257,10 +220,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Fakülte tam kapsamlı rapor verisi (PDF/Excel export için)
-        /// Hiyerarşi: Fakülte → Bölümler → Dersler → Oturumlar
-        /// </summary>
         [HttpGet("reports/complete")]
         public async Task<ActionResult<ApiResponseDto<FacultyCompleteReportDto>>> GetCompleteReport()
         {
@@ -281,13 +240,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // KULLANICI YÖNETİMİ
-        // ============================================
 
-        /// <summary>
-        /// Fakültedeki tüm kullanıcıları listeler
-        /// </summary>
         [HttpGet("users")]
         public async Task<ActionResult<ApiResponseDto<List<UserManagementDto>>>> GetFacultyUsers([FromQuery] string? userType = null)
         {
@@ -304,9 +257,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Terfi edilebilir öğretmenleri listeler
-        /// </summary>
         [HttpGet("teachers/promotable")]
         public async Task<ActionResult<ApiResponseDto<List<FacultyTeacherDto>>>> GetPromotableTeachers()
         {
@@ -323,9 +273,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Bölüme danışman atar (öğretmeni admin yapar)
-        /// </summary>
         [HttpPost("departments/{departmentId}/assign-advisor")]
         public async Task<ActionResult<ApiResponseDto<RoleChangeResultDto>>> AssignDepartmentAdvisor(int departmentId, [FromBody] int teacherId)
         {
@@ -350,9 +297,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Bölüm danışmanını kaldırır (admin'i öğretmen yapar)
-        /// </summary>
         [HttpPost("admins/{adminId}/remove-advisor")]
         public async Task<ActionResult<ApiResponseDto<RoleChangeResultDto>>> RemoveDepartmentAdvisor(int adminId)
         {

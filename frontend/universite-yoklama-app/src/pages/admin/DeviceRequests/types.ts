@@ -1,25 +1,17 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEVICE REQUESTS TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import type { ReactNode } from 'react';
 import type { DeviceChangeRequest, DeviceChangeRequestStatus, DeviceStats } from '@/types/device.types';
 
-// Re-export for convenience
 export type { DeviceChangeRequest, DeviceChangeRequestStatus, DeviceStats };
 
-/**
- * Talep filtreleri
- */
+
 export interface RequestFilters {
   search: string;
   status?: DeviceChangeRequestStatus;
   departmentId?: number;
 }
 
-/**
- * Stats kartı
- */
+
 export interface StatsCardData {
   label: string;
   value: number;
@@ -27,23 +19,9 @@ export interface StatsCardData {
   color: 'turquoise' | 'gold' | 'success' | 'danger';
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CONSTANTS
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Durum seçenekleri
- */
-export const STATUS_OPTIONS = [
-  { value: '', label: 'Tüm Durumlar' },
-  { value: 'Pending', label: 'Beklemede' },
-  { value: 'Approved', label: 'Onaylandı' },
-  { value: 'Rejected', label: 'Reddedildi' },
-];
 
-/**
- * Durum renkleri
- */
+
 export const STATUS_COLORS = {
   Pending: {
     bg: 'bg-mtu-gold-100 dark:bg-mtu-gold-500/20',
@@ -62,11 +40,10 @@ export const STATUS_COLORS = {
   },
 };
 
-/**
- * Durum etiketleri
- */
+
 export const STATUS_LABELS = {
-  Pending: 'Beklemede',
-  Approved: 'Onaylandı',
-  Rejected: 'Reddedildi',
+  Pending: 'admin.pendingStatus',
+  Approved: 'admin.approvedStatus',
+  Rejected: 'admin.rejectedStatus',
 };
+

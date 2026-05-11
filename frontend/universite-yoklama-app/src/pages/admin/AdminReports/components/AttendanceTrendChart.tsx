@@ -33,7 +33,6 @@ export default function AttendanceTrendChart({
     custom: t('admin.customDateRange'),
   };
 
-  // Calculate average rate for reference line
   const avgRate = useMemo(() => {
 
     if (data.length === 0) return 0;
@@ -41,7 +40,6 @@ export default function AttendanceTrendChart({
     return Math.round((rates.reduce((sum, r) => sum + r, 0) / rates.length) * 10) / 10;
   }, [data]);
 
-  // Transform data for recharts - format dates as short Turkish labels
   const chartData = useMemo(() => {
 
     return data.map(d => ({
@@ -84,3 +82,4 @@ export default function AttendanceTrendChart({
     />
   );
 }
+

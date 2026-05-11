@@ -1,13 +1,6 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// MANAGE FACULTIES TYPES
-// Types for faculty management (AlfaAdmin)
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { z } from 'zod';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FILTERS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface FacultyFilters {
   search: string;
@@ -19,9 +12,6 @@ export const defaultFilters: FacultyFilters = {
   hasDean: undefined,
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STATS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface FacultyStats {
   total: number;
@@ -29,9 +19,6 @@ export interface FacultyStats {
   withoutDean: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FORM SCHEMAS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const createFacultySchema = z.object({
   name: z.string().min(3, 'En az 3 karakter').max(100, 'En fazla 100 karakter'),
@@ -43,9 +30,6 @@ export const updateFacultySchema = createFacultySchema;
 export type CreateFacultyFormData = z.infer<typeof createFacultySchema>;
 export type UpdateFacultyFormData = z.infer<typeof updateFacultySchema>;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DEAN ASSIGNMENT
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const assignDeanSchema = z.object({
   superAdminId: z.number({
@@ -54,3 +38,4 @@ export const assignDeanSchema = z.object({
 });
 
 export type AssignDeanFormData = z.infer<typeof assignDeanSchema>;
+

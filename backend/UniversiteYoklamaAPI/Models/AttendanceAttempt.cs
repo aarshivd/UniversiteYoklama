@@ -4,9 +4,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace UniversiteYoklamaAPI.Models
 {
-    /// <summary>
-    /// Yoklama deneme kayıtları - Her yoklama girişimi için log
-    /// </summary>
     public class AttendanceAttempt
     {
         [Key]

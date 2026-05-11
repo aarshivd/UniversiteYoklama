@@ -1,14 +1,6 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// FACULTY REPORTS TYPES
-// Types for faculty reports (SuperAdmin)
-// ═══════════════════════════════════════════════════════════════════════════════
 
-// Re-export types for use by components in this feature
 export type { DepartmentAttendanceSummary, FacultyCourseAttendance } from '@/types/admin.types';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FILTERS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface ReportFilters {
   departmentId?: number;
@@ -24,9 +16,6 @@ export const defaultFilters: ReportFilters = {
   sortOrder: 'desc',
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CHART DATA
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface ChartDataPoint {
   name: string;
@@ -42,9 +31,6 @@ export interface DepartmentChartData {
   studentsAtRisk: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// EXPORT OPTIONS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export type ExportFormat = 'pdf' | 'excel';
 
@@ -70,9 +56,6 @@ export const EXPORT_OPTIONS: ExportOption[] = [
   },
 ];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CHART COLORS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const CHART_COLORS = {
   primary: '#12A7CD',
@@ -94,9 +77,6 @@ export const DEPARTMENT_COLORS = [
   '#06b6d4',
 ];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// RISK LEVELS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const RISK_LEVELS = {
   low: { label: 'Düşük Risk', color: '#22c55e', threshold: 85 },
@@ -111,3 +91,4 @@ export function getRiskLevel(attendanceRate: number): keyof typeof RISK_LEVELS {
   if (attendanceRate >= RISK_LEVELS.high.threshold) return 'high';
   return 'critical';
 }
+

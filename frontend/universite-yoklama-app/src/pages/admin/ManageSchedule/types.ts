@@ -2,13 +2,8 @@ import { z } from 'zod';
 import type { SessionType } from '@/types/course.types';
 import type { ExamType } from '@/types/exam.types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// MANAGE SCHEDULE TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Takvim oturumu
- */
+
 export interface CalendarSession {
   id: string;
   templateId?: number;
@@ -26,7 +21,7 @@ export interface CalendarSession {
   endTime: string;
   sessionType: SessionType;
   isOneTime?: boolean;
-  date?: string; // For single sessions: YYYY-MM-DD
+  date?: string;
   notes?: string;
   hasOverride?: boolean;
   overrideId?: number;
@@ -37,18 +32,14 @@ export interface CalendarSession {
   examTypeName?: string;
 }
 
-/**
- * Takvim hücresi
- */
+
 export interface CalendarCell {
   dayOfWeek: number;
   hour: number;
   sessions: CalendarSession[];
 }
 
-/**
- * Program filtreleri
- */
+
 export interface ScheduleFilters {
   courseId?: number;
   teacherId?: number;
@@ -56,9 +47,7 @@ export interface ScheduleFilters {
   sessionType?: SessionType;
 }
 
-/**
- * Oturum şablonu form verisi
- */
+
 export interface SessionTemplateFormData {
   courseId: number;
   classroomId: number;
@@ -68,9 +57,7 @@ export interface SessionTemplateFormData {
   sessionType: SessionType;
 }
 
-/**
- * Tek seferlik oturum form verisi
- */
+
 export interface SingleSessionFormData {
   courseId: number;
   classroomId: number;
@@ -82,9 +69,7 @@ export interface SingleSessionFormData {
   notes?: string;
 }
 
-/**
- * Çakışma bilgisi
- */
+
 export interface ConflictInfo {
   hasConflict: boolean;
   conflictingSession?: {
@@ -96,13 +81,8 @@ export interface ConflictInfo {
   };
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ZOD SCHEMAS
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Oturum şablonu şeması
- */
+
 export const sessionTemplateSchema = z.object({
   courseId: z.number().min(1, 'Ders seçilmelidir'),
   classroomId: z.number().min(1, 'Derslik seçilmelidir'),
@@ -135,9 +115,7 @@ export const sessionTemplateSchema = z.object({
   path: ['endTime'],
 });
 
-/**
- * Tek seferlik oturum şeması
- */
+
 export const singleSessionSchema = z.object({
   courseId: z.number().min(1, 'Ders seçilmelidir'),
   classroomId: z.number().min(1, 'Derslik seçilmelidir'),
@@ -172,13 +150,8 @@ export const singleSessionSchema = z.object({
   path: ['endTime'],
 });
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CONSTANTS
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Haftanın günleri (Backend ile uyumlu: 0=Pazar, 1=Pazartesi, ..., 6=Cumartesi)
- */
+
 export const DAYS_OF_WEEK = [
   { value: 1, label: 'Pazartesi', shortLabel: 'Pzt' },
   { value: 2, label: 'Salı', shortLabel: 'Sal' },
@@ -189,9 +162,7 @@ export const DAYS_OF_WEEK = [
   { value: 0, label: 'Pazar', shortLabel: 'Paz' },
 ];
 
-/**
- * Ders saatleri (08:00 - 20:00)
- */
+
 export const TIME_SLOTS = Array.from({ length: 13 }, (_, i) => {
   const hour = i + 8;
   return {
@@ -200,9 +171,7 @@ export const TIME_SLOTS = Array.from({ length: 13 }, (_, i) => {
   };
 });
 
-/**
- * Oturum tipi renkleri
- */
+
 export const SESSION_TYPE_COLORS: Record<string, { bg: string; border: string; text: string }> = {
   Theoretical: {
     bg: 'bg-mtu-turquoise-200/80 dark:bg-blue-500/25 shadow-sm shadow-mtu-turquoise-200/30 dark:shadow-blue-500/10',
@@ -221,11 +190,10 @@ export const SESSION_TYPE_COLORS: Record<string, { bg: string; border: string; t
   },
 };
 
-/**
- * Oturum tipi etiketleri
- */
+
 export const SESSION_TYPE_LABELS: Record<string, string> = {
   Theoretical: 'Teorik',
   Practical: 'Uygulama',
   Exam: 'Sınav',
 };
+

@@ -21,14 +21,14 @@ interface MonthlyTrendProps {
 }
 
 const COLORS = {
-  present: '#12A7CD',  // MTU turquoise
-  absent: '#EF7F1A',   // MTU orange
+  present: '#12A7CD',
+  absent: '#EF7F1A',
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  'Güvenli': '#12A7CD',  // MTU turquoise
-  'Risk': '#B99C71',     // MTU gold
-  'Devamsız': '#EF7F1A', // MTU orange
+  'Güvenli': '#12A7CD',
+  'Risk': '#B99C71',
+  'Devamsız': '#EF7F1A',
 };
 
 const CustomTooltip = ({ active, payload }: Readonly<ChartTooltipProps>) => {
@@ -57,7 +57,6 @@ const CustomTooltip = ({ active, payload }: Readonly<ChartTooltipProps>) => {
 const renderCustomizedLabel = (props: PieLabelRenderProps) => {
   const { cx, cy, midAngle, innerRadius, outerRadius, percent } = props;
 
-  // Guard against undefined values
   if (midAngle === undefined || percent === undefined) return null;
   if (percent < 0.05) return null;
 
@@ -82,7 +81,6 @@ const renderCustomizedLabel = (props: PieLabelRenderProps) => {
 };
 
 export default function MonthlyTrend({ courseReports, overallRate, isLoading }: Readonly<MonthlyTrendProps>) {
-  // Calculate overall statistics from course reports
   const pieData = useMemo(() => {
     let totalSessions = 0;
     let attendedSessions = 0;
@@ -100,7 +98,6 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
     ].filter(item => item.value > 0);
   }, [courseReports]);
 
-  // Calculate status distribution (backend status: Güvenli, Risk, Devamsız)
   const statusDistribution = useMemo(() => {
     const distribution: Record<string, number> = {};
 
@@ -146,7 +143,7 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Attendance Distribution */}
+      {}
       <GlassCard variant="colored" padding="md">
         <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
           {'Genel Devam Dağılımı'}
@@ -181,7 +178,7 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
           </ResponsiveContainer>
         </div>
 
-        {/* Overall Rate Display */}
+        {}
         <div className="mt-4 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10 text-center">
           <div className="inline-flex flex-col items-center px-5 py-3 rounded-xl bg-mtu-turquoise-50/80 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/40 dark:border-mtu-turquoise-500/20">
             <div className="text-3xl font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
@@ -192,7 +189,7 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
         </div>
       </GlassCard>
 
-      {/* Status Distribution */}
+      {}
       <GlassCard variant="default" padding="md" className="border-l-4 border-l-mtu-gold-400">
         <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
           {'Durum Dağılımı'}
@@ -227,7 +224,7 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
           </ResponsiveContainer>
         </div>
 
-        {/* Status Summary */}
+        {}
         <div className="mt-4 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <div className="grid grid-cols-3 gap-3 text-center">
             <div className="px-3 py-2 rounded-xl bg-mtu-turquoise-50/80 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/40 dark:border-mtu-turquoise-500/20">
@@ -254,3 +251,4 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
     </div>
   );
 }
+

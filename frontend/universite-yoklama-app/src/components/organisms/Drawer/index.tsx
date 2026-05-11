@@ -72,7 +72,6 @@ const slideVariants = {
   },
 };
 
-// Helper component for close button with translations
 function DrawerCloseButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation();
   return (
@@ -107,7 +106,6 @@ export function Drawer({
   const drawerRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
 
-  // Handle escape key
   useEffect(() => {
   
     if (!closeOnEscape) return;
@@ -123,14 +121,12 @@ export function Drawer({
     return () => document.removeEventListener('keydown', handleEscape);
   }, [isOpen, onClose, closeOnEscape]);
 
-  // Lock body scroll when open
   useEffect(() => {
   
     if (isOpen) {
       previousActiveElement.current = document.activeElement as HTMLElement;
       document.body.style.overflow = 'hidden';
 
-      // Focus the drawer
       setTimeout(() => {
   
         drawerRef.current?.focus();
@@ -138,7 +134,6 @@ export function Drawer({
     } else {
       document.body.style.overflow = '';
 
-      // Restore focus
       previousActiveElement.current?.focus();
     }
 
@@ -162,7 +157,7 @@ export function Drawer({
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby={title ? 'drawer-title' : undefined}>
-          {/* Overlay */}
+          {}
           {showOverlay && (
             <motion.div
               initial={{ opacity: 0 }}
@@ -175,7 +170,7 @@ export function Drawer({
             />
           )}
 
-          {/* Drawer */}
+          {}
           <motion.div
             ref={drawerRef}
             tabIndex={-1}
@@ -185,7 +180,7 @@ export function Drawer({
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             className={cn(drawerVariants({ position, size, variant }), className)}
           >
-            {/* Header */}
+            {}
             {(title || showCloseButton) && (
               <div className="shrink-0 px-6 py-4 border-b border-mtu-gray-200 dark:border-mtu-navy-700">
                 <div className="flex items-start justify-between gap-4">
@@ -212,12 +207,12 @@ export function Drawer({
               </div>
             )}
 
-            {/* Content */}
+            {}
             <div className="flex-1 overflow-y-auto px-6 py-4">
               {children}
             </div>
 
-            {/* Footer */}
+            {}
             {footer && (
               <div className="shrink-0 px-6 py-4 border-t border-mtu-gray-200 dark:border-mtu-navy-700 bg-mtu-gray-50 dark:bg-mtu-navy-800/50">
                 {footer}
@@ -230,7 +225,6 @@ export function Drawer({
   );
 }
 
-// Drawer with confirm actions preset
 interface DrawerWithActionsProps extends Omit<DrawerProps, 'footer'> {
   onConfirm?: () => void;
   onCancel?: () => void;
@@ -292,3 +286,4 @@ export function DrawerWithActions({
 }
 
 export { drawerVariants };
+

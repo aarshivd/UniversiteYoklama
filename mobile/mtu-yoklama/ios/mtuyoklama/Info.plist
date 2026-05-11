@@ -25,13 +25,60 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>LSMinimumSystemVersion</key>
-	<string>12.0</string>
+	<string>15.0</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
 		<false/>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
+		<!--
+		  Phase 10: Certificate Pinning (MITM koruması).
+
+		  PRODUCTION KURULUMU:
+		  1. Production cert SPKI SHA-256 hash'ini hesapla:
+		     openssl s_client -connect api.yoklama.mtu.edu.tr:443 -servername api.yoklama.mtu.edu.tr < /dev/null \
+		       2>/dev/null | openssl x509 -noout -pubkey | openssl pkey -pubin -outform DER \
+		       | openssl dgst -sha256 -binary | openssl base64
+		  2. Aşağıdaki SPKI-SHA256-BASE64 değerlerini değiştir.
+		  3. CRITICAL: Backup pin EKLEYIN — cert rotation güvenliği için 2 pin.
+		  Reference: https://developer.apple.com/documentation/security/preventing_insecure_network_connections
+		-->
+		<key>NSPinnedDomains</key>
+		<dict>
+			<key>api.yoklama.mtu.edu.tr</key>
+			<dict>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+				<key>NSPinnedCAIdentities</key>
+				<array>
+					<dict>
+						<key>SPKI-SHA256-BASE64</key>
+						<string>REPLACE_WITH_PRODUCTION_CERT_SPKI_SHA256_HASH=</string>
+					</dict>
+					<dict>
+						<key>SPKI-SHA256-BASE64</key>
+						<string>REPLACE_WITH_BACKUP_CERT_SPKI_SHA256_HASH=</string>
+					</dict>
+				</array>
+			</dict>
+			<key>yoklama.mtu.edu.tr</key>
+			<dict>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+				<key>NSPinnedCAIdentities</key>
+				<array>
+					<dict>
+						<key>SPKI-SHA256-BASE64</key>
+						<string>REPLACE_WITH_PRODUCTION_CERT_SPKI_SHA256_HASH=</string>
+					</dict>
+					<dict>
+						<key>SPKI-SHA256-BASE64</key>
+						<string>REPLACE_WITH_BACKUP_CERT_SPKI_SHA256_HASH=</string>
+					</dict>
+				</array>
+			</dict>
+		</dict>
 	</dict>
 	<key>UILaunchStoryboardName</key>
 	<string>SplashScreen</string>

@@ -1,9 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// FACULTY COMPARISON CHART — Horizontal BarChart with color-by-value
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { BarChart } from '@/components/organisms/Charts';
 import type { FacultyChartData } from '../types';
@@ -52,3 +49,4 @@ export default function FacultyComparisonChart({ data, isLoading }: FacultyCompa
     />
   );
 }
+

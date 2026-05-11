@@ -1,42 +1,76 @@
-/**
- * DPoP Proof Generator — RFC 9449
- * Her API isteğinde DPoP JWT proof oluşturur.
- *
- * DPoP proof yapısı:
- *   Header: { typ: "dpop+jwt", alg: "ES256", jwk: <public key> }
- *   Payload: { htm, htu, jti, iat, ath?, nonce? }
- */
+
 
 import { SignJWT } from 'jose';
 import { getDPoPKeyPair, exportPublicKeyAsJwk } from './dpopKeyStore';
 
-// Server-managed nonce (opsiyonel)
-let currentNonce: string | undefined;
-
-/**
- * Server'dan gelen DPoP-Nonce header'ını saklar.
- */
-export function setDPoPNonce(nonce: string | undefined): void {
-  currentNonce = nonce;
+interface NonceRecord {
+  value: string;
+  receivedAt: number;
+  ttlMs: number;
 }
 
-/**
- * Geçerli DPoP nonce'u döndürür.
- */
+const NONCE_DEFAULT_TTL_MS = 4 * 60_000;
+const JTI_TTL_MS = 5 * 60_000;
+const JTI_CACHE_MAX_SIZE = 5000;
+
+let currentNonce: NonceRecord | null = null;
+const jtiCache = new Map<string, number>();
+
+export function setDPoPNonce(nonce: string | undefined, ttlMs: number = NONCE_DEFAULT_TTL_MS): void {
+  if (!nonce) {
+    currentNonce = null;
+    return;
+  }
+  const now = Date.now();
+  if (!currentNonce || now >= currentNonce.receivedAt) {
+    currentNonce = {
+      value: nonce,
+      receivedAt: now,
+      ttlMs,
+    };
+  }
+}
+
 export function getDPoPNonce(): string | undefined {
-  return currentNonce;
+  if (!currentNonce) return undefined;
+  if (Date.now() - currentNonce.receivedAt > currentNonce.ttlMs) {
+    currentNonce = null;
+    return undefined;
+  }
+  return currentNonce.value;
 }
 
-/**
- * SHA-256 hash hesaplar ve Base64URL encode eder.
- * Access token hash (ath claim) için kullanılır.
- */
+function pruneJtiCache(): void {
+  const now = Date.now();
+  for (const [key, ts] of jtiCache.entries()) {
+    if (now - ts > JTI_TTL_MS) jtiCache.delete(key);
+  }
+  if (jtiCache.size > JTI_CACHE_MAX_SIZE) {
+    const oldest = Array.from(jtiCache.entries())
+      .sort((a, b) => a[1] - b[1])
+      .slice(0, jtiCache.size - JTI_CACHE_MAX_SIZE);
+    for (const [k] of oldest) jtiCache.delete(k);
+  }
+}
+
+function recordJti(jti: string): boolean {
+  pruneJtiCache();
+  if (jtiCache.has(jti)) return false;
+  jtiCache.set(jti, Date.now());
+  return true;
+}
+
+export function _testResetDPoPState(): void {
+  currentNonce = null;
+  jtiCache.clear();
+}
+
+
 async function sha256Base64Url(data: string): Promise<string> {
   const encoder = new TextEncoder();
   const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(data));
   const hashArray = new Uint8Array(hashBuffer);
 
-  // Base64URL encoding (padding yok)
   let binary = '';
   hashArray.forEach((byte) => {
     binary += String.fromCharCode(byte);
@@ -44,14 +78,7 @@ async function sha256Base64Url(data: string): Promise<string> {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-/**
- * DPoP proof JWT oluşturur.
- *
- * @param method HTTP method (GET, POST, etc.)
- * @param url Request URL (scheme://host/path, query yok)
- * @param accessToken Varsa JWT access token (ath hash için)
- * @returns DPoP proof JWT string
- */
+
 export async function generateDPoPProof(
   method: string,
   url: string,
@@ -60,29 +87,35 @@ export async function generateDPoPProof(
   const keyPair = await getDPoPKeyPair();
   const publicJwk = await exportPublicKeyAsJwk();
 
-  // URL'den query string'i kaldır (RFC 9449: scheme://host/path)
   const urlObj = new URL(url);
   const htu = `${urlObj.protocol}//${urlObj.host}${urlObj.pathname}`;
 
-  // Payload
+  let jti = crypto.randomUUID();
+  let attempts = 0;
+  while (!recordJti(jti) && attempts < 3) {
+    jti = crypto.randomUUID();
+    attempts++;
+  }
+  if (attempts >= 3) {
+    throw new Error('DPoP JTI cache collision (extremely rare).');
+  }
+
   const payload: Record<string, unknown> = {
     htm: method.toUpperCase(),
     htu,
-    jti: crypto.randomUUID(),
+    jti,
     iat: Math.floor(Date.now() / 1000),
   };
 
-  // Access token hash (ath) — token varsa ekle
   if (accessToken) {
     payload.ath = await sha256Base64Url(accessToken);
   }
 
-  // Server nonce (varsa)
-  if (currentNonce) {
-    payload.nonce = currentNonce;
+  const nonceValue = getDPoPNonce();
+  if (nonceValue) {
+    payload.nonce = nonceValue;
   }
 
-  // jose kütüphanesi ile DPoP JWT imzala
   const jwt = await new SignJWT(payload as Record<string, string>)
     .setProtectedHeader({
       typ: 'dpop+jwt',
@@ -93,3 +126,4 @@ export async function generateDPoPProof(
 
   return jwt;
 }
+

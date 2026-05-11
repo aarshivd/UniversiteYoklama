@@ -10,7 +10,6 @@ interface UseManageClassroomsOptions extends ClassroomFilters {
 export function useManageClassrooms(options: UseManageClassroomsOptions = { search: '' }) {
   const { search, buildingName, isActive } = options;
 
-  // Fetch classrooms
   const {
     data: allClassrooms = [],
     isLoading,
@@ -22,12 +21,9 @@ export function useManageClassrooms(options: UseManageClassroomsOptions = { sear
     staleTime: 30000,
   });
 
-  // Extract unique building names for filter
   const buildingNames = [...new Set(allClassrooms.map((c: Classroom) => c.buildingName))];
 
-  // Client-side filtering
   const classrooms: Classroom[] = allClassrooms.filter((classroom: Classroom) => {
-    // Search filter
     if (search) {
       const searchLower = search.toLowerCase();
       const matchesSearch =
@@ -36,12 +32,10 @@ export function useManageClassrooms(options: UseManageClassroomsOptions = { sear
       if (!matchesSearch) return false;
     }
 
-    // Building name filter
     if (buildingName && classroom.buildingName !== buildingName) {
       return false;
     }
 
-    // Status filter
     if (isActive !== undefined && classroom.isActive !== isActive) {
       return false;
     }
@@ -57,3 +51,4 @@ export function useManageClassrooms(options: UseManageClassroomsOptions = { sear
     refetch,
   };
 }
+

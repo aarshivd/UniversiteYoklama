@@ -136,7 +136,7 @@ export default function EditTeacherModal({
           </FormField>
         </GlassCard>
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
             type="button"
@@ -168,3 +168,4 @@ export default function EditTeacherModal({
     </Modal>
   );
 }
+

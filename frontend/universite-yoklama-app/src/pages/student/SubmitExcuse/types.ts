@@ -1,10 +1,7 @@
-// SubmitExcuse Page Types
 
-// Re-export schema and types for convenience
 export { submitExcuseSchema, type SubmitExcuseFormData as ExcuseFormData } from '@/utils/validators';
 export type { ExcusableAttendance } from '@/types/excuse.types';
 
-// File upload configuration constants
 export const EXCUSE_FILE_CONFIG = {
   allowedTypes: [
     'image/jpeg',
@@ -19,7 +16,6 @@ export const EXCUSE_FILE_CONFIG = {
   maxFiles: 5,
 } as const;
 
-// Upload states
 export type UploadStatus = 'idle' | 'uploading' | 'success' | 'error';
 
 export interface UploadedFile {
@@ -31,10 +27,10 @@ export interface UploadedFile {
   readonly error?: string;
 }
 
-// Form submission states
 export type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error';
 
 export interface SubmitState {
   readonly status: SubmitStatus;
   readonly error?: string;
 }
+

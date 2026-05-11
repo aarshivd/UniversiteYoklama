@@ -147,7 +147,7 @@ export default function DnDCourseEditModal({
       size="xl"
     >
       <div className="space-y-5 max-h-[70vh] overflow-y-auto pr-1">
-        {/* Course Info */}
+        {}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField label="Ders Kodu" error={errors.courseCode} required>
             <Input
@@ -181,7 +181,7 @@ export default function DnDCourseEditModal({
           />
         </FormField>
 
-        {/* Derslik Seçimi */}
+        {}
         {(hasTheoretical || hasPractical) && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {hasTheoretical && (
@@ -213,7 +213,7 @@ export default function DnDCourseEditModal({
           </div>
         )}
 
-        {/* Absence Limits */}
+        {}
         {!hasTheoretical && !hasPractical ? (
           <div className="flex items-center gap-2 p-3 rounded-lg bg-mtu-gray-50/50 dark:bg-white/5 border border-mtu-navy-200/20 dark:border-white/5">
             <AlertCircle className="w-4 h-4 text-mtu-gray-400 shrink-0" />
@@ -352,7 +352,7 @@ export default function DnDCourseEditModal({
         )}
       </div>
 
-      {/* Footer */}
+      {}
       <div className="flex justify-end gap-3 pt-4 mt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
         <Button variant="outline" onClick={onClose}>
           İptal
@@ -364,3 +364,4 @@ export default function DnDCourseEditModal({
     </Modal>
   );
 }
+

@@ -22,9 +22,6 @@ import type { ExamSession, UpdateExamSessionDto } from '@/types/exam.types';
 import type { Teacher } from '@/types/user.types';
 import type { Classroom } from '@/types/classroom.types';
 
-// =========================================================================
-// SCHEMA
-// =========================================================================
 
 const editExamSchema = z
   .object({
@@ -64,9 +61,6 @@ const editExamSchema = z
 
 type EditExamFormData = z.infer<typeof editExamSchema>;
 
-// =========================================================================
-// TYPES
-// =========================================================================
 
 interface EditExamModalProps {
   isOpen: boolean;
@@ -79,9 +73,6 @@ interface EditExamModalProps {
   isLoading: boolean;
 }
 
-// =========================================================================
-// COMPONENT
-// =========================================================================
 
 export default function EditExamModal({
   isOpen,
@@ -98,9 +89,6 @@ export default function EditExamModal({
   const [isCheckingConflict, setIsCheckingConflict] = useState(false);
   const endTimePickerRef = useRef<HTMLButtonElement>(null);
 
-  // -----------------------------------------------------------------------
-  // Extract initial values from exam
-  // -----------------------------------------------------------------------
 
   const initialDate = exam.date || exam.startDateTime?.split('T')[0] || '';
   const initialStartTime = exam.startTime?.slice(0, 5) || '09:00';
@@ -123,7 +111,6 @@ export default function EditExamModal({
     },
   });
 
-  // Reset form when exam changes
   useEffect(() => {
   
     reset({
@@ -135,9 +122,6 @@ export default function EditExamModal({
     });
   }, [exam, reset]);
 
-  // -----------------------------------------------------------------------
-  // Options
-  // -----------------------------------------------------------------------
 
   const classroomOptions = classrooms
     .filter((cl) => cl.isActive)
@@ -151,23 +135,16 @@ export default function EditExamModal({
     label: t.fullName,
   }));
 
-  // -----------------------------------------------------------------------
-  // Date constraints from examDateRange
-  // -----------------------------------------------------------------------
 
   const minDate = examDateRange.startDate ? new Date(examDateRange.startDate) : undefined;
   const maxDate = examDateRange.endDate ? new Date(examDateRange.endDate) : undefined;
 
-  // -----------------------------------------------------------------------
-  // Handlers
-  // -----------------------------------------------------------------------
 
   const handleFormSubmit = async (data: EditExamFormData) => {
   
     const startDateTime = `${data.date}T${data.startTime}:00`;
     const endDateTime = `${data.date}T${data.endTime}:00`;
 
-    // Conflict check (exclude current exam)
     setIsCheckingConflict(true);
     setConflictMessages([]);
     try {
@@ -184,7 +161,6 @@ export default function EditExamModal({
         return;
       }
     } catch {
-      // If conflict check fails, proceed anyway
     }
     setIsCheckingConflict(false);
 
@@ -200,7 +176,6 @@ export default function EditExamModal({
       setConflictMessages([]);
       onClose();
     } catch {
-      // Error handled by mutation
     }
   };
 
@@ -211,9 +186,6 @@ export default function EditExamModal({
     onClose();
   };
 
-  // -----------------------------------------------------------------------
-  // Render
-  // -----------------------------------------------------------------------
 
   return (
     <Modal
@@ -224,7 +196,7 @@ export default function EditExamModal({
       size="xl"
     >
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
-        {/* Tarih */}
+        {}
         <FormField label={t('admin.examScheduler.date')} error={errors.date?.message} required>
           <Controller
             name="date"
@@ -245,7 +217,7 @@ export default function EditExamModal({
           />
         </FormField>
 
-        {/* Saat Araligi */}
+        {}
         <div className="grid grid-cols-2 gap-4">
           <FormField label={t('admin.examScheduler.startTime')} error={errors.startTime?.message} required>
             <Controller
@@ -282,7 +254,7 @@ export default function EditExamModal({
           </FormField>
         </div>
 
-        {/* Derslik */}
+        {}
         <FormField label={t('admin.examScheduler.classroom')} error={errors.classroomId?.message} required>
           <Controller
             name="classroomId"
@@ -299,7 +271,7 @@ export default function EditExamModal({
           />
         </FormField>
 
-        {/* Gozetmen */}
+        {}
         <FormField label={t('admin.examScheduler.invigilator')} required error={errors.teacherId?.message}>
           <Controller
             name="teacherId"
@@ -316,7 +288,7 @@ export default function EditExamModal({
           />
         </FormField>
 
-        {/* Conflict Warning */}
+        {}
         {conflictMessages.length > 0 && (
           <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200/50 dark:border-red-500/20">
             <div className="flex items-start gap-2">
@@ -333,7 +305,7 @@ export default function EditExamModal({
           </div>
         )}
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button type="button" variant="ghost" onClick={handleClose} disabled={isLoading || isCheckingConflict}>
             {t('common.cancel')}
@@ -358,3 +330,4 @@ export default function EditExamModal({
     </Modal>
   );
 }
+

@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// EXPORT CENTER MODAL — Premium PDF/Excel export for university reports
-// Tam Rapor support · Proper Excel number formatting · Colorful format selection
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -103,7 +99,6 @@ export default function ExportCenterModal({
 
   const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
 
-  // ── PDF Export ──────────────────────────────────────────────────────────
   const exportToPDF = async (): Promise<void> => {
   
     if (config.reportType === 'complete') {
@@ -119,13 +114,11 @@ export default function ExportCenterModal({
     }
   };
 
-  // ── Excel Export (stilli .xlsx) ────────────────────────────────────────
   const exportToExcel = (): void => {
   
     const wb = XLSX.utils.book_new();
 
     if (config.reportType === 'complete') {
-      // Sheet 1: Tam Rapor Özeti — KPI + Fakülte Tablosu
       const ozetHeaders = ['#', 'Fakülte', 'Dekan', 'Bölüm', 'Ders', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Riskli', 'Dersten Kaldı', 'Devam Eden'];
       const ozetRows = faculties.map((f, i) => [
         i + 1, safeFacultyName(f), f.deanName || '-', f.departmentCount,
@@ -133,7 +126,6 @@ export default function ExportCenterModal({
         f.attendanceRate, f.studentsAtRisk, f.studentsExceeded, f.studentsContinuing,
       ] as (string | number)[]);
 
-      // Build custom worksheet with KPI summary rows
       const ozetWs = createStyledSheet({
         title: 'Üniversite Yoklama — Tam Rapor Özeti',
         subtitle: `${summaryStats.totalFaculties} Fakülte · ${summaryStats.totalCourses} Ders · ${summaryStats.totalSessions} Oturum`,
@@ -144,11 +136,8 @@ export default function ExportCenterModal({
         riskCols: [9, 10],
       });
 
-      // Insert KPI summary rows after subtitle, before the table
-      // Find current range and shift data down by 4 rows (2 KPI rows + 1 empty)
       const range = XLSX.utils.decode_range(ozetWs['!ref'] || 'A1');
       const shiftRows = 4;
-      // Shift all existing cells down
       for (let r = range.e.r; r >= 0; r--) {
         for (let c = 0; c <= range.e.c; c++) {
           const oldAddr = XLSX.utils.encode_cell({ r, c });
@@ -159,14 +148,12 @@ export default function ExportCenterModal({
           }
         }
       }
-      // Shift merges
       if (ozetWs['!merges']) {
         ozetWs['!merges'] = ozetWs['!merges'].map(m => ({
           s: { r: m.s.r + shiftRows, c: m.s.c },
           e: { r: m.e.r + shiftRows, c: m.e.c },
         }));
       }
-      // Shift row heights
       if (ozetWs['!rows']) {
         const newRows: any[] = [];
         ozetWs['!rows'].forEach((row: any, i: number) => {
@@ -176,7 +163,6 @@ export default function ExportCenterModal({
         ozetWs['!rows'] = newRows;
       }
 
-      // KPI labels (row 2, after title+subtitle)
       const kpiLabels = ['Toplam Oturum', 'Yoklama Kaydı', 'Genel Katılım', 'Riskli Öğrenci', 'Aktif Ders', 'Fakülte Sayısı'];
       const kpiValues = [
         summaryStats.totalSessions,
@@ -208,14 +194,12 @@ export default function ExportCenterModal({
           right: { style: 'thin' as const, color: { rgb: 'C8C8C8' } },
         },
       };
-      const kpiRow = 2; // After title (row 0) and subtitle (row 1)
+      const kpiRow = 2;
       for (let c = 0; c < kpiLabels.length; c++) {
-        // Label row
         ozetWs[XLSX.utils.encode_cell({ r: kpiRow, c: c * 2 })] = { v: kpiLabels[c], t: 's', s: kpiLabelStyle };
         if (c * 2 + 1 <= range.e.c) {
           ozetWs[XLSX.utils.encode_cell({ r: kpiRow, c: c * 2 + 1 })] = { v: '', t: 's', s: kpiLabelStyle };
         }
-        // Value row
         const val = kpiValues[c];
         ozetWs[XLSX.utils.encode_cell({ r: kpiRow + 1, c: c * 2 })] = {
           v: val, t: typeof val === 'number' ? 'n' : 's', s: kpiValueStyle,
@@ -223,19 +207,16 @@ export default function ExportCenterModal({
         if (c * 2 + 1 <= range.e.c) {
           ozetWs[XLSX.utils.encode_cell({ r: kpiRow + 1, c: c * 2 + 1 })] = { v: '', t: 's', s: kpiValueStyle };
         }
-        // Merge label cells
         if (!ozetWs['!merges']) ozetWs['!merges'] = [];
         if (c * 2 + 1 <= range.e.c) {
           ozetWs['!merges'].push({ s: { r: kpiRow, c: c * 2 }, e: { r: kpiRow, c: c * 2 + 1 } });
           ozetWs['!merges'].push({ s: { r: kpiRow + 1, c: c * 2 }, e: { r: kpiRow + 1, c: c * 2 + 1 } });
         }
       }
-      // Row heights for KPI rows
       if (!ozetWs['!rows']) ozetWs['!rows'] = [];
       ozetWs['!rows'][kpiRow] = { hpt: 20 };
       ozetWs['!rows'][kpiRow + 1] = { hpt: 26 };
 
-      // Update range
       ozetWs['!ref'] = XLSX.utils.encode_range({
         s: { r: 0, c: 0 },
         e: { r: range.e.r + shiftRows, c: range.e.c },
@@ -243,7 +224,6 @@ export default function ExportCenterModal({
 
       XLSX.utils.book_append_sheet(wb, ozetWs, 'Özet');
 
-      // Sheet 2: Fakülteler
       const fakHeaders = ['#', 'Fakülte', 'Kod', 'Dekan', 'Bölüm', 'Ders', 'Öğretmen', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Riskli', 'Dersten Kaldı', 'Devam Eden'];
       const fakRows = faculties.map((f, i) => [
         i + 1, safeFacultyName(f), f.facultyCode || '-', f.deanName || '-',
@@ -259,7 +239,6 @@ export default function ExportCenterModal({
         riskCols: [10, 11],
       }), 'Fakülteler');
 
-      // Sheet 3: Dersler
       const dersHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Tür', 'Öğretmen', 'Bölüm', 'Öğrenci', 'Oturum', 'Katılım (%)', 'Riskli', 'Son Oturum'];
       const dersRows = coursesReport.map((c, i) => [
         i + 1, c.courseCode, c.courseName, translateSessionType(c.courseType),
@@ -276,7 +255,6 @@ export default function ExportCenterModal({
         riskCols: [9],
       }), 'Dersler');
 
-      // Sheet 4: Risk Durumu
       const riskHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Bölüm', 'Ders Kodu', 'Ders Adı', 'Oturum Türü', 'Toplam', 'Katıldığı', 'Kalan Hak', 'Katılım (%)', 'Seviye'];
       const riskRows = studentsAtRisk.map((s, i) => [
         i + 1, s.studentNumber, s.studentName, s.departmentName,
@@ -351,7 +329,6 @@ export default function ExportCenterModal({
       }), 'Dersler');
       XLSX.writeFile(wb, `Ders_Raporu_${dateStr}.xlsx`);
     } else if (config.reportType === 'risk') {
-      // Sheet 1: Fakülte risk özet
       const fakHeaders = ['#', 'Fakülte', 'Dekan', 'Toplam Öğrenci', 'Riskli', 'Dersten Kaldı', 'Devam Eden', 'Risk Oranı (%)'];
       const fakRows = faculties.map((f, i) => [
         i + 1, safeFacultyName(f), f.deanName || '-', f.studentCount,
@@ -366,7 +343,6 @@ export default function ExportCenterModal({
         riskCols: [4, 5],
       }), 'Fakülte Özet');
 
-      // Sheet 2: Öğrenci detay
       const stuHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Bölüm', 'Ders Kodu', 'Ders Adı', 'Oturum Türü', 'Toplam', 'Katıldığı', 'Kalan Hak', 'Katılım (%)', 'Seviye'];
       const stuRows = studentsAtRisk.map((s, i) => [
         i + 1, s.studentNumber, s.studentName, s.departmentName,
@@ -430,7 +406,7 @@ export default function ExportCenterModal({
           onClick={(e) => e.stopPropagation()}
         >
           <GlassCard variant="strong" padding="lg">
-            {/* Header */}
+            {}
             <div className="flex items-center gap-3 mb-6">
               <div className="p-2 rounded-lg bg-gradient-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
                 <Download className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
@@ -441,7 +417,7 @@ export default function ExportCenterModal({
               </div>
             </div>
 
-            {/* Format Selection — Colorful */}
+            {}
             <div className="mb-6">
               <label className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300 mb-3">Format</label>
               <div className="grid grid-cols-2 gap-3">
@@ -478,7 +454,7 @@ export default function ExportCenterModal({
               </div>
             </div>
 
-            {/* Report Type Selection — Colorful */}
+            {}
             <div className="mb-6">
               <label className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300 mb-3">Rapor Türü</label>
               <div className="space-y-2">
@@ -515,7 +491,7 @@ export default function ExportCenterModal({
               </div>
             </div>
 
-            {/* Include Charts (PDF only) */}
+            {}
             {config.format === 'pdf' && (
               <div className="mb-6">
                 <Checkbox
@@ -528,7 +504,7 @@ export default function ExportCenterModal({
               </div>
             )}
 
-            {/* Actions */}
+            {}
             <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
               <Button variant="secondary" onClick={handleExport} disabled={isExporting}>
                 {isExporting ? (
@@ -549,3 +525,4 @@ export default function ExportCenterModal({
     </AnimatePresence>
   );
 }
+

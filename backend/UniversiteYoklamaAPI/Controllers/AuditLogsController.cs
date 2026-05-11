@@ -21,10 +21,6 @@ namespace UniversiteYoklamaAPI.Controllers
             _logger = logger;
         }
 
-        /// <summary>
-        /// Audit logları getirir (paginated, filtered)
-        /// Admin: kendi bölümü, SuperAdmin: kendi fakültesi, AlfaAdmin: tümü
-        /// </summary>
         [HttpGet]
         public async Task<ActionResult<ApiResponseDto<object>>> GetLogs([FromQuery] AuditLogFilterDto filter)
         {
@@ -46,9 +42,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Audit log özet istatistikleri
-        /// </summary>
         [HttpGet("summary")]
         public async Task<ActionResult<ApiResponseDto<AuditLogSummaryDto>>> GetSummary(
             [FromQuery] DateTime? startDate, [FromQuery] DateTime? endDate)

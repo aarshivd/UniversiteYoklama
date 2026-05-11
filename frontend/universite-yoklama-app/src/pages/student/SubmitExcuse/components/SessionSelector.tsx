@@ -33,7 +33,6 @@ export default function SessionSelector({
 
   const [filter, setFilter] = useState<'active' | 'expired' | 'all'>('active');
 
-  // Split into active and expired groups
   const { activeSessions, expiredSessions } = useMemo(() => {
   
     const active: ExcusableAttendance[] = [];
@@ -131,7 +130,7 @@ export default function SessionSelector({
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
-            {/* Course Info */}
+            {}
             <div className="flex items-center gap-2 mb-2 flex-wrap">
               <Badge variant="outline" size="xs" className="border-mtu-navy-300 text-mtu-navy-700 dark:text-mtu-navy-200">
                 {session.courseCode}
@@ -168,10 +167,10 @@ export default function SessionSelector({
               )}
             </div>
 
-            {/* Course Name */}
+            {}
             <p className="text-sm font-semibold text-mtu-navy-900 dark:text-white truncate mb-2 m-0">{session.courseName}</p>
 
-            {/* Session Details */}
+            {}
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
                 <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
@@ -199,7 +198,7 @@ export default function SessionSelector({
               )}
             </div>
 
-            {/* Deadline */}
+            {}
             {!isExpiredSession && (
               <div className={cn('mt-2 text-xs', isUrgent ? 'text-mtu-orange-600 dark:text-mtu-orange-400' : 'text-mtu-gray-500 dark:text-mtu-gray-500')}>
                 {'Son başvuru: '}
@@ -210,7 +209,7 @@ export default function SessionSelector({
             )}
           </div>
 
-          {/* Selection Indicator */}
+          {}
           {!isExpiredSession && (
             <div
               className={cn(
@@ -245,7 +244,7 @@ export default function SessionSelector({
         {'Devamsızlık Seçin'} <span className="text-mtu-orange-500">*</span>
       </label>
 
-      {/* Filter Tabs */}
+      {}
       <div className="flex gap-2" role="tablist" aria-label="Oturum filtresi">
         {filterTabs.map((tab) => (
           <button
@@ -274,7 +273,7 @@ export default function SessionSelector({
         ))}
       </div>
 
-      {/* Active sessions empty info (shown only in active tab) */}
+      {}
       {filter === 'active' && activeSessions.length === 0 && (
         <div className="p-4 rounded-xl bg-mtu-gold-50 dark:bg-mtu-gold-500/10 border border-mtu-gold-300 dark:border-mtu-gold-500/30 text-center">
           <p className="text-sm font-medium text-mtu-gold-700 dark:text-mtu-gold-400">
@@ -286,7 +285,7 @@ export default function SessionSelector({
         </div>
       )}
 
-      {/* Active sessions (selectable) */}
+      {}
       {(filter === 'active' || filter === 'all') && activeSessions.length > 0 && (
         <div
           role="radiogroup"
@@ -298,7 +297,7 @@ export default function SessionSelector({
         </div>
       )}
 
-      {/* Separator in "all" view */}
+      {}
       {filter === 'all' && activeSessions.length > 0 && expiredSessions.length > 0 && (
         <div className="flex items-center gap-2 text-xs text-mtu-gray-500 dark:text-mtu-gray-400 pt-2">
           <TimerOff className="w-3.5 h-3.5" />
@@ -307,14 +306,14 @@ export default function SessionSelector({
         </div>
       )}
 
-      {/* Expired sessions */}
+      {}
       {(filter === 'expired' || filter === 'all') && expiredSessions.length > 0 && (
         <div className="space-y-2">
           {expiredSessions.map((session) => renderSession(session, true))}
         </div>
       )}
 
-      {/* Expired empty info */}
+      {}
       {filter === 'expired' && expiredSessions.length === 0 && (
         <div className="p-4 rounded-xl bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-300 dark:border-mtu-turquoise-500/30 text-center">
           <p className="text-sm font-medium text-mtu-turquoise-700 dark:text-mtu-turquoise-400">
@@ -341,3 +340,4 @@ export default function SessionSelector({
     </div>
   );
 }
+

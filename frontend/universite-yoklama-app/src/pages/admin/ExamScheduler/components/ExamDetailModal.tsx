@@ -20,9 +20,6 @@ import { Badge } from '@/components/atoms/Badge';
 import { EXAM_TYPE_CONFIG } from '../types';
 import type { ExamSession } from '@/types/exam.types';
 
-// =========================================================================
-// TYPES
-// =========================================================================
 
 interface ExamDetailModalProps {
   isOpen: boolean;
@@ -32,9 +29,6 @@ interface ExamDetailModalProps {
   onDelete: () => void;
 }
 
-// =========================================================================
-// COMPONENT
-// =========================================================================
 
 export default function ExamDetailModal({
   isOpen,
@@ -46,9 +40,6 @@ export default function ExamDetailModal({
   const { t } = useTranslation();
   const typeConfig = EXAM_TYPE_CONFIG[exam.examType];
 
-  // -----------------------------------------------------------------------
-  // Format helpers
-  // -----------------------------------------------------------------------
 
   const formatDate = (): string => {
   
@@ -84,14 +75,11 @@ export default function ExamDetailModal({
     return '';
   };
 
-  // -----------------------------------------------------------------------
-  // Render
-  // -----------------------------------------------------------------------
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Sinav Detaylari" size="xl">
       <div className="space-y-6">
-        {/* Header */}
+        {}
         <div className="flex items-center gap-4">
           <div
             className={`w-14 h-14 rounded-xl flex items-center justify-center ${typeConfig.bgClass} ${typeConfig.borderClass} border`}
@@ -125,14 +113,14 @@ export default function ExamDetailModal({
           </div>
         </div>
 
-        {/* Details */}
+        {}
         <GlassCard
           variant="light"
           padding="md"
           className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20"
         >
           <div className="space-y-4">
-            {/* Tarih */}
+            {}
             <div className="flex items-center gap-3">
               <Calendar className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0" />
               <div>
@@ -141,7 +129,7 @@ export default function ExamDetailModal({
               </div>
             </div>
 
-            {/* Saat */}
+            {}
             <div className="flex items-center gap-3">
               <Clock className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0" />
               <div>
@@ -152,7 +140,7 @@ export default function ExamDetailModal({
               </div>
             </div>
 
-            {/* Sure */}
+            {}
             {exam.durationMinutes > 0 && (
               <div className="flex items-center gap-3">
                 <Timer className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0" />
@@ -165,7 +153,7 @@ export default function ExamDetailModal({
               </div>
             )}
 
-            {/* Derslik */}
+            {}
             <div className="flex items-center gap-3">
               <MapPin className="w-5 h-5 text-mtu-navy-500 dark:text-mtu-navy-300 shrink-0" />
               <div>
@@ -182,7 +170,7 @@ export default function ExamDetailModal({
               </div>
             </div>
 
-            {/* Gozetmen */}
+            {}
             {exam.teacherName && (
               <div className="flex items-center gap-3">
                 <User className="w-5 h-5 text-mtu-gold-500 dark:text-mtu-gold-400 shrink-0" />
@@ -195,7 +183,7 @@ export default function ExamDetailModal({
               </div>
             )}
 
-            {/* Notlar */}
+            {}
             {exam.notes && (
               <div className="flex items-start gap-3">
                 <FileText className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0 mt-0.5" />
@@ -210,7 +198,7 @@ export default function ExamDetailModal({
           </div>
         </GlassCard>
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button variant="danger" onClick={onDelete}>
             Sil
@@ -223,3 +211,4 @@ export default function ExamDetailModal({
     </Modal>
   );
 }
+

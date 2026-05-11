@@ -1,13 +1,6 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// AUDIT LOGS TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
-// Re-export from device.types.ts for convenience
 export type { DeviceAuditLog, DeviceAuditLogFilter } from '@/types/device.types';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ACTION CATEGORIES
-// ─────────────────────────────────────────────────────────────────────────────
 
 export type AuditActionCategory =
   | 'device'
@@ -39,9 +32,6 @@ export const CATEGORY_OPTIONS = [
   { value: 'absence', label: 'Devamsızlık Limiti' },
 ];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FILTER INTERFACE (Component state için)
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface AuditLogFilters {
   searchTerm: string;
@@ -55,9 +45,6 @@ export interface AuditLogFilters {
   isSuccess?: boolean;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PAGINATION STATE
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface PaginationState {
   page: number;
@@ -65,9 +52,6 @@ export interface PaginationState {
   totalCount: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SUMMARY INTERFACE (Backend AuditLogSummaryDto ile uyumlu)
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface AuditLogSummary {
   totalLogs: number;
@@ -80,9 +64,6 @@ export interface AuditLogSummary {
   userActions: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CONSTANTS - Backend action'ları ile uyumlu
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface ActionConfig {
   value: string;
@@ -93,7 +74,6 @@ export interface ActionConfig {
 }
 
 export const AUDIT_ACTIONS: ActionConfig[] = [
-  // ─── Device ───
   { value: 'DEVICE_REGISTERED', label: 'Cihaz Kaydı', color: '#16a34a', icon: 'Smartphone', category: 'device' },
   { value: 'DEVICE_MISMATCH', label: 'Cihaz Uyumsuzluğu', color: '#DC2626', icon: 'AlertTriangle', category: 'device' },
   { value: 'DEVICE_LOGIN_SUCCESS', label: 'Cihaz Girişi', color: '#12A7CD', icon: 'LogIn', category: 'device' },
@@ -109,7 +89,6 @@ export const AUDIT_ACTIONS: ActionConfig[] = [
   { value: 'DEVICE_DEACTIVATED', label: 'Cihaz Deaktif', color: '#DC2626', icon: 'SmartphoneOff', category: 'device' },
   { value: 'DEVICE_PURGED', label: 'Cihaz Temizlendi', color: '#DC2626', icon: 'Trash2', category: 'device' },
 
-  // ─── Auth ───
   { value: 'TOKEN_VERSION_INCREMENTED', label: 'Token Güncellendi', color: '#262F59', icon: 'Key', category: 'auth' },
   { value: 'TOKEN_REVOKED', label: 'Token İptal', color: '#DC2626', icon: 'Ban', category: 'auth' },
   { value: 'LOGIN_SUCCESS', label: 'Giriş Başarılı', color: '#16a34a', icon: 'LogIn', category: 'auth' },
@@ -117,11 +96,9 @@ export const AUDIT_ACTIONS: ActionConfig[] = [
   { value: 'MW_DEVICE_VALIDATION_FAILED', label: 'Cihaz Doğrulama Hatası', color: '#DC2626', icon: 'ShieldAlert', category: 'auth' },
   { value: 'MW_TOKEN_VERSION_MISMATCH', label: 'Token Uyumsuzluğu', color: '#EF7F1A', icon: 'AlertTriangle', category: 'auth' },
 
-  // ─── QR ───
   { value: 'QR_CODE_REFRESHED', label: 'QR Yenilendi', color: '#12A7CD', icon: 'QrCode', category: 'qr' },
   { value: 'QR_CODE_EXPIRED', label: 'QR Süresi Doldu', color: '#727271', icon: 'Clock', category: 'qr' },
 
-  // ─── Course ───
   { value: 'COURSE_CREATED', label: 'Ders Oluşturuldu', color: '#262F59', icon: 'BookOpen', category: 'course' },
   { value: 'COURSE_UPDATED', label: 'Ders Güncellendi', color: '#262F59', icon: 'BookOpen', category: 'course' },
   { value: 'COURSE_DELETED', label: 'Ders Silindi', color: '#DC2626', icon: 'BookOpen', category: 'course' },
@@ -129,47 +106,38 @@ export const AUDIT_ACTIONS: ActionConfig[] = [
   { value: 'COURSE_STUDENTS_BULK_ASSIGNED', label: 'Toplu Öğrenci Atandı', color: '#262F59', icon: 'Users', category: 'course' },
   { value: 'COURSE_STUDENTS_EXCEL_IMPORTED', label: 'Excel İmport', color: '#262F59', icon: 'FileSpreadsheet', category: 'course' },
 
-  // ─── User ───
   { value: 'USER_CREATED', label: 'Kullanıcı Oluşturuldu', color: '#12A7CD', icon: 'UserPlus', category: 'user' },
   { value: 'USER_UPDATED', label: 'Kullanıcı Güncellendi', color: '#12A7CD', icon: 'UserCog', category: 'user' },
   { value: 'USER_DELETED', label: 'Kullanıcı Silindi', color: '#DC2626', icon: 'UserMinus', category: 'user' },
 
-  // ─── Attendance ───
   { value: 'SESSION_STARTED', label: 'Oturum Başlatıldı', color: '#12A7CD', icon: 'PlayCircle', category: 'attendance' },
   { value: 'SESSION_ENDED', label: 'Oturum Sonlandırıldı', color: '#12A7CD', icon: 'StopCircle', category: 'attendance' },
   { value: 'SESSION_FINALIZED', label: 'Oturum Kesinleştirildi', color: '#12A7CD', icon: 'CheckCircle2', category: 'attendance' },
   { value: 'ATTENDANCE_SUBMITTED', label: 'Yoklama Verildi', color: '#12A7CD', icon: 'ClipboardCheck', category: 'attendance' },
 
-  // ─── Classroom ───
   { value: 'CLASSROOM_CREATED', label: 'Derslik Oluşturuldu', color: '#EF7F1A', icon: 'Building', category: 'classroom' },
   { value: 'CLASSROOM_UPDATED', label: 'Derslik Güncellendi', color: '#EF7F1A', icon: 'Building', category: 'classroom' },
   { value: 'CLASSROOM_DELETED', label: 'Derslik Silindi', color: '#DC2626', icon: 'Building', category: 'classroom' },
 
-  // ─── Semester ───
   { value: 'SEMESTER_CREATED', label: 'Dönem Oluşturuldu', color: '#262F59', icon: 'Calendar', category: 'semester' },
   { value: 'SEMESTER_UPDATED', label: 'Dönem Güncellendi', color: '#262F59', icon: 'Calendar', category: 'semester' },
   { value: 'SEMESTER_DELETED', label: 'Dönem Silindi', color: '#DC2626', icon: 'Calendar', category: 'semester' },
   { value: 'SEMESTER_SET_CURRENT', label: 'Aktif Dönem Değiştirildi', color: '#262F59', icon: 'CalendarCheck', category: 'semester' },
 
-  // ─── Excuse ───
   { value: 'EXCUSE_SUBMITTED', label: 'Mazeret Gönderildi', color: '#B99C71', icon: 'FileText', category: 'excuse' },
   { value: 'EXCUSE_APPROVED', label: 'Mazeret Onaylandı', color: '#16a34a', icon: 'FileCheck', category: 'excuse' },
   { value: 'EXCUSE_REJECTED', label: 'Mazeret Reddedildi', color: '#DC2626', icon: 'FileX', category: 'excuse' },
 
-  // ─── Session Override ───
   { value: 'SESSION_OVERRIDE_CREATED', label: 'Oturum Override Oluşturuldu', color: '#727271', icon: 'Settings', category: 'override' },
   { value: 'SESSION_OVERRIDE_UPDATED', label: 'Oturum Override Güncellendi', color: '#727271', icon: 'Settings', category: 'override' },
   { value: 'SESSION_OVERRIDE_DELETED', label: 'Oturum Override Silindi', color: '#DC2626', icon: 'Settings', category: 'override' },
 
-  // ─── Single Session ───
   { value: 'SINGLE_SESSION_CREATED', label: 'Tek Oturum Oluşturuldu', color: '#727271', icon: 'CalendarPlus', category: 'override' },
   { value: 'SINGLE_SESSION_UPDATED', label: 'Tek Oturum Güncellendi', color: '#727271', icon: 'CalendarCog', category: 'override' },
   { value: 'SINGLE_SESSION_DELETED', label: 'Tek Oturum Silindi', color: '#DC2626', icon: 'CalendarX', category: 'override' },
 
-  // ─── Session Template ───
   { value: 'SESSION_TEMPLATE_DELETED', label: 'Oturum Şablonu Silindi', color: '#DC2626', icon: 'Trash2', category: 'override' },
 
-  // ─── Faculty / Department ───
   { value: 'FACULTY_CREATED', label: 'Fakülte Oluşturuldu', color: '#12A7CD', icon: 'GraduationCap', category: 'faculty' },
   { value: 'FACULTY_UPDATED', label: 'Fakülte Güncellendi', color: '#12A7CD', icon: 'GraduationCap', category: 'faculty' },
   { value: 'FACULTY_DELETED', label: 'Fakülte Silindi', color: '#DC2626', icon: 'GraduationCap', category: 'faculty' },
@@ -177,7 +145,6 @@ export const AUDIT_ACTIONS: ActionConfig[] = [
   { value: 'DEPARTMENT_UPDATED', label: 'Bölüm Güncellendi', color: '#12A7CD', icon: 'Building2', category: 'faculty' },
   { value: 'DEPARTMENT_DELETED', label: 'Bölüm Silindi', color: '#DC2626', icon: 'Building2', category: 'faculty' },
 
-  // ─── Absence Limit ───
   { value: 'ABSENCE_LIMIT_UPDATED', label: 'Devamsızlık Limiti Güncellendi', color: '#EF7F1A', icon: 'AlertCircle', category: 'absence' },
 ];
 
@@ -207,9 +174,6 @@ export const getActionsByCategory = (category: string): ActionConfig[] => {
   return AUDIT_ACTIONS.filter((a) => a.category === category);
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CATEGORY COLOR CONFIG — MTU Tailwind classes (dual-mode)
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface CategoryColorConfig {
   bgClass: string;
@@ -240,3 +204,4 @@ export const getCategoryConfig = (category: AuditActionCategory): CategoryColorC
 export const isDestructiveAction = (actionValue: string): boolean =>
   ['DELETED', 'FAILED', 'REJECTED', 'MISMATCH', 'DEACTIVATED', 'PURGED', 'REVOKED']
     .some((k) => actionValue.includes(k));
+

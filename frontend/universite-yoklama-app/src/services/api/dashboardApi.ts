@@ -10,20 +10,10 @@ import type {
   ActivityLog,
 } from '@/types/dashboard.types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// DASHBOARD API - /api/dashboard endpoints
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export const dashboardApi = {
-  // ─────────────────────────────────────────────────────────────────────────────
-  // ADMIN DASHBOARD
-  // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Admin (Bölüm Danışmanı) Dashboard
-   * GET /api/dashboard/admin
-   * @param semesterId - Dönem ID (opsiyonel, null ise aktif dönem kullanılır)
-   */
+  
   async getAdminDashboard(semesterId?: number | null): Promise<AdminDepartmentDashboard> {
     const params = new URLSearchParams();
     if (semesterId) params.append('semesterId', semesterId.toString());
@@ -36,10 +26,7 @@ export const dashboardApi = {
     return data.data!;
   },
 
-  /**
-   * Admin bugünkü oturumlar
-   * GET /api/dashboard/admin/today-sessions
-   */
+  
   async getAdminTodaySessions(): Promise<TodaySession[]> {
     const { data } = await apiClient.get<ApiResponse<TodaySession[]>>(
       '/dashboard/admin/today-sessions'
@@ -47,16 +34,8 @@ export const dashboardApi = {
     return data.data || [];
   },
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // TEACHER DASHBOARD
-  // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Teacher Dashboard
-   * GET /api/dashboard/teacher/{teacherId}
-   * @param teacherId - Öğretmen ID
-   * @param semesterId - Dönem ID (opsiyonel, null ise aktif dönem kullanılır)
-   */
+  
   async getTeacherDashboard(teacherId: number, semesterId?: number | null): Promise<TeacherDashboard> {
     const params = new URLSearchParams();
     if (semesterId) params.append('semesterId', semesterId.toString());
@@ -69,16 +48,8 @@ export const dashboardApi = {
     return data.data!;
   },
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // STUDENT DASHBOARD
-  // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Student Dashboard
-   * GET /api/dashboard/student/{studentId}
-   * @param studentId - Öğrenci ID
-   * @param semesterId - Dönem ID (opsiyonel, null ise aktif dönem kullanılır)
-   */
+  
   async getStudentDashboard(studentId: number, semesterId?: number | null): Promise<StudentDashboard> {
     const params = new URLSearchParams();
     if (semesterId) params.append('semesterId', semesterId.toString());
@@ -91,14 +62,8 @@ export const dashboardApi = {
     return data.data!;
   },
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // SHARED ENDPOINTS
-  // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Bölüm istatistikleri
-   * GET /api/dashboard/department-stats/{departmentId?}
-   */
+  
   async getDepartmentStats(departmentId?: number): Promise<DepartmentStats> {
     const url = departmentId
       ? `/dashboard/department-stats/${departmentId}`
@@ -107,10 +72,7 @@ export const dashboardApi = {
     return data.data!;
   },
 
-  /**
-   * Devam istatistikleri
-   * GET /api/dashboard/attendance-stats
-   */
+  
   async getAttendanceStats(
     filter?: DateRangeFilter & { departmentId?: number }
   ): Promise<AttendanceStats> {
@@ -127,10 +89,7 @@ export const dashboardApi = {
     return data.data!;
   },
 
-  /**
-   * Son aktiviteler
-   * GET /api/dashboard/recent-activities
-   */
+  
   async getRecentActivities(limit: number = 10): Promise<ActivityLog[]> {
     const { data } = await apiClient.get<ApiResponse<ActivityLog[]>>(
       `/dashboard/recent-activities?limit=${limit}`
@@ -140,3 +99,4 @@ export const dashboardApi = {
 };
 
 export default dashboardApi;
+

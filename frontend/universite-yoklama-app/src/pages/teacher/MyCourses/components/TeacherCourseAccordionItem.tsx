@@ -62,7 +62,7 @@ export default function TeacherCourseAccordionItem({
       'hover:border-mtu-turquoise-200/50 dark:hover:border-mtu-turquoise-500/20',
       isExpanded && 'shadow-[0_8px_32px_rgba(18,167,205,0.10)] dark:shadow-[0_8px_32px_rgba(18,167,205,0.08)] border-mtu-turquoise-300/50 dark:border-mtu-turquoise-500/25 ring-1 ring-mtu-turquoise-200/20 dark:ring-mtu-turquoise-500/10'
     )}>
-      {/* Header */}
+      {}
       <button
         type="button"
         onClick={onToggle}
@@ -73,7 +73,7 @@ export default function TeacherCourseAccordionItem({
           isExpanded && 'bg-gradient-to-r from-mtu-turquoise-50/30 to-transparent dark:from-mtu-turquoise-500/[0.04] dark:to-transparent'
         )}
       >
-        {/* Left color accent */}
+        {}
         <div className={cn(
           'w-1 self-stretch rounded-full shrink-0 transition-all duration-300',
           isExpanded
@@ -81,10 +81,10 @@ export default function TeacherCourseAccordionItem({
             : 'bg-mtu-navy-200/40 dark:bg-white/10'
         )} />
 
-        {/* Course Info */}
+        {}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
-            {/* Course code */}
+            {}
             <span className={cn(
               'px-3 py-1 rounded-lg text-xs font-bold border',
               typeConfig.bgColor, typeConfig.color, typeConfig.borderColor,
@@ -92,13 +92,13 @@ export default function TeacherCourseAccordionItem({
               {course.courseCode}
             </span>
 
-            {/* Course name */}
+            {}
             <span className="text-[15px] font-semibold text-mtu-navy-900 dark:text-white truncate">
               {course.courseName}
             </span>
           </div>
 
-          {/* Meta info */}
+          {}
           <div className="flex items-center gap-4 text-sm">
             <span className="flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-mtu-turquoise-500" />
@@ -119,9 +119,9 @@ export default function TeacherCourseAccordionItem({
           </div>
         </div>
 
-        {/* Right side badges */}
+        {}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Active session glow */}
+          {}
           {course.hasActiveSession && (
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-mtu-turquoise-500/10 dark:bg-mtu-turquoise-500/15 border border-mtu-turquoise-300/40 dark:border-mtu-turquoise-500/25">
               <span className="relative flex h-2 w-2 shrink-0">
@@ -132,7 +132,7 @@ export default function TeacherCourseAccordionItem({
             </div>
           )}
 
-          {/* Single session count */}
+          {}
           {singleSessionCount > 0 && (
             <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-mtu-gold-500/10 dark:bg-mtu-gold-500/15 border border-mtu-gold-300/40 dark:border-mtu-gold-500/25">
               <Zap className="w-3 h-3 text-mtu-gold-500" />
@@ -140,7 +140,7 @@ export default function TeacherCourseAccordionItem({
             </div>
           )}
 
-          {/* Chevron */}
+          {}
           <motion.div
             animate={{ rotate: isExpanded ? 180 : 0 }}
             transition={{ duration: 0.2 }}
@@ -156,7 +156,7 @@ export default function TeacherCourseAccordionItem({
         </div>
       </button>
 
-      {/* Expanded Content */}
+      {}
       <AnimatePresence initial={false}>
         {isExpanded && (
           <motion.div
@@ -166,7 +166,7 @@ export default function TeacherCourseAccordionItem({
             transition={{ duration: 0.25, ease: 'easeInOut' }}
           >
             <div className="border-t border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10">
-              {/* Session table header */}
+              {}
               <div className="hidden sm:grid grid-cols-[140px_140px_100px_1fr] px-5 py-2 bg-mtu-navy-50/50 dark:bg-white/[0.02] border-b border-mtu-navy-100/20 dark:border-white/5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-mtu-navy-400 dark:text-mtu-gray-500">Gün / Tarih</span>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-mtu-navy-400 dark:text-mtu-gray-500">Saat</span>
@@ -175,18 +175,18 @@ export default function TeacherCourseAccordionItem({
               </div>
 
               <div className="divide-y divide-mtu-navy-100/15 dark:divide-white/5">
-                {/* Weekly sessions */}
+                {}
                 {course.sessionTemplates?.map((item, index) => (
                   <WeeklySessionRow key={`weekly-${index}`} session={item} />
                 ))}
 
-                {/* Single sessions */}
+                {}
                 {activeSingleSessions.map(session => (
                   <SingleSessionRow key={`single-${session.id}`} session={session} />
                 ))}
               </div>
 
-              {/* Empty state */}
+              {}
               {(!course.sessionTemplates?.length && activeSingleSessions.length === 0) && (
                 <div className="px-5 py-8 text-center">
                   <Calendar className="w-8 h-8 mx-auto mb-2 text-mtu-gray-300 dark:text-mtu-gray-600" />
@@ -203,7 +203,6 @@ export default function TeacherCourseAccordionItem({
   );
 }
 
-// --- Weekly session row ---
 function WeeklySessionRow({ session }: { session: SessionTemplate }) {
   const isTheoretical = session.sessionType === 'Theoretical';
 
@@ -216,7 +215,7 @@ function WeeklySessionRow({ session }: { session: SessionTemplate }) {
         ? 'hover:from-mtu-turquoise-50/40 hover:to-transparent dark:hover:from-mtu-turquoise-500/[0.04] dark:hover:to-transparent'
         : 'hover:from-mtu-orange-50/40 hover:to-transparent dark:hover:from-mtu-orange-500/[0.04] dark:hover:to-transparent'
     )}>
-      {/* Day */}
+      {}
       <div className="flex items-center gap-2 min-w-[110px]">
         <div className="p-1.5 rounded-lg bg-mtu-navy-100/50 dark:bg-mtu-navy-700/40">
           <Calendar className="w-3.5 h-3.5 text-mtu-navy-500 dark:text-mtu-navy-300" />
@@ -226,7 +225,7 @@ function WeeklySessionRow({ session }: { session: SessionTemplate }) {
         </span>
       </div>
 
-      {/* Time */}
+      {}
       <div className="flex items-center gap-1.5 min-w-[110px]">
         <Clock className="w-3.5 h-3.5 text-mtu-turquoise-500" />
         <span className="text-sm font-semibold text-mtu-navy-700 dark:text-mtu-gray-200 tabular-nums">
@@ -234,7 +233,7 @@ function WeeklySessionRow({ session }: { session: SessionTemplate }) {
         </span>
       </div>
 
-      {/* Session type */}
+      {}
       <div>
         <span className={cn(
           'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border',
@@ -250,7 +249,7 @@ function WeeklySessionRow({ session }: { session: SessionTemplate }) {
         </span>
       </div>
 
-      {/* Classroom */}
+      {}
       <div className="flex items-center gap-1.5 text-sm text-mtu-gray-600 dark:text-mtu-gray-400 sm:justify-end">
         <MapPin className="w-3.5 h-3.5 text-mtu-gray-400 shrink-0" />
         <span className="font-medium">{session.classroomName}</span>
@@ -262,7 +261,6 @@ function WeeklySessionRow({ session }: { session: SessionTemplate }) {
   );
 }
 
-// --- Single session row ---
 function SingleSessionRow({ session }: { session: SingleSession }) {
   const { t } = useTranslation();
   const dateStr = session.date || session.startDateTime?.split('T')[0] || '';
@@ -271,7 +269,7 @@ function SingleSessionRow({ session }: { session: SingleSession }) {
 
   return (
     <div className="relative">
-      {/* Gold left accent */}
+      {}
       <div className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-gradient-to-b from-mtu-gold-400 to-mtu-gold-300 dark:from-mtu-gold-500 dark:to-mtu-gold-600" />
 
       <div className={cn(
@@ -280,7 +278,7 @@ function SingleSessionRow({ session }: { session: SingleSession }) {
         'bg-mtu-gold-50/20 dark:bg-mtu-gold-500/[0.03]',
         'hover:bg-mtu-gold-50/40 dark:hover:bg-mtu-gold-500/[0.06]'
       )}>
-        {/* Date */}
+        {}
         <div className="flex items-center gap-2 min-w-[110px]">
           <div className="p-1.5 rounded-lg bg-mtu-gold-100/70 dark:bg-mtu-gold-500/15">
             <Zap className="w-3.5 h-3.5 text-mtu-gold-600 dark:text-mtu-gold-400" />
@@ -290,7 +288,7 @@ function SingleSessionRow({ session }: { session: SingleSession }) {
           </span>
         </div>
 
-        {/* Time */}
+        {}
         <div className="flex items-center gap-1.5 min-w-[110px]">
           <Clock className="w-3.5 h-3.5 text-mtu-gold-500" />
           <span className="text-sm font-semibold text-mtu-navy-700 dark:text-mtu-gray-200 tabular-nums">
@@ -298,7 +296,7 @@ function SingleSessionRow({ session }: { session: SingleSession }) {
           </span>
         </div>
 
-        {/* Session type + Status */}
+        {}
         <div className="flex items-center gap-2">
           <span className={cn(
             'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border',
@@ -314,7 +312,7 @@ function SingleSessionRow({ session }: { session: SingleSession }) {
           </span>
         </div>
 
-        {/* Classroom + Status */}
+        {}
         <div className="flex items-center gap-2 sm:justify-end">
           {session.isCurrentlyActive && <Badge variant="success" size="xs">{t('common.active')}</Badge>}
           {session.isUpcoming && <Badge variant="info" size="xs">Yaklaşan</Badge>}
@@ -327,7 +325,7 @@ function SingleSessionRow({ session }: { session: SingleSession }) {
         </div>
       </div>
 
-      {/* Notes */}
+      {}
       {session.notes && (
         <div className="pl-8 pr-5 pb-2.5 text-xs text-mtu-gold-600 dark:text-mtu-gold-400/80 italic bg-mtu-gold-50/20 dark:bg-mtu-gold-500/[0.03]">
           {session.notes}
@@ -336,3 +334,4 @@ function SingleSessionRow({ session }: { session: SingleSession }) {
     </div>
   );
 }
+

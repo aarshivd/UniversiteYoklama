@@ -1,8 +1,5 @@
 'use client';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// UNIVERSITY RISK PANEL — Faculty risk grid (NO individual student details)
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import { AlertTriangle, Building2, ShieldCheck } from 'lucide-react';
@@ -74,7 +71,7 @@ export default function UniversityRiskPanel({
 
   return (
     <GlassCard variant="light" padding="md">
-      {/* Header */}
+      {}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-gradient-to-br from-mtu-orange-100 to-mtu-orange-50 dark:from-mtu-orange-500/20 dark:to-mtu-orange-400/10 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20">
@@ -102,7 +99,7 @@ export default function UniversityRiskPanel({
         </div>
       </div>
 
-      {/* Faculty Risk Grid */}
+      {}
       {riskByFaculty.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {riskByFaculty.map((faculty, index) => {
@@ -157,3 +154,4 @@ export default function UniversityRiskPanel({
     </GlassCard>
   );
 }
+

@@ -30,7 +30,7 @@ const isValidDateRange = (value: string): value is FilterType['dateRange'] => {
   return VALID_DATE_RANGES.includes(value as FilterType['dateRange']);
 };
 
-/** Safely parse course ID from string */
+
 const parseCourseId = (value: string): number | undefined => {
   
   if (!value) return undefined;
@@ -99,7 +99,7 @@ export default function ReportFilters({
         )}
       </div>
 
-      {/* Search bar */}
+      {}
       <div className="mb-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
@@ -115,7 +115,7 @@ export default function ReportFilters({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-        {/* Date Range Preset */}
+        {}
         <div>
           <label className="flex items-center gap-1 text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">
             <Calendar className="w-3 h-3" />
@@ -133,7 +133,6 @@ export default function ReportFilters({
                 dateRange: strVal,
               };
 
-              // Clear custom dates if not custom
               if (strVal !== 'custom') {
                 newFilters.startDate = undefined;
                 newFilters.endDate = undefined;
@@ -145,7 +144,7 @@ export default function ReportFilters({
           />
         </div>
 
-        {/* Custom Date Range */}
+        {}
         {filters.dateRange === 'custom' && (
           <>
             <div>
@@ -171,7 +170,7 @@ export default function ReportFilters({
           </>
         )}
 
-        {/* Course Filter */}
+        {}
         <div>
           <label className="flex items-center gap-1 text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">
             <BookOpen className="w-3 h-3" />
@@ -187,7 +186,7 @@ export default function ReportFilters({
           />
         </div>
 
-        {/* Course Type Filter */}
+        {}
         <div>
           <label className="flex items-center gap-1 text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">
             <Layers className="w-3 h-3" />
@@ -208,7 +207,7 @@ export default function ReportFilters({
           />
         </div>
 
-        {/* Risk Level Filter */}
+        {}
         <div>
           <label className="flex items-center gap-1 text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">
             <AlertTriangle className="w-3 h-3" />
@@ -229,3 +228,4 @@ export default function ReportFilters({
     </GlassCard>
   );
 }
+

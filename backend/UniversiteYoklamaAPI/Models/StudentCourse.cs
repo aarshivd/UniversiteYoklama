@@ -11,17 +11,13 @@ namespace UniversiteYoklamaAPI.Models
         
         public int CourseId { get; set; }
 
-        // ✅ FIX: Use DateTime.UtcNow for timezone safety
         public DateTime EnrollmentDate { get; set; } = DateTime.UtcNow;
 
         public bool IsActive { get; set; } = true;
 
-        /// <summary>
-        /// Bu kaydın ait olduğu dönem (opsiyonel, geriye dönük uyumluluk için)
-        /// </summary>
-        public int? SemesterId { get; set; }
+        [Required]
+        public int SemesterId { get; set; }
 
-        // Navigation Properties
         public virtual required User Student { get; set; }
         public virtual required Course Course { get; set; }
         public virtual Semester? Semester { get; set; }

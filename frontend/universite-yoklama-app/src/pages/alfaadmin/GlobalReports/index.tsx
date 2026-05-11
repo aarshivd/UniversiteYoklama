@@ -1,18 +1,12 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ÜNİVERSİTE YOKLAMA RAPORU — University-wide attendance reports for Rektör
-// Attendance-only data · Working PDF/CSV export · Glassmorphism · Dual-theme
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   FileBarChart,
-  Download,
   Filter,
-  X,
   AlertTriangle,
 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
@@ -66,7 +60,6 @@ export default function GlobalReports() {
     label: f.name || f.code || 'İsimsiz Fakülte',
   }));
 
-  // ── Error State ─────────────────────────────────────────────────────────
   if (hasError) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -86,7 +79,6 @@ export default function GlobalReports() {
     );
   }
 
-  // ── Loading State ───────────────────────────────────────────────────────
   if (isLoading && !overview) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]" aria-live="polite">
@@ -105,7 +97,7 @@ export default function GlobalReports() {
       animate="visible"
       className="space-y-6"
     >
-      {/* ── 1. Gradient Header ──────────────────────────────────────────── */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="gradient" padding="lg" shadow="lg">
           <div className="relative overflow-hidden">
@@ -143,12 +135,12 @@ export default function GlobalReports() {
         </GlassCard>
       </motion.div>
 
-      {/* ── 2. KPI Grid (5 attendance cards) ───────────────────────────── */}
+      {}
       <motion.div variants={itemVariants}>
         <ReportKPIGrid stats={summaryStats} isLoading={isLoading && !overview} />
       </motion.div>
 
-      {/* ── 3. Filters ─────────────────────────────────────────────────── */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="default" padding="md">
           <div className="flex items-center gap-2 mb-4">
@@ -184,7 +176,7 @@ export default function GlobalReports() {
         </GlassCard>
       </motion.div>
 
-      {/* ── 4. Two-Column Charts ────────────────────────────────────────── */}
+      {}
       <motion.div variants={itemVariants}>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <FacultyComparisonChart data={facultyChartData} isLoading={isLoading} />
@@ -195,12 +187,12 @@ export default function GlobalReports() {
         </div>
       </motion.div>
 
-      {/* ── 5. Faculty Performance Table ─────────────────────────────────── */}
+      {}
       <motion.div variants={itemVariants}>
         <FacultyPerformanceTable faculties={faculties} isLoading={isLoading} />
       </motion.div>
 
-      {/* ── 6. Course Performance (Top 5 / Bottom 5) ────────────────────── */}
+      {}
       <motion.div variants={itemVariants}>
         <CoursePerformanceSection
           topCourses={topCourses}
@@ -209,7 +201,7 @@ export default function GlobalReports() {
         />
       </motion.div>
 
-      {/* ── 7. Risk Analysis Panel ───────────────────────────────────────── */}
+      {}
       <motion.div variants={itemVariants}>
         <UniversityRiskPanel
           riskByFaculty={riskByFaculty}
@@ -218,12 +210,12 @@ export default function GlobalReports() {
         />
       </motion.div>
 
-      {/* ── 8. System Health Footer ──────────────────────────────────────── */}
+      {}
       <motion.div variants={itemVariants}>
         <SystemHealthFooter statistics={statistics} isLoading={isLoading} />
       </motion.div>
 
-      {/* ── Export Modal ─────────────────────────────────────────────────── */}
+      {}
       <ExportCenterModal
         isOpen={exportOpen}
         onClose={() => setExportOpen(false)}
@@ -235,3 +227,4 @@ export default function GlobalReports() {
     </motion.div>
   );
 }
+

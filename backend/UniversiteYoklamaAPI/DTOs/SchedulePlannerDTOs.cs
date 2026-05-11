@@ -2,14 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace UniversiteYoklamaAPI.DTOs
 {
-    // =========================================================================
-    // ŞABLON EXPORT DTOs
-    // =========================================================================
 
-    /// <summary>
-    /// Bir dönemin tüm ders ve oturum şablonlarını temsil eder
-    /// Admin'in eski dönemden ders programı şablonu çekmesi için kullanılır
-    /// </summary>
     public class SemesterCourseTemplatesDto
     {
         public int SemesterId { get; set; }
@@ -18,9 +11,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public List<CourseTemplateDto> Courses { get; set; } = new();
     }
 
-    /// <summary>
-    /// Bir dersin şablon bilgileri (oturumları ile birlikte)
-    /// </summary>
     public class CourseTemplateDto
     {
         public int OriginalCourseId { get; set; }
@@ -36,9 +26,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public List<SessionTemplateExportDto> SessionTemplates { get; set; } = new();
     }
 
-    /// <summary>
-    /// Bir oturum şablonunun export bilgileri
-    /// </summary>
     public class SessionTemplateExportDto
     {
         public int OriginalTemplateId { get; set; }
@@ -47,17 +34,11 @@ namespace UniversiteYoklamaAPI.DTOs
         public int ClassroomId { get; set; }
         public string ClassroomName { get; set; } = string.Empty;
         public string BuildingName { get; set; } = string.Empty;
-        public string StartTime { get; set; } = string.Empty;  // "HH:mm"
-        public string EndTime { get; set; } = string.Empty;    // "HH:mm"
+        public string StartTime { get; set; } = string.Empty;
+        public string EndTime { get; set; } = string.Empty;
     }
 
-    // =========================================================================
-    // BATCH VALIDATION REQUEST DTOs
-    // =========================================================================
 
-    /// <summary>
-    /// Toplu doğrulama isteği - Taslak derslerin çakışma kontrolü
-    /// </summary>
     public class BatchValidationRequestDto
     {
         [Required(ErrorMessage = "Hedef dönem gereklidir")]
@@ -67,22 +48,14 @@ namespace UniversiteYoklamaAPI.DTOs
         [MinLength(1, ErrorMessage = "En az bir ders gereklidir")]
         public List<DraftCourseDto> Courses { get; set; } = new();
 
-        /// <summary>
-        /// Düzenlenen mevcut oturum şablonlarının ID listesi.
-        /// Phase 2 çakışma kontrolünde bu şablonlar atlanır (self-conflict önleme).
-        /// </summary>
         public List<int>? ExcludeTemplateIds { get; set; }
     }
 
-    /// <summary>
-    /// Taslak ders - henüz veritabanına kaydedilmemiş ders bilgisi
-    /// </summary>
     public class DraftCourseDto
     {
         [Required(ErrorMessage = "Geçici kimlik gereklidir")]
         public string TempId { get; set; } = string.Empty;
 
-        /// <summary>Mevcut ders ID'si (güncelleme durumunda, yeni ders için null)</summary>
         public int? OriginalCourseId { get; set; }
 
         [Required(ErrorMessage = "Ders adı gereklidir")]
@@ -113,15 +86,11 @@ namespace UniversiteYoklamaAPI.DTOs
         public List<DraftSessionTemplateDto> SessionTemplates { get; set; } = new();
     }
 
-    /// <summary>
-    /// Taslak oturum şablonu - henüz veritabanına kaydedilmemiş oturum bilgisi
-    /// </summary>
     public class DraftSessionTemplateDto
     {
         [Required(ErrorMessage = "Geçici kimlik gereklidir")]
         public string TempId { get; set; } = string.Empty;
 
-        /// <summary>Mevcut oturum şablonu ID'si (güncelleme durumunda, yeni için null)</summary>
         public int? OriginalTemplateId { get; set; }
 
         [Required(ErrorMessage = "Oturum tipi gereklidir")]
@@ -144,13 +113,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public string EndTime { get; set; } = string.Empty;
     }
 
-    // =========================================================================
-    // VALIDATION RESULT DTOs
-    // =========================================================================
 
-    /// <summary>
-    /// Toplu doğrulama sonucu - çakışma raporu
-    /// </summary>
     public class BatchValidationResultDto
     {
         public bool IsValid { get; set; }
@@ -161,21 +124,14 @@ namespace UniversiteYoklamaAPI.DTOs
         public List<BatchConflictDto> Conflicts { get; set; } = new();
     }
 
-    /// <summary>
-    /// Tek bir çakışma detayı
-    /// </summary>
     public class BatchConflictDto
     {
-        /// <summary>TeacherOverlap veya ClassroomOverlap</summary>
         public string ConflictType { get; set; } = string.Empty;
 
-        /// <summary>Error veya Warning</summary>
         public string Severity { get; set; } = "Error";
 
-        /// <summary>İnsan tarafından okunabilir çakışma mesajı</summary>
         public string Message { get; set; } = string.Empty;
 
-        // Çakışan taraf 1
         public string Course1TempId { get; set; } = string.Empty;
         public string Course1Name { get; set; } = string.Empty;
         public string Course1Code { get; set; } = string.Empty;
@@ -183,7 +139,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public string Session1Day { get; set; } = string.Empty;
         public string Session1Time { get; set; } = string.Empty;
 
-        // Çakışan taraf 2 (null olabilir - mevcut DB kaydı ile çakışma durumunda)
         public string? Course2TempId { get; set; }
         public string? Course2Name { get; set; }
         public string? Course2Code { get; set; }
@@ -191,24 +146,17 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? Session2Day { get; set; }
         public string? Session2Time { get; set; }
 
-        /// <summary>Çakışan kaynağın adı (öğretmen adı veya sınıf adı)</summary>
         public string ResourceName { get; set; } = string.Empty;
     }
 
-    // =========================================================================
-    // BATCH APPLY RESULT DTO
-    // =========================================================================
 
-    /// <summary>
-    /// Toplu uygulama sonucu
-    /// </summary>
     public class BatchApplyResultDto
     {
         public bool Success { get; set; }
         public int CoursesCreated { get; set; }
         public int CoursesUpdated { get; set; }
         public int SessionsCreated { get; set; }
-        public int CourseSemesterAssignments { get; set; }
+        public int CoursesPlacedInSemester { get; set; }
         public string? ErrorMessage { get; set; }
     }
 }

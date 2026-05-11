@@ -17,7 +17,6 @@ export default function SessionTypeRadio({
   onChange,
   error,
 }: Readonly<SessionTypeRadioProps>) {
-  // Convert session types to RadioOption format
   const options: RadioOption[] = useMemo(() => [
     {
       value: 'Theoretical',
@@ -51,3 +50,4 @@ export default function SessionTypeRadio({
     />
   );
 }
+

@@ -14,7 +14,6 @@ import { Checkbox } from '@/components/atoms/Checkbox';
 import { DatePicker } from '@/components/atoms/DatePicker';
 import { Badge } from '@/components/atoms/Badge';
 
-// Types
 export type FilterType = 'text' | 'select' | 'multiselect' | 'date' | 'daterange' | 'checkbox' | 'number';
 
 export interface FilterOption {
@@ -76,7 +75,6 @@ const layoutClasses = {
   grid: 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4',
 };
 
-// Single Filter Field Component
 interface FilterFieldComponentProps {
   field: FilterField;
   value: unknown;
@@ -166,7 +164,6 @@ function FilterFieldComponent({ field, value, onChange }: Readonly<FilterFieldCo
   }
 }
 
-// Main FilterPanel Component
 export function FilterPanel({
   filters,
   values,
@@ -209,7 +206,6 @@ export function FilterPanel({
     onReset?.();
   }, [filters, onChange, onReset]);
 
-  // Count active filters
   const activeFilterCount = Object.entries(values).filter(([key, val]) => {
   
     const filter = filters.find((f) => f.id === key);
@@ -221,7 +217,7 @@ export function FilterPanel({
 
   return (
     <div className={cn(filterPanelVariants({ variant }), className)}>
-      {/* Header */}
+      {}
       {(collapsible || title) && (
         <div
           className={cn(
@@ -252,7 +248,7 @@ export function FilterPanel({
         </div>
       )}
 
-      {/* Content */}
+      {}
       <AnimatePresence initial={false}>
         {!isCollapsed && (
           <motion.div
@@ -263,7 +259,7 @@ export function FilterPanel({
             className="overflow-hidden"
           >
             <div className="p-4">
-              {/* Filter Fields */}
+              {}
               <div className={cn(layoutClasses[layout || 'horizontal'])}>
                 {filters.map((filter) => (
                   <FilterFieldComponent
@@ -275,7 +271,7 @@ export function FilterPanel({
                 ))}
               </div>
 
-              {/* Actions */}
+              {}
               {(showClearButton || showApplyButton) && (
                 <div className="flex items-center justify-end gap-3 mt-4 pt-4 border-t border-mtu-gray-200 dark:border-mtu-navy-700">
                   {showClearButton && activeFilterCount > 0 && (
@@ -307,7 +303,6 @@ export function FilterPanel({
   );
 }
 
-// Compact Filter Bar (for inline filtering)
 interface FilterBarProps {
   filters: FilterField[];
   values: Record<string, unknown>;
@@ -370,3 +365,4 @@ export function FilterBar({
 }
 
 export { filterPanelVariants };
+

@@ -95,7 +95,7 @@ export default function ExcuseTable({
               className="border-b border-mtu-navy-100/30 dark:border-white/5 hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/5 transition-all duration-300 cursor-pointer border-l-2 border-l-transparent hover:border-l-mtu-turquoise-400/50"
               onClick={() => onView(excuse)}
             >
-              {/* Student Info */}
+              {}
               <td className="py-4 px-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-gradient-to-br from-mtu-turquoise-400 to-mtu-turquoise-600 flex items-center justify-center text-white font-medium shadow-sm">
@@ -112,7 +112,7 @@ export default function ExcuseTable({
                 </div>
               </td>
 
-              {/* Course Info */}
+              {}
               <td className="py-4 px-4">
                 <div className="flex items-center gap-2">
                   {excuse.isExam ? (
@@ -129,7 +129,7 @@ export default function ExcuseTable({
                 </div>
               </td>
 
-              {/* Date */}
+              {}
               <td className="py-4 px-4">
                 <div className="flex items-center gap-2 text-sm">
                   <Clock className="w-4 h-4 text-mtu-turquoise-500" />
@@ -139,7 +139,7 @@ export default function ExcuseTable({
                 </div>
               </td>
 
-              {/* Status */}
+              {}
               <td className="py-4 px-4">
                 <Badge
                   variant={
@@ -155,7 +155,7 @@ export default function ExcuseTable({
                 </Badge>
               </td>
 
-              {/* Actions */}
+              {}
               <td className="py-4 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center gap-2 justify-end">
                   {excuse.status === 'Pending' && (
@@ -194,3 +194,4 @@ export default function ExcuseTable({
     </div>
   );
 }
+

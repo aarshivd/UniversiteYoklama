@@ -4,11 +4,6 @@ using UniversiteYoklamaAPI.Data;
 
 namespace UniversiteYoklamaAPI.Jobs
 {
-    /// <summary>
-    /// Her 5 dakikada bir calisir.
-    /// EndTime gecmis ve hala IsActive=true olan yoklama oturumlarini otomatik olarak kapatir.
-    /// Ogretmenin oturumu kapatmayi unutmasi durumunda ogrencilerin yanlis yoklama vermesini engeller.
-    /// </summary>
     [DisallowConcurrentExecution]
     public class AutoCloseSessionsJob : IJob
     {

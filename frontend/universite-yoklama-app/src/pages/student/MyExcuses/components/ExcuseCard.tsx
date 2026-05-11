@@ -77,7 +77,7 @@ export default function ExcuseCard({ excuse, index, onClick }: Readonly<ExcuseCa
       >
         <div className="p-5">
           <div className="flex items-start gap-4">
-            {/* Status Icon Circle with Number */}
+            {}
             <div className="flex flex-col items-center gap-1 shrink-0">
               <div className={`w-10 h-10 rounded-full ${config.iconBgClass} flex items-center justify-center`}>
                 <StatusIcon className={`w-5 h-5 ${config.iconColor}`} />
@@ -87,9 +87,9 @@ export default function ExcuseCard({ excuse, index, onClick }: Readonly<ExcuseCa
               </span>
             </div>
 
-            {/* Content */}
+            {}
             <div className="flex-1 min-w-0">
-              {/* Course Info */}
+              {}
               <div className="flex items-center gap-2 mb-2 flex-wrap">
                 <Badge variant="outline" size="xs" className={config.codeBadgeClass}>
                   {excuse.courseCode}
@@ -106,23 +106,23 @@ export default function ExcuseCard({ excuse, index, onClick }: Readonly<ExcuseCa
                 </Badge>
               </div>
 
-              {/* Course Name */}
+              {}
               <h3 className="text-base font-semibold text-mtu-navy-900 dark:text-white mb-1 truncate">
                 {excuse.courseName}
               </h3>
 
-              {/* Date */}
+              {}
               <div className="flex items-center gap-1 text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                 <Calendar className="w-3.5 h-3.5" />
                 {format(new Date(excuse.sessionDate), 'd MMMM yyyy', { locale: getCurrentDateFnsLocale() })}
               </div>
 
-              {/* Reason Preview */}
+              {}
               <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400 mt-2 line-clamp-2">
                 {excuse.reason}
               </p>
 
-              {/* Document indicator */}
+              {}
               {excuse.files && excuse.files.length > 0 && (
                 <div className="flex items-center gap-1 mt-2 text-xs text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
                   <FileText className="w-3 h-3" />
@@ -134,7 +134,7 @@ export default function ExcuseCard({ excuse, index, onClick }: Readonly<ExcuseCa
             <ChevronRight className="w-5 h-5 text-mtu-gray-400 shrink-0 mt-1" />
           </div>
 
-          {/* Submission Date */}
+          {}
           <div className="mt-4 pt-3 border-t border-mtu-gray-200/60 dark:border-white/10 text-xs text-mtu-gray-500 dark:text-mtu-gray-500 pl-14">
             {t('excuse.submittedAt')}{': '}{format(new Date(excuse.submittedAt), 'd MMM yyyy HH:mm', { locale: getCurrentDateFnsLocale() })}
           </div>
@@ -143,3 +143,4 @@ export default function ExcuseCard({ excuse, index, onClick }: Readonly<ExcuseCa
     </motion.div>
   );
 }
+

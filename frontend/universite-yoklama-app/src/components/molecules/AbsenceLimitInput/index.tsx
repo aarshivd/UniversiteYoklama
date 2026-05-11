@@ -14,8 +14,8 @@ interface AbsenceLimitInputProps {
   percentageFieldName: string;
   control: Control<any>;
   setValue: UseFormSetValue<any>;
-  sessionCount: number; // Haftalık oturum sayısı
-  weeksPerSemester?: number; // Dönem hafta sayısı (varsayılan: 14)
+  sessionCount: number;
+  weeksPerSemester?: number;
 }
 
 export function AbsenceLimitInput({
@@ -27,19 +27,15 @@ export function AbsenceLimitInput({
   sessionCount,
   weeksPerSemester = 14,
 }: AbsenceLimitInputProps) {
-  // İzlenen değerler
   const countValue = useWatch({ control, name: countFieldName });
   const percentageValue = useWatch({ control, name: percentageFieldName });
 
-  // İlk açılışta hangi modun verisi doluysa o modda başla
   const [mode, setMode] = useState<'count' | 'percentage'>(() =>
     percentageValue != null ? 'percentage' : 'count'
   );
 
-  // Toplam oturum sayısı
   const totalSessions = sessionCount * weeksPerSemester;
 
-  // Mod seçenekleri
   const modeOptions = [
     { value: 'count', label: 'Sayısal', icon: <Hash className="w-4 h-4" /> },
     { value: 'percentage', label: 'Yüzdelik', icon: <Percent className="w-4 h-4" /> },
@@ -47,7 +43,7 @@ export function AbsenceLimitInput({
 
   return (
     <div className="space-y-3">
-      {/* Başlık ve mod seçici */}
+      {}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <span className="text-sm font-medium text-mtu-gray-600 dark:text-mtu-gray-300">{label}</span>
         <RadioGroup
@@ -56,7 +52,6 @@ export function AbsenceLimitInput({
   
             const newMode = val as 'count' | 'percentage';
             setMode(newMode);
-            // Diğer modun değerini temizle
             if (newMode === 'count') {
               setValue(percentageFieldName, null);
             } else {
@@ -71,7 +66,7 @@ export function AbsenceLimitInput({
         />
       </div>
 
-      {/* Sayısal input */}
+      {}
       {mode === 'count' && (
         <Controller
           name={countFieldName}
@@ -99,7 +94,7 @@ export function AbsenceLimitInput({
         />
       )}
 
-      {/* Yüzdelik input */}
+      {}
       {mode === 'percentage' && (
         <Controller
           name={percentageFieldName}
@@ -130,7 +125,7 @@ export function AbsenceLimitInput({
         />
       )}
 
-      {/* Bilgi notu */}
+      {}
       <p className="text-xs text-mtu-gray-500">
         {mode === 'count'
           ? `Öğrenci en fazla ${countValue ?? '?'} oturum devamsız yapabilir.`
@@ -142,3 +137,4 @@ export function AbsenceLimitInput({
 }
 
 export default AbsenceLimitInput;
+

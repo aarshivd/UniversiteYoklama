@@ -24,7 +24,6 @@ export default function CourseSelector({
 }: Readonly<CourseSelectorProps>) {
   const selectedCourse = courses.find(c => c.id === selectedCourseId);
 
-  // Convert courses to SelectOption format with grouping
   const courseOptions: SelectOption[] = useMemo(() => {
     return courses.map(course => ({
       value: course.id,
@@ -60,7 +59,7 @@ export default function CourseSelector({
         />
       )}
 
-      {/* Selected course info — Turquoise tinted */}
+      {}
       {selectedCourse && (
         <div className="p-4 rounded-xl glass-inner bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/10 border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
           <div className="flex items-start gap-3">
@@ -121,3 +120,4 @@ export default function CourseSelector({
     </div>
   );
 }
+

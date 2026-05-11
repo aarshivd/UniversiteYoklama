@@ -38,7 +38,6 @@ export default function StudentDetailModal({
   student,
   isLoading,
 }: StudentDetailModalProps) {
-  // Memoize student status config to avoid recalculating on every render
   const studentStatusConfig = useMemo(() => {
     if (!student) return null;
     return statusConfig[student.status];
@@ -48,7 +47,7 @@ export default function StudentDetailModal({
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
+          {}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -57,7 +56,7 @@ export default function StudentDetailModal({
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50"
           />
 
-          {/* Modal */}
+          {}
           <motion.div
             initial={{ opacity: 0, x: '100%' }}
             animate={{ opacity: 1, x: 0 }}
@@ -71,7 +70,7 @@ export default function StudentDetailModal({
               </div>
             ) : (
               <>
-                {/* Header */}
+                {}
                 <div className="p-4 border-b border-white/10">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center gap-3">
@@ -99,9 +98,9 @@ export default function StudentDetailModal({
                   </div>
                 </div>
 
-                {/* Content */}
+                {}
                 <div className="flex-1 overflow-y-auto p-4 space-y-6">
-                  {/* Status & Risk */}
+                  {}
                   <div className="flex items-center gap-3">
                     {studentStatusConfig && (
                       <Badge
@@ -120,7 +119,7 @@ export default function StudentDetailModal({
                     )}
                   </div>
 
-                  {/* Contact Info */}
+                  {}
                   {(student.email || student.departmentName) && (
                     <div className="space-y-2">
                       {student.email && (
@@ -138,7 +137,7 @@ export default function StudentDetailModal({
                     </div>
                   )}
 
-                  {/* Stats */}
+                  {}
                   <div className="grid grid-cols-2 gap-3">
                     <div className={`p-4 rounded-xl ${studentStatusConfig?.bgColor} border ${studentStatusConfig?.borderColor}`}>
                       <div className="flex items-center gap-2 mb-2">
@@ -161,7 +160,7 @@ export default function StudentDetailModal({
                     </div>
                   </div>
 
-                  {/* Absences Breakdown */}
+                  {}
                   <div>
                     <h3 className="text-sm font-semibold text-mtu-gray-300 mb-3">Devamsızlık Detayı</h3>
                     <div className="grid grid-cols-2 gap-3">
@@ -188,7 +187,7 @@ export default function StudentDetailModal({
                     </div>
                   </div>
 
-                  {/* Attendance History */}
+                  {}
                   <div>
                     <h3 className="text-sm font-semibold text-mtu-gray-300 mb-3">
                       Son Yoklama Geçmişi
@@ -250,7 +249,7 @@ export default function StudentDetailModal({
                     )}
                   </div>
 
-                  {/* Status Description */}
+                  {}
                   {studentStatusConfig && (
                     <div className={`p-3 rounded-xl ${studentStatusConfig.bgColor} border ${studentStatusConfig.borderColor}`}>
                       <p className={`text-sm ${studentStatusConfig.color}`}>
@@ -267,3 +266,4 @@ export default function StudentDetailModal({
     </AnimatePresence>
   );
 }
+

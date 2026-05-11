@@ -25,12 +25,14 @@ export interface ModalProps {
   closeOnEscape?: boolean;
   showCloseButton?: boolean;
   className?: string;
-  /** ARIA role for the modal */
+
   role?: 'dialog' | 'alertdialog';
-  /** ID for aria-labelledby */
+
   labelledBy?: string;
-  /** ID for aria-describedby */
+
   describedBy?: string;
+
+  ariaLabel?: string;
 }
 
 const sizeClasses = {
@@ -61,6 +63,7 @@ export function Modal({
   role = 'dialog',
   labelledBy,
   describedBy,
+  ariaLabel,
 }: ModalProps) {
   const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
@@ -68,7 +71,6 @@ export function Modal({
   const titleId = labelledBy || `${modalId.current}-title`;
   const descriptionId = describedBy || `${modalId.current}-description`;
 
-  // Focus trap hook
   const focusTrapRef = useFocusTrap<HTMLDivElement>({
     enabled: isOpen,
     initialFocus: 'first',
@@ -76,13 +78,9 @@ export function Modal({
     onEscape: closeOnEscape ? onClose : undefined,
   });
 
-  // Additional ref to track the modal container for focus guard
   const modalContainerRef = useRef<HTMLDivElement>(null);
-  // Track the last focused element inside the modal
   const lastFocusedInsideRef = useRef<HTMLElement | null>(null);
 
-  // Focus guard: Prevents focus from escaping the modal during animations
-  // This catches focus escape that the focus trap might miss due to Framer-motion timing
   useEffect(() => {
 
     if (!isOpen) {
@@ -97,27 +95,21 @@ export function Modal({
 
       const focusedElement = event.target as HTMLElement;
 
-      // If focus is inside the modal, track it
       if (modalElement.contains(focusedElement)) {
         lastFocusedInsideRef.current = focusedElement;
         return;
       }
 
-      // Allow focus in portal-rendered nested dialogs (e.g., TimePicker)
       const closestDialog = focusedElement.closest('[role="dialog"][aria-modal="true"]');
       if (closestDialog && closestDialog !== modalElement) {
         return;
       }
 
-      // If focus moved outside the modal, bring it back to the last focused element
-      // Use requestAnimationFrame to avoid focus fighting
       requestAnimationFrame(() => {
 
-        // If we have a last focused element and it's still in the DOM, focus it
         if (lastFocusedInsideRef.current && modalElement.contains(lastFocusedInsideRef.current)) {
           lastFocusedInsideRef.current.focus();
         } else {
-          // Fallback: find inputs first (better UX for forms), then other focusables
           const inputs = modalElement.querySelectorAll<HTMLElement>(
             'input:not([disabled]), textarea:not([disabled]), select:not([disabled])'
           );
@@ -145,7 +137,6 @@ export function Modal({
     };
   }, [isOpen]);
 
-  // Lock body scroll when open
   useEffect(() => {
 
     if (isOpen) {
@@ -167,18 +158,15 @@ export function Modal({
     }
   }, [closeOnBackdrop, onClose]);
 
-  // Motion variants respecting reduced motion
   const backdropVariants = safeFadeVariants(reducedMotion);
   const modalVariants = safeScaleVariants(reducedMotion);
 
-  // Portal to document.body to escape Framer Motion transform containing blocks
-  // (transform on ancestor elements breaks position:fixed positioning)
   return typeof document !== 'undefined'
     ? createPortal(
       <AnimatePresence>
         {isOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            {/* Backdrop */}
+            {}
             <motion.div
               initial={backdropVariants.initial}
               animate={backdropVariants.animate}
@@ -189,11 +177,10 @@ export function Modal({
               aria-hidden="true"
             />
 
-            {/* Modal */}
+            {}
             <motion.div
               ref={(node) => {
 
-                // Attach both refs to the same element
                 if (focusTrapRef && typeof focusTrapRef === 'object') {
                   (focusTrapRef as { current: HTMLDivElement | null }).current = node;
                 }
@@ -203,6 +190,7 @@ export function Modal({
               role={role}
               aria-modal="true"
               aria-labelledby={title ? titleId : undefined}
+              aria-label={!title && ariaLabel ? ariaLabel : undefined}
               aria-describedby={description ? descriptionId : undefined}
               initial={modalVariants.initial}
               animate={modalVariants.animate}
@@ -221,7 +209,7 @@ export function Modal({
                 className
               )}
             >
-              {/* Header */}
+              {}
               {(title || showCloseButton) && (
                 <div className="shrink-0 px-6 py-4 border-b border-mtu-navy-100/50 dark:border-white/10">
                   <div className="flex items-start justify-between gap-4">
@@ -264,12 +252,12 @@ export function Modal({
                 </div>
               )}
 
-              {/* Content */}
+              {}
               <div className="flex-1 overflow-y-auto px-6 py-4">
                 {children}
               </div>
 
-              {/* Footer */}
+              {}
               {footer && (
                 <div className="shrink-0 px-6 py-4 border-t border-mtu-navy-100/50 dark:border-white/10 bg-mtu-navy-50/30 dark:bg-mtu-navy-800/30">
                   {footer}
@@ -284,7 +272,6 @@ export function Modal({
     : null;
 }
 
-// Confirmation Modal Preset
 interface ConfirmModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -340,9 +327,10 @@ export function ConfirmModal({
         </div>
       }
     >
-      {/* Additional content can be added here if needed */}
-      {/* Provide at least an empty fragment as children */}
+      {}
+      {}
       <></>
     </Modal>
   );
 }
+

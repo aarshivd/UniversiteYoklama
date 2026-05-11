@@ -1,11 +1,8 @@
-// CourseStudents Page Types
 import type { Course } from '@/types/course.types';
 import type { Student } from '@/types/user.types';
 
-// Re-export for convenience
 export type { Course, Student };
 
-// Student with attendance data
 export interface CourseStudent {
   studentId: number;
   studentNumber: string;
@@ -23,10 +20,8 @@ export interface CourseStudent {
   lastAttendance?: string;
 }
 
-// Student attendance status
 export type StudentAttendanceStatus = 'Excellent' | 'Good' | 'Warning' | 'Critical';
 
-// Filters
 export interface StudentFilters {
   search: string;
   status: 'all' | StudentAttendanceStatus;
@@ -34,7 +29,6 @@ export interface StudentFilters {
   sortOrder: 'asc' | 'desc';
 }
 
-// Default filters
 export const defaultFilters: StudentFilters = {
   search: '',
   status: 'all',
@@ -42,7 +36,6 @@ export const defaultFilters: StudentFilters = {
   sortOrder: 'asc',
 };
 
-// Stats summary
 export interface StudentStatsSummary {
   totalStudents: number;
   excellent: number;
@@ -52,7 +45,6 @@ export interface StudentStatsSummary {
   averageAttendanceRate: number;
 }
 
-// Student attendance history record
 export interface StudentAttendanceRecord {
   sessionId: number;
   sessionDate: string;
@@ -61,12 +53,10 @@ export interface StudentAttendanceRecord {
   attendanceTime?: string;
 }
 
-// Student detail
 export interface StudentDetail extends CourseStudent {
   attendanceHistory: StudentAttendanceRecord[];
 }
 
-// Status config
 export interface StatusConfig {
   label: string;
   color: string;
@@ -106,10 +96,10 @@ export const statusConfig: Record<StudentAttendanceStatus, StatusConfig> = {
   },
 };
 
-// Determine status from attendance rate
 export function getStatusFromRate(rate: number): StudentAttendanceStatus {
   if (rate >= 90) return 'Excellent';
   if (rate >= 70) return 'Good';
   if (rate >= 50) return 'Warning';
   return 'Critical';
 }
+

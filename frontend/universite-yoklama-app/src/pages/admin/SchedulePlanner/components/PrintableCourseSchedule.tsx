@@ -4,6 +4,7 @@ import { getClassLevelFromCourseCode } from '@/utils/scheduleParser';
 interface PrintableCourseScheduleProps {
   scheduledSessions: ScheduledSession[];
   departmentName?: string;
+  facultyName?: string;
   semesterName?: string;
 }
 
@@ -22,10 +23,11 @@ const HOURS = [
 
 const DAYS = ['PAZARTESİ', 'SALI', 'ÇARŞAMBA', 'PERŞEMBE', 'CUMA'];
 
-export default function PrintableCourseSchedule({ 
-  scheduledSessions, 
-  departmentName = "BİLGİSAYAR MÜHENDİSLİĞİ BÖLÜMÜ", 
-  semesterName = "2025-2026 GÜZ YARIYILI" 
+export default function PrintableCourseSchedule({
+  scheduledSessions,
+  departmentName,
+  facultyName,
+  semesterName = "2025-2026 GÜZ YARIYILI"
 }: PrintableCourseScheduleProps) {
   const sessionMap = new Map<string, ScheduledSession>();
 
@@ -56,7 +58,7 @@ export default function PrintableCourseSchedule({
     <div className="hidden print:flex fixed inset-0 z-[9999] bg-white text-mtu-navy-900 font-sans print:m-0 print:p-8 overflow-visible" style={{ '@page': { size: 'A4 landscape', margin: '0' } } as any}>
       <div className="w-full mx-auto max-w-[280mm] flex flex-col">
         
-        {/* Header - Brand/Logo Section */}
+        {}
         <div className="flex justify-between items-center border-b-[3px] border-mtu-navy-900 pb-3 mb-3 shrink-0">
           <div className="flex items-center gap-4">
             <img src="/mtu-logo.png" alt="MTU Logo" className="h-16 w-auto object-contain" />
@@ -71,18 +73,23 @@ export default function PrintableCourseSchedule({
           </div>
         </div>
 
-        {/* Title Section */}
+        {}
         <div className="relative overflow-hidden bg-mtu-navy-50 rounded-xl border border-mtu-navy-100 p-3 text-center shadow-sm shrink-0 mb-4" style={{ breakInside: 'avoid' }}>
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-mtu-turquoise-400 via-mtu-navy-600 to-mtu-gold-500" />
+          {facultyName && (
+            <h2 className="text-md font-semibold tracking-wide text-mtu-navy-700 uppercase mb-1">
+              {facultyName}
+            </h2>
+          )}
           <h2 className="text-lg font-bold tracking-widest text-mtu-navy-900 uppercase">
-            {departmentName}
+            {departmentName || "BÖLÜM BİLGİSİ BULUNAMADI"}
           </h2>
           <h3 className="text-sm font-bold text-mtu-navy-600 mt-1 uppercase tracking-wider">
             {semesterName} - HAFTALIK DERS PROGRAMI
           </h3>
         </div>
 
-        {/* Schedule Table */}
+        {}
         <div className="rounded-xl border border-gray-200 shadow-sm w-full relative overflow-hidden">
           <div className="h-1 w-full bg-gradient-to-r from-mtu-gold-400 via-mtu-turquoise-500 to-mtu-navy-600" />
           <table className="w-full text-center border-collapse text-[11px] leading-snug table-fixed">
@@ -108,8 +115,8 @@ export default function PrintableCourseSchedule({
                   return (
                     <tr key={`${dayIndex}-${hourIndex}`} className={rowClass + " border-b border-gray-100"} style={{ breakInside: 'avoid-page' }}>
                       {isFirstHour && (
-                        <td 
-                          rowSpan={HOURS.length} 
+                        <td
+                          rowSpan={HOURS.length}
                           className="border-r border-gray-200 bg-mtu-navy-50/50 text-mtu-navy-900 font-bold tracking-[0.2em] relative"
                         >
                           <div className="flex items-center justify-center min-h-[50px] h-full overflow-hidden">
@@ -133,7 +140,7 @@ export default function PrintableCourseSchedule({
                               <div className="flex flex-col gap-1 my-0.5 justify-center items-center w-full max-w-full">
                                 <span className="font-bold text-mtu-navy-900 w-full" style={{ wordBreak: 'break-word', overflowWrap: 'break-word', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{session.courseCode} {session.courseName}</span>
                                 <div className="flex items-center justify-center gap-1.5 mt-0.5 w-full flex-wrap">
-                                  {session.sessionType === 'Theoretical' 
+                                  {session.sessionType === 'Theoretical'
                                     ? <span className="text-[10px] font-bold text-mtu-turquoise-700 bg-mtu-turquoise-50 px-1 py-[1px] border border-mtu-turquoise-200 rounded shrink-0" title="Teorik">T</span>
                                     : <span className="text-[10px] font-bold text-mtu-navy-700 bg-mtu-navy-50 px-1 py-[1px] border border-mtu-navy-200 rounded shrink-0" title="Uygulamalı">U</span>
                                   }
@@ -155,17 +162,17 @@ export default function PrintableCourseSchedule({
           </table>
         </div>
         
-        {/* Footer */}
+        {}
         <div className="mt-auto flex justify-between items-center text-[10px] font-medium text-gray-400 border-t border-gray-200 pt-3 shrink-0" style={{ breakInside: 'avoid' }}>
           <span>MTÜ Yoklama Sistemi - Planlama Modülü</span>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-mtu-navy-900"></span> MTÜ 
+            <span className="w-2 h-2 rounded-full bg-mtu-navy-900"></span> MTÜ
             <span className="w-2 h-2 rounded-full bg-mtu-turquoise-400 ml-2"></span> Akademik Yönetim
           </div>
         </div>
       </div>
 
-      {/* Print Styles */}
+      {}
       <style>{`
         @media print {
           html, body {
@@ -197,3 +204,4 @@ export default function PrintableCourseSchedule({
     </div>
   );
 }
+

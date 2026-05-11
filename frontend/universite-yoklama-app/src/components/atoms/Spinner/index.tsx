@@ -44,7 +44,6 @@ export const Spinner = forwardRef<SVGSVGElement, SpinnerProps>(
 
 Spinner.displayName = 'Spinner';
 
-// Full page loading overlay
 export interface LoadingOverlayProps {
   isLoading: boolean;
   message?: string;
@@ -72,8 +71,8 @@ export function LoadingOverlay({ isLoading, message, fullScreen = false }: Loadi
   );
 }
 
-// Inline loading (for buttons, etc.)
 export function InlineSpinner({ className }: { className?: string }) {
   return <Spinner size="sm" className={cn('-ml-1 mr-2', className)} />;
 }
+
 

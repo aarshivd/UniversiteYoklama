@@ -22,9 +22,6 @@ namespace UniversiteYoklamaAPI.Services
             _auditLogService = auditLogService;
         }
 
-        // =====================================================================
-        // GET SEMESTER COURSE TEMPLATES
-        // =====================================================================
 
         public async Task<SemesterCourseTemplatesDto> GetSemesterCourseTemplatesAsync(
             int semesterId, int? departmentId)
@@ -35,84 +32,35 @@ namespace UniversiteYoklamaAPI.Services
             if (semester == null)
                 throw new KeyNotFoundException($"Dönem bulunamadı: {semesterId}");
 
-            // Dönemin derslerini oturum şablonları ile birlikte çek
-            var query = _context.CourseSemesters
-                .Where(cs => cs.SemesterId == semesterId && cs.IsActive && cs.Course.IsActive)
-                .Include(cs => cs.Course)
-                    .ThenInclude(c => c.Teacher)
-                .Include(cs => cs.Course)
-                    .ThenInclude(c => c.SessionTemplates.Where(st => st.IsActive))
-                        .ThenInclude(st => st.Classroom)
+            var query = _context.Courses
+                .Where(c => c.SemesterId == semesterId && c.IsActive)
+                .Include(c => c.Teacher)
+                .Include(c => c.SessionTemplates.Where(st => st.IsActive))
+                    .ThenInclude(st => st.Classroom)
                 .AsQueryable();
 
-            // Bölüm filtresi
             if (departmentId.HasValue)
             {
-                query = query.Where(cs => cs.Course.DepartmentId == departmentId.Value);
+                query = query.Where(c => c.DepartmentId == departmentId.Value);
             }
 
-            var courseSemesters = await query.ToListAsync();
+            var courseList = await query.ToListAsync();
 
-            // Self-healing: mevcut dönem sorgulandığında sonuç boşsa
-            // aktif dersleri otomatik döneme bağla
-            if (courseSemesters.Count == 0 && semester.IsCurrent)
+            var courses = courseList.Select(c => new CourseTemplateDto
             {
-                var unlinkedQuery = _context.Courses
-                    .Where(c => c.IsActive)
-                    .Include(c => c.Teacher)
-                    .Include(c => c.SessionTemplates.Where(st => st.IsActive))
-                        .ThenInclude(st => st.Classroom)
-                    .AsQueryable();
-
-                if (departmentId.HasValue)
-                    unlinkedQuery = unlinkedQuery.Where(c => c.DepartmentId == departmentId.Value);
-
-                var unlinkedCourses = await unlinkedQuery.ToListAsync();
-
-                // Batch check — avoid N+1 loop with per-item AnyAsync
-                var unlinkedCourseIds = unlinkedCourses.Select(uc => uc.Id).ToList();
-                var existingCourseIds = await _context.CourseSemesters
-                    .Where(cs => cs.SemesterId == semesterId && unlinkedCourseIds.Contains(cs.CourseId))
-                    .Select(cs => cs.CourseId)
-                    .ToHashSetAsync();
-
-                foreach (var uc in unlinkedCourses)
-                {
-                    if (!existingCourseIds.Contains(uc.Id))
-                    {
-                        _context.CourseSemesters.Add(new CourseSemester
-                        {
-                            CourseId = uc.Id,
-                            SemesterId = semesterId,
-                            IsActive = true,
-                            AssignedDate = DateTime.UtcNow
-                        });
-                    }
-                }
-
-                if (unlinkedCourses.Any())
-                {
-                    await _context.SaveChangesAsync();
-                    // Tekrar sorgula - artık kayıtlar var
-                    courseSemesters = await query.ToListAsync();
-                }
-            }
-
-            var courses = courseSemesters.Select(cs => new CourseTemplateDto
-            {
-                OriginalCourseId = cs.Course.Id,
-                CourseName = cs.Course.CourseName,
-                CourseCode = cs.Course.CourseCode,
-                TeacherId = cs.Course.TeacherId,
-                TeacherName = cs.Course.Teacher != null
-                    ? $"{cs.Course.Teacher.FirstName} {cs.Course.Teacher.LastName}"
+                OriginalCourseId = c.Id,
+                CourseName = c.CourseName,
+                CourseCode = c.CourseCode,
+                TeacherId = c.TeacherId,
+                TeacherName = c.Teacher != null
+                    ? $"{c.Teacher.FirstName} {c.Teacher.LastName}"
                     : "Bilinmiyor",
-                CourseType = cs.Course.CourseType ?? "Theoretical",
-                TheoreticalAbsenceLimit = cs.Course.TheoreticalAbsenceLimit,
-                PracticalAbsenceLimit = cs.Course.PracticalAbsenceLimit,
-                TheoreticalAbsenceLimitPercentage = cs.Course.TheoreticalAbsenceLimitPercentage,
-                PracticalAbsenceLimitPercentage = cs.Course.PracticalAbsenceLimitPercentage,
-                SessionTemplates = cs.Course.SessionTemplates
+                CourseType = c.CourseType ?? "Theoretical",
+                TheoreticalAbsenceLimit = c.TheoreticalAbsenceLimit,
+                PracticalAbsenceLimit = c.PracticalAbsenceLimit,
+                TheoreticalAbsenceLimitPercentage = c.TheoreticalAbsenceLimitPercentage,
+                PracticalAbsenceLimitPercentage = c.PracticalAbsenceLimitPercentage,
+                SessionTemplates = c.SessionTemplates
                     .Where(st => st.IsActive)
                     .Select(st => new SessionTemplateExportDto
                     {
@@ -137,9 +85,6 @@ namespace UniversiteYoklamaAPI.Services
             };
         }
 
-        // =====================================================================
-        // VALIDATE BATCH
-        // =====================================================================
 
         public async Task<BatchValidationResultDto> ValidateBatchAsync(
             BatchValidationRequestDto request, int? departmentId)
@@ -147,7 +92,6 @@ namespace UniversiteYoklamaAPI.Services
             var conflicts = new List<BatchConflictDto>();
             var allSessions = new List<(DraftCourseDto Course, DraftSessionTemplateDto Session)>();
 
-            // Tüm taslak oturumları düzleştir
             foreach (var course in request.Courses)
             {
                 foreach (var session in course.SessionTemplates)
@@ -156,7 +100,6 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            // 1. Taslak oturumlar arasında çapraz çakışma kontrolü
             for (int i = 0; i < allSessions.Count; i++)
             {
                 for (int j = i + 1; j < allSessions.Count; j++)
@@ -164,7 +107,6 @@ namespace UniversiteYoklamaAPI.Services
                     var (course1, session1) = allSessions[i];
                     var (course2, session2) = allSessions[j];
 
-                    // Aynı gün mü?
                     if (session1.DayOfWeek != session2.DayOfWeek) continue;
 
                     var start1 = TimeSpan.Parse(session1.StartTime);
@@ -172,14 +114,12 @@ namespace UniversiteYoklamaAPI.Services
                     var start2 = TimeSpan.Parse(session2.StartTime);
                     var end2 = TimeSpan.Parse(session2.EndTime);
 
-                    // Zaman çakışması var mı?
                     if (start1 >= end2 || start2 >= end1) continue;
 
                     var day1Name = ScheduleHelper.GetDayOfWeekName(session1.DayOfWeek);
                     var time1 = $"{session1.StartTime}-{session1.EndTime}";
                     var time2 = $"{session2.StartTime}-{session2.EndTime}";
 
-                    // Aynı öğretmen çakışması
                     if (course1.TeacherId == course2.TeacherId)
                     {
                         var teacherName = await GetTeacherNameAsync(course1.TeacherId);
@@ -204,7 +144,6 @@ namespace UniversiteYoklamaAPI.Services
                         });
                     }
 
-                    // Aynı sınıf çakışması
                     if (session1.ClassroomId == session2.ClassroomId)
                     {
                         var classroomName = await GetClassroomNameAsync(session1.ClassroomId);
@@ -231,25 +170,22 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            // 2. Mevcut DB kayıtları ile çakışma kontrolü
-            // Hedef döneme atanmış derslerin oturum şablonlarını çek
             var existingTemplatesQuery = _context.SessionTemplates
-                .Where(st => st.IsActive && st.Course.IsActive)
+                .Where(st => st.IsActive && st.Course.IsActive
+                          && st.Course.SemesterId == request.TargetSemesterId)
                 .Include(st => st.Course)
                     .ThenInclude(c => c.Teacher)
-                .Include(st => st.Classroom)
-                .Where(st => st.Course.CourseSemesters
-                    .Any(cs => cs.SemesterId == request.TargetSemesterId && cs.IsActive));
+                .Include(st => st.Classroom);
 
+            IQueryable<SessionTemplate> filteredTemplates = existingTemplatesQuery;
             if (departmentId.HasValue)
             {
-                existingTemplatesQuery = existingTemplatesQuery
+                filteredTemplates = filteredTemplates
                     .Where(st => st.Course.DepartmentId == departmentId.Value);
             }
 
-            var existingTemplates = await existingTemplatesQuery.ToListAsync();
+            var existingTemplates = await filteredTemplates.ToListAsync();
 
-            // ExcludeTemplateIds: düzenlenen mevcut şablonların kendi kayıtlarıyla çakışmasını önler
             var excludeIds = request.ExcludeTemplateIds != null
                 ? new HashSet<int>(request.ExcludeTemplateIds)
                 : null;
@@ -263,19 +199,15 @@ namespace UniversiteYoklamaAPI.Services
 
                 foreach (var existing in existingTemplates)
                 {
-                    // Düzenlenen mevcut şablonları atla (self-conflict önleme)
                     if (excludeIds?.Contains(existing.Id) == true)
                         continue;
 
-                    // Aynı gün mü?
                     if (existing.DayOfWeek != draftSession.DayOfWeek) continue;
 
-                    // Zaman çakışması var mı?
                     if (draftStart >= existing.EndTime || existing.StartTime >= draftEnd) continue;
 
                     var existingTime = $"{existing.StartTime:hh\\:mm}-{existing.EndTime:hh\\:mm}";
 
-                    // Öğretmen çakışması (DB kaydındaki öğretmen)
                     if (existing.Course.TeacherId == draftCourse.TeacherId)
                     {
                         var teacherName = $"{existing.Course.Teacher?.FirstName} {existing.Course.Teacher?.LastName}";
@@ -300,7 +232,6 @@ namespace UniversiteYoklamaAPI.Services
                         });
                     }
 
-                    // Sınıf çakışması
                     if (existing.ClassroomId == draftSession.ClassroomId)
                     {
                         var classroomName = existing.Classroom?.Name ?? "Bilinmiyor";
@@ -341,14 +272,10 @@ namespace UniversiteYoklamaAPI.Services
             };
         }
 
-        // =====================================================================
-        // APPLY BATCH
-        // =====================================================================
 
         public async Task<BatchApplyResultDto> ApplyBatchAsync(
             BatchValidationRequestDto request, int userId, int? departmentId)
         {
-            // Önce doğrulama yap
             var validation = await ValidateBatchAsync(request, departmentId);
             if (!validation.IsValid)
             {
@@ -358,11 +285,10 @@ namespace UniversiteYoklamaAPI.Services
                     ErrorMessage = $"{validation.ConflictCount} çakışma tespit edildi. Lütfen önce çakışmaları düzeltin.",
                     CoursesCreated = 0,
                     SessionsCreated = 0,
-                    CourseSemesterAssignments = 0
+                    CoursesPlacedInSemester = 0
                 };
             }
 
-            // Hedef dönem var mı kontrol et
             var semester = await _context.Semesters
                 .FirstOrDefaultAsync(s => s.Id == request.TargetSemesterId && s.IsActive);
 
@@ -374,11 +300,10 @@ namespace UniversiteYoklamaAPI.Services
                     ErrorMessage = "Hedef dönem bulunamadı veya aktif değil.",
                     CoursesCreated = 0,
                     SessionsCreated = 0,
-                    CourseSemesterAssignments = 0
+                    CoursesPlacedInSemester = 0
                 };
             }
 
-            // Saat aralığı doğrulaması (06:00–22:00)
             var minTime = new TimeSpan(6, 0, 0);
             var maxTime = new TimeSpan(22, 0, 0);
             foreach (var draftCourse in request.Courses)
@@ -403,7 +328,6 @@ namespace UniversiteYoklamaAPI.Services
 
                 foreach (var draftCourse in request.Courses)
                 {
-                    // Ders tipini oturum şablonlarından hesapla
                     var hasTheoretical = draftCourse.SessionTemplates.Any(s => s.SessionType == "Theoretical");
                     var hasPractical = draftCourse.SessionTemplates.Any(s => s.SessionType == "Practical");
                     var courseType = hasTheoretical && hasPractical ? "Both"
@@ -412,24 +336,22 @@ namespace UniversiteYoklamaAPI.Services
 
                     if (draftCourse.OriginalCourseId.HasValue)
                     {
-                        // ─── MEVCUT DERSİ GÜNCELLE ───────────────────────────
                         var existingCourse = await _context.Courses
                             .Include(c => c.SessionTemplates)
-                            .FirstOrDefaultAsync(c => c.Id == draftCourse.OriginalCourseId.Value);
+                            .FirstOrDefaultAsync(c => c.Id == draftCourse.OriginalCourseId.Value
+                                                   && c.SemesterId == request.TargetSemesterId);
 
                         if (existingCourse == null)
                         {
                             _logger.LogWarning(
-                                "Mevcut ders bulunamadı: {CourseId}, yeni ders olarak oluşturulacak",
+                                "Mevcut ders bulunamadı veya başka döneme ait: {CourseId}, yeni ders olarak oluşturulacak",
                                 draftCourse.OriginalCourseId.Value);
                             goto createNew;
                         }
 
-                        // Soft-deleted dersi yeniden aktif et
                         if (!existingCourse.IsActive)
                             existingCourse.IsActive = true;
 
-                        // Ders bilgilerini güncelle
                         existingCourse.TeacherId = draftCourse.TeacherId;
                         existingCourse.CourseType = courseType;
                         existingCourse.TheoreticalAbsenceLimit = draftCourse.TheoreticalAbsenceLimit;
@@ -437,13 +359,11 @@ namespace UniversiteYoklamaAPI.Services
                         existingCourse.TheoreticalAbsenceLimitPercentage = draftCourse.TheoreticalAbsenceLimitPercentage;
                         existingCourse.PracticalAbsenceLimitPercentage = draftCourse.PracticalAbsenceLimitPercentage;
 
-                        // Eski oturum şablonlarını deaktif et
                         foreach (var oldTemplate in existingCourse.SessionTemplates.Where(t => t.IsActive))
                         {
                             oldTemplate.IsActive = false;
                         }
 
-                        // Yeni oturum şablonları oluştur
                         foreach (var draftTemplate in draftCourse.SessionTemplates)
                         {
                             var template = new SessionTemplate
@@ -463,32 +383,18 @@ namespace UniversiteYoklamaAPI.Services
                             sessionsCreated++;
                         }
 
-                        // Dönem ataması yoksa oluştur
-                        var csExists = await _context.CourseSemesters
-                            .AnyAsync(cs => cs.CourseId == existingCourse.Id && cs.SemesterId == request.TargetSemesterId);
-                        if (!csExists)
-                        {
-                            _context.CourseSemesters.Add(new CourseSemester
-                            {
-                                CourseId = existingCourse.Id,
-                                SemesterId = request.TargetSemesterId,
-                                IsActive = true,
-                                AssignedDate = DateTime.UtcNow
-                            });
-                        }
-
                         coursesUpdated++;
                         continue;
                     }
 
                     createNew:
-                    // ─── YENİ DERS OLUŞTUR ───────────────────────────────
                     var course = new Course
                     {
                         CourseName = draftCourse.CourseName,
                         CourseCode = draftCourse.CourseCode,
                         TeacherId = draftCourse.TeacherId,
                         DepartmentId = departmentId,
+                        SemesterId = request.TargetSemesterId,
                         CourseType = courseType,
                         TheoreticalAbsenceLimit = draftCourse.TheoreticalAbsenceLimit,
                         PracticalAbsenceLimit = draftCourse.PracticalAbsenceLimit,
@@ -501,8 +407,8 @@ namespace UniversiteYoklamaAPI.Services
 
                     _context.Courses.Add(course);
                     coursesCreated++;
+                    assignments++;
 
-                    // Oturum şablonları oluştur
                     foreach (var draftTemplate in draftCourse.SessionTemplates)
                     {
                         var template = new SessionTemplate
@@ -521,18 +427,6 @@ namespace UniversiteYoklamaAPI.Services
                         _context.SessionTemplates.Add(template);
                         sessionsCreated++;
                     }
-
-                    // Dönem ataması oluştur
-                    var courseSemester = new CourseSemester
-                    {
-                        Course = course,
-                        SemesterId = request.TargetSemesterId,
-                        IsActive = true,
-                        AssignedDate = DateTime.UtcNow
-                    };
-
-                    _context.CourseSemesters.Add(courseSemester);
-                    assignments++;
                 }
 
                 await _context.SaveChangesAsync();
@@ -541,7 +435,6 @@ namespace UniversiteYoklamaAPI.Services
                     "Toplu program uygulama başarılı: {CoursesCreated} yeni, {CoursesUpdated} güncellenen, {SessionsCreated} oturum, Dönem: {SemesterId}",
                     coursesCreated, coursesUpdated, sessionsCreated, request.TargetSemesterId);
 
-                // Audit log
                 await _auditLogService.LogAsync(
                     "SchedulePlanner.ApplyBatch",
                     userId,
@@ -555,7 +448,7 @@ namespace UniversiteYoklamaAPI.Services
                     CoursesCreated = coursesCreated,
                     CoursesUpdated = coursesUpdated,
                     SessionsCreated = sessionsCreated,
-                    CourseSemesterAssignments = assignments
+                    CoursesPlacedInSemester = assignments
                 };
             }
             catch (Exception ex)
@@ -568,14 +461,11 @@ namespace UniversiteYoklamaAPI.Services
                     ErrorMessage = $"Kayıt sırasında hata oluştu: {ex.Message}",
                     CoursesCreated = 0,
                     SessionsCreated = 0,
-                    CourseSemesterAssignments = 0
+                    CoursesPlacedInSemester = 0
                 };
             }
         }
 
-        // =====================================================================
-        // HELPER METHODS
-        // =====================================================================
 
         private async Task<string> GetTeacherNameAsync(int teacherId)
         {

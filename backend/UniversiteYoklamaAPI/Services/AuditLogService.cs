@@ -11,7 +11,6 @@ namespace UniversiteYoklamaAPI.Services
         private readonly ILogger<AuditLogService> _logger;
         private readonly ISystemTimeService _timeService;
 
-        // Kategori → action prefix eşlemeleri
         private static readonly Dictionary<string, string[]> CategoryPrefixes = new()
         {
             ["device"] = ["DEVICE_", "MW_DEVICE_"],
@@ -98,40 +97,32 @@ namespace UniversiteYoklamaAPI.Services
                     .ThenInclude(u => u!.Faculty)
                 .AsQueryable();
 
-            // User ID filter
             if (filter.UserId.HasValue)
                 query = query.Where(a => a.UserId == filter.UserId);
 
-            // Department filter
             if (filter.DepartmentId.HasValue)
                 query = query.Where(a => a.User != null && a.User.DepartmentId == filter.DepartmentId);
 
-            // Faculty filter
             if (filter.FacultyId.HasValue)
                 query = query.Where(a => a.User != null && a.User.FacultyId == filter.FacultyId);
 
-            // Action filter
             if (!string.IsNullOrEmpty(filter.Action))
                 query = query.Where(a => a.Action == filter.Action);
 
-            // Category filter
             if (!string.IsNullOrEmpty(filter.Category) && CategoryPrefixes.TryGetValue(filter.Category, out var prefixes))
             {
                 query = query.Where(a => prefixes.Any(p => a.Action.StartsWith(p)));
             }
 
-            // Date range filter
             if (filter.StartDate.HasValue)
                 query = query.Where(a => a.CreatedAt >= filter.StartDate);
 
             if (filter.EndDate.HasValue)
                 query = query.Where(a => a.CreatedAt <= filter.EndDate.Value.AddDays(1));
 
-            // Success filter
             if (filter.IsSuccess.HasValue)
                 query = query.Where(a => a.IsSuccess == filter.IsSuccess);
 
-            // Search term filter
             if (!string.IsNullOrEmpty(filter.SearchTerm))
             {
                 var searchLower = filter.SearchTerm.ToLower();

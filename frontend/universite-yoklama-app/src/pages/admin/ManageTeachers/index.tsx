@@ -23,40 +23,33 @@ import { createStyledSheet } from '@/utils/excelExport';
 import * as XLSX from 'xlsx-js-style';
 import type { ApiError } from '@/types/api.types';
 
-// Components
 import TeacherFilters from './components/TeacherFilters';
 import TeacherTable from './components/TeacherTable';
 import TeacherDetailDrawer from './components/TeacherDetailDrawer';
 import AssignCoursesModal from './components/AssignCoursesModal';
 
-// Hook
 import { useManageTeachers } from './hooks/useManageTeachers';
 
-// Types
 import type { Teacher, TeacherFilters as FilterType } from './types';
 
 export default function ManageTeachers() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
   const containerVariants = safeStaggerVariants(reducedMotion);
   const itemVariants = safeStaggerItemVariants(reducedMotion);
 
-  // Filters state
   const [filters, setFilters] = useState<FilterType>({
     search: '',
   });
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
-  // Modal states
   const [detailDrawerTeacher, setDetailDrawerTeacher] = useState<Teacher | null>(null);
   const [assignCoursesTeacher, setAssignCoursesTeacher] = useState<Teacher | null>(null);
   const [deletingTeacher, setDeletingTeacher] = useState<Teacher | null>(null);
 
-  // Fetch data
   const {
     teachers,
     totalCount,
@@ -66,7 +59,6 @@ export default function ManageTeachers() {
     refetch,
   } = useManageTeachers({ ...filters, page, pageSize });
 
-  // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: (id: number) => usersApi.delete(id),
     onSuccess: () => {
@@ -82,7 +74,6 @@ export default function ManageTeachers() {
     },
   });
 
-  // Handlers
   const handleFilterChange = (newFilters: FilterType) => {
   
     setFilters(newFilters);
@@ -141,7 +132,6 @@ export default function ManageTeachers() {
     }
   };
 
-  // Loading state
   if (isLoading && !teachers.length) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -153,7 +143,6 @@ export default function ManageTeachers() {
     );
   }
 
-  // Error state
   if (error && !teachers.length) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -178,7 +167,7 @@ export default function ManageTeachers() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
@@ -207,7 +196,7 @@ export default function ManageTeachers() {
         </div>
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="default" padding="md" shadow="sm" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <TeacherFilters
@@ -217,7 +206,7 @@ export default function ManageTeachers() {
         </GlassCard>
       </motion.div>
 
-      {/* Table */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="colored" padding="none" className="overflow-hidden">
           <TeacherTable
@@ -241,7 +230,7 @@ export default function ManageTeachers() {
         </GlassCard>
       </motion.div>
 
-      {/* Detail Drawer */}
+      {}
       {detailDrawerTeacher && (
         <TeacherDetailDrawer
           teacher={detailDrawerTeacher}
@@ -251,7 +240,7 @@ export default function ManageTeachers() {
         />
       )}
 
-      {/* Assign Courses Modal */}
+      {}
       {assignCoursesTeacher && (
         <AssignCoursesModal
           teacher={assignCoursesTeacher}
@@ -259,7 +248,7 @@ export default function ManageTeachers() {
         />
       )}
 
-      {/* Delete Confirmation */}
+      {}
       <ConfirmModal
         isOpen={!!deletingTeacher}
         onClose={() => setDeletingTeacher(null)}
@@ -279,3 +268,4 @@ export default function ManageTeachers() {
     </motion.div>
   );
 }
+

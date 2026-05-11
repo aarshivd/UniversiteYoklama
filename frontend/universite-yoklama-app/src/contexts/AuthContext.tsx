@@ -5,6 +5,7 @@ import {
   createContext,
   useContext,
   useReducer,
+  useState,
   useEffect,
   useCallback,
   useMemo,
@@ -14,7 +15,8 @@ import {
 import { STORAGE_KEYS, TOKEN_CONFIG, isDualRole } from '@/utils/constants';
 import { getDashboardPath } from '@/utils/formatters';
 import { authApi } from '@/services/api/authApi';
-// DPoP key pair kalıcı — cihaz tanıma için silinmez (clearDPoPKeyPair kullanılmıyor)
+import { clearDPoPKeyPair } from '@/utils/dpopKeyStore';
+import { clearStoredCapabilities } from '@/utils/credentialCapabilities';
 import { getErrorMessage } from '@/types/api.types';
 import { queryClient } from '@/lib/queryClient';
 import type {
@@ -32,9 +34,6 @@ import type {
   ResetPasswordData,
 } from '@/types/auth.types';
 
-// ============================================================================
-// AUTH ACTIONS
-// ============================================================================
 type AuthAction =
   | { type: 'AUTH_START' }
   | { type: 'AUTH_SUCCESS'; payload: { user: User; tokens: AuthTokens } }
@@ -48,9 +47,6 @@ type AuthAction =
   | { type: 'SYNC_AUTH_STATE'; payload: { user: User | null; tokens: AuthTokens | null } }
   | { type: 'SET_INTERFACE'; activeInterface: 'primary' | 'teacher' };
 
-// ============================================================================
-// INITIAL STATE
-// ============================================================================
 const initialState: AuthState = {
   user: null,
   tokens: null,
@@ -61,9 +57,6 @@ const initialState: AuthState = {
   activeInterface: (sessionStorage.getItem('mtu_active_interface') as 'primary' | 'teacher') ?? 'primary',
 };
 
-// ============================================================================
-// REDUCER
-// ============================================================================
 function authReducer(state: AuthState, action: AuthAction): AuthState {
   switch (action.type) {
     case 'AUTH_START':
@@ -164,13 +157,8 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
   }
 }
 
-// ============================================================================
-// STORAGE HELPERS
-// ============================================================================
 
-/**
- * Cross-tab sync için auth event dispatch
- */
+
 function dispatchAuthEvent(eventType: 'AUTH_SUCCESS' | 'LOGOUT'): void {
   try {
     localStorage.setItem(STORAGE_KEYS.AUTH_EVENT, `${eventType}:${Date.now()}`);
@@ -179,55 +167,62 @@ function dispatchAuthEvent(eventType: 'AUTH_SUCCESS' | 'LOGOUT'): void {
   }
 }
 
-/**
- * User ve token bilgilerini localStorage'a kaydet
- */
+
 function saveToStorage(user: User, tokens: AuthTokens): void {
   try {
     localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
-    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, tokens.accessToken);
+    sessionStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, tokens.accessToken);
 
-    // İnaktivite tabanlı expiry: login'de 15 dk sonra expire olacak şekilde ayarla
-    // Activity tracking (DashboardLayout) her etkileşimde bu değeri yeniler
     const expiresAt = Date.now() + TOKEN_CONFIG.INACTIVITY_TIMEOUT_MS;
-    localStorage.setItem(STORAGE_KEYS.TOKEN_EXPIRES_AT, String(expiresAt));
+    sessionStorage.setItem(STORAGE_KEYS.TOKEN_EXPIRES_AT, String(expiresAt));
 
-    // Cross-tab sync için event dispatch
     dispatchAuthEvent('AUTH_SUCCESS');
   } catch (error) {
     console.error('[Auth] Error saving to storage:', error);
   }
 }
 
-/**
- * localStorage'dan auth verilerini temizle
- */
+
 function clearStorage(): void {
   try {
     localStorage.removeItem(STORAGE_KEYS.USER);
+    sessionStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
+    sessionStorage.removeItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
+
     localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
 
-    // Cross-tab sync için event dispatch
     dispatchAuthEvent('LOGOUT');
   } catch (error) {
     console.error('[Auth] Error clearing storage:', error);
   }
 }
 
-/**
- * localStorage'dan auth verilerini yükle
- */
+
 function loadFromStorage(): { user: User | null; tokens: AuthTokens | null } {
   try {
     const userStr = localStorage.getItem(STORAGE_KEYS.USER);
-    const accessToken = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
-    const expiresAtStr = localStorage.getItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
+
+    let accessToken = sessionStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
+    let expiresAtStr = sessionStorage.getItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
+
+    if (!accessToken) {
+      const legacyToken = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
+      const legacyExpires = localStorage.getItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
+      if (legacyToken && legacyExpires) {
+        sessionStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, legacyToken);
+        sessionStorage.setItem(STORAGE_KEYS.TOKEN_EXPIRES_AT, legacyExpires);
+        localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
+        localStorage.removeItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
+        accessToken = legacyToken;
+        expiresAtStr = legacyExpires;
+        console.log('[Auth] Token migrated from localStorage → sessionStorage (C1 hardening)');
+      }
+    }
 
     if (userStr && accessToken && expiresAtStr) {
       const expiresAt = Number(expiresAtStr);
 
-      // Token hala geçerli mi kontrol et
       if (expiresAt > Date.now()) {
         const user = JSON.parse(userStr) as User;
         const tokens: AuthTokens = {
@@ -237,16 +232,13 @@ function loadFromStorage(): { user: User | null; tokens: AuthTokens | null } {
         };
         return { user, tokens };
       } else {
-        // Token süresi dolmuş, storage'ı temizle
         console.log('[Auth] Token expired, clearing storage');
-        localStorage.removeItem(STORAGE_KEYS.USER);
-        localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
-        localStorage.removeItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
+        sessionStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
+        sessionStorage.removeItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
       }
     }
   } catch (error) {
     console.error('[Auth] Error loading from storage:', error);
-    // Hata durumunda storage'ı temizle
     localStorage.removeItem(STORAGE_KEYS.USER);
     localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
@@ -255,9 +247,6 @@ function loadFromStorage(): { user: User | null; tokens: AuthTokens | null } {
   return { user: null, tokens: null };
 }
 
-// ============================================================================
-// CONTEXT
-// ============================================================================
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function useAuth() {
@@ -268,75 +257,88 @@ export function useAuth() {
   return context;
 }
 
-// ============================================================================
-// PROVIDER
-// ============================================================================
 interface AuthProviderProps {
   children: ReactNode;
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const [state, dispatch] = useReducer(authReducer, initialState);
+  const [tokenVersionMismatch, setTokenVersionMismatch] = useState(false);
+  const tokenVersionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Navigation bridge - React Router entegrasyonu için
   const navigateRef = useRef<((path: string) => void) | null>(null);
 
-  /**
-   * Navigation fonksiyonunu ayarla (AuthNavigationBridge tarafından çağrılır)
-   */
+  
   const setNavigate = useCallback((navigate: (path: string) => void) => {
   
     navigateRef.current = navigate;
   }, []);
 
-  /**
-   * Yönlendirme yap - React Router varsa onu kullan, yoksa fallback
-   */
+  
   const navigateTo = useCallback((path: string) => {
   
     if (navigateRef.current) {
       navigateRef.current(path);
     } else {
-      // Fallback - React Router henüz hazır değilse
       window.location.href = path;
     }
   }, []);
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // Initialize auth state from storage
-  // ──────────────────────────────────────────────────────────────────────────
   useEffect(() => {
-  
-    const { user, tokens } = loadFromStorage();
+    let cancelled = false;
 
-    if (user && tokens) {
-      dispatch({
-        type: 'AUTH_SUCCESS',
-        payload: { user, tokens },
-      });
-    } else {
-      dispatch({ type: 'LOGOUT' });
-    }
+    (async () => {
+      const { user, tokens } = loadFromStorage();
+
+      if (user && tokens) {
+        dispatch({
+          type: 'AUTH_SUCCESS',
+          payload: { user, tokens },
+        });
+        return;
+      }
+
+      const userStr = localStorage.getItem(STORAGE_KEYS.USER);
+      if (userStr) {
+        try {
+          const { refreshSession } = await import('@/services/api/apiClient');
+          const ok = await refreshSession();
+          if (cancelled) return;
+
+          if (ok) {
+            const { user: u, tokens: t } = loadFromStorage();
+            if (u && t) {
+              dispatch({ type: 'AUTH_SUCCESS', payload: { user: u, tokens: t } });
+              return;
+            }
+          }
+
+          localStorage.removeItem(STORAGE_KEYS.USER);
+        } catch {
+
+        }
+      }
+
+      if (!cancelled) dispatch({ type: 'LOGOUT' });
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // Multi-tab session synchronization
-  // ──────────────────────────────────────────────────────────────────────────
   useEffect(() => {
   
     const handleStorageChange = (event: StorageEvent) => {
   
-      // Auth event değişikliği (başka sekmeden)
       if (event.key === STORAGE_KEYS.AUTH_EVENT && event.newValue) {
         const [eventType] = event.newValue.split(':');
 
         if (eventType === 'LOGOUT') {
-          // Başka sekme logout oldu
           queryClient.clear();
           dispatch({ type: 'LOGOUT' });
           navigateTo('/login');
         } else if (eventType === 'AUTH_SUCCESS') {
-          // Başka sekme login oldu - eski cache'i temizle ve state'i güncelle
           queryClient.clear();
           const { user, tokens } = loadFromStorage();
           if (user && tokens) {
@@ -345,7 +347,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
       }
 
-      // Doğrudan token kaldırılması
       if (event.key === STORAGE_KEYS.ACCESS_TOKEN && event.newValue === null) {
         dispatch({ type: 'LOGOUT' });
         navigateTo('/login');
@@ -356,18 +357,30 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, [navigateTo]);
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // API Client logout event handler
-  // ──────────────────────────────────────────────────────────────────────────
   useEffect(() => {
-  
+    const handleTokenVersionMismatch = () => {
+      setTokenVersionMismatch(true);
+      tokenVersionTimerRef.current = setTimeout(() => {
+        queryClient.clear();
+        dispatch({ type: 'LOGOUT' });
+      }, 4000);
+    };
+
+    window.addEventListener('token-version-mismatch', handleTokenVersionMismatch);
+    return () => {
+      window.removeEventListener('token-version-mismatch', handleTokenVersionMismatch);
+      if (tokenVersionTimerRef.current) clearTimeout(tokenVersionTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+
     const handleApiLogout = (event: Event) => {
   
       const customEvent = event as CustomEvent<{ reason: string }>;
       queryClient.clear();
       dispatch({ type: 'LOGOUT' });
 
-      // Login sayfasında değilsek yönlendir
       if (!window.location.pathname.includes('/login')) {
         navigateTo(`/login?reason=${customEvent.detail?.reason || 'session_expired'}`);
       }
@@ -377,14 +390,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return () => window.removeEventListener('auth:logout', handleApiLogout);
   }, [navigateTo]);
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // Session expiry check
-  // ──────────────────────────────────────────────────────────────────────────
   const checkSessionExpiry = useCallback(() => {
   
     if (!state.isAuthenticated) return;
 
-    // localStorage'dan güncel expiry oku (activity tracking ile güncelleniyor)
     const expiresAtStr = localStorage.getItem(STORAGE_KEYS.TOKEN_EXPIRES_AT);
     if (!expiresAtStr) return;
 
@@ -392,7 +401,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const now = Date.now();
     const timeUntilExpiry = expiresAt - now;
 
-    // Token süresi dolmuş
     if (timeUntilExpiry <= 0) {
       clearStorage();
       dispatch({ type: 'LOGOUT' });
@@ -400,9 +408,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return;
     }
 
-    // Uyarı zamanı geldiyse ve henüz gösterilmediyse
     if (timeUntilExpiry <= TOKEN_CONFIG.WARNING_BEFORE_EXPIRY_MS && !state.sessionExpiryWarning) {
-      // Modal countdown için state'teki tokens'ı güncelle
       if (state.tokens) {
         dispatch({ type: 'UPDATE_TOKENS', payload: { ...state.tokens, expiresAt } });
       }
@@ -410,15 +416,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [state.isAuthenticated, state.sessionExpiryWarning, state.tokens, navigateTo]);
 
-  // Session expiry timer
   useEffect(() => {
   
     if (!state.isAuthenticated) return;
 
-    // İlk kontrol
     checkSessionExpiry();
 
-    // Periyodik kontrol
     const intervalId = setInterval(() => {
   
       checkSessionExpiry();
@@ -427,40 +430,27 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return () => clearInterval(intervalId);
   }, [state.isAuthenticated, checkSessionExpiry]);
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // Session warning actions
-  // ──────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Session uyarısını kapat ve süreyi yenile (kullanıcı çalışmaya devam edebilir)
-   */
+  
   const dismissSessionWarning = useCallback(() => {
   
-    // Kullanıcı aktif - inactivity timeout'u sıfırla
     const newExpiresAt = Date.now() + TOKEN_CONFIG.INACTIVITY_TIMEOUT_MS;
     localStorage.setItem(STORAGE_KEYS.TOKEN_EXPIRES_AT, String(newExpiresAt));
     dispatch({ type: 'HIDE_SESSION_WARNING' });
   }, []);
 
-  /**
-   * Session'ı uzat - Backend refresh token desteklemediği için yeniden giriş gerekli
-   */
+  
   const extendSession = useCallback(() => {
   
-    // Mevcut route'u kaydet
     const currentPath = window.location.pathname;
     localStorage.setItem(STORAGE_KEYS.LAST_ROUTE, currentPath);
 
-    // Auth'u temizle ve login'e yönlendir
     queryClient.clear();
     clearStorage();
     dispatch({ type: 'LOGOUT' });
     navigateTo('/login?session_expired=true');
   }, [navigateTo]);
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // LOGIN
-  // ──────────────────────────────────────────────────────────────────────────
   const login = useCallback(
     async (credentials: LoginCredentials): Promise<LoginResponse> => {
   
@@ -482,13 +472,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
           saveToStorage(response.user, tokens);
           dispatch({ type: 'AUTH_SUCCESS', payload: { user: response.user, tokens } });
 
-          // ForcePasswordChange: Seed kullanıcılar ilk girişte şifre değiştirmeli
           if (response.forcePasswordChange) {
             navigateTo('/force-change-password');
             return response;
           }
 
-          // Dual-role kullanıcılar → otomatik tercih varsa direkt geç, yoksa seçim sayfası
           if (isDualRole(response.user.userType)) {
             const autoInterface = localStorage.getItem('mtu_auto_interface') as 'primary' | 'teacher' | null;
             if (autoInterface) {
@@ -506,8 +494,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
             navigateTo(getDashboardPath(response.user.userType));
           }
         } else {
-          // Token yok — WebAuthn gerekli veya kısmi başarı
-          // isLoading'i sıfırla, LoginPage kendi akışını yönetecek
           dispatch({ type: 'CLEAR_ERROR' });
         }
 
@@ -525,9 +511,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     [navigateTo]
   );
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // SET AUTH FROM EXTERNAL (WebAuthn login gibi harici kaynaktan)
-  // ──────────────────────────────────────────────────────────────────────────
   const setAuthFromExternal = useCallback(
     (token: string, user: User) => {
   
@@ -544,23 +527,26 @@ export function AuthProvider({ children }: AuthProviderProps) {
     []
   );
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // LOGOUT
-  // ──────────────────────────────────────────────────────────────────────────
-  const logout = useCallback(() => {
-  
+  const logout = useCallback(async (mode: 'keep' | 'forget' = 'keep') => {
+    try {
+      await authApi.logout(mode);
+    } catch {
+
+    }
+
+    if (mode === 'forget') {
+      try { await clearDPoPKeyPair(); } catch {  }
+      try { clearStoredCapabilities(); } catch {  }
+      try { localStorage.removeItem('mtu_device_fp'); } catch {  }
+    }
+
     queryClient.clear();
     clearStorage();
     sessionStorage.removeItem('mtu_active_interface');
-    // DPoP key pair kalıcı — cihaz kimlik doğrulaması için aynı thumbprint gerekli
-    // Forward secrecy yerine: JWT expiry + TokenVersion + DPoP proof-of-possession
     dispatch({ type: 'LOGOUT' });
     navigateTo('/login');
   }, [navigateTo]);
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // REGISTER - Step 1: Send verification code
-  // ──────────────────────────────────────────────────────────────────────────
   const register = useCallback(async (data: RegisterData): Promise<SendCodeResponse> => {
   
     dispatch({ type: 'AUTH_START' });
@@ -576,9 +562,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, []);
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // VERIFY EMAIL - Step 2: Complete registration
-  // ──────────────────────────────────────────────────────────────────────────
   const verifyEmail = useCallback(
     async (data: VerifyEmailData): Promise<LoginResponse> => {
   
@@ -587,7 +570,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       try {
         const response = await authApi.verifyEmailAndRegister(data);
         dispatch({ type: 'CLEAR_ERROR' });
-        // Not auto-logging in — user must login manually for WebAuthn device registration
         return response;
       } catch (error: unknown) {
         const message = getErrorMessage(error, 'Doğrulama başarısız');
@@ -598,9 +580,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     []
   );
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // FORGOT PASSWORD
-  // ──────────────────────────────────────────────────────────────────────────
   const forgotPassword = useCallback(async (data: ForgotPasswordData): Promise<SendCodeResponse> => {
   
     dispatch({ type: 'AUTH_START' });
@@ -616,9 +595,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, []);
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // VERIFY RESET CODE
-  // ──────────────────────────────────────────────────────────────────────────
   const verifyResetCode = useCallback(async (email: string, code: string): Promise<SendCodeResponse> => {
   
     try {
@@ -630,9 +606,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, []);
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // RESET PASSWORD
-  // ──────────────────────────────────────────────────────────────────────────
   const resetPassword = useCallback(
     async (data: ResetPasswordData): Promise<LoginResponse> => {
   
@@ -641,7 +614,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       try {
         const response = await authApi.setNewPassword(data);
         dispatch({ type: 'CLEAR_ERROR' });
-        // Not auto-logging in — user must login manually
         return response;
       } catch (error: unknown) {
         const message = getErrorMessage(error, 'Şifre sıfırlama başarısız');
@@ -652,15 +624,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     []
   );
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // UPDATE USER
-  // ──────────────────────────────────────────────────────────────────────────
   const updateUser = useCallback(
     (user: Partial<User>) => {
   
       dispatch({ type: 'UPDATE_USER', payload: user });
 
-      // Storage'ı güncelle
       if (state.user && state.tokens) {
         const updatedUser = { ...state.user, ...user };
         saveToStorage(updatedUser, state.tokens);
@@ -669,25 +637,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     [state.user, state.tokens]
   );
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // CLEAR ERROR
-  // ──────────────────────────────────────────────────────────────────────────
   const clearError = useCallback(() => {
   
     dispatch({ type: 'CLEAR_ERROR' });
   }, []);
 
-  /**
-   * Aktif arayüzü değiştir (dual-role kullanıcılar için)
-   */
+  
   const setActiveInterface = useCallback((mode: 'primary' | 'teacher') => {
   
     dispatch({ type: 'SET_INTERFACE', activeInterface: mode });
   }, []);
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // CONTEXT VALUE
-  // ──────────────────────────────────────────────────────────────────────────
   const value: AuthContextValue = useMemo(
     () => ({
       ...state,
@@ -727,3 +687,4 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+

@@ -32,5 +32,9 @@ yarn-error.*
 # local env files
 .env*.local
 
+# debug logs
+crash.log
+*.log
+
 # typescript
 *.tsbuildinfo

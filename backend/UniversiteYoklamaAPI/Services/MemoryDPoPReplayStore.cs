@@ -2,12 +2,6 @@ using System.Collections.Concurrent;
 
 namespace UniversiteYoklamaAPI.Services
 {
-    /// <summary>
-    /// In-memory DPoP jti replay detection.
-    /// ConcurrentDictionary ile thread-safe.
-    /// Lazy cleanup ile expire olan entry'ler temizlenir.
-    /// Not: Tek sunucu için uygundur. Dağıtık ortamda Redis tabanlı store gereklidir.
-    /// </summary>
     public class MemoryDPoPReplayStore : IDPoPReplayStore
     {
         private readonly ConcurrentDictionary<string, DateTime> _store = new();
@@ -16,7 +10,6 @@ namespace UniversiteYoklamaAPI.Services
 
         public Task<bool> TryConsumeAsync(string jti, TimeSpan lifetime)
         {
-            // Lazy cleanup — her 5 dakikada bir eski entry'leri temizle
             var now = DateTime.UtcNow;
             if (now - _lastCleanup > _cleanupInterval)
             {
@@ -26,7 +19,6 @@ namespace UniversiteYoklamaAPI.Services
 
             var expiresAt = now.Add(lifetime);
 
-            // TryAdd: true = ilk kez eklendi (geçerli), false = zaten var (replay)
             var consumed = _store.TryAdd(jti, expiresAt);
             return Task.FromResult(consumed);
         }
@@ -40,6 +32,21 @@ namespace UniversiteYoklamaAPI.Services
                     _store.TryRemove(kvp.Key, out _);
                 }
             }
+        }
+
+        public Task<int> CleanupExpiredAsync()
+        {
+            var now = DateTime.UtcNow;
+            var purged = 0;
+            foreach (var kvp in _store)
+            {
+                if (kvp.Value < now && _store.TryRemove(kvp.Key, out _))
+                {
+                    purged++;
+                }
+            }
+            _lastCleanup = now;
+            return Task.FromResult(purged);
         }
     }
 }

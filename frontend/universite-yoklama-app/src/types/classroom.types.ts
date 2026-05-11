@@ -1,40 +1,27 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// CLASSROOM TYPES - Derslik Tipleri
-// Backend: ClassroomDTOs.cs karşılığı
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Derslik bilgisi
- * Backend: ClassroomDto
- */
+
 export interface Classroom {
   id: number;
   name: string;
   buildingName: string;
   latitude: number;
   longitude: number;
-  tolerance: number; // Metre cinsinden konum toleransı
+  tolerance: number;
   isActive: boolean;
   createdDate: string;
   createdBy: string;
 }
 
-/**
- * Derslik oluşturma
- * Backend: CreateClassroomDto
- */
+
 export interface CreateClassroomDto {
   name: string;
   buildingName: string;
-  latitude: number;  // -90 to 90
-  longitude: number; // -180 to 180
-  tolerance: number; // 10-500 metre
+  latitude: number;
+  longitude: number;
+  tolerance: number;
 }
 
-/**
- * Derslik güncelleme
- * Backend: UpdateClassroomDto
- */
+
 export interface UpdateClassroomDto {
   name: string;
   buildingName: string;
@@ -43,10 +30,7 @@ export interface UpdateClassroomDto {
   tolerance: number;
 }
 
-/**
- * Derslik kullanım bilgisi
- * Backend: ClassroomUsageDto (ReportDTOs.cs)
- */
+
 export interface ClassroomUsage {
   classroomId: number;
   classroomName: string;
@@ -56,3 +40,4 @@ export interface ClassroomUsage {
   practicalCount: number;
   averageAttendanceRate: number;
 }
+

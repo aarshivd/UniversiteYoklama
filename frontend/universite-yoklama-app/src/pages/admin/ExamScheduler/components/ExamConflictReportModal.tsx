@@ -19,9 +19,6 @@ import { EXAM_TYPE_CONFIG } from '../types';
 import type { ExamType } from '../types';
 import type { ExamBatchValidationResult, ExamBatchConflict } from '@/types/exam.types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CONFLICT TYPE CONFIG
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const CONFLICT_TYPE_CONFIG: Record<string, {
   icon: typeof AlertTriangle;
@@ -97,9 +94,6 @@ function getConflictConfig(type: string): typeof DEFAULT_CONFLICT_CONFIG {
   return CONFLICT_TYPE_CONFIG[type] ?? DEFAULT_CONFLICT_CONFIG;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CONFLICT CARD
-// ═══════════════════════════════════════════════════════════════════════════════
 
 function ConflictCard({
   conflict,
@@ -123,7 +117,7 @@ function ConflictCard({
         config.colorClasses.border,
       )}
     >
-      {/* Conflict Header */}
+      {}
       <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-inherit">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className={cn('p-1.5 rounded-lg', config.colorClasses.iconBg)}>
@@ -144,9 +138,9 @@ function ConflictCard({
         </Badge>
       </div>
 
-      {/* Side-by-side exam cards */}
+      {}
       <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-inherit">
-        {/* Exam 1 */}
+        {}
         <div className="p-4 space-y-2">
           <div className="flex items-center gap-1.5 mb-2">
             <span className="text-[10px] font-bold uppercase tracking-widest text-mtu-gray-400 dark:text-mtu-gray-500">
@@ -161,7 +155,7 @@ function ConflictCard({
           </div>
         </div>
 
-        {/* Exam 2 */}
+        {}
         {conflict.exam2CourseName ? (
           <div className="p-4 space-y-2">
             <div className="flex items-center gap-1.5 mb-2">
@@ -185,7 +179,7 @@ function ConflictCard({
         )}
       </div>
 
-      {/* Footer: resource + message */}
+      {}
       <div className="px-4 py-2.5 border-t border-inherit bg-white/40 dark:bg-white/5">
         <div className="flex items-start gap-2">
           <AlertTriangle className="w-3.5 h-3.5 text-mtu-orange-500 shrink-0 mt-0.5" />
@@ -205,9 +199,6 @@ function ConflictCard({
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// MAIN MODAL
-// ═══════════════════════════════════════════════════════════════════════════════
 
 interface ExamConflictReportModalProps {
   isOpen: boolean;
@@ -251,7 +242,7 @@ export default function ExamConflictReportModal({
       }
     >
       <div className="space-y-5">
-        {/* Summary badges */}
+        {}
         <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-mtu-navy-200/30 dark:border-white/10">
           <Badge variant="warning" size="sm" className="font-semibold">
             <AlertTriangle className="w-3.5 h-3.5" />
@@ -274,7 +265,7 @@ export default function ExamConflictReportModal({
           })}
         </div>
 
-        {/* Conflict cards */}
+        {}
         <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
           {validationResult.conflicts.map((conflict, i) => (
             <ConflictCard
@@ -289,3 +280,4 @@ export default function ExamConflictReportModal({
     </Modal>
   );
 }
+

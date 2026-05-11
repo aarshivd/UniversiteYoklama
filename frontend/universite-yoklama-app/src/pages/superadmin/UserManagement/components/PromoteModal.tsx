@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// PROMOTE MODAL COMPONENT
-// Glassmorphism modal for promoting teacher to department advisor
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -90,7 +86,7 @@ export default function PromoteModal({
       size="md"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {/* Teacher Info Card */}
+        {}
         <div className="p-4 rounded-xl glass-inner bg-mtu-navy-50/30! dark:bg-mtu-navy-800/20!">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-full bg-linear-to-br from-mtu-navy-500 to-mtu-navy-700 flex items-center justify-center flex-shrink-0">
@@ -124,7 +120,7 @@ export default function PromoteModal({
           </div>
         </div>
 
-        {/* Info Banner */}
+        {}
         <div className="p-4 rounded-xl glass-inner bg-mtu-turquoise-50/40! dark:bg-mtu-turquoise-500/8! border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
           <div className="flex items-start gap-3">
             <UserPlus className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 flex-shrink-0 mt-0.5" />
@@ -135,7 +131,7 @@ export default function PromoteModal({
           </div>
         </div>
 
-        {/* Department Selection */}
+        {}
         <FormField
           label="Hedef Bölüm"
           error={errors.departmentId?.message}
@@ -152,7 +148,7 @@ export default function PromoteModal({
           />
         </FormField>
 
-        {/* No Available Departments Warning */}
+        {}
         {departmentsWithoutAdvisor.length === 0 && (
           <div className="p-4 rounded-xl glass-inner bg-mtu-gold-50/40! dark:bg-yellow-500/10! border border-mtu-gold-200/50 dark:border-yellow-500/30">
             <div className="flex items-start gap-3">
@@ -168,7 +164,7 @@ export default function PromoteModal({
           </div>
         )}
 
-        {/* Optional Note */}
+        {}
         <FormField label="Not (Opsiyonel)" error={errors.note?.message}>
           <Textarea
             {...register('note')}
@@ -177,7 +173,7 @@ export default function PromoteModal({
           />
         </FormField>
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-100 dark:border-white/10">
           <Button
             type="button"
@@ -199,3 +195,4 @@ export default function PromoteModal({
     </Modal>
   );
 }
+

@@ -17,9 +17,6 @@ import { STORAGE_KEYS } from '@/utils/constants';
 import notificationsApi from '@/services/api/notificationsApi';
 import type { BackendNotification } from '@/services/api/notificationsApi';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 export type NotificationType = 'success' | 'error' | 'warning' | 'info' | 'attendance' | 'excuse';
 export type NotificationPosition =
   | 'top-left'
@@ -29,7 +26,6 @@ export type NotificationPosition =
   | 'bottom-center'
   | 'bottom-right';
 
-// Toast notification (temporary)
 export interface ToastNotification {
   id: string;
   type: NotificationType;
@@ -39,7 +35,6 @@ export interface ToastNotification {
   position?: NotificationPosition;
 }
 
-// Persistent notification (for header dropdown)
 export interface Notification {
   id: string;
   type: NotificationType;
@@ -57,7 +52,6 @@ export interface NotificationOptions {
 }
 
 export interface NotificationContextValue {
-  // Toast notifications
   toasts: ToastNotification[];
   showNotification: (
     type: NotificationType,
@@ -71,7 +65,6 @@ export interface NotificationContextValue {
   dismissToast: (id: string) => void;
   dismissAllToasts: () => void;
 
-  // Persistent notifications
   notifications: Notification[];
   unreadCount: number;
   addNotification: (notification: Omit<Notification, 'id' | 'timestamp' | 'read'>) => void;
@@ -80,13 +73,9 @@ export interface NotificationContextValue {
   removeNotification: (id: string) => void;
   clearAll: () => void;
 
-  // Combined helper - shows toast AND adds persistent notification
   showToastAndPersist: (notification: Omit<Notification, 'id' | 'timestamp' | 'read'>) => void;
 }
 
-// ============================================================================
-// BACKEND SYNC HELPERS
-// ============================================================================
 
 const SERVER_PREFIX = 'server-';
 
@@ -115,9 +104,6 @@ function mapBackendNotification(n: BackendNotification): Notification {
   };
 }
 
-// ============================================================================
-// CONTEXT
-// ============================================================================
 const NotificationContext = createContext<NotificationContextValue | null>(null);
 
 export function useNotification() {
@@ -128,12 +114,8 @@ export function useNotification() {
   return context;
 }
 
-// Alias for compatibility
 export const useNotifications = useNotification;
 
-// ============================================================================
-// TOAST NOTIFICATION COMPONENT
-// ============================================================================
 interface ToastNotificationItemProps {
   readonly notification: ToastNotification;
   readonly onDismiss: (id: string) => void;
@@ -218,9 +200,6 @@ function ToastNotificationItem({ notification, onDismiss }: ToastNotificationIte
   );
 }
 
-// ============================================================================
-// TOAST NOTIFICATION CONTAINER
-// ============================================================================
 interface ToastNotificationContainerProps {
   readonly notifications: ToastNotification[];
   readonly position: NotificationPosition;
@@ -261,9 +240,6 @@ function ToastNotificationContainer({
   );
 }
 
-// ============================================================================
-// PROVIDER
-// ============================================================================
 interface NotificationProviderProps {
   readonly children: ReactNode;
   readonly defaultPosition?: NotificationPosition;
@@ -278,7 +254,6 @@ export function NotificationProvider({
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
-  // Load persistent notifications — backend first, localStorage fallback
   useEffect(() => {
   
     const hasToken = !!localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
@@ -286,7 +261,7 @@ export function NotificationProvider({
       try {
         const stored = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
         if (stored) setNotifications(JSON.parse(stored));
-      } catch { /* ignore */ }
+      } catch {  }
       return;
     }
 
@@ -296,22 +271,19 @@ export function NotificationProvider({
         const serverNotifications = backendItems.map(mapBackendNotification);
         setNotifications((prev) => {
   
-          // Keep local-only notifications (not server-prefixed), merge with server ones
           const localOnly = prev.filter((n) => !n.id.startsWith(SERVER_PREFIX));
           return [...serverNotifications, ...localOnly].slice(0, 50);
         });
       })
       .catch(() => {
   
-        // Backend unavailable — fall back to localStorage
         try {
           const stored = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
           if (stored) setNotifications(JSON.parse(stored));
-        } catch { /* ignore */ }
+        } catch {  }
       });
   }, []);
 
-  // Save persistent notifications to localStorage
   useEffect(() => {
   
     try {
@@ -321,17 +293,14 @@ export function NotificationProvider({
     }
   }, [notifications]);
 
-  // Cleanup old notifications (older than 7 days) on mount
   useEffect(() => {
   
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
     setNotifications((prev) => prev.filter((n) => n.timestamp > sevenDaysAgo));
   }, []);
 
-  // Calculate unread count
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  // Group toasts by position
   const toastsByPosition = toasts.reduce((acc, toast) => {
   
     const position = toast.position || defaultPosition;
@@ -342,7 +311,6 @@ export function NotificationProvider({
     return acc;
   }, {} as Record<NotificationPosition, ToastNotification[]>);
 
-  // Toast methods
   const dismissToast = useCallback((id: string) => {
   
     setToasts((prev) => prev.filter((n) => n.id !== id));
@@ -374,7 +342,6 @@ export function NotificationProvider({
 
       setToasts((prev) => [...prev, toast]);
 
-      // Auto dismiss
       if (duration > 0) {
         setTimeout(() => {
   
@@ -417,13 +384,11 @@ export function NotificationProvider({
     [showNotification]
   );
 
-  // Persistent notification methods
   const addNotification = useCallback(
     (notification: Omit<Notification, 'id' | 'timestamp' | 'read'>) => {
   
       setNotifications((prev) => {
   
-        // Deduplication: Check if similar notification exists within last hour
         const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
         const isDuplicate = prev.some(
           (n) =>
@@ -441,7 +406,6 @@ export function NotificationProvider({
           read: false,
         };
 
-        // Keep max 50 notifications
         return [newNotification, ...prev].slice(0, 50);
       });
     },
@@ -456,7 +420,7 @@ export function NotificationProvider({
     const serverId = toServerNotificationId(id);
     if (serverId !== null) {
       notificationsApi.markAsRead(serverId).catch(() => {
-   /* ignore */ });
+    });
     }
   }, []);
 
@@ -464,7 +428,7 @@ export function NotificationProvider({
   
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     notificationsApi.markAllAsRead().catch(() => {
-   /* ignore */ });
+    });
   }, []);
 
   const removeNotification = useCallback((id: string) => {
@@ -473,7 +437,7 @@ export function NotificationProvider({
     const serverId = toServerNotificationId(id);
     if (serverId !== null) {
       notificationsApi.delete(serverId).catch(() => {
-   /* ignore */ });
+    });
     }
   }, []);
 
@@ -481,18 +445,15 @@ export function NotificationProvider({
   
     setNotifications([]);
     notificationsApi.deleteAll().catch(() => {
-   /* ignore */ });
+    });
   }, []);
 
-  // Combined helper - shows toast AND adds persistent notification
   const showToastAndPersist = useCallback(
     (notification: Omit<Notification, 'id' | 'timestamp' | 'read'>) => {
   
-      // Show toast
       showNotification(notification.type, notification.message, {
         title: notification.title,
       });
-      // Add persistent notification
       addNotification(notification);
     },
     [showNotification, addNotification]
@@ -540,7 +501,7 @@ export function NotificationProvider({
   return (
     <NotificationContext.Provider value={value}>
       {children}
-      {/* Render toast containers for each position */}
+      {}
       {(Object.keys(toastsByPosition) as NotificationPosition[]).map((position) => (
         <ToastNotificationContainer
           key={position}
@@ -552,3 +513,4 @@ export function NotificationProvider({
     </NotificationContext.Provider>
   );
 }
+

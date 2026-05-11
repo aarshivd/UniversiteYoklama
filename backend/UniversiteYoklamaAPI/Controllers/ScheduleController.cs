@@ -64,13 +64,9 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Genişletilmiş Oturum Listesi
 
-        /// <summary>
-        /// Tarih aralığına göre oturumları genişletilmiş formatta getirir
-        /// Rol bazlı filtreleme uygulanır
-        /// </summary>
         [HttpGet("expanded")]
         public async Task<ActionResult<ApiResponseDto<List<ExpandedSessionDto>>>> GetExpandedSchedule(
-            [FromQuery] DateTime? startDate, 
+            [FromQuery] DateTime? startDate,
             [FromQuery] DateTime? endDate,
             [FromQuery] int? courseId)
         {
@@ -101,9 +97,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Haftalık Program
 
-        /// <summary>
-        /// Haftalık programı getirir (Öğrenci, Öğretmen veya Admin için)
-        /// </summary>
         [HttpGet("weekly")]
         public async Task<ActionResult<ApiResponseDto<WeeklyScheduleDto>>> GetWeeklySchedule()
         {
@@ -156,10 +149,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Öğretmen Oturumları
 
-        /// <summary>
-        /// Belirtilen öğretmenin oturumlarını getirir
-        /// Yetkilendirme: Sadece kendi oturumları veya Admin (aynı bölüm)
-        /// </summary>
         [HttpGet("teacher/{teacherId}/sessions")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<ExpandedSessionDto>>>> GetTeacherSessions(
@@ -173,7 +162,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 var userRole = GetCurrentUserRole();
                 var departmentId = GetCurrentUserDepartmentId();
 
-                // Yetkilendirme kontrolü
                 if (userRole == "Teacher" && currentUserId != teacherId)
                 {
                     return Forbid("Sadece kendi oturumlarınızı görüntüleyebilirsiniz.");
@@ -181,7 +169,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (userRole == "Admin")
                 {
-                    // Admin sadece kendi bölümündeki öğretmenlerin oturumlarını görebilir
                     var teacher = await _context.Users
                         .FirstOrDefaultAsync(u => u.Id == teacherId && u.UserType == "Teacher");
 
@@ -219,10 +206,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Öğrenci Oturumları
 
-        /// <summary>
-        /// Belirtilen öğrencinin oturumlarını getirir
-        /// Yetkilendirme: Sadece kendi oturumları veya Admin (aynı bölüm)
-        /// </summary>
         [HttpGet("student/{studentId}/sessions")]
         [Authorize(Roles = "Student,Admin")]
         public async Task<ActionResult<ApiResponseDto<List<ExpandedSessionDto>>>> GetStudentSessions(
@@ -236,7 +219,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 var userRole = GetCurrentUserRole();
                 var departmentId = GetCurrentUserDepartmentId();
 
-                // Yetkilendirme kontrolü
                 if (userRole == "Student" && currentUserId != studentId)
                 {
                     return Forbid("Sadece kendi oturumlarınızı görüntüleyebilirsiniz.");
@@ -244,7 +226,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (userRole == "Admin")
                 {
-                    // Admin sadece kendi bölümündeki öğrencilerin oturumlarını görebilir
                     var student = await _context.Users
                         .FirstOrDefaultAsync(u => u.Id == studentId && u.UserType == "Student");
 
@@ -282,9 +263,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Çakışma Kontrolleri
 
-        /// <summary>
-        /// Oturum çakışma kontrolü yapar
-        /// </summary>
         [HttpGet("check-conflict")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<ConflictCheckResult>>> CheckSessionConflict(
@@ -297,7 +275,7 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
-                if (!TimeSpan.TryParse(startTime, out var start) || 
+                if (!TimeSpan.TryParse(startTime, out var start) ||
                     !TimeSpan.TryParse(endTime, out var end))
                 {
                     return BadRequest(ApiResponseDto<ConflictCheckResult>.ErrorResult(
@@ -318,9 +296,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Tek seferlik oturum için çakışma kontrolü yapar
-        /// </summary>
         [HttpGet("check-single-session-conflict")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<ConflictCheckResult>>> CheckSingleSessionConflict(
@@ -355,10 +330,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Program Planlama (Batch İşlemler)
 
-        /// <summary>
-        /// Taslak ders programını toplu doğrular (çakışma kontrolü)
-        /// Tüm taslak dersler/oturumlar arasında ve DB'deki mevcut kayıtlarla çakışma arar
-        /// </summary>
         [HttpPost("validate-batch")]
         [Authorize(Policy = "AdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<BatchValidationResultDto>>> ValidateBatch(
@@ -383,10 +354,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Taslak ders programını toplu uygular (DB'ye kayıt)
-        /// Önce doğrulama yapar, hata varsa reddeder
-        /// </summary>
         [HttpPost("apply-batch")]
         [Authorize(Policy = "AdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<BatchApplyResultDto>>> ApplyBatch(
@@ -420,9 +387,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Ders Bazlı Oturumlar
 
-        /// <summary>
-        /// Belirtilen dersin oturumlarını getirir
-        /// </summary>
         [HttpGet("course/{courseId}/sessions")]
         public async Task<ActionResult<ApiResponseDto<List<ExpandedSessionDto>>>> GetCourseSessions(
             int courseId,
@@ -435,7 +399,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 var userRole = GetCurrentUserRole();
                 var departmentId = GetCurrentUserDepartmentId();
 
-                // Ders kontrolü
                 var course = await _context.Courses
                     .Include(c => c.Teacher)
                     .Include(c => c.StudentCourses)
@@ -447,10 +410,9 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Ders bulunamadı."));
                 }
 
-                // Yetkilendirme
                 if (userRole == "Student")
                 {
-                    var isEnrolled = course.StudentCourses.Any(sc => 
+                    var isEnrolled = course.StudentCourses.Any(sc =>
                         sc.StudentId == currentUserId && sc.IsActive);
                     if (!isEnrolled)
                     {

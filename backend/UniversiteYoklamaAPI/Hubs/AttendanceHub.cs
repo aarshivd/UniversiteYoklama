@@ -3,10 +3,6 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace UniversiteYoklamaAPI.Hubs
 {
-    /// <summary>
-    /// SignalR hub: öğretmen aktif oturum sayfasına canlı yoklama güncellemeleri gönderir.
-    /// Bağlantı: /hubs/attendance
-    /// </summary>
     [Authorize(Roles = "Teacher,Admin")]
     public class AttendanceHub : Hub
     {
@@ -17,9 +13,6 @@ namespace UniversiteYoklamaAPI.Hubs
             _logger = logger;
         }
 
-        /// <summary>
-        /// Öğretmen bir oturum grubuna katılır — o oturuma ait güncellemeleri alır.
-        /// </summary>
         public async Task JoinSession(string sessionId)
         {
             var groupName = $"session-{sessionId}";
@@ -27,9 +20,6 @@ namespace UniversiteYoklamaAPI.Hubs
             _logger.LogInformation("Client {ConnectionId} joined group {Group}", Context.ConnectionId, groupName);
         }
 
-        /// <summary>
-        /// Öğretmen oturum grubundan ayrılır.
-        /// </summary>
         public async Task LeaveSession(string sessionId)
         {
             var groupName = $"session-{sessionId}";

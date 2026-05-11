@@ -4,14 +4,11 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using UniversiteYoklamaAPI.DTOs;
+using UniversiteYoklamaAPI.Models;
 using UniversiteYoklamaAPI.Services;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
-    /// <summary>
-    /// WebAuthn/FIDO2 Controller
-    /// Hardware-backed biyometrik cihaz kaydı ve doğrulama
-    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     public class WebAuthnController : ControllerBase
@@ -25,10 +22,6 @@ namespace UniversiteYoklamaAPI.Controllers
             _logger = logger;
         }
 
-        // ─────────────────────────────────────────────────────────────────────────
-        // REGISTRATION - Step 1: Get options (Authenticated - Student only)
-        // POST /api/webauthn/register/options
-        // ─────────────────────────────────────────────────────────────────────────
         [HttpPost("register/options")]
         [Authorize(Roles = "Student")]
         public async Task<ActionResult<ApiResponseDto<WebAuthnOptionsResponseDto>>> GetRegisterOptions(
@@ -43,8 +36,9 @@ namespace UniversiteYoklamaAPI.Controllers
                 var ipAddress = GetClientIpAddress();
                 var userAgent = Request.Headers["User-Agent"].ToString();
 
+                var platform = PlatformDetector.DetectPlatform(Request);
                 var result = await _webAuthnService.GetRegistrationOptionsAsync(
-                    userId.Value, request.DeviceName, ipAddress, userAgent);
+                    userId.Value, request.DeviceName, ipAddress, userAgent, platform);
 
                 if (result.Success)
                     return Ok(ApiResponseDto<WebAuthnOptionsResponseDto>.SuccessResult(result, "Kayıt seçenekleri oluşturuldu."));
@@ -58,10 +52,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ─────────────────────────────────────────────────────────────────────────
-        // REGISTRATION - Step 2: Complete (Authenticated - Student only)
-        // POST /api/webauthn/register/complete
-        // ─────────────────────────────────────────────────────────────────────────
         [HttpPost("register/complete")]
         [Authorize(Roles = "Student")]
         public async Task<ActionResult<ApiResponseDto<WebAuthnResultDto>>> CompleteRegistration(
@@ -82,9 +72,11 @@ namespace UniversiteYoklamaAPI.Controllers
                 var ipAddress = GetClientIpAddress();
                 var userAgent = Request.Headers["User-Agent"].ToString();
                 var dpopThumbprint = ExtractDPoPThumbprint(Request);
+                var metadata = ExtractDeviceMetadata(Request);
 
+                var platform = PlatformDetector.DetectPlatform(Request);
                 var result = await _webAuthnService.CompleteRegistrationAsync(
-                    userId.Value, request.AttestationResponseJson, request.DeviceName, ipAddress, userAgent, dpopThumbprint);
+                    userId.Value, request.AttestationResponseJson, request.DeviceName, ipAddress, userAgent, dpopThumbprint, platform, metadata);
 
                 if (result.Success)
                     return Ok(ApiResponseDto<WebAuthnResultDto>.SuccessResult(result, result.Message ?? "Kayıt tamamlandı."));
@@ -98,10 +90,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ─────────────────────────────────────────────────────────────────────────
-        // AUTHENTICATION - Step 1: Get options (Anonymous)
-        // POST /api/webauthn/login/options
-        // ─────────────────────────────────────────────────────────────────────────
         [HttpPost("login/options")]
         [AllowAnonymous]
         public async Task<ActionResult<ApiResponseDto<WebAuthnOptionsResponseDto>>> GetLoginOptions(
@@ -133,10 +121,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ─────────────────────────────────────────────────────────────────────────
-        // AUTHENTICATION - Step 2: Complete (Anonymous)
-        // POST /api/webauthn/login/complete
-        // ─────────────────────────────────────────────────────────────────────────
         [HttpPost("login/complete")]
         [AllowAnonymous]
         public async Task<ActionResult<ApiResponseDto<WebAuthnResultDto>>> CompleteLogin(
@@ -153,7 +137,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 var ipAddress = GetClientIpAddress();
                 var userAgent = Request.Headers["User-Agent"].ToString();
 
-                // DPoP thumbprint çıkar (varsa)
                 var dpopThumbprint = ExtractDPoPThumbprint(Request);
 
                 var result = await _webAuthnService.CompleteLoginAsync(
@@ -171,10 +154,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ─────────────────────────────────────────────────────────────────────────
-        // CREDENTIALS - List (Authenticated - Student only)
-        // GET /api/webauthn/credentials
-        // ─────────────────────────────────────────────────────────────────────────
         [HttpGet("credentials")]
         [Authorize(Roles = "Student")]
         public async Task<ActionResult<ApiResponseDto<WebAuthnCredentialListDto>>> GetCredentials()
@@ -195,10 +174,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ─────────────────────────────────────────────────────────────────────────
-        // CREDENTIALS - Delete (Authenticated - Student only)
-        // DELETE /api/webauthn/credentials/{id}
-        // ─────────────────────────────────────────────────────────────────────────
         [HttpDelete("credentials/{id}")]
         [Authorize(Roles = "Student")]
         public async Task<ActionResult<ApiResponseDto<bool>>> DeleteCredential(int id)
@@ -223,9 +198,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ─────────────────────────────────────────────────────────────────────────
-        // HELPER METHODS
-        // ─────────────────────────────────────────────────────────────────────────
         private int? GetCurrentUserId()
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -237,9 +209,29 @@ namespace UniversiteYoklamaAPI.Controllers
             return HttpContext.Connection.RemoteIpAddress?.ToString();
         }
 
-        /// <summary>
-        /// DPoP header'dan JWK thumbprint çıkarır.
-        /// </summary>
+        private static WebAuthnDeviceMetadata ExtractDeviceMetadata(HttpRequest request)
+        {
+            string? Read(string name)
+            {
+                var v = request.Headers[name].ToString();
+                return string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+            }
+
+            bool? hwBacked = null;
+            var hwHeader = Read("X-Device-Hardware-Backed");
+            if (!string.IsNullOrWhiteSpace(hwHeader) && bool.TryParse(hwHeader, out var hw))
+            {
+                hwBacked = hw;
+            }
+
+            return new WebAuthnDeviceMetadata(
+                DeviceModel: Read("X-Device-Model"),
+                OsVersion: Read("X-Device-OS"),
+                Brand: Read("X-Device-Brand"),
+                IsHardwareBacked: hwBacked,
+                SecurityLevel: Read("X-Device-Security-Level"));
+        }
+
         private static string? ExtractDPoPThumbprint(HttpRequest request)
         {
             var dpopHeader = request.Headers["DPoP"].ToString();

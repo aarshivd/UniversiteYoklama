@@ -28,7 +28,6 @@ export default function PendingExcuses({
 }: Readonly<PendingExcusesProps>) {
   const navigate = useNavigate();
 
-  // Keyboard handler for clickable cards
   const handleKeyDown = (e: React.KeyboardEvent, action: () => void) => {
   
     if (e.key === 'Enter' || e.key === ' ') {
@@ -151,3 +150,4 @@ export default function PendingExcuses({
     </GlassCard>
   );
 }
+

@@ -37,7 +37,6 @@ namespace UniversiteYoklamaAPI.Controllers
             return userId;
         }
 
-        // Tüm fakülteleri getir (1 saatlik sunucu tarafı önbellek)
         [HttpGet]
         [AllowAnonymous]
         public async Task<ActionResult<ApiResponseDto<List<FacultyDto>>>> GetFaculties()
@@ -71,7 +70,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Fakülte ile birlikte bölümleri getir
         [HttpGet("{id}/with-departments")]
         [AllowAnonymous]
         public async Task<ActionResult<ApiResponseDto<FacultyWithDepartmentsDto>>> GetFacultyWithDepartments(int id)
@@ -112,7 +110,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Fakültenin bölümlerini getir
         [HttpGet("{facultyId}/departments")]
         [AllowAnonymous]
         public async Task<ActionResult<ApiResponseDto<List<DepartmentDto>>>> GetFacultyDepartments(int facultyId)
@@ -141,14 +138,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Fakülte oluştur (Sadece Danışman Öğretmen)
         [HttpPost]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<FacultyDto>>> CreateFaculty([FromBody] CreateFacultyDto facultyDto)
         {
             try
             {
-                // Aynı isimde fakülte var mı kontrol et
                 var existingFaculty = await _context.Faculties
                     .FirstOrDefaultAsync(f => f.Name == facultyDto.Name && f.IsActive);
 
@@ -190,7 +185,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Fakülte güncelle (Sadece Danışman Öğretmen)
         [HttpPut("{id}")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<FacultyDto>>> UpdateFaculty(int id, [FromBody] UpdateFacultyDto updateDto)
@@ -235,7 +229,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Fakülte sil (Sadece Danışman Öğretmen)
         [HttpDelete("{id}")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<object>>> DeleteFaculty(int id)
@@ -251,7 +244,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     return NotFound(ApiResponseDto<object>.ErrorResult("Fakülte bulunamadı."));
                 }
 
-                // Alt bölümleri varsa silme
                 if (faculty.Departments.Any(d => d.IsActive))
                 {
                     return BadRequest(ApiResponseDto<object>.ErrorResult("Bu fakülteye bağlı aktif bölümler bulunduğu için silinemez."));

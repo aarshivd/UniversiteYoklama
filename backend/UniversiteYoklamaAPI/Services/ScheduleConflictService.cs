@@ -7,37 +7,22 @@ namespace UniversiteYoklamaAPI.Services
 {
     public interface IScheduleConflictService
     {
-        /// <summary>
-        /// Öğretmenin haftalık program şablonlarında çakışma kontrolü
-        /// </summary>
         Task<(bool HasConflict, string Message)> CheckTeacherConflictAsync(
-            int teacherId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime, 
+            int teacherId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime,
             int? excludeCourseId = null, int? excludeSessionTemplateId = null);
             
-        /// <summary>
-        /// Sınıfın haftalık program şablonlarında çakışma kontrolü
-        /// </summary>
         Task<(bool HasConflict, string Message)> CheckClassroomConflictAsync(
-            int classroomId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime, 
+            int classroomId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime,
             int? excludeCourseId = null, int? excludeSessionTemplateId = null);
             
-        /// <summary>
-        /// Öğretmenin tek seferlik oturumlarında çakışma kontrolü
-        /// </summary>
         Task<(bool HasConflict, string Message)> CheckSingleSessionTeacherConflictAsync(
-            int teacherId, DateTime startDateTime, DateTime endDateTime, 
+            int teacherId, DateTime startDateTime, DateTime endDateTime,
             int? excludeCourseId = null, int? excludeSingleSessionId = null);
             
-        /// <summary>
-        /// Sınıfın tek seferlik oturumlarında çakışma kontrolü
-        /// </summary>
         Task<(bool HasConflict, string Message)> CheckSingleSessionClassroomConflictAsync(
-            int classroomId, DateTime startDateTime, DateTime endDateTime, 
+            int classroomId, DateTime startDateTime, DateTime endDateTime,
             int? excludeCourseId = null, int? excludeSingleSessionId = null);
             
-        /// <summary>
-        /// Yoklama oturumu başlatırken öğretmen ve sınıf çakışma kontrolü
-        /// </summary>
         Task<(bool HasConflict, string Message)> CheckAttendanceSessionConflictAsync(
             int teacherId, int classroomId, DateTime startDateTime, DateTime endDateTime,
             int? excludeCourseId = null);
@@ -56,11 +41,8 @@ namespace UniversiteYoklamaAPI.Services
             _timeService = timeService;
         }
 
-        /// <summary>
-        /// Öğretmenin haftalık program şablonlarında çakışma kontrolü
-        /// </summary>
         public async Task<(bool HasConflict, string Message)> CheckTeacherConflictAsync(
-            int teacherId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime, 
+            int teacherId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime,
             int? excludeCourseId = null, int? excludeSessionTemplateId = null)
         {
             var conflictingTemplate = await _context.SessionTemplates
@@ -88,19 +70,15 @@ namespace UniversiteYoklamaAPI.Services
             return (false, string.Empty);
         }
 
-        /// <summary>
-        /// Sınıfın haftalık program şablonlarında çakışma kontrolü
-        /// NOT: SessionTemplate.ClassroomId kullanılıyor (Course.ClassroomId DEĞİL!)
-        /// </summary>
         public async Task<(bool HasConflict, string Message)> CheckClassroomConflictAsync(
-            int classroomId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime, 
+            int classroomId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime,
             int? excludeCourseId = null, int? excludeSessionTemplateId = null)
         {
             var conflictingTemplate = await _context.SessionTemplates
                 .Include(st => st.Course)
                     .ThenInclude(c => c.Teacher)
                 .Include(st => st.Classroom)
-                .Where(st => st.ClassroomId == classroomId && // SessionTemplate'in ClassroomId'si
+                .Where(st => st.ClassroomId == classroomId &&
                             st.DayOfWeek == dayOfWeek &&
                             st.IsActive &&
                             st.Course.IsActive &&
@@ -112,7 +90,7 @@ namespace UniversiteYoklamaAPI.Services
             if (conflictingTemplate != null)
             {
                 var dayName = ScheduleHelper.GetDayOfWeekName(dayOfWeek);
-                var teacherName = conflictingTemplate.Course.Teacher != null 
+                var teacherName = conflictingTemplate.Course.Teacher != null
                     ? $"{conflictingTemplate.Course.Teacher.FirstName} {conflictingTemplate.Course.Teacher.LastName}"
                     : "Bilinmiyor";
                 var message = $"'{conflictingTemplate.Classroom?.Name ?? "Sınıf"}' sınıfı " +
@@ -125,10 +103,6 @@ namespace UniversiteYoklamaAPI.Services
             return (false, string.Empty);
         }
 
-        /// <summary>
-        /// Öğretmenin tek seferlik oturumlarında çakışma kontrolü (Override-Aware)
-        /// Belirli bir tarihte override varsa: iptal edilmişse atla, farklı saat/öğretmen varsa override değerlerini kullan
-        /// </summary>
         public async Task<(bool HasConflict, string Message)> CheckSingleSessionTeacherConflictAsync(
             int teacherId, DateTime startDateTime, DateTime endDateTime,
             int? excludeCourseId = null, int? excludeSingleSessionId = null)
@@ -138,7 +112,6 @@ namespace UniversiteYoklamaAPI.Services
             var timeEnd = endDateTime.TimeOfDay;
             var checkDate = startDateTime.Date;
 
-            // ── Haftalık şablonlarda çakışma (Override-Aware) ──────────────────────
             var potentialTemplates = await _context.SessionTemplates
                 .Include(st => st.Course)
                 .Include(st => st.Classroom)
@@ -151,7 +124,6 @@ namespace UniversiteYoklamaAPI.Services
 
             foreach (var template in potentialTemplates)
             {
-                // Bu şablon için bu tarihte aktif override var mı?
                 var overrideForDate = await _context.SessionTemplateOverrides
                     .FirstOrDefaultAsync(o => o.SessionTemplateId == template.Id
                                              && o.OverrideDate.Date == checkDate
@@ -159,15 +131,12 @@ namespace UniversiteYoklamaAPI.Services
 
                 if (overrideForDate != null)
                 {
-                    // İptal edilmişse çakışma yok, atla
                     if (overrideForDate.IsCancelled)
                         continue;
 
-                    // Override'da farklı öğretmen varsa, bu öğretmeni etkilemiyor → atla
                     if (overrideForDate.OverrideTeacherId.HasValue && overrideForDate.OverrideTeacherId != teacherId)
                         continue;
 
-                    // Override saatlerini kullan (varsa)
                     var effectiveStart = overrideForDate.OverrideStartTime ?? template.StartTime;
                     var effectiveEnd = overrideForDate.OverrideEndTime ?? template.EndTime;
 
@@ -183,7 +152,6 @@ namespace UniversiteYoklamaAPI.Services
                 }
                 else
                 {
-                    // Override yok, template değerlerini kullan
                     if (template.StartTime < timeEnd && template.EndTime > timeStart)
                     {
                         var dayName = ScheduleHelper.GetDayOfWeekName(dayOfWeek);
@@ -196,7 +164,6 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            // ── Override ile öğretmen değişmiş şablonlar (farklı öğretmenden bu öğretmene) ──
             var overridesAssignedToTeacher = await _context.SessionTemplateOverrides
                 .Include(o => o.SessionTemplate)
                     .ThenInclude(st => st.Course)
@@ -208,7 +175,7 @@ namespace UniversiteYoklamaAPI.Services
                            !o.IsCancelled &&
                            o.SessionTemplate.IsActive &&
                            o.SessionTemplate.Course.IsActive &&
-                           o.SessionTemplate.Course.TeacherId != teacherId && // farklı öğretmenin şablonu
+                           o.SessionTemplate.Course.TeacherId != teacherId &&
                            (!excludeCourseId.HasValue || o.SessionTemplate.CourseId != excludeCourseId.Value))
                 .ToListAsync();
 
@@ -228,7 +195,6 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            // ── Tek seferlik oturumlarda çakışma ──────────────────────────────────
             var conflictingSingleSession = await _context.SingleSessions
                 .Include(ss => ss.Course)
                 .Include(ss => ss.Classroom)
@@ -252,7 +218,6 @@ namespace UniversiteYoklamaAPI.Services
                 return (true, message);
             }
 
-            // ── Aktif yoklama oturumlarında çakışma ───────────────────────────────
             var conflictingAttendance = await _context.AttendanceSessions
                 .Include(ats => ats.Course)
                 .Include(ats => ats.Classroom)
@@ -276,10 +241,6 @@ namespace UniversiteYoklamaAPI.Services
             return (false, string.Empty);
         }
 
-        /// <summary>
-        /// Sınıfın tek seferlik oturumlarında çakışma kontrolü (Override-Aware)
-        /// Belirli bir tarihte override varsa: iptal edilmişse atla, farklı saat/sınıf varsa override değerlerini kullan
-        /// </summary>
         public async Task<(bool HasConflict, string Message)> CheckSingleSessionClassroomConflictAsync(
             int classroomId, DateTime startDateTime, DateTime endDateTime,
             int? excludeCourseId = null, int? excludeSingleSessionId = null)
@@ -289,7 +250,6 @@ namespace UniversiteYoklamaAPI.Services
             var timeEnd = endDateTime.TimeOfDay;
             var checkDate = startDateTime.Date;
 
-            // ── Haftalık şablonlarda çakışma (Override-Aware) ──────────────────────
             var potentialTemplates = await _context.SessionTemplates
                 .Include(st => st.Course)
                     .ThenInclude(c => c.Teacher)
@@ -310,11 +270,9 @@ namespace UniversiteYoklamaAPI.Services
 
                 if (overrideForDate != null)
                 {
-                    // İptal edilmişse çakışma yok, atla
                     if (overrideForDate.IsCancelled)
                         continue;
 
-                    // Override'da farklı sınıf varsa, bu sınıfı etkilemiyor → atla
                     if (overrideForDate.OverrideClassroomId.HasValue && overrideForDate.OverrideClassroomId != classroomId)
                         continue;
 
@@ -351,7 +309,6 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            // ── Override ile sınıf değişmiş şablonlar (farklı sınıftan bu sınıfa) ──
             var overridesAssignedToClassroom = await _context.SessionTemplateOverrides
                 .Include(o => o.SessionTemplate)
                     .ThenInclude(st => st.Course)
@@ -364,7 +321,7 @@ namespace UniversiteYoklamaAPI.Services
                            !o.IsCancelled &&
                            o.SessionTemplate.IsActive &&
                            o.SessionTemplate.Course.IsActive &&
-                           o.SessionTemplate.ClassroomId != classroomId && // farklı sınıfın şablonu
+                           o.SessionTemplate.ClassroomId != classroomId &&
                            (!excludeCourseId.HasValue || o.SessionTemplate.CourseId != excludeCourseId.Value))
                 .ToListAsync();
 
@@ -388,7 +345,6 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            // ── Tek seferlik oturumlarda çakışma ──────────────────────────────────
             var conflictingSingleSession = await _context.SingleSessions
                 .Include(ss => ss.Course)
                     .ThenInclude(c => c.Teacher)
@@ -416,7 +372,6 @@ namespace UniversiteYoklamaAPI.Services
                 return (true, message);
             }
 
-            // ── Aktif yoklama oturumlarında çakışma ───────────────────────────────
             var conflictingAttendance = await _context.AttendanceSessions
                 .Include(ats => ats.Course)
                     .ThenInclude(c => c.Teacher)
@@ -444,14 +399,10 @@ namespace UniversiteYoklamaAPI.Services
             return (false, string.Empty);
         }
 
-        /// <summary>
-        /// Yoklama oturumu başlatırken öğretmen ve sınıf çakışma kontrolü
-        /// </summary>
         public async Task<(bool HasConflict, string Message)> CheckAttendanceSessionConflictAsync(
             int teacherId, int classroomId, DateTime startDateTime, DateTime endDateTime,
             int? excludeCourseId = null)
         {
-            // Öğretmen kontrolü - kendi dersini hariç tut
             var teacherConflict = await CheckSingleSessionTeacherConflictAsync(
                 teacherId, startDateTime, endDateTime, excludeCourseId);
             if (teacherConflict.HasConflict)
@@ -459,7 +410,6 @@ namespace UniversiteYoklamaAPI.Services
                 return teacherConflict;
             }
 
-            // Sınıf kontrolü - kendi dersini hariç tut
             var classroomConflict = await CheckSingleSessionClassroomConflictAsync(
                 classroomId, startDateTime, endDateTime, excludeCourseId);
             if (classroomConflict.HasConflict)

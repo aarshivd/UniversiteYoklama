@@ -5,7 +5,6 @@ import type { DeviceManagementFilters } from '../types';
 export function useDeviceManagement(filters: DeviceManagementFilters) {
   const { search, hasDevice, departmentId, page, pageSize } = filters;
 
-  // Öğrenci cihaz listesi
   const {
     data: overviewData,
     isLoading: loadingOverview,
@@ -23,7 +22,6 @@ export function useDeviceManagement(filters: DeviceManagementFilters) {
     staleTime: 30000,
   });
 
-  // Cihaz istatistikleri
   const { data: stats, isLoading: loadingStats } = useQuery({
     queryKey: ['device-stats'],
     queryFn: () => devicesApi.admin.getStats(),
@@ -40,3 +38,4 @@ export function useDeviceManagement(filters: DeviceManagementFilters) {
     refetch,
   };
 }
+

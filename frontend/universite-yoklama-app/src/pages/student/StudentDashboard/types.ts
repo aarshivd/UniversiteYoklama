@@ -1,5 +1,3 @@
-// Student Dashboard Types
-// Based on backend API response DTOs
 
 import type {
   StudentRecentAttendance,
@@ -7,9 +5,7 @@ import type {
   StudentRiskCourse,
 } from '@/types/dashboard.types';
 
-/**
- * Student statistics data
- */
+
 export interface StudentStatistics {
   readonly totalCourses: number;
   readonly attendanceRate: number;
@@ -20,9 +16,7 @@ export interface StudentStatistics {
   readonly todayScheduleCount: number;
 }
 
-/**
- * Today's schedule item
- */
+
 export interface TodayScheduleItem {
   readonly courseId: number;
   readonly courseName: string;
@@ -37,11 +31,12 @@ export interface TodayScheduleItem {
   readonly activeSessionId?: number;
   readonly alreadyAttended?: boolean;
   readonly status: string;
+  readonly blockGroupId?: string;
+  readonly blockSize?: number;
+  readonly blockTimeRanges?: readonly { startTime: string; endTime: string }[];
 }
 
-/**
- * Active attendance session
- */
+
 export interface ActiveSession {
   readonly sessionId: number;
   readonly courseId: number;
@@ -55,9 +50,7 @@ export interface ActiveSession {
   readonly qrCodeExpiry: number;
 }
 
-/**
- * Complete student dashboard data
- */
+
 export interface StudentDashboardData {
   readonly statistics: StudentStatistics;
   readonly todaySchedule: readonly TodayScheduleItem[];
@@ -65,3 +58,4 @@ export interface StudentDashboardData {
   readonly performance: StudentPerformance | null;
   readonly riskCourses: readonly StudentRiskCourse[];
 }
+

@@ -84,7 +84,7 @@ const progressFillVariants = cva(
 export interface ProgressBarProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, 'color'>,
     VariantProps<typeof progressBarVariants> {
-  value: number; // 0-100
+  value: number;
   max?: number;
   label?: string;
   showPercentage?: boolean;
@@ -114,7 +114,7 @@ export function ProgressBar({
 
   return (
     <div className={cn('w-full space-y-2', className)} {...props}>
-      {/* Label & Percentage */}
+      {}
       {(label || showPercentage) && (
         <div className="flex items-center justify-between text-sm">
           {label && (
@@ -135,7 +135,7 @@ export function ProgressBar({
         </div>
       )}
 
-      {/* Progress Track */}
+      {}
       <div
         className={cn(progressBarVariants({ variant, size }))}
         role="progressbar"
@@ -147,7 +147,7 @@ export function ProgressBar({
         aria-label={label}
       >
         {indeterminate ? (
-          /* Indeterminate loading animation */
+
           <motion.div
             className={cn(
               progressFillVariants({ color, glow }),
@@ -163,7 +163,7 @@ export function ProgressBar({
             }}
           />
         ) : (
-          /* Normal progress fill */
+
           <motion.div
             className={cn(progressFillVariants({ color, animated, striped, glow }))}
             initial={{ width: 0 }}
@@ -173,7 +173,7 @@ export function ProgressBar({
               ease: 'easeOut',
             }}
           >
-            {/* Animated stripes */}
+            {}
             {striped && (
               <motion.div
                 className="absolute inset-0 opacity-20"
@@ -195,7 +195,7 @@ export function ProgressBar({
               />
             )}
 
-            {/* Shimmer effect */}
+            {}
             {animated && !striped && (
               <motion.div
                 className="absolute inset-0"
@@ -217,7 +217,6 @@ export function ProgressBar({
   );
 }
 
-// Circular Progress Component
 export interface CircularProgressProps {
   value: number;
   max?: number;
@@ -261,7 +260,7 @@ export function CircularProgress({
   };
 
   return (
-    <div 
+    <div
       className={cn(
         'relative inline-flex items-center justify-center',
         glow && 'filter drop-shadow-lg',
@@ -286,7 +285,7 @@ export function CircularProgress({
           )}
         </defs>
 
-        {/* Background circle */}
+        {}
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -296,7 +295,7 @@ export function CircularProgress({
           fill="none"
         />
 
-        {/* Progress circle */}
+        {}
         <motion.circle
           cx={size / 2}
           cy={size / 2}
@@ -316,7 +315,7 @@ export function CircularProgress({
         />
       </svg>
 
-      {/* Center content */}
+      {}
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         {showPercentage && (
           <motion.span
@@ -338,7 +337,6 @@ export function CircularProgress({
   );
 }
 
-// Steps Progress Component
 export interface StepsProgressProps {
   steps: string[];
   currentStep: number;
@@ -364,7 +362,7 @@ export function StepsProgress({
 
           return (
             <React.Fragment key={index}>
-              {/* Step Circle */}
+              {}
               <motion.div
                 className={cn(
                   'flex items-center justify-center w-10 h-10 rounded-full font-semibold text-sm',
@@ -386,13 +384,13 @@ export function StepsProgress({
                 {isCompleted ? '✓' : index + 1}
               </motion.div>
 
-              {/* Connector Line */}
+              {}
               {index < steps.length - 1 && (
                 <div className="flex-1 mx-2">
                   <div className={cn(
                     'h-1 rounded-full overflow-hidden',
-                    variant === 'glass' 
-                      ? 'backdrop-blur-md bg-white/10 border border-white/20' 
+                    variant === 'glass'
+                      ? 'backdrop-blur-md bg-white/10 border border-white/20'
                       : 'bg-mtu-gray-200 dark:bg-mtu-navy-800'
                   )}>
                     <motion.div
@@ -416,7 +414,7 @@ export function StepsProgress({
         })}
       </div>
 
-      {/* Step Labels */}
+      {}
       <div className="flex justify-between mt-2">
         {steps.map((step, index) => (
           <span
@@ -438,5 +436,5 @@ export function StepsProgress({
 
 export { progressBarVariants, progressFillVariants };
 
-// Add React import
 import React from 'react';
+

@@ -22,9 +22,6 @@ import { USER_ROLES, APP_CONFIG } from '@/utils/constants';
 
 import mtuLogo from '@/assets/images/mtu-logo.png';
 
-// ============================================================================
-// TYPES & CONFIG
-// ============================================================================
 
 interface InterfaceOption {
   label: string;
@@ -88,15 +85,9 @@ const TEACHER_OPTION_STYLE: InterfaceOptionStyle = {
   glowColor: 'rgba(18, 167, 205, 0.15)',
 };
 
-// ============================================================================
-// STORAGE KEY
-// ============================================================================
 
 const AUTO_INTERFACE_KEY = 'mtu_auto_interface';
 
-// ============================================================================
-// INTERFACE CARD
-// ============================================================================
 
 interface InterfaceCardProps {
   option: InterfaceOption;
@@ -129,7 +120,7 @@ function InterfaceCard({ option, onClick, delay, isPreferred, preferredLabel, sw
         boxShadow: isPreferred ? `0 8px 32px ${option.glowColor}` : undefined,
       }}
     >
-      {/* Preferred badge - label passed from parent */}
+      {}
       {isPreferred && (
         <motion.div
           initial={{ opacity: 0, scale: 0.8 }}
@@ -140,15 +131,15 @@ function InterfaceCard({ option, onClick, delay, isPreferred, preferredLabel, sw
         </motion.div>
       )}
 
-      {/* Accent line — login style */}
+      {}
       <div className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${option.accentFrom} ${option.accentVia} to-mtu-turquoise-400`} />
 
-      {/* Icon */}
+      {}
       <div className={`w-12 h-12 rounded-xl ${option.iconBg} shadow-md flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}>
         <Icon className="w-6 h-6 text-white" />
       </div>
 
-      {/* Title */}
+      {}
       <h3 className="text-xl font-bold text-mtu-navy-800 mb-1">
         {option.label}
       </h3>
@@ -156,10 +147,10 @@ function InterfaceCard({ option, onClick, delay, isPreferred, preferredLabel, sw
         {switchToLabel}
       </p>
 
-      {/* Divider */}
+      {}
       <div className="h-px bg-gradient-to-r from-transparent via-mtu-turquoise-400/20 to-transparent mb-4" />
 
-      {/* Features */}
+      {}
       <div className="space-y-2.5 mb-5">
         {option.features.map((feature) => (
           <div key={feature} className="flex items-center gap-2.5">
@@ -171,7 +162,7 @@ function InterfaceCard({ option, onClick, delay, isPreferred, preferredLabel, sw
         ))}
       </div>
 
-      {/* Action button */}
+      {}
       <div className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r ${option.btnGradient} shadow-md transition-all duration-300 group-hover:shadow-lg group-hover:brightness-105`}>
         <span className="text-sm font-semibold text-white">{selectLabel}</span>
         <ArrowRight className="w-4 h-4 text-white/80 group-hover:translate-x-1 transition-transform" />
@@ -180,9 +171,6 @@ function InterfaceCard({ option, onClick, delay, isPreferred, preferredLabel, sw
   );
 }
 
-// ============================================================================
-// TOGGLE SWITCH
-// ============================================================================
 
 interface ToggleSwitchProps {
   checked: boolean;
@@ -223,9 +211,6 @@ function ToggleSwitch({ checked, onChange, rememberLabel, autoSwitchDesc }: Togg
   );
 }
 
-// ============================================================================
-// SELECT INTERFACE PAGE
-// ============================================================================
 
 export default function SelectInterfacePage() {
   const { t } = useTranslation();
@@ -238,7 +223,6 @@ export default function SelectInterfacePage() {
 
   if (!user) return null;
 
-  // Build translated options inside component so t() is available
   const PRIMARY_OPTIONS: Record<string, InterfaceOption> = {
     [USER_ROLES.ADMIN]: {
       ...PRIMARY_OPTION_STYLES[USER_ROLES.ADMIN]!,
@@ -290,16 +274,16 @@ export default function SelectInterfacePage() {
 
   return (
     <div className="min-h-screen bg-auth-gradient relative overflow-x-hidden overflow-y-auto">
-      {/* Decorative orbs — same as AuthLayout */}
+      {}
       <div className="absolute -top-24 -left-24 w-80 h-80 bg-mtu-turquoise-200/20 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-mtu-navy-300/15 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute top-1/3 right-1/4 w-64 h-64 bg-mtu-gold-200/10 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Content */}
+      {}
       <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-6">
         <div className="w-full max-w-3xl">
 
-          {/* Logo & Header */}
+          {}
           <motion.div
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -322,7 +306,7 @@ export default function SelectInterfacePage() {
             </p>
           </motion.div>
 
-          {/* Interface Cards */}
+          {}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <InterfaceCard
               option={primaryOption}
@@ -344,7 +328,7 @@ export default function SelectInterfacePage() {
             />
           </div>
 
-          {/* Bottom bar */}
+          {}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -367,7 +351,7 @@ export default function SelectInterfacePage() {
             </button>
           </motion.div>
 
-          {/* Footer hint */}
+          {}
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -381,3 +365,4 @@ export default function SelectInterfacePage() {
     </div>
   );
 }
+

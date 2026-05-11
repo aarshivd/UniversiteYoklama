@@ -7,9 +7,6 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ICON VARIANTS - CVA
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const iconVariants = cva(
   'inline-flex shrink-0 transition-all duration-200',
@@ -82,7 +79,6 @@ const iconContainerVariants = cva(
       },
     },
     compoundVariants: [
-      // Solid variant colors
       {
         variant: 'solid',
         color: 'navy',
@@ -118,7 +114,6 @@ const iconContainerVariants = cva(
         color: 'error',
         className: 'bg-red-100 dark:bg-red-900/20 text-red-600',
       },
-      // Soft variant colors
       {
         variant: 'soft',
         color: 'navy',
@@ -139,7 +134,6 @@ const iconContainerVariants = cva(
         color: 'gold',
         className: 'bg-mtu-gold-50 dark:bg-mtu-gold-900/30 text-mtu-gold-600',
       },
-      // Glow variant colors
       {
         variant: 'glow',
         color: 'turquoise',
@@ -155,7 +149,6 @@ const iconContainerVariants = cva(
         color: 'gold',
         className: 'shadow-mtu-gold-500/30 text-mtu-gold-500',
       },
-      // Gradient variant
       {
         variant: 'gradient',
         className: 'text-white',
@@ -169,9 +162,6 @@ const iconContainerVariants = cva(
   }
 );
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface IconProps extends VariantProps<typeof iconVariants> {
   icon: LucideIcon | React.ComponentType<{ className?: string }>;
@@ -187,9 +177,6 @@ export interface IconContainerProps extends VariantProps<typeof iconContainerVar
   disabled?: boolean;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ANIMATED ICON VARIANTS
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const animatedIconVariants = {
   spin: {
@@ -224,9 +211,6 @@ export interface AnimatedIconProps extends IconProps {
   repeat?: number | 'infinite';
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// SIMPLE ICON WRAPPER
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export const Icon = forwardRef<HTMLSpanElement, IconProps>(
   ({ icon: IconComponent, size, color, className, 'aria-label': ariaLabel, ...props }, ref) => {
@@ -246,9 +230,6 @@ export const Icon = forwardRef<HTMLSpanElement, IconProps>(
 
 Icon.displayName = 'Icon';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ANIMATED ICON WRAPPER
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export const AnimatedIcon = forwardRef<HTMLSpanElement, AnimatedIconProps>(
   ({ animation = 'none', duration, repeat, ...props }, ref) => {
@@ -277,9 +258,6 @@ export const AnimatedIcon = forwardRef<HTMLSpanElement, AnimatedIconProps>(
 
 AnimatedIcon.displayName = 'AnimatedIcon';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ICON WITH CONTAINER/BACKGROUND
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export const IconContainer = forwardRef<HTMLDivElement, IconContainerProps>(
   (
@@ -341,9 +319,6 @@ export const IconContainer = forwardRef<HTMLDivElement, IconContainerProps>(
 
 IconContainer.displayName = 'IconContainer';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// INTERACTIVE ICON BUTTON
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface IconButtonProps extends IconContainerProps {
   tooltip?: string;
@@ -380,9 +355,6 @@ export const IconButton = forwardRef<HTMLDivElement, IconButtonProps>(
 
 IconButton.displayName = 'IconButton';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ICON GROUP COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface IconGroupProps {
   icons: Array<{
@@ -421,9 +393,6 @@ export function IconGroup({ icons, size = 'md', spacing = 'normal', className }:
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ICON WITH BADGE
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface IconWithBadgeProps extends IconContainerProps {
   badge?: string | number;
@@ -463,9 +432,6 @@ export const IconWithBadge = forwardRef<HTMLDivElement, IconWithBadgeProps>(
 
 IconWithBadge.displayName = 'IconWithBadge';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// PRESETS
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export const createIconPreset = (
   icon: LucideIcon,
@@ -477,10 +443,8 @@ export const createIconPreset = (
   )) as React.ForwardRefExoticComponent<Omit<IconContainerProps, 'icon'> & React.RefAttributes<HTMLDivElement>>;
 };
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// EXPORTS
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export default Icon;
 export { iconVariants, iconContainerVariants, animatedIconVariants };
+
 

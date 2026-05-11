@@ -27,10 +27,8 @@ import { Checkbox } from '@/components/atoms/Checkbox';
 import { ConfirmModal, Modal } from '@/components/organisms/Modal';
 import { cn } from '@/utils/cn';
 
-// Hook
 import { useManageSemesters } from './hooks/useManageSemesters';
 
-// Types & Form
 import type { Semester, SemesterFilters, CreateSemesterFormData } from './types';
 import { STATUS_OPTIONS, createSemesterSchema } from './types';
 import { useForm, Controller } from 'react-hook-form';
@@ -39,7 +37,6 @@ import { FormField } from '@/components/molecules/FormField';
 import { DatePicker } from '@/components/atoms/DatePicker';
 import { format, parse } from 'date-fns';
 
-// Animation variants
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -54,19 +51,16 @@ const itemVariants = {
 };
 
 export default function ManageSemesters() {
-  // Filters state
   const [filters, setFilters] = useState<SemesterFilters>({
     search: '',
     status: 'all',
   });
 
-  // Modal states
   const [showFormModal, setShowFormModal] = useState(false);
   const [editingSemester, setEditingSemester] = useState<Semester | null>(null);
   const [deletingSemester, setDeletingSemester] = useState<Semester | null>(null);
   const [settingCurrentId, setSettingCurrentId] = useState<number | null>(null);
 
-  // Fetch data
   const {
     semesters,
     allSemesters,
@@ -83,7 +77,6 @@ export default function ManageSemesters() {
     isSettingCurrent,
   } = useManageSemesters(filters);
 
-  // Form
   const {
     register,
     handleSubmit,
@@ -107,8 +100,6 @@ export default function ManageSemesters() {
     },
   });
 
-  // Handlers
-  // Exam dates section toggle
   const [showExamDates, setShowExamDates] = useState(false);
 
   const handleOpenForm = (semester?: Semester) => {
@@ -187,7 +178,6 @@ export default function ManageSemesters() {
       }
       handleCloseForm();
     } catch {
-      // Error handled by mutation
     }
   };
 
@@ -198,7 +188,6 @@ export default function ManageSemesters() {
       await deleteSemester(deletingSemester.id);
       setDeletingSemester(null);
     } catch {
-      // Error handled by mutation
     }
   };
 
@@ -209,11 +198,9 @@ export default function ManageSemesters() {
       await setCurrentSemester(settingCurrentId);
       setSettingCurrentId(null);
     } catch {
-      // Error handled by mutation
     }
   };
 
-  // Status badge variant
   const getStatusVariant = (status: string): 'success' | 'warning' | 'secondary' => {
   
     switch (status) {
@@ -237,10 +224,10 @@ export default function ManageSemesters() {
       animate="visible"
       className="space-y-5 lg:space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="gradient" padding="lg" shadow="lg" className="relative overflow-hidden">
-          {/* Background decoration */}
+          {}
           <div className="absolute inset-0 opacity-25" aria-hidden="true">
             <div className="absolute top-0 right-0 w-48 h-48 bg-mtu-turquoise-500 rounded-full blur-3xl translate-x-1/4 -translate-y-1/4" />
             <div className="absolute bottom-0 left-0 w-36 h-36 bg-mtu-gold-500 rounded-full blur-3xl -translate-x-1/4 translate-y-1/4" />
@@ -268,7 +255,7 @@ export default function ManageSemesters() {
         </GlassCard>
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="default" padding="md" shadow="sm">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
@@ -305,7 +292,7 @@ export default function ManageSemesters() {
         </GlassCard>
       </motion.div>
 
-      {/* Content */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="colored" padding="lg" shadow="md">
           {isLoading ? (
@@ -468,7 +455,7 @@ export default function ManageSemesters() {
         </GlassCard>
       </motion.div>
 
-      {/* Create/Edit Modal */}
+      {}
       <Modal
         isOpen={showFormModal}
         onClose={handleCloseForm}
@@ -535,7 +522,7 @@ export default function ManageSemesters() {
             />
           )}
 
-          {/* Exam Dates Section */}
+          {}
           <div className="border border-mtu-navy-100/50 dark:border-white/10 rounded-xl overflow-hidden">
             <button
               type="button"
@@ -551,7 +538,7 @@ export default function ManageSemesters() {
 
             {showExamDates && (
               <div className="px-4 pb-4 space-y-4 border-t border-mtu-navy-100/50 dark:border-white/10 pt-4">
-                {/* Midterm */}
+                {}
                 <div>
                   <p className="text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-300 mb-2">Vize Sinav Donemi</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -592,7 +579,7 @@ export default function ManageSemesters() {
                   </div>
                 </div>
 
-                {/* Final */}
+                {}
                 <div>
                   <p className="text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-300 mb-2">Final Sinav Donemi</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -633,7 +620,7 @@ export default function ManageSemesters() {
                   </div>
                 </div>
 
-                {/* Makeup */}
+                {}
                 <div>
                   <p className="text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-300 mb-2">Butunleme Sinav Donemi</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -701,7 +688,7 @@ export default function ManageSemesters() {
         </form>
       </Modal>
 
-      {/* Delete Confirm Modal */}
+      {}
       <ConfirmModal
         isOpen={!!deletingSemester}
         onClose={() => setDeletingSemester(null)}
@@ -713,7 +700,7 @@ export default function ManageSemesters() {
         isLoading={isDeleting}
       />
 
-      {/* Set Current Confirm Modal */}
+      {}
       <ConfirmModal
         isOpen={!!settingCurrentId}
         onClose={() => setSettingCurrentId(null)}
@@ -727,3 +714,4 @@ export default function ManageSemesters() {
     </motion.div>
   );
 }
+

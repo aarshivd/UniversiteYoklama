@@ -81,17 +81,14 @@ export default function ClassroomForm({
   const currentLocation = watch(['latitude', 'longitude']);
   const currentTolerance = watch('tolerance');
 
-  // Reset to default center if location is invalid
   const resetToDefaultLocation = () => {
   
     setValue('latitude', DEFAULT_CENTER.latitude);
     setValue('longitude', DEFAULT_CENTER.longitude);
   };
 
-  // Display current location coordinates (6 decimal places for consistency)
   const locationDisplay = `${currentLocation[0]?.toFixed(6) || '-'}, ${currentLocation[1]?.toFixed(6) || '-'}`;
 
-  // Create mutation
   const createMutation = useMutation({
     mutationFn: (data: ClassroomFormData) => classroomsApi.create(data),
     onSuccess: () => {
@@ -107,7 +104,6 @@ export default function ClassroomForm({
     },
   });
 
-  // Update mutation
   const updateMutation = useMutation({
     mutationFn: (data: ClassroomFormData) =>
       classroomsApi.update(classroom!.id, data),
@@ -141,7 +137,6 @@ export default function ClassroomForm({
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
-  // Tolerance warning message (shown but doesn't block)
   const toleranceWarning = useMemo(() => {
   
     if (currentTolerance < 10) {
@@ -161,7 +156,7 @@ export default function ClassroomForm({
       size="3xl"
     >
       <form onSubmit={onSubmit} className="space-y-6">
-        {/* Basic Info */}
+        {}
         <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
@@ -189,7 +184,7 @@ export default function ClassroomForm({
           </div>
         </GlassCard>
 
-        {/* Location */}
+        {}
         <GlassCard variant="light" padding="lg" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
@@ -244,7 +239,7 @@ export default function ClassroomForm({
           )}
         </GlassCard>
 
-        {/* Tolerance */}
+        {}
         <GlassCard variant="light" padding="lg" className="border border-mtu-gold-200/30 dark:border-mtu-gold-500/20">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2 rounded-xl bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10">
@@ -258,7 +253,7 @@ export default function ClassroomForm({
             control={control}
             render={({ field }) => (
               <div className="space-y-4">
-                {/* Main Input */}
+                {}
                 <div className="flex items-center gap-3">
                   <div className="relative flex-1">
                     <Input
@@ -283,7 +278,7 @@ export default function ClassroomForm({
                   </div>
                 </div>
 
-                {/* Warning Message */}
+                {}
                 {toleranceWarning && (
                   <div className="flex items-center gap-2 text-yellow-400 text-sm">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -291,12 +286,12 @@ export default function ClassroomForm({
                   </div>
                 )}
 
-                {/* Zod validation error */}
+                {}
                 {errors.tolerance?.message && (
                   <p className="text-sm text-red-400">{errors.tolerance.message}</p>
                 )}
 
-                {/* Preset Buttons */}
+                {}
                 <div className="space-y-2">
                   <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Hızlı Seçim</p>
                   <div className="flex flex-wrap gap-2">
@@ -314,7 +309,7 @@ export default function ClassroomForm({
                   </div>
                 </div>
 
-                {/* Helper Text */}
+                {}
                 <p className="text-xs text-mtu-gray-500">
                   Öğrencilerin yoklama verebilmesi için dersliğe maksimum uzaklığı (10-1000 metre)
                 </p>
@@ -323,7 +318,7 @@ export default function ClassroomForm({
           />
         </GlassCard>
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
             type="button"
@@ -353,3 +348,4 @@ export default function ClassroomForm({
     </Modal>
   );
 }
+

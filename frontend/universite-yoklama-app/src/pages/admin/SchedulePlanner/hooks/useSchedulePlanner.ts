@@ -17,29 +17,17 @@ import type {
 } from '../types';
 import { detectConflictsFromTemplates } from '../utils/conflictDetection';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CONFLICT CHECK STORAGE KEY
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const CONFLICT_CHECK_KEY = 'schedule-planner-conflict-check';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// LOCAL STORAGE KEY
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const getStorageKey = (userId: number | undefined) =>
   `schedule-planner-draft-${userId || 'unknown'}`;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// HOOK
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export function useSchedulePlanner() {
   const { user } = useAuth();
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // STATE
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const [isEditMode, setIsEditMode] = useState(() => {
     try {
@@ -48,14 +36,14 @@ export function useSchedulePlanner() {
         const parsed = JSON.parse(stored);
         return !!parsed.isEditMode;
       }
-    } catch { /* ignore */ }
+    } catch {  }
     return false;
   });
 
   const [isConflictCheckActive, setIsConflictCheckActive] = useState(() => {
     try {
       const stored = localStorage.getItem(CONFLICT_CHECK_KEY);
-      return stored !== 'false'; // default true
+      return stored !== 'false';
     } catch { return true; }
   });
 
@@ -84,7 +72,6 @@ export function useSchedulePlanner() {
         };
       }
     } catch {
-      // ignore
     }
     return {
       targetSemesterId: null,
@@ -96,9 +83,6 @@ export function useSchedulePlanner() {
     };
   });
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // PERSIST TO LOCAL STORAGE
-  // ─────────────────────────────────────────────────────────────────────────────
 
   useEffect(() => {
     try {
@@ -113,13 +97,9 @@ export function useSchedulePlanner() {
         localStorage.setItem(getStorageKey(user?.id), JSON.stringify({ targetSemesterId: state.targetSemesterId }));
       }
     } catch {
-      // ignore storage errors
     }
   }, [state, isEditMode, user?.id]);
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // FETCH SEMESTERS
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const { data: semesters = [] } = useQuery({
     queryKey: ['planner-semesters'],
@@ -127,9 +107,6 @@ export function useSchedulePlanner() {
     staleTime: 10 * 60 * 1000,
   });
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // SEMESTER ACTIONS
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const setTargetSemester = useCallback((id: number | null) => {
     setState({
@@ -142,9 +119,6 @@ export function useSchedulePlanner() {
     });
   }, []);
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // AUTO-LOAD EXISTING COURSES ON SEMESTER CHANGE
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const [isLoadingExisting, setIsLoadingExisting] = useState(false);
 
@@ -212,15 +186,11 @@ export function useSchedulePlanner() {
   useEffect(() => {
     const semesterId = state.targetSemesterId;
     if (!semesterId) return;
-    // Edit modda ve zaten kurslar varsa (draft geri yüklendi) API'den yükleme
     if (isEditMode && state.courses.length > 0) return;
 
     loadCoursesFromApi(semesterId, false);
-  }, [state.targetSemesterId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.targetSemesterId]);
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // IMPORT FROM SEMESTER
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const [isImporting, setIsImporting] = useState(false);
 
@@ -280,9 +250,6 @@ export function useSchedulePlanner() {
     []
   );
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // COURSE CRUD (local state)
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const addCourse = useCallback((course: DraftCourse) => {
     const newCourse: DraftCourse = {
@@ -306,7 +273,7 @@ export function useSchedulePlanner() {
     (tempId: string, updates: Partial<DraftCourse>) => {
       setState((prev) => {
         const course = prev.courses.find((c) => c.tempId === tempId);
-        if (course?.isLocked) return prev; // Kilitli ders güncellenemez
+        if (course?.isLocked) return prev;
         return {
           ...prev,
           courses: prev.courses.map((c) =>
@@ -323,7 +290,7 @@ export function useSchedulePlanner() {
   const removeCourse = useCallback((tempId: string) => {
     setState((prev) => {
       const course = prev.courses.find((c) => c.tempId === tempId);
-      if (course?.isLocked) return prev; // Kilitli ders silinemez
+      if (course?.isLocked) return prev;
       return {
         ...prev,
         courses: prev.courses.filter((c) => c.tempId !== tempId),
@@ -344,9 +311,6 @@ export function useSchedulePlanner() {
     }));
   }, []);
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // SESSION TEMPLATE CRUD (local state)
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const addSessionTemplate = useCallback(
     (courseTempId: string, template: DraftSessionTemplate) => {
@@ -425,18 +389,13 @@ export function useSchedulePlanner() {
     []
   );
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // BATCH VALIDATION
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const buildBatchRequest = useCallback((): BatchValidationRequest | null => {
     if (!state.targetSemesterId || state.courses.length === 0) return null;
 
-    // Kilitli dersleri atla — sadece yeni ve kilidi açılmış dersleri dahil et
     const actionableCourses = state.courses.filter((c) => !c.isLocked);
     if (actionableCourses.length === 0) return null;
 
-    // Öğretmen atanmamış dersleri kontrol et
     const noTeacher = actionableCourses.find((c) => !c.teacherId);
     if (noTeacher) {
       toast.error(`"${noTeacher.courseCode}" dersine öğretmen atanmamış. Lütfen önce öğretmen atayın.`);
@@ -515,9 +474,6 @@ export function useSchedulePlanner() {
     }
   }, [buildBatchRequest]);
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // BATCH APPLY
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const applyBatch = useCallback(async (): Promise<boolean> => {
     const request = buildBatchRequest();
@@ -538,7 +494,6 @@ export function useSchedulePlanner() {
         parts.push(`${result.sessionsCreated} oturum oluşturuldu`);
         toast.success(parts.join(', ') + '!');
 
-        // Başarılı - state'i temizle
         setState({
           targetSemesterId: null,
           courses: [],
@@ -548,11 +503,9 @@ export function useSchedulePlanner() {
           isDirty: false,
         });
 
-        // localStorage'ı temizle
         try {
           localStorage.removeItem(getStorageKey(user?.id));
         } catch {
-          // ignore
         }
 
         return true;
@@ -570,9 +523,6 @@ export function useSchedulePlanner() {
     }
   }, [buildBatchRequest, user?.id]);
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // EDIT MODE
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const enterEditMode = useCallback(() => {
     setIsEditMode(true);
@@ -596,9 +546,6 @@ export function useSchedulePlanner() {
     }
   }, [state.targetSemesterId, loadCoursesFromApi]);
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // CLEAR ALL / UNLOCKED
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const clearAll = useCallback(() => {
     setState({
@@ -613,7 +560,6 @@ export function useSchedulePlanner() {
     try {
       localStorage.removeItem(getStorageKey(user?.id));
     } catch {
-      // ignore
     }
   }, [user?.id]);
 
@@ -626,9 +572,6 @@ export function useSchedulePlanner() {
     }));
   }, []);
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // CLIENT-SIDE CONFLICT DETECTION (LIST VIEW)
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const localConflicts = useMemo((): LocalConflict[] => {
     if (!isConflictCheckActive) return [];
@@ -651,14 +594,11 @@ export function useSchedulePlanner() {
   const toggleConflictCheck = useCallback(() => {
     setIsConflictCheckActive((prev) => {
       const next = !prev;
-      try { localStorage.setItem(CONFLICT_CHECK_KEY, String(next)); } catch { /* ignore */ }
+      try { localStorage.setItem(CONFLICT_CHECK_KEY, String(next)); } catch {  }
       return next;
     });
   }, []);
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // COMPUTED VALUES
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const totalCourses = state.courses.length;
   const totalSessions = useMemo(
@@ -666,9 +606,6 @@ export function useSchedulePlanner() {
     [state.courses]
   );
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // RETURN
-  // ─────────────────────────────────────────────────────────────────────────────
 
   return {
     state,
@@ -676,14 +613,10 @@ export function useSchedulePlanner() {
     isImporting,
     isLoadingExisting,
     isEditMode,
-    // Semester
     setTargetSemester,
-    // Edit mode
     enterEditMode,
     exitEditMode,
-    // Import
     importFromSemester,
-    // CRUD
     addCourse,
     updateCourse,
     removeCourse,
@@ -691,16 +624,12 @@ export function useSchedulePlanner() {
     addSessionTemplate,
     updateSessionTemplate,
     removeSessionTemplate,
-    // Validation & Apply
     validateBatch,
     applyBatch,
-    // Reset
     clearAll,
     clearUnlocked,
-    // Stats
     totalCourses,
     totalSessions,
-    // Client-side conflict check
     localConflicts,
     conflictSessionIds,
     isConflictCheckActive,
@@ -709,3 +638,4 @@ export function useSchedulePlanner() {
 }
 
 export default useSchedulePlanner;
+

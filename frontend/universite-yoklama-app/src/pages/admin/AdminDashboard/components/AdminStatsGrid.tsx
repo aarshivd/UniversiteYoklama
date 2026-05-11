@@ -22,7 +22,6 @@ export default function AdminStatsGrid({
   statistics,
 }: AdminStatsGridProps) {
   const { t } = useTranslation();
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
 
   if (!statistics) {
@@ -110,3 +109,4 @@ function StatsGridSkeleton() {
     </div>
   );
 }
+

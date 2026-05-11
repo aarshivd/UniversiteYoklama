@@ -12,27 +12,24 @@ import { devicesApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import { handleApiError } from '@/utils/errorHandler';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { useTranslation } from '@/hooks/useTranslation';
 
-// Components
 import DeviceRequestStats from './components/DeviceRequestStats';
 import RequestFilters from './components/RequestFilters';
 import RequestTable from './components/RequestTable';
 import RequestDetailModal from './components/RequestDetailModal';
 import RejectReasonModal from './components/RejectReasonModal';
 
-// Hook
 import { useDeviceRequests } from './hooks/useDeviceRequests';
 
-// Types
 import type { DeviceChangeRequest, RequestFilters as FilterType } from './types';
 
 export default function DeviceRequests() {
   const queryClient = useQueryClient();
 
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
+  const { t } = useTranslation();
 
-  // Animation variants - respect reduced motion preference
   const containerVariants = useMemo(
     () => ({
       hidden: { opacity: 0 },
@@ -52,18 +49,15 @@ export default function DeviceRequests() {
     [reducedMotion]
   );
 
-  // Filters state
   const [filters, setFilters] = useState<FilterType>({
     search: '',
     status: undefined,
     departmentId: undefined,
   });
 
-  // Modal states
   const [selectedRequest, setSelectedRequest] = useState<DeviceChangeRequest | null>(null);
   const [rejectingRequest, setRejectingRequest] = useState<DeviceChangeRequest | null>(null);
 
-  // Fetch data
   const {
     requests,
     stats,
@@ -71,7 +65,6 @@ export default function DeviceRequests() {
     isLoading,
   } = useDeviceRequests(filters);
 
-  // Approve mutation
   const approveMutation = useMutation({
     mutationFn: (requestId: number) =>
       devicesApi.admin.approveRequest(requestId, {}),
@@ -79,16 +72,15 @@ export default function DeviceRequests() {
   
       queryClient.invalidateQueries({ queryKey: ['device-requests'] });
       queryClient.invalidateQueries({ queryKey: ['device-stats'] });
-      toast.success('Talep onaylandı');
+      toast.success(t('admin.requestApproved'));
       setSelectedRequest(null);
     },
     onError: (error: unknown) => {
   
-      handleApiError(error, { defaultMessage: 'Talep onaylanamadı' });
+      handleApiError(error, { defaultMessage: t('admin.approveFailed') });
     },
   });
 
-  // Reject mutation
   const rejectMutation = useMutation({
     mutationFn: ({
       requestId,
@@ -103,17 +95,16 @@ export default function DeviceRequests() {
   
       queryClient.invalidateQueries({ queryKey: ['device-requests'] });
       queryClient.invalidateQueries({ queryKey: ['device-stats'] });
-      toast.success('Talep reddedildi');
+      toast.success(t('admin.requestRejected'));
       setRejectingRequest(null);
       setSelectedRequest(null);
     },
     onError: (error: unknown) => {
   
-      handleApiError(error, { defaultMessage: 'Talep reddedilemedi' });
+      handleApiError(error, { defaultMessage: t('admin.rejectFailed') });
     },
   });
 
-  // Handlers
   const handleApprove = (request: DeviceChangeRequest) => {
   
     approveMutation.mutate(request.id);
@@ -135,13 +126,12 @@ export default function DeviceRequests() {
     }
   };
 
-  // Loading state
   if (isLoading && requests.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Talepler yükleniyor...</p>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.loadingRequests')}</p>
         </div>
       </div>
     );
@@ -154,7 +144,7 @@ export default function DeviceRequests() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
@@ -164,27 +154,27 @@ export default function DeviceRequests() {
             <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
               <Smartphone className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
             </div>
-            Cihaz Değişiklik Talepleri
+            {t('admin.deviceChangeRequests')}
           </h1>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
-            Öğrenci cihaz değişiklik taleplerini yönetin
+            {t('admin.manageDeviceRequests')}
           </p>
         </div>
         <div className="flex items-center gap-3">
           {pendingCount > 0 && (
             <Badge variant="warning" size="md" className="animate-pulse">
-              {pendingCount} bekleyen
+              {t('admin.pendingRequestsCount', { count: pendingCount })}
             </Badge>
           )}
         </div>
       </motion.div>
 
-      {/* Stats */}
+      {}
       <motion.div variants={itemVariants}>
         <DeviceRequestStats stats={stats} />
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <RequestFilters
@@ -194,7 +184,7 @@ export default function DeviceRequests() {
         </GlassCard>
       </motion.div>
 
-      {/* Table */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="strong" padding="none" className="overflow-hidden">
           <RequestTable
@@ -207,7 +197,7 @@ export default function DeviceRequests() {
         </GlassCard>
       </motion.div>
 
-      {/* Detail Modal */}
+      {}
       {selectedRequest && (
         <RequestDetailModal
           request={selectedRequest}
@@ -217,7 +207,7 @@ export default function DeviceRequests() {
         />
       )}
 
-      {/* Reject Reason Modal */}
+      {}
       {rejectingRequest && (
         <RejectReasonModal
           request={rejectingRequest}
@@ -230,3 +220,4 @@ export default function DeviceRequests() {
     </motion.div>
   );
 }
+

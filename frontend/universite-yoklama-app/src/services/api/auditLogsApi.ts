@@ -3,9 +3,6 @@ import type { ApiResponse } from '@/types/api.types';
 import type { DeviceAuditLog } from '@/types/device.types';
 import type { AuditLogSummary } from '@/pages/admin/AuditLogs/types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// AUDIT LOGS API - /api/admin/audit-logs endpoints
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface AuditLogApiFilter {
   userId?: number;
@@ -29,10 +26,7 @@ interface AuditLogListResponse {
 }
 
 export const auditLogsApi = {
-  /**
-   * Tüm audit loglarını getir (paginated, filtered)
-   * GET /api/admin/audit-logs
-   */
+  
   async getLogs(filter: AuditLogApiFilter): Promise<AuditLogListResponse> {
     const params: Record<string, string | number | boolean> = {};
 
@@ -52,10 +46,7 @@ export const auditLogsApi = {
     return data.data!;
   },
 
-  /**
-   * Audit log özet istatistikleri
-   * GET /api/admin/audit-logs/summary
-   */
+  
   async getSummary(startDate?: string, endDate?: string): Promise<AuditLogSummary> {
     const params: Record<string, string> = {};
     if (startDate) params.startDate = startDate;
@@ -65,3 +56,4 @@ export const auditLogsApi = {
     return data.data!;
   },
 };
+

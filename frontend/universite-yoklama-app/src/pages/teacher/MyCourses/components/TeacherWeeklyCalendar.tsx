@@ -2,11 +2,11 @@
 
 
 import { useMemo } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Clock, Info, MapPin, Users } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import TeacherCalendarCell from './TeacherCalendarCell';
 import type { TeacherCalendarSession } from '../types';
-import { DAYS_OF_WEEK, TIME_SLOTS, getWeekRange } from '../types';
+import { DAYS_OF_WEEK, TIME_SLOTS, getWeekRange, SESSION_TYPE_COLORS } from '../types';
 import { isWeekExamWeek, type ExamWeekInfo } from '@/utils/examWeek';
 import type { Semester } from '@/types/semester.types';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -31,13 +31,11 @@ export default function TeacherWeeklyCalendar({
   const { t } = useTranslation();
   const weekRange = useMemo(() => getWeekRange(weekOffset), [weekOffset]);
 
-  // Detect if this week is an exam week
   const weekExamInfo = useMemo<ExamWeekInfo>(() => {
   
     return isWeekExamWeek(weekRange.start, weekRange.end, semester);
   }, [weekRange, semester]);
 
-  // During exam weeks: show only exam sessions; otherwise show regular sessions
   const filteredSessions = useMemo(() => {
   
     if (weekExamInfo.isExamWeek) {
@@ -81,7 +79,7 @@ export default function TeacherWeeklyCalendar({
 
   return (
     <div className="rounded-2xl overflow-hidden bg-white/70 dark:bg-mtu-navy-800/50 backdrop-blur-lg border border-mtu-navy-200/30 dark:border-white/10 shadow-[0_8px_32px_rgba(38,47,89,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.2)]">
-      {/* Header */}
+      {}
       <div className="px-5 py-4 border-b border-mtu-navy-100/30 dark:border-white/8 flex items-center justify-between bg-mtu-navy-50/30 dark:bg-mtu-navy-800/30 flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-gradient-to-br from-mtu-turquoise-500 to-mtu-turquoise-600 text-white shadow-sm">
@@ -90,7 +88,7 @@ export default function TeacherWeeklyCalendar({
           <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">{t('teacher.weeklySchedule')}</h3>
         </div>
 
-        {/* Week Navigation */}
+        {}
         {onWeekChange && (
           <div className="flex items-center gap-2">
             <button
@@ -125,7 +123,7 @@ export default function TeacherWeeklyCalendar({
         <Badge variant="info" size="sm">{t('attendance.sessionCount', { count: String(filteredSessions.length) })}</Badge>
       </div>
 
-      {/* Exam Week Banner */}
+      {}
       {weekExamInfo.isExamWeek && (
         <div className="px-5 py-3 bg-gradient-to-r from-blue-50 to-blue-50/40 dark:from-blue-500/10 dark:to-transparent border-b border-blue-200/50 dark:border-blue-500/20 flex items-center gap-3">
           <div className="p-1.5 rounded-lg bg-blue-100 dark:bg-blue-500/20">
@@ -142,10 +140,10 @@ export default function TeacherWeeklyCalendar({
         </div>
       )}
 
-      {/* Calendar Grid */}
-      <div className="overflow-x-auto">
+      {}
+      <div className="hidden lg:block overflow-x-auto">
         <div className="min-w-[800px]">
-          {/* Days Header */}
+          {}
           <div className="grid grid-cols-8 border-b border-mtu-navy-100/30 dark:border-white/8 bg-mtu-navy-50/20 dark:bg-white/3">
             <div className="p-3 border-r border-mtu-navy-100/20 dark:border-white/5">
               <span className="text-xs font-medium text-mtu-navy-400 dark:text-mtu-gray-500 uppercase tracking-wider">{t('teacher.hourLabel')}</span>
@@ -165,7 +163,7 @@ export default function TeacherWeeklyCalendar({
             ))}
           </div>
 
-          {/* Time Slots */}
+          {}
           {TIME_SLOTS.map((slot) => (
             <div key={slot.hour} className="grid grid-cols-8">
               <div className="p-2 border-r border-b border-mtu-navy-100/15 dark:border-white/5 flex items-center justify-center bg-mtu-navy-50/10 dark:bg-transparent">
@@ -184,7 +182,82 @@ export default function TeacherWeeklyCalendar({
         </div>
       </div>
 
-      {/* Legend */}
+      {}
+      <div className="lg:hidden divide-y divide-mtu-navy-100/30 dark:divide-white/8">
+        {DAYS_OF_WEEK.map((day, index) => {
+          const daySessions = filteredSessions
+            .filter((s) => s.dayOfWeek === day.value)
+            .sort((a, b) => a.startTime.localeCompare(b.startTime));
+          if (daySessions.length === 0) return null;
+          return (
+            <div key={day.value} className="p-4">
+              <div className="flex items-baseline justify-between mb-3">
+                <h4 className="text-sm font-semibold text-mtu-navy-900 dark:text-white">
+                  {day.label}
+                </h4>
+                <span className="text-xs text-mtu-gray-400 dark:text-mtu-gray-500">
+                  {onWeekChange ? weekRange.dayDates[index] : ''}
+                </span>
+              </div>
+              <div className="space-y-2">
+                {daySessions.map((session) => {
+                  const colorKey = session.isExam ? 'Exam' : (session.sessionType === 'Practical' ? 'Practical' : 'Theoretical');
+                  const colors = SESSION_TYPE_COLORS[colorKey] ?? SESSION_TYPE_COLORS.Theoretical!;
+                  return (
+                    <button
+                      key={session.id}
+                      type="button"
+                      onClick={() => onSessionClick?.(session)}
+                      className={`w-full text-left p-3 rounded-xl border ${colors.bg} ${colors.border} hover:scale-[0.99] active:scale-[0.98] transition-transform`}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-1.5">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+                            <span className={`text-[11px] font-bold ${colors.text}`}>
+                              {session.courseCode}
+                            </span>
+                            {session.isExam && session.examTypeLabel && (
+                              <Badge variant="error" size="xs">{session.examTypeLabel}</Badge>
+                            )}
+                          </div>
+                          <p className="text-sm font-medium text-mtu-navy-900 dark:text-white truncate">
+                            {session.courseName}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 flex-wrap text-xs text-mtu-gray-600 dark:text-mtu-gray-300">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {session.startTime.slice(0, 5)} - {session.endTime.slice(0, 5)}
+                        </span>
+                        {session.classroomName && (
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="w-3 h-3" />
+                            {session.classroomName}
+                          </span>
+                        )}
+                        {session.studentCount > 0 && (
+                          <span className="inline-flex items-center gap-1">
+                            <Users className="w-3 h-3" />
+                            {session.studentCount}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+        {filteredSessions.length === 0 && (
+          <div className="p-8 text-center text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+            {t('teacher.noScheduleDesc')}
+          </div>
+        )}
+      </div>
+
+      {}
       <div className="px-5 py-3.5 border-t border-mtu-navy-100/30 dark:border-white/8 flex items-center gap-5 flex-wrap bg-mtu-navy-50/20 dark:bg-white/3">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-mtu-turquoise-400 shadow-[0_0_6px_rgba(18,167,205,0.4)]" />
@@ -206,3 +279,4 @@ export default function TeacherWeeklyCalendar({
     </div>
   );
 }
+

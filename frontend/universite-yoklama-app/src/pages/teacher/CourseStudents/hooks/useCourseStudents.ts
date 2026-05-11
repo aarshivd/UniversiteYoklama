@@ -13,7 +13,6 @@ import type {
 } from '../types';
 import { defaultFilters, getStatusFromRate } from '../types';
 
-// API response interface for type safety
 interface CourseStudentApiResponse {
   studentId?: number;
   id?: number;
@@ -32,7 +31,6 @@ interface CourseStudentApiResponse {
   lastAttendance?: string;
 }
 
-// Helper function to map attendance status
 function mapAttendanceStatus(
   status: string,
   isPresent: boolean,
@@ -45,42 +43,35 @@ function mapAttendanceStatus(
 }
 
 interface UseCourseStudentsResult {
-  // Data
   courses: Course[];
   students: CourseStudent[];
   selectedCourseId: number | null;
   stats: StudentStatsSummary;
 
-  // Filters
   filters: StudentFilters;
   setFilters: (filters: StudentFilters) => void;
   setSearchQuery: (query: string) => void;
   setStatusFilter: (status: 'all' | StudentAttendanceStatus) => void;
   resetFilters: () => void;
 
-  // Actions
   selectCourse: (courseId: number) => void;
 
-  // Loading states
   isLoadingCourses: boolean;
   isLoadingStudents: boolean;
   isLoadingDetail: boolean;
   error: string | null;
 
-  // Detail modal
   selectedStudent: StudentDetail | null;
   isDetailModalOpen: boolean;
   openDetailModal: (studentId: number) => Promise<void>;
   closeDetailModal: () => void;
 
-  // Refetch
   refetch: () => Promise<void>;
 }
 
 export function useCourseStudents(teacherId: number | undefined): UseCourseStudentsResult {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // State
   const [courses, setCourses] = useState<Course[]>([]);
   const [students, setStudents] = useState<CourseStudent[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
@@ -90,11 +81,9 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Detail modal state
   const [selectedStudent, setSelectedStudent] = useState<StudentDetail | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
-  // Fetch courses
   const fetchCourses = useCallback(async () => {
     if (!teacherId) return;
 
@@ -103,7 +92,6 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
       const data = await coursesApi.getByTeacher(teacherId);
       setCourses(data);
 
-      // Check for URL param
       const courseIdParam = searchParams.get('courseId');
       if (courseIdParam) {
         const courseId = parseInt(courseIdParam, 10);
@@ -121,7 +109,6 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
     }
   }, [teacherId, searchParams]);
 
-  // Fetch students for selected course
   const fetchStudents = useCallback(async () => {
     if (!selectedCourseId) return;
 
@@ -131,7 +118,6 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
 
       const data = await coursesApi.getStudents(selectedCourseId);
 
-      // Transform to CourseStudent format
       const transformed: CourseStudent[] = (data || []).map((student: CourseStudentApiResponse) => {
         const totalSessions = student.totalSessions ?? 0;
         const attendedSessions = student.attendedSessions ?? 0;
@@ -166,30 +152,25 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
     }
   }, [selectedCourseId]);
 
-  // Initial fetch
   useEffect(() => {
     fetchCourses();
   }, [fetchCourses]);
 
-  // Fetch students when course changes
   useEffect(() => {
     if (selectedCourseId) {
       fetchStudents();
     }
   }, [selectedCourseId, fetchStudents]);
 
-  // Select course
   const selectCourse = useCallback((courseId: number) => {
     setSelectedCourseId(courseId);
     setSearchParams({ courseId: courseId.toString() });
     setFilters(defaultFilters);
   }, [setSearchParams]);
 
-  // Filter and sort students
   const filteredStudents = useMemo(() => {
     let result = [...students];
 
-    // Search filter
     if (filters.search) {
       const query = filters.search.toLowerCase();
       result = result.filter(s =>
@@ -198,12 +179,10 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
       );
     }
 
-    // Status filter
     if (filters.status !== 'all') {
       result = result.filter(s => s.status === filters.status);
     }
 
-    // Sort
     result.sort((a, b) => {
       let comparison = 0;
 
@@ -228,7 +207,6 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
     return result;
   }, [students, filters]);
 
-  // Calculate stats
   const stats = useMemo<StudentStatsSummary>(() => {
     const excellent = students.filter(s => s.status === 'Excellent').length;
     const good = students.filter(s => s.status === 'Good').length;
@@ -246,7 +224,6 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
     };
   }, [students]);
 
-  // Filter setters
   const setSearchQuery = useCallback((query: string) => {
     setFilters(prev => ({ ...prev, search: query }));
   }, []);
@@ -259,21 +236,17 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
     setFilters(defaultFilters);
   }, []);
 
-  // Open detail modal with attendance history fetch
   const openDetailModal = useCallback(async (studentId: number) => {
     const student = students.find(s => s.studentId === studentId);
     if (!student || !selectedCourseId) return;
 
-    // Show modal immediately with loading state
     setIsLoadingDetail(true);
     setIsDetailModalOpen(true);
     setSelectedStudent({ ...student, attendanceHistory: [] });
 
     try {
-      // Fetch attendance history from API
       const historyData = await attendanceApi.getStudentCourseHistory(studentId, selectedCourseId);
 
-      // Transform StudentAttendance to StudentAttendanceRecord
       const attendanceHistory: StudentAttendanceRecord[] = historyData.map((record: StudentAttendance) => ({
         sessionId: record.sessionId,
         sessionDate: record.sessionDate,
@@ -282,7 +255,6 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
         attendanceTime: record.timestamp,
       }));
 
-      // Update detail with fetched history
       setSelectedStudent(prev => prev ? { ...prev, attendanceHistory } : null);
     } catch (err) {
       console.error('Error fetching attendance history:', err);
@@ -291,7 +263,6 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
     }
   }, [students, selectedCourseId]);
 
-  // Close detail modal
   const closeDetailModal = useCallback(() => {
     setIsDetailModalOpen(false);
     setSelectedStudent(null);
@@ -319,3 +290,4 @@ export function useCourseStudents(teacherId: number | undefined): UseCourseStude
     refetch: fetchStudents,
   };
 }
+

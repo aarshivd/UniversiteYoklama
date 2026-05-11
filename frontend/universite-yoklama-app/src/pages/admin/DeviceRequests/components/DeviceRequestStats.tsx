@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Smartphone, Clock, CheckCircle, XCircle } from 'lucide-react';
 import { StatCard } from '@/components/molecules/StatCard';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { DeviceStats } from '../types';
 
 interface DeviceRequestStatsProps {
@@ -11,30 +12,31 @@ interface DeviceRequestStatsProps {
 }
 
 export default function DeviceRequestStats({ stats }: Readonly<DeviceRequestStatsProps>) {
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
+
+  const { t } = useTranslation();
 
   const statCards = [
     {
-      label: 'Bekleyen Talepler',
+      label: t('admin.pendingRequestsTitle'),
       value: stats?.pendingRequests || 0,
       icon: Clock,
       variant: 'gold' as const,
     },
     {
-      label: 'Son 24 Saat',
+      label: t('admin.last24Hours'),
       value: stats?.requestsLast24Hours || 0,
       icon: Smartphone,
       variant: 'turquoise' as const,
     },
     {
-      label: 'Onaylanan (7 Gün)',
+      label: t('admin.approved7Days'),
       value: stats?.approvedLast7Days || 0,
       icon: CheckCircle,
       variant: 'success' as const,
     },
     {
-      label: 'Reddedilen (7 Gün)',
+      label: t('admin.rejected7Days'),
       value: stats?.rejectedLast7Days || 0,
       icon: XCircle,
       variant: 'orange' as const,
@@ -61,3 +63,4 @@ export default function DeviceRequestStats({ stats }: Readonly<DeviceRequestStat
     </div>
   );
 }
+

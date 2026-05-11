@@ -29,7 +29,6 @@ const dividerVariants = cva(
       },
     },
     compoundVariants: [
-      // Gradient variants
       {
         variant: 'gradient',
         className: 'from-mtu-turquoise-500 via-mtu-gold-500 to-mtu-orange-500',
@@ -38,7 +37,6 @@ const dividerVariants = cva(
         variant: 'animated',
         className: 'from-mtu-turquoise-400 via-mtu-turquoise-500 to-mtu-turquoise-400 bg-[length:200%_100%] animate-[shimmer_2s_ease-in-out_infinite]',
       },
-      // Orientation specific styles
       {
         orientation: 'horizontal',
         thickness: 'thin',
@@ -119,7 +117,6 @@ const Divider = forwardRef<HTMLDivElement, DividerProps>(
     const hasContent = children || icon || label;
     const isHorizontal = orientation === 'horizontal';
 
-    // Glow effect için shadow hesapla
     const glowShadow = glow ? {
       boxShadow: variant === 'gradient' || variant === 'animated'
         ? '0 0 20px rgba(18, 167, 205, 0.3)'
@@ -144,7 +141,6 @@ const Divider = forwardRef<HTMLDivElement, DividerProps>(
       return dividerElement;
     }
 
-    // Content ile divider
     const labelElement = label && (
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
@@ -194,7 +190,6 @@ const Divider = forwardRef<HTMLDivElement, DividerProps>(
 
 Divider.displayName = 'Divider';
 
-// Preset Divider'lar - sık kullanılan kombinasyonlar için
 export const DividerWithText = forwardRef<
   HTMLDivElement,
   Omit<DividerProps, 'children' | 'icon'> & { text: string | React.ReactNode }
@@ -215,7 +210,6 @@ export const DividerWithIcon = forwardRef<
 
 DividerWithIcon.displayName = 'DividerWithIcon';
 
-// Özel animasyonlu divider'lar
 export const AnimatedDivider = forwardRef<
   HTMLDivElement,
   Omit<DividerProps, 'variant' | 'animated'>
@@ -257,7 +251,6 @@ export const GlassDivider = forwardRef<
 
 GlassDivider.displayName = 'GlassDivider';
 
-// Vertical divider için özel component
 export const VerticalDivider = forwardRef<
   HTMLDivElement,
   Omit<DividerProps, 'orientation'>
@@ -272,3 +265,4 @@ export const VerticalDivider = forwardRef<
 VerticalDivider.displayName = 'VerticalDivider';
 
 export { dividerVariants };
+

@@ -1,29 +1,14 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// REPORT TYPES - Rapor Tipleri
-// Backend: ReportDTOs.cs karşılığı
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import type { SessionType } from './course.types';
 
-/**
- * Risk seviyesi
- */
+
 export type RiskLevel = 'Low' | 'Medium' | 'High' | 'Critical' | 'Warning' | 'Exceeded';
 
-/**
- * Trend
- */
+
 export type Trend = 'Improving' | 'Stable' | 'Deteriorating';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STUDENT REPORTS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Öğrenci ders yoklama raporu (per-course)
- * Backend: StudentAttendanceReportDto
- * GET /reports/student/{id}/all-courses → List<StudentAttendanceReportDto>
- */
+
 export interface StudentCourseReport {
   studentId: number;
   studentName: string;
@@ -56,10 +41,7 @@ export interface StudentCourseReport {
   practicalStatus: string;
 }
 
-/**
- * Öğrenci oturum detayı
- * Backend: StudentSessionDetailDto
- */
+
 export interface StudentSessionDetail {
   sessionId: number;
   sessionDate: string;
@@ -74,10 +56,7 @@ export interface StudentSessionDetail {
   distanceFromClassroom?: number;
 }
 
-/**
- * Riskli öğrenci detayı — ders/oturum tipi bazlı satırlar
- * Backend: StudentAtRiskDetailDto
- */
+
 export interface StudentAtRiskDetail {
   studentId: number;
   studentName: string;
@@ -95,14 +74,8 @@ export interface StudentAtRiskDetail {
   riskLevel: RiskLevel;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// COURSE REPORTS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Ders yoklama raporu
- * Backend: CourseAttendanceReportDto
- */
+
 export interface CourseAttendanceReport {
   courseId: number;
   courseName: string;
@@ -123,10 +96,7 @@ export interface CourseAttendanceReport {
   studentSummaries?: StudentSummary[];
 }
 
-/**
- * Öğrenci özet bilgisi
- * Backend: StudentSummaryDto
- */
+
 export interface StudentSummary {
   studentId: number;
   studentName: string;
@@ -150,10 +120,7 @@ export interface StudentSummary {
   practicalRemainingAbsences?: number;
 }
 
-/**
- * Oturum raporu
- * Backend: SessionReportDto
- */
+
 export interface SessionReport {
   sessionId: number;
   sessionDate: string;
@@ -168,21 +135,16 @@ export interface SessionReport {
   attendanceRate: number;
 }
 
-/**
- * Ders risk analizi
- * Backend: CourseRiskAnalysisDto
- */
+
 export interface CourseRiskAnalysis {
   courseId: number;
   courseCode: string;
   courseName: string;
-  // Backend CourseRiskAnalysisDto fields
   totalEnrolledStudents?: number;
   studentsAtRisk: number;
   studentsAtCriticalRisk?: number;
   riskPercentage?: number;
   riskStudents: RiskStudent[];
-  // Legacy frontend fields (geriye uyumluluk)
   totalStudents?: number;
   criticalRiskCount?: number;
   highRiskCount?: number;
@@ -190,15 +152,11 @@ export interface CourseRiskAnalysis {
   lowRiskCount?: number;
 }
 
-/**
- * Riskli öğrenci
- * Backend: RiskStudentDto
- */
+
 export interface RiskStudent {
   studentId: number;
   studentName: string;
   studentNumber: string;
-  // Backend RiskStudentDto fields
   courseId?: number;
   courseName?: string;
   theoreticalAbsences?: number;
@@ -209,7 +167,6 @@ export interface RiskStudent {
   practicalRiskLevel?: string;
   overallRiskLevel?: string;
   lastAttendanceDate?: string;
-  // Legacy frontend fields (geriye uyumluluk)
   theoreticalAttendanceRate?: number;
   practicalAttendanceRate?: number;
   remainingTheoreticalAbsences?: number;
@@ -218,14 +175,8 @@ export interface RiskStudent {
   trend?: Trend;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// TEACHER REPORTS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Öğretmen ders özeti
- * Backend: TeacherCourseOverviewDto
- */
+
 export interface TeacherCourseOverview {
   teacherId: number;
   teacherName: string;
@@ -238,9 +189,7 @@ export interface TeacherCourseOverview {
   courses: TeacherCourseItem[];
 }
 
-/**
- * Öğretmen ders öğesi
- */
+
 export interface TeacherCourseItem {
   courseId: number;
   courseName: string;
@@ -251,10 +200,7 @@ export interface TeacherCourseItem {
   studentsAtRisk: number;
 }
 
-/**
- * Öğretmen oturum özeti
- * Backend: TeacherSessionSummaryDto
- */
+
 export interface TeacherSessionSummary {
   sessionId: number;
   courseName: string;
@@ -275,10 +221,7 @@ export interface TeacherSessionSummary {
   examTypeName?: string;
 }
 
-/**
- * Öğretmen risk özeti
- * Backend: TeacherRiskSummaryDto
- */
+
 export interface TeacherRiskSummary {
   teacherId: number;
   teacherName?: string;
@@ -292,9 +235,7 @@ export interface TeacherRiskSummary {
   courseRiskSummaries?: CourseRiskSummary[];
 }
 
-/**
- * Ders risk özeti (frontend uyumluluk)
- */
+
 export interface CourseRiskSummary {
   courseId: number;
   courseName: string;
@@ -304,14 +245,8 @@ export interface CourseRiskSummary {
   highCount: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ADMIN REPORTS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Admin genel rapor
- * Backend: AdminReportDto
- */
+
 export interface AdminReport {
   departmentId: number;
   departmentName: string;
@@ -332,10 +267,7 @@ export interface AdminReport {
   }>;
 }
 
-/**
- * Admin ders özeti
- * Backend: AdminCourseOverviewDto
- */
+
 export interface AdminCourseOverview {
   courseId: number;
   courseName: string;
@@ -352,10 +284,7 @@ export interface AdminCourseOverview {
   lastSessionDate?: string;
 }
 
-/**
- * Ders oturum özeti
- * Backend: CourseSessionSummaryDto
- */
+
 export interface CourseSessionSummary {
   sessionId: number;
   courseName: string;
@@ -375,10 +304,7 @@ export interface CourseSessionSummary {
   examTypeName?: string;
 }
 
-/**
- * Oturum yoklama raporu
- * Backend: SessionAttendanceReportDto
- */
+
 export interface SessionAttendanceReport {
   sessionId: number;
   courseName: string;
@@ -401,10 +327,7 @@ export interface SessionAttendanceReport {
   studentAttendances: SessionStudentAttendanceItem[];
 }
 
-/**
- * Oturum öğrenci yoklama bilgisi
- * Backend: SessionStudentAttendanceDetailDto
- */
+
 export interface SessionStudentAttendanceItem {
   recordId: number;
   studentId: number;
@@ -421,17 +344,13 @@ export interface SessionStudentAttendanceItem {
   attemptCount: number;
   lastAttemptTime?: string;
   lastFailureReason?: string;
+
+  markSource?: 'Qr' | 'Manual' | 'Excuse' | 'AdminOverride';
+  markedByName?: string | null;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SESSION DETAILED REPORTS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Detaylı oturum raporu
- * Backend: DetailedSessionReportDto
- * GET /reports/session/{id}/detailed
- */
+
 export interface DetailedSessionReport {
   sessionId: number;
   sessionCode: string;
@@ -440,8 +359,8 @@ export interface DetailedSessionReport {
   classroomId: number;
   classroomName: string;
   buildingName: string;
-  startTime: string;          // ISO DateTime string from backend
-  endTime: string;            // ISO DateTime string from backend
+  startTime: string;
+  endTime: string;
   courseId: number;
   courseName: string;
   courseCode: string;
@@ -455,33 +374,23 @@ export interface DetailedSessionReport {
   studentsAttendance: SessionStudentAttendance[];
 }
 
-/**
- * Oturum öğrenci yoklama detayı
- * Backend: SessionStudentAttendanceDto
- */
+
 export interface SessionStudentAttendance {
   studentId: number;
   studentName: string;
   studentNumber: string;
-  checkinTime?: string;       // ISO DateTime string from backend
+  checkinTime?: string;
   isPresent: boolean;
   isValidLocation?: boolean;
   distanceFromClassroom?: number;
-  attendanceStatus: string;   // "Attended" | "NotAttended" | "Late" | "Excused"
+  attendanceStatus: string;
   notAttendedReason?: string;
   isAtRiskInCourse: boolean;
   totalAbsencesInCourse: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FACULTY COMPLETE REPORT (SuperAdmin PDF/Excel Export)
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Fakülte tam kapsamlı rapor
- * Backend: FacultyCompleteReportDto
- * GET /superadmin/reports/complete
- */
+
 export interface FacultyCompleteReport {
   facultyName: string;
   totalDepartments: number;
@@ -494,10 +403,7 @@ export interface FacultyCompleteReport {
   departments: DepartmentCompleteReport[];
 }
 
-/**
- * Bölüm tam kapsamlı rapor
- * Backend: DepartmentCompleteReportDto
- */
+
 export interface DepartmentCompleteReport {
   departmentId: number;
   departmentName: string;
@@ -511,10 +417,7 @@ export interface DepartmentCompleteReport {
   courses: CourseCompleteReport[];
 }
 
-/**
- * Ders tam kapsamlı rapor
- * Backend: CourseCompleteReportDto
- */
+
 export interface CourseCompleteReport {
   courseId: number;
   courseCode: string;
@@ -529,10 +432,7 @@ export interface CourseCompleteReport {
   sessions: SessionSummaryReport[];
 }
 
-/**
- * Oturum özet rapor
- * Backend: CourseSessionSummaryForReportDto
- */
+
 export interface SessionSummaryReport {
   sessionId: number;
   sessionDate: string;
@@ -545,14 +445,8 @@ export interface SessionSummaryReport {
   attendanceRate: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// REPORT FILTERS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Rapor filtresi
- * Backend: ReportFilterDto
- */
+
 export interface ReportFilter {
   startDate?: string;
   endDate?: string;
@@ -566,14 +460,8 @@ export interface ReportFilter {
   semesterId?: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// EXAM ATTENDANCE REPORTS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Sınav yoklama raporu
- * Backend: ExamAttendanceReportDto
- */
+
 export interface ExamAttendanceReport {
   examSessionId: number;
   courseId: number;
@@ -595,10 +483,7 @@ export interface ExamAttendanceReport {
   students: ExamStudentAttendance[];
 }
 
-/**
- * Sınav öğrenci yoklama bilgisi
- * Backend: ExamStudentAttendanceDto
- */
+
 export interface ExamStudentAttendance {
   studentNumber: string;
   studentName: string;
@@ -611,3 +496,4 @@ export interface ExamStudentAttendance {
   excuseReason?: string;
   excuseStatus?: string;
 }
+

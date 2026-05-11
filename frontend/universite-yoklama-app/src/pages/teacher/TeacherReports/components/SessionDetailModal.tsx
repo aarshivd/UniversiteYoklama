@@ -59,7 +59,6 @@ export default function SessionDetailModal({
     staleTime: 60 * 1000,
   });
 
-  // Derive excused count from studentsAttendance
   const excusedCount = useMemo(() => {
   
     if (!report?.studentsAttendance) return 0;
@@ -204,7 +203,6 @@ export default function SessionDetailModal({
       data,
       percentCols: [],
     });
-    // Öğrenci No sütununu text formatla (bilimsel gösterim önleme)
     const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
     for (let r = range.s.r + 1; r <= range.e.r; r++) {
       const cell = ws[XLSX.utils.encode_cell({r, c: 0})];
@@ -232,7 +230,7 @@ export default function SessionDetailModal({
         </div>
       ) : report ? (
         <div className="space-y-4">
-          {/* Session Info */}
+          {}
           <GlassCard variant="light" padding="sm" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="flex items-center gap-2">
@@ -270,7 +268,7 @@ export default function SessionDetailModal({
             </div>
           </GlassCard>
 
-          {/* Attendance Stats */}
+          {}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <GlassCard variant="light" padding="sm" className="border border-mtu-turquoise-200/40 dark:border-mtu-turquoise-500/20">
               <div className="text-center">
@@ -320,7 +318,7 @@ export default function SessionDetailModal({
             </GlassCard>
           </div>
 
-          {/* Students Table */}
+          {}
           <DataTable<SessionStudentAttendance>
             data={report.studentsAttendance || []}
             columns={columns}
@@ -334,7 +332,7 @@ export default function SessionDetailModal({
             stickyHeader
           />
 
-          {/* Actions */}
+          {}
           <div className="flex justify-end gap-3 pt-2 border-t border-mtu-navy-100/50 dark:border-white/10">
             <Button
               type="button"
@@ -354,3 +352,4 @@ export default function SessionDetailModal({
     </Modal>
   );
 }
+

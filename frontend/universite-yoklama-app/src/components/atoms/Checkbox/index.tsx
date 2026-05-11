@@ -111,7 +111,6 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     const generatedId = useId();
     const checkboxId = id || generatedId;
 
-    // Controlled/Uncontrolled pattern: checkedProp varsa controlled, yoksa uncontrolled
     const [internalChecked, setInternalChecked] = useState(false);
     const isControlled = checkedProp !== undefined;
     const isChecked = isControlled ? Boolean(checkedProp) : internalChecked;
@@ -119,14 +118,12 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     const [isHovered, setIsHovered] = useState(false);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      // Sadece uncontrolled modda internal state'i güncelle
       if (!isControlled) {
         setInternalChecked(e.target.checked);
       }
       onChange?.(e);
     };
 
-    // checkedState: görsel stil için kullanılır
     const getCheckedState = (): boolean | 'indeterminate' => {
       if (indeterminate) return 'indeterminate';
       return isChecked;
@@ -197,7 +194,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
               )}
             </AnimatePresence>
 
-            {/* Ripple effect on check */}
+            {}
             {animated && isChecked && !indeterminate && (
               <motion.div
                 className="absolute inset-0 rounded-lg bg-mtu-turquoise-400"
@@ -207,7 +204,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
               />
             )}
 
-            {/* Hover glow effect */}
+            {}
             {glow && isHovered && (
               <motion.div
                 className="absolute inset-0 rounded-lg"
@@ -266,7 +263,6 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
 
 Checkbox.displayName = 'Checkbox';
 
-// CheckboxGroup Component
 export interface CheckboxGroupProps {
   children: React.ReactNode;
   label?: string;
@@ -289,8 +285,8 @@ export function CheckboxGroup({
       )}
       <div
         className={cn(
-          orientation === 'horizontal' 
-            ? 'flex flex-wrap gap-4' 
+          orientation === 'horizontal'
+            ? 'flex flex-wrap gap-4'
             : 'space-y-3'
         )}
       >
@@ -301,3 +297,4 @@ export function CheckboxGroup({
 }
 
 export { checkboxVariants };
+

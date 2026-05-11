@@ -1,15 +1,11 @@
-// StartSession Page Types
 import { z } from 'zod';
 import type { Course, SessionTemplate } from '@/types/course.types';
 import type { Classroom } from '@/types/classroom.types';
 
-// Re-export for convenience
 export type { Course, SessionTemplate, Classroom };
 
-// Session type enum
 export type SessionType = 'Theoretical' | 'Practical';
 
-// Form validation schema
 export const startSessionSchema = z.object({
   courseId: z.number().min(1, 'Ders seçimi zorunludur'),
   classroomId: z.number().min(1, 'Derslik seçimi zorunludur'),
@@ -34,7 +30,6 @@ export const startSessionSchema = z.object({
 
 export type StartSessionFormData = z.infer<typeof startSessionSchema>;
 
-// Default form values
 export const defaultFormValues: StartSessionFormData = {
   courseId: 0,
   classroomId: 0,
@@ -45,7 +40,6 @@ export const defaultFormValues: StartSessionFormData = {
   maxDistance: 100,
 };
 
-// Quick duration presets
 export const durationPresets = [
   { label: '15 dk', value: 15 },
   { label: '30 dk', value: 30 },
@@ -55,7 +49,6 @@ export const durationPresets = [
   { label: '120 dk', value: 120 },
 ];
 
-// Session type config
 export interface SessionTypeConfig {
   label: string;
   description: string;
@@ -99,16 +92,15 @@ export const sessionTypeConfig: Record<SessionType, SessionTypeConfig> = {
   },
 };
 
-// Course with today's schedule info
 export interface CourseWithSchedule extends Course {
   todaySession?: SessionTemplate;
   isToday: boolean;
 }
 
-// Start session response
 export interface StartSessionResponse {
   sessionId: number;
   qrCode: string;
   sessionCode: string;
   expiresAt: string;
 }
+

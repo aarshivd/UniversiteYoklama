@@ -13,47 +13,31 @@ const switchVariants = cva(
     variants: {
       variant: {
         default: [
-          // Light mode - unchecked: darker gray track for contrast on white backgrounds
           'bg-mtu-gray-400',
-          // Light mode - checked: turquoise track
           'peer-checked:bg-mtu-turquoise-500',
-          // Dark mode - unchecked: navy track
           'dark:bg-mtu-navy-600',
-          // Dark mode - checked: turquoise track
           'dark:peer-checked:bg-mtu-turquoise-500',
-          // Inner shadow for depth
           'shadow-inner',
         ].join(' '),
         glass: [
           'backdrop-blur-md',
-          // Light mode - gray semi-transparent for visibility
           'bg-mtu-gray-400/60',
           'peer-checked:bg-mtu-turquoise-500/80',
-          // Dark mode - darker semi-transparent background
           'dark:bg-white/10',
           'dark:peer-checked:bg-mtu-turquoise-500/80',
-          // Border for visibility
           'border border-mtu-gray-400 dark:border-white/20',
           'peer-checked:border-mtu-turquoise-400/50',
         ].join(' '),
         gradient: [
-          // Light mode unchecked: darker gray for visibility
           'bg-mtu-gray-400',
-          // Dark mode unchecked: navy
           'dark:bg-mtu-navy-600',
-          // Checked state: gradient
           'peer-checked:bg-gradient-to-r peer-checked:from-mtu-turquoise-400 peer-checked:to-mtu-turquoise-600',
-          // Inner shadow for depth
           'shadow-inner',
         ].join(' '),
         premium: [
-          // Light mode unchecked: darker gray for visibility
           'bg-mtu-gray-400',
-          // Dark mode unchecked: navy
           'dark:bg-mtu-navy-600',
-          // Checked state: gold gradient
           'peer-checked:bg-gradient-to-r peer-checked:from-mtu-gold-400 peer-checked:to-mtu-gold-600',
-          // Inner shadow for depth
           'shadow-inner',
         ].join(' '),
       },
@@ -72,7 +56,6 @@ const switchVariants = cva(
 );
 
 const thumbVariants = cva(
-  // White thumb with strong shadow for visibility on all backgrounds
   'absolute rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.2),0_1px_2px_rgba(0,0,0,0.1)] flex items-center justify-center transition-all ring-1 ring-black/5',
   {
     variants: {
@@ -127,7 +110,6 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
     const [isChecked, setIsChecked] = useState(checked || false);
     const [isHovered, setIsHovered] = useState(false);
 
-    // Controlled component: sync internal state with checked prop
     useEffect(() => {
   
       if (checked !== undefined) {
@@ -172,7 +154,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
 
     return (
       <div className={cn('flex items-center gap-3', className)}>
-        <div 
+        <div
           className="relative"
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
@@ -198,7 +180,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
               disabled && 'cursor-not-allowed opacity-50'
             )}
           >
-            {/* Track Icons/Labels */}
+            {}
             {variant === 'default' && size === 'xl' && (
               <div className="absolute inset-0 flex items-center justify-between px-2">
                 <span className={cn(
@@ -216,7 +198,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
               </div>
             )}
 
-            {/* Thumb */}
+            {}
             <motion.div
               className={cn(
                 thumbVariants({ size }),
@@ -239,7 +221,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
                 )}
               </AnimatePresence>
 
-              {/* Hover effect */}
+              {}
               {glow && isHovered && !disabled && (
                 <motion.div
                   className="absolute inset-0 rounded-full"
@@ -288,7 +270,6 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
 
 Switch.displayName = 'Switch';
 
-// SwitchGroup Component
 export interface SwitchGroupProps {
   children: React.ReactNode;
   label?: string;
@@ -311,8 +292,8 @@ export function SwitchGroup({
       )}
       <div
         className={cn(
-          orientation === 'horizontal' 
-            ? 'flex flex-wrap gap-6' 
+          orientation === 'horizontal'
+            ? 'flex flex-wrap gap-6'
             : 'space-y-4'
         )}
       >
@@ -322,7 +303,6 @@ export function SwitchGroup({
   );
 }
 
-// ThemeSwitch - Özel tema switch'i
 export const ThemeSwitch = forwardRef<HTMLInputElement, Omit<SwitchProps, 'onIcon' | 'offIcon'>>(
   (props, ref) => (
     <Switch
@@ -340,5 +320,5 @@ ThemeSwitch.displayName = 'ThemeSwitch';
 
 export { switchVariants, thumbVariants };
 
-// Add React import
 import React from 'react';
+

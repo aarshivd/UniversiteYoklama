@@ -9,13 +9,11 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { Button } from '@/components/atoms/Button';
 
-// Local components
 import ReportSummary from './components/ReportSummary';
 import CourseReportCard from './components/CourseReportCard';
 import AttendanceChart from './components/AttendanceChart';
 import MonthlyTrend from './components/MonthlyTrend';
 
-// Local hook
 import { useStudentReports } from './hooks/useStudentReports';
 
 const containerVariants = {
@@ -45,7 +43,6 @@ export default function MyReports() {
     refetch,
   } = useStudentReports(user?.id);
 
-  // Loading state
   if (isLoading && courseReports.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -59,7 +56,6 @@ export default function MyReports() {
     );
   }
 
-  // Error state
   if (error && courseReports.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -84,7 +80,7 @@ export default function MyReports() {
 
   return (
     <div className="relative min-h-full">
-      {/* Soft page-level background gradient */}
+      {}
       <div className="pointer-events-none fixed inset-0 -z-10 dark:hidden" aria-hidden="true">
         <div className="absolute inset-0 bg-gradient-to-br from-mtu-navy-50/70 via-white to-mtu-turquoise-50/50" />
         <div className="absolute top-0 right-0 w-[500px] h-[350px] rounded-full bg-mtu-turquoise-100/25 blur-3xl" />
@@ -97,7 +93,7 @@ export default function MyReports() {
         animate="visible"
         className="space-y-6"
       >
-        {/* Header */}
+        {}
         <motion.div variants={itemVariants}>
           <GlassCard variant="gradient" padding="lg" shadow="lg">
             <div className="relative overflow-hidden">
@@ -130,12 +126,12 @@ export default function MyReports() {
           </GlassCard>
         </motion.div>
 
-        {/* Summary Stats */}
+        {}
         <motion.div variants={itemVariants}>
           <ReportSummary summary={summary} isLoading={isLoading} />
         </motion.div>
 
-        {/* Failed Courses Alert — Kırmızı banner */}
+        {}
         {failedCourses > 0 && (
           <motion.div variants={itemVariants}>
             <div
@@ -158,7 +154,7 @@ export default function MyReports() {
           </motion.div>
         )}
 
-        {/* Risk Courses Alert — Gold banner */}
+        {}
         {riskOnlyCourses > 0 && (
           <motion.div variants={itemVariants}>
             <div
@@ -181,7 +177,7 @@ export default function MyReports() {
           </motion.div>
         )}
 
-        {/* Charts Section */}
+        {}
         <motion.div variants={itemVariants}>
           <MonthlyTrend
             courseReports={courseReports}
@@ -190,14 +186,14 @@ export default function MyReports() {
           />
         </motion.div>
 
-        {/* Course Comparison Chart */}
+        {}
         {comparisonData.length > 0 && (
           <motion.div variants={itemVariants}>
             <AttendanceChart data={comparisonData} isLoading={isLoading} />
           </motion.div>
         )}
 
-        {/* Course Reports Section */}
+        {}
         <motion.div variants={itemVariants}>
           <GlassCard variant="default" padding="none" className="mb-4 overflow-hidden border border-mtu-navy-100/50 dark:border-white/10">
             <div className="px-5 py-3 flex items-center justify-between bg-gradient-to-r from-mtu-turquoise-50/60 via-mtu-turquoise-50/20 to-transparent dark:from-mtu-turquoise-500/10 dark:via-transparent dark:to-transparent border-b border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10">
@@ -230,3 +226,4 @@ export default function MyReports() {
     </div>
   );
 }
+

@@ -32,7 +32,6 @@ export default function StudentDetailDrawer({
   onDelete,
   onEnrollCourses,
 }: StudentDetailDrawerProps) {
-  // Fetch enrolled courses
   const { data: enrolledCourses = [], isLoading: loadingCourses } = useQuery({
     queryKey: ['student-courses', student.id],
     queryFn: async (): Promise<EnrolledCourse[]> => {
@@ -66,7 +65,7 @@ export default function StudentDetailDrawer({
         exit={{ opacity: 0 }}
         className="fixed inset-0 z-50 flex justify-end"
       >
-        {/* Backdrop */}
+        {}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -75,7 +74,7 @@ export default function StudentDetailDrawer({
           onClick={onClose}
         />
 
-        {/* Drawer */}
+        {}
         <motion.div
           initial={{ x: '100%' }}
           animate={{ x: 0 }}
@@ -83,7 +82,7 @@ export default function StudentDetailDrawer({
           transition={{ type: 'spring', damping: 25, stiffness: 200 }}
           className="relative w-full max-w-lg bg-white/95 dark:bg-mtu-navy-600/95 backdrop-blur-xl border-l border-mtu-navy-100/50 dark:border-white/10 overflow-y-auto"
         >
-          {/* Header */}
+          {}
           <div className="sticky top-0 z-10 bg-white/95 dark:bg-mtu-navy-600/95 backdrop-blur-xl border-b border-mtu-navy-100/50 dark:border-white/10 p-6">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-4">
@@ -103,9 +102,9 @@ export default function StudentDetailDrawer({
             </div>
           </div>
 
-          {/* Content */}
+          {}
           <div className="p-6 space-y-6">
-            {/* Contact Info */}
+            {}
             <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
@@ -131,7 +130,7 @@ export default function StudentDetailDrawer({
               </div>
             </GlassCard>
 
-            {/* Academic Info */}
+            {}
             <GlassCard variant="light" padding="md" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10">
@@ -164,7 +163,7 @@ export default function StudentDetailDrawer({
               </div>
             </GlassCard>
 
-            {/* Enrolled Courses */}
+            {}
             <GlassCard variant="light" padding="md" className="border border-mtu-gold-200/30 dark:border-mtu-gold-500/20">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
@@ -210,7 +209,7 @@ export default function StudentDetailDrawer({
               )}
             </GlassCard>
 
-            {/* Actions */}
+            {}
             <div className="space-y-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
               <Button
                 variant="primary"
@@ -233,3 +232,4 @@ export default function StudentDetailDrawer({
     </AnimatePresence>
   );
 }
+

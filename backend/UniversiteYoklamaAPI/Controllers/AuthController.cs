@@ -3,7 +3,9 @@ using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
+using UniversiteYoklamaAPI.Models;
 using UniversiteYoklamaAPI.Services;
 
 namespace UniversiteYoklamaAPI.Controllers
@@ -15,22 +17,87 @@ namespace UniversiteYoklamaAPI.Controllers
         private readonly IAuthService _authService;
         private readonly IWebAuthnService _webAuthnService;
         private readonly ILogger<AuthController> _logger;
+        private readonly IAttestationService _attestationService;
+        private readonly IRefreshTokenService _refreshTokenService;
+        private readonly ApplicationDbContext _context;
+        private readonly IWebHostEnvironment _env;
+
+        private const string RefreshCookieName = "rt";
+        private const string RefreshCookiePath = "/api/auth";
 
         public AuthController(
             IAuthService authService,
             IWebAuthnService webAuthnService,
+            IAttestationService attestationService,
+            IRefreshTokenService refreshTokenService,
+            ApplicationDbContext context,
+            IWebHostEnvironment env,
             ILogger<AuthController> logger)
         {
             _authService = authService;
             _webAuthnService = webAuthnService;
+            _attestationService = attestationService;
+            _refreshTokenService = refreshTokenService;
+            _context = context;
+            _env = env;
             _logger = logger;
         }
 
-        /// <summary>
-        /// Zero Trust Login:
-        /// Öğrenciler → şifre doğrulandıktan sonra WebAuthn assertion/registration options döner
-        /// Öğretmen/Admin → doğrudan JWT döner
-        /// </summary>
+        private void SetRefreshCookie(string token, DateTime expiresAt)
+        {
+            Response.Cookies.Append(RefreshCookieName, token, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = !_env.IsDevelopment(),
+                SameSite = SameSiteMode.Strict,
+                Path = RefreshCookiePath,
+                Expires = expiresAt,
+            });
+        }
+
+        private void ClearRefreshCookie()
+        {
+            Response.Cookies.Delete(RefreshCookieName, new CookieOptions
+            {
+                Path = RefreshCookiePath,
+                HttpOnly = true,
+                Secure = !_env.IsDevelopment(),
+                SameSite = SameSiteMode.Strict,
+            });
+        }
+
+        private async Task IssueRefreshTokenIfPossibleAsync(int? userId, string? dpopThumbprint)
+        {
+            if (userId == null || userId <= 0 || string.IsNullOrEmpty(dpopThumbprint))
+            {
+                return;
+            }
+            try
+            {
+                var ip = GetClientIpAddress();
+                var issued = await _refreshTokenService.IssueAsync(userId.Value, dpopThumbprint, ip);
+                SetRefreshCookie(issued.Token, issued.ExpiresAt);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Refresh token issue failed for user {UserId}", userId);
+            }
+        }
+
+        [HttpGet("attestation-challenge")]
+        [Authorize(Policy = "DeviceBindingScope")]
+        public ActionResult<ApiResponseDto<AttestationChallengeResponse>> GetAttestationChallenge()
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdClaim, out var userId))
+                return Unauthorized(ApiResponseDto<AttestationChallengeResponse>.ErrorResult("Geçersiz token."));
+
+            var challenge = _attestationService.IssueChallenge(userId);
+            return Ok(ApiResponseDto<AttestationChallengeResponse>.SuccessResult(
+                new AttestationChallengeResponse { Challenge = challenge },
+                "Attestation challenge üretildi (5 dk geçerli)."));
+        }
+
         [HttpPost("login")]
         public async Task<ActionResult<ApiResponseDto<AuthResponseWithDeviceDto>>> Login([FromBody] LoginDto loginDto)
         {
@@ -45,11 +112,22 @@ namespace UniversiteYoklamaAPI.Controllers
                 var ipAddress = GetClientIpAddress();
                 var userAgent = Request.Headers["User-Agent"].ToString();
                 var dpopThumbprint = ExtractDPoPThumbprint(Request);
+                var clientPlatform = Request.Headers["X-Client-Platform"].FirstOrDefault();
+                if (string.IsNullOrEmpty(clientPlatform))
+                {
+                    var xPlatform = Request.Headers["X-Platform"].FirstOrDefault();
+                    if (string.Equals(xPlatform, "Mobile", StringComparison.OrdinalIgnoreCase))
+                        clientPlatform = "android";
+                }
 
-                var result = await _authService.LoginAsync(loginDto, ipAddress, userAgent, dpopThumbprint);
+                var result = await _authService.LoginAsync(loginDto, ipAddress, userAgent, dpopThumbprint, clientPlatform);
 
                 if (result.Success)
                 {
+                    if (!string.IsNullOrEmpty(result.Token))
+                    {
+                        await IssueRefreshTokenIfPossibleAsync(result.User?.Id, dpopThumbprint);
+                    }
                     return Ok(ApiResponseDto<AuthResponseWithDeviceDto>.SuccessResult(result, result.Message ?? "Giriş başarılı."));
                 }
 
@@ -62,10 +140,37 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// WebAuthn assertion doğrulama — kayıtlı cihazdan giriş
-        /// POST /api/auth/verify-webauthn
-        /// </summary>
+        [HttpPost("login-with-backup-code")]
+        public async Task<ActionResult<ApiResponseDto<AuthResponseWithDeviceDto>>> LoginWithBackupCode([FromBody] BackupCodeLoginDto dto)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
+                return BadRequest(ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+            }
+
+            try
+            {
+                var ipAddress = GetClientIpAddress();
+                var userAgent = Request.Headers["User-Agent"].ToString();
+                var dpopThumbprint = ExtractDPoPThumbprint(Request);
+
+                var result = await _authService.LoginWithBackupCodeAsync(dto, ipAddress, userAgent, dpopThumbprint);
+
+                if (result.Success)
+                {
+                    return Ok(ApiResponseDto<AuthResponseWithDeviceDto>.SuccessResult(result, result.Message ?? "Yedek kod doğrulandı."));
+                }
+
+                return BadRequest(ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult(result.Message ?? "Yedek kod ile giriş başarısız.", result, null));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Backup code login error");
+                return StatusCode(500, ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult("Sunucu hatası"));
+            }
+        }
+
         [HttpPost("verify-webauthn")]
         public async Task<ActionResult<ApiResponseDto<WebAuthnResultDto>>> VerifyWebAuthn([FromBody] VerifyWebAuthnDto dto)
         {
@@ -98,10 +203,89 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// WebAuthn cihaz kaydı — login akışı sırasında yeni cihaz kaydetme
-        /// POST /api/auth/register-device
-        /// </summary>
+        [HttpPost("bind-device")]
+        [Authorize(Policy = "DeviceBindingScope")]
+        public async Task<ActionResult<ApiResponseDto<AuthResponseDto>>> BindDevice([FromBody] BindDeviceDto dto)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
+                return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+            }
+
+            try
+            {
+                var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
+                {
+                    return Unauthorized(ApiResponseDto<AuthResponseDto>.ErrorResult("Geçersiz token"));
+                }
+
+                var ipAddress = GetClientIpAddress();
+                var userAgent = Request.Headers["User-Agent"].ToString();
+                var dpopThumbprint = ExtractDPoPThumbprint(Request);
+                if (string.IsNullOrEmpty(dpopThumbprint))
+                {
+                    if (!string.IsNullOrEmpty(dto.DPoPKeyThumbprint))
+                    {
+                        _logger.LogWarning(
+                            "DEPRECATED: Client supplied DPoPKeyThumbprint in body (UserId={UserId}). " +
+                            "Header-only enforcement will start 2026-06-01. Client must send DPoP header.",
+                            userId);
+                        dpopThumbprint = dto.DPoPKeyThumbprint;
+                    }
+                }
+
+                string? attestedSecurityLevel = null;
+                if (!string.IsNullOrEmpty(dto.AttestationPayload) && !string.IsNullOrEmpty(dto.AttestationChallenge))
+                {
+                    if (!_attestationService.TryConsumeChallenge(userId, dto.AttestationChallenge))
+                    {
+                        return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult(
+                            "Attestation challenge geçersiz veya süresi dolmuş — yeni challenge alın."));
+                    }
+
+                    var challengeBytes = Base64UrlDecode(dto.AttestationChallenge);
+                    var attestResult = dto.AttestationFormat switch
+                    {
+                        "android-x509" => await _attestationService.ValidateAndroidAsync(
+                            dto.AttestationPayload, challengeBytes),
+                        "ios-appattest" => await _attestationService.ValidateIosAsync(
+                            dto.AttestationPayload, dto.AttestationKeyId ?? "", challengeBytes),
+                        _ => AttestationValidationResult.Fail($"Bilinmeyen format: {dto.AttestationFormat}"),
+                    };
+
+                    if (!attestResult.IsValid)
+                    {
+                        _logger.LogWarning("Attestation reddedildi user {UserId}: {Error}", userId, attestResult.Error);
+                        return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult(
+                            $"Cihaz attestasyonu başarısız: {attestResult.Error}"));
+                    }
+                    attestedSecurityLevel = attestResult.SecurityLevel;
+                }
+
+                var effectiveSecurityLevel = attestedSecurityLevel ?? dto.SecurityLevel;
+
+                var result = await _authService.CompleteDeviceBindingAsync(
+                    userId, dto.Fingerprint, dto.DeviceName,
+                    userAgent, ipAddress, dpopThumbprint, dto.IsHardwareBacked, effectiveSecurityLevel,
+                    dto.DeviceModel, dto.OsVersion, dto.Brand);
+
+                if (result.Success)
+                {
+                    return Ok(ApiResponseDto<AuthResponseDto>.SuccessResult(result, result.Message ?? "Cihaz kaydedildi."));
+                }
+
+                return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult(
+                    result.Message ?? "Cihaz kaydı başarısız.", result, null));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "BindDevice error");
+                return StatusCode(500, ApiResponseDto<AuthResponseDto>.ErrorResult("Sunucu hatası"));
+            }
+        }
+
         [HttpPost("register-device")]
         public async Task<ActionResult<ApiResponseDto<WebAuthnResultDto>>> RegisterDevice([FromBody] RegisterDeviceDto dto)
         {
@@ -116,10 +300,12 @@ namespace UniversiteYoklamaAPI.Controllers
                 var ipAddress = GetClientIpAddress();
                 var userAgent = Request.Headers["User-Agent"].ToString();
                 var dpopThumbprint = ExtractDPoPThumbprint(Request);
+                var metadata = ExtractDeviceMetadata(Request);
 
+                var platform = PlatformDetector.DetectPlatform(Request);
                 var result = await _webAuthnService.CompleteRegistrationFromLoginAsync(
                     dto.Email, dto.AttestationResponseJson, dto.DeviceName,
-                    ipAddress, userAgent, dpopThumbprint);
+                    ipAddress, userAgent, dpopThumbprint, platform, metadata);
 
                 if (result.Success)
                 {
@@ -135,9 +321,27 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Kayıt için email doğrulama kodu gönder
-        /// </summary>
+        [HttpPost("register/check-availability")]
+        public async Task<ActionResult<ApiResponseDto<SendCodeResponseDto>>> CheckRegistrationAvailability([FromBody] RegisterCheckAvailabilityDto dto)
+        {
+            try
+            {
+                var result = await _authService.CheckRegistrationAvailabilityAsync(dto);
+
+                if (result.Success)
+                {
+                    return Ok(ApiResponseDto<SendCodeResponseDto>.SuccessResult(result, result.Message ?? "Bilgiler kullanılabilir."));
+                }
+
+                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(result.Message ?? "Kontrol başarısız."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "CheckRegistrationAvailability error");
+                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası"));
+            }
+        }
+
         [HttpPost("register/send-code")]
         public async Task<ActionResult<ApiResponseDto<SendCodeResponseDto>>> SendRegistrationCode([FromBody] SendVerificationCodeDto dto)
         {
@@ -159,9 +363,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Email doğrulama ve kayıt tamamlama
-        /// </summary>
         [HttpPost("register/verify")]
         public async Task<ActionResult<ApiResponseDto<AuthResponseDto>>> VerifyEmailAndRegister([FromBody] VerifyEmailAndRegisterDto dto)
         {
@@ -183,9 +384,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Şifre sıfırlama kodu gönder
-        /// </summary>
         [HttpPost("password/forgot")]
         public async Task<ActionResult<ApiResponseDto<SendCodeResponseDto>>> ForgotPassword([FromBody] ForgotPasswordRequestDto dto)
         {
@@ -207,9 +405,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Şifre sıfırlama kodu doğrulama
-        /// </summary>
         [HttpPost("password/verify-code")]
         public async Task<ActionResult<ApiResponseDto<SendCodeResponseDto>>> VerifyResetCode([FromBody] VerifyResetCodeDto dto)
         {
@@ -231,9 +426,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Yeni şifre belirleme
-        /// </summary>
         [HttpPost("password/reset")]
         public async Task<ActionResult<ApiResponseDto<AuthResponseDto>>> ResetPassword([FromBody] SetNewPasswordDto dto)
         {
@@ -255,11 +447,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Oturum açık kullanıcı için şifre değiştirme.
-        /// ForcePasswordChange=true olan kullanıcılar bu endpoint'i kullanarak zorunlu şifre değişimini tamamlar.
-        /// POST /api/auth/change-password
-        /// </summary>
         [Authorize]
         [HttpPost("change-password")]
         public async Task<ActionResult<ApiResponseDto<object>>> ChangePassword([FromBody] ChangePasswordDto dto)
@@ -290,12 +477,105 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        [Authorize]
+        [HttpPost("logout")]
+        public async Task<ActionResult<ApiResponseDto<object>>> Logout(
+            [FromServices] IDeviceService deviceService,
+            [FromQuery] string mode = "keep")
+        {
+            try
+            {
+                var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!int.TryParse(userIdClaim, out var userId))
+                    return Unauthorized(ApiResponseDto<object>.ErrorResult("Geçersiz token."));
+
+                var isForget = string.Equals(mode, "forget", StringComparison.OrdinalIgnoreCase);
+                int deactivatedCount = 0;
+
+                if (isForget)
+                {
+                    var dpopHeader = Request.Headers["DPoP"].ToString();
+                    var dpopThumbprint = DPoPThumbprintParser.ExtractThumbprintFromProof(dpopHeader);
+                    if (!string.IsNullOrEmpty(dpopThumbprint))
+                    {
+                        deactivatedCount = await deviceService.DeactivateByDPoPThumbprintAsync(
+                            userId, dpopThumbprint, "user_logout_forget");
+                    }
+                }
+
+                await deviceService.IncrementTokenVersionAsync(userId);
+                await _refreshTokenService.RevokeAllForUserAsync(userId, isForget ? "user_logout_forget" : "user_logout");
+                ClearRefreshCookie();
+
+                await deviceService.LogAuditAsync(
+                    AuditActions.LogoutSuccess,
+                    userId,
+                    System.Text.Json.JsonSerializer.Serialize(new { mode, deactivatedCount }),
+                    GetClientIpAddress(),
+                    Request.Headers["User-Agent"].ToString(),
+                    "/api/auth/logout",
+                    true);
+
+                return Ok(ApiResponseDto<object>.SuccessResult(
+                    new { mode, deactivatedCount },
+                    isForget ? "Oturum kapatıldı ve cihaz unutuldu." : "Oturum başarıyla sonlandırıldı."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Logout error");
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
+            }
+        }
+
+        [HttpPost("refresh")]
+        [AllowAnonymous]
+        public async Task<ActionResult<ApiResponseDto<TokenRefreshResponseDto>>> Refresh()
+        {
+            try
+            {
+                if (!Request.Cookies.TryGetValue(RefreshCookieName, out var rt) || string.IsNullOrEmpty(rt))
+                {
+                    return Unauthorized(ApiResponseDto<TokenRefreshResponseDto>.ErrorResult("Refresh token bulunamadı."));
+                }
+
+                var dpopHeader = Request.Headers["DPoP"].ToString();
+                var dpopThumbprint = DPoPThumbprintParser.ExtractThumbprintFromProof(dpopHeader);
+                if (string.IsNullOrEmpty(dpopThumbprint))
+                {
+                    return Unauthorized(ApiResponseDto<TokenRefreshResponseDto>.ErrorResult(
+                        "DPoP proof zorunlu — refresh token sender-constrained."));
+                }
+
+                var ip = GetClientIpAddress();
+                var result = await _refreshTokenService.ValidateAndRotateAsync(rt, dpopThumbprint, ip);
+
+                if (!result.IsValid || result.User == null || result.NewToken == null || result.NewExpiresAt == null)
+                {
+                    ClearRefreshCookie();
+                    return Unauthorized(ApiResponseDto<TokenRefreshResponseDto>.ErrorResult(
+                        result.Error ?? "Refresh token reddedildi."));
+                }
+
+                var newAccessToken = _authService.GenerateAccessTokenForUser(result.User, dpopThumbprint);
+                SetRefreshCookie(result.NewToken, result.NewExpiresAt.Value);
+
+                return Ok(ApiResponseDto<TokenRefreshResponseDto>.SuccessResult(
+                    new TokenRefreshResponseDto
+                    {
+                        AccessToken = newAccessToken,
+                        ExpiresIn = 900,
+                    },
+                    "Token yenilendi."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Refresh token error");
+                return StatusCode(500, ApiResponseDto<TokenRefreshResponseDto>.ErrorResult("Sunucu hatası"));
+            }
+        }
+
         #region Device Change Request (Unauthenticated)
 
-        /// <summary>
-        /// Cihaz değişiklik talebi - Step 1: Email'e OTP gönder
-        /// POST /api/auth/device-change/send-code
-        /// </summary>
         [HttpPost("device-change/send-code")]
         public async Task<ActionResult<ApiResponseDto<SendCodeResponseDto>>> SendDeviceChangeCode(
             [FromBody] DeviceChangeSendCodeDto dto)
@@ -323,10 +603,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Cihaz değişiklik talebi - Step 2: OTP doğrula
-        /// POST /api/auth/device-change/verify-code
-        /// </summary>
         [HttpPost("device-change/verify-code")]
         public async Task<ActionResult<ApiResponseDto<DeviceChangeVerifyResponseDto>>> VerifyDeviceChangeCode(
             [FromBody] DeviceChangeVerifyCodeDto dto)
@@ -354,10 +630,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Cihaz değişiklik talebi - Step 3: Talep oluştur (multipart — belge yükleme)
-        /// POST /api/auth/device-change/submit
-        /// </summary>
         [HttpPost("device-change/submit")]
         public async Task<ActionResult<ApiResponseDto<DeviceChangeSubmitResponseDto>>> SubmitDeviceChangeRequest(
             [FromForm] DeviceChangeSubmitDto dto,
@@ -374,17 +646,14 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 string? documentPath = null;
 
-                // Belge yükleme (opsiyonel)
                 if (document != null && document.Length > 0)
                 {
-                    // Boyut kontrolü: max 10MB
                     if (document.Length > 10 * 1024 * 1024)
                     {
                         return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult(
                             "Dosya boyutu en fazla 10 MB olabilir."));
                     }
 
-                    // Uzantı kontrolü
                     var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".pdf", ".doc", ".docx" };
                     var ext = Path.GetExtension(document.FileName).ToLowerInvariant();
                     if (!allowedExtensions.Contains(ext))
@@ -393,14 +662,12 @@ namespace UniversiteYoklamaAPI.Controllers
                             "Desteklenmeyen dosya formatı. İzin verilen: JPG, PNG, PDF, DOC, DOCX"));
                     }
 
-                    // Magic bytes dogrulama — uzanti degistirilerek yuklenen zarali dosyalari engeller
                     if (!ValidateFileSignature(document, ext))
                     {
                         return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult(
                             "Dosya içeriği uzantısıyla uyuşmuyor. Geçersiz dosya."));
                     }
 
-                    // Dosyayı kaydet
                     var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "Uploads", "DeviceChangeDocuments");
                     Directory.CreateDirectory(uploadsDir);
 
@@ -417,6 +684,42 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 var result = await _authService.SubmitDeviceChangeRequestAsync(
                     dto.Email, dto.VerifiedToken, dto.Reason, documentPath);
+
+                if (result.Success && result.RequestId.HasValue && document != null && document.Length > 0)
+                {
+                    try
+                    {
+                        var savedFilePath = Path.Combine(Directory.GetCurrentDirectory(), documentPath!);
+                        byte[] fileBytes = await System.IO.File.ReadAllBytesAsync(savedFilePath);
+
+                        var ext = Path.GetExtension(document.FileName).ToLowerInvariant();
+                        var contentTypeMap = new Dictionary<string, string>
+                        {
+                            { ".pdf", "application/pdf" },
+                            { ".jpg", "image/jpeg" },
+                            { ".jpeg", "image/jpeg" },
+                            { ".png", "image/png" },
+                            { ".doc", "application/msword" },
+                            { ".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
+                        };
+                        var ct = contentTypeMap.GetValueOrDefault(ext, "application/octet-stream");
+
+                        _context.DeviceChangeRequestFiles.Add(new DeviceChangeRequestFile
+                        {
+                            DeviceChangeRequestId = result.RequestId.Value,
+                            FileContent = fileBytes,
+                            ContentType = ct,
+                            OriginalFileName = document.FileName,
+                            FileSize = document.Length,
+                            UploadedAt = DateTime.UtcNow,
+                        });
+                        await _context.SaveChangesAsync();
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "DB blob save failed for device-change request {RequestId}; filesystem path is still saved.", result.RequestId.Value);
+                    }
+                }
 
                 if (result.Success)
                     return Ok(ApiResponseDto<DeviceChangeSubmitResponseDto>.SuccessResult(result, result.Message ?? "Talep oluşturuldu."));
@@ -497,36 +800,74 @@ namespace UniversiteYoklamaAPI.Controllers
             return HttpContext.Connection.RemoteIpAddress?.ToString();
         }
 
-        /// <summary>
-        /// DPoP header'dan JWK thumbprint çıkarır (login sırasında cnf claim'ine gömülür).
-        /// DPoP header yoksa null döner (Bearer uyumluluk modu).
-        /// </summary>
-        private static string? ExtractDPoPThumbprint(HttpRequest request)
+        private static byte[] Base64UrlDecode(string s)
+        {
+            var padded = s.Replace('-', '+').Replace('_', '/');
+            switch (padded.Length % 4)
+            {
+                case 2: padded += "=="; break;
+                case 3: padded += "="; break;
+            }
+            return Convert.FromBase64String(padded);
+        }
+
+        private string? ExtractDPoPThumbprint(HttpRequest request)
         {
             var dpopHeader = request.Headers["DPoP"].ToString();
             if (string.IsNullOrEmpty(dpopHeader))
+            {
+                _logger.LogDebug("DPoP header eksik (path: {Path})", request.Path);
                 return null;
+            }
 
             try
             {
-                var handler = new JwtSecurityTokenHandler();
-                if (!handler.CanReadToken(dpopHeader))
+                var parts = dpopHeader.Split('.');
+                if (parts.Length < 2)
+                {
+                    _logger.LogWarning("DPoP header malformed (parts<2) — path: {Path}", request.Path);
                     return null;
-
-                var jwt = handler.ReadJwtToken(dpopHeader);
-                if (!jwt.Header.TryGetValue("jwk", out var jwkObj) || jwkObj == null)
+                }
+                var padded = parts[0].Replace('-', '+').Replace('_', '/');
+                padded = padded.PadRight(padded.Length + (4 - padded.Length % 4) % 4, '=');
+                var headerJson = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(padded));
+                using var doc = JsonDocument.Parse(headerJson);
+                if (!doc.RootElement.TryGetProperty("jwk", out var jwk))
+                {
+                    _logger.LogWarning("DPoP header JSON'da 'jwk' alanı yok — path: {Path}, headerJson: {Json}",
+                        request.Path, headerJson);
                     return null;
-
-                var jwkJson = jwkObj is JsonElement je
-                    ? je
-                    : JsonDocument.Parse(JsonSerializer.Serialize(jwkObj)).RootElement;
-
-                return DPoPJwkThumbprint.ComputeThumbprint(jwkJson);
+                }
+                return DPoPJwkThumbprint.ComputeThumbprint(jwk);
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.LogWarning(ex, "DPoP header parse exception — path: {Path}", request.Path);
                 return null;
             }
+        }
+
+        private static WebAuthnDeviceMetadata ExtractDeviceMetadata(HttpRequest request)
+        {
+            string? Read(string name)
+            {
+                var v = request.Headers[name].ToString();
+                return string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+            }
+
+            bool? hwBacked = null;
+            var hwHeader = Read("X-Device-Hardware-Backed");
+            if (!string.IsNullOrWhiteSpace(hwHeader) && bool.TryParse(hwHeader, out var hw))
+            {
+                hwBacked = hw;
+            }
+
+            return new WebAuthnDeviceMetadata(
+                DeviceModel: Read("X-Device-Model"),
+                OsVersion: Read("X-Device-OS"),
+                Brand: Read("X-Device-Brand"),
+                IsHardwareBacked: hwBacked,
+                SecurityLevel: Read("X-Device-Security-Level"));
         }
 
         #endregion

@@ -1,7 +1,3 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// USE GLOBAL REPORTS HOOK
-// Attendance-only data fetching: overview, faculties, courses, risk, statistics
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -18,7 +14,6 @@ import type { FacultyCourseAttendance } from '@/types/admin.types';
 import { ATTENDANCE_THRESHOLDS } from '@/utils/chartHelpers';
 
 export function useGlobalReports({ filters }: { filters: ReportFilters }) {
-  // ── Overview ──────────────────────────────────────────────────────────────
   const {
     data: overview,
     isLoading: overviewLoading,
@@ -30,7 +25,6 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
     staleTime: 60000,
   });
 
-  // ── Faculties Report ──────────────────────────────────────────────────────
   const {
     data: facultiesReport,
     isLoading: facultiesLoading,
@@ -42,8 +36,6 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
     staleTime: 60000,
   });
 
-  // ── Courses Report ────────────────────────────────────────────────────────
-  // API supports single facultyId — use first selected, or undefined for all
   const singleFacultyId = filters.facultyIds.length === 1 ? filters.facultyIds[0] : undefined;
   const {
     data: coursesReport,
@@ -56,7 +48,6 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
     staleTime: 60000,
   });
 
-  // ── Students At Risk ──────────────────────────────────────────────────────
   const {
     data: studentsAtRisk,
     isLoading: riskLoading,
@@ -68,7 +59,6 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
     staleTime: 60000,
   });
 
-  // ── System Statistics ─────────────────────────────────────────────────────
   const {
     data: statistics,
     isLoading: statsLoading,
@@ -80,21 +70,18 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
     staleTime: 60000,
   });
 
-  // ── Faculties (for filter dropdown) ───────────────────────────────────────
   const { data: faculties } = useQuery({
     queryKey: ['alfaadmin', 'faculties'],
     queryFn: () => alfaAdminApi.getFaculties(),
     staleTime: 60000,
   });
 
-  // ── Filtered Faculties ────────────────────────────────────────────────────
   const filteredFaculties = useMemo(() => {
     if (!facultiesReport) return [];
     if (!filters.facultyIds.length) return facultiesReport;
     return facultiesReport.filter((f) => filters.facultyIds.includes(f.facultyId));
   }, [facultiesReport, filters.facultyIds]);
 
-  // ── Attendance Summary Stats (6 KPI) ──────────────────────────────────────
   const summaryStats = useMemo<AttendanceSummaryStats>(() => ({
     totalSessions: overview?.totalSessions ?? 0,
     totalAttendanceRecords: statistics?.totalAttendanceRecords ?? 0,
@@ -104,7 +91,6 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
     totalFaculties: overview?.totalFaculties ?? filteredFaculties.length ?? 0,
   }), [overview, statistics, studentsAtRisk, filteredFaculties]);
 
-  // ── Faculty Chart Data ────────────────────────────────────────────────────
   const facultyChartData = useMemo<FacultyChartData[]>(() => {
     if (!filteredFaculties.length) return [];
     return filteredFaculties.map((f) => ({
@@ -117,7 +103,6 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
     }));
   }, [filteredFaculties]);
 
-  // ── Session Distribution Data (PieChart) ──────────────────────────────────
   const sessionDistributionData = useMemo<SessionDistributionData[]>(() => {
     if (!filteredFaculties.length) return [];
     return filteredFaculties
@@ -129,7 +114,6 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
       }));
   }, [filteredFaculties]);
 
-  // ── Top & Bottom Courses (threshold-based: WARNING=60%) ──────────────────
   const activeCourses = useMemo(() => {
     if (!coursesReport?.length) return [];
     return [...coursesReport].filter((c) => c.totalSessions > 0);
@@ -149,7 +133,6 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
       .slice(0, 5);
   }, [activeCourses]);
 
-  // ── Faculty Risk Data ─────────────────────────────────────────────────────
   const riskByFaculty = useMemo<FacultyRiskData[]>(() => {
     if (!filteredFaculties.length) return [];
     return filteredFaculties
@@ -161,7 +144,6 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
       .sort((a, b) => b.riskCount - a.riskCount);
   }, [filteredFaculties]);
 
-  // ── Loading & Error ───────────────────────────────────────────────────────
   const isLoading = overviewLoading || facultiesLoading || riskLoading || coursesLoading || statsLoading;
   const error = overviewError || facultiesError || riskError || coursesError || statsError;
   const hasError = !!error;
@@ -175,7 +157,6 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
   };
 
   return {
-    // Raw data
     overview,
     faculties: filteredFaculties,
     allFaculties: facultiesReport || [],
@@ -184,7 +165,6 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
     statistics,
     facultyOptions: faculties || [],
 
-    // Computed
     summaryStats,
     facultyChartData,
     sessionDistributionData,
@@ -192,7 +172,6 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
     bottomCourses,
     riskByFaculty,
 
-    // State
     isLoading,
     error,
     hasError,
@@ -201,3 +180,4 @@ export function useGlobalReports({ filters }: { filters: ReportFilters }) {
 }
 
 export default useGlobalReports;
+

@@ -1,10 +1,10 @@
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
+import { useAuth } from '@/contexts/AuthContext';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Plus,
   Trash2,
   Edit2,
   Eye,
@@ -27,9 +27,6 @@ import type { ExamSession } from '@/types/exam.types';
 import type { Teacher } from '@/types/user.types';
 import type { Classroom } from '@/types/classroom.types';
 
-// =========================================================================
-// TYPES
-// =========================================================================
 
 interface ExamListViewProps {
   semesterId: number;
@@ -40,9 +37,6 @@ interface ExamListViewProps {
   classrooms: Classroom[];
 }
 
-// =========================================================================
-// ANIMATION VARIANTS
-// =========================================================================
 
 const listItemVariants = {
   hidden: { opacity: 0, y: 12 },
@@ -53,9 +47,6 @@ const listItemVariants = {
   }),
 };
 
-// =========================================================================
-// COMPONENT
-// =========================================================================
 
 export default function ExamListView({
   semesterId,
@@ -66,13 +57,12 @@ export default function ExamListView({
   classrooms,
 }: ExamListViewProps) {
   const { t } = useTranslation();
-  // Modal states
+  const { user } = useAuth();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingExam, setEditingExam] = useState<ExamSession | null>(null);
   const [viewingExam, setViewingExam] = useState<ExamSession | null>(null);
   const [deletingExam, setDeletingExam] = useState<ExamSession | null>(null);
 
-  // Data hook
   const {
     exams,
     isLoading,
@@ -86,9 +76,6 @@ export default function ExamListView({
 
   const typeConfig = EXAM_TYPE_CONFIG[examType];
 
-  // -----------------------------------------------------------------------
-  // Handlers
-  // -----------------------------------------------------------------------
 
   const handleDelete = async () => {
   
@@ -97,13 +84,9 @@ export default function ExamListView({
       await deleteExam(deletingExam.id);
       setDeletingExam(null);
     } catch {
-      // Error handled by mutation
     }
   };
 
-  // -----------------------------------------------------------------------
-  // Formatted date helper
-  // -----------------------------------------------------------------------
 
   const formatExamDate = (exam: ExamSession): string => {
   
@@ -137,9 +120,6 @@ export default function ExamListView({
     return '';
   };
 
-  // -----------------------------------------------------------------------
-  // Loading state
-  // -----------------------------------------------------------------------
 
   if (isLoading) {
     return (
@@ -152,9 +132,6 @@ export default function ExamListView({
     );
   }
 
-  // -----------------------------------------------------------------------
-  // Render
-  // -----------------------------------------------------------------------
 
   return (
     <>
@@ -164,7 +141,7 @@ export default function ExamListView({
         padding="md"
         className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20"
       >
-        {/* Top bar */}
+        {}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2 flex-wrap">
             <Button variant="primary" onClick={() => setShowCreateModal(true)}>
@@ -182,7 +159,7 @@ export default function ExamListView({
           </Badge>
         </div>
 
-        {/* Exam list */}
+        {}
         {exams.length === 0 ? (
           <EmptyState
             icon={CalendarSearch}
@@ -209,7 +186,7 @@ export default function ExamListView({
                   hover:shadow-sm transition-shadow duration-200
                 `}
               >
-                {/* Info */}
+                {}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-semibold text-mtu-navy-900 dark:text-white">
@@ -244,7 +221,7 @@ export default function ExamListView({
                   </div>
                 </div>
 
-                {/* Actions */}
+                {}
                 <div className="flex items-center gap-1 shrink-0">
                   <Button
                     variant="ghost"
@@ -277,7 +254,7 @@ export default function ExamListView({
         )}
       </GlassCard>
 
-      {/* Create Modal */}
+      {}
       <CreateExamModal
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
@@ -291,7 +268,7 @@ export default function ExamListView({
         isLoading={isCreating}
       />
 
-      {/* Edit Modal */}
+      {}
       {editingExam && (
         <EditExamModal
           isOpen={true}
@@ -305,7 +282,7 @@ export default function ExamListView({
         />
       )}
 
-      {/* Detail Modal */}
+      {}
       {viewingExam && (
         <ExamDetailModal
           isOpen={true}
@@ -324,7 +301,7 @@ export default function ExamListView({
         />
       )}
 
-      {/* Delete Confirmation */}
+      {}
       <ConfirmModal
         isOpen={!!deletingExam}
         onClose={() => setDeletingExam(null)}
@@ -346,12 +323,15 @@ export default function ExamListView({
       />
 
       {exams.length > 0 && (
-        <PrintableExamSchedule 
-          scheduledExams={exams as any} 
-          examType={examType} 
+        <PrintableExamSchedule
+          scheduledExams={exams as any}
+          examType={examType}
           semesterName={semesterName}
+          departmentName={user?.departmentName}
+          facultyName={user?.facultyName}
         />
       )}
     </>
   );
 }
+

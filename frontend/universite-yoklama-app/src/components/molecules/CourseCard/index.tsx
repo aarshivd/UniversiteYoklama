@@ -178,3 +178,4 @@ export const CourseCard = forwardRef<HTMLDivElement, CourseCardProps>(
 CourseCard.displayName = 'CourseCard';
 
 export default CourseCard;
+

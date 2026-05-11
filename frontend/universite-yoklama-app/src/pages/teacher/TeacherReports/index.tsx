@@ -13,7 +13,6 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { Select } from '@/components/atoms/Select';
 import { useTranslation } from '@/hooks/useTranslation';
 
-// Components
 import ReportSummary from './components/ReportSummary';
 import CourseComparisonChart from './components/CourseComparisonChart';
 import AttendanceTrendChart from './components/AttendanceTrendChart';
@@ -22,10 +21,8 @@ import CourseReportCard from './components/CourseReportCard';
 import CourseDetailModal from './components/CourseDetailModal';
 import SessionDetailModal from './components/SessionDetailModal';
 
-// Hook
 import { useTeacherReports } from './hooks/useTeacherReports';
 
-// Types
 import { periodOptions } from './types';
 import type { ReportFilters } from './types';
 
@@ -34,7 +31,6 @@ export default function TeacherReports() {
   const reducedMotion = usePrefersReducedMotion();
   const { t } = useTranslation();
 
-  // Modal state
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
 
@@ -54,7 +50,6 @@ export default function TeacherReports() {
     refetch,
   } = useTeacherReports(user?.id);
 
-  // Animation variants - conditional based on reducedMotion
   const containerVariants = reducedMotion
     ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
     : {
@@ -66,7 +61,6 @@ export default function TeacherReports() {
     ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
     : { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } };
 
-  // Loading state
   if (isLoading && courseReports.length === 0) {
   
     return (
@@ -81,7 +75,6 @@ export default function TeacherReports() {
     );
   }
 
-  // Error state
   if (error && courseReports.length === 0) {
   
     return (
@@ -103,19 +96,16 @@ export default function TeacherReports() {
     );
   }
 
-  // Period options for Select component
   const periodSelectOptions = periodOptions.map(opt => ({
     value: opt.value,
     label: opt.label,
   }));
 
-  // Course options for Select component
   const courseSelectOptions = [
     { value: '', label: t('report.allCourses') },
     ...courses.map(c => ({ value: c.id.toString(), label: `${c.courseCode} - ${c.courseName}` })),
   ];
 
-  // Find selected course info for modal
   const selectedCourse = courseReports.find(c => c.courseId === selectedCourseId);
 
   return (
@@ -125,26 +115,26 @@ export default function TeacherReports() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
-            <BarChart2 className="w-7 h-7 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" aria-hidden="true" />
-            {t('report.myReports')}
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-2 sm:gap-3">
+            <BarChart2 className="w-6 h-6 sm:w-7 sm:h-7 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0" aria-hidden="true" />
+            <span className="truncate">{t('report.myReports')}</span>
           </h1>
-          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
+          <p className="text-xs sm:text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
             {t('report.reportsDesc')}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          {/* Semester Selector */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
+          {}
           <SemesterSelector
             value={selectedSemesterId}
             onChange={setSelectedSemesterId}
             showCurrentBadge
             compact
           />
-          {/* Period Filter */}
+          {}
           <Select
             options={periodSelectOptions}
             value={filters.period}
@@ -152,19 +142,19 @@ export default function TeacherReports() {
             variant="glass-light"
             size="md"
             placeholder={t('report.periodSelect')}
-            className="w-40"
+            className="w-full sm:w-40"
           />
         </div>
       </motion.div>
 
-      {/* Summary Stats */}
+      {}
       <motion.div variants={itemVariants}>
         <ReportSummary summary={summary} isLoading={isLoading} reducedMotion={reducedMotion} />
       </motion.div>
 
-      {/* Charts Row */}
+      {}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Course Comparison Chart */}
+        {}
         <motion.div variants={itemVariants}>
           <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10">
             <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
@@ -174,7 +164,7 @@ export default function TeacherReports() {
           </GlassCard>
         </motion.div>
 
-        {/* Attendance Trend Chart */}
+        {}
         <motion.div variants={itemVariants}>
           <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10">
             <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
@@ -185,7 +175,7 @@ export default function TeacherReports() {
         </motion.div>
       </div>
 
-      {/* Risk Analysis */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="light" padding="lg" className="border border-mtu-orange-200/20 dark:border-mtu-orange-500/10">
           <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
@@ -195,13 +185,13 @@ export default function TeacherReports() {
         </GlassCard>
       </motion.div>
 
-      {/* Course Reports */}
+      {}
       <motion.div variants={itemVariants}>
-        <div className="flex items-center gap-4 mb-4">
-          <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 mb-4">
+          <h3 className="text-base sm:text-lg font-semibold text-mtu-navy-900 dark:text-white shrink-0">
             {t('report.courseDetails')}
           </h3>
-          {/* Course Filter */}
+          {}
           <Select
             options={courseSelectOptions}
             value={filters.courseId?.toString() || ''}
@@ -214,7 +204,7 @@ export default function TeacherReports() {
             placeholder={t('report.selectCourse')}
             clearable
             searchable
-            className="w-64"
+            className="w-full sm:w-64"
           />
         </div>
 
@@ -243,7 +233,7 @@ export default function TeacherReports() {
         </div>
       </motion.div>
 
-      {/* Course Detail Modal */}
+      {}
       {selectedCourseId && selectedCourse && user && (
         <CourseDetailModal
           courseId={selectedCourseId}
@@ -255,7 +245,7 @@ export default function TeacherReports() {
         />
       )}
 
-      {/* Session Detail Modal */}
+      {}
       {selectedSessionId && (
         <SessionDetailModal
           sessionId={selectedSessionId}
@@ -265,3 +255,4 @@ export default function TeacherReports() {
     </motion.div>
   );
 }
+

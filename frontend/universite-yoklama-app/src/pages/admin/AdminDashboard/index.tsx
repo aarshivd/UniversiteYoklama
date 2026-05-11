@@ -11,7 +11,6 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { useTranslation } from '@/hooks/useTranslation';
 
-// Components
 import WelcomeBanner from './components/WelcomeBanner';
 import AdminStatsGrid from './components/AdminStatsGrid';
 import PendingItems from './components/PendingItems';
@@ -20,7 +19,6 @@ import RecentActivities from './components/RecentActivities';
 import DepartmentStats from './components/DepartmentStats';
 import AttendanceOverview from './components/AttendanceOverview';
 
-// Hook
 import { useAdminDashboard } from './hooks/useAdminDashboard';
 
 export default function AdminDashboard() {
@@ -28,7 +26,6 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const { t } = useTranslation();
 
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
 
   const {
@@ -45,7 +42,6 @@ export default function AdminDashboard() {
     hasCurrentSemester,
   } = useAdminDashboard();
 
-  // Animation variants - respect reduced motion preference
   const containerVariants = useMemo(
     () => ({
       hidden: { opacity: 0 },
@@ -65,7 +61,6 @@ export default function AdminDashboard() {
     [reducedMotion]
   );
 
-  // Loading state
   if (isLoading && !statistics) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -77,7 +72,6 @@ export default function AdminDashboard() {
     );
   }
 
-  // Error state
   if (error && !statistics) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -107,7 +101,7 @@ export default function AdminDashboard() {
       animate="visible"
       className="space-y-5 lg:space-y-6"
     >
-      {/* Welcome Banner */}
+      {}
       <motion.div variants={itemVariants}>
         <WelcomeBanner
           userName={`${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim()}
@@ -119,7 +113,7 @@ export default function AdminDashboard() {
         />
       </motion.div>
 
-      {/* No Semester Warning */}
+      {}
       {!isLoading && !hasSemesters && (
         <motion.div variants={itemVariants}>
           <GlassCard variant="light" padding="sm" className="border-l-4 border-l-mtu-gold-500">
@@ -149,7 +143,7 @@ export default function AdminDashboard() {
         </motion.div>
       )}
 
-      {/* No Current Semester Warning */}
+      {}
       {!isLoading && hasSemesters && !hasCurrentSemester && (
         <motion.div variants={itemVariants}>
           <GlassCard variant="light" padding="sm" className="border-l-4 border-l-mtu-turquoise-500">
@@ -178,12 +172,12 @@ export default function AdminDashboard() {
         </motion.div>
       )}
 
-      {/* Stats Grid */}
+      {}
       <motion.div variants={itemVariants}>
         <AdminStatsGrid statistics={statistics} />
       </motion.div>
 
-      {/* Pending Items (5/12) + Today Sessions (7/12) */}
+      {}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <motion.div variants={itemVariants} className="lg:col-span-5">
           <PendingItems items={pendingItems} onNavigate={(path) => navigate(path)} />
@@ -193,12 +187,12 @@ export default function AdminDashboard() {
         </motion.div>
       </div>
 
-      {/* Attendance Overview - Full Width */}
+      {}
       <motion.div variants={itemVariants}>
         <AttendanceOverview statistics={statistics} />
       </motion.div>
 
-      {/* Department Stats (7/12) + Recent Activities (5/12) */}
+      {}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <motion.div variants={itemVariants} className="lg:col-span-7">
           <DepartmentStats stats={statistics?.departmentStats} />
@@ -211,3 +205,4 @@ export default function AdminDashboard() {
     </motion.div>
   );
 }
+

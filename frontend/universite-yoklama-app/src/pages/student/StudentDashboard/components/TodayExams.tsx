@@ -23,7 +23,6 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
   const { user } = useAuth();
   const { currentSemester } = useCurrentSemester();
 
-  // Fetch student's enrolled courses
   const { data: enrolledCourses = [] } = useQuery({
     queryKey: ['student-enrolled-courses', user?.id],
     queryFn: () => coursesApi.getByStudent(user!.id),
@@ -38,7 +37,6 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
     staleTime: 30000,
   });
 
-  // Filter to today's exams for this student's enrolled courses
   const todayExams = useMemo(() => {
   
     if (!allExams.length || !enrolledCourses.length) return [];
@@ -54,7 +52,6 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
       .sort((a, b) => a.startDateTime.localeCompare(b.startDateTime));
   }, [allExams, enrolledCourses]);
 
-  // Don't render if no exams today and not loading
   if (!isLoading && todayExams.length === 0) return null;
 
   if (isLoading) {
@@ -146,3 +143,4 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
     </GlassCard>
   );
 }
+

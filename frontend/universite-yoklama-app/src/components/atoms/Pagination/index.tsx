@@ -25,7 +25,6 @@ export function Pagination({
   const startItem = (currentPage - 1) * pageSize + 1;
   const endItem = Math.min(currentPage * pageSize, totalCount);
 
-  // Build page number array with ellipsis
   const getPageNumbers = (): (number | 'ellipsis')[] => {
     const delta = 2;
     const pages: (number | 'ellipsis')[] = [];
@@ -54,7 +53,7 @@ export function Pagination({
 
   return (
     <div className={cn('flex flex-col sm:flex-row items-center justify-between gap-3 pt-4', className)}>
-      {/* Info */}
+      {}
       <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 whitespace-nowrap">
         {totalCount > 0 ? (
           <>
@@ -68,9 +67,9 @@ export function Pagination({
         )}
       </p>
 
-      {/* Controls */}
+      {}
       <div className="flex items-center gap-1">
-        {/* Prev */}
+        {}
         <button
           className={cn(btnBase, 'text-mtu-gray-500 dark:text-mtu-gray-400 hover:bg-mtu-navy-50 dark:hover:bg-mtu-navy-800')}
           onClick={() => onPageChange(currentPage - 1)}
@@ -80,7 +79,7 @@ export function Pagination({
           <ChevronLeft className="w-4 h-4" />
         </button>
 
-        {/* Page numbers */}
+        {}
         {pageNumbers.map((page, idx) =>
           page === 'ellipsis' ? (
             <span
@@ -107,7 +106,7 @@ export function Pagination({
           )
         )}
 
-        {/* Next */}
+        {}
         <button
           className={cn(btnBase, 'text-mtu-gray-500 dark:text-mtu-gray-400 hover:bg-mtu-navy-50 dark:hover:bg-mtu-navy-800')}
           onClick={() => onPageChange(currentPage + 1)}
@@ -120,3 +119,4 @@ export function Pagination({
     </div>
   );
 }
+

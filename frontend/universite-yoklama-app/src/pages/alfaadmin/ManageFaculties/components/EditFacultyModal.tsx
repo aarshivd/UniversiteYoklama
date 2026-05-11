@@ -2,9 +2,6 @@
 
 import { useTranslation } from '@/hooks/useTranslation';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// EDIT FACULTY MODAL — Dual-theme glassmorphism
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
@@ -87,3 +84,4 @@ export default function EditFacultyModal({ isOpen, onClose, faculty, onSuccess }
     </Modal>
   );
 }
+

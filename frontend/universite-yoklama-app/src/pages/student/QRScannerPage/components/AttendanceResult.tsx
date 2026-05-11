@@ -107,7 +107,7 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
         exit={{ scale: 0.9, opacity: 0 }}
         className={`w-full max-w-sm rounded-3xl p-8 text-center bg-gradient-to-br ${config.gradient} border ${config.border} backdrop-blur-xl`}
       >
-        {/* Icon */}
+        {}
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
@@ -123,7 +123,7 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
           </motion.div>
         </motion.div>
 
-        {/* Title */}
+        {}
         <motion.h2
           id="result-heading"
           initial={{ opacity: 0, y: 10 }}
@@ -134,7 +134,7 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
           {config.title}
         </motion.h2>
 
-        {/* Pending subtitle */}
+        {}
         {config.subtitle && (
           <motion.div
             initial={{ opacity: 0 }}
@@ -147,7 +147,7 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
           </motion.div>
         )}
 
-        {/* Message */}
+        {}
         <motion.p
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -157,7 +157,7 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
           {result.message}
         </motion.p>
 
-        {/* Location / Distance Info */}
+        {}
         {result.distanceFromClassroom !== null && result.distanceFromClassroom !== undefined ? (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
@@ -191,7 +191,7 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
           </motion.div>
         )}
 
-        {/* Actions */}
+        {}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -233,3 +233,4 @@ export default function AttendanceResult({ result, onClose, onGoToDashboard }: R
     </motion.div>
   );
 }
+

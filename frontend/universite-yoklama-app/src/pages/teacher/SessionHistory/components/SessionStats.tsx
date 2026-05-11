@@ -11,7 +11,7 @@ interface SessionStatsProps {
 export default function SessionStats({ stats }: Readonly<SessionStatsProps>) {
   return (
     <section aria-label="Oturum istatistikleri">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
           variant="navy"
           title="Toplam Oturum"
@@ -40,3 +40,4 @@ export default function SessionStats({ stats }: Readonly<SessionStatsProps>) {
     </section>
   );
 }
+

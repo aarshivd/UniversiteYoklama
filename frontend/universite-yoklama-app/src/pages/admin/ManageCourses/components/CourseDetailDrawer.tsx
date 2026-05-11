@@ -39,7 +39,6 @@ export default function CourseDetailDrawer({
   onManageStudents,
 }: CourseDetailDrawerProps) {
   const { t } = useTranslation();
-  // Fetch enrolled students count
 
   const { data: students = [], isLoading: loadingStudents } = useQuery({
     queryKey: ['course-students', course.id],
@@ -62,7 +61,7 @@ export default function CourseDetailDrawer({
         exit={{ opacity: 0 }}
         className="fixed inset-0 z-50 flex justify-end"
       >
-        {/* Backdrop */}
+        {}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -71,7 +70,7 @@ export default function CourseDetailDrawer({
           onClick={onClose}
         />
 
-        {/* Drawer */}
+        {}
         <motion.div
           initial={{ x: '100%' }}
           animate={{ x: 0 }}
@@ -79,7 +78,7 @@ export default function CourseDetailDrawer({
           transition={{ type: 'spring', damping: 25, stiffness: 200 }}
           className="relative w-full max-w-lg bg-white/95 dark:bg-mtu-navy-600/95 backdrop-blur-xl border-l border-mtu-navy-100/50 dark:border-white/10 overflow-y-auto"
         >
-          {/* Header */}
+          {}
           <div className="sticky top-0 z-10 bg-white/95 dark:bg-mtu-navy-600/95 backdrop-blur-xl border-b border-mtu-navy-100/50 dark:border-white/10 p-6">
             <div className="flex items-start justify-between">
               <div>
@@ -107,9 +106,9 @@ export default function CourseDetailDrawer({
             </div>
           </div>
 
-          {/* Content */}
+          {}
           <div className="p-6 space-y-6">
-            {/* Quick Stats */}
+            {}
             <div className="grid grid-cols-2 gap-4">
               <GlassCard variant="light" padding="md" className="text-center">
                 <Users className="w-6 h-6 text-mtu-turquoise-400 mx-auto mb-2" />
@@ -127,7 +126,7 @@ export default function CourseDetailDrawer({
               </GlassCard>
             </div>
 
-            {/* Teacher Info */}
+            {}
             <GlassCard variant="light" padding="md">
               <div className="flex items-center gap-3 mb-4">
                 <User className="w-5 h-5 text-mtu-turquoise-400" />
@@ -144,7 +143,7 @@ export default function CourseDetailDrawer({
               </div>
             </GlassCard>
 
-            {/* Session Templates */}
+            {}
             <GlassCard variant="light" padding="md">
               <div className="flex items-center gap-3 mb-4">
                 <Calendar className="w-5 h-5 text-mtu-turquoise-400" />
@@ -188,7 +187,7 @@ export default function CourseDetailDrawer({
               )}
             </GlassCard>
 
-            {/* Absence Limits */}
+            {}
             <GlassCard variant="light" padding="md">
               <div className="flex items-center gap-3 mb-4">
                 <AlertTriangle className="w-5 h-5 text-mtu-gold-400" />
@@ -232,7 +231,7 @@ export default function CourseDetailDrawer({
               </div>
             </GlassCard>
 
-            {/* Actions */}
+            {}
             <div className="space-y-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
               <Button
                 variant="secondary"
@@ -260,3 +259,4 @@ export default function CourseDetailDrawer({
     </AnimatePresence>
   );
 }
+

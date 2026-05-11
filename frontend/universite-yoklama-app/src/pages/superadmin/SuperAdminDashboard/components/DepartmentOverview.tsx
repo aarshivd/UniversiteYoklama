@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEPARTMENT OVERVIEW COMPONENT
-// Glassmorphism department list with color-coded rows
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import { Building2, Users, BookOpen, AlertTriangle } from 'lucide-react';
@@ -14,7 +10,6 @@ import { ProgressRing } from '@/components/molecules/ProgressRing';
 import { getRiskColor } from '@/utils/chartHelpers';
 import type { DepartmentAttendanceSummary } from '../types';
 
-// Row number color-coded by attendance rate (dual-theme)
 const getRowNumberClass = (rate: number): string => {
   
   if (rate >= 70) return 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-500/20';
@@ -22,7 +17,6 @@ const getRowNumberClass = (rate: number): string => {
   return 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200/50 dark:border-red-500/20';
 };
 
-// Text color based on attendance rate (dual-theme)
 const getRiskTextClass = (rate: number): string => {
   
   if (rate >= 70) return 'text-emerald-600 dark:text-emerald-400';
@@ -61,7 +55,7 @@ export default function DepartmentOverview({
 
   return (
     <GlassCard variant="light" padding="none" className="overflow-hidden border-l-4 border-l-mtu-navy-500">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20 backdrop-blur-sm">
@@ -74,7 +68,7 @@ export default function DepartmentOverview({
         </div>
       </div>
 
-      {/* Department List */}
+      {}
       <div className="divide-y divide-mtu-gray-100 dark:divide-white/5 max-h-[420px] overflow-y-auto">
         {sortedDepartments.map((dept, index) => (
           <motion.div
@@ -95,7 +89,7 @@ export default function DepartmentOverview({
             }`}
           >
             <div className="flex items-center justify-between gap-3">
-              {/* Row number — color-coded by attendance */}
+              {}
               <span className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-sm ${getRowNumberClass(dept.attendanceRate)}`}>
                 {index + 1}
               </span>
@@ -191,3 +185,4 @@ function DepartmentOverviewSkeleton() {
     </GlassCard>
   );
 }
+

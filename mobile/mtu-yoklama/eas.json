@@ -1,0 +1,53 @@
+{
+  "cli": {
+    "version": ">= 12.0.0"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.yoklama.mtu.edu.tr"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle",
+        "resourceClass": "large"
+      },
+      "ios": {
+        "resourceClass": "large"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.yoklama.mtu.edu.tr",
+        "EXPO_PUBLIC_MMKV_KEY": "$EAS_SECRET_MMKV_KEY",
+        "EXPO_PUBLIC_ENABLE_PROGUARD": "true",
+        "EXPO_PUBLIC_SENTRY_DSN": "$EAS_SECRET_SENTRY_DSN_PRODUCTION",
+        "EXPO_PUBLIC_ENVIRONMENT": "production"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "android": {
+        "serviceAccountKeyPath": "./google-play-service-account.json",
+        "track": "internal"
+      },
+      "ios": {
+        "appleId": "TO_BE_SET_VIA_APPLE_ID_ENV_VAR",
+        "ascAppId": "TO_BE_SET_VIA_ASC_APP_ID_ENV_VAR",
+        "appleTeamId": "TO_BE_SET_VIA_APPLE_TEAM_ID_ENV_VAR"
+      }
+    }
+  }
+}

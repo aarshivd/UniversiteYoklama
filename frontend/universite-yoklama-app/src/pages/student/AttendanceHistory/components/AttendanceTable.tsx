@@ -62,7 +62,6 @@ export default function AttendanceTable({ records }: Readonly<AttendanceTablePro
     );
   }
 
-  // Group records by date
   const groupedRecords = records.reduce<Record<string, MappedAttendanceRecord[]>>((acc, record) => {
 
     const dateKey = record.sessionDate.split('T')[0] || record.sessionDate;
@@ -174,3 +173,4 @@ export default function AttendanceTable({ records }: Readonly<AttendanceTablePro
     </div>
   );
 }
+

@@ -28,7 +28,6 @@ namespace UniversiteYoklamaAPI.Controllers
             return userId;
         }
 
-        /// <summary>GET /api/notifications?page=1&amp;pageSize=20</summary>
         [HttpGet]
         public async Task<ActionResult<ApiResponseDto<List<NotificationDto>>>> GetAll(
             [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
@@ -47,7 +46,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>GET /api/notifications/unread-count</summary>
         [HttpGet("unread-count")]
         public async Task<ActionResult<ApiResponseDto<UnreadCountDto>>> GetUnreadCount()
         {
@@ -64,7 +62,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>PUT /api/notifications/{id}/read</summary>
         [HttpPut("{id}/read")]
         public async Task<ActionResult<ApiResponseDto<object>>> MarkAsRead(int id)
         {
@@ -81,7 +78,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>PUT /api/notifications/read-all</summary>
         [HttpPut("read-all")]
         public async Task<ActionResult<ApiResponseDto<object>>> MarkAllAsRead()
         {
@@ -98,7 +94,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>DELETE /api/notifications/{id}</summary>
         [HttpDelete("{id}")]
         public async Task<ActionResult<ApiResponseDto<object>>> Delete(int id)
         {
@@ -115,7 +110,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>DELETE /api/notifications</summary>
         [HttpDelete]
         public async Task<ActionResult<ApiResponseDto<object>>> DeleteAll()
         {

@@ -49,7 +49,7 @@ const getRelativeTime = (date: Date): string => {
   return date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 };
 
-/** Accuracy color coding (visual feedback only, no classroom label) */
+
 const getAccuracyColor = (accuracy?: number): string => {
   if (!accuracy) return 'text-mtu-gray-500 dark:text-mtu-gray-400';
   if (accuracy <= 50) return 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400';
@@ -115,7 +115,7 @@ export default function LocationStatusCard({
           (statusType === 'loading' || statusType === 'refreshing') && 'ring-2 ring-mtu-turquoise-500/30'
         )}
       >
-        {/* Header */}
+        {}
         <div className="flex items-center gap-3 mb-4">
           <div className={cn(
             'w-10 h-10 rounded-xl flex items-center justify-center transition-colors shrink-0',
@@ -152,7 +152,7 @@ export default function LocationStatusCard({
           </div>
         </div>
 
-        {/* Content */}
+        {}
         <AnimatePresence mode="wait">
           {loading && !position ? (
             <motion.div
@@ -194,7 +194,7 @@ export default function LocationStatusCard({
               exit="exit"
               className="space-y-3"
             >
-              {/* Coordinates */}
+              {}
               <div className="grid grid-cols-2 gap-2">
                 <div className="bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/10 rounded-lg p-3 border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
                   <div className="flex items-center gap-1.5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 text-xs mb-1 font-medium">
@@ -216,7 +216,7 @@ export default function LocationStatusCard({
                 </div>
               </div>
 
-              {/* Accuracy + Status Badge */}
+              {}
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Target className="w-4 h-4 text-mtu-gray-500 dark:text-mtu-gray-400 shrink-0" />
@@ -255,7 +255,7 @@ export default function LocationStatusCard({
                 </AnimatePresence>
               </div>
 
-              {/* Last Updated */}
+              {}
               {lastUpdated && (
                 <div className="flex items-center gap-2 text-mtu-gray-500 dark:text-mtu-gray-500 text-xs pt-2 border-t border-mtu-gray-200/50 dark:border-white/5">
                   <Clock className="w-3 h-3 shrink-0" />
@@ -272,7 +272,7 @@ export default function LocationStatusCard({
           ) : null}
         </AnimatePresence>
 
-        {/* Decorative gradient overlay */}
+        {}
         {isRefreshing && (
           <motion.div
             className="absolute inset-0 pointer-events-none"
@@ -287,3 +287,4 @@ export default function LocationStatusCard({
     </motion.div>
   );
 }
+

@@ -16,31 +16,25 @@ import type {
 import { defaultFilters } from '../types';
 
 interface UseSessionHistoryResult {
-  // Data
   readonly sessions: readonly SessionSummary[];
   readonly courses: readonly Course[];
   readonly stats: SessionStatsSummary;
 
-  // Filters
   readonly filters: SessionFilters;
   readonly setFilters: (filters: SessionFilters) => void;
   readonly resetFilters: () => void;
 
-  // Pagination
   readonly currentPage: number;
   readonly setCurrentPage: (page: number) => void;
   readonly totalPages: number;
   readonly pageSize: number;
 
-  // Loading states
   readonly isLoading: boolean;
   readonly isLoadingDetail: boolean;
   readonly error: string | null;
 
-  // Actions
   readonly refetch: () => void;
 
-  // Detail modal
   readonly selectedSession: SessionDetail | null;
   readonly isDetailModalOpen: boolean;
   readonly openDetailModal: (sessionId: string) => void;
@@ -52,15 +46,12 @@ const PAGE_SIZE = 10;
 export function useSessionHistory(teacherId: number | undefined): UseSessionHistoryResult {
   const queryClient = useQueryClient();
 
-  // Local state for filters and pagination
   const [filters, setFilters] = useState<SessionFilters>(defaultFilters);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Detail modal state
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
-  // React Query - Courses (for filter dropdown AND per-course session fetching)
   const {
     data: courses = [],
     isLoading: coursesLoading,
@@ -71,7 +62,6 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
     staleTime: 60000,
   });
 
-  // Fetch sessions for each course via reports API (real attendance data)
   const sessionQueries = useQueries({
     queries: courses.map((course) => ({
       queryKey: ['teacher-course-sessions', teacherId, course.id],
@@ -84,7 +74,6 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
   const sessionsLoading = sessionQueries.some(q => q.isLoading);
   const sessionsError = sessionQueries.find(q => q.error)?.error ?? null;
 
-  // React Query - Session Detail (only when a session is selected)
   const {
     data: sessionDetailData,
     isLoading: isLoadingDetail,
@@ -100,7 +89,6 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
     staleTime: 30000,
   });
 
-  // Transform TeacherSessionSummary to SessionSummary with real attendance data
   const sessions = useMemo<SessionSummary[]>(() => {
     const allSessions: SessionSummary[] = [];
 
@@ -115,7 +103,6 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
           ? (s.attendedStudentsCount / s.enrolledStudentsCount) * 100
           : 0;
 
-        // Build full datetime strings for date parsing
         const dateStr = s.sessionDate?.split('T')[0] || '';
         const startDateTime = s.attendanceStartTime
           || (dateStr && s.startTime ? `${dateStr}T${s.startTime}:00` : s.sessionDate);
@@ -145,26 +132,21 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
     return allSessions;
   }, [sessionQueries, courses]);
 
-  // Client-side filtering
   const filteredSessions = useMemo(() => {
     let result = [...sessions];
 
-    // Filter by courseId
     if (filters.courseId) {
       result = result.filter(s => s.courseId === filters.courseId);
     }
 
-    // Filter by session type
     if (filters.sessionType !== 'all') {
       result = result.filter(s => s.sessionType === filters.sessionType);
     }
 
-    // Filter by status
     if (filters.status !== 'all') {
       result = result.filter(s => s.status === filters.status);
     }
 
-    // Filter by date range
     if (filters.startDate) {
       const startMs = new Date(filters.startDate).getTime();
       result = result.filter(s => new Date(s.startTime).getTime() >= startMs);
@@ -176,13 +158,11 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
       result = result.filter(s => new Date(s.startTime).getTime() <= endMs);
     }
 
-    // Sort by date (newest first)
     result.sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
 
     return result;
   }, [sessions, filters]);
 
-  // Calculate stats from real data
   const stats = useMemo<SessionStatsSummary>(() => {
     const completedSessions = filteredSessions.filter(s => s.status === 'Completed');
     const totalAttendanceRate = completedSessions.reduce((sum, s) => sum + s.attendanceRate, 0);
@@ -198,24 +178,20 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
     };
   }, [filteredSessions]);
 
-  // Pagination
   const totalPages = Math.ceil(filteredSessions.length / PAGE_SIZE);
   const paginatedSessions = useMemo(() => {
     const start = (currentPage - 1) * PAGE_SIZE;
     return filteredSessions.slice(start, start + PAGE_SIZE);
   }, [filteredSessions, currentPage]);
 
-  // Reset page when filters change
   useEffect(() => {
     setCurrentPage(1);
   }, [filters]);
 
-  // Reset filters
   const resetFilters = useCallback(() => {
     setFilters(defaultFilters);
   }, []);
 
-  // Build selected session detail from records
   const selectedSession = useMemo<SessionDetail | null>(() => {
     if (!selectedSessionId || !sessionDetailData) return null;
 
@@ -237,6 +213,9 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
         status: attendanceStatus,
         attendanceTime: r.attendanceTime,
         deviceInfo: undefined,
+        isLocationValid: r.isLocationValid,
+        markSource: r.markSource ?? 'Qr',
+        markedByName: r.markedByName,
       };
     });
 
@@ -246,24 +225,20 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
     };
   }, [selectedSessionId, sessionDetailData, filteredSessions]);
 
-  // Open detail modal
   const openDetailModal = useCallback((sessionId: string) => {
     setSelectedSessionId(sessionId);
     setIsDetailModalOpen(true);
   }, []);
 
-  // Close detail modal
   const closeDetailModal = useCallback(() => {
     setIsDetailModalOpen(false);
     setSelectedSessionId(null);
   }, []);
 
-  // Refetch all session data
   const handleRefetch = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['teacher-course-sessions', teacherId] });
   }, [queryClient, teacherId]);
 
-  // Error handling
   const error = sessionsError
     ? handleApiError(sessionsError, {
         showToast: false,
@@ -294,3 +269,4 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
     closeDetailModal,
   };
 }
+

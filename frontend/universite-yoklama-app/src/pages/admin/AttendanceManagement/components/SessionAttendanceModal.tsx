@@ -56,7 +56,6 @@ export default function SessionAttendanceModal({
     staleTime: 60 * 1000,
   });
 
-  // ── Single row status change ──────────────────────────────────────────────
   const handleStatusChange = useCallback((student: SessionStudentAttendanceItem, newStatus: AttendanceStatusType) => {
     const originalStatus = mapBackendStatusToEditableType(student.attendanceStatus);
 
@@ -76,7 +75,6 @@ export default function SessionAttendanceModal({
     });
   }, []);
 
-  // ── Bulk apply ────────────────────────────────────────────────────────────
   const handleBulkApply = useCallback(() => {
     if (!bulkStatus || selectedRows.length === 0 || !report) return;
 
@@ -138,7 +136,6 @@ export default function SessionAttendanceModal({
     return mapBackendStatusToEditableType(student.attendanceStatus);
   }, [pendingChanges]);
 
-  // ── Table columns ─────────────────────────────────────────────────────────
   const columns: Column<SessionStudentAttendanceItem>[] = useMemo(() => [
     {
       id: 'studentNumber',
@@ -172,7 +169,6 @@ export default function SessionAttendanceModal({
         const effectiveStatus = getEffectiveStatus(row);
         const isChanged = pendingChanges.has(row.recordId);
 
-        // Read-only mode: past semester or no record
         if (!isCurrentSemester || row.recordId === 0) {
           const display = getDisplayStatus(row.attendanceStatus);
           return (
@@ -272,7 +268,6 @@ export default function SessionAttendanceModal({
     },
   ], [getEffectiveStatus, pendingChanges, isCurrentSemester, handleStatusChange]);
 
-  // ── Derived values ────────────────────────────────────────────────────────
   const sessionDate = report ? new Date(report.sessionDate).toLocaleDateString('tr-TR', {
     day: 'numeric',
     month: 'long',
@@ -295,7 +290,7 @@ export default function SessionAttendanceModal({
           </div>
         ) : report ? (
           <div className="space-y-4">
-            {/* Read-only mode warning */}
+            {}
             {!isCurrentSemester && (
               <GlassCard variant="colored" padding="sm" className="border-amber-300 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-500/5">
                 <div className="flex items-center gap-2">
@@ -307,7 +302,7 @@ export default function SessionAttendanceModal({
               </GlassCard>
             )}
 
-            {/* Session Info Card */}
+            {}
             <GlassCard variant="colored" padding="sm" className="border-mtu-turquoise-200/60 dark:border-mtu-turquoise-500/20 bg-mtu-turquoise-50/30 dark:bg-mtu-turquoise-500/5">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="flex items-center gap-2">
@@ -345,9 +340,9 @@ export default function SessionAttendanceModal({
               </div>
             </GlassCard>
 
-            {/* Attendance Stats */}
+            {}
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-              {/* Katılım — turquoise ring */}
+              {}
               <GlassCard variant="colored" padding="sm" className="border-mtu-turquoise-200 dark:border-mtu-turquoise-500/20">
                 <div className="text-center">
                   <ProgressRing
@@ -362,7 +357,7 @@ export default function SessionAttendanceModal({
                 </div>
               </GlassCard>
 
-              {/* Katıldı — emerald */}
+              {}
               <GlassCard variant="colored" padding="sm" className="border-emerald-200 dark:border-emerald-500/20 bg-emerald-50/40 dark:bg-emerald-500/5">
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-5 h-5 text-emerald-500 dark:text-emerald-400 shrink-0" />
@@ -373,7 +368,7 @@ export default function SessionAttendanceModal({
                 </div>
               </GlassCard>
 
-              {/* Katılmadı — red */}
+              {}
               <GlassCard variant="colored" padding="sm" className="border-red-200 dark:border-red-500/20 bg-red-50/40 dark:bg-red-500/5">
                 <div className="flex items-center gap-2">
                   <XCircle className="w-5 h-5 text-red-500 dark:text-red-400 shrink-0" />
@@ -384,7 +379,7 @@ export default function SessionAttendanceModal({
                 </div>
               </GlassCard>
 
-              {/* Sınıf Dışı — orange */}
+              {}
               <GlassCard variant="colored" padding="sm" className="border-mtu-orange-200 dark:border-mtu-orange-500/20 bg-mtu-orange-50/40 dark:bg-mtu-orange-500/5">
                 <div className="flex items-center gap-2">
                   <AlertCircle className="w-5 h-5 text-mtu-orange-500 dark:text-mtu-orange-400 shrink-0" />
@@ -395,7 +390,7 @@ export default function SessionAttendanceModal({
                 </div>
               </GlassCard>
 
-              {/* Mazeretli — blue/turquoise */}
+              {}
               <GlassCard variant="colored" padding="sm" className="border-mtu-turquoise-200 dark:border-mtu-turquoise-500/20 bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/5">
                 <div className="flex items-center gap-2">
                   <FileText className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0" />
@@ -407,7 +402,7 @@ export default function SessionAttendanceModal({
               </GlassCard>
             </div>
 
-            {/* Bulk Action Toolbar — visible when rows are selected */}
+            {}
             {isCurrentSemester && selectedRows.length > 0 && (
               <GlassCard variant="colored" padding="sm" className="border-mtu-gold-300 dark:border-mtu-gold-500/30 bg-mtu-gold-50/50 dark:bg-mtu-gold-500/5">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
@@ -451,7 +446,7 @@ export default function SessionAttendanceModal({
               </GlassCard>
             )}
 
-            {/* Students Table */}
+            {}
             <DataTable<SessionStudentAttendanceItem>
               data={report.studentAttendances || []}
               columns={columns}
@@ -475,7 +470,7 @@ export default function SessionAttendanceModal({
               }}
             />
 
-            {/* Footer Actions */}
+            {}
             {isCurrentSemester && (
               <div className="flex items-center justify-between pt-3 border-t border-mtu-turquoise-100/60 dark:border-mtu-turquoise-500/10">
                 <div>
@@ -518,7 +513,7 @@ export default function SessionAttendanceModal({
         )}
       </Modal>
 
-      {/* Confirm save modal */}
+      {}
       <ConfirmModal
         isOpen={showConfirm}
         onClose={() => setShowConfirm(false)}
@@ -533,3 +528,4 @@ export default function SessionAttendanceModal({
     </>
   );
 }
+

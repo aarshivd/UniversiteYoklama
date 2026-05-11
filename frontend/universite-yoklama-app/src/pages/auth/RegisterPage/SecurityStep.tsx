@@ -5,28 +5,19 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { motion } from 'framer-motion';
 import { Lock, ShieldCheck, AlertCircle, ArrowRight } from 'lucide-react';
 
-// Components
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { PasswordStrength } from '@/components/atoms/PasswordStrength';
 
-// Hooks
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
-// Types
 import type { StepProps } from './index';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 interface SecurityStepProps extends StepProps {
   isLoading?: boolean;
   apiError?: string | null;
 }
 
-// ============================================================================
-// COMPONENT
-// ============================================================================
 export default function SecurityStep({
   data,
   onChange,
@@ -40,7 +31,7 @@ export default function SecurityStep({
 
   return (
     <div className="space-y-4">
-      {/* API Error */}
+      {}
       {apiError && (
         <motion.div
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -57,7 +48,7 @@ export default function SecurityStep({
         </motion.div>
       )}
 
-      {/* Password Input */}
+      {}
       <Input
         variant="glass-light"
         type="password"
@@ -74,7 +65,7 @@ export default function SecurityStep({
         {t('auth.passwordRequirements')}
       </div>
 
-      {/* Password Strength Indicator */}
+      {}
       {data.password && (
         <PasswordStrength
           password={data.password}
@@ -86,7 +77,7 @@ export default function SecurityStep({
         />
       )}
 
-      {/* Confirm Password Input */}
+      {}
       <Input
         variant="glass-light"
         type="password"
@@ -99,7 +90,7 @@ export default function SecurityStep({
         aria-label={t('auth.confirmPassword')}
       />
 
-      {/* Submit Button */}
+      {}
       <Button
         type="button"
         variant="secondary"
@@ -115,3 +106,4 @@ export default function SecurityStep({
     </div>
   );
 }
+

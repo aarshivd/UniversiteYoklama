@@ -13,7 +13,6 @@ export function useAttendanceManagement() {
   const queryClient = useQueryClient();
   const [selectedSemesterId, setSelectedSemesterId] = useState<number | undefined>(undefined);
 
-  // Aktif dönemi otomatik seç
   const { currentSemester } = useCurrentSemester();
 
   useEffect(() => {
@@ -22,13 +21,11 @@ export function useAttendanceManagement() {
     }
   }, [currentSemester, selectedSemesterId]);
 
-  // Build filter from semester
   const filter = useMemo((): ReportFilter | undefined => {
     if (!selectedSemesterId) return undefined;
     return { semesterId: selectedSemesterId };
   }, [selectedSemesterId]);
 
-  // Fetch courses overview
   const {
     data: coursesOverview = [],
     isLoading: coursesLoading,
@@ -39,7 +36,6 @@ export function useAttendanceManagement() {
     staleTime: 60 * 1000,
   });
 
-  // Bulk update mutation
   const bulkUpdateMutation = useMutation({
     mutationFn: (dto: AdminBulkUpdateAttendanceDto) =>
       attendanceApi.adminBulkUpdateStatus(dto),
@@ -50,7 +46,6 @@ export function useAttendanceManagement() {
         toast.warning(`${result.failedCount} kayıt güncellenemedi.`);
       }
 
-      // Invalidate related queries
       queryClient.invalidateQueries({ queryKey: ['admin-session-details', variables.sessionId] });
       queryClient.invalidateQueries({ queryKey: ['admin-course-sessions'] });
       queryClient.invalidateQueries({ queryKey: ['admin-courses-overview'] });
@@ -78,3 +73,4 @@ export function useAttendanceManagement() {
     isUpdating: bulkUpdateMutation.isPending,
   };
 }
+

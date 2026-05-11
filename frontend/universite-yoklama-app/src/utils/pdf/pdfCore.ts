@@ -1,15 +1,7 @@
-// ═══════════════════════════════════════════════════════════════
-// PDF CORE — Paylaşılan altyapı
-// MTÜ renkleri, font, header/footer, kartlar, tablo stilleri,
-// grafik çiziciler, çeviri yardımcıları
-// ═══════════════════════════════════════════════════════════════
 
 import jsPDF from 'jspdf';
 import { ROBOTO_REGULAR_BASE64 } from '../turkishFont';
 
-// ═══════════════════════════════════════════════════════════════
-// MTÜ KURUMSAL RENKLER
-// ═══════════════════════════════════════════════════════════════
 
 export const MTU = {
   navy:       [38, 47, 89]    as [number, number, number],
@@ -39,9 +31,6 @@ export const CARD_ACCENTS: [number, number, number][] = [
   MTU.turquoise, MTU.navy, MTU.success, MTU.gold, MTU.orange, MTU.error,
 ];
 
-// ═══════════════════════════════════════════════════════════════
-// FONT & METİN YARDIMCILARI
-// ═══════════════════════════════════════════════════════════════
 
 export function registerFont(doc: jsPDF): void {
   doc.addFileToVFS('Roboto-Regular.ttf', ROBOTO_REGULAR_BASE64);
@@ -50,21 +39,18 @@ export function registerFont(doc: jsPDF): void {
   doc.setFont('Roboto', 'normal');
 }
 
-/** Null-safe .toFixed(1) — external data may have undefined/null rates */
+
 export function safeRate(val: number | undefined | null): string {
   return (val ?? 0).toFixed(1);
 }
 
-/** Font + size + color'ı tek çağrıda set eder. */
+
 export function setTextStyle(doc: jsPDF, size: number, color?: [number, number, number]): void {
   doc.setFontSize(size);
   doc.setFont('Roboto', 'normal');
   if (color) doc.setTextColor(...color);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// LOGO (async, cached)
-// ═══════════════════════════════════════════════════════════════
 
 let _logoCache: string | null = null;
 
@@ -86,9 +72,6 @@ export async function loadLogo(): Promise<string | null> {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// PREMIUM HEADER
-// ═══════════════════════════════════════════════════════════════
 
 export interface HeaderOpts {
   title: string;
@@ -109,7 +92,7 @@ export function addPremiumHeader(doc: jsPDF, opts: HeaderOpts): number {
   if (logo) {
     try {
       doc.addImage(logo, 'PNG', logoX, logoY, logoSize, logoSize);
-    } catch { /* logo yüklenemezse devam et */ }
+    } catch {  }
   }
 
   setTextStyle(doc, 14, MTU.navy);
@@ -160,9 +143,6 @@ export function addPremiumHeader(doc: jsPDF, opts: HeaderOpts): number {
   return y + 4;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// SECTION DIVIDER
-// ═══════════════════════════════════════════════════════════════
 
 export function addSectionDivider(doc: jsPDF, title: string, startY: number): number {
   const pw = doc.internal.pageSize.width;
@@ -180,9 +160,6 @@ export function addSectionDivider(doc: jsPDF, title: string, startY: number): nu
   return startY + 14;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// PREMIUM SUMMARY CARDS
-// ═══════════════════════════════════════════════════════════════
 
 export function addPremiumCards(
   doc: jsPDF,
@@ -226,9 +203,6 @@ export function addPremiumCards(
   return startY + rows * (cardH + gap) + 2;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// PREMIUM FOOTER
-// ═══════════════════════════════════════════════════════════════
 
 export function addPremiumFooter(doc: jsPDF): void {
   const count = doc.getNumberOfPages();
@@ -258,9 +232,6 @@ export function addPremiumFooter(doc: jsPDF): void {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// PREMIUM TABLE DEFAULTS
-// ═══════════════════════════════════════════════════════════════
 
 export function premiumTableDefaults() {
   return {
@@ -298,9 +269,6 @@ export function attendanceCellHook(colIndex: number) {
   };
 }
 
-// ═══════════════════════════════════════════════════════════════
-// SAYFA KONTROLÜ
-// ═══════════════════════════════════════════════════════════════
 
 export function checkPageBreak(doc: jsPDF, neededHeight: number, currentY: number): number {
   const pageHeight = doc.internal.pageSize.height;
@@ -312,9 +280,6 @@ export function checkPageBreak(doc: jsPDF, neededHeight: number, currentY: numbe
   return currentY;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// GRAFİK ÇİZİCİLER
-// ═══════════════════════════════════════════════════════════════
 
 export function drawHorizontalBarChart(
   doc: jsPDF,
@@ -405,9 +370,6 @@ export function drawCountBarChart(
   return y + 4;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ÇEVİRİ & YARDIMCI FONKSİYONLAR
-// ═══════════════════════════════════════════════════════════════
 
 export function safeFacultyName(f: { facultyName: string; facultyCode?: string }): string {
   return f.facultyName || f.facultyCode || 'İsimsiz Fakülte';
@@ -441,3 +403,4 @@ export function riskLevelColor(level: string): [number, number, number] {
     default: return MTU.gray;
   }
 }
+

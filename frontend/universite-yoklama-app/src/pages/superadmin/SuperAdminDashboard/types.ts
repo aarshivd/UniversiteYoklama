@@ -1,6 +1,3 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// SUPERADMIN DASHBOARD TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import type {
   FacultyAttendanceOverview,
@@ -10,7 +7,6 @@ import type {
 import type { StudentAtRiskDetail } from '@/types/report.types';
 import type { Department } from '@/types/faculty.types';
 
-// Re-export base types for convenience
 export type {
   FacultyAttendanceOverview,
   DepartmentAttendanceSummary,
@@ -19,9 +15,6 @@ export type {
   Department,
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STATS GRID
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface StatCardConfig {
   title: string;
@@ -35,9 +28,6 @@ export interface StatCardConfig {
   };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// TREND DATA
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface TrendDataPoint {
   date: string;
@@ -45,9 +35,6 @@ export interface TrendDataPoint {
   label?: string;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ACTIVITY
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface RecentActivity {
   id: number;
@@ -58,7 +45,6 @@ export interface RecentActivity {
   timestamp: string;
 }
 
-// Activity type colors (dual-theme)
 export const activityTypeColors: Record<string, string> = {
   Create: 'text-emerald-600 dark:text-emerald-400',
   Update: 'text-blue-600 dark:text-blue-400',
@@ -71,7 +57,6 @@ export const activityTypeColors: Record<string, string> = {
   Demote: 'text-orange-600 dark:text-orange-400',
 };
 
-// Activity type background colors for icon containers (dual-theme)
 export const activityTypeBgColors: Record<string, string> = {
   Create: 'bg-emerald-100/60 dark:bg-emerald-500/10 border border-emerald-200/50 dark:border-emerald-500/20',
   Update: 'bg-blue-100/60 dark:bg-blue-500/10 border border-blue-200/50 dark:border-blue-500/20',
@@ -84,7 +69,6 @@ export const activityTypeBgColors: Record<string, string> = {
   Demote: 'bg-orange-100/60 dark:bg-orange-500/10 border border-orange-200/50 dark:border-orange-500/20',
 };
 
-// Activity type icons
 export const activityTypeIcons: Record<string, string> = {
   Create: 'Plus',
   Update: 'Edit',
@@ -97,9 +81,6 @@ export const activityTypeIcons: Record<string, string> = {
   Demote: 'ArrowDown',
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// UNIFIED STAT ITEM (for embedded gradient stats)
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface UnifiedStatItem {
   title: string;
@@ -110,9 +91,6 @@ export interface UnifiedStatItem {
   cardBg?: string;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// COURSE TYPE COLORS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const COURSE_TYPE_COLORS = {
   Theoretical: {
@@ -131,9 +109,6 @@ export const COURSE_TYPE_COLORS = {
   },
 } as const;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CHART COLORS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const CHART_COLORS = {
   primary: '#12A7CD',
@@ -143,3 +118,4 @@ export const CHART_COLORS = {
   danger: '#ef4444',
   muted: '#6b7280',
 };
+

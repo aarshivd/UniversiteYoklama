@@ -43,9 +43,6 @@ namespace UniversiteYoklamaAPI.Controllers
             return userId;
         }
 
-        /// <summary>
-        /// Tüm aktif bölümleri getirir. Admin rolü için sadece kendi bölümünü gösterir.
-        /// </summary>
         [HttpGet]
         public async Task<ActionResult<ApiResponseDto<List<DepartmentDto>>>> GetAllDepartments()
         {
@@ -54,7 +51,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 var userRole = User.FindFirstValue(ClaimTypes.Role);
                 var currentUserId = GetCurrentUserId();
 
-                // Admin sees only their own department — query is cheap, no cache needed
                 if (userRole == "Admin")
                 {
                     var admin = await _context.Users
@@ -90,7 +86,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     return Ok(ApiResponseDto<List<DepartmentDto>>.SuccessResult(adminDepts));
                 }
 
-                // SuperAdmin/Teacher see all departments — cache for 30 minutes
                 var departments = await _cache.GetOrCreateAsync(DeptCacheKeyAll, async entry =>
                 {
                     entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
@@ -253,7 +248,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     return NotFound(ApiResponseDto<bool>.ErrorResult("Bölüm bulunamadı."));
                 }
 
-                // Soft delete
                 department.IsActive = false;
                 await _context.SaveChangesAsync();
                 InvalidateDepartmentsCache();

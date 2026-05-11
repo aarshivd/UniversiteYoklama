@@ -1,17 +1,8 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// SEMESTER TYPES - Dönem Tipleri
-// Backend: SemesterDTOs.cs karşılığı
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Dönem durumu
- */
+
 export type SemesterStatus = 'Aktif' | 'Gelecek' | 'Geçmiş';
 
-/**
- * Dönem bilgisi
- * Backend: SemesterDto
- */
+
 export interface Semester {
   id: number;
   semesterCode: string;
@@ -25,6 +16,8 @@ export interface Semester {
   totalWeeks: number;
   status: SemesterStatus;
   createdDate: string;
+  departmentId: number;
+  departmentName?: string;
   midtermStartDate?: string;
   midtermEndDate?: string;
   finalStartDate?: string;
@@ -33,10 +26,7 @@ export interface Semester {
   makeupEndDate?: string;
 }
 
-/**
- * Dönem listesi özeti
- * Backend: SemesterListItemDto
- */
+
 export interface SemesterListItem {
   id: number;
   semesterCode: string;
@@ -47,6 +37,8 @@ export interface SemesterListItem {
   status: SemesterStatus;
   courseCount: number;
   totalWeeks: number;
+  departmentId: number;
+  departmentName?: string;
   midtermStartDate?: string;
   midtermEndDate?: string;
   finalStartDate?: string;
@@ -55,10 +47,7 @@ export interface SemesterListItem {
   makeupEndDate?: string;
 }
 
-/**
- * Dönem oluşturma
- * Backend: CreateSemesterDto
- */
+
 export interface CreateSemesterDto {
   name: string;
   startDate: string;
@@ -74,10 +63,7 @@ export interface CreateSemesterDto {
   makeupEndDate?: string;
 }
 
-/**
- * Dönem güncelleme
- * Backend: UpdateSemesterDto
- */
+
 export interface UpdateSemesterDto {
   name: string;
   startDate: string;
@@ -92,19 +78,13 @@ export interface UpdateSemesterDto {
   makeupEndDate?: string;
 }
 
-/**
- * Dersleri döneme atama
- * Backend: AssignCoursesToSemesterDto
- */
+
 export interface AssignCoursesToSemesterDto {
   semesterId: number;
   courseIds: number[];
 }
 
-/**
- * Dönem bazlı ders bilgisi
- * Backend: SemesterCourseDto
- */
+
 export interface SemesterCourse {
   courseId: number;
   courseCode: string;
@@ -116,10 +96,7 @@ export interface SemesterCourse {
   assignedDate: string;
 }
 
-/**
- * Toplu atama sonucu
- * Backend: SemesterAssignmentResultDto
- */
+
 export interface SemesterAssignmentResult {
   totalRequested: number;
   successCount: number;
@@ -128,13 +105,11 @@ export interface SemesterAssignmentResult {
   messages: string[];
 }
 
-/**
- * Dönem filtresi
- * Backend: SemesterFilterDto
- */
+
 export interface SemesterFilter {
   semesterId?: number;
   isCurrent?: boolean;
   academicYear?: string;
   isActive?: boolean;
 }
+

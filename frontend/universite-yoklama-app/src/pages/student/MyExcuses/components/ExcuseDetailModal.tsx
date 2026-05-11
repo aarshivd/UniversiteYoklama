@@ -71,7 +71,6 @@ const statusConfig: Record<ExcuseStatus, {
 };
 
 export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDetailModalProps>) {
-  // ESC tuşu ile kapatma
   useEffect(() => {
   
     if (!excuse) return;
@@ -110,7 +109,7 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
           className="w-full max-w-lg max-h-[90vh] overflow-y-auto"
         >
           <div className="relative bg-white dark:bg-mtu-navy-900 border border-mtu-navy-100/50 dark:border-white/10 rounded-2xl shadow-xl backdrop-blur-xl">
-            {/* Header */}
+            {}
             <div className={`sticky top-0 z-10 p-6 pb-4 border-b border-mtu-navy-100/50 dark:border-white/10 rounded-t-2xl ${config.headerGradient}`}>
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
@@ -145,9 +144,9 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
               </div>
             </div>
 
-            {/* Content */}
+            {}
             <div className="p-6 space-y-6">
-              {/* Status Banner */}
+              {}
               <div className={`p-4 rounded-xl ${config.lightBgClass} border ${config.borderClass}`}>
                 <div className="flex items-center gap-3">
                   <div className={`w-10 h-10 rounded-full ${config.bgClass} flex items-center justify-center`}>
@@ -169,7 +168,7 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
                 </div>
               </div>
 
-              {/* Session Date */}
+              {}
               <div className="flex items-center gap-3">
                 <div className={`w-10 h-10 rounded-xl ${config.bgClass} flex items-center justify-center`}>
                   <Calendar className={`w-5 h-5 ${config.iconColor}`} />
@@ -182,7 +181,7 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
                 </div>
               </div>
 
-              {/* Reason */}
+              {}
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <MessageSquare className="w-4 h-4 text-mtu-gray-500 dark:text-mtu-gray-400" />
@@ -193,7 +192,7 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
                 </div>
               </div>
 
-              {/* Documents */}
+              {}
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <FileText className="w-4 h-4 text-mtu-gray-500 dark:text-mtu-gray-400" />
@@ -209,7 +208,6 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
                         try {
                           const blob = await fileUploadApi.downloadExcuseFile(file.id);
 
-                          // Blob içeriğinin gerçekten dosya olduğunu doğrula
                           if (blob.type === 'application/json' || blob.type === 'application/problem+json' || blob.size < 50) {
                             console.error('[ExcuseDetail] Dosya indirme başarısız — sunucu hata döndü');
                             alert('Dosya indirilemedi. Lütfen tekrar deneyin.');
@@ -258,7 +256,7 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
                 )}
               </div>
 
-              {/* Rejection Reason */}
+              {}
               {excuse.status === 'Rejected' && excuse.rejectionReason && (
                 <div>
                   <div className="flex items-center gap-2 mb-2">
@@ -271,7 +269,7 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
                 </div>
               )}
 
-              {/* Reviewer */}
+              {}
               {excuse.reviewedBy && (
                 <div className="flex items-center gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
                   <User className="w-4 h-4 text-mtu-gray-500 dark:text-mtu-gray-400" />
@@ -287,3 +285,4 @@ export default function ExcuseDetailModal({ excuse, onClose }: Readonly<ExcuseDe
     </AnimatePresence>
   );
 }
+

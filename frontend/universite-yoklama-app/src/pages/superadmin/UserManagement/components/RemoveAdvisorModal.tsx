@@ -2,12 +2,8 @@
 
 import { useTranslation } from '@/hooks/useTranslation';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// REMOVE ADVISOR MODAL COMPONENT
-// Glassmorphism confirmation modal for demoting admin to teacher
-// ═══════════════════════════════════════════════════════════════════════════════
 
-import { AlertTriangle, UserMinus, Building2 } from 'lucide-react';
+import { AlertTriangle, Building2 } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '@/components/organisms/Modal';
 import { Button } from '@/components/atoms/Button';
@@ -52,7 +48,7 @@ export default function RemoveAdvisorModal({
   return (
     <Modal isOpen={true} onClose={onClose} title="Danışmanlığı Kaldır" size="md">
       <div className="space-y-6">
-        {/* Warning Message */}
+        {}
         <div className="p-4 rounded-xl glass-inner bg-mtu-gold-50/40! dark:bg-yellow-500/10! border border-mtu-gold-200/50 dark:border-yellow-500/30">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-6 h-6 text-mtu-gold-600 dark:text-yellow-500 flex-shrink-0 mt-0.5" />
@@ -66,7 +62,7 @@ export default function RemoveAdvisorModal({
           </div>
         </div>
 
-        {/* Admin Info */}
+        {}
         <div className="p-4 rounded-xl glass-inner bg-mtu-navy-50/30! dark:bg-mtu-navy-800/20!">
           <h4 className="text-mtu-navy-900 dark:text-white font-medium mb-4">Danışman Bilgileri</h4>
           <div className="flex items-center gap-4">
@@ -84,7 +80,7 @@ export default function RemoveAdvisorModal({
           </div>
         </div>
 
-        {/* Department Info */}
+        {}
         {user.departmentName && (
           <div className="p-4 rounded-xl glass-inner bg-mtu-turquoise-50/30! dark:bg-mtu-turquoise-500/5!">
             <h4 className="text-mtu-navy-900 dark:text-white font-medium mb-3">Mevcut Danışmanlık</h4>
@@ -102,7 +98,7 @@ export default function RemoveAdvisorModal({
           </div>
         )}
 
-        {/* Confirmation */}
+        {}
         <div className="p-4 rounded-xl glass-inner bg-red-50/40! dark:bg-red-500/10! border border-red-200/50 dark:border-red-500/30">
           <p className="text-center text-mtu-gray-600 dark:text-mtu-gray-300">
             <strong className="text-mtu-navy-900 dark:text-white">{user.firstName} {user.lastName}</strong>{' '}
@@ -111,7 +107,7 @@ export default function RemoveAdvisorModal({
           </p>
         </div>
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3">
           <Button
             variant="outline"
@@ -132,3 +128,4 @@ export default function RemoveAdvisorModal({
     </Modal>
   );
 }
+

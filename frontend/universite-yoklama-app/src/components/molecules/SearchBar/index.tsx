@@ -211,3 +211,4 @@ export const SearchBar = forwardRef<HTMLDivElement, SearchBarProps>(
 SearchBar.displayName = 'SearchBar';
 
 export default SearchBar;
+

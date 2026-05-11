@@ -1,10 +1,7 @@
-// TeacherReports Page Types
 import type { TeacherCourseOverview, TeacherRiskSummary } from '@/types/report.types';
 
-// Re-export for convenience
 export type { TeacherCourseOverview, TeacherRiskSummary };
 
-// Report summary stats
 export interface ReportSummary {
   readonly totalCourses: number;
   readonly totalStudents: number;
@@ -14,7 +11,6 @@ export interface ReportSummary {
   readonly studentsAtRisk: number;
 }
 
-// Course report data
 export interface CourseReportData {
   readonly courseId: number;
   readonly courseCode: string;
@@ -30,7 +26,6 @@ export interface CourseReportData {
   readonly trend: TrendType;
 }
 
-// Chart data types
 export interface CourseComparisonData {
   readonly courseCode: string;
   readonly courseName: string;
@@ -53,10 +48,8 @@ export interface RiskData {
   readonly totalAtRisk: number;
 }
 
-// Trend type
 export type TrendType = 'Improving' | 'Stable' | 'Deteriorating';
 
-// Trend configuration
 export interface TrendConfig {
   readonly label: string;
   readonly color: string;
@@ -85,17 +78,15 @@ export const trendConfig: Readonly<Record<TrendType, TrendConfig>> = {
   },
 } as const;
 
-// Chart renkleri (Recharts hex değerleri)
 export const CHART_COLORS = {
-  theoretical: '#12A7CD',  // mtu-turquoise
-  practical: '#EF7F1A',    // mtu-orange
+  theoretical: '#12A7CD',
+  practical: '#EF7F1A',
   trend: '#12A7CD',
   success: '#12A7CD',
-  warning: '#B99C71',      // mtu-gold
+  warning: '#B99C71',
   danger: '#EF7F1A',
 } as const;
 
-// Filter types
 export interface ReportFilters {
   readonly period: 'week' | 'month' | 'semester' | 'year';
   readonly courseId: number | null;
@@ -112,3 +103,4 @@ export const periodOptions = [
   { value: 'semester', label: 'Bu Dönem' },
   { value: 'year', label: 'Bu Yıl' },
 ] as const;
+

@@ -1,7 +1,3 @@
-// ═══════════════════════════════════════════════════════════════
-// PDF FACULTY — SuperAdmin fakülte tam kapsamlı raporu
-// Hiyerarşi: Fakülte → Bölümler → Dersler → Oturumlar
-// ═══════════════════════════════════════════════════════════════
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -22,9 +18,6 @@ export async function exportFacultyCompleteReportPDF(
   registerFont(doc);
   const logo = await loadLogo();
 
-  // ═══════════════════════════════════════════
-  // SAYFA 1: FAKÜLTE GENEL ÖZETİ
-  // ═══════════════════════════════════════════
 
   let y = addPremiumHeader(doc, {
     title: 'Fakülte Tam Kapsamlı Yoklama Raporu',
@@ -96,9 +89,6 @@ export async function exportFacultyCompleteReportPDF(
     },
   });
 
-  // ═══════════════════════════════════════════
-  // HER BÖLÜM İÇİN DETAY SAYFALARI
-  // ═══════════════════════════════════════════
 
   for (const dept of report.departments) {
     doc.addPage();
@@ -223,9 +213,6 @@ export async function exportFacultyCompleteReportPDF(
     }
   }
 
-  // ═══════════════════════════════════════════
-  // RİSK ANALİZİ SAYFALARI
-  // ═══════════════════════════════════════════
 
   if (studentsAtRisk.length > 0) {
     doc.addPage();
@@ -312,3 +299,4 @@ export async function exportFacultyCompleteReportPDF(
   const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`MTU_Fakulte_Tam_Rapor_${dateStr}.pdf`);
 }
+

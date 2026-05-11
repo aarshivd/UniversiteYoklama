@@ -194,7 +194,7 @@ export default function FileUpload({
         </span>
       </div>
 
-      {/* Dropzone — hidden when max files reached */}
+      {}
       {!isAtMax && (
         <div
           role="button"
@@ -240,7 +240,7 @@ export default function FileUpload({
         </div>
       )}
 
-      {/* File list */}
+      {}
       <AnimatePresence>
         {uploadedFiles.map((f, i) => (
           <FileItem
@@ -264,3 +264,4 @@ export default function FileUpload({
     </div>
   );
 }
+

@@ -1,9 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// PROMOTE TO DEAN MODAL — Promote Admin to SuperAdmin (Dean)
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,6 +14,7 @@ import { Badge } from '@/components/atoms/Badge';
 import { alfaAdminApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import { getInitials } from '@/utils/formatters';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { FacultyDetail } from '@/types/faculty.types';
 import type { AlfaUnifiedUser } from '../types';
 import { promoteToDeanSchema, type PromoteToDeanFormData } from '../types';
@@ -28,6 +26,7 @@ interface PromoteToDeanModalProps {
 }
 
 export default function PromoteToDeanModal({ user, facultiesWithoutDean, onClose }: PromoteToDeanModalProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const {
@@ -51,20 +50,20 @@ export default function PromoteToDeanModal({ user, facultiesWithoutDean, onClose
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'admins'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'faculties'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'promotable-admins'] });
-      toast.success(`${user!.firstName} ${user!.lastName} başarıyla Dekan olarak atandı`);
+      toast.success(t('alfaAdmin.userManagement.toastPromoteDeanSuccess', { name: `${user!.firstName} ${user!.lastName}` }));
       reset();
       onClose();
     },
     onError: (error: any) => {
 
-      toast.error(error?.response?.data?.message || 'Dekanlık ataması başarısız');
+      toast.error(error?.response?.data?.message || t('alfaAdmin.userManagement.toastPromoteDeanError'));
     },
   });
 
   if (!user) return null;
 
   const facultyOptions = [
-    { value: '', label: 'Fakülte seçiniz...' },
+    { value: '', label: t('alfaAdmin.userManagement.facultyPlaceholder') },
     ...facultiesWithoutDean.map((f) => ({
       value: f.id.toString(),
       label: f.name,
@@ -72,9 +71,9 @@ export default function PromoteToDeanModal({ user, facultiesWithoutDean, onClose
   ];
 
   return (
-    <Modal isOpen={true} onClose={onClose} title="Dekan Olarak Ata" size="md">
+    <Modal isOpen={true} onClose={onClose} title={t('alfaAdmin.userManagement.modalPromoteDeanTitle')} size="md">
       <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
-        {/* Admin Info Card */}
+        {}
         <div className="p-4 rounded-xl bg-mtu-navy-50/50 dark:bg-mtu-navy-500/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-full bg-linear-to-br from-mtu-navy-500 to-mtu-navy-700 flex items-center justify-center flex-shrink-0">
@@ -91,7 +90,7 @@ export default function PromoteToDeanModal({ user, facultiesWithoutDean, onClose
               <div className="flex items-center gap-2 mt-2">
                 <Badge variant="info" size="sm">
                   <UserCog className="w-3 h-3 mr-1" />
-                  Danışman
+                  {t('alfaAdmin.userManagement.roleAdmin')}
                 </Badge>
                 {user.departmentName && (
                   <Badge variant="secondary" size="sm">{user.departmentName}</Badge>
@@ -101,19 +100,18 @@ export default function PromoteToDeanModal({ user, facultiesWithoutDean, onClose
           </div>
         </div>
 
-        {/* Info Banner */}
+        {}
         <div className="p-4 rounded-xl bg-mtu-turquoise-50/80 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
           <div className="flex items-start gap-3">
             <UserPlus className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 flex-shrink-0 mt-0.5" />
             <p className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm">
-              Bu admin seçilen fakülteye <strong className="text-mtu-navy-900 dark:text-white">Dekan</strong> olarak atanacaktır.
-              Dekan, fakültedeki tüm bölümleri ve kullanıcıları yönetme yetkisine sahip olacaktır.
+              {t('alfaAdmin.userManagement.modalPromoteDeanBanner1')} <strong className="text-mtu-navy-900 dark:text-white">{t('alfaAdmin.userManagement.modalPromoteDeanBannerEmphasis')}</strong> {t('alfaAdmin.userManagement.modalPromoteDeanBanner2')}
             </p>
           </div>
         </div>
 
-        {/* Faculty Selection */}
-        <FormField label="Hedef Fakülte" error={errors.facultyId?.message} required>
+        {}
+        <FormField label={t('alfaAdmin.userManagement.targetFaculty')} error={errors.facultyId?.message} required>
           <div className="relative">
             <Building className="w-4 h-4 text-mtu-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
             <Select
@@ -130,32 +128,32 @@ export default function PromoteToDeanModal({ user, facultiesWithoutDean, onClose
           </div>
         </FormField>
 
-        {/* No Faculties Warning */}
+        {}
         {facultiesWithoutDean.length === 0 && (
           <div className="p-4 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20">
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400 flex-shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-mtu-gold-700 dark:text-mtu-gold-400 font-medium mb-1">Uygun Fakülte Yok</h4>
+                <h4 className="text-mtu-gold-700 dark:text-mtu-gold-400 font-medium mb-1">{t('alfaAdmin.userManagement.noAvailableFaculty')}</h4>
                 <p className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm">
-                  Tüm fakültelere dekan atanmış durumda. Yeni bir atama yapabilmek için
-                  önce mevcut bir dekanı kaldırmanız gerekebilir.
+                  {t('alfaAdmin.userManagement.noAvailableFacultyDesc')}
                 </p>
               </div>
             </div>
           </div>
         )}
 
-        {/* Footer */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200/50 dark:border-white/10">
           <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>
-            İptal
+            {t('common.cancel')}
           </Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending || facultiesWithoutDean.length === 0}>
-            {mutation.isPending ? 'Atanıyor...' : 'Dekan Olarak Ata'}
+            {mutation.isPending ? t('alfaAdmin.userManagement.assigning') : t('alfaAdmin.userManagement.assignDeanBtn')}
           </Button>
         </div>
       </form>
     </Modal>
   );
 }
+

@@ -1,3 +1,2 @@
-export function useAttendance() {
-  return {};
-}
+export { useAttendanceHistory as useAttendance } from './useAttendanceHistory';
+

@@ -185,7 +185,7 @@ export default function ExamOverviewTable({ exams, isLoading, onCourseExamSelect
 
   return (
     <GlassCard variant="strong" padding="none" className="overflow-hidden">
-      {/* Header */}
+      {}
       <div className="px-5 py-4 border-b border-mtu-navy-100/50 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-linear-to-br from-red-100 to-red-50 dark:from-red-500/20 dark:to-red-400/10 border border-red-200/50 dark:border-red-500/20 shadow-sm">
@@ -216,3 +216,4 @@ export default function ExamOverviewTable({ exams, isLoading, onCourseExamSelect
     </GlassCard>
   );
 }
+

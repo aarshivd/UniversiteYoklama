@@ -22,14 +22,12 @@ interface SessionTableProps {
   readonly reducedMotion?: boolean;
 }
 
-// Badge variant mapping for session status
 const statusBadgeVariant: Record<string, 'primary' | 'success' | 'error'> = {
   Active: 'primary',
   Completed: 'success',
   Cancelled: 'error',
 };
 
-// Badge variant mapping for session type
 const typeBadgeVariant: Record<string, 'primary' | 'warning' | 'error'> = {
   Theoretical: 'primary',
   Practical: 'warning',
@@ -97,7 +95,7 @@ export default function SessionTable({
 
   return (
     <div className="space-y-4">
-      {/* Session List */}
+      {}
       <div className="space-y-3">
         {sessions.map((session, index) => {
           const statusConfig = sessionStatusConfig[session.status];
@@ -118,7 +116,7 @@ export default function SessionTable({
               aria-label={`${session.courseName} - ${formatDate(session.startTime)}`}
             >
               <div className="flex flex-col lg:flex-row lg:items-center gap-4">
-                {/* Course Info */}
+                {}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <Badge variant="outline" size="xs">
@@ -157,26 +155,26 @@ export default function SessionTable({
                   </div>
                 </div>
 
-                {/* Date & Time */}
-                <div className="flex items-center gap-4 lg:gap-6 flex-wrap">
+                {}
+                <div className="flex items-center justify-between lg:justify-end gap-3 lg:gap-6 flex-wrap">
                   <div className="text-sm">
                     <div className="flex items-center gap-1.5 mb-1">
-                      <Calendar className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" aria-hidden="true" />
+                      <Calendar className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300 shrink-0" aria-hidden="true" />
                       <span className="font-medium text-mtu-navy-700 dark:text-mtu-navy-200">{formatDate(session.startTime)}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Clock className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" aria-hidden="true" />
-                      <span className="font-medium text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
+                      <Clock className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0" aria-hidden="true" />
+                      <span className="font-medium text-mtu-turquoise-600 dark:text-mtu-turquoise-400 whitespace-nowrap">
                         {formatTime(session.startTime)}
                         {session.endTime && ` - ${formatTime(session.endTime)}`}
                       </span>
                     </div>
                   </div>
 
-                  {/* Attendance Stats */}
+                  {}
                   <div className="flex items-center gap-3">
                     <div className="text-center">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center justify-center gap-1.5">
                         <Users className="w-4 h-4 text-mtu-gold-500 dark:text-mtu-gold-400" aria-hidden="true" />
                       </div>
                       <p className="text-sm font-bold text-mtu-navy-700 dark:text-mtu-navy-200">
@@ -186,7 +184,7 @@ export default function SessionTable({
                       </p>
                     </div>
                     <span className={cn(
-                      'px-3 py-1 rounded-lg text-sm font-bold',
+                      'px-3 py-1 rounded-lg text-sm font-bold whitespace-nowrap',
                       attColor.bg,
                       attColor.text,
                     )}>
@@ -194,7 +192,7 @@ export default function SessionTable({
                     </span>
                   </div>
 
-                  {/* Actions */}
+                  {}
                   <Button
                     variant="ghost"
                     size="sm"
@@ -211,7 +209,7 @@ export default function SessionTable({
         })}
       </div>
 
-      {/* Pagination */}
+      {}
       {totalPages > 1 && (
         <nav className="flex items-center justify-between pt-4 border-t border-mtu-navy-200/30 dark:border-white/10" aria-label={t('teacher.pagination')}>
           <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400" aria-live="polite">
@@ -244,3 +242,4 @@ export default function SessionTable({
     </div>
   );
 }
+

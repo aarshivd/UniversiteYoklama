@@ -119,11 +119,11 @@ export default function QRScannerPage() {
     );
   };
 
-  /* ─── Camera Denied ─── */
+
   if (cameraPermission === 'denied') {
     return (
       <div className="min-h-screen bg-gradient-to-br from-mtu-navy-50 via-white to-mtu-turquoise-50 dark:from-mtu-navy-900 dark:via-mtu-navy-950 dark:to-mtu-navy-900 flex items-center justify-center p-4">
-        {/* Background blobs */}
+        {}
         <div className="fixed inset-0 overflow-hidden pointer-events-none">
           <div className="absolute -top-1/4 -right-1/4 w-1/2 h-1/2 rounded-full bg-mtu-orange-500/10 blur-3xl" />
           <div className="absolute -bottom-1/4 -left-1/4 w-1/2 h-1/2 rounded-full bg-mtu-navy-400/10 blur-3xl" />
@@ -162,10 +162,10 @@ export default function QRScannerPage() {
     );
   }
 
-  /* ─── Main Layout ─── */
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-mtu-navy-50 via-white to-mtu-turquoise-50/80 dark:from-mtu-navy-900 dark:via-mtu-navy-950 dark:to-mtu-navy-900">
-      {/* Animated Background */}
+      {}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <motion.div
           className="absolute -top-1/4 -right-1/4 w-[60%] h-[60%] rounded-full bg-mtu-turquoise-500/12 dark:bg-mtu-turquoise-500/6 blur-[80px]"
@@ -178,7 +178,7 @@ export default function QRScannerPage() {
           transition={{ duration: 25, repeat: Infinity, ease: 'easeInOut' }}
         />
         <div className="absolute top-1/3 left-1/4 w-[30%] h-[30%] rounded-full bg-mtu-navy-400/8 dark:bg-mtu-navy-400/4 blur-[60px]" />
-        {/* Dot pattern */}
+        {}
         <div
           className="absolute inset-0 opacity-[0.03] dark:opacity-[0.02]"
           style={{
@@ -188,7 +188,7 @@ export default function QRScannerPage() {
         />
       </div>
 
-      {/* Header */}
+      {}
       <motion.header
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -216,9 +216,9 @@ export default function QRScannerPage() {
         </div>
       </motion.header>
 
-      {/* Main Content */}
+      {}
       <main className="relative z-10 max-w-2xl mx-auto px-4 py-5 space-y-5">
-        {/* Location Status Card */}
+        {}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -236,7 +236,7 @@ export default function QRScannerPage() {
           />
         </motion.div>
 
-        {/* Scanner Area */}
+        {}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -248,10 +248,10 @@ export default function QRScannerPage() {
             scanState === 'scanning' && 'ring-2 ring-mtu-turquoise-500/40 shadow-xl shadow-mtu-turquoise-500/10',
             scanState === 'processing' && 'ring-2 ring-mtu-gold-500/40 shadow-xl shadow-mtu-gold-500/10',
           )}>
-            {/* Aspect ratio container */}
+            {}
             <div className="relative aspect-square bg-mtu-gray-100 dark:bg-mtu-navy-800/80">
               <AnimatePresence mode="wait">
-                {/* ─── Scanning State ─── */}
+                {}
                 {scanState === 'scanning' && (
                   <motion.div
                     key="scanner"
@@ -291,7 +291,7 @@ export default function QRScannerPage() {
                   </motion.div>
                 )}
 
-                {/* ─── Idle State ─── */}
+                {}
                 {scanState === 'idle' && (
                   <motion.div
                     key="idle"
@@ -300,7 +300,7 @@ export default function QRScannerPage() {
                     exit={{ opacity: 0 }}
                     className="absolute inset-0 flex flex-col items-center justify-center p-8"
                   >
-                    {/* Decorative background inside idle */}
+                    {}
                     <div className="absolute inset-0 bg-gradient-to-br from-mtu-turquoise-50/80 via-white/50 to-mtu-gold-50/60 dark:from-mtu-navy-800/90 dark:via-mtu-navy-900/60 dark:to-mtu-turquoise-900/20" />
                     <div className="absolute inset-0 overflow-hidden">
                       <div className="absolute top-1/4 -right-8 w-32 h-32 rounded-full bg-mtu-turquoise-400/10 blur-2xl" />
@@ -308,7 +308,7 @@ export default function QRScannerPage() {
                     </div>
 
                     <div className="relative z-10 flex flex-col items-center">
-                      {/* Animated QR icon */}
+                      {}
                       <motion.div
                         className={cn(
                           'w-28 h-28 rounded-3xl flex items-center justify-center mb-6 transition-all duration-500',
@@ -353,7 +353,7 @@ export default function QRScannerPage() {
                         }
                       </p>
 
-                      {/* Feature pills */}
+                      {}
                       {canStartScanning && (
                         <motion.div
                           initial={{ opacity: 0, y: 10 }}
@@ -392,7 +392,7 @@ export default function QRScannerPage() {
                   </motion.div>
                 )}
 
-                {/* ─── Processing State ─── */}
+                {}
                 {scanState === 'processing' && (
                   <motion.div
                     key="processing"
@@ -401,7 +401,7 @@ export default function QRScannerPage() {
                     exit={{ opacity: 0 }}
                     className="absolute inset-0 flex flex-col items-center justify-center bg-white/90 dark:bg-mtu-navy-900/90 backdrop-blur-md"
                   >
-                    {/* Pulsing ring */}
+                    {}
                     <div className="relative mb-6">
                       <motion.div
                         className="absolute inset-0 rounded-full bg-mtu-turquoise-500/20"
@@ -425,14 +425,14 @@ export default function QRScannerPage() {
           </div>
         </motion.div>
 
-        {/* Bottom Controls */}
+        {}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
         >
           <AnimatePresence mode="wait">
-            {/* ─── Idle Controls ─── */}
+            {}
             {scanState === 'idle' && (
               <motion.div
                 key="idle-controls"
@@ -451,7 +451,7 @@ export default function QRScannerPage() {
                       : 'bg-mtu-gray-200 dark:bg-mtu-navy-700/50 text-mtu-gray-400 dark:text-mtu-gray-500 cursor-not-allowed'
                   )}
                 >
-                  {/* Shimmer effect */}
+                  {}
                   {canStartScanning && (
                     <motion.div
                       className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
@@ -476,7 +476,7 @@ export default function QRScannerPage() {
               </motion.div>
             )}
 
-            {/* ─── Scanning Controls ─── */}
+            {}
             {scanState === 'scanning' && (
               <motion.div
                 key="scanning-controls"
@@ -517,7 +517,7 @@ export default function QRScannerPage() {
               </motion.div>
             )}
 
-            {/* ─── Processing Controls ─── */}
+            {}
             {scanState === 'processing' && (
               <motion.div
                 key="processing-controls"
@@ -541,7 +541,7 @@ export default function QRScannerPage() {
           </AnimatePresence>
         </motion.div>
 
-        {/* Info Footer */}
+        {}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -560,7 +560,7 @@ export default function QRScannerPage() {
         </motion.div>
       </main>
 
-      {/* Result Modal */}
+      {}
       <AnimatePresence>
         {(scanState === 'success' || scanState === 'error') && result && (
           <AttendanceResult
@@ -573,3 +573,4 @@ export default function QRScannerPage() {
     </div>
   );
 }
+

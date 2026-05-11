@@ -61,11 +61,9 @@ export default function CreateTemplateModal({
   const createMutation = useMutation({
     mutationFn: async (data: SessionTemplateFormData) => {
   
-      // Önce dersi al
       const course = await coursesApi.getById(data.courseId);
       if (!course) throw new Error('Ders bulunamadı');
 
-      // Yeni şablonu ekle
       const newTemplate = {
         sessionType: data.sessionType,
         dayOfWeek: data.dayOfWeek,
@@ -74,7 +72,6 @@ export default function CreateTemplateModal({
         endTime: data.endTime,
       };
 
-      // Dersi güncelle (yeni şablonla birlikte)
       const updateDto = {
         courseCode: course.courseCode,
         courseName: course.courseName,
@@ -118,7 +115,6 @@ export default function CreateTemplateModal({
 
   const onSubmit = handleSubmit(async (data) => {
   
-    // Çakışma kontrolü
     const course = courses.find(c => c.id === data.courseId);
     if (course) {
       setIsCheckingConflict(true);
@@ -137,7 +133,6 @@ export default function CreateTemplateModal({
           return;
         }
       } catch {
-        // API hatası durumunda backend kontrolüne bırak
       }
       setIsCheckingConflict(false);
     }
@@ -181,7 +176,7 @@ export default function CreateTemplateModal({
       size="lg"
     >
       <form onSubmit={onSubmit} className="space-y-6">
-        {/* Course Selection */}
+        {}
         <GlassCard variant="light" padding="lg" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
@@ -233,7 +228,7 @@ export default function CreateTemplateModal({
           </div>
         </GlassCard>
 
-        {/* Time & Location */}
+        {}
         <GlassCard variant="light" padding="lg" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2 rounded-xl bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10">
@@ -333,7 +328,7 @@ export default function CreateTemplateModal({
           </FormField>
         </GlassCard>
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
             type="button"
@@ -363,3 +358,4 @@ export default function CreateTemplateModal({
     </Modal>
   );
 }
+

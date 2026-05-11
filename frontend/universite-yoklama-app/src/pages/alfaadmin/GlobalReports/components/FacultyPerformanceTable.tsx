@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// FACULTY PERFORMANCE TABLE — Attendance-focused sortable DataTable (Fixed)
-// Correct Column interface: id/header/accessor/cell
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { Building2 } from 'lucide-react';
 import { DataTable } from '@/components/organisms/DataTable';
@@ -154,3 +150,4 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
     </GlassCard>
   );
 }
+

@@ -7,9 +7,6 @@ import { cn } from '@/utils/cn';
 import { Select } from '@/components/atoms/Select';
 import type { SelectProps } from '@/components/atoms/Select';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface FormSelectProps extends Omit<SelectProps, 'id'> {
   label?: string;
@@ -21,9 +18,6 @@ export interface FormSelectProps extends Omit<SelectProps, 'id'> {
   id?: string;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export const FormSelect = forwardRef<HTMLButtonElement, FormSelectProps>(
   (
@@ -46,7 +40,7 @@ export const FormSelect = forwardRef<HTMLButtonElement, FormSelectProps>(
 
     return (
       <div className={cn('w-full space-y-1.5', className)}>
-        {/* Label with optional tooltip and required indicator */}
+        {}
         {label && (
           <div className="flex items-center justify-between">
             <label
@@ -61,7 +55,7 @@ export const FormSelect = forwardRef<HTMLButtonElement, FormSelectProps>(
               )}
             </label>
 
-            {/* Tooltip */}
+            {}
             {tooltip && (
               <div className="relative">
                 <button
@@ -102,10 +96,10 @@ export const FormSelect = forwardRef<HTMLButtonElement, FormSelectProps>(
           </div>
         )}
 
-        {/* Select Field */}
+        {}
         <Select ref={ref} id={fieldId} error={error} {...selectProps} />
 
-        {/* Error and Hint Messages */}
+        {}
         <AnimatePresence mode="wait">
           {hasError && (
             <motion.p
@@ -141,3 +135,4 @@ export const FormSelect = forwardRef<HTMLButtonElement, FormSelectProps>(
 );
 
 FormSelect.displayName = 'FormSelect';
+

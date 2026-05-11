@@ -239,3 +239,4 @@ export default function RiskAlert({ riskCourses }: Readonly<RiskAlertProps>) {
     </div>
   );
 }
+

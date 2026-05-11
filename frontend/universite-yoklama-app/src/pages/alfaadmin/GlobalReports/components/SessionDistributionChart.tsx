@@ -1,9 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// SESSION DISTRIBUTION CHART — PieChart donut showing faculty session counts
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { PieChart } from '@/components/organisms/Charts';
 import type { SessionDistributionData } from '../types';
@@ -40,3 +37,4 @@ export default function SessionDistributionChart({
     />
   );
 }
+

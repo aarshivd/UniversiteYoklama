@@ -62,3 +62,4 @@ export default function ExcuseStats({ summary }: ExcuseStatsProps) {
     </div>
   );
 }
+

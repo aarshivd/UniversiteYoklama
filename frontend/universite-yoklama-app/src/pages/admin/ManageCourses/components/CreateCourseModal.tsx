@@ -3,7 +3,7 @@
 import { useTranslation } from '@/hooks/useTranslation';
 
 import {
- useState } from 'react';
+ useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,7 +11,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   BookOpen,
   Settings,
-  ChevronLeft,
   Check,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
@@ -24,6 +23,7 @@ import { Select } from '@/components/atoms/Select';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { coursesApi, scheduleApi } from '@/services/api';
+import { useSemesters, useCurrentSemester } from '@/hooks/useSemesters';
 import { toast } from '@/components/molecules/Toast';
 
 import SessionTemplatesEditor from './SessionTemplatesEditor';
@@ -57,6 +57,8 @@ export default function CreateCourseModal({
   const { t } = useTranslation();
   const [currentStep, setCurrentStep] = useState(0);
   const queryClient = useQueryClient();
+  const { semesters } = useSemesters();
+  const { currentSemester } = useCurrentSemester();
 
   const {
     control,
@@ -73,6 +75,7 @@ export default function CreateCourseModal({
       courseCode: '',
       courseName: '',
       teacherId: undefined,
+      semesterId: undefined,
       sessionTemplates: [
         {
           sessionType: 'Theoretical',
@@ -90,6 +93,12 @@ export default function CreateCourseModal({
     mode: 'onChange',
   });
 
+  useEffect(() => {
+    if (currentSemester?.id && isOpen) {
+      setValue('semesterId', currentSemester.id, { shouldValidate: false });
+    }
+  }, [currentSemester?.id, isOpen, setValue]);
+
   const formValues = watch();
 
   const createMutation = useMutation({
@@ -99,6 +108,7 @@ export default function CreateCourseModal({
         courseCode: data.courseCode,
         courseName: data.courseName,
         teacherId: data.teacherId,
+        semesterId: data.semesterId,
         sessionTemplates: data.sessionTemplates,
         absenceLimits: {
           theoreticalAbsenceLimit: data.theoreticalAbsenceLimit ?? undefined,
@@ -126,7 +136,7 @@ export default function CreateCourseModal({
   
     switch (step) {
       case 0:
-        return await trigger(['courseCode', 'courseName', 'teacherId']);
+        return await trigger(['courseCode', 'courseName', 'teacherId', 'semesterId']);
       case 1: {
         const isFormValid = await trigger('sessionTemplates');
         if (!isFormValid) return false;
@@ -217,7 +227,7 @@ export default function CreateCourseModal({
       size="5xl"
     >
       <div className="space-y-6">
-        {/* Stepper */}
+        {}
         <div className="flex items-center justify-between">
           {CREATE_COURSE_STEPS.map((step, index) => (
             <div key={step.id} className="flex items-center">
@@ -259,7 +269,7 @@ export default function CreateCourseModal({
 
         <form onSubmit={onSubmit}>
           <AnimatePresence mode="wait">
-            {/* Step 1: Basic Info */}
+            {}
             {currentStep === 0 && (
               <motion.div
                 key="step1"
@@ -277,6 +287,39 @@ export default function CreateCourseModal({
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      label={t('courses.semesterCurrent')}
+                      error={errors.semesterId?.message}
+                      required
+                    >
+                      <Controller
+                        name="semesterId"
+                        control={control}
+                        render={({ field }) => (
+                          <Select
+                            variant="glass-light"
+                            value={field.value?.toString() || ''}
+                            onChange={(val) => {
+                              const strVal = typeof val === 'number' ? val.toString() : val;
+                              const parsed = parseInt(strVal, 10);
+                              if (!Number.isNaN(parsed)) {
+                                field.onChange(parsed);
+                              }
+                            }}
+                            options={[
+                              { value: '', label: t('courses.semesterSelect') },
+                              ...semesters
+                                .filter(s => s.isActive)
+                                .map(s => ({
+                                  value: s.id.toString(),
+                                  label: `${s.name}${s.isCurrent ? ' (Aktif)' : ''}`,
+                                })),
+                            ]}
+                          />
+                        )}
+                      />
+                    </FormField>
+
                     <FormField
                       label={t('admin.courseCode')}
                       error={errors.courseCode?.message}
@@ -319,25 +362,25 @@ export default function CreateCourseModal({
                         )}
                       />
                     </FormField>
-                  </div>
 
-                  <FormField
-                    label={t('admin.courseName')}
-                    error={errors.courseName?.message}
-                    required
-                  >
-                    <Input
-                      variant="glass-light"
-                      glow
-                      {...register('courseName')}
-                      placeholder={t('admin.courseNamePlaceholder')}
-                    />
-                  </FormField>
+                    <FormField
+                      label={t('admin.courseName')}
+                      error={errors.courseName?.message}
+                      required
+                    >
+                      <Input
+                        variant="glass-light"
+                        glow
+                        {...register('courseName')}
+                        placeholder={t('admin.courseNamePlaceholder')}
+                      />
+                    </FormField>
+                  </div>
                 </GlassCard>
               </motion.div>
             )}
 
-            {/* Step 2: Session Templates */}
+            {}
             {currentStep === 1 && (
               <motion.div
                 key="step2"
@@ -356,7 +399,7 @@ export default function CreateCourseModal({
               </motion.div>
             )}
 
-            {/* Step 3: Absence Limits & Summary */}
+            {}
             {currentStep === 2 && (
               <motion.div
                 key="step3"
@@ -425,7 +468,7 @@ export default function CreateCourseModal({
                   })()}
                 </GlassCard>
 
-                {/* Summary */}
+                {}
                 <GlassCard variant="colored" padding="lg">
                   <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white mb-4">{t('admin.summary')}</h3>
                   <div className="space-y-3">
@@ -461,7 +504,7 @@ export default function CreateCourseModal({
             )}
           </AnimatePresence>
 
-          {/* Navigation Buttons */}
+          {}
           <div className="flex justify-between mt-6 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
             <Button
               type="button"
@@ -507,3 +550,4 @@ export default function CreateCourseModal({
     </Modal>
   );
 }
+

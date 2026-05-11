@@ -13,26 +13,17 @@ import {
 import { StatCard } from '@/components/molecules/StatCard';
 import type { AuditLogSummary } from '../types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// PROPS INTERFACE
-// ═══════════════════════════════════════════════════════════════════════════════
 
 interface LogStatsProps {
   summary: AuditLogSummary;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ANIMATION VARIANTS
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const itemVariants = {
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0 },
 };
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const formatCompactNumber = (num: number) => {
   
@@ -107,3 +98,4 @@ export default function LogStats({ summary }: Readonly<LogStatsProps>) {
     </div>
   );
 }
+

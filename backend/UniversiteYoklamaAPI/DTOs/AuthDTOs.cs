@@ -12,6 +12,24 @@ namespace UniversiteYoklamaAPI.DTOs
         public required string Password { get; set; }
     }
 
+    public class BackupCodeLoginDto
+    {
+        [Required(ErrorMessage = "Email gereklidir.")]
+        [EmailAddress(ErrorMessage = "Geçerli bir email adresi giriniz.")]
+        public required string Email { get; set; }
+
+        [Required(ErrorMessage = "Şifre gereklidir.")]
+        public required string Password { get; set; }
+
+        [Required(ErrorMessage = "Yedek kod gereklidir.")]
+        [StringLength(8, MinimumLength = 8, ErrorMessage = "Yedek kod 8 karakter olmalıdır.")]
+        public required string BackupCode { get; set; }
+
+        public string? Platform { get; set; }
+
+        public string? Mode { get; set; } = "temp";
+    }
+
     public class RegisterDto
     {
         [Required(ErrorMessage = "Email gereklidir.")]
@@ -43,7 +61,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public int DepartmentId { get; set; }
     }
 
-    // Email doğrulama için yeni DTO
     public class SendVerificationCodeDto
     {
         [Required(ErrorMessage = "Email gereklidir.")]
@@ -75,7 +92,22 @@ namespace UniversiteYoklamaAPI.DTOs
         public int DepartmentId { get; set; }
     }
 
-    // Email doğrulama kodu ile kayıt tamamlama
+    public class RegisterCheckAvailabilityDto
+    {
+        [Required(ErrorMessage = "Email gereklidir.")]
+        [EmailAddress(ErrorMessage = "Geçerli bir email adresi giriniz.")]
+        public required string Email { get; set; }
+
+        public string? StudentNumber { get; set; }
+
+        [RegularExpression("^(Student|Teacher)$", ErrorMessage = "Sadece Öğrenci veya Öğretmen olarak kayıt olabilirsiniz.")]
+        public string? UserType { get; set; }
+
+        public int? FacultyId { get; set; }
+
+        public int? DepartmentId { get; set; }
+    }
+
     public class VerifyEmailAndRegisterDto
     {
         [Required(ErrorMessage = "Email gereklidir.")]
@@ -87,16 +119,24 @@ namespace UniversiteYoklamaAPI.DTOs
         public required string VerificationCode { get; set; }
     }
 
-    // Auth yanıt DTO'su
+    public class TokenRefreshResponseDto
+    {
+        public required string AccessToken { get; set; }
+        public int ExpiresIn { get; set; } = 900;
+    }
+
     public class AuthResponseDto
     {
         public bool Success { get; set; }
         public string? Message { get; set; }
         public string? Token { get; set; }
         public UserDto? User { get; set; }
+
+        public bool RequireDeviceChange { get; set; } = false;
+
+        public string? DeviceSecurityLevel { get; set; }
     }
 
-    // Kullanıcı DTO'su
     public class UserDto
     {
         public int Id { get; set; }
@@ -112,7 +152,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? DepartmentName { get; set; }
     }
 
-    // Şifre sıfırlama DTO'ları
     public class ForgotPasswordRequestDto
     {
         [Required(ErrorMessage = "Email gereklidir.")]
@@ -154,7 +193,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public DateTime? ExpiryTime { get; set; }
     }
 
-    // Eski DTO'lar (geriye uyumluluk için)
     public class ForgotPasswordDto
     {
         public required string Email { get; set; }
@@ -175,9 +213,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? Token { get; set; }
     }
 
-    /// <summary>
-    /// Oturum açık kullanıcının şifre değiştirme isteği (ForcePasswordChange dahil)
-    /// </summary>
     public class ChangePasswordDto
     {
         [Required(ErrorMessage = "Mevcut şifre gereklidir.")]

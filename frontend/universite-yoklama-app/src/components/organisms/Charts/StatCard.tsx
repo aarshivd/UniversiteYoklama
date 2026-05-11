@@ -6,23 +6,7 @@ import { cn } from '@/utils/cn';
 import { STAT_CARD_VARIANTS, STAT_CARD_SIZES } from './constants';
 import type { StatCardProps } from './types';
 
-/**
- * Glassmorphism tasarımlı istatistik kartı komponenti
- *
- * İstatistik verilerini görsel olarak çekici bir şekilde göstermek için kullanılır.
- * Trend göstergesi, çeşitli varyantlar ve boyutlar desteklenir.
- *
- * @example
- * ```tsx
- * <StatCard
- *   title="Toplam Öğrenci"
- *   value={1234}
- *   icon={Users}
- *   variant="success"
- *   trend={{ value: 12.5, label: 'geçen aya göre' }}
- * />
- * ```
- */
+
 export function StatCard({
   title,
   value,
@@ -40,7 +24,6 @@ export function StatCard({
   const variantStyle = STAT_CARD_VARIANTS[variant];
   const sizeStyle = STAT_CARD_SIZES[size];
 
-  // Determine trend direction
   const trendDirection = trend
     ? trend.isPositive !== undefined
       ? trend.isPositive
@@ -63,20 +46,18 @@ export function StatCard({
       transition={{ duration: 0.2 }}
       onClick={onClick}
       className={cn(
-        // Glassmorphism effect
         'backdrop-blur-xl bg-white/80 dark:bg-gray-900/80',
         'border border-white/20 dark:border-gray-700/30',
         'rounded-2xl shadow-lg',
         sizeStyle.card,
-        // Interactive
         onClick && 'cursor-pointer hover:shadow-xl transition-shadow',
         className
       )}
     >
       <div className="flex items-start justify-between">
-        {/* Content */}
+        {}
         <div className="flex-1 min-w-0">
-          {/* Title */}
+          {}
           <p
             className={cn(
               'font-medium text-gray-500 dark:text-gray-400 truncate',
@@ -86,7 +67,7 @@ export function StatCard({
             {title}
           </p>
 
-          {/* Value */}
+          {}
           {loading ? (
             <div
               className={cn(
@@ -105,7 +86,7 @@ export function StatCard({
             </p>
           )}
 
-          {/* Trend */}
+          {}
           {trend && !loading && (
             <div className="flex items-center gap-1 mt-2 flex-wrap">
               {TrendIcon && (
@@ -141,7 +122,7 @@ export function StatCard({
             </div>
           )}
 
-          {/* Subtitle */}
+          {}
           {subtitle && !loading && (
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-2 truncate">
               {subtitle}
@@ -149,7 +130,7 @@ export function StatCard({
           )}
         </div>
 
-        {/* Icon */}
+        {}
         <div
           className={cn(
             'rounded-xl flex items-center justify-center flex-shrink-0 ml-4',
@@ -166,9 +147,7 @@ export function StatCard({
   );
 }
 
-/**
- * StatCard Grid - Multiple stat cards in a responsive grid
- */
+
 interface StatCardGridProps {
   children: React.ReactNode;
   columns?: 2 | 3 | 4;
@@ -192,3 +171,4 @@ export function StatCardGrid({
     </div>
   );
 }
+

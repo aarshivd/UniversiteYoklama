@@ -14,19 +14,10 @@ import type {
 } from '@/types/admin.types';
 import type { ToggleUserStatusDto, UserStatusResult } from '@/types/user.types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ROLE MANAGEMENT API - /api/rolemanagement endpoints
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export const roleManagementApi = {
-  // ─────────────────────────────────────────────────────────────────────────────
-  // USER MANAGEMENT (AdminOrAbove)
-  // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Kullanıcı detayı getir (AdminOrAbove)
-   * GET /api/rolemanagement/users/{userId}
-   */
+  
   async getUserDetails(userId: number): Promise<UserManagementDetail> {
     const { data } = await apiClient.get<ApiResponse<UserManagementDetail>>(
       `/rolemanagement/users/${userId}`
@@ -34,10 +25,7 @@ export const roleManagementApi = {
     return data.data!;
   },
 
-  /**
-   * Kullanıcı durumunu değiştir (AdminOrAbove)
-   * POST /api/rolemanagement/users/toggle-status
-   */
+  
   async toggleUserStatus(dto: ToggleUserStatusDto): Promise<UserStatusResult> {
     const { data } = await apiClient.post<ApiResponse<UserStatusResult>>(
       '/rolemanagement/users/toggle-status',
@@ -46,14 +34,8 @@ export const roleManagementApi = {
     return data.data!;
   },
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // SUPERADMIN OPERATIONS (SuperAdminOrAbove)
-  // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Rol dağılımı (SuperAdminOrAbove)
-   * GET /api/rolemanagement/role-distribution
-   */
+  
   async getRoleDistribution(): Promise<UserRoleDistribution> {
     const { data } = await apiClient.get<ApiResponse<UserRoleDistribution>>(
       '/rolemanagement/role-distribution'
@@ -61,10 +43,7 @@ export const roleManagementApi = {
     return data.data!;
   },
 
-  /**
-   * Yükseltme uygunluğu kontrol (SuperAdminOrAbove)
-   * GET /api/rolemanagement/users/{userId}/can-promote/{targetRole}
-   */
+  
   async canPromote(userId: number, targetRole: string): Promise<boolean> {
     const { data } = await apiClient.get<ApiResponse<boolean>>(
       `/rolemanagement/users/${userId}/can-promote/${targetRole}`
@@ -72,10 +51,7 @@ export const roleManagementApi = {
     return data.data || false;
   },
 
-  /**
-   * Öğretmeni Admin'e yükselt (SuperAdminOnly)
-   * POST /api/rolemanagement/promote/teacher-to-admin
-   */
+  
   async promoteTeacherToAdmin(dto: PromoteToAdminDto): Promise<RoleChangeResult> {
     const { data } = await apiClient.post<ApiResponse<RoleChangeResult>>(
       '/rolemanagement/promote/teacher-to-admin',
@@ -84,10 +60,7 @@ export const roleManagementApi = {
     return data.data!;
   },
 
-  /**
-   * Admin'i Öğretmen'e düşür (SuperAdminOnly)
-   * POST /api/rolemanagement/demote/admin-to-teacher
-   */
+  
   async demoteAdminToTeacher(dto: DemoteToTeacherDto): Promise<RoleChangeResult> {
     const { data } = await apiClient.post<ApiResponse<RoleChangeResult>>(
       '/rolemanagement/demote/admin-to-teacher',
@@ -96,10 +69,7 @@ export const roleManagementApi = {
     return data.data!;
   },
 
-  /**
-   * Fakülte öğretmenlerini getir (SuperAdminOnly)
-   * GET /api/rolemanagement/faculty/teachers
-   */
+  
   async getFacultyTeachers(): Promise<FacultyTeacher[]> {
     const { data } = await apiClient.get<ApiResponse<FacultyTeacher[]>>(
       '/rolemanagement/faculty/teachers'
@@ -107,10 +77,7 @@ export const roleManagementApi = {
     return data.data || [];
   },
 
-  /**
-   * Fakülte adminlerini getir (SuperAdminOnly)
-   * GET /api/rolemanagement/faculty/admins
-   */
+  
   async getFacultyAdmins(): Promise<FacultyAdmin[]> {
     const { data } = await apiClient.get<ApiResponse<FacultyAdmin[]>>(
       '/rolemanagement/faculty/admins'
@@ -118,14 +85,8 @@ export const roleManagementApi = {
     return data.data || [];
   },
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // ALFAADMIN OPERATIONS (AlfaAdminOnly)
-  // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Admin'i SuperAdmin'e yükselt (AlfaAdminOnly)
-   * POST /api/rolemanagement/promote/admin-to-superadmin
-   */
+  
   async promoteAdminToSuperAdmin(dto: PromoteToSuperAdminDto): Promise<RoleChangeResult> {
     const { data } = await apiClient.post<ApiResponse<RoleChangeResult>>(
       '/rolemanagement/promote/admin-to-superadmin',
@@ -134,10 +95,7 @@ export const roleManagementApi = {
     return data.data!;
   },
 
-  /**
-   * SuperAdmin'i Admin'e düşür (AlfaAdminOnly)
-   * POST /api/rolemanagement/demote/superadmin-to-admin
-   */
+  
   async demoteSuperAdminToAdmin(dto: DemoteToAdminDto): Promise<RoleChangeResult> {
     const { data } = await apiClient.post<ApiResponse<RoleChangeResult>>(
       '/rolemanagement/demote/superadmin-to-admin',
@@ -146,10 +104,7 @@ export const roleManagementApi = {
     return data.data!;
   },
 
-  /**
-   * Tüm SuperAdmin'leri getir (AlfaAdminOnly)
-   * GET /api/rolemanagement/superadmins
-   */
+  
   async getSuperAdmins(): Promise<SuperAdminListItem[]> {
     const { data } = await apiClient.get<ApiResponse<SuperAdminListItem[]>>(
       '/rolemanagement/superadmins'
@@ -157,10 +112,7 @@ export const roleManagementApi = {
     return data.data || [];
   },
 
-  /**
-   * Tüm Admin'leri getir (AlfaAdminOnly)
-   * GET /api/rolemanagement/admins
-   */
+  
   async getAdmins(): Promise<FacultyAdmin[]> {
     const { data } = await apiClient.get<ApiResponse<FacultyAdmin[]>>(
       '/rolemanagement/admins'
@@ -170,3 +122,4 @@ export const roleManagementApi = {
 };
 
 export default roleManagementApi;
+

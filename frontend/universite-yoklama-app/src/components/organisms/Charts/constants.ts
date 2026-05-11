@@ -1,37 +1,27 @@
-// ═══════════════════════════════════════════════════════════════
-// MTÜ CHART CONSTANTS
-// Malatya Turgut Özal Üniversitesi Kurumsal Renkleri
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * MTÜ Kurumsal Renk Paleti - Chart'larda kullanılacak renkler
- */
+
 export const MTU_CHART_COLORS = {
-  // Primary palette
-  primary: '#262F59',      // Navy (Lacivert)
-  secondary: '#12A7CD',    // Turquoise (Turkuaz)
-  accent: '#B99C71',       // Gold (Altın)
-  warning: '#EF7F1A',      // Orange (Turuncu)
-  neutral: '#727271',      // Gray (Gri)
+  primary: '#262F59',
+  secondary: '#12A7CD',
+  accent: '#B99C71',
+  warning: '#EF7F1A',
+  neutral: '#727271',
 
-  // Status colors
-  success: '#10B981',      // Emerald
-  error: '#F43F5E',        // Rose
-  info: '#3B82F6',         // Blue
+  success: '#10B981',
+  error: '#F43F5E',
+  info: '#3B82F6',
 
-  // Extended palette for multi-series charts
   series: [
-    '#262F59', // Navy
-    '#12A7CD', // Turquoise
-    '#B99C71', // Gold
-    '#EF7F1A', // Orange
-    '#10B981', // Emerald (Success)
-    '#F43F5E', // Rose (Error)
-    '#8B5CF6', // Violet
-    '#F59E0B', // Amber
+    '#262F59',
+    '#12A7CD',
+    '#B99C71',
+    '#EF7F1A',
+    '#10B981',
+    '#F43F5E',
+    '#8B5CF6',
+    '#F59E0B',
   ],
 
-  // Gradient stops for area/line charts
   gradients: {
     navy: ['#262F59', '#3a4a8c'],
     turquoise: ['#12A7CD', '#0d7a99'],
@@ -42,18 +32,14 @@ export const MTU_CHART_COLORS = {
   },
 } as const;
 
-/**
- * Chart animasyon sabitleri
- */
+
 export const CHART_ANIMATION = {
   duration: 800,
   easing: 'ease-out',
   delay: 0,
 } as const;
 
-/**
- * Chart varsayılan boyutları
- */
+
 export const CHART_DEFAULTS = {
   height: 300,
   margin: { top: 10, right: 30, left: 10, bottom: 10 },
@@ -64,9 +50,7 @@ export const CHART_DEFAULTS = {
   activeDotRadius: 6,
 } as const;
 
-/**
- * Pie/Donut chart varsayılanları
- */
+
 export const PIE_DEFAULTS = {
   innerRadius: 60,
   outerRadius: 100,
@@ -74,9 +58,7 @@ export const PIE_DEFAULTS = {
   cornerRadius: 4,
 } as const;
 
-/**
- * StatCard varyant stilleri
- */
+
 export const STAT_CARD_VARIANTS = {
   default: {
     iconBg: 'bg-gray-100 dark:bg-gray-800',
@@ -108,9 +90,7 @@ export const STAT_CARD_VARIANTS = {
   },
 } as const;
 
-/**
- * StatCard boyut stilleri
- */
+
 export const STAT_CARD_SIZES = {
   sm: {
     card: 'p-4',
@@ -135,7 +115,7 @@ export const STAT_CARD_SIZES = {
   },
 } as const;
 
-// Type exports
 export type ChartColorKey = keyof typeof MTU_CHART_COLORS;
 export type StatCardVariant = keyof typeof STAT_CARD_VARIANTS;
 export type StatCardSize = keyof typeof STAT_CARD_SIZES;
+

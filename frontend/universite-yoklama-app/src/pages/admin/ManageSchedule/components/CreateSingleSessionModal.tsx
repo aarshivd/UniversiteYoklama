@@ -61,7 +61,6 @@ export default function CreateSingleSessionModal({
     },
   });
 
-  // Auto-fill teacher when course changes
   const watchedCourseId = watch('courseId');
   useEffect(() => {
   
@@ -79,7 +78,6 @@ export default function CreateSingleSessionModal({
       const course = courses.find((c) => c.id === data.courseId);
       if (!course) throw new Error('Ders bulunamadı');
 
-      // Önce çakışma kontrolü
       const effectiveTeacherId = data.teacherId || course.teacherId;
       setIsCheckingConflict(true);
       try {
@@ -104,7 +102,6 @@ export default function CreateSingleSessionModal({
         setIsCheckingConflict(false);
       }
 
-      // Tek seferlik oturum oluştur
       const createDto: CreateSingleSessionDto = {
         sessionType: data.sessionType,
         date: data.date,
@@ -140,7 +137,6 @@ export default function CreateSingleSessionModal({
     onClose();
   };
 
-  // Course ve classroom options
   const courseOptions = courses.map((c) => ({
     value: c.id,
     label: `${c.courseCode} - ${c.courseName}`,
@@ -166,7 +162,7 @@ export default function CreateSingleSessionModal({
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Tek Seferlik Oturum Oluştur" size="xl">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {/* Ders Seçimi */}
+        {}
         <FormField label="Ders" error={errors.courseId?.message} required>
           <Controller
             name="courseId"
@@ -183,7 +179,7 @@ export default function CreateSingleSessionModal({
           />
         </FormField>
 
-        {/* Tarih */}
+        {}
         <FormField label="Tarih" error={errors.date?.message} required>
           <Controller
             name="date"
@@ -203,7 +199,7 @@ export default function CreateSingleSessionModal({
           />
         </FormField>
 
-        {/* Saat Aralığı */}
+        {}
         <div className="grid grid-cols-2 gap-4">
           <FormField label="Başlangıç Saati" error={errors.startTime?.message} required>
             <Controller
@@ -238,7 +234,7 @@ export default function CreateSingleSessionModal({
           </FormField>
         </div>
 
-        {/* Derslik */}
+        {}
         <FormField label="Derslik" error={errors.classroomId?.message} required>
           <Controller
             name="classroomId"
@@ -255,7 +251,7 @@ export default function CreateSingleSessionModal({
           />
         </FormField>
 
-        {/* Öğretmen */}
+        {}
         {watchedCourseId && (
           <FormField label="Öğretmen">
             <Controller
@@ -274,7 +270,7 @@ export default function CreateSingleSessionModal({
           </FormField>
         )}
 
-        {/* Oturum Tipi */}
+        {}
         <FormField label="Oturum Tipi" error={errors.sessionType?.message} required>
           <Controller
             name="sessionType"
@@ -290,7 +286,7 @@ export default function CreateSingleSessionModal({
           />
         </FormField>
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button type="button" variant="ghost" onClick={handleClose} disabled={isLoading}>
             İptal
@@ -312,3 +308,4 @@ export default function CreateSingleSessionModal({
     </Modal>
   );
 }
+

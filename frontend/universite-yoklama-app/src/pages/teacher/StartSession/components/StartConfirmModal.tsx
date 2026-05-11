@@ -36,7 +36,6 @@ export default function StartConfirmModal({
   reducedMotion = false,
 }: Readonly<StartConfirmModalProps>) {
   const { t } = useTranslation();
-  // Keyboard escape handler
   useEffect(() => {
   
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -59,7 +58,7 @@ export default function StartConfirmModal({
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
+          {}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -70,7 +69,7 @@ export default function StartConfirmModal({
             aria-hidden="true"
           />
 
-          {/* Modal */}
+          {}
           <motion.aside
             role="dialog"
             aria-modal="true"
@@ -81,7 +80,7 @@ export default function StartConfirmModal({
             transition={reducedMotion ? { duration: 0 } : undefined}
             className="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto bg-white dark:bg-mtu-navy-800 rounded-2xl shadow-xl z-50 overflow-hidden"
           >
-            {/* Header — no close button */}
+            {}
             <div className="flex items-center gap-3 p-4 border-b border-mtu-gray-100 dark:border-white/10">
               <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
                 <Play className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
@@ -91,9 +90,9 @@ export default function StartConfirmModal({
               </h3>
             </div>
 
-            {/* Content */}
+            {}
             <div className="p-4 space-y-4">
-              {/* Warning — Gold tinted */}
+              {}
               <div className="flex items-start gap-3 p-3 rounded-xl bg-mtu-gold-50/60 dark:bg-mtu-gold-500/10 border border-mtu-gold-200 dark:border-mtu-gold-500/30">
                 <AlertTriangle className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="text-sm">
@@ -105,9 +104,9 @@ export default function StartConfirmModal({
                 </div>
               </div>
 
-              {/* Summary */}
+              {}
               <div className="space-y-3">
-                {/* Course — Turquoise tinted */}
+                {}
                 <div className="flex items-center gap-3 p-3 rounded-xl glass-inner bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/10 border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
                   <div className="w-10 h-10 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 flex items-center justify-center flex-shrink-0">
                     <BookOpen className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
@@ -120,7 +119,7 @@ export default function StartConfirmModal({
                   </div>
                 </div>
 
-                {/* Classroom — Navy tinted */}
+                {}
                 <div className="flex items-center gap-3 p-3 rounded-xl glass-inner bg-mtu-navy-50/30 dark:bg-mtu-navy-500/10 border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
                   <div className="w-10 h-10 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20 flex items-center justify-center flex-shrink-0">
                     <Building className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-300" aria-hidden="true" />
@@ -134,9 +133,9 @@ export default function StartConfirmModal({
                   </div>
                 </div>
 
-                {/* Session details grid — each card different color */}
+                {}
                 <div className="grid grid-cols-2 gap-3">
-                  {/* Session type — Turquoise or Orange tinted */}
+                  {}
                   <div className={cn(
                     'p-3 rounded-xl glass-inner border',
                     isTheoretical
@@ -152,7 +151,7 @@ export default function StartConfirmModal({
                     </p>
                   </div>
 
-                  {/* Duration — Gold tinted */}
+                  {}
                   <div className="p-3 rounded-xl glass-inner bg-mtu-gold-50/40 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20">
                     <div className="flex items-center gap-2 mb-1">
                       <Clock className="w-4 h-4 text-mtu-gold-600 dark:text-mtu-gold-400" aria-hidden="true" />
@@ -163,7 +162,7 @@ export default function StartConfirmModal({
                     </p>
                   </div>
 
-                  {/* Students — Turquoise tinted */}
+                  {}
                   <div className="p-3 rounded-xl glass-inner bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
                     <div className="flex items-center gap-2 mb-1">
                       <Users className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />
@@ -174,7 +173,7 @@ export default function StartConfirmModal({
                     </p>
                   </div>
 
-                  {/* Location — Emerald if active, Orange if disabled */}
+                  {}
                   <div className={cn(
                     'p-3 rounded-xl glass-inner border',
                     formData.locationRequired
@@ -201,7 +200,7 @@ export default function StartConfirmModal({
                   </div>
                 </div>
 
-                {/* QR Refresh info — turquoise accent */}
+                {}
                 <div className="flex items-center gap-2 text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
                   <RefreshCw className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" aria-hidden="true" />
                   <span>QR kod her <strong className="text-mtu-turquoise-600 dark:text-mtu-turquoise-400">{formData.qrRefreshInterval}</strong> saniyede yenilenecek</span>
@@ -209,7 +208,7 @@ export default function StartConfirmModal({
               </div>
             </div>
 
-            {/* Actions — no X button */}
+            {}
             <div className="flex gap-3 p-4 border-t border-mtu-gray-100 dark:border-white/10 bg-mtu-navy-50/20 dark:bg-white/5">
               <Button
                 variant="ghost"
@@ -246,3 +245,4 @@ export default function StartConfirmModal({
     </AnimatePresence>
   );
 }
+

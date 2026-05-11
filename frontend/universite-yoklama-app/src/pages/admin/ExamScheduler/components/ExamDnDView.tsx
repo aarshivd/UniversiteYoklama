@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
+import { useAuth } from '@/contexts/AuthContext';
 
 import { useState, useCallback, useEffect } from 'react';
 import { DndContext, DragOverlay, pointerWithin, type DragStartEvent, type DragEndEvent, type DragOverEvent } from '@dnd-kit/core';
@@ -21,10 +22,8 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { ConfirmModal } from '@/components/organisms/Modal';
 import { cn } from '@/utils/cn';
 
-// Hooks
 import { useExamDnDSchedule } from '../hooks/useExamDnDSchedule';
 
-// Components
 import ExamPalette from './ExamPalette';
 import ExamDnDCalendarGrid from './ExamDnDCalendarGrid';
 import ExamTimeAssignModal from './ExamTimeAssignModal';
@@ -32,15 +31,11 @@ import ExamConflictPanel from './ExamConflictPanel';
 import ExamConflictReportModal from './ExamConflictReportModal';
 import PrintableExamSchedule from './PrintableExamSchedule';
 
-// Types
 import { EXAM_TYPE_CONFIG } from '../types';
 import type { ExamType, ExamDateRange, DraftExam, ScheduledExam } from '../types';
 import type { Teacher } from '@/types/user.types';
 import type { Classroom } from '@/types/classroom.types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════════
 
 interface ExamDnDViewProps {
   semesterId: number;
@@ -62,9 +57,9 @@ export default function ExamDnDView({
   onEditModeChange,
 }: ExamDnDViewProps) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const dnd = useExamDnDSchedule(semesterId, examType, examDateRange);
 
-  // Notify parent of edit mode changes
   useEffect(() => {
   
     if (onEditModeChange) {
@@ -72,15 +67,12 @@ export default function ExamDnDView({
     }
   }, [dnd.isEditMode, onEditModeChange]);
 
-  // Modal states
   const [showClearConfirm, setShowClearConfirm] = useState<'all' | 'unlocked' | null>(null);
   const [showConflictReport, setShowConflictReport] = useState(false);
 
-  // DnD states
   const [activeExam, setActiveExam] = useState<DraftExam | ScheduledExam | null>(null);
   const [activeOverCellId, setActiveOverCellId] = useState<string | null>(null);
 
-  // TimeAssign modal state
   const [timeAssignData, setTimeAssignData] = useState<{
     exam: DraftExam | ScheduledExam;
     date: string;
@@ -90,7 +82,6 @@ export default function ExamDnDView({
 
   const typeConfig = EXAM_TYPE_CONFIG[examType];
 
-  // ─── DnD HANDLERS ───────────────────────────────────────────────────────
   const handleDragStart = useCallback((event: DragStartEvent) => {
   
     const { active } = event;
@@ -154,7 +145,6 @@ export default function ExamDnDView({
     setActiveOverCellId(null);
   }, []);
 
-  // ─── TIME ASSIGN HANDLERS ───────────────────────────────────────────────
   const handleTimeAssignConfirm = useCallback(
     (
       examTempId: string,
@@ -178,7 +168,6 @@ export default function ExamDnDView({
     [timeAssignData, dnd]
   );
 
-  // ─── ACTION HANDLERS ────────────────────────────────────────────────────
   const handleValidate = async () => {
     const result = await dnd.validateBatch();
     if (result && !result.isValid && result.conflicts.length > 0) {
@@ -191,7 +180,6 @@ export default function ExamDnDView({
     await dnd.applyBatch();
   };
 
-  // Counts
   return (
     <DndContext
       collisionDetection={pointerWithin}
@@ -201,7 +189,7 @@ export default function ExamDnDView({
       onDragCancel={handleDragCancel}
     >
       <div className="space-y-5">
-        {/* Loading existing exams */}
+        {}
         {dnd.isLoadingExisting && (
           <div className="flex flex-col items-center justify-center py-16 gap-3">
             <Spinner size="lg" />
@@ -211,19 +199,19 @@ export default function ExamDnDView({
           </div>
         )}
 
-        {/* Main Content */}
+        {}
         {!dnd.isLoadingExisting && (
           <>
-            {/* Toolbar */}
+            {}
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               className="rounded-2xl p-4 shadow-[0_8px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)] backdrop-blur-2xl bg-gradient-to-r from-white/90 to-blue-50/80 dark:from-white/10 dark:to-white/5 border border-mtu-navy-300/40 dark:border-white/10"
             >
               <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-3 sm:gap-4">
-                {/* Actions */}
+                {}
                 {!dnd.isEditMode ? (
-                  /* ── VIEW MODE ── */
+
                   <div className="flex items-center gap-2">
                     <Button
                       variant="primary"
@@ -243,7 +231,7 @@ export default function ExamDnDView({
                     </Button>
                   </div>
                 ) : (
-                  /* ── EDIT MODE ── */
+
                   <div className="flex items-center gap-2">
                     <Button
                       variant="secondary"
@@ -281,7 +269,7 @@ export default function ExamDnDView({
                       )}
                     </Button>
 
-                    {/* Clear Button */}
+                    {}
                     <Button
                       variant="action"
                       size="sm"
@@ -304,7 +292,7 @@ export default function ExamDnDView({
 
                 <div className="hidden sm:block h-6 w-px bg-mtu-navy-200/30 dark:bg-white/10" />
 
-                {/* Stats */}
+                {}
                 <div className="flex items-center gap-2 flex-wrap">
                   <Badge variant="navy" size="sm">
                     <ClipboardCheck className="w-3 h-3" />
@@ -358,7 +346,7 @@ export default function ExamDnDView({
               </div>
             </motion.div>
 
-            {/* Edit Mode Banner */}
+            {}
             {dnd.isEditMode && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
@@ -376,14 +364,14 @@ export default function ExamDnDView({
               </motion.div>
             )}
 
-            {/* Conflict Panel */}
+            {}
             <ExamConflictPanel
               conflicts={dnd.state.conflicts}
               onShowDetailReport={() => setShowConflictReport(true)}
               hasValidationConflicts={!!dnd.state.validationResult && !dnd.state.validationResult.isValid}
             />
 
-            {/* Main Layout: Palette + Calendar */}
+            {}
             <div
               className={cn(
                 'flex flex-col lg:flex-row gap-5',
@@ -391,7 +379,7 @@ export default function ExamDnDView({
               )}
               style={{ minHeight: '600px' }}
             >
-              {/* Left: Exam Palette */}
+              {}
               <GlassCard variant="light" padding="none" className="overflow-hidden">
                 <ExamPalette
                   draftExams={dnd.state.draftExams}
@@ -404,7 +392,7 @@ export default function ExamDnDView({
                 />
               </GlassCard>
 
-              {/* Right: Calendar Grid */}
+              {}
               <div className="flex-1 min-w-0">
                 {dnd.totalExams > 0 || dnd.state.scheduledExams.length > 0 ? (
                   <ExamDnDCalendarGrid
@@ -442,7 +430,7 @@ export default function ExamDnDView({
         )}
       </div>
 
-      {/* Drag Overlay — ghost following cursor */}
+      {}
       <DragOverlay dropAnimation={null}>
         {activeExam && (
           <div
@@ -468,7 +456,7 @@ export default function ExamDnDView({
         )}
       </DragOverlay>
 
-      {/* Modals */}
+      {}
       <ExamTimeAssignModal
         isOpen={!!timeAssignData}
         onClose={() => setTimeAssignData(null)}
@@ -510,8 +498,11 @@ export default function ExamDnDView({
           scheduledExams={dnd.state.scheduledExams}
           examType={examType}
           semesterName={semesterName}
+          departmentName={user?.departmentName}
+          facultyName={user?.facultyName}
         />
       )}
     </DndContext>
   );
 }
+

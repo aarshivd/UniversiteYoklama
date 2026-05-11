@@ -1,13 +1,6 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// USER MANAGEMENT TYPES
-// Unified types for merged admin + teacher management (SuperAdmin)
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { z } from 'zod';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// UNIFIED USER
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface UnifiedUser {
   id: number;
@@ -25,9 +18,6 @@ export interface UnifiedUser {
   canPromoteToAdmin?: boolean;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FILTERS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface UserManagementFilters {
   search: string;
@@ -43,9 +33,6 @@ export const defaultFilters: UserManagementFilters = {
   isActive: undefined,
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STATS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface CombinedStats {
   totalAdmins: number;
@@ -55,9 +42,6 @@ export interface CombinedStats {
   departmentsWithoutAdvisor: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STATUS CONFIG
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const STATUS_CONFIG = {
   active: {
@@ -72,9 +56,6 @@ export const STATUS_CONFIG = {
   },
 } as const;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DEPARTMENT OPTION
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface DepartmentOption {
   id: number;
@@ -82,9 +63,6 @@ export interface DepartmentOption {
   hasAdvisor: boolean;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PROMOTION FORM
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const promoteTeacherSchema = z.object({
   departmentId: z.number({
@@ -94,3 +72,4 @@ export const promoteTeacherSchema = z.object({
 });
 
 export type PromoteTeacherFormData = z.infer<typeof promoteTeacherSchema>;
+

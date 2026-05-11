@@ -7,9 +7,6 @@ import type { AuditLogApiFilter } from '@/services/api/auditLogsApi';
 import type { DeviceAuditLog } from '@/types/device.types';
 import type { AuditLogFilters, AuditLogSummary, PaginationState } from '../types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// HOOK OPTIONS & RETURN TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
 interface UseAuditLogsOptions {
   filters: AuditLogFilters;
@@ -26,9 +23,6 @@ interface UseAuditLogsReturn {
   refetch: () => void;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// EMPTY SUMMARY
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const EMPTY_SUMMARY: AuditLogSummary = {
   totalLogs: 0,
@@ -41,12 +35,8 @@ const EMPTY_SUMMARY: AuditLogSummary = {
   userActions: 0,
 };
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// MAIN HOOK
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export function useAuditLogs({ filters, page, pageSize }: UseAuditLogsOptions): UseAuditLogsReturn {
-  // Build API filter object
   const apiFilter = useMemo<AuditLogApiFilter>(() => ({
     userId: filters.userId,
     departmentId: filters.departmentId,
@@ -61,7 +51,6 @@ export function useAuditLogs({ filters, page, pageSize }: UseAuditLogsOptions): 
     pageSize,
   }), [filters, page, pageSize]);
 
-  // Fetch audit logs from new API endpoint
   const {
     data: logsData,
     isLoading: logsLoading,
@@ -73,7 +62,6 @@ export function useAuditLogs({ filters, page, pageSize }: UseAuditLogsOptions): 
     staleTime: 30 * 1000,
   });
 
-  // Fetch summary from backend
   const {
     data: summaryData,
     isLoading: summaryLoading,
@@ -86,14 +74,12 @@ export function useAuditLogs({ filters, page, pageSize }: UseAuditLogsOptions): 
   const logs = logsData?.logs ?? [];
   const totalCount = logsData?.totalCount ?? 0;
 
-  // Pagination state from backend
   const pagination = useMemo<PaginationState>(() => ({
     page,
     pageSize,
     totalCount,
   }), [page, pageSize, totalCount]);
 
-  // Wrap refetch to return void
   const handleRefetch = () => {
     void refetchLogs();
   };
@@ -107,3 +93,4 @@ export function useAuditLogs({ filters, page, pageSize }: UseAuditLogsOptions): 
     refetch: handleRefetch,
   };
 }
+

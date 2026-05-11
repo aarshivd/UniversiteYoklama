@@ -60,7 +60,6 @@ export default function ExcuseDetailModal({
     try {
       const blob = await fileUploadApi.downloadExcuseFile(fileId);
 
-      // Blob içeriğinin gerçekten dosya olduğunu doğrula
       if (blob.type === 'application/json' || blob.type === 'application/problem+json' || blob.size < 50) {
         console.error('[ExcuseDetail] Dosya indirme başarısız — sunucu hata döndü');
         alert('Dosya indirilemedi. Lütfen tekrar deneyin.');
@@ -96,7 +95,7 @@ export default function ExcuseDetailModal({
       size="xl"
     >
       <div className="space-y-6">
-        {/* Status */}
+        {}
         <div className="flex items-center justify-between">
           <Badge
             variant={
@@ -115,7 +114,7 @@ export default function ExcuseDetailModal({
           </span>
         </div>
 
-        {/* Student Info */}
+        {}
         <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10">
@@ -134,7 +133,7 @@ export default function ExcuseDetailModal({
           </div>
         </GlassCard>
 
-        {/* Session Info */}
+        {}
         <GlassCard variant="light" padding="md" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
           <div className="flex items-center gap-3 mb-4">
             <div className={`p-1.5 rounded-lg bg-linear-to-br ${excuse.isExam ? 'from-red-100 to-red-50 dark:from-red-500/20 dark:to-red-400/10' : 'from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10'}`}>
@@ -186,7 +185,7 @@ export default function ExcuseDetailModal({
           </div>
         </GlassCard>
 
-        {/* Excuse Reason */}
+        {}
         <GlassCard variant="light" padding="md" className="border border-mtu-gold-200/30 dark:border-mtu-gold-500/20">
           <div className="flex items-center gap-3 mb-3">
             <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10">
@@ -249,7 +248,7 @@ export default function ExcuseDetailModal({
           </div>
         </GlassCard>
 
-        {/* Review Info */}
+        {}
         {excuse.reviewedAt && (
           <GlassCard variant="light" padding="md" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
             <div className="flex items-center gap-3 mb-4">
@@ -283,7 +282,7 @@ export default function ExcuseDetailModal({
           </GlassCard>
         )}
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           {isPending && (
             <>
@@ -305,3 +304,4 @@ export default function ExcuseDetailModal({
     </Modal>
   );
 }
+

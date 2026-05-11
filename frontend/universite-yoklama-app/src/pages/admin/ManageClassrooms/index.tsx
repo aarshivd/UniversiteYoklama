@@ -20,19 +20,15 @@ import { ConfirmModal } from '@/components/organisms/Modal';
 import { classroomsApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 
-// Components
 import ClassroomTable from './components/ClassroomTable';
 import ClassroomForm from './components/ClassroomForm';
 import ClassroomDetailModal from './components/ClassroomDetailModal';
 
-// Hook
 import { useManageClassrooms } from './hooks/useManageClassrooms';
 
-// Types
 import type { Classroom, ClassroomFilters } from './types';
 import { STATUS_OPTIONS } from './types';
 
-// Animation variants
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -50,20 +46,17 @@ export default function ManageClassrooms() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
-  // Filters state
   const [filters, setFilters] = useState<ClassroomFilters>({
     search: '',
     buildingName: undefined,
     isActive: undefined,
   });
 
-  // Modal states
   const [showFormModal, setShowFormModal] = useState(false);
   const [editingClassroom, setEditingClassroom] = useState<Classroom | null>(null);
   const [detailClassroom, setDetailClassroom] = useState<Classroom | null>(null);
   const [deletingClassroom, setDeletingClassroom] = useState<Classroom | null>(null);
 
-  // Fetch data
   const {
     classrooms,
     buildingNames,
@@ -72,7 +65,6 @@ export default function ManageClassrooms() {
     refetch,
   } = useManageClassrooms(filters);
 
-  // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: (id: number) => classroomsApi.delete(id),
     onSuccess: () => {
@@ -86,7 +78,6 @@ export default function ManageClassrooms() {
     },
   });
 
-  // Handlers
   const handleEdit = (classroom: Classroom) => {
     setEditingClassroom(classroom);
     setShowFormModal(true);
@@ -126,7 +117,6 @@ export default function ManageClassrooms() {
     });
   };
 
-  // Building name options
   const buildingOptions = [
     { value: '', label: 'Tüm Binalar' },
     ...buildingNames.map((b) => ({ value: b, label: b })),
@@ -138,7 +128,6 @@ export default function ManageClassrooms() {
       ? 'inactive'
       : 'all';
 
-  // Loading state
   if (isLoading && !classrooms.length) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -150,7 +139,6 @@ export default function ManageClassrooms() {
     );
   }
 
-  // Error state
   if (error && !classrooms.length) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -176,7 +164,7 @@ export default function ManageClassrooms() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
@@ -205,12 +193,12 @@ export default function ManageClassrooms() {
         </div>
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="default" shadow="sm" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row gap-4">
-              {/* Search */}
+              {}
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
                 <Input
@@ -234,7 +222,7 @@ export default function ManageClassrooms() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Building Filter */}
+              {}
               <div>
                 <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('admin.building')}</label>
                 <Select
@@ -247,7 +235,7 @@ export default function ManageClassrooms() {
                 />
               </div>
 
-              {/* Status Filter */}
+              {}
               <div>
                 <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('common.status')}</label>
                 <Select
@@ -261,7 +249,7 @@ export default function ManageClassrooms() {
         </GlassCard>
       </motion.div>
 
-      {/* Table */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="colored" padding="none" className="overflow-hidden">
           <ClassroomTable
@@ -274,7 +262,7 @@ export default function ManageClassrooms() {
         </GlassCard>
       </motion.div>
 
-      {/* Form Modal */}
+      {}
       <ClassroomForm
         classroom={editingClassroom}
         isOpen={showFormModal}
@@ -285,7 +273,7 @@ export default function ManageClassrooms() {
         }}
       />
 
-      {/* Detail Modal */}
+      {}
       {detailClassroom && (
         <ClassroomDetailModal
           classroom={detailClassroom}
@@ -295,7 +283,7 @@ export default function ManageClassrooms() {
         />
       )}
 
-      {/* Delete Confirmation */}
+      {}
       <ConfirmModal
         isOpen={!!deletingClassroom}
         onClose={() => setDeletingClassroom(null)}
@@ -314,3 +302,4 @@ export default function ManageClassrooms() {
     </motion.div>
   );
 }
+

@@ -58,7 +58,7 @@ export default function ClassroomDetailModal({
         transition={{ duration: 0.3 }}
         className="space-y-6"
       >
-        {/* Header */}
+        {}
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-mtu-turquoise-400 to-mtu-turquoise-600 flex items-center justify-center text-white shadow-lg">
             <Building2 className="w-8 h-8" />
@@ -86,7 +86,7 @@ export default function ClassroomDetailModal({
           </div>
         </div>
 
-        {/* Location Info */}
+        {}
         <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
@@ -126,7 +126,7 @@ export default function ClassroomDetailModal({
           </div>
         </GlassCard>
 
-        {/* Meta Info */}
+        {}
         <GlassCard variant="light" padding="md" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10">
@@ -154,7 +154,7 @@ export default function ClassroomDetailModal({
           </div>
         </GlassCard>
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
             variant="danger"
@@ -170,3 +170,4 @@ export default function ClassroomDetailModal({
     </Modal>
   );
 }
+

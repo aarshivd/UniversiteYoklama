@@ -25,7 +25,6 @@ const getPerformanceColor = (rate: number): string => {
   return 'text-mtu-orange-600 dark:text-mtu-orange-400';
 };
 
-// Tüm göstergelerde altın→turkuaz→lacivert gradyanı kullan
 const getProgressColor = (): 'gradient' => 'gradient';
 
 export default function CoursePerformance({
@@ -75,7 +74,6 @@ export default function CoursePerformance({
     );
   }
 
-  // Sort by attendance rate (ascending to show lowest first)
   const sortedCourses = [...courses].sort((a, b) => a.averageAttendance - b.averageAttendance);
 
   return (
@@ -130,7 +128,7 @@ export default function CoursePerformance({
               </span>
             </div>
 
-            {/* Progress Bar */}
+            {}
             <ProgressBar
               value={course.averageAttendance}
               max={100}
@@ -140,7 +138,7 @@ export default function CoursePerformance({
               animated={!reducedMotion}
             />
 
-            {/* Course Stats */}
+            {}
             <div className="flex items-center gap-3 mt-1 text-xs text-mtu-gray-600 dark:text-mtu-gray-500">
               <span className="flex items-center gap-1">
                 <Users className="w-3 h-3 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" aria-hidden="true" />
@@ -170,3 +168,4 @@ export default function CoursePerformance({
     </GlassCard>
   );
 }
+

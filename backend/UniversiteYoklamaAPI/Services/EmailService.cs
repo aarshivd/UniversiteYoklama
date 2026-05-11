@@ -13,13 +13,12 @@ namespace UniversiteYoklamaAPI.Services
         private readonly IWebHostEnvironment _env;
         private readonly string? _logoBase64;
 
-        // Polly v8 ResiliencePipeline — gecici SMTP hatalarinda 3 deneme, exponential backoff
         private static readonly ResiliencePipeline _smtpRetryPipeline = new ResiliencePipelineBuilder()
             .AddRetry(new RetryStrategyOptions
             {
                 ShouldHandle = new PredicateBuilder().Handle<SmtpException>().Handle<InvalidOperationException>(),
-                MaxRetryAttempts = 3,
-                BackoffType = DelayBackoffType.Exponential,
+                MaxRetryAttempts = 2,
+                BackoffType = DelayBackoffType.Constant,
                 Delay = TimeSpan.FromSeconds(2)
             })
             .Build();
@@ -30,7 +29,6 @@ namespace UniversiteYoklamaAPI.Services
             _logger = logger;
             _env = env;
 
-            // Production'da SMTP kimlik bilgileri eksikse kritik uyarı ver
             if (env.IsProduction())
             {
                 var smtpUser = Environment.GetEnvironmentVariable("SMTP_USER")
@@ -42,7 +40,6 @@ namespace UniversiteYoklamaAPI.Services
                     logger.LogCritical("SMTP kimlik bilgileri yapılandırılmamış. E-posta gönderimleri başarısız olacak. SMTP_USER ve SMTP_PASSWORD env var ayarlayın.");
             }
 
-            // Logo dosyasını başlangıçta oku ve base64'e çevir
             var logoPath = Path.Combine(env.ContentRootPath, "wwwroot", "images", "mtu-logo.png");
             if (File.Exists(logoPath))
             {
@@ -51,6 +48,12 @@ namespace UniversiteYoklamaAPI.Services
             }
         }
 
+        private static bool LooksLikePlaceholder(string? s) =>
+            !string.IsNullOrWhiteSpace(s) &&
+            (s.Contains("TO_BE_SET", StringComparison.OrdinalIgnoreCase) ||
+             s.Contains("YOUR_", StringComparison.OrdinalIgnoreCase) ||
+             s.Contains("GERCEK_", StringComparison.OrdinalIgnoreCase));
+
         public async Task<bool> SendEmailAsync(string toEmail, string subject, string body)
         {
             try
@@ -58,19 +61,35 @@ namespace UniversiteYoklamaAPI.Services
                 var emailSettings = _configuration.GetSection("EmailSettings");
                 var smtpHost = emailSettings["SmtpHost"] ?? "smtp.ozal.edu.tr";
                 var smtpPort = int.Parse(emailSettings["SmtpPort"] ?? "587");
-                // Env var öncelikli, dev'de config fallback
                 var smtpUser = Environment.GetEnvironmentVariable("SMTP_USER") ?? emailSettings["SmtpUser"];
                 var smtpPassword = Environment.GetEnvironmentVariable("SMTP_PASSWORD") ?? emailSettings["SmtpPassword"];
-                var fromEmail = emailSettings["FromEmail"] ?? "yoklama@ozal.edu.tr";
-                var fromName = emailSettings["FromName"] ?? "Malatya Turgut Özal Üniversitesi Yoklama Sistemi";
+                var fromEmail = Environment.GetEnvironmentVariable("SMTP_FROM_EMAIL")
+                    ?? (string.IsNullOrWhiteSpace(emailSettings["FromEmail"]) ? null : emailSettings["FromEmail"])
+                    ?? smtpUser;
+                var fromName = Environment.GetEnvironmentVariable("SMTP_FROM_NAME")
+                    ?? (string.IsNullOrWhiteSpace(emailSettings["FromName"]) ? null : emailSettings["FromName"])
+                    ?? "Malatya Turgut Özal Üniversitesi Yoklama Sistemi";
 
-                if (string.IsNullOrEmpty(smtpUser) || string.IsNullOrEmpty(smtpPassword))
+                if (string.IsNullOrWhiteSpace(smtpUser) || string.IsNullOrWhiteSpace(smtpPassword) ||
+                    LooksLikePlaceholder(smtpUser) || LooksLikePlaceholder(smtpPassword) ||
+                    LooksLikePlaceholder(fromEmail))
                 {
-                    _logger.LogError("SMTP credentials are not configured properly.");
+                    _logger.LogError(
+                        "SMTP not configured. Set env vars SMTP_USER, SMTP_PASSWORD (optionally SMTP_FROM_EMAIL/SMTP_FROM_NAME) " +
+                        "or use 'dotnet user-secrets'. Current SmtpUser='{User}', FromEmail='{From}'.",
+                        smtpUser, fromEmail);
+                    return false;
+                }
+
+                if (!MailAddress.TryCreate(fromEmail, out _))
+                {
+                    _logger.LogError("FromEmail '{From}' is not a valid email format. " +
+                                     "Check appsettings:EmailSettings:FromEmail or SMTP_FROM_EMAIL env var.", fromEmail);
                     return false;
                 }
 
                 using var client = new SmtpClient(smtpHost, smtpPort);
+                client.Timeout = 8_000;
                 client.EnableSsl = true;
                 client.Credentials = new NetworkCredential(smtpUser, smtpPassword);
 
@@ -79,7 +98,6 @@ namespace UniversiteYoklamaAPI.Services
                 mailMessage.To.Add(toEmail);
                 mailMessage.Subject = subject;
 
-                // CID ile logo gömülü HTML e-posta
                 if (!string.IsNullOrEmpty(_logoBase64))
                 {
                     var htmlView = AlternateView.CreateAlternateViewFromString(body, null, MediaTypeNames.Text.Html);
@@ -111,9 +129,6 @@ namespace UniversiteYoklamaAPI.Services
             }
         }
 
-        // ═══════════════════════════════════════════════════════════════════════
-        // SHARED EMAIL TEMPLATE
-        // ═══════════════════════════════════════════════════════════════════════
 
         private static string BuildEmailTemplate(string title, string message, string code, string accentColor, string accentLightBg, string warningText, string footerNote)
         {
@@ -217,9 +232,6 @@ namespace UniversiteYoklamaAPI.Services
 </html>";
         }
 
-        // ═══════════════════════════════════════════════════════════════════════
-        // EMAIL METHODS
-        // ═══════════════════════════════════════════════════════════════════════
 
         public async Task<bool> SendVerificationCodeAsync(string toEmail, string code)
         {
@@ -264,6 +276,33 @@ namespace UniversiteYoklamaAPI.Services
                 footerNote: "Cihaz değişiklik talepleri yönetici onayına tabidir."
             );
             return await SendEmailAsync(toEmail, subject, body);
+        }
+
+        public async Task<bool> SendSuspiciousDeviceAlertAsync(string fingerprintHash, int threatCount, IEnumerable<string> threatTypes)
+        {
+            var adminEmail = _configuration["EmailSettings:AdminAlertEmail"]
+                ?? _configuration["EmailSettings:FromEmail"];
+            if (string.IsNullOrEmpty(adminEmail))
+            {
+                _logger.LogWarning("Suspicious device alert: admin email yapılandırılmamış, mail atılmadı.");
+                return false;
+            }
+
+            var fpSuffix = fingerprintHash.Length > 8 ? fingerprintHash[^8..] : fingerprintHash;
+            var threatList = string.Join(", ", threatTypes);
+            var subject = $"⚠️ MTÜ Yoklama: Şüpheli Cihaz Auto-Block (#{fpSuffix})";
+            var body = $@"
+<h2>RASP Auto-Block Tetiklendi</h2>
+<p>Son 24 saat içinde aynı cihaz fingerprint'inden <b>{threatCount}</b> block-severity tehdit tespit edildi.</p>
+<ul>
+  <li><b>Fingerprint son 8 char:</b> {fpSuffix}</li>
+  <li><b>Threat sayısı:</b> {threatCount}</li>
+  <li><b>Threat tipleri:</b> {threatList}</li>
+  <li><b>Tarih:</b> {DateTime.UtcNow:u}</li>
+</ul>
+<p>Bu fingerprint'le aktif tüm <code>StudentDevice</code> kayıtları otomatik <code>IsActive=0</code> yapıldı, ilgili kullanıcıların token version'ı arttırıldı.</p>
+<p>Detay için admin panelinde <code>/admin/security/threats</code> sayfasını inceleyiniz.</p>";
+            return await SendEmailAsync(adminEmail, subject, body);
         }
     }
 }

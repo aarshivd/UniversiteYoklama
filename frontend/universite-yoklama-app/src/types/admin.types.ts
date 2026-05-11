@@ -1,57 +1,35 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// ADMIN TYPES - Admin Yönetimi Tipleri
-// Backend: RoleManagementDTOs.cs karşılığı
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import type { UserRole } from './user.types';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ROLE MANAGEMENT
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Öğretmeni Admin'e yükselt
- * Backend: PromoteToAdminDto
- */
+
 export interface PromoteToAdminDto {
   teacherId: number;
   departmentId: number;
   note?: string;
 }
 
-/**
- * Admin'i Öğretmen'e düşür
- * Backend: DemoteToTeacherDto
- */
+
 export interface DemoteToTeacherDto {
   adminId: number;
   note?: string;
 }
 
-/**
- * Admin'i SuperAdmin'e yükselt
- * Backend: PromoteToSuperAdminDto
- */
+
 export interface PromoteToSuperAdminDto {
   adminId: number;
   facultyId: number;
   note?: string;
 }
 
-/**
- * SuperAdmin'i Admin'e düşür
- * Backend: DemoteToAdminDto
- */
+
 export interface DemoteToAdminDto {
   superAdminId: number;
   departmentId: number;
   note?: string;
 }
 
-/**
- * Rol değişikliği sonucu
- * Backend: RoleChangeResultDto
- */
+
 export interface RoleChangeResult {
   success: boolean;
   message?: string;
@@ -61,14 +39,8 @@ export interface RoleChangeResult {
   changedAt?: string;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// USER MANAGEMENT
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Kullanıcı yönetimi detay
- * Backend: UserManagementDto
- */
+
 export interface UserManagementDetail {
   id: number;
   email: string;
@@ -89,10 +61,7 @@ export interface UserManagementDetail {
   promotedDate?: string;
 }
 
-/**
- * Fakülte öğretmeni (yükseltme için)
- * Backend: FacultyTeacherDto
- */
+
 export interface FacultyTeacher {
   id: number;
   email: string;
@@ -105,10 +74,7 @@ export interface FacultyTeacher {
   canPromoteToAdmin: boolean;
 }
 
-/**
- * Fakülte admin'i
- * Backend: FacultyAdminDto
- */
+
 export interface FacultyAdmin {
   id: number;
   email: string;
@@ -121,14 +87,8 @@ export interface FacultyAdmin {
   isActive: boolean;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SUPERADMIN REPORTS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Fakülte yoklama özeti
- * Backend: FacultyAttendanceOverviewDto
- */
+
 export interface FacultyAttendanceOverview {
   facultyId: number;
   facultyName: string;
@@ -141,10 +101,7 @@ export interface FacultyAttendanceOverview {
   departmentSummaries: DepartmentAttendanceSummary[];
 }
 
-/**
- * Bölüm yoklama özeti
- * Backend: DepartmentAttendanceSummaryDto
- */
+
 export interface DepartmentAttendanceSummary {
   departmentId: number;
   departmentName: string;
@@ -158,10 +115,7 @@ export interface DepartmentAttendanceSummary {
   adminName?: string;
 }
 
-/**
- * Fakülte ders yoklama
- * Backend: FacultyCourseAttendanceDto
- */
+
 export interface FacultyCourseAttendance {
   courseId: number;
   courseCode: string;
@@ -178,14 +132,8 @@ export interface FacultyCourseAttendance {
   lastSessionDate?: string;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ALFAADMIN REPORTS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Üniversite yoklama özeti
- * Backend: UniversityAttendanceOverviewDto
- */
+
 export interface UniversityAttendanceOverview {
   totalFaculties: number;
   totalDepartments: number;
@@ -200,10 +148,7 @@ export interface UniversityAttendanceOverview {
   facultySummaries: FacultyAttendanceSummary[];
 }
 
-/**
- * Fakülte yoklama özeti (AlfaAdmin için)
- * Backend: FacultyAttendanceSummaryDto
- */
+
 export interface FacultyAttendanceSummary {
   facultyId: number;
   facultyName: string;
@@ -220,10 +165,7 @@ export interface FacultyAttendanceSummary {
   studentsContinuing: number;
 }
 
-/**
- * Kullanıcı rol dağılımı
- * Backend: UserRoleDistributionDto
- */
+
 export interface UserRoleDistribution {
   totalUsers: number;
   studentCount: number;
@@ -236,10 +178,7 @@ export interface UserRoleDistribution {
   unverifiedUsers: number;
 }
 
-/**
- * SuperAdmin listesi
- * Backend: SuperAdminListDto
- */
+
 export interface SuperAdminListItem {
   id: number;
   email: string;
@@ -252,20 +191,11 @@ export interface SuperAdminListItem {
   isActive: boolean;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ABSENCE LIMITS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Risk seviyeleri (Backend ile uyumlu)
- * Backend: AbsenceRiskLevel
- */
+
 export type AbsenceRiskLevel = 'Safe' | 'Warning' | 'Critical' | 'Exceeded';
 
-/**
- * Öğrenci devamsızlık limiti
- * Backend: StudentAbsenceLimitDto
- */
+
 export interface StudentAbsenceLimit {
   studentId: number;
   studentNumber: string;
@@ -274,30 +204,23 @@ export interface StudentAbsenceLimit {
   courseCode: string;
   courseName: string;
   courseType: string;
-  // Teorik devamsızlık bilgileri
   theoreticalAbsenceLimit?: number;
   theoreticalTotalSessions: number;
   theoreticalAttendedSessions: number;
   theoreticalAbsences: number;
   theoreticalRemainingAbsences?: number;
   theoreticalRiskLevel: AbsenceRiskLevel;
-  // Uygulama devamsızlık bilgileri
   practicalAbsenceLimit?: number;
   practicalTotalSessions: number;
   practicalAttendedSessions: number;
   practicalAbsences: number;
   practicalRemainingAbsences?: number;
   practicalRiskLevel: AbsenceRiskLevel;
-  // Genel durum
   overallRiskLevel: AbsenceRiskLevel;
   isAtRisk: boolean;
 }
 
-/**
- * Ders devamsızlık limitleri
- * @deprecated Backend bu tipi dönmüyor. StudentAbsenceLimit[] kullanın.
- * NOT: /api/absenceLimits/course/{id} endpoint'i StudentAbsenceLimitDto[] döner
- */
+
 export interface CourseAbsenceLimits {
   courseId: number;
   courseName: string;
@@ -308,11 +231,7 @@ export interface CourseAbsenceLimits {
   totalStudents: number;
 }
 
-/**
- * Riskli öğrenci
- * @deprecated Backend bu tipi dönmüyor. StudentAbsenceLimit[] kullanın.
- * NOT: /api/absenceLimits/at-risk endpoint'i StudentAbsenceLimitDto[] döner
- */
+
 export interface AtRiskStudent {
   studentId: number;
   studentName: string;
@@ -327,28 +246,20 @@ export interface AtRiskStudent {
   riskLevel: 'Low' | 'Medium' | 'High' | 'Critical';
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SYSTEM STATISTICS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Sistem istatistikleri
- * @deprecated Bu tip dashboard.types.ts'de tanımlı. O dosyadaki SystemStatistics'i kullanın.
- * NOT: index.ts dashboard.types.ts'deki versiyonu export ediyor.
- * Bu versiyon ek alanlar içerir: totalClassrooms, pendingDeviceRequests
- * Backend: SystemStatisticsDto
- */
+
 export interface SystemStatistics {
   totalUsers: number;
   activeUsers: number;
   totalFaculties: number;
   totalDepartments: number;
   totalCourses: number;
-  totalClassrooms?: number; // Backend'de yok, frontend için optional
+  totalClassrooms?: number;
   totalSessions: number;
   totalAttendanceRecords: number;
   pendingExcuses: number;
-  pendingDeviceRequests?: number; // Backend'de yok, frontend için optional
+  pendingDeviceRequests?: number;
   overallAttendanceRate: number;
   lastUpdated: string;
 }
+

@@ -25,9 +25,6 @@ import { Tooltip } from '@/components/atoms/Tooltip';
 import { cn } from '@/utils/cn';
 import type { DnDDraftCourse, UnscheduledSession, ScheduledSession } from '../types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// DRAGGABLE SESSION CARD
-// ═══════════════════════════════════════════════════════════════════════════════
 
 function DraggableSessionCard({
   session,
@@ -111,9 +108,6 @@ function DraggableSessionCard({
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// SESSION PALETTE
-// ═══════════════════════════════════════════════════════════════════════════════
 
 interface CourseGroup {
   course: DnDDraftCourse;
@@ -161,14 +155,13 @@ export default function SessionPalette({
     });
   };
 
-  // Sayılar
   const existingCount = courseGroups.filter((g) => g.course.isExisting).length;
   const draftCount = courseGroups.filter((g) => !g.course.isExisting).length;
   const lockedCount = courseGroups.filter((g) => g.course.isLocked).length;
 
   return (
     <div className="w-[320px] shrink-0 flex flex-col h-[calc(100vh-10rem)] border-r border-mtu-navy-300/40 dark:border-white/10 bg-gradient-to-br from-white/90 to-blue-50/80 dark:from-mtu-navy-900/90 dark:to-[#0f172a]/80 backdrop-blur-2xl rounded-l-2xl overflow-hidden">
-      {/* Header */}
+      {}
       <div className="p-5 border-b border-mtu-navy-300/40 dark:border-white/10 bg-white/60 dark:bg-white/5 backdrop-blur-md relative z-10 shadow-sm">
         <h3 className="text-sm font-bold text-mtu-navy-900 dark:text-white flex items-center gap-2">
           <BookOpen className="w-4 h-4 text-mtu-turquoise-500" />
@@ -198,7 +191,7 @@ export default function SessionPalette({
         )}
       </div>
 
-      {/* Course List */}
+      {}
       <div className="flex-1 overflow-y-auto p-3 space-y-2">
         <AnimatePresence>
           {courseGroups.map(({ course, unscheduled, scheduled }) => {
@@ -225,7 +218,7 @@ export default function SessionPalette({
                   allPlaced && !isLocked && 'border-l-emerald-400 bg-gradient-to-r from-emerald-50/50 to-transparent dark:from-emerald-900/20 border-emerald-200/40 dark:border-emerald-500/20'
                 )}
               >
-                {/* Course Header */}
+                {}
                 <div
                   className={cn(
                     'flex items-center gap-2 p-3 cursor-pointer transition-colors',
@@ -235,7 +228,7 @@ export default function SessionPalette({
                   )}
                   onClick={() => toggleExpand(course.tempId)}
                 >
-                  {/* Expand chevron */}
+                  {}
                   <button className="p-0.5 text-mtu-gray-400 shrink-0">
                     {isExpanded ? (
                       <ChevronDown className="w-3.5 h-3.5" />
@@ -244,7 +237,7 @@ export default function SessionPalette({
                     )}
                   </button>
 
-                  {/* Course info */}
+                  {}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <p className={cn(
@@ -276,7 +269,7 @@ export default function SessionPalette({
                     </p>
                   </div>
 
-                  {/* Action buttons — left side: delete, edit */}
+                  {}
                   {isEditMode && !isLocked && (
                     <div className="flex items-center gap-0.5 shrink-0">
                       <button
@@ -306,7 +299,7 @@ export default function SessionPalette({
                     </div>
                   )}
 
-                  {/* Progress indicator */}
+                  {}
                   {allPlaced && !isLocked ? (
                     <CheckCircle2 className="w-4 h-4 text-mtu-turquoise-500 shrink-0" />
                   ) : !isLocked ? (
@@ -315,7 +308,7 @@ export default function SessionPalette({
                     </Badge>
                   ) : null}
 
-                  {/* Lock/Unlock Button — always right-most for existing courses */}
+                  {}
                   {isExisting && isEditMode && (
                     <button
                       onClick={(e) => {
@@ -335,13 +328,13 @@ export default function SessionPalette({
                     </button>
                   )}
 
-                  {/* Lock icon when not in edit mode */}
+                  {}
                   {isExisting && !isEditMode && isLocked && (
                     <Lock className="w-3.5 h-3.5 text-mtu-gray-400 shrink-0" />
                   )}
                 </div>
 
-                {/* Expanded Sessions */}
+                {}
                 <AnimatePresence>
                   {isExpanded && (
                     <motion.div
@@ -352,13 +345,13 @@ export default function SessionPalette({
                       className="overflow-hidden"
                     >
                       <div className="px-3 pb-3 space-y-1.5">
-                        {/* Öğretmen bilgisi */}
+                        {}
                         <div className="flex items-center gap-1.5 text-[11px] text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">
                           <User className="w-3 h-3" />
                           {course.teacherName || 'Bilinmiyor'}
                         </div>
 
-                        {/* Oturum Ekle Butonları (edit mode + kilitsiz dersler için) */}
+                        {}
                         {isEditMode && !isLocked && onAddSession && (
                           <div className="flex items-center gap-1.5 mb-1.5">
                             <button
@@ -378,7 +371,7 @@ export default function SessionPalette({
                           </div>
                         )}
 
-                        {/* Unscheduled Sessions — Draggable */}
+                        {}
                         {unscheduled.map((session) => (
                           <DraggableSessionCard
                             key={session.tempId}
@@ -389,7 +382,7 @@ export default function SessionPalette({
                           />
                         ))}
 
-                        {/* Scheduled Sessions — Gösterim */}
+                        {}
                         {scheduled.map((session) => {
   
                           const isOutOfRange = (() => {
@@ -472,7 +465,7 @@ export default function SessionPalette({
         )}
       </div>
 
-      {/* Footer — Add Course Button (only in edit mode) */}
+      {}
       {isEditMode && (
         <div className="p-3 border-t border-mtu-navy-200/30 dark:border-white/10 bg-gradient-to-t from-mtu-navy-50/30 to-transparent dark:from-mtu-navy-800/20">
           <Button
@@ -488,3 +481,4 @@ export default function SessionPalette({
     </div>
   );
 }
+

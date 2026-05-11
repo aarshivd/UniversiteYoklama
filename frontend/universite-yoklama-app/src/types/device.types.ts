@@ -1,11 +1,5 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEVICE TYPES - Cihaz Yönetimi Tipleri
-// Backend: DeviceDTOs.cs karşılığı
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Cihaz hata kodları
- */
+
 export const DEVICE_ERROR_CODES = {
   DEVICE_REQUIRED: 'DEVICE_REQUIRED',
   DEVICE_MISMATCH: 'DEVICE_MISMATCH',
@@ -19,29 +13,21 @@ export const DEVICE_ERROR_CODES = {
 
 export type DeviceErrorCode = typeof DEVICE_ERROR_CODES[keyof typeof DEVICE_ERROR_CODES];
 
-/**
- * Cihaz değişiklik talebi durumu
- */
+
 export type DeviceChangeRequestStatus = 'Pending' | 'Approved' | 'Rejected';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DEVICE CHANGE REQUEST
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Cihaz değişiklik talebi oluşturma
- * Backend: CreateDeviceChangeRequestDto
- */
+export type DevicePlatform = 'Web' | 'MobileWeb' | 'Mobile';
+
+
+
 export interface CreateDeviceChangeRequestDto {
   newDeviceFingerprint: string;
   newDeviceName?: string;
   reason: string;
 }
 
-/**
- * Cihaz değişiklik talebi
- * Backend: DeviceChangeRequestDto
- */
+
 export interface DeviceChangeRequest {
   id: number;
   userId: number;
@@ -64,43 +50,87 @@ export interface DeviceChangeRequest {
   processedByName?: string;
   adminNotes?: string;
   requestedFromIp?: string;
+  oldDevicePlatform?: DevicePlatform;
+  newDevicePlatform?: DevicePlatform;
+
+  oldDeviceName?: string;
+
+  oldDeviceLastSeenAt?: string;
+
+  files?: DeviceChangeRequestFile[];
 }
 
-/**
- * Cihaz değişiklik talepleri listesi
- * Backend: DeviceChangeRequestListDto
- */
+
+export interface BackupCodeStatus {
+  activeCount: number;
+  totalGenerated: number;
+  hasCodes: boolean;
+}
+
+export interface BackupCodeGenerate {
+  codes: string[];
+  generatedAt: string;
+  warning: string;
+}
+
+export interface BackupCodeVerifyResponse {
+  verified: boolean;
+  remainingCount: number;
+  lowWarning: boolean;
+}
+
+
+export interface PushRegisterDto {
+  token: string;
+  provider: 'fcm' | 'apns' | 'web-push';
+  platform: 'android' | 'ios' | 'web';
+  deviceName?: string;
+  locale?: string;
+}
+
+
+export interface MyDevice {
+  id: number;
+
+  source: 'student' | 'webauthn';
+  deviceName?: string;
+  platform?: string;
+  registeredAt: string;
+  lastSeenAt: string;
+  userAgent?: string;
+  isHardwareBacked?: boolean;
+  securityLevel?: string;
+}
+
+
+export interface DeviceChangeRequestFile {
+  id: number;
+  originalFileName: string;
+  contentType: string;
+  fileSize: number;
+  uploadedAt: string;
+}
+
+
 export interface DeviceChangeRequestList {
   requests: DeviceChangeRequest[];
   totalCount: number;
   pendingCount: number;
 }
 
-/**
- * Talep onaylama
- * Backend: ApproveDeviceChangeDto
- */
+
 export interface ApproveDeviceChangeDto {
   adminNotes?: string;
 }
 
-/**
- * Talep reddetme
- * Backend: RejectDeviceChangeDto
- */
+
 export interface RejectDeviceChangeDto {
   reason: string;
   adminNotes?: string;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STUDENT DEVICE
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Öğrenci cihaz bilgisi
- * Backend: StudentDeviceDto
- */
+
 export interface StudentDevice {
   id: number;
   userId: number;
@@ -112,12 +142,12 @@ export interface StudentDevice {
   deactivatedAt?: string;
   deactivatedByName?: string;
   deactivationReason?: string;
+  platform?: DevicePlatform;
+  isHardwareBacked?: boolean;
+  securityLevel?: string;
 }
 
-/**
- * Öğrenci cihaz listesi
- * Backend: StudentDeviceListDto
- */
+
 export interface StudentDeviceList {
   studentId: number;
   studentName?: string;
@@ -127,22 +157,14 @@ export interface StudentDeviceList {
   totalCount: number;
 }
 
-/**
- * Cihaz deaktive etme
- * Backend: DeactivateDeviceDto
- */
+
 export interface DeactivateDeviceDto {
   reason: string;
+  source?: 'webauthn' | 'student_device';
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DEVICE STATISTICS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Cihaz istatistikleri
- * Backend: DeviceStatsDto
- */
+
 export interface DeviceStats {
   totalDevices: number;
   activeDevices: number;
@@ -153,10 +175,7 @@ export interface DeviceStats {
   rejectedLast7Days: number;
 }
 
-/**
- * Bölüm bazlı cihaz istatistikleri
- * Backend: DepartmentDeviceStatsDto
- */
+
 export interface DepartmentDeviceStats {
   departmentId: number;
   departmentName: string;
@@ -166,14 +185,8 @@ export interface DepartmentDeviceStats {
   mismatchesLast24Hours: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DEVICE AUDIT LOG
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Cihaz audit log
- * Backend: DeviceAuditLogDto
- */
+
 export interface DeviceAuditLog {
   id: number;
   userId?: number;
@@ -190,10 +203,7 @@ export interface DeviceAuditLog {
   userAgent?: string;
 }
 
-/**
- * Audit log filtre
- * Backend: AuditLogFilterDto
- */
+
 export interface DeviceAuditLogFilter {
   userId?: number;
   departmentId?: number;
@@ -207,24 +217,23 @@ export interface DeviceAuditLogFilter {
   pageSize?: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DEVICE QUOTA
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Cihaz değişiklik kotası
- * Backend: DevicesController.GetRequestQuota() inline response
- */
+
 export interface DeviceChangeQuota {
-  used: number;
-  remaining: number;
-  maxPerMonth: number;
+  selfServiceCount: number;
+  selfServiceLimit: number;
+  selfServiceRemaining: number;
+  canDeactivateSelfService: boolean;
+
+  changeRequestCount: number;
+  changeRequestLimit: number;
+  changeRequestRemaining: number;
   canCreateRequest: boolean;
+
+  currentSemesterName: string | null;
 }
 
-/**
- * Cihaz durumu
- */
+
 export interface DeviceStatus {
   hasActiveDevice: boolean;
   activeDevice?: StudentDevice;
@@ -234,14 +243,8 @@ export interface DeviceStatus {
   quota: DeviceChangeQuota;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STUDENT DEVICE OVERVIEW (Admin Panel)
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Öğrenci cihaz özet bilgisi (admin tablosu satırı)
- * Backend: StudentDeviceOverviewDto
- */
+
 export interface StudentDeviceOverview {
   userId: number;
   fullName?: string;
@@ -260,15 +263,67 @@ export interface StudentDeviceOverview {
   dpopThumbprintSuffix?: string;
   registeredFromIp?: string;
   userAgent?: string;
+  platform?: DevicePlatform;
+  isHardwareBacked?: boolean;
+  securityLevel?: string;
 }
 
-/**
- * Öğrenci cihaz özet listesi (paginated)
- * Backend: StudentDeviceOverviewListDto
- */
+
 export interface StudentDeviceOverviewList {
   students: StudentDeviceOverview[];
   totalCount: number;
   page: number;
   pageSize: number;
 }
+
+
+export interface StudentDeviceItem {
+  credentialId: number;
+
+  source: 'webauthn' | 'student_device';
+  deviceName?: string;
+  platform?: DevicePlatform;
+  registeredAt?: string;
+  lastUsedAt?: string;
+  registeredFromIp?: string;
+  userAgent?: string;
+
+  dpopThumbprintSuffix?: string;
+
+  aaGuid?: string;
+  backupEligible?: boolean;
+  backupState?: boolean;
+  transports?: string;
+  signCount?: number;
+
+  attestationFormat?: string;
+
+  isHardwareBacked?: boolean;
+
+  securityLevel?: string;
+  deviceModel?: string;
+  osVersion?: string;
+  brand?: string;
+
+  deviceHashSuffix?: string;
+}
+
+
+export interface StudentDeviceGroup {
+  userId: number;
+  fullName?: string;
+  studentNumber?: string;
+  email?: string;
+  departmentId?: number;
+  departmentName?: string;
+  hasActiveCredential: boolean;
+  devices: StudentDeviceItem[];
+}
+
+export interface StudentDeviceGroupList {
+  students: StudentDeviceGroup[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+

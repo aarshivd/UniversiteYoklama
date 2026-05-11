@@ -10,7 +10,6 @@ import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { cn } from '@/utils/cn';
 
-// Components
 import WelcomeBanner from './components/WelcomeBanner';
 import StatsGrid from './components/StatsGrid';
 import TodaySchedule from './components/TodaySchedule';
@@ -22,7 +21,6 @@ import RecentSessions from './components/RecentSessions';
 import UpcomingCourses from './components/UpcomingCourses';
 import TodayExams from './components/TodayExams';
 
-// Hooks
 import { useTeacherDashboard } from './hooks/useTeacherDashboard';
 
 export default function TeacherDashboard() {
@@ -30,7 +28,6 @@ export default function TeacherDashboard() {
   const navigate = useNavigate();
   const reducedMotion = usePrefersReducedMotion();
 
-  // Animation variants
   const containerVariants = reducedMotion
     ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
     : {
@@ -64,7 +61,6 @@ export default function TeacherDashboard() {
   const userName = user?.firstName || 'Öğretmen';
   const departmentName = user?.departmentName;
 
-  // Loading state
   if (isLoading && !data) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]" aria-live="polite">
@@ -78,7 +74,6 @@ export default function TeacherDashboard() {
     );
   }
 
-  // Error state
   if (error && !data) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]" role="alert">
@@ -106,7 +101,7 @@ export default function TeacherDashboard() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Welcome Banner — semester selector dahil */}
+      {}
       <motion.div variants={itemVariants}>
         <WelcomeBanner
           userName={userName}
@@ -118,7 +113,7 @@ export default function TeacherDashboard() {
         />
       </motion.div>
 
-      {/* No Semester Warning */}
+      {}
       {!isLoading && !hasSemesters && (
         <motion.div
           variants={itemVariants}
@@ -140,7 +135,7 @@ export default function TeacherDashboard() {
         </motion.div>
       )}
 
-      {/* Active Session Alert */}
+      {}
       {(() => {
         const firstActiveSession = activeSessions[0];
         if (!hasActiveSessions || !firstActiveSession) return null;
@@ -178,12 +173,12 @@ export default function TeacherDashboard() {
         );
       })()}
 
-      {/* Today's Exams - renders only when exams exist */}
+      {}
       <motion.div variants={itemVariants}>
         <TodayExams reducedMotion={reducedMotion} />
       </motion.div>
 
-      {/* Stats Grid */}
+      {}
       <motion.div variants={itemVariants}>
         <StatsGrid
           statistics={statistics}
@@ -193,7 +188,7 @@ export default function TeacherDashboard() {
         />
       </motion.div>
 
-      {/* Main Content: Today's Schedule & Active Sessions */}
+      {}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <motion.div variants={itemVariants}>
           <TodaySchedule
@@ -212,7 +207,7 @@ export default function TeacherDashboard() {
         </motion.div>
       </div>
 
-      {/* Upcoming Courses & Performance Trend */}
+      {}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <motion.div variants={itemVariants}>
           <UpcomingCourses
@@ -230,7 +225,7 @@ export default function TeacherDashboard() {
         </motion.div>
       </div>
 
-      {/* Recent Sessions & Course Performance */}
+      {}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <motion.div variants={itemVariants}>
           <RecentSessions
@@ -248,7 +243,7 @@ export default function TeacherDashboard() {
         </motion.div>
       </div>
 
-      {/* Risk Students - only show if there are risk students */}
+      {}
       {riskStudents.length > 0 && (
         <motion.div variants={itemVariants}>
           <RiskStudents
@@ -262,3 +257,4 @@ export default function TeacherDashboard() {
     </motion.div>
   );
 }
+

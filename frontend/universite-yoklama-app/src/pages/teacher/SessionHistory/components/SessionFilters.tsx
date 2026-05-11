@@ -37,7 +37,6 @@ export default function SessionFilters({
     onFiltersChange({ ...filters, [key]: value });
   };
 
-  // String ↔ Date helpers
   const parseDate = (str: string | null): Date | undefined =>
     str ? new Date(str + 'T00:00:00') : undefined;
 
@@ -48,7 +47,7 @@ export default function SessionFilters({
 
   return (
     <div className="space-y-4">
-      {/* Filter Header */}
+      {}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-mtu-navy-600 dark:text-mtu-navy-300">
           <Filter className="w-4 h-4" aria-hidden="true" />
@@ -67,9 +66,9 @@ export default function SessionFilters({
         )}
       </div>
 
-      {/* Filter Grid */}
+      {}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        {/* Course Filter */}
+        {}
         <Select
           options={[
             { value: '', label: t('attendance.allCourses') },
@@ -87,7 +86,7 @@ export default function SessionFilters({
           searchable
         />
 
-        {/* Start Date */}
+        {}
         <DatePicker
           value={parseDate(filters.startDate)}
           onChange={(date) => updateFilter('startDate', formatDate(date))}
@@ -97,7 +96,7 @@ export default function SessionFilters({
           clearable
         />
 
-        {/* End Date */}
+        {}
         <DatePicker
           value={parseDate(filters.endDate)}
           onChange={(date) => updateFilter('endDate', formatDate(date))}
@@ -107,7 +106,7 @@ export default function SessionFilters({
           clearable
         />
 
-        {/* Session Type */}
+        {}
         <Select
           options={[
             { value: 'all', label: t('teacher.allSessionTypes') },
@@ -124,7 +123,7 @@ export default function SessionFilters({
           placeholder={t('teacher.allSessionTypes')}
         />
 
-        {/* Status */}
+        {}
         <Select
           options={[
             { value: 'all', label: t('attendance.allStatuses') },
@@ -142,3 +141,4 @@ export default function SessionFilters({
     </div>
   );
 }
+

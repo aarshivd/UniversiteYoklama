@@ -16,9 +16,6 @@ namespace UniversiteYoklamaAPI.Services
             _logger = logger;
         }
 
-        // ============================================
-        // SUPERADMIN İŞLEMLERİ
-        // ============================================
 
         public async Task<RoleChangeResultDto> PromoteTeacherToAdminAsync(PromoteToAdminDto dto, int promoterId, int promoterFacultyId)
         {
@@ -36,7 +33,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Bölümün fakültesini kontrol et
                 var department = await _context.Departments
                     .FirstOrDefaultAsync(d => d.Id == dto.DepartmentId && d.FacultyId == promoterFacultyId && d.IsActive);
 
@@ -49,7 +45,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Öğretmenin bu fakültede olup olmadığını kontrol et
                 if (teacher.FacultyId != promoterFacultyId)
                 {
                     return new RoleChangeResultDto
@@ -59,7 +54,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Zaten bu bölümde admin var mı kontrol et
                 var existingAdmin = await _context.Users
                     .AnyAsync(u => u.DepartmentId == dto.DepartmentId && u.UserType == UserRoles.Admin && u.IsActive);
 
@@ -121,7 +115,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Admin'in fakültesini kontrol et
                 if (admin.Department?.FacultyId != promoterFacultyId)
                 {
                     return new RoleChangeResultDto
@@ -207,15 +200,11 @@ namespace UniversiteYoklamaAPI.Services
                 .ToListAsync();
         }
 
-        // ============================================
-        // ALFA ADMIN İŞLEMLERİ
-        // ============================================
 
         public async Task<RoleChangeResultDto> PromoteAdminToSuperAdminAsync(PromoteToSuperAdminDto dto, int promoterId)
         {
             try
             {
-                // Both Admin and Teacher can be promoted to SuperAdmin (Dean)
                 var user = await _context.Users
                     .FirstOrDefaultAsync(u => u.Id == dto.AdminId && (u.UserType == UserRoles.Admin || u.UserType == UserRoles.Teacher) && u.IsActive);
 
@@ -241,7 +230,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Fakültede zaten dekan var mı kontrol et
                 if (faculty.DeanId != null)
                 {
                     return new RoleChangeResultDto
@@ -254,17 +242,16 @@ namespace UniversiteYoklamaAPI.Services
                 var previousRole = user.UserType;
                 user.UserType = UserRoles.SuperAdmin;
                 user.FacultyId = dto.FacultyId;
-                user.DepartmentId = null; // SuperAdmin bölüm bağımsız
+                user.DepartmentId = null;
                 user.PromotedBy = promoterId;
                 user.PromotedDate = DateTime.UtcNow;
                 user.UpdatedDate = DateTime.UtcNow;
 
-                // Fakülteye dekan ata
                 faculty.DeanId = user.Id;
 
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation("{UserRole} {UserId} SuperAdmin rolüne terfi ettirildi. Fakülte: {FacultyId}, Terfi eden: {PromoterId}", 
+                _logger.LogInformation("{UserRole} {UserId} SuperAdmin rolüne terfi ettirildi. Fakülte: {FacultyId}, Terfi eden: {PromoterId}",
                     previousRole, dto.AdminId, dto.FacultyId, promoterId);
 
                 return new RoleChangeResultDto
@@ -305,7 +292,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Fakülteden dekanı kaldır
                 if (superAdmin.Faculty != null)
                 {
                     superAdmin.Faculty.DeanId = null;
@@ -321,7 +307,7 @@ namespace UniversiteYoklamaAPI.Services
 
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation("Dekan {SuperAdminId} Öğretmen rolüne tenzil edildi. İşlemi yapan: {PromoterId}", 
+                _logger.LogInformation("Dekan {SuperAdminId} Öğretmen rolüne tenzil edildi. İşlemi yapan: {PromoterId}",
                     superAdminId, promoterId);
 
                 return new RoleChangeResultDto
@@ -417,9 +403,6 @@ namespace UniversiteYoklamaAPI.Services
             };
         }
 
-        // ============================================
-        // ORTAK İŞLEMLER
-        // ============================================
 
         public async Task<UserStatusResultDto> ToggleUserStatusAsync(ToggleUserStatusDto dto, int currentUserId, string currentUserRole)
         {
@@ -439,7 +422,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Kendini deaktif edemez
                 if (user.Id == currentUserId)
                 {
                     return new UserStatusResultDto
@@ -449,7 +431,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // AlfaAdmin'i sadece başka bir AlfaAdmin deaktif edebilir (pratik olarak imkansız çünkü tek AlfaAdmin var)
                 if (user.UserType == UserRoles.AlfaAdmin)
                 {
                     return new UserStatusResultDto
@@ -459,7 +440,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // SuperAdmin sadece AlfaAdmin tarafından deaktif edilebilir
                 if (user.UserType == UserRoles.SuperAdmin && currentUserRole != UserRoles.AlfaAdmin)
                 {
                     return new UserStatusResultDto
@@ -534,14 +514,11 @@ namespace UniversiteYoklamaAPI.Services
             switch (targetRole)
             {
                 case UserRoles.Admin:
-                    // Teacher -> Admin terfi edilebilir
                     if (user.UserType != UserRoles.Teacher) return false;
-                    // Aynı fakültede olmalı
                     if (facultyId.HasValue && user.FacultyId != facultyId) return false;
                     return true;
 
                 case UserRoles.SuperAdmin:
-                    // Admin -> SuperAdmin terfi edilebilir
                     if (user.UserType != UserRoles.Admin) return false;
                     return true;
 

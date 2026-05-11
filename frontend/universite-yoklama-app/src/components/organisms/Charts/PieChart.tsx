@@ -19,9 +19,7 @@ import { ChartEmptyState } from './ChartEmptyState';
 import { MTU_CHART_COLORS, PIE_DEFAULTS, CHART_ANIMATION } from './constants';
 import type { PieChartProps, PieDataItem } from './types';
 
-/**
- * Active shape renderer for hover effect
- */
+
 const renderActiveShape = (props: PieSectorDataItem) => {
   
   const {
@@ -60,30 +58,7 @@ const renderActiveShape = (props: PieSectorDataItem) => {
   );
 };
 
-/**
- * Glassmorphism tasarımlı pasta grafik komponenti
- *
- * Özellikler:
- * - Donut modu
- * - Center label
- * - Active slice efekti
- * - Custom legend
- * - Click handler
- *
- * @example
- * ```tsx
- * <PieChart
- *   title="Katılım Dağılımı"
- *   data={[
- *     { name: 'Katıldı', value: 85, color: '#10B981' },
- *     { name: 'Katılmadı', value: 10, color: '#F43F5E' },
- *     { name: 'Mazeretli', value: 5, color: '#F59E0B' },
- *   ]}
- *   donut
- *   centerLabel={{ value: '85%', label: 'Katılım' }}
- * />
- * ```
- */
+
 export function PieChart({
   data,
   title,
@@ -109,10 +84,8 @@ export function PieChart({
   const [internalActiveIndex, setInternalActiveIndex] = useState<number | undefined>(undefined);
   const activeIndex = controlledActiveIndex ?? internalActiveIndex;
 
-  // Determine if animations should be enabled
   const shouldAnimate = animated && !prefersReducedMotion;
 
-  // Process data with colors
   const processedData = useMemo(() => {
   
     return data.map((item, index) => ({
@@ -121,13 +94,11 @@ export function PieChart({
     }));
   }, [data]);
 
-  // Calculate total for percentage display
   const total = useMemo(() => {
   
     return data.reduce((sum, item) => sum + item.value, 0);
   }, [data]);
 
-  // Radius calculations
   const innerRadius = donut ? (customInnerRadius ?? PIE_DEFAULTS.innerRadius) : 0;
   const outerRadius = customOuterRadius ?? PIE_DEFAULTS.outerRadius;
 
@@ -164,10 +135,8 @@ export function PieChart({
     [onSliceClick, processedData]
   );
 
-  // Check if data is empty
   const isEmpty = !data || data.length === 0;
 
-  // Default tooltip formatter for pie charts
   const defaultTooltipFormatter = useCallback(
     (value: number) => {
   
@@ -220,7 +189,7 @@ export function PieChart({
               ))}
             </Pie>
 
-            {/* Center label for donut */}
+            {}
             {donut && centerLabel && (
               <g>
                 <text
@@ -244,14 +213,14 @@ export function PieChart({
               </g>
             )}
 
-            {/* Tooltip */}
+            {}
             <Tooltip
               content={
                 <ChartTooltip formatter={tooltipFormatter || defaultTooltipFormatter} />
               }
             />
 
-            {/* Legend */}
+            {}
             {showLegend && (
               <Legend
                 layout={legendPosition === 'right' ? 'vertical' : 'horizontal'}
@@ -269,3 +238,4 @@ export function PieChart({
     </ChartWrapper>
   );
 }
+

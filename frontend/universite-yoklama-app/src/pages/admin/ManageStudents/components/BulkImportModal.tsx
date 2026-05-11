@@ -42,7 +42,6 @@ export default function BulkImportModal({
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Validate row
   const toStringValue = useCallback((value: unknown): string => {
   
     if (typeof value === 'string') return value;
@@ -77,7 +76,6 @@ export default function BulkImportModal({
     };
   }, [toStringValue]);
 
-  // Handle file upload
   const handleFileUpload = useCallback((file: File) => {
   
     const reader = new FileReader();
@@ -102,7 +100,7 @@ export default function BulkImportModal({
         const jsonData = XLSX.utils.sheet_to_json(worksheet) as Record<string, unknown>[];
 
         const validatedData = jsonData.map((row, index) =>
-          validateRow(row, index + 2) // +2 for header row and 1-based index
+          validateRow(row, index + 2)
         );
 
         setPreviewData(validatedData);
@@ -114,7 +112,6 @@ export default function BulkImportModal({
     reader.readAsArrayBuffer(file);
   }, [validateRow]);
 
-  // Handle drag & drop
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
   
@@ -142,24 +139,20 @@ export default function BulkImportModal({
     setIsDragging(false);
   }, []);
 
-  // Handle file input
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
   
     const file = e.target.files?.[0];
     if (file) {
       handleFileUpload(file);
     }
-    // Reset input value so same file can be selected again
     e.target.value = '';
   };
 
-  // Handle click to open file dialog
   const handleUploadClick = useCallback(() => {
   
     fileInputRef.current?.click();
   }, []);
 
-  // Download template
   const downloadTemplate = () => {
   
     const ws = XLSX.utils.aoa_to_sheet([EXCEL_TEMPLATE_COLUMNS]);
@@ -168,7 +161,6 @@ export default function BulkImportModal({
     XLSX.writeFile(wb, 'ogrenci_import_sablonu.xlsx');
   };
 
-  // Import mutation
   const importMutation = useMutation({
     mutationFn: async () => {
   
@@ -179,7 +171,7 @@ export default function BulkImportModal({
         try {
           await usersApi.create({
             email: row.email,
-            password: 'Student123!', // Default password
+            password: 'Student123!',
             firstName: row.firstName,
             lastName: row.lastName,
             studentNumber: row.studentNumber,
@@ -222,7 +214,6 @@ export default function BulkImportModal({
     },
   });
 
-  // Reset
   const handleReset = () => {
   
     setPreviewData([]);
@@ -249,7 +240,7 @@ export default function BulkImportModal({
       size="xl"
     >
       <div className="space-y-6">
-        {/* Template Download */}
+        {}
         <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -269,7 +260,7 @@ export default function BulkImportModal({
           </div>
         </GlassCard>
 
-        {/* File Upload Area */}
+        {}
         {previewData.length === 0 && !importResult && (
           <div
             onDrop={handleDrop}
@@ -304,7 +295,7 @@ export default function BulkImportModal({
           </div>
         )}
 
-        {/* Preview Table */}
+        {}
         <AnimatePresence mode="wait">
         {previewData.length > 0 && !importResult && (
           <motion.div
@@ -400,7 +391,7 @@ export default function BulkImportModal({
           </motion.div>
         )}
 
-        {/* Import Result */}
+        {}
         {importResult && (
           <motion.div
             key="result"
@@ -460,7 +451,7 @@ export default function BulkImportModal({
         )}
         </AnimatePresence>
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
             variant="ghost"
@@ -492,3 +483,4 @@ export default function BulkImportModal({
     </Modal>
   );
 }
+

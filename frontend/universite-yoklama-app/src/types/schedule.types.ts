@@ -1,19 +1,9 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// SCHEDULE TYPES - Program Tipleri
-// Backend: SessionTemplateDTOs.cs (WeeklyScheduleDto, ExpandedSessionDto) karşılığı
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import type { SessionType } from './course.types';
 import type { UserRole } from '@/utils/constants';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// WEEKLY SCHEDULE
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Haftalık program
- * Backend: WeeklyScheduleDto
- */
+
 export interface WeeklySchedule {
   userId: number;
   userName: string;
@@ -24,10 +14,7 @@ export interface WeeklySchedule {
   totalSessionCount: number;
 }
 
-/**
- * Gün programı
- * Backend: ScheduleDayDto
- */
+
 export interface ScheduleDay {
   dayOfWeek: number;
   dayName: string;
@@ -35,10 +22,7 @@ export interface ScheduleDay {
   sessionCount: number;
 }
 
-/**
- * Program oturumu
- * Backend: ScheduleSessionDto
- */
+
 export interface ScheduleSession {
   sessionTemplateId: number;
   courseId: number;
@@ -55,16 +39,10 @@ export interface ScheduleSession {
   teacherName?: string;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// EXPANDED SESSION (Tarih Aralığı için Genişletilmiş Oturumlar)
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Genişletilmiş oturum
- * Backend: ExpandedSessionDto
- */
+
 export interface ExpandedSession {
-  id: string; // "template_{TemplateId}_{Date}" veya "single_{SingleSessionId}"
+  id: string;
   courseId: number;
   courseName: string;
   courseCode: string;
@@ -75,11 +53,11 @@ export interface ExpandedSession {
   buildingName: string;
   sessionType: SessionType;
   sessionTypeName?: string;
-  date: string;           // ISO date
-  startTime: string;      // TimeSpan as string
-  endTime: string;        // TimeSpan as string
-  startDateTime: string;  // ISO datetime
-  endDateTime: string;    // ISO datetime
+  date: string;
+  startTime: string;
+  endTime: string;
+  startDateTime: string;
+  endDateTime: string;
   isOneTime: boolean;
   templateId?: number;
   singleSessionId?: number;
@@ -89,16 +67,11 @@ export interface ExpandedSession {
   isUpcoming?: boolean;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SCHEDULE FILTERS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Genişletilmiş program filtresi
- */
+
 export interface ExpandedScheduleFilter {
-  startDate: string;     // YYYY-MM-DD
-  endDate: string;       // YYYY-MM-DD
+  startDate: string;
+  endDate: string;
   courseId?: number;
   teacherId?: number;
   studentId?: number;
@@ -106,21 +79,14 @@ export interface ExpandedScheduleFilter {
   sessionType?: SessionType;
 }
 
-/**
- * Haftalık program filtresi
- */
+
 export interface WeeklyScheduleFilter {
   userId?: number;
   departmentId?: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// TEACHER/STUDENT SESSIONS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Öğretmen oturumları filtresi
- */
+
 export interface TeacherSessionsFilter {
   teacherId: number;
   startDate?: string;
@@ -128,9 +94,7 @@ export interface TeacherSessionsFilter {
   courseId?: number;
 }
 
-/**
- * Öğrenci oturumları filtresi
- */
+
 export interface StudentSessionsFilter {
   studentId: number;
   startDate?: string;
@@ -138,11 +102,10 @@ export interface StudentSessionsFilter {
   courseId?: number;
 }
 
-/**
- * Ders oturumları
- */
+
 export interface CourseSessionsResponse {
   courseId: number;
   courseName: string;
   sessions: ExpandedSession[];
 }
+

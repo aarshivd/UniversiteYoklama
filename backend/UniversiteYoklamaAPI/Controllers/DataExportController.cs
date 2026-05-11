@@ -8,9 +8,6 @@ using UniversiteYoklamaAPI.Models;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
-    /// <summary>
-    /// KVKK Madde 11 — Ilgili kisinin kisisel verilerine erisim ve disa aktarma hakki.
-    /// </summary>
     [ApiController]
     [Route("api/data-export")]
     [Authorize]
@@ -33,10 +30,6 @@ namespace UniversiteYoklamaAPI.Controllers
             return id;
         }
 
-        /// <summary>
-        /// KVKK Madde 11: Kullanicinin kisisel verilerini JSON formatinda disa aktar.
-        /// Profil, yoklama kayitlari, cihazlar ve mazeretler dahildir.
-        /// </summary>
         [HttpGet("my-data")]
         public async Task<ActionResult<ApiResponseDto<object>>> ExportMyData()
         {

@@ -26,7 +26,6 @@ export default function ClassroomSelector({
 }: Readonly<ClassroomSelectorProps>) {
   const selectedClassroom = classrooms.find(c => c.id === selectedClassroomId);
 
-  // Convert classrooms to SelectOption format with building grouping
   const classroomOptions: SelectOption[] = useMemo(() => {
     return classrooms.map(classroom => ({
       value: classroom.id,
@@ -70,7 +69,7 @@ export default function ClassroomSelector({
         />
       )}
 
-      {/* Selected classroom info — Navy tinted */}
+      {}
       {selectedClassroom && (
         <div className="p-4 rounded-xl glass-inner bg-mtu-navy-50/30 dark:bg-mtu-navy-500/10 border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
           <div className="flex items-start gap-3">
@@ -132,3 +131,4 @@ export default function ClassroomSelector({
     </div>
   );
 }
+

@@ -3,11 +3,13 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { RefreshCw, Maximize2, Clock } from 'lucide-react';
+import { RefreshCw, Maximize2, Clock, Zap } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { QRCodeDisplayProps } from '../types';
+
+const AUTO_REFRESH_INTERVAL_MS = 5000;
 
 export default function QRCodeDisplay({
   qrCodeData,
@@ -16,13 +18,16 @@ export default function QRCodeDisplay({
   isRefreshing,
   onRefresh,
   onFullScreen,
+  autoRefreshEnabled,
+  onToggleAutoRefresh,
+  lastRefreshAt,
 }: QRCodeDisplayProps) {
   const { t } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
   const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const [nextRefreshIn, setNextRefreshIn] = useState(5);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  // Generate QR code with qrcode library
   useEffect(() => {
   
     const generateQR = async () => {
@@ -35,7 +40,6 @@ export default function QRCodeDisplay({
           width: 480,
           margin: 1,
           errorCorrectionLevel: 'H',
-          version: 10,
           color: {
             dark: '#000000',
             light: '#ffffff',
@@ -49,11 +53,10 @@ export default function QRCodeDisplay({
     generateQR();
   }, [qrCodeData]);
 
-  // Update remaining time every second
   useEffect(() => {
-  
+
     const updateTimer = () => {
-  
+
       const now = Date.now();
       const expiry = new Date(expiryTime).getTime();
       const remaining = Math.max(0, Math.floor((expiry - now) / 1000));
@@ -65,6 +68,21 @@ export default function QRCodeDisplay({
 
     return () => clearInterval(interval);
   }, [expiryTime]);
+
+  useEffect(() => {
+    if (!autoRefreshEnabled) {
+      setNextRefreshIn(5);
+      return;
+    }
+    const updateCountdown = () => {
+      const elapsed = Date.now() - lastRefreshAt;
+      const remaining = Math.max(0, Math.ceil((AUTO_REFRESH_INTERVAL_MS - elapsed) / 1000));
+      setNextRefreshIn(remaining);
+    };
+    updateCountdown();
+    const id = setInterval(updateCountdown, 250);
+    return () => clearInterval(id);
+  }, [autoRefreshEnabled, lastRefreshAt]);
 
   const isExpiring = remainingSeconds < 30;
 
@@ -80,20 +98,20 @@ export default function QRCodeDisplay({
       className="flex flex-col items-center"
       aria-label={t('attendance.qrCodeSection')}
     >
-      {/* QR Code Container */}
+      {}
       <div
-        className="relative p-6 bg-white rounded-2xl shadow-lg"
+        className="relative p-3 sm:p-6 bg-white rounded-2xl shadow-lg w-full max-w-[min(420px,80vw)] sm:max-w-none"
         aria-label={t('attendance.qrCodeAria', { code: sessionCode })}
       >
         <canvas
           ref={canvasRef}
           width={420}
           height={420}
-          className="block"
+          className="block w-full h-auto"
           aria-label={t('attendance.qrCodeAria', { code: sessionCode })}
         />
 
-        {/* Expiring overlay */}
+        {}
         {isExpiring && (
           <div
             className="absolute inset-0 bg-white/80 rounded-2xl flex items-center justify-center"
@@ -111,7 +129,7 @@ export default function QRCodeDisplay({
         )}
       </div>
 
-      {/* Session Code */}
+      {}
       <div className="mt-4 text-center">
         <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1" id="session-code-label">
           {t('attendance.sessionCode')}
@@ -124,7 +142,7 @@ export default function QRCodeDisplay({
         </p>
       </div>
 
-      {/* QR Expiry Timer */}
+      {}
       <div className="mt-3 flex items-center gap-2" aria-live="polite">
         <Badge
           variant={isExpiring ? 'warning' : 'info'}
@@ -137,7 +155,7 @@ export default function QRCodeDisplay({
         </Badge>
       </div>
 
-      {/* Actions */}
+      {}
       <div className="mt-4 flex gap-2" aria-label={t('attendance.qrActions')}>
         <Button
           variant="outline"
@@ -166,10 +184,55 @@ export default function QRCodeDisplay({
         </Button>
       </div>
 
-      {/* Instruction */}
+      {}
+      <div className="mt-4 w-full max-w-sm">
+        <button
+          type="button"
+          onClick={onToggleAutoRefresh}
+          className={`w-full flex items-center justify-between gap-3 p-3 rounded-xl border transition-all ${
+            autoRefreshEnabled
+              ? 'bg-mtu-turquoise-50/60 border-mtu-turquoise-300/60 dark:bg-mtu-turquoise-500/10 dark:border-mtu-turquoise-500/40'
+              : 'bg-mtu-navy-50/40 border-mtu-navy-200/30 dark:bg-white/5 dark:border-white/10 hover:bg-mtu-navy-50/70 dark:hover:bg-white/10'
+          }`}
+          aria-pressed={autoRefreshEnabled}
+          aria-label={t('attendance.autoRefresh.label')}
+        >
+          <div className="flex items-center gap-2 min-w-0 text-left">
+            <Zap className={`w-4 h-4 shrink-0 ${autoRefreshEnabled ? 'text-mtu-turquoise-500' : 'text-mtu-gray-400'}`} aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-mtu-navy-900 dark:text-white">
+                {t('attendance.autoRefresh.label')}
+              </p>
+              <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
+                {autoRefreshEnabled
+                  ? t('attendance.autoRefresh.next', { seconds: String(nextRefreshIn) })
+                  : t('attendance.autoRefresh.description')}
+              </p>
+            </div>
+          </div>
+          {}
+          <span
+            className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 transition-colors ${
+              autoRefreshEnabled
+                ? 'bg-mtu-turquoise-500 border-mtu-turquoise-500'
+                : 'bg-mtu-gray-200 border-mtu-gray-300 dark:bg-white/10 dark:border-white/20'
+            }`}
+            aria-hidden="true"
+          >
+            <span
+              className={`absolute top-0.5 inline-block h-4 w-4 rounded-full bg-white transition-transform ${
+                autoRefreshEnabled ? 'translate-x-5' : 'translate-x-0.5'
+              }`}
+            />
+          </span>
+        </button>
+      </div>
+
+      {}
       <p className="mt-4 text-xs text-mtu-gray-600 dark:text-mtu-gray-500 text-center max-w-xs">
         {t('attendance.qrInstruction')}
       </p>
     </section>
   );
 }
+

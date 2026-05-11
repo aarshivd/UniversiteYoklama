@@ -1,6 +1,3 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// MANAGE DEPARTMENTS TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { z } from 'zod';
 import type {
@@ -10,7 +7,6 @@ import type {
   UpdateDepartmentDto,
 } from '@/types/faculty.types';
 
-// Re-export base types
 export type {
   Department,
   DepartmentDetail,
@@ -18,9 +14,6 @@ export type {
   UpdateDepartmentDto,
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FILTERS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface DepartmentFilters {
   search: string;
@@ -34,9 +27,6 @@ export const defaultFilters: DepartmentFilters = {
   hasAdvisor: undefined,
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ZOD SCHEMAS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const createDepartmentSchema = z.object({
   name: z
@@ -68,9 +58,6 @@ export const updateDepartmentSchema = z.object({
 export type CreateDepartmentFormData = z.infer<typeof createDepartmentSchema>;
 export type UpdateDepartmentFormData = z.infer<typeof updateDepartmentSchema>;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STATUS OPTIONS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const STATUS_OPTIONS = [
   { value: '', label: 'Tüm Durumlar' },
@@ -83,3 +70,4 @@ export const ADVISOR_OPTIONS = [
   { value: 'has', label: 'Danışmanı Var' },
   { value: 'none', label: 'Danışmanı Yok' },
 ];
+

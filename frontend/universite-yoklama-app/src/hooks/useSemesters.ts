@@ -3,9 +3,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { semestersApi } from '@/services/api';
 import type { Semester, CreateSemesterDto, UpdateSemesterDto } from '@/types/semester.types';
 
-// ============================================================================
-// QUERY KEYS
-// ============================================================================
 
 export const semesterKeys = {
   all: ['semesters'] as const,
@@ -17,9 +14,6 @@ export const semesterKeys = {
   courses: (id: number) => [...semesterKeys.all, 'courses', id] as const,
 };
 
-// ============================================================================
-// USE SEMESTERS HOOK - Tüm dönemleri listele
-// ============================================================================
 
 export interface UseSemestersReturn {
   semesters: Semester[];
@@ -29,9 +23,7 @@ export interface UseSemestersReturn {
   refetch: () => void;
 }
 
-/**
- * Tüm dönemleri getiren hook
- */
+
 export function useSemesters(): UseSemestersReturn {
   const {
     data: semesters = [],
@@ -42,7 +34,7 @@ export function useSemesters(): UseSemestersReturn {
   } = useQuery({
     queryKey: semesterKeys.lists(),
     queryFn: () => semestersApi.getAll(),
-    staleTime: 5 * 60 * 1000, // 5 dakika
+    staleTime: 5 * 60 * 1000,
     retry: 2,
     retryDelay: 1000,
   });
@@ -56,9 +48,6 @@ export function useSemesters(): UseSemestersReturn {
   };
 }
 
-// ============================================================================
-// USE CURRENT SEMESTER HOOK - Aktif dönemi getir
-// ============================================================================
 
 export interface UseCurrentSemesterReturn {
   currentSemester: Semester | null;
@@ -68,9 +57,7 @@ export interface UseCurrentSemesterReturn {
   refetch: () => void;
 }
 
-/**
- * Aktif dönemi getiren hook
- */
+
 export function useCurrentSemester(): UseCurrentSemesterReturn {
   const {
     data: currentSemester = null,
@@ -81,7 +68,7 @@ export function useCurrentSemester(): UseCurrentSemesterReturn {
   } = useQuery({
     queryKey: semesterKeys.current(),
     queryFn: () => semestersApi.getCurrent(),
-    staleTime: 5 * 60 * 1000, // 5 dakika
+    staleTime: 5 * 60 * 1000,
     retry: 2,
     retryDelay: 1000,
   });
@@ -95,9 +82,6 @@ export function useCurrentSemester(): UseCurrentSemesterReturn {
   };
 }
 
-// ============================================================================
-// USE SEMESTER DETAIL HOOK - Dönem detayı
-// ============================================================================
 
 export interface UseSemesterDetailReturn {
   semester: Semester | null;
@@ -107,9 +91,7 @@ export interface UseSemesterDetailReturn {
   refetch: () => void;
 }
 
-/**
- * Belirli bir dönemin detaylarını getiren hook
- */
+
 export function useSemesterDetail(id: number | null): UseSemesterDetailReturn {
   const {
     data: semester = null,
@@ -133,17 +115,11 @@ export function useSemesterDetail(id: number | null): UseSemesterDetailReturn {
   };
 }
 
-// ============================================================================
-// USE SEMESTER MUTATIONS - CRUD işlemleri
-// ============================================================================
 
-/**
- * Dönem CRUD işlemleri için mutation hook'ları
- */
+
 export function useSemesterMutations() {
   const queryClient = useQueryClient();
 
-  // Create mutation
   const createMutation = useMutation({
     mutationFn: (dto: CreateSemesterDto) => semestersApi.create(dto),
     onSuccess: () => {
@@ -151,7 +127,6 @@ export function useSemesterMutations() {
     },
   });
 
-  // Update mutation
   const updateMutation = useMutation({
     mutationFn: ({ id, dto }: { id: number; dto: UpdateSemesterDto }) =>
       semestersApi.update(id, dto),
@@ -160,7 +135,6 @@ export function useSemesterMutations() {
     },
   });
 
-  // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: (id: number) => semestersApi.delete(id),
     onSuccess: () => {
@@ -168,7 +142,6 @@ export function useSemesterMutations() {
     },
   });
 
-  // Set current mutation
   const setCurrentMutation = useMutation({
     mutationFn: (id: number) => semestersApi.setCurrent(id),
     onSuccess: () => {
@@ -184,43 +157,32 @@ export function useSemesterMutations() {
   };
 }
 
-// ============================================================================
-// USE SELECTED SEMESTER HOOK - Seçili dönem state'i
-// ============================================================================
 
-/**
- * Kullanıcının seçtiği dönemi yöneten hook
- * localStorage ile kalıcılık sağlar
- */
+
 export function useSelectedSemester() {
   const { currentSemester, isLoading: isLoadingCurrent } = useCurrentSemester();
   const { semesters, isLoading: isLoadingSemesters } = useSemesters();
 
-  // localStorage'dan veya current semester'dan başlangıç değeri
   const [selectedSemesterId, setSelectedSemesterId] = useState<number | null>(() => {
     if (typeof window === 'undefined') return null;
     const stored = localStorage.getItem('selectedSemesterId');
     return stored ? parseInt(stored, 10) : null;
   });
 
-  // Current semester yüklendiğinde ve seçili yoksa, current'ı seç
   useEffect(() => {
     if (!isLoadingCurrent && currentSemester && !selectedSemesterId) {
       setSelectedSemesterId(currentSemester.id);
     }
   }, [currentSemester, isLoadingCurrent, selectedSemesterId]);
 
-  // Seçim değiştiğinde localStorage'a kaydet
   useEffect(() => {
     if (selectedSemesterId !== null) {
       localStorage.setItem('selectedSemesterId', selectedSemesterId.toString());
     }
   }, [selectedSemesterId]);
 
-  // Seçili dönem objesi
   const selectedSemester = semesters.find(s => s.id === selectedSemesterId) || null;
 
-  // Dönem var mı kontrolü
   const hasSemesters = semesters.length > 0;
   const hasCurrentSemester = currentSemester !== null;
 
@@ -236,8 +198,6 @@ export function useSelectedSemester() {
   };
 }
 
-// ============================================================================
-// EXPORTS
-// ============================================================================
 
 export default useSemesters;
+

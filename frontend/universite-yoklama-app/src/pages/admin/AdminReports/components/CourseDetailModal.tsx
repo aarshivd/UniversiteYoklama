@@ -47,13 +47,11 @@ export default function CourseDetailModal({
     staleTime: 60 * 1000,
   });
 
-  // Filter out exam sessions — exams have their own section
   const regularSessions = useMemo(
     () => sessions?.filter(s => !s.examSessionId) ?? [],
     [sessions],
   );
 
-  // Compute stats from regular sessions only
   const stats = useMemo(() => {
   
     if (regularSessions.length === 0) {
@@ -224,7 +222,7 @@ export default function CourseDetailModal({
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Stats */}
+          {}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <GlassCard variant="colored" padding="sm" className="border-mtu-turquoise-500/20">
               <div className="flex items-center gap-2 mb-1">
@@ -260,7 +258,7 @@ export default function CourseDetailModal({
             </GlassCard>
           </div>
 
-          {/* Sessions Table */}
+          {}
           <DataTable<CourseSessionSummary>
             data={regularSessions}
             columns={columns}
@@ -276,7 +274,7 @@ export default function CourseDetailModal({
             rowClassName="cursor-pointer hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/5 transition-all duration-300"
           />
 
-          {/* Actions */}
+          {}
           <div className="flex justify-end gap-3 pt-2 border-t border-mtu-navy-100/50 dark:border-white/10">
             <Button
               type="button"
@@ -293,3 +291,4 @@ export default function CourseDetailModal({
     </Modal>
   );
 }
+

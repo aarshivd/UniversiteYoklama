@@ -22,27 +22,23 @@ interface SessionDetailModalProps {
   readonly reducedMotion?: boolean;
 }
 
-// Badge variant mapping for attendance status
 const attendanceBadgeVariant: Record<string, 'primary' | 'error' | 'warning' | 'secondary'> = {
   Present: 'primary',
   Absent: 'error',
   Excused: 'secondary',
 };
 
-// Badge variant mapping for session status
 const statusBadgeVariant: Record<string, 'primary' | 'success' | 'error'> = {
   Active: 'primary',
   Completed: 'success',
   Cancelled: 'error',
 };
 
-// Badge variant mapping for session type
 const typeBadgeVariant: Record<string, 'primary' | 'warning'> = {
   Theoretical: 'primary',
   Practical: 'warning',
 };
 
-// Helper functions outside component to avoid recreating on each render
 const formatDate = (dateString: string) => {
   
   const date = new Date(dateString);
@@ -72,7 +68,6 @@ export default function SessionDetailModal({
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | AttendanceStatus>('all');
 
-  // Keyboard escape handler
   useEffect(() => {
   
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -85,7 +80,6 @@ export default function SessionDetailModal({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Filter records - safe with optional chaining
   const filteredRecords = session?.records.filter(record => {
   
     const matchesSearch =
@@ -95,17 +89,14 @@ export default function SessionDetailModal({
     return matchesSearch && matchesStatus;
   }) ?? [];
 
-  // Early return if nothing to show
   if (!session && !isLoading) return null;
 
-  // Render loading state content
   const renderLoadingContent = () => (
     <output className="flex-1 flex items-center justify-center" aria-live="polite">
       <Spinner size="lg" aria-hidden="true" />
     </output>
   );
 
-  // Render session content
   const renderSessionContent = () => {
   
     if (!session) return null;
@@ -115,7 +106,7 @@ export default function SessionDetailModal({
 
     return (
       <>
-        {/* Header */}
+        {}
         <div className="p-4 border-b border-mtu-navy-200/30 dark:border-white/10">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0">
@@ -157,7 +148,7 @@ export default function SessionDetailModal({
           </div>
         </div>
 
-        {/* Session Info */}
+        {}
         <div className="p-4 border-b border-mtu-navy-200/30 dark:border-white/10 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="flex items-center gap-2 text-sm">
@@ -181,7 +172,7 @@ export default function SessionDetailModal({
             </div>
           </div>
 
-          {/* Stats */}
+          {}
           <div className="grid grid-cols-3 gap-2">
             <div className="p-2 rounded-lg glass-inner bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20 text-center">
               <UserCheck className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 mx-auto mb-1" aria-hidden="true" />
@@ -212,7 +203,7 @@ export default function SessionDetailModal({
           </div>
         </div>
 
-        {/* Filters */}
+        {}
         <div className="p-4 border-b border-mtu-navy-200/30 dark:border-white/10 space-y-3">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
@@ -228,7 +219,7 @@ export default function SessionDetailModal({
             </div>
           </div>
 
-          {/* Status filter tabs */}
+          {}
           <div className="flex gap-1 p-1 bg-mtu-navy-50/50 dark:bg-white/5 rounded-lg">
             {(['all', 'Present', 'Absent', 'Excused'] as const).map((status) => {
   
@@ -253,7 +244,7 @@ export default function SessionDetailModal({
           </div>
         </div>
 
-        {/* Records List */}
+        {}
         <div className="flex-1 overflow-y-auto p-4 space-y-2">
           {filteredRecords.length === 0 ? (
             <div className="text-center py-8 text-mtu-gray-500 dark:text-mtu-gray-400">
@@ -290,16 +281,37 @@ export default function SessionDetailModal({
                       {record.studentNumber}
                     </p>
                   </div>
-                  <div className="text-right">
-                    <Badge
-                      variant={attendanceBadgeVariant[record.status]}
-                      size="xs"
-                    >
-                      {recConfig.label}
-                    </Badge>
+                  <div className="text-right flex flex-col items-end gap-1">
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                      <Badge
+                        variant={attendanceBadgeVariant[record.status]}
+                        size="xs"
+                      >
+                        {recConfig.label}
+                      </Badge>
+                      {record.markSource === 'Manual' && (
+                        <span title={record.markedByName ? `Manuel işaretleyen: ${record.markedByName}` : 'Sınıfta öğretmen tarafından manuel işaretlendi'}>
+                          <Badge variant="warning" size="xs">
+                            Manuel
+                          </Badge>
+                        </span>
+                      )}
+                      {record.isLocationValid === false && record.status !== 'Present' && (
+                        <span title="QR taradı ama sınıf dışındaydı">
+                          <Badge variant="error" size="xs">
+                            Sınıf Dışı
+                          </Badge>
+                        </span>
+                      )}
+                    </div>
                     {record.attendanceTime && (
                       <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
                         {formatTime(record.attendanceTime)}
+                      </p>
+                    )}
+                    {record.markSource === 'Manual' && record.markedByName && (
+                      <p className="text-[10px] text-mtu-gold-600 dark:text-mtu-gold-400 mt-0.5 italic">
+                        Onay: {record.markedByName}
                       </p>
                     )}
                   </div>
@@ -312,7 +324,6 @@ export default function SessionDetailModal({
     );
   };
 
-  // Determine content to render
   const renderModalContent = () => {
   
     if (isLoading) {
@@ -325,7 +336,7 @@ export default function SessionDetailModal({
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
+          {}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -336,7 +347,7 @@ export default function SessionDetailModal({
             aria-hidden="true"
           />
 
-          {/* Modal */}
+          {}
           <motion.aside
             role="dialog"
             aria-modal="true"
@@ -354,3 +365,4 @@ export default function SessionDetailModal({
     </AnimatePresence>
   );
 }
+

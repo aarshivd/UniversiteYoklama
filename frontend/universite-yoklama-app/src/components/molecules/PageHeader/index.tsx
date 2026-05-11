@@ -4,9 +4,6 @@ import { motion } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { Breadcrumb, type BreadcrumbItem } from '../Breadcrumb';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 interface PageHeaderProps {
   readonly title: string;
   readonly description?: string;
@@ -17,9 +14,6 @@ interface PageHeaderProps {
   readonly showBreadcrumb?: boolean;
 }
 
-// ============================================================================
-// MAIN COMPONENT
-// ============================================================================
 export function PageHeader({
   title,
   description,
@@ -36,14 +30,14 @@ export function PageHeader({
       transition={{ duration: 0.3 }}
       className={cn('space-y-4', className)}
     >
-      {/* Breadcrumb */}
+      {}
       {showBreadcrumb && <Breadcrumb items={breadcrumbItems} />}
 
-      {/* Title and Actions Row */}
+      {}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-        {/* Title Section */}
+        {}
         <div className="flex-1 min-w-0">
-          {/* Title with Icon */}
+          {}
           <div className="flex items-center gap-3 mb-2">
             {Icon && (
               <div className="flex-shrink-0 p-2 bg-mtu-turquoise-100 dark:bg-mtu-turquoise-900/30 rounded-xl">
@@ -55,7 +49,7 @@ export function PageHeader({
             </h1>
           </div>
 
-          {/* Description */}
+          {}
           {description && (
             <p className="text-sm md:text-base text-mtu-gray-600 dark:text-mtu-gray-400 max-w-3xl">
               {description}
@@ -63,7 +57,7 @@ export function PageHeader({
           )}
         </div>
 
-        {/* Actions Section */}
+        {}
         {actions && (
           <div className="flex-shrink-0 flex items-center gap-2 flex-wrap">
             {actions}
@@ -73,3 +67,4 @@ export function PageHeader({
     </motion.div>
   );
 }
+

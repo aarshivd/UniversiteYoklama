@@ -1,13 +1,6 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// ALFA ADMIN USER MANAGEMENT TYPES
-// Unified types for SuperAdmin + Admin + Teacher management
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { z } from 'zod';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// UNIFIED USER
-// ─────────────────────────────────────────────────────────────────────────────
 
 export type AlfaUserRole = 'SuperAdmin' | 'Admin' | 'Teacher';
 
@@ -29,9 +22,6 @@ export interface AlfaUnifiedUser {
   canPromoteToAdmin?: boolean;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FILTERS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface AlfaUserFilters {
   search: string;
@@ -47,9 +37,6 @@ export const defaultFilters: AlfaUserFilters = {
   isActive: undefined,
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STATS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface AlfaUserStats {
   totalSuperAdmins: number;
@@ -60,46 +47,37 @@ export interface AlfaUserStats {
   facultiesWithoutDean: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ROLE CONFIG
-// ─────────────────────────────────────────────────────────────────────────────
 
-export const ROLE_CONFIG: Record<AlfaUserRole, { label: string; variant: 'warning' | 'info' | 'secondary'; color: string }> = {
+export const ROLE_CONFIG: Record<AlfaUserRole, { labelKey: string; variant: 'warning' | 'info' | 'secondary'; color: string }> = {
   SuperAdmin: {
-    label: 'Dekan',
+    labelKey: 'alfaAdmin.userManagement.roleDean',
     variant: 'warning',
     color: 'gold',
   },
   Admin: {
-    label: 'Danışman',
+    labelKey: 'alfaAdmin.userManagement.roleAdmin',
     variant: 'info',
     color: 'navy',
   },
   Teacher: {
-    label: 'Öğretmen',
+    labelKey: 'alfaAdmin.userManagement.roleTeacher',
     variant: 'secondary',
     color: 'turquoise',
   },
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STATUS CONFIG
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const STATUS_CONFIG = {
   active: {
-    label: 'Aktif',
+    labelKey: 'alfaAdmin.userManagement.statusActive',
     variant: 'success' as const,
   },
   inactive: {
-    label: 'Pasif',
+    labelKey: 'alfaAdmin.userManagement.statusInactive',
     variant: 'error' as const,
   },
 } as const;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PROMOTE TO DEAN FORM
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const promoteToDeanSchema = z.object({
   facultyId: z.number({
@@ -109,14 +87,7 @@ export const promoteToDeanSchema = z.object({
 
 export type PromoteToDeanFormData = z.infer<typeof promoteToDeanSchema>;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// REMOVE DEAN FORM
-// ─────────────────────────────────────────────────────────────────────────────
-// No form data needed for Remove Dean anymore as it just demotes to Teacher
 
-// ─────────────────────────────────────────────────────────────────────────────
-// REASSIGN DEAN FORM
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const reassignDeanSchema = z.object({
   newFacultyId: z.number({
@@ -126,9 +97,6 @@ export const reassignDeanSchema = z.object({
 
 export type ReassignDeanFormData = z.infer<typeof reassignDeanSchema>;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PROMOTE TEACHER TO ADMIN FORM
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const promoteToAdminSchema = z.object({
   departmentId: z.number({
@@ -137,3 +105,4 @@ export const promoteToAdminSchema = z.object({
 });
 
 export type PromoteToAdminFormData = z.infer<typeof promoteToAdminSchema>;
+

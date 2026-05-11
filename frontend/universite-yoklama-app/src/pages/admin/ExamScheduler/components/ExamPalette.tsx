@@ -17,9 +17,6 @@ import { cn } from '@/utils/cn';
 import { EXAM_TYPE_CONFIG } from '../types';
 import type { DraftExam, ScheduledExam, ExamType } from '../types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// DRAGGABLE DRAFT EXAM CARD
-// ═══════════════════════════════════════════════════════════════════════════════
 
 function DraggableExamCard({
   exam,
@@ -88,9 +85,6 @@ function DraggableExamCard({
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// SCHEDULED EXAM CARD
-// ═══════════════════════════════════════════════════════════════════════════════
 
 function ScheduledExamCard({
   exam,
@@ -156,9 +150,6 @@ function ScheduledExamCard({
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// EXAM PALETTE ROOT
-// ═══════════════════════════════════════════════════════════════════════════════
 
 interface ExamPaletteProps {
   draftExams: DraftExam[];
@@ -184,7 +175,7 @@ export default function ExamPalette({
 
   return (
     <div className="w-full lg:w-[22rem] shrink-0 flex flex-col h-auto lg:h-full max-h-[50vh] lg:max-h-[calc(100vh-10rem)] border-r border-mtu-navy-300/40 dark:border-white/10 bg-gradient-to-br from-white/90 to-mtu-navy-50/60 dark:from-mtu-navy-900/90 dark:to-[#0f172a]/80 backdrop-blur-2xl rounded-l-2xl overflow-hidden">
-      {/* Header */}
+      {}
       <div className="p-5 border-b border-mtu-navy-300/40 dark:border-white/10 bg-white/60 dark:bg-white/5 backdrop-blur-md relative z-10 shadow-sm">
         <h3 className="text-base font-bold text-mtu-navy-900 dark:text-white flex items-center gap-2">
           <ClipboardCheck className="w-5 h-5 text-mtu-turquoise-500" />
@@ -203,10 +194,10 @@ export default function ExamPalette({
         </div>
       </div>
 
-      {/* Lists */}
+      {}
       <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-6">
         
-        {/* Unscheduled (Draft) Exams */}
+        {}
         {draftExams.length > 0 && (
           <div className="space-y-3">
             <h4 className="text-xs font-bold text-mtu-navy-500 dark:text-mtu-gray-400 uppercase tracking-widest flex items-center gap-2">
@@ -235,7 +226,7 @@ export default function ExamPalette({
           </div>
         )}
 
-        {/* Scheduled Exams */}
+        {}
         {scheduledExams.length > 0 && (
           <div className="space-y-3">
             <h4 className="text-xs font-bold text-mtu-navy-500 dark:text-mtu-gray-400 uppercase tracking-widest flex items-center gap-2">
@@ -282,3 +273,4 @@ export default function ExamPalette({
     </div>
   );
 }
+

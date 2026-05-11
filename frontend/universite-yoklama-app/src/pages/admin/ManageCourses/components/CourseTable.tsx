@@ -11,6 +11,7 @@ import {
   Trash2,
   Eye,
   MoreVertical,
+  Copy,
 } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
@@ -24,6 +25,7 @@ interface CourseTableProps {
   onEdit: (course: Course) => void;
   onDelete: (course: Course) => void;
   onManageStudents: (course: Course) => void;
+  onCopyToSemester?: (course: Course) => void;
 }
 
 export default function CourseTable({
@@ -33,6 +35,7 @@ export default function CourseTable({
   onEdit,
   onDelete,
   onManageStudents,
+  onCopyToSemester,
 }: CourseTableProps) {
   if (isLoading) {
     return <TableSkeleton />;
@@ -118,7 +121,7 @@ export default function CourseTable({
                 transition={{ delay: index * 0.03 }}
                 className="border-b border-mtu-navy-100/20 dark:border-white/5 hover:bg-mtu-navy-50/40 dark:hover:bg-white/8 transition-all duration-200"
               >
-                {/* Course Info */}
+                {}
                 <td className="py-4 px-4">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 flex items-center justify-center shadow-sm">
@@ -131,7 +134,7 @@ export default function CourseTable({
                   </div>
                 </td>
 
-                {/* Teacher */}
+                {}
                 <td className="py-4 px-4">
                   <div className="flex items-center gap-2 text-mtu-gray-600 dark:text-mtu-gray-300">
                     <User className="w-4 h-4 text-mtu-gray-500" />
@@ -139,14 +142,14 @@ export default function CourseTable({
                   </div>
                 </td>
 
-                {/* Type */}
+                {}
                 <td className="py-4 px-4">
                   <Badge variant={typeInfo.variant} size="xs">
                     {typeInfo.label}
                   </Badge>
                 </td>
 
-                {/* Student Count */}
+                {}
                 <td className="py-4 px-4">
                   <div className="flex items-center gap-2 text-mtu-gray-600 dark:text-mtu-gray-300">
                     <Users className="w-4 h-4 text-mtu-gray-500" />
@@ -154,7 +157,7 @@ export default function CourseTable({
                   </div>
                 </td>
 
-                {/* Schedule */}
+                {}
                 <td className="py-4 px-4">
                   <div className="flex items-center gap-2 text-mtu-gray-500 dark:text-mtu-gray-400 text-sm">
                     <Calendar className="w-4 h-4" />
@@ -162,7 +165,7 @@ export default function CourseTable({
                   </div>
                 </td>
 
-                {/* Actions */}
+                {}
                 <td className="py-4 px-4">
                   <div className="flex items-center justify-end gap-1">
                     <Button
@@ -189,6 +192,17 @@ export default function CourseTable({
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
+                    {onCopyToSemester && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => onCopyToSemester(course)}
+                        className="text-mtu-turquoise-500 hover:text-mtu-turquoise-400 hover:bg-mtu-turquoise-500/10"
+                        title="Sonraki döneme kopyala"
+                      >
+                        <Copy className="w-4 h-4" />
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon-sm"
@@ -218,3 +232,4 @@ function TableSkeleton() {
     </div>
   );
 }
+

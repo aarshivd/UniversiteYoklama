@@ -22,29 +22,7 @@ import { ChartEmptyState } from './ChartEmptyState';
 import { MTU_CHART_COLORS, CHART_DEFAULTS, CHART_ANIMATION } from './constants';
 import type { BarChartProps } from './types';
 
-/**
- * Glassmorphism tasarımlı çubuk grafik komponenti
- *
- * Özellikler:
- * - Horizontal/Vertical layout
- * - Stacked bars
- * - Data-driven colors
- * - Click handler
- * - Gradient bars
- * - Labels on bars
- *
- * @example
- * ```tsx
- * <BarChart
- *   title="Ders Bazında Katılım"
- *   data={courses}
- *   bars={[{ dataKey: 'attendanceRate', name: 'Katılım' }]}
- *   xAxisKey="courseName"
- *   layout="vertical"
- *   colorByValue={(val) => val >= 70 ? '#10B981' : '#F43F5E'}
- * />
- * ```
- */
+
 export function BarChart({
   data,
   bars,
@@ -73,7 +51,6 @@ export function BarChart({
 }: Readonly<BarChartProps>) {
   const prefersReducedMotion = usePrefersReducedMotion();
 
-  // Process bar configs with default colors
   const processedBars = useMemo(() => {
   
     return bars.map((bar, index) => ({
@@ -86,15 +63,11 @@ export function BarChart({
 
   const isVertical = layout === 'vertical';
 
-  // Check if data is empty
   const isEmpty = !data || data.length === 0;
 
-  // Determine if animations should be enabled
   const shouldAnimate = animated && !prefersReducedMotion;
 
-  // Wrapper for bar click handler to match Recharts BarRectangleItem signature
   const handleBarClick = useCallback(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (data: any, index: number) => {
   
       if (onBarClick && data?.payload) {
@@ -104,7 +77,6 @@ export function BarChart({
     [onBarClick]
   );
 
-  // Wrapper for label formatter to match Recharts LabelList signature
   const labelFormatter = useCallback(
     (value: unknown): string => {
   
@@ -145,7 +117,7 @@ export function BarChart({
             barSize={barSize}
             barGap={barGap}
           >
-            {/* Gradient definitions */}
+            {}
             <defs>
               {processedBars.map((bar) => (
                 <linearGradient
@@ -162,7 +134,7 @@ export function BarChart({
               ))}
             </defs>
 
-            {/* Grid */}
+            {}
             <CartesianGrid
               strokeDasharray="3 3"
               stroke="currentColor"
@@ -172,7 +144,7 @@ export function BarChart({
               vertical={isVertical}
             />
 
-            {/* Axes */}
+            {}
             {isVertical ? (
               <>
                 <XAxis
@@ -228,7 +200,7 @@ export function BarChart({
               </>
             )}
 
-            {/* Tooltip */}
+            {}
             <Tooltip
               content={
                 <ChartTooltip
@@ -243,12 +215,12 @@ export function BarChart({
               }}
             />
 
-            {/* Legend */}
+            {}
             {showLegend && bars.length > 1 && (
               <Legend content={<ChartLegend />} />
             )}
 
-            {/* Bars */}
+            {}
             {processedBars.map((bar) => (
               <Bar
                 key={bar.dataKey}
@@ -262,7 +234,7 @@ export function BarChart({
                 onClick={onBarClick ? handleBarClick : undefined}
                 cursor={onBarClick ? 'pointer' : undefined}
               >
-                {/* Data-driven colors */}
+                {}
                 {colorByValue &&
                   data.map((entry, index) => (
                     <Cell
@@ -271,7 +243,7 @@ export function BarChart({
                     />
                   ))}
 
-                {/* Labels on bars */}
+                {}
                 {showLabels && (
                   <LabelList
                     dataKey={bar.dataKey}
@@ -288,3 +260,4 @@ export function BarChart({
     </ChartWrapper>
   );
 }
+

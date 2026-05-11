@@ -6,10 +6,8 @@ import { ArrowLeft, XCircle, RefreshCw, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
-// Local components
 import ExcuseForm from './components/ExcuseForm';
 
-// Local hook
 import { useSubmitExcuse } from './hooks/useSubmitExcuse';
 import type { ExcuseFormData } from './types';
 
@@ -45,7 +43,6 @@ export default function SubmitExcuse() {
     resetSubmitState,
   } = useSubmitExcuse();
 
-  // Handle form submission
   const handleSubmit = async (data: ExcuseFormData) => {
     const success = await submitExcuse({
       attendanceRecordId: data.attendanceRecordId,
@@ -58,7 +55,6 @@ export default function SubmitExcuse() {
     }
   };
 
-  // Error State (critical error)
   if (submitState.status === 'error') {
     return (
       <main role="main" aria-label="Mazeret gönderme hatası">
@@ -100,7 +96,7 @@ export default function SubmitExcuse() {
         animate="visible"
         className="space-y-6 max-w-5xl mx-auto"
       >
-        {/* Header */}
+        {}
         <motion.header variants={itemVariants} className="flex items-center gap-4">
           <Button
             variant="ghost"
@@ -117,7 +113,7 @@ export default function SubmitExcuse() {
           </div>
         </motion.header>
 
-        {/* Info Alert */}
+        {}
         <motion.section variants={itemVariants} aria-labelledby="info-heading">
           <div className="p-4 rounded-xl bg-mtu-gold-50 dark:bg-mtu-gold-500/10 border border-mtu-gold-300 dark:border-mtu-gold-500/30" role="note">
             <div className="flex gap-3">
@@ -136,7 +132,7 @@ export default function SubmitExcuse() {
           </div>
         </motion.section>
 
-        {/* Form */}
+        {}
         <motion.section variants={itemVariants} aria-label="Mazeret formu">
           <ExcuseForm
             sessions={excusableSessions}
@@ -153,3 +149,4 @@ export default function SubmitExcuse() {
     </main>
   );
 }
+

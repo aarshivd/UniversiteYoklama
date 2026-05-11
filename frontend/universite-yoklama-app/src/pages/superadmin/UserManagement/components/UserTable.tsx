@@ -2,10 +2,6 @@
 
 import { useTranslation } from '@/hooks/useTranslation';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// USER TABLE COMPONENT
-// Glassmorphism unified table for admins + teachers with row numbering
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import {
@@ -13,8 +9,6 @@ import {
   Mail,
   Building2,
   BookOpen,
-  UserPlus,
-  UserMinus,
   UserCog,
   Shield,
 } from 'lucide-react';
@@ -85,7 +79,7 @@ export default function UserTable({
 
   return (
     <GlassCard variant="light" padding="none" className="overflow-hidden">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
@@ -102,7 +96,7 @@ export default function UserTable({
         </div>
       </div>
 
-      {/* Table */}
+      {}
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
@@ -135,14 +129,14 @@ export default function UserTable({
                   transition={{ delay: index * 0.02 }}
                   className="border-b border-mtu-gray-100/50 dark:border-white/5 hover:bg-mtu-turquoise-50/30 dark:hover:bg-white/5 transition-colors"
                 >
-                  {/* Row Number */}
+                  {}
                   <td className="py-4 px-3 text-center">
                     <span className="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center mx-auto bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-700 dark:text-mtu-turquoise-300">
                       {index + 1}
                     </span>
                   </td>
 
-                  {/* User Info */}
+                  {}
                   <td className="py-4 px-4">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-linear-to-br from-mtu-navy-500 to-mtu-navy-700 flex items-center justify-center flex-shrink-0">
@@ -158,7 +152,7 @@ export default function UserTable({
                           <Mail className="w-3 h-3 flex-shrink-0" />
                           <span className="truncate">{user.email}</span>
                         </div>
-                        {/* Mobile role + status */}
+                        {}
                         <div className="flex items-center gap-2 mt-1 md:hidden">
                           {user.role === 'Admin' ? (
                             <Badge variant="info" size="xs">Danışman</Badge>
@@ -170,7 +164,7 @@ export default function UserTable({
                     </div>
                   </td>
 
-                  {/* Role */}
+                  {}
                   <td className="py-4 px-4 text-center hidden md:table-cell">
                     {user.role === 'Admin' ? (
                       <Badge variant="info" size="sm">
@@ -185,7 +179,7 @@ export default function UserTable({
                     )}
                   </td>
 
-                  {/* Department */}
+                  {}
                   <td className="py-4 px-4">
                     {user.departmentName ? (
                       <div className="flex items-center gap-2">
@@ -207,7 +201,7 @@ export default function UserTable({
                     )}
                   </td>
 
-                  {/* Actions */}
+                  {}
                   <td className="py-4 px-4">
                     <div className="flex items-center justify-end gap-2">
                       {user.role === 'Teacher' && user.canPromoteToAdmin && (
@@ -241,3 +235,4 @@ export default function UserTable({
     </GlassCard>
   );
 }
+

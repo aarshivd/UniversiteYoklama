@@ -7,38 +7,26 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, ArrowLeft, AlertCircle, RefreshCw } from 'lucide-react';
 
-// Components
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { OTPInput } from '@/components/auth/OTPInput';
 
-// Context
 import { useAuth } from '@/contexts/AuthContext';
 
-// Hooks
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
-// Utils
 import { cn } from '@/utils/cn';
 import { handleApiError } from '@/utils/errorHandler';
 
-// ============================================================================
-// CONSTANTS
-// ============================================================================
 const RESEND_COOLDOWN = 60;
 
-// ============================================================================
-// COMPONENT
-// ============================================================================
 export default function ForgotPasswordPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { forgotPassword, verifyResetCode, isLoading } = useAuth();
 
-  // Accessibility: Reduced motion preference
   const reducedMotion = usePrefersReducedMotion();
 
-  // Dynamic animation variants based on reduced motion preference
   const slideVariants = {
     enter: (direction: number) => reducedMotion
       ? { opacity: 0 }
@@ -51,27 +39,21 @@ export default function ForgotPasswordPage() {
       : { x: direction < 0 ? 100 : -100, opacity: 0 },
   };
 
-  // Step state
   const [step, setStep] = useState<1 | 2>(1);
   const [direction, setDirection] = useState(0);
 
-  // Form state
   const [email, setEmail] = useState('');
 
-  // Error state
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState<string | null>(null);
 
-  // Loading states
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
 
-  // Resend countdown
   const [countdown, setCountdown] = useState(RESEND_COOLDOWN);
   const [canResend, setCanResend] = useState(false);
 
-  // Countdown effect
   useEffect(() => {
   
     if (step === 2 && countdown > 0) {
@@ -82,7 +64,6 @@ export default function ForgotPasswordPage() {
     }
   }, [step, countdown]);
 
-  // Validate step 1
   const validateStep1 = (): boolean => {
 
     const newErrors: Record<string, string> = {};
@@ -99,7 +80,6 @@ export default function ForgotPasswordPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  // Handle send code
   const handleSendCode = async () => {
   
     if (!validateStep1()) return;
@@ -129,7 +109,6 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  // Handle verify code
   const handleVerifyCode = async (code: string) => {
   
     setApiError(null);
@@ -139,7 +118,6 @@ export default function ForgotPasswordPage() {
       const response = await verifyResetCode(email, code);
 
       if (response.success) {
-        // Navigate to reset password page with state
         navigate('/reset-password', {
           state: {
             email,
@@ -160,7 +138,6 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  // Handle resend code
   const handleResend = async () => {
   
     if (!canResend || isResending) return;
@@ -188,7 +165,6 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  // Handle back
   const handleBack = () => {
   
     if (step === 2) {
@@ -198,7 +174,6 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  // Mask email for display
   const maskedEmail = email.replace(
     /(.{2})(.*)(@.*)/,
     (_, first, middle, domain) => first + '*'.repeat(Math.min(middle.length, 5)) + domain
@@ -206,9 +181,9 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="w-full">
-      {/* Header */}
+      {}
       <div className="mb-6">
-        {/* Back Link */}
+        {}
         <div className="flex items-center justify-between mb-4">
           {step === 1 ? (
             <Link
@@ -234,7 +209,7 @@ export default function ForgotPasswordPage() {
           <span className="text-mtu-gray-400 text-sm">{step}/2</span>
         </div>
 
-        {/* Progress Indicator */}
+        {}
         <div className="mb-4">
           <progress
             value={step}
@@ -265,7 +240,7 @@ export default function ForgotPasswordPage() {
           </div>
         </div>
 
-        {/* Title */}
+        {}
         <div className="text-center">
           <h2 className="text-xl font-bold text-mtu-navy-800">
             {step === 1 ? t('auth.forgotPassword') : t('auth.verifyCode')}
@@ -278,7 +253,7 @@ export default function ForgotPasswordPage() {
         </div>
       </div>
 
-      {/* API Error */}
+      {}
       {apiError && (
         <motion.div
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -295,7 +270,7 @@ export default function ForgotPasswordPage() {
         </motion.div>
       )}
 
-      {/* Step Content */}
+      {}
       <AnimatePresence mode="wait" custom={direction}>
         <motion.div
           key={step}
@@ -314,7 +289,7 @@ export default function ForgotPasswordPage() {
         >
           {step === 1 ? (
             <div className="space-y-4">
-              {/* Email Input */}
+              {}
               <Input
                 variant="glass-light"
                 label={t('auth.email')}
@@ -330,7 +305,7 @@ export default function ForgotPasswordPage() {
                 error={errors.email}
               />
 
-              {/* Submit Button */}
+              {}
               <Button
                 type="button"
                 variant="secondary"
@@ -345,7 +320,7 @@ export default function ForgotPasswordPage() {
             </div>
           ) : (
             <div className="space-y-6">
-              {/* Email Info */}
+              {}
               <div className="text-center">
                 <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-100 mb-4">
                   <Mail className="w-8 h-8 text-mtu-turquoise-600" aria-hidden="true" />
@@ -357,7 +332,7 @@ export default function ForgotPasswordPage() {
                 </p>
               </div>
 
-              {/* OTP Input */}
+              {}
               <OTPInput
                 length={6}
                 onComplete={handleVerifyCode}
@@ -367,7 +342,7 @@ export default function ForgotPasswordPage() {
                 aria-label={t('auth.codeHint')}
               />
 
-              {/* Resend Code */}
+              {}
               <div className="text-center">
                 <p className="text-mtu-gray-500 text-sm mb-2">{t('auth.didntReceiveCode')}</p>
                 <Button
@@ -389,7 +364,7 @@ export default function ForgotPasswordPage() {
         </motion.div>
       </AnimatePresence>
 
-      {/* Login Link - Only on step 1 */}
+      {}
       {step === 1 && (
         <p className="text-center text-mtu-navy-400 text-sm mt-6">
           {t('auth.rememberPassword')}{' '}
@@ -404,3 +379,4 @@ export default function ForgotPasswordPage() {
     </div>
   );
 }
+

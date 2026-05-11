@@ -1,85 +1,43 @@
 import { useEffect, useCallback, useRef, useState } from 'react';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 
-/**
- * Options for useAutoSave hook
- */
+
 export interface UseAutoSaveOptions<T> {
-  /** Data to auto-save */
+
   data: T;
-  /** Save callback function */
+
   onSave: (data: T) => Promise<void>;
-  /** Auto-save interval in ms (default: 30000) */
+
   interval?: number;
-  /** Debounce delay in ms (default: 2000) */
+
   debounce?: number;
-  /** Whether auto-save is enabled (default: true) */
+
   enabled?: boolean;
-  /** localStorage key for draft backup */
+
   storageKey?: string;
 }
 
-/**
- * Return type for useAutoSave hook
- */
+
 export interface UseAutoSaveReturn {
-  /** Whether a save is in progress */
+
   isSaving: boolean;
-  /** Last successful save timestamp */
+
   lastSaved: Date | null;
-  /** Error message if save failed */
+
   error: string | null;
-  /** Force immediate save */
+
   forceSave: () => Promise<void>;
-  /** Clear draft from localStorage */
+
   clearDraft: () => void;
 }
 
-// ============================================================================
-// USE AUTO SAVE HOOK
-// ============================================================================
 
-/**
- * Custom hook for auto-saving form data with debounce and localStorage backup
- *
- * Features:
- * - Debounced saves on data change
- * - Periodic interval saves
- * - localStorage backup for crash recovery
- * - Save on unmount
- *
- * @param options - Auto-save configuration
- * @returns Auto-save state and controls
- * @example
- * ```tsx
- * const { isSaving, lastSaved, error, forceSave } = useAutoSave({
- *   data: formData,
- *   onSave: async (data) => {
- *     await api.saveForm(data);
- *   },
- *   interval: 30000, // 30 seconds
- *   debounce: 2000,  // 2 seconds
- *   storageKey: 'form-draft',
- * });
- *
- * return (
- *   <form>
- *     {isSaving && <span>Kaydediliyor...</span>}
- *     {lastSaved && <span>Son kayıt: {lastSaved.toLocaleTimeString()}</span>}
- *     {error && <span className="error">{error}</span>}
- *     <button type="button" onClick={forceSave}>Kaydet</button>
- *   </form>
- * );
- * ```
- */
+
 export function useAutoSave<T>({
   data,
   onSave,
-  interval = 30000, // 30 seconds
-  debounce = 2000, // 2 seconds
+  interval = 30000,
+  debounce = 2000,
   enabled = true,
   storageKey,
 }: UseAutoSaveOptions<T>): UseAutoSaveReturn {
@@ -92,12 +50,10 @@ export function useAutoSave<T>({
   const intervalRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const lastDataRef = useRef('');
 
-  // Update data ref
   useEffect(() => {
     dataRef.current = data;
   }, [data]);
 
-  // Save to localStorage as backup
   useEffect(() => {
     if (storageKey && enabled) {
       try {
@@ -111,7 +67,6 @@ export function useAutoSave<T>({
   const save = useCallback(async () => {
     const currentData = JSON.stringify(dataRef.current);
 
-    // Skip if data hasn't changed
     if (currentData === lastDataRef.current) {
       return;
     }
@@ -124,7 +79,6 @@ export function useAutoSave<T>({
       lastDataRef.current = currentData;
       setLastSaved(new Date());
 
-      // Clear localStorage backup after successful save
       if (storageKey) {
         localStorage.removeItem(storageKey);
       }
@@ -135,7 +89,6 @@ export function useAutoSave<T>({
     }
   }, [onSave, storageKey]);
 
-  // Debounced save on data change
   useEffect(() => {
     if (!enabled) return;
 
@@ -154,7 +107,6 @@ export function useAutoSave<T>({
     };
   }, [data, debounce, enabled, save]);
 
-  // Interval save
   useEffect(() => {
     if (!enabled || !interval) return;
 
@@ -169,11 +121,9 @@ export function useAutoSave<T>({
     };
   }, [interval, enabled, save]);
 
-  // Save on unmount
   useEffect(() => {
     return () => {
       if (enabled && dataRef.current) {
-        // Synchronous save attempt on unmount
         const currentData = JSON.stringify(dataRef.current);
         if (currentData !== lastDataRef.current && storageKey) {
           try {
@@ -209,29 +159,8 @@ export function useAutoSave<T>({
   };
 }
 
-// ============================================================================
-// USE DRAFT RESTORE HOOK
-// ============================================================================
 
-/**
- * Helper hook to restore draft from localStorage
- *
- * Use this to recover form data after browser crash or accidental close.
- *
- * @param storageKey - localStorage key where draft was saved
- * @returns Restored draft data or null if not found
- * @example
- * ```tsx
- * const draft = useDraftRestore<FormData>('form-draft');
- *
- * useEffect(() => {
- *   if (draft) {
- *     setFormData(draft);
- *     toast.info('Önceki taslak yüklendi');
- *   }
- * }, [draft]);
- * ```
- */
+
 export function useDraftRestore<T>(storageKey: string): T | null {
   const [draft, setDraft] = useState<T | null>(null);
 
@@ -248,3 +177,4 @@ export function useDraftRestore<T>(storageKey: string): T | null {
 
   return draft;
 }
+

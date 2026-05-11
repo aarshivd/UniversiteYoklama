@@ -1,13 +1,6 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// ALFAADMIN DASHBOARD TYPES
-// Types for AlfaAdmin dashboard components
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import type { LucideIcon } from 'lucide-react';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAT CARD CONFIG
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface StatCardConfig {
   title: string;
@@ -19,9 +12,6 @@ export interface StatCardConfig {
   subtitle?: string;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CHART DATA
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface RoleDistributionData {
   name: string;
@@ -30,9 +20,6 @@ export interface RoleDistributionData {
   percentage: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ROLE COLORS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const ROLE_COLORS = {
   student: '#12A7CD',
@@ -42,9 +29,6 @@ export const ROLE_COLORS = {
   alfaAdmin: '#B99C71',
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// UNIFIED STAT ITEM (for embedded gradient stats)
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface UnifiedStatItem {
   title: string;
@@ -54,4 +38,5 @@ export interface UnifiedStatItem {
   iconColor: string;
   subtitle: string;
 }
+
 

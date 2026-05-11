@@ -25,18 +25,16 @@ namespace UniversiteYoklamaAPI.Models
         public decimal Longitude { get; set; }
         
         [Range(10, 1000, ErrorMessage = "Tolerans 10-1000 metre arasında olmalıdır.")]
-        public int Tolerance { get; set; } = 50; // metre
+        public int Tolerance { get; set; } = 50;
         
         public bool IsActive { get; set; } = true;
 
-        // ✅ FIX: Use DateTime.UtcNow for timezone safety
         public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 
         public int CreatedBy { get; set; }
 
         public int DepartmentId { get; set; }
 
-        // Navigation Properties
         public virtual required User Creator { get; set; }
         public virtual required Department Department { get; set; }
         public virtual ICollection<Course> Courses { get; set; } = new List<Course>();

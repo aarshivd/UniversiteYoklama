@@ -20,32 +20,23 @@ import type {
 } from '@/types/exam.types';
 import { detectExamConflicts, checkExamDropConflicts } from '../utils/examConflictDetection';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// STORAGE KEY
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const getStorageKey = (userId: number | undefined, examType: ExamType) =>
   `dnd-exam-planner-${userId || 'unknown'}-${examType}`;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// EXAM DnD TIME SLOTS (same as course DnD)
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export const EXAM_TIME_SLOTS = Array.from({ length: 25 }, (_, i) => {
   const hour = Math.floor(i / 2) + 8;
   const minute = (i % 2) * 30;
   return `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
-}); // 08:00, 08:30, 09:00, ..., 20:00
+});
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// HELPER: Generate dates from range
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface ExamDay {
-  date: string; // YYYY-MM-DD
-  label: string; // "2 Mart Pzt"
-  shortLabel: string; // "02/03"
-  dayOfWeek: number; // 0=Sun, 1=Mon, ...
+  date: string;
+  label: string;
+  shortLabel: string;
+  dayOfWeek: number;
 }
 
 export function generateExamDays(dateRange: ExamDateRange): ExamDay[] {
@@ -70,9 +61,6 @@ export function generateExamDays(dateRange: ExamDateRange): ExamDay[] {
   return days;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// HOOK
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export function useExamDnDSchedule(
   semesterId: number | undefined,
@@ -82,7 +70,6 @@ export function useExamDnDSchedule(
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  // ─── STATE ───────────────────────────────────────────────────────────────
   const [isEditMode, setIsEditMode] = useState(() => {
     try {
       const stored = localStorage.getItem(getStorageKey(user?.id, examType));
@@ -90,7 +77,7 @@ export function useExamDnDSchedule(
         const parsed = JSON.parse(stored);
         return !!parsed.isEditMode;
       }
-    } catch { /* ignore */ }
+    } catch {  }
     return false;
   });
 
@@ -114,7 +101,7 @@ export function useExamDnDSchedule(
           };
         }
       }
-    } catch { /* ignore */ }
+    } catch {  }
     return {
       targetSemesterId: semesterId || null,
       activeExamType: examType,
@@ -129,7 +116,6 @@ export function useExamDnDSchedule(
     };
   });
 
-  // ─── SYNC semesterId/examType from props ──────────────────────────────
   useEffect(() => {
     setState((prev) => ({
       ...prev,
@@ -138,7 +124,6 @@ export function useExamDnDSchedule(
     }));
   }, [semesterId, examType]);
 
-  // ─── PERSIST TO LOCAL STORAGE ──────────────────────────────────────────
   useEffect(() => {
     try {
       if (!state.targetSemesterId) {
@@ -157,10 +142,9 @@ export function useExamDnDSchedule(
           JSON.stringify({ targetSemesterId: state.targetSemesterId })
         );
       }
-    } catch { /* ignore */ }
+    } catch {  }
   }, [state, isEditMode, user?.id, examType]);
 
-  // ─── FETCH COURSE EXAM STATUSES ───────────────────────────────────────
   const {
     data: courseStatuses = [],
     isLoading: isLoadingStatuses,
@@ -171,7 +155,6 @@ export function useExamDnDSchedule(
     staleTime: 30_000,
   });
 
-  // ─── LOAD EXISTING EXAMS ON MOUNT ─────────────────────────────────────
   const [isLoadingExisting, setIsLoadingExisting] = useState(false);
 
   const loadExamsFromApi = useCallback(
@@ -238,7 +221,6 @@ export function useExamDnDSchedule(
 
   useEffect(() => {
     if (!semesterId) return;
-    // Draft yüklendiyse tekrar API'den yükleme
     if (isEditMode && (state.draftExams.length > 0 || state.scheduledExams.length > 0)) return;
 
     let cancelled = false;
@@ -247,9 +229,8 @@ export function useExamDnDSchedule(
     });
 
     return () => { cancelled = true; };
-  }, [semesterId, examType]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [semesterId, examType]);
 
-  // ─── AUTO-POPULATE DRAFTS FROM COURSE STATUSES ────────────────────────
   useEffect(() => {
     if (courseStatuses.length === 0 || isLoadingExisting || isEditMode) return;
 
@@ -279,7 +260,6 @@ export function useExamDnDSchedule(
 
     if (newDrafts.length > 0) {
       setState((prev) => {
-        // Re-check inside setState to avoid race conditions
         const currentIds = new Set([
           ...prev.draftExams.map((d) => d.courseId),
           ...prev.scheduledExams.map((s) => s.courseId),
@@ -292,16 +272,14 @@ export function useExamDnDSchedule(
         };
       });
     }
-  }, [courseStatuses, examType, isLoadingExisting, isEditMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [courseStatuses, examType, isLoadingExisting, isEditMode]);
 
-  // ─── CONFLICT DETECTION (CLIENT-SIDE) ──────────────────────────────────
   const detectConflicts = useCallback(
     (exams: ScheduledExam[]): ExamLocalConflict[] =>
       detectExamConflicts(exams, new Set()),
     []
   );
 
-  // ─── ADD DRAFT EXAMS FROM COURSES ─────────────────────────────────────
   const addExamsFromCourses = useCallback(
     (courses: CourseExamStatus[]) => {
       setState((prev) => {
@@ -315,13 +293,12 @@ export function useExamDnDSchedule(
         for (const course of courses) {
           if (existingCourseIds.has(course.courseId)) continue;
 
-          // Check if this course already has an exam of this type
           const existingExam =
             examType === 'Midterm' ? course.midtermExam :
             examType === 'Final' ? course.finalExam :
             course.makeupExam;
 
-          if (existingExam) continue; // Already has exam, skip
+          if (existingExam) continue;
 
           newDrafts.push({
             tempId: crypto.randomUUID(),
@@ -352,7 +329,6 @@ export function useExamDnDSchedule(
     [examType]
   );
 
-  // ─── REMOVE DRAFT EXAM ─────────────────────────────────────────────────
   const removeDraftExam = useCallback((tempId: string) => {
     setState((prev) => ({
       ...prev,
@@ -362,7 +338,6 @@ export function useExamDnDSchedule(
     }));
   }, []);
 
-  // ─── REMOVE SCHEDULED EXAM ────────────────────────────────────────────
   const removeScheduledExam = useCallback((tempId: string) => {
     setState((prev) => {
       const exam = prev.scheduledExams.find((e) => e.tempId === tempId);
@@ -384,7 +359,6 @@ export function useExamDnDSchedule(
   }, []);
 
 
-  // ─── SCHEDULE EXAM (drop from palette) ─────────────────────────────────
   const scheduleExam = useCallback(
     (
       examTempId: string,
@@ -431,7 +405,6 @@ export function useExamDnDSchedule(
     [detectConflicts]
   );
 
-  // ─── UNSCHEDULE EXAM (back to palette) ─────────────────────────────────
   const unscheduleExam = useCallback(
     (examTempId: string) => {
       setState((prev) => {
@@ -465,7 +438,6 @@ export function useExamDnDSchedule(
     [detectConflicts]
   );
 
-  // ─── MOVE EXAM (reschedule to different slot) ──────────────────────────
   const moveExam = useCallback(
     (
       examTempId: string,
@@ -503,7 +475,6 @@ export function useExamDnDSchedule(
     [detectConflicts]
   );
 
-  // ─── CHECK CONFLICT FOR PREVIEW ────────────────────────────────────────
   const checkDropConflicts = useCallback(
     (
       teacherId: number | undefined,
@@ -524,11 +495,9 @@ export function useExamDnDSchedule(
     [state.scheduledExams]
   );
 
-  // ─── BATCH VALIDATION ──────────────────────────────────────────────────
   const buildBatchRequest = useCallback((): ExamBatchValidationRequest | null => {
     if (!state.targetSemesterId) return null;
 
-    // Only include actionable exams
     const actionableExams = state.scheduledExams;
     if (actionableExams.length === 0) return null;
 
@@ -590,7 +559,6 @@ export function useExamDnDSchedule(
     }
   }, [buildBatchRequest]);
 
-  // ─── BATCH APPLY ───────────────────────────────────────────────────────
   const applyBatch = useCallback(async (): Promise<boolean> => {
     const request = buildBatchRequest();
     if (!request) {
@@ -609,7 +577,6 @@ export function useExamDnDSchedule(
         if (result.examsUpdated > 0) parts.push(`${result.examsUpdated} sınav güncellendi`);
         toast.success(parts.join(', ') + '!');
 
-        // Reset state and reload from API
         setState((prev) => ({
           ...prev,
           draftExams: [],
@@ -625,12 +592,10 @@ export function useExamDnDSchedule(
 
         try {
           localStorage.removeItem(getStorageKey(user?.id, examType));
-        } catch { /* ignore */ }
+        } catch {  }
 
-        // Invalidate course statuses so auto-populate sees fresh data
         queryClient.invalidateQueries({ queryKey: ['course-exam-statuses-dnd', semesterId] });
 
-        // Reload from API
         if (semesterId) {
           loadExamsFromApi(semesterId, examType, false);
         }
@@ -657,7 +622,6 @@ export function useExamDnDSchedule(
     }
   }, [buildBatchRequest, user?.id, examType, semesterId, loadExamsFromApi, queryClient]);
 
-  // ─── EDIT MODE ─────────────────────────────────────────────────────────
   const enterEditMode = useCallback(() => {
     setIsEditMode(true);
     toast.info('Düzenleme modu aktif');
@@ -684,7 +648,6 @@ export function useExamDnDSchedule(
     [semesterId, examType, loadExamsFromApi]
   );
 
-  // ─── CLEAR ALL / UNLOCKED ─────────────────────────────────────────────
   const clearAll = useCallback(() => {
     setState((prev) => ({
       ...prev,
@@ -699,25 +662,22 @@ export function useExamDnDSchedule(
     setIsEditMode(false);
     try {
       localStorage.removeItem(getStorageKey(user?.id, examType));
-    } catch { /* ignore */ }
+    } catch {  }
   }, [user?.id, examType]);
 
 
 
-  // ─── EXAM DAYS (computed from dateRange) ────────────────────────────────
   const examDays = useMemo(() => {
     if (!examDateRange) return [];
     return generateExamDays(examDateRange);
   }, [examDateRange]);
 
-  // ─── COMPUTED ──────────────────────────────────────────────────────────
   const totalExams = state.draftExams.length + state.scheduledExams.length;
   const scheduledCount = state.scheduledExams.length;
   const unscheduledCount = state.draftExams.length;
   const hasConflicts = state.conflicts.length > 0;
   const hasActionableExams = state.scheduledExams.length > 0 || state.draftExams.length > 0;
 
-  // Courses that don't have an exam yet (for "Add Exams" button)
   const availableCourses = useMemo(() => {
     const scheduledCourseIds = new Set([
       ...state.draftExams.map((d) => d.courseId),
@@ -725,7 +685,6 @@ export function useExamDnDSchedule(
     ]);
     return courseStatuses.filter((cs) => {
       if (scheduledCourseIds.has(cs.courseId)) return false;
-      // Check if already has exam of this type
       const existingExam =
         examType === 'Midterm' ? cs.midtermExam :
         examType === 'Final' ? cs.finalExam :
@@ -734,7 +693,6 @@ export function useExamDnDSchedule(
     });
   }, [courseStatuses, state.draftExams, state.scheduledExams, examType]);
 
-  // ─── RETURN ────────────────────────────────────────────────────────────
   return {
     state,
     courseStatuses,
@@ -742,25 +700,18 @@ export function useExamDnDSchedule(
     isLoadingExisting,
     isEditMode,
     examDays,
-    // Edit mode
     enterEditMode,
     exitEditMode,
-    // CRUD
     addExamsFromCourses,
     removeDraftExam,
     removeScheduledExam,
-    // Scheduling
     scheduleExam,
     unscheduleExam,
     moveExam,
-    // Conflict
     checkDropConflicts,
-    // Validation & Apply
     validateBatch,
     applyBatch,
-    // Reset
     clearAll,
-    // Computed
     totalExams,
     scheduledCount,
     unscheduledCount,
@@ -771,3 +722,4 @@ export function useExamDnDSchedule(
 }
 
 export default useExamDnDSchedule;
+

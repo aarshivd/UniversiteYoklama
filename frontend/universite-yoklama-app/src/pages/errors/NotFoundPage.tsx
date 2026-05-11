@@ -21,7 +21,7 @@ export default function NotFoundPage() {
       aria-labelledby="error-title"
       aria-describedby="error-description"
     >
-      {/* 404 Illustration */}
+      {}
       <motion.div
         initial={prefersReducedMotion ? { opacity: 0 } : { scale: 0.8, opacity: 0 }}
         animate={prefersReducedMotion ? { opacity: 1 } : { scale: 1, opacity: 1 }}
@@ -39,7 +39,7 @@ export default function NotFoundPage() {
         </div>
       </motion.div>
 
-      {/* Message */}
+      {}
       <motion.div
         initial={prefersReducedMotion ? { opacity: 0 } : { y: 20, opacity: 0 }}
         animate={prefersReducedMotion ? { opacity: 1 } : { y: 0, opacity: 1 }}
@@ -60,7 +60,7 @@ export default function NotFoundPage() {
         </p>
       </motion.div>
 
-      {/* Actions */}
+      {}
       <motion.div
         initial={prefersReducedMotion ? { opacity: 0 } : { y: 20, opacity: 0 }}
         animate={prefersReducedMotion ? { opacity: 1 } : { y: 0, opacity: 1 }}
@@ -79,3 +79,4 @@ export default function NotFoundPage() {
     </div>
   );
 }
+

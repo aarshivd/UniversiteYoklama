@@ -1,19 +1,8 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// ATTENDANCE TYPES - Yoklama Tipleri
-// Backend: AttendanceDTOs.cs karşılığı
-// ═══════════════════════════════════════════════════════════════════════════════
 
-// Re-export AttendanceStatus from constants (single source of truth)
 export type { AttendanceStatus } from '@/utils/constants';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ATTENDANCE SESSION
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Yoklama oturumu
- * Backend: AttendanceSessionDto
- */
+
 export interface AttendanceSession {
   id: number;
   courseId: number;
@@ -39,12 +28,12 @@ export interface AttendanceSession {
   canStartAttendance: boolean;
   sessionType: string;
   createdDate: string;
+  blockGroupId?: string;
+  blockOwnerSessionId?: number;
+  blockSize?: number;
 }
 
-/**
- * Oturum bilgisi
- * Backend: SessionInfoDto
- */
+
 export interface SessionInfo {
   sessionId: number;
   courseName: string;
@@ -53,33 +42,21 @@ export interface SessionInfo {
   endTime: string;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ATTENDANCE REQUESTS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Yoklama oturumu başlatma (eski - legacy)
- * Backend: StartAttendanceDto
- */
+
 export interface StartAttendanceDto {
   courseId: number;
   classroomId: number;
-  validityDurationMinutes: number; // 5-120 dakika
+  validityDurationMinutes: number;
 }
 
-/**
- * Yoklama oturumu başlatma - Sadeleştirilmiş (YENİ)
- * Backend: StartAttendanceDto (sessionTemplateId ile)
- */
+
 export interface StartAttendanceRequest {
   sessionTemplateId: number;
-  durationMinutes: number; // 5-120 dakika
+  durationMinutes: number;
 }
 
-/**
- * Yaklaşan oturum bilgisi (öğretmen için)
- * Backend: UpcomingSessionDto
- */
+
 export interface UpcomingSession {
   sessionTemplateId: number;
   courseId: number;
@@ -97,34 +74,63 @@ export interface UpcomingSession {
   hasActiveSession: boolean;
   activeSessionId?: number;
   isFinalized?: boolean;
+  blockGroupId?: string;
+  isBlockMember?: boolean;
+  isBlockOwner?: boolean;
+  blockSize?: number;
 }
 
-/**
- * QR yenileme sonucu
- * Backend: RefreshQrResultDto
- */
+export interface BlockTimeRange {
+  startTime: string;
+  endTime: string;
+}
+
+export interface BlockMember {
+  sessionId: number;
+  sessionTemplateId?: number;
+  startTime: string;
+  endTime: string;
+  isOwner: boolean;
+  sessionType: 'Theoretical' | 'Practical';
+  isFinalized: boolean;
+}
+
+export interface BlockAttendanceSession extends AttendanceSession {
+  blockGroupId?: string;
+  blockOwnerSessionId?: number;
+  blockSize?: number;
+  members: BlockMember[];
+}
+
+export interface StartBlockRequest {
+  sessionTemplateIds: number[];
+  durationMinutes: number;
+}
+
+
 export interface RefreshQrResult {
   success: boolean;
   errorMessage?: string;
   newQrCodeData?: string;
   newSessionCode?: string;
   expiresAt?: string;
+
+  cooldownSkipped?: boolean;
 }
 
-/**
- * QR kod ile yoklama verme
- * Backend: SubmitAttendanceDto
- */
+
+export interface SetAutoRefreshRequest {
+  enabled: boolean;
+}
+
+
 export interface SubmitAttendanceDto {
   qrCodeData: string;
   locationLatitude: number;
   locationLongitude: number;
 }
 
-/**
- * Yoklama işaretleme
- * Backend: MarkAttendanceDto
- */
+
 export interface MarkAttendanceDto {
   sessionId: number;
   studentId: number;
@@ -132,10 +138,7 @@ export interface MarkAttendanceDto {
   longitude?: number;
 }
 
-/**
- * Oturum kodu ile yoklama verme
- * Backend: AttendanceSubmitDto
- */
+
 export interface AttendanceSubmitWithCodeDto {
   sessionId: number;
   sessionCode: string;
@@ -143,23 +146,14 @@ export interface AttendanceSubmitWithCodeDto {
   longitude?: number;
 }
 
-/**
- * Oturumu sonlandırma
- * Backend: FinalizeSessionDto
- */
+
 export interface FinalizeSessionDto {
   sessionId: number;
   teacherId: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ATTENDANCE RESPONSES
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Yoklama yanıtı
- * Backend: AttendanceResponseDto
- */
+
 export interface AttendanceResponse {
   success: boolean;
   message: string;
@@ -172,10 +166,7 @@ export interface AttendanceResponse {
   sessionInfo: SessionInfo;
 }
 
-/**
- * QR kod verisi
- * Backend: QrCodeDataDto
- */
+
 export interface QrCodeData {
   sessionId: number;
   courseId: number;
@@ -184,14 +175,8 @@ export interface QrCodeData {
   token: string;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ATTENDANCE RECORD
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Yoklama kaydı
- * Backend: AttendanceRecordDto
- */
+
 export interface AttendanceRecord {
   id: number;
   sessionId: number;
@@ -214,12 +199,12 @@ export interface AttendanceRecord {
   statusText?: string;
   attemptCount: number;
   lastFailureReason?: string;
+  blockGroupId?: string;
+  blockSize?: number;
+  blockTimeRanges?: BlockTimeRange[];
 }
 
-/**
- * Öğrenci yoklama kaydı
- * Backend: StudentAttendanceDto
- */
+
 export interface StudentAttendance {
   id: number;
   sessionId: number;
@@ -239,10 +224,7 @@ export interface StudentAttendance {
   minutesLate?: number;
 }
 
-/**
- * Yoklama raporu
- * Backend: AttendanceReportDto
- */
+
 export interface AttendanceReport {
   courseId: number;
   courseName: string;
@@ -252,14 +234,8 @@ export interface AttendanceReport {
   records: StudentAttendance[];
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ATTENDANCE ATTEMPT
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Yoklama denemesi
- * Backend: AttendanceAttemptDto
- */
+
 export interface AttendanceAttempt {
   id: number;
   attemptTime: string;
@@ -271,9 +247,6 @@ export interface AttendanceAttempt {
   failureReason?: string;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FINALIZE ATTENDANCE
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface FinalizeAttendanceRequest {
   verifiedStudentIds: number[];
@@ -285,13 +258,8 @@ export interface FinalizeAttendanceResult {
   absentCount: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// TEACHER COURSE STATUS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Öğretmen ders durumu
- */
+
 export interface TeacherCourseStatus {
   courseId: number;
   courseName: string;
@@ -302,9 +270,6 @@ export interface TeacherCourseStatus {
   completedSessionCount: number;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ADMIN ATTENDANCE MANAGEMENT
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export type AttendanceStatusType =
   | 'PresentOnTime'
@@ -327,3 +292,4 @@ export interface AdminAttendanceUpdateResultDto {
   failedCount: number;
   errors: string[];
 }
+

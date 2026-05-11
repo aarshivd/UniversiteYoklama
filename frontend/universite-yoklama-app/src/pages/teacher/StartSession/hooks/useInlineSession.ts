@@ -52,7 +52,6 @@ export function useInlineSession(sessionId: number | undefined): UseInlineSessio
     try {
       const result = await attendanceApi.getSessionLive(sessionId);
 
-      // Track new attendees
       if (result.attendedStudents) {
         const currentIds = new Set<number>(
           result.attendedStudents.map((s: AttendedStudent) => s.studentId)
@@ -96,7 +95,6 @@ export function useInlineSession(sessionId: number | undefined): UseInlineSessio
 
   fetchSessionRef.current = fetchSession;
 
-  // Polling
   useEffect(() => {
     if (!sessionId) return;
 
@@ -116,7 +114,6 @@ export function useInlineSession(sessionId: number | undefined): UseInlineSessio
     };
   }, [sessionId]);
 
-  // Reset when sessionId changes
   useEffect(() => {
     if (!sessionId) {
       setSession(null);
@@ -179,7 +176,6 @@ export function useInlineSession(sessionId: number | undefined): UseInlineSessio
     }
   }, [sessionId]);
 
-  // Finalize attendance (teacher verification)
   const finalizeAttendance = useCallback(async (verifiedStudentIds: number[]) => {
     if (!sessionId) return;
 
@@ -188,7 +184,6 @@ export function useInlineSession(sessionId: number | undefined): UseInlineSessio
 
       const result = await attendanceApi.finalizeSession(sessionId, { verifiedStudentIds });
 
-      // Stop polling
       if (pollingRef.current) {
         clearInterval(pollingRef.current);
       }
@@ -197,7 +192,6 @@ export function useInlineSession(sessionId: number | undefined): UseInlineSessio
         `Yoklama sonuçlandırıldı. ${result?.verifiedCount ?? 0} katılım onaylandı.`
       );
 
-      // Invalidate upcoming sessions so the list refreshes
       queryClient.invalidateQueries({ queryKey: ['upcoming-sessions'] });
     } catch (err: unknown) {
       console.error('Error finalizing attendance:', err);
@@ -228,3 +222,4 @@ export function useInlineSession(sessionId: number | undefined): UseInlineSessio
     clearNewAttendees,
   };
 }
+

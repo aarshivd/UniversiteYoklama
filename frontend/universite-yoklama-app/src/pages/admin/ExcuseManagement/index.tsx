@@ -16,20 +16,16 @@ import { ConfirmModal } from '@/components/organisms/Modal';
 import { excusesApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 
-// Components
 import ExcuseStats from './components/ExcuseStats';
 import ExcuseFilters from './components/ExcuseFilters';
 import ExcuseTable from './components/ExcuseTable';
 import ExcuseDetailModal from './components/ExcuseDetailModal';
 import RejectReasonModal from './components/RejectReasonModal';
 
-// Hook
 import { useExcuseManagement } from './hooks/useExcuseManagement';
 
-// Types
 import type { Excuse, ExcuseFilters as FilterType } from './types';
 
-// Animation variants
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -46,7 +42,6 @@ const itemVariants = {
 export default function ExcuseManagement() {
   const queryClient = useQueryClient();
 
-  // Filters state
   const [filters, setFilters] = useState<FilterType>({
     search: '',
     status: undefined,
@@ -55,7 +50,6 @@ export default function ExcuseManagement() {
     endDate: undefined,
   });
 
-  // Modal states
   const [selectedExcuse, setSelectedExcuse] = useState<Excuse | null>(null);
   const [confirmAction, setConfirmAction] = useState<{
     type: 'approve';
@@ -65,7 +59,6 @@ export default function ExcuseManagement() {
     excuse: Excuse;
   } | null>(null);
 
-  // Fetch data
   const {
     excuses,
     courses,
@@ -75,7 +68,6 @@ export default function ExcuseManagement() {
     refetch,
   } = useExcuseManagement(filters);
 
-  // Shared invalidation: mazeret sonrası tüm ilgili cache'leri temizle
   const invalidateExcuseRelatedQueries = () => {
   
     queryClient.invalidateQueries({ queryKey: ['admin-excuses'] });
@@ -84,7 +76,6 @@ export default function ExcuseManagement() {
     queryClient.invalidateQueries({ queryKey: ['absence-limits'] });
   };
 
-  // Approve mutation
   const approveMutation = useMutation({
     mutationFn: (excuseId: number) =>
       excusesApi.review(excuseId, { isApproved: true }),
@@ -98,7 +89,6 @@ export default function ExcuseManagement() {
     onError: () => toast.error('Mazeret onaylanamadı'),
   });
 
-  // Reject mutation
   const rejectMutation = useMutation({
     mutationFn: ({ excuseId, reason }: { excuseId: number; reason: string }) =>
       excusesApi.review(excuseId, { isApproved: false, adminResponse: reason }),
@@ -112,7 +102,6 @@ export default function ExcuseManagement() {
     onError: () => toast.error('Mazeret reddedilemedi'),
   });
 
-  // Handlers
   const handleConfirm = () => {
   
     if (confirmAction) {
@@ -134,7 +123,6 @@ export default function ExcuseManagement() {
 
   const isConfirmLoading = approveMutation.isPending || rejectMutation.isPending;
 
-  // Loading state
   if (isLoading && excuses.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -146,7 +134,6 @@ export default function ExcuseManagement() {
     );
   }
 
-  // Error state
   if (error && excuses.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -170,7 +157,7 @@ export default function ExcuseManagement() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
@@ -195,12 +182,12 @@ export default function ExcuseManagement() {
         </div>
       </motion.div>
 
-      {/* Stats */}
+      {}
       <motion.div variants={itemVariants}>
         <ExcuseStats summary={summary} />
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <ExcuseFilters
@@ -211,7 +198,7 @@ export default function ExcuseManagement() {
         </GlassCard>
       </motion.div>
 
-      {/* Table */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="strong" padding="none" className="overflow-hidden">
           <ExcuseTable
@@ -224,7 +211,7 @@ export default function ExcuseManagement() {
         </GlassCard>
       </motion.div>
 
-      {/* Detail Modal */}
+      {}
       {selectedExcuse && (
         <ExcuseDetailModal
           excuse={selectedExcuse}
@@ -234,7 +221,7 @@ export default function ExcuseManagement() {
         />
       )}
 
-      {/* Reject Reason Modal */}
+      {}
       {rejectReasonModal && (
         <RejectReasonModal
           isOpen={true}
@@ -246,7 +233,7 @@ export default function ExcuseManagement() {
         />
       )}
 
-      {/* Confirm Dialog - Approve */}
+      {}
       <ConfirmModal
         isOpen={!!confirmAction}
         onClose={() => setConfirmAction(null)}
@@ -261,3 +248,4 @@ export default function ExcuseManagement() {
     </motion.div>
   );
 }
+

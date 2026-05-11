@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEPARTMENT COMPARISON CHART COMPONENT
-// Glassmorphism horizontal bar chart with row numbering, dual-theme
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import { BarChart3 } from 'lucide-react';
@@ -12,13 +8,12 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { cn } from '@/utils/cn';
 import type { DepartmentChartData } from '../types';
 
-// Attendance-based bar gradient using MTU corporate colors
 const getBarGradient = (rate: number): string => {
   
-  if (rate >= 80) return 'linear-gradient(to right, #12A7CD, #0e86a4)';   // turquoise
-  if (rate >= 60) return 'linear-gradient(to right, #B99C71, #9a7d52)';   // gold
-  if (rate >= 40) return 'linear-gradient(to right, #EF7F1A, #c66514)';   // orange
-  return 'linear-gradient(to right, #ef4444, #dc2626)';                    // red
+  if (rate >= 80) return 'linear-gradient(to right, #12A7CD, #0e86a4)';
+  if (rate >= 60) return 'linear-gradient(to right, #B99C71, #9a7d52)';
+  if (rate >= 40) return 'linear-gradient(to right, #EF7F1A, #c66514)';
+  return 'linear-gradient(to right, #ef4444, #dc2626)';
 };
 
 interface DepartmentComparisonChartProps {
@@ -87,11 +82,10 @@ export default function DepartmentComparisonChart({
         </div>
       </div>
 
-      {/* Horizontal Bar Chart */}
+      {}
       <div className="space-y-4">
         {data.map((item, index) => {
   
-          // Normalize width relative to max value for better visualization
           const normalizedWidth = maxValue > 0 ? (item.attendanceRate / maxValue) * 100 : 0;
           const gradient = getBarGradient(item.attendanceRate);
 
@@ -104,7 +98,7 @@ export default function DepartmentComparisonChart({
               className="group"
             >
               <div className="flex items-center gap-2 mb-1">
-                {/* Row number */}
+                {}
                 <span className={cn(
                   'w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0',
                   'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-700 dark:text-mtu-turquoise-300'
@@ -129,7 +123,7 @@ export default function DepartmentComparisonChart({
                   animate={{ width: `${normalizedWidth}%` }}
                   transition={{ duration: 0.5, delay: index * 0.05 }}
                 />
-                {/* Risk indicator */}
+                {}
                 {item.studentsAtRisk > 0 && (
                   <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
                     <span className="text-xs text-red-500 dark:text-red-400 font-medium">
@@ -143,7 +137,7 @@ export default function DepartmentComparisonChart({
         })}
       </div>
 
-      {/* Legend */}
+      {}
       <div className="mt-6 pt-4 border-t border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center justify-between text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
           <span>Düşük Katılım</span>
@@ -154,3 +148,4 @@ export default function DepartmentComparisonChart({
     </GlassCard>
   );
 }
+

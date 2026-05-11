@@ -70,7 +70,7 @@ export default function ProfilePage() {
       animate="visible"
       className="max-w-4xl mx-auto space-y-6 overflow-hidden"
     >
-      {/* Header */}
+      {}
       <motion.div variants={itemVariants} className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{t('profile.myProfile')}</h1>
@@ -84,7 +84,7 @@ export default function ProfilePage() {
         </Button>
       </motion.div>
 
-      {/* Profile Card */}
+      {}
       <motion.div
         variants={itemVariants}
         className="bg-gradient-to-br from-mtu-turquoise-500 to-mtu-navy-600 rounded-2xl p-6 text-white"
@@ -103,7 +103,7 @@ export default function ProfilePage() {
         </div>
       </motion.div>
 
-      {/* Profile Fields */}
+      {}
       <motion.div variants={itemVariants} className="grid gap-4 md:grid-cols-2">
         <ProfileField
           icon={<User className="h-5 w-5 text-mtu-turquoise-500" />}
@@ -146,3 +146,4 @@ export default function ProfilePage() {
     </motion.div>
   );
 }
+

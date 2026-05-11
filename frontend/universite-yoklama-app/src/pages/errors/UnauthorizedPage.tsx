@@ -26,7 +26,7 @@ export default function UnauthorizedPage() {
       aria-labelledby="error-title"
       aria-describedby="error-description"
     >
-      {/* Icon */}
+      {}
       <motion.div
         initial={prefersReducedMotion ? { opacity: 0 } : { scale: 0.8, opacity: 0 }}
         animate={prefersReducedMotion ? { opacity: 1 } : { scale: 1, opacity: 1 }}
@@ -38,7 +38,7 @@ export default function UnauthorizedPage() {
         </div>
       </motion.div>
 
-      {/* Message */}
+      {}
       <motion.div
         initial={prefersReducedMotion ? { opacity: 0 } : { y: 20, opacity: 0 }}
         animate={prefersReducedMotion ? { opacity: 1 } : { y: 0, opacity: 1 }}
@@ -59,7 +59,7 @@ export default function UnauthorizedPage() {
         </p>
       </motion.div>
 
-      {/* Actions */}
+      {}
       <motion.div
         initial={prefersReducedMotion ? { opacity: 0 } : { y: 20, opacity: 0 }}
         animate={prefersReducedMotion ? { opacity: 1 } : { y: 0, opacity: 1 }}
@@ -86,3 +86,4 @@ export default function UnauthorizedPage() {
     </div>
   );
 }
+

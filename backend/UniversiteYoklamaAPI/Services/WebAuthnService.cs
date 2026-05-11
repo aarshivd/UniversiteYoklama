@@ -13,10 +13,6 @@ using UniversiteYoklamaAPI.Models;
 
 namespace UniversiteYoklamaAPI.Services
 {
-    /// <summary>
-    /// WebAuthn/FIDO2 servis implementasyonu
-    /// Tüm challenge ve credential verileri veritabanında saklanır (in-memory DEĞİL)
-    /// </summary>
     public class WebAuthnService : IWebAuthnService
     {
         private readonly IFido2 _fido2;
@@ -25,7 +21,6 @@ namespace UniversiteYoklamaAPI.Services
         private readonly IDeviceService _deviceService;
         private readonly ILogger<WebAuthnService> _logger;
 
-        // Challenge süresi (5 dakika)
         private const int CHALLENGE_EXPIRY_MINUTES = 5;
 
         public WebAuthnService(
@@ -44,11 +39,8 @@ namespace UniversiteYoklamaAPI.Services
 
         #region Registration
 
-        /// <summary>
-        /// Registration options oluşturur
-        /// </summary>
         public async Task<WebAuthnOptionsResponseDto> GetRegistrationOptionsAsync(
-            int userId, string? deviceName, string? ipAddress, string? userAgent)
+            int userId, string? deviceName, string? ipAddress, string? userAgent, DevicePlatform platform = DevicePlatform.Web)
         {
             try
             {
@@ -62,7 +54,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Sadece öğrenciler için WebAuthn desteklenir
                 if (user.UserType != UserRoles.Student)
                 {
                     return new WebAuthnOptionsResponseDto
@@ -72,15 +63,11 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // TÜM aktif credential'ları al — aynı cihazdan farklı öğrenci kaydını engeller
-                // Authenticator, excludeCredentials'taki herhangi bir credential'ı barındırıyorsa
-                // InvalidStateError fırlatır → cihaz zaten başka öğrenciye kayıtlıysa kayıt reddedilir
                 var existingCredentials = await _context.WebAuthnCredentials
-                    .Where(c => c.IsActive)
+                    .Where(c => c.IsActive && c.UserId == userId && c.Platform == platform)
                     .Select(c => new PublicKeyCredentialDescriptor(c.CredentialId))
                     .ToListAsync();
 
-                // Fido2 user bilgisi oluştur
                 var fido2User = new Fido2User
                 {
                     Id = Encoding.UTF8.GetBytes(userId.ToString()),
@@ -88,12 +75,11 @@ namespace UniversiteYoklamaAPI.Services
                     DisplayName = $"{user.FirstName} {user.LastName}"
                 };
 
-                // Registration options oluştur — sertleştirilmiş ayarlar
                 var authenticatorSelection = new AuthenticatorSelection
                 {
-                    AuthenticatorAttachment = AuthenticatorAttachment.Platform, // Sadece platform authenticator (Windows Hello, Touch ID, Face ID)
-                    UserVerification = UserVerificationRequirement.Required,    // Biyometrik doğrulama zorunlu
-                    ResidentKey = ResidentKeyRequirement.Required               // Discoverable credential zorunlu
+                    AuthenticatorAttachment = AuthenticatorAttachment.Platform,
+                    UserVerification = UserVerificationRequirement.Required,
+                    ResidentKey = ResidentKeyRequirement.Required
                 };
 
                 var options = _fido2.RequestNewCredential(new RequestNewCredentialParams
@@ -101,10 +87,9 @@ namespace UniversiteYoklamaAPI.Services
                     User = fido2User,
                     ExcludeCredentials = existingCredentials,
                     AuthenticatorSelection = authenticatorSelection,
-                    AttestationPreference = AttestationConveyancePreference.Direct // Attestation iste
+                    AttestationPreference = AttestationConveyancePreference.Direct
                 });
 
-                // Challenge'ı veritabanında sakla
                 var challenge = new WebAuthnChallenge
                 {
                     UserId = userId,
@@ -139,15 +124,11 @@ namespace UniversiteYoklamaAPI.Services
             }
         }
 
-        /// <summary>
-        /// Registration tamamlar - attestation doğrular ve credential kaydeder
-        /// </summary>
         public async Task<WebAuthnResultDto> CompleteRegistrationAsync(
-            int userId, string attestationResponseJson, string? deviceName, string? ipAddress, string? userAgent, string? dpopKeyThumbprint = null)
+            int userId, string attestationResponseJson, string? deviceName, string? ipAddress, string? userAgent, string? dpopKeyThumbprint = null, DevicePlatform platform = DevicePlatform.Web, WebAuthnDeviceMetadata? metadata = null)
         {
             try
             {
-                // Challenge ID'sini al (sıralama ile en son)
                 var challengeId = await _context.WebAuthnChallenges
                     .Where(c => c.UserId == userId
                         && c.ChallengeType == "registration"
@@ -166,7 +147,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Atomik işaret: race condition engelleme — sadece IsUsed=false iken güncellenir
                 var markedCount = await _context.WebAuthnChallenges
                     .Where(c => c.Id == challengeId && !c.IsUsed)
                     .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsUsed, true));
@@ -186,7 +166,6 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto { Success = false, Message = "Kayıt oturumu bulunamadı." };
                 }
 
-                // Sadece öğrenciler için WebAuthn desteklenir
                 var registerUser = await _context.Users.FindAsync(userId);
                 if (registerUser == null || registerUser.UserType != UserRoles.Student)
                 {
@@ -197,10 +176,8 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Original options'ı deserialize et
                 var originalOptions = CredentialCreateOptions.FromJson(storedChallenge.ChallengeJson);
 
-                // Attestation response'u parse et
                 var attestationResponse = JsonSerializer.Deserialize<AuthenticatorAttestationRawResponse>(attestationResponseJson);
                 if (attestationResponse == null)
                 {
@@ -211,7 +188,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Credential zaten var mı kontrol et
                 IsCredentialIdUniqueToUserAsyncDelegate isCredentialUnique = async (args, cancellationToken) =>
                 {
                     var credId = args.CredentialId;
@@ -220,7 +196,6 @@ namespace UniversiteYoklamaAPI.Services
                     return !exists;
                 };
 
-                // Fido2 attestation doğrulama
                 var credential = await _fido2.MakeNewCredentialAsync(new MakeNewCredentialParams
                 {
                     AttestationResponse = attestationResponse,
@@ -237,55 +212,31 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // BE/BS flag kontrolü — senkronize passkey'leri reddet
                 bool backupEligible = false;
                 bool backupState = false;
+                string? attestationFormat = null;
 
-                // Attestation object CBOR decode → authData alanından flags okunur
-                // AuthenticatorData format: rpIdHash(32) + flags(1) + signCount(4) + ...
-                // Flags byte: bit3=BE (0x08), bit4=BS (0x10)
                 try
                 {
-                    var cborReader = new CborReader(attestationResponse.Response.AttestationObject);
-                    var mapLength = cborReader.ReadStartMap();
-                    byte[]? authDataBytes = null;
-
-                    while (cborReader.PeekState() != CborReaderState.EndMap)
-                    {
-                        var key = cborReader.ReadTextString();
-                        if (key == "authData")
-                        {
-                            authDataBytes = cborReader.ReadByteString();
-                        }
-                        else
-                        {
-                            cborReader.SkipValue();
-                        }
-                    }
-
-                    if (authDataBytes != null && authDataBytes.Length >= 33)
-                    {
-                        var flags = authDataBytes[32];
-                        backupEligible = (flags & 0x08) != 0; // BE flag (bit 3)
-                        backupState = (flags & 0x10) != 0;    // BS flag (bit 4)
-                    }
+                    (backupEligible, backupState, attestationFormat) =
+                        ParseAttestationCbor(attestationResponse.Response.AttestationObject);
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "BE/BS flag okunamadı, default (false) kullanılıyor");
+                    _logger.LogWarning(ex, "Attestation CBOR okunamadı (BE/BS/fmt), default değerler kullanılıyor");
                 }
 
-                var rejectSynced = _configuration.GetValue<bool>("Fido2:RejectSyncedPasskeys", true);
+                var rejectSynced = _configuration.GetValue<bool>("Fido2:RejectSyncedPasskeys", false);
                 if (rejectSynced && backupEligible)
                 {
                     _logger.LogWarning(
-                        "Synced passkey reddedildi. UserId: {UserId}, BE: {BE}, BS: {BS}",
-                        userId, backupEligible, backupState);
+                        "Synced passkey reddedildi (RejectSyncedPasskeys=true). UserId: {UserId}, Platform: {Platform}, BE: {BE}, BS: {BS}",
+                        userId, platform, backupEligible, backupState);
 
                     await _deviceService.LogAuditAsync(
                         "WEBAUTHN_SYNCED_REJECTED",
                         userId,
-                        "Senkronize passkey (multi-device) reddedildi. Sadece cihaza bağlı credential kabul edilir.",
+                        "Senkronize passkey reddedildi (RejectSyncedPasskeys aktif).",
                         ipAddress,
                         userAgent,
                         "/api/webauthn/register/complete",
@@ -294,19 +245,14 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Senkronize kimlik bilgileri (synced passkey) kabul edilmiyor. " +
-                                  "Lütfen cihazınızın yerleşik biyometrik doğrulamasını (Windows Hello, Touch ID, Face ID) kullanın."
+                        Message = "Senkronize kimlik bilgileri (synced passkey) bu sistem konfigürasyonunda kabul edilmiyor."
                     };
                 }
 
-                if (backupEligible)
-                {
-                    _logger.LogInformation(
-                        "Synced passkey kabul edildi (RejectSyncedPasskeys=false). UserId: {UserId}, BE: {BE}, BS: {BS}",
-                        userId, backupEligible, backupState);
-                }
+                _logger.LogInformation(
+                    "WebAuthn passkey kabul edildi. UserId: {UserId}, Platform: {Platform}, BE: {BE}, BS: {BS}",
+                    userId, platform, backupEligible, backupState);
 
-                // DPoP thumbprint ile cihaz kontrolü — farklı öğrenci aynı cihaz engelleme
                 if (!string.IsNullOrEmpty(dpopKeyThumbprint))
                 {
                     var existingCredentialWithSameDevice = await _context.WebAuthnCredentials
@@ -326,10 +272,8 @@ namespace UniversiteYoklamaAPI.Services
                     }
                 }
 
-                // AaGuid — attestation response'tan çıkar
                 var aaGuid = credential.AaGuid;
 
-                // Credential'ı veritabanına kaydet
                 var webAuthnCredential = new StudentWebAuthnCredential
                 {
                     UserId = userId,
@@ -346,10 +290,16 @@ namespace UniversiteYoklamaAPI.Services
                     LastUsedAt = DateTime.UtcNow,
                     RegisteredFromIp = ipAddress,
                     UserAgent = userAgent,
-                    DPoPKeyThumbprint = dpopKeyThumbprint
+                    DPoPKeyThumbprint = dpopKeyThumbprint,
+                    Platform = platform,
+                    DeviceModel = metadata?.DeviceModel,
+                    OsVersion = metadata?.OsVersion,
+                    Brand = metadata?.Brand,
+                    IsHardwareBacked = metadata?.IsHardwareBacked,
+                    SecurityLevel = metadata?.SecurityLevel,
+                    AttestationFormat = attestationFormat
                 };
 
-                // Transports varsa JSON olarak sakla
                 if (credential.Transports != null)
                 {
                     webAuthnCredential.Transports = JsonSerializer.Serialize(
@@ -359,7 +309,6 @@ namespace UniversiteYoklamaAPI.Services
                 _context.WebAuthnCredentials.Add(webAuthnCredential);
                 await _context.SaveChangesAsync();
 
-                // Audit log
                 await _deviceService.LogAuditAsync(
                     "WEBAUTHN_REGISTERED",
                     userId,
@@ -404,13 +353,8 @@ namespace UniversiteYoklamaAPI.Services
 
         #region Registration (Login Akışı — Unauthenticated)
 
-        /// <summary>
-        /// Login akışı sırasında (henüz JWT yok) registration options oluşturur.
-        /// Password doğrulandıktan sonra çağrılır.
-        /// Challenge DB'ye kaydedilir (5dk expiry), UserId challenge'a gömülür.
-        /// </summary>
         public async Task<WebAuthnOptionsResponseDto> GetRegistrationOptionsForLoginAsync(
-            int userId, string email, string? ipAddress, string? userAgent)
+            int userId, string email, string? ipAddress, string? userAgent, DevicePlatform platform = DevicePlatform.Web)
         {
             try
             {
@@ -433,20 +377,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Mevcut aktif credential varsa kayıt yapılamaz (tek cihaz kısıtlaması)
-                var hasActiveCredential = await _context.WebAuthnCredentials
-                    .AnyAsync(c => c.UserId == userId && c.IsActive);
-
-                if (hasActiveCredential)
-                {
-                    return new WebAuthnOptionsResponseDto
-                    {
-                        Success = false,
-                        Message = "Zaten kayıtlı bir cihazınız var. Önce mevcut cihazın sıfırlanması gerekir."
-                    };
-                }
-
-                // Fido2 user bilgisi
                 var fido2User = new Fido2User
                 {
                     Id = Encoding.UTF8.GetBytes(userId.ToString()),
@@ -454,7 +384,6 @@ namespace UniversiteYoklamaAPI.Services
                     DisplayName = $"{user.FirstName} {user.LastName}"
                 };
 
-                // Registration options — sertleştirilmiş ayarlar
                 var authenticatorSelection = new AuthenticatorSelection
                 {
                     AuthenticatorAttachment = AuthenticatorAttachment.Platform,
@@ -462,9 +391,8 @@ namespace UniversiteYoklamaAPI.Services
                     ResidentKey = ResidentKeyRequirement.Required
                 };
 
-                // TÜM aktif credential'ları al — aynı cihazdan farklı öğrenci kaydını engeller
                 var allActiveCredentials = await _context.WebAuthnCredentials
-                    .Where(c => c.IsActive)
+                    .Where(c => c.IsActive && c.UserId == userId)
                     .Select(c => new PublicKeyCredentialDescriptor(c.CredentialId))
                     .ToListAsync();
 
@@ -476,7 +404,6 @@ namespace UniversiteYoklamaAPI.Services
                     AttestationPreference = AttestationConveyancePreference.Direct
                 });
 
-                // Challenge'ı veritabanında sakla — UserId şifre doğrulaması kanıtı olarak gömülü
                 var challenge = new WebAuthnChallenge
                 {
                     UserId = userId,
@@ -511,19 +438,14 @@ namespace UniversiteYoklamaAPI.Services
             }
         }
 
-        /// <summary>
-        /// Login akışı sırasında registration tamamlar.
-        /// Challenge'daki UserId'yi kullanır (şifre doğrulaması kanıtı).
-        /// Tek credential kısıtlamasını enforce eder.
-        /// JWT döndürür.
-        /// </summary>
         public async Task<WebAuthnResultDto> CompleteRegistrationFromLoginAsync(
             string email, string attestationResponseJson, string? deviceName,
-            string? ipAddress, string? userAgent, string? dpopKeyThumbprint = null)
+            string? ipAddress, string? userAgent, string? dpopKeyThumbprint = null,
+            DevicePlatform platform = DevicePlatform.Web,
+            WebAuthnDeviceMetadata? metadata = null)
         {
             try
             {
-                // Email'den user bul
                 var user = await _context.Users
                     .Include(u => u.Faculty)
                     .Include(u => u.Department)
@@ -547,20 +469,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Mevcut aktif credential varsa → hata (tek cihaz kısıtlaması) — challenge markalamadan önce kontrol
-                var hasActiveCredential = await _context.WebAuthnCredentials
-                    .AnyAsync(c => c.UserId == user.Id && c.IsActive);
-
-                if (hasActiveCredential)
-                {
-                    return new WebAuthnResultDto
-                    {
-                        Success = false,
-                        Message = "Zaten kayıtlı bir cihazınız var. Cihaz değişikliği için yöneticinize başvurun."
-                    };
-                }
-
-                // Challenge ID'sini al (sıralama ile en son)
                 var regChallengeId = await _context.WebAuthnChallenges
                     .Where(c => c.UserId == user.Id
                         && c.ChallengeType == "registration"
@@ -579,7 +487,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Atomik işaret: race condition engelleme
                 var regMarkedCount = await _context.WebAuthnChallenges
                     .Where(c => c.Id == regChallengeId && !c.IsUsed)
                     .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsUsed, true));
@@ -599,10 +506,8 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto { Success = false, Message = "Kayıt oturumu bulunamadı." };
                 }
 
-                // Original options'ı deserialize et
                 var originalOptions = CredentialCreateOptions.FromJson(storedChallenge.ChallengeJson);
 
-                // Attestation response'u parse et
                 var attestationResponse = JsonSerializer.Deserialize<AuthenticatorAttestationRawResponse>(attestationResponseJson);
                 if (attestationResponse == null)
                 {
@@ -613,7 +518,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Credential uniqueness kontrol
                 IsCredentialIdUniqueToUserAsyncDelegate isCredentialUnique = async (args, cancellationToken) =>
                 {
                     var credId = args.CredentialId;
@@ -622,7 +526,6 @@ namespace UniversiteYoklamaAPI.Services
                     return !exists;
                 };
 
-                // Fido2 attestation doğrulama
                 var credential = await _fido2.MakeNewCredentialAsync(new MakeNewCredentialParams
                 {
                     AttestationResponse = attestationResponse,
@@ -639,52 +542,31 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // BE/BS flag kontrolü — senkronize passkey'leri reddet
                 bool backupEligible = false;
                 bool backupState = false;
+                string? attestationFormat = null;
 
                 try
                 {
-                    var cborReader = new CborReader(attestationResponse.Response.AttestationObject);
-                    var mapLength = cborReader.ReadStartMap();
-                    byte[]? authDataBytes = null;
-
-                    while (cborReader.PeekState() != CborReaderState.EndMap)
-                    {
-                        var key = cborReader.ReadTextString();
-                        if (key == "authData")
-                        {
-                            authDataBytes = cborReader.ReadByteString();
-                        }
-                        else
-                        {
-                            cborReader.SkipValue();
-                        }
-                    }
-
-                    if (authDataBytes != null && authDataBytes.Length >= 33)
-                    {
-                        var flags = authDataBytes[32];
-                        backupEligible = (flags & 0x08) != 0;
-                        backupState = (flags & 0x10) != 0;
-                    }
+                    (backupEligible, backupState, attestationFormat) =
+                        ParseAttestationCbor(attestationResponse.Response.AttestationObject);
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "BE/BS flag okunamadı, default (false) kullanılıyor");
+                    _logger.LogWarning(ex, "Attestation CBOR okunamadı (BE/BS/fmt), default değerler kullanılıyor");
                 }
 
-                var rejectSynced = _configuration.GetValue<bool>("Fido2:RejectSyncedPasskeys", true);
+                var rejectSynced = _configuration.GetValue<bool>("Fido2:RejectSyncedPasskeys", false);
                 if (rejectSynced && backupEligible)
                 {
                     _logger.LogWarning(
-                        "Synced passkey reddedildi (login registration). UserId: {UserId}, BE: {BE}, BS: {BS}",
-                        user.Id, backupEligible, backupState);
+                        "Synced passkey reddedildi (login flow, RejectSyncedPasskeys=true). UserId: {UserId}, Platform: {Platform}, BE: {BE}, BS: {BS}",
+                        user.Id, platform, backupEligible, backupState);
 
                     await _deviceService.LogAuditAsync(
                         "WEBAUTHN_SYNCED_REJECTED",
                         user.Id,
-                        "Senkronize passkey (multi-device) reddedildi. Sadece cihaza bağlı credential kabul edilir.",
+                        "Senkronize passkey reddedildi (RejectSyncedPasskeys aktif).",
                         ipAddress,
                         userAgent,
                         "/api/auth/register-device",
@@ -693,19 +575,14 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Senkronize kimlik bilgileri (synced passkey) kabul edilmiyor. " +
-                                  "Lütfen cihazınızın yerleşik biyometrik doğrulamasını (Windows Hello, Touch ID, Face ID) kullanın."
+                        Message = "Senkronize kimlik bilgileri (synced passkey) bu sistem konfigürasyonunda kabul edilmiyor."
                     };
                 }
 
-                if (backupEligible)
-                {
-                    _logger.LogInformation(
-                        "Synced passkey kabul edildi (RejectSyncedPasskeys=false, login). UserId: {UserId}, BE: {BE}, BS: {BS}",
-                        user.Id, backupEligible, backupState);
-                }
+                _logger.LogInformation(
+                    "WebAuthn passkey kabul edildi (login flow). UserId: {UserId}, Platform: {Platform}, BE: {BE}, BS: {BS}",
+                    user.Id, platform, backupEligible, backupState);
 
-                // DPoP thumbprint ile cihaz kontrolü — farklı öğrenci aynı cihaz engelleme
                 if (!string.IsNullOrEmpty(dpopKeyThumbprint))
                 {
                     var existingCredentialWithSameDevice = await _context.WebAuthnCredentials
@@ -736,7 +613,6 @@ namespace UniversiteYoklamaAPI.Services
 
                 var aaGuid = credential.AaGuid;
 
-                // Credential'ı veritabanına kaydet
                 var webAuthnCredential = new StudentWebAuthnCredential
                 {
                     UserId = user.Id,
@@ -753,7 +629,14 @@ namespace UniversiteYoklamaAPI.Services
                     LastUsedAt = DateTime.UtcNow,
                     RegisteredFromIp = ipAddress,
                     UserAgent = userAgent,
-                    DPoPKeyThumbprint = dpopKeyThumbprint
+                    DPoPKeyThumbprint = dpopKeyThumbprint,
+                    Platform = platform,
+                    DeviceModel = metadata?.DeviceModel,
+                    OsVersion = metadata?.OsVersion,
+                    Brand = metadata?.Brand,
+                    IsHardwareBacked = metadata?.IsHardwareBacked,
+                    SecurityLevel = metadata?.SecurityLevel,
+                    AttestationFormat = attestationFormat
                 };
 
                 if (credential.Transports != null)
@@ -764,20 +647,16 @@ namespace UniversiteYoklamaAPI.Services
 
                 _context.WebAuthnCredentials.Add(webAuthnCredential);
 
-                // Challenge'ı kullanıldı olarak işaretle (başarılı doğrulama sonrası)
                 storedChallenge.IsUsed = true;
 
-                // TokenVersion artır — eski tokenlar geçersiz
                 user.TokenVersion++;
                 user.LastTokenVersionUpdate = DateTime.UtcNow;
                 user.UpdatedDate = DateTime.UtcNow;
 
                 await _context.SaveChangesAsync();
 
-                // JWT oluştur — webAuthnCredentialId claim dahil
                 var token = GenerateJwtToken(user, webAuthnCredential.Id, dpopKeyThumbprint);
 
-                // Audit log
                 await _deviceService.LogAuditAsync(
                     "WEBAUTHN_REGISTERED",
                     user.Id,
@@ -824,9 +703,6 @@ namespace UniversiteYoklamaAPI.Services
 
         #region Authentication (Login)
 
-        /// <summary>
-        /// Authentication options oluşturur
-        /// </summary>
         public async Task<WebAuthnOptionsResponseDto> GetLoginOptionsAsync(
             string email, string? ipAddress, string? userAgent)
         {
@@ -837,7 +713,6 @@ namespace UniversiteYoklamaAPI.Services
 
                 if (user == null)
                 {
-                    // Güvenlik: Kullanıcı bulunamasa bile generic mesaj ver
                     return new WebAuthnOptionsResponseDto
                     {
                         Success = false,
@@ -845,7 +720,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Sadece öğrenciler için WebAuthn desteklenir
                 if (user.UserType != UserRoles.Student)
                 {
                     return new WebAuthnOptionsResponseDto
@@ -855,7 +729,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Kullanıcının aktif credential'larını al
                 var existingCredentials = await _context.WebAuthnCredentials
                     .Where(c => c.UserId == user.Id && c.IsActive)
                     .ToListAsync();
@@ -869,19 +742,16 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // AllowCredentials listesi oluştur
                 var allowedCredentials = existingCredentials
                     .Select(c => new PublicKeyCredentialDescriptor(c.CredentialId))
                     .ToList();
 
-                // Assertion options oluştur — biyometrik doğrulama zorunlu
                 var options = _fido2.GetAssertionOptions(new GetAssertionOptionsParams
                 {
                     AllowedCredentials = allowedCredentials,
                     UserVerification = UserVerificationRequirement.Required
                 });
 
-                // Challenge'ı veritabanında sakla
                 var challenge = new WebAuthnChallenge
                 {
                     UserId = user.Id,
@@ -916,9 +786,6 @@ namespace UniversiteYoklamaAPI.Services
             }
         }
 
-        /// <summary>
-        /// Authentication tamamlar - assertion doğrular ve JWT token döndürür
-        /// </summary>
         public async Task<WebAuthnResultDto> CompleteLoginAsync(
             string email, string assertionResponseJson, string? ipAddress, string? userAgent, string? dpopKeyThumbprint = null)
         {
@@ -947,7 +814,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Sadece öğrenciler için WebAuthn login desteklenir
                 if (user.UserType != UserRoles.Student)
                 {
                     return new WebAuthnResultDto
@@ -957,7 +823,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Challenge ID'sini al (sıralama ile en son)
                 var authChallengeId = await _context.WebAuthnChallenges
                     .Where(c => c.UserId == user.Id
                         && c.ChallengeType == "authentication"
@@ -976,7 +841,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Atomik işaret: race condition engelleme
                 var authMarkedCount = await _context.WebAuthnChallenges
                     .Where(c => c.Id == authChallengeId && !c.IsUsed)
                     .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsUsed, true));
@@ -996,10 +860,8 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto { Success = false, Message = "Doğrulama oturumu bulunamadı." };
                 }
 
-                // Original options'ı deserialize et
                 var originalOptions = AssertionOptions.FromJson(storedChallenge.ChallengeJson);
 
-                // Assertion response'u parse et
                 var assertionResponse = JsonSerializer.Deserialize<AuthenticatorAssertionRawResponse>(assertionResponseJson);
                 if (assertionResponse == null)
                 {
@@ -1010,7 +872,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Credential'ı veritabanından bul (Base64Url string → byte[] dönüşümü)
                 var assertionCredentialIdBytes = Base64UrlEncoder.DecodeBytes(assertionResponse.Id);
                 var storedCredential = await _context.WebAuthnCredentials
                     .FirstOrDefaultAsync(c => c.IsActive && c.CredentialId.SequenceEqual(assertionCredentialIdBytes));
@@ -1024,7 +885,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Credential'ın bu kullanıcıya ait olduğunu doğrula
                 if (storedCredential.UserId != user.Id)
                 {
                     _logger.LogWarning(
@@ -1037,7 +897,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Fido2 assertion doğrulama
                 IsUserHandleOwnerOfCredentialIdAsync isUserHandle = async (args, cancellationToken) =>
                 {
                     var credId = args.CredentialId;
@@ -1076,15 +935,12 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // SignCount güncelle (clone detection)
                 storedCredential.SignCount = assertionResult.SignCount;
                 storedCredential.LastUsedAt = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
 
-                // JWT token oluştur — webAuthnCredentialId claim ile
                 var token = GenerateJwtToken(user, storedCredential.Id, dpopKeyThumbprint);
 
-                // Audit log
                 await _deviceService.LogAuditAsync(
                     "WEBAUTHN_LOGIN_SUCCESS",
                     user.Id,
@@ -1130,9 +986,6 @@ namespace UniversiteYoklamaAPI.Services
 
         #region Credential Management
 
-        /// <summary>
-        /// Kullanıcının WebAuthn credential'larını listeler
-        /// </summary>
         public async Task<WebAuthnCredentialListDto> GetUserCredentialsAsync(int userId)
         {
             var credentials = await _context.WebAuthnCredentials
@@ -1148,11 +1001,6 @@ namespace UniversiteYoklamaAPI.Services
             };
         }
 
-        /// <summary>
-        /// Admin tarafından credential reset — aktif credential'ı deaktive eder.
-        /// TokenVersion artırılır, eski JWT'ler geçersiz olur.
-        /// Öğrenci bir sonraki girişte yeni cihaz kaydeder.
-        /// </summary>
         public async Task<bool> ResetCredentialAsync(int userId, int adminUserId, string? reason)
         {
             var activeCredential = await _context.WebAuthnCredentials
@@ -1164,10 +1012,8 @@ namespace UniversiteYoklamaAPI.Services
                 return false;
             }
 
-            // Credential'ı deaktive et
             activeCredential.IsActive = false;
 
-            // TokenVersion artır — tüm JWT'ler geçersiz
             var user = await _context.Users.FindAsync(userId);
             if (user != null)
             {
@@ -1178,7 +1024,6 @@ namespace UniversiteYoklamaAPI.Services
 
             await _context.SaveChangesAsync();
 
-            // Audit log
             await _deviceService.LogAuditAsync(
                 "WEBAUTHN_CREDENTIAL_RESET",
                 adminUserId,
@@ -1194,9 +1039,6 @@ namespace UniversiteYoklamaAPI.Services
             return true;
         }
 
-        /// <summary>
-        /// Credential siler (deactivate)
-        /// </summary>
         public async Task<bool> DeleteCredentialAsync(int credentialId, int userId)
         {
             var credential = await _context.WebAuthnCredentials
@@ -1222,9 +1064,6 @@ namespace UniversiteYoklamaAPI.Services
             return true;
         }
 
-        /// <summary>
-        /// Kullanıcının aktif WebAuthn credential'ı var mı?
-        /// </summary>
         public async Task<bool> HasActiveCredentialAsync(int userId)
         {
             return await _context.WebAuthnCredentials
@@ -1235,9 +1074,6 @@ namespace UniversiteYoklamaAPI.Services
 
         #region Cleanup
 
-        /// <summary>
-        /// Süresi dolmuş challenge'ları temizler
-        /// </summary>
         public async Task<int> CleanupExpiredChallengesAsync()
         {
             var expiredChallenges = await _context.WebAuthnChallenges
@@ -1257,11 +1093,41 @@ namespace UniversiteYoklamaAPI.Services
 
         #region Private Helpers
 
-        /// <summary>
-        /// JWT token oluşturur (AuthService ile aynı mantık)
-        /// webAuthnCredentialId: WebAuthn credential DB ID'si
-        /// dpopKeyThumbprint: DPoP public key thumbprint (sender-constrained token için)
-        /// </summary>
+        private static (bool BackupEligible, bool BackupState, string? Fmt) ParseAttestationCbor(byte[] attestationObject)
+        {
+            var cborReader = new CborReader(attestationObject);
+            cborReader.ReadStartMap();
+            byte[]? authDataBytes = null;
+            string? fmt = null;
+
+            while (cborReader.PeekState() != CborReaderState.EndMap)
+            {
+                var key = cborReader.ReadTextString();
+                if (key == "authData")
+                {
+                    authDataBytes = cborReader.ReadByteString();
+                }
+                else if (key == "fmt")
+                {
+                    fmt = cborReader.ReadTextString();
+                }
+                else
+                {
+                    cborReader.SkipValue();
+                }
+            }
+
+            bool be = false, bs = false;
+            if (authDataBytes != null && authDataBytes.Length >= 33)
+            {
+                var flags = authDataBytes[32];
+                be = (flags & 0x08) != 0;
+                bs = (flags & 0x10) != 0;
+            }
+
+            return (be, bs, fmt);
+        }
+
         private string GenerateJwtToken(User user, int? webAuthnCredentialId, string? dpopKeyThumbprint = null)
         {
             var tokenHandler = new JwtSecurityTokenHandler();
@@ -1286,14 +1152,12 @@ namespace UniversiteYoklamaAPI.Services
             if (user.FacultyId.HasValue)
                 claims.Add(new Claim("FacultyId", user.FacultyId.Value.ToString()));
 
-            // WebAuthn credential ID claim'i
             if (webAuthnCredentialId.HasValue)
             {
                 claims.Add(new Claim("webAuthnCredentialId", webAuthnCredentialId.Value.ToString()));
                 claims.Add(new Claim("authMethod", "webauthn"));
             }
 
-            // DPoP sender-constrained token: cnf.jkt claim'i ile key binding
             if (!string.IsNullOrEmpty(dpopKeyThumbprint))
             {
                 var cnfValue = JsonSerializer.Serialize(new { jkt = dpopKeyThumbprint });
@@ -1317,9 +1181,6 @@ namespace UniversiteYoklamaAPI.Services
             return tokenHandler.WriteToken(token);
         }
 
-        /// <summary>
-        /// User → UserDto mapping
-        /// </summary>
         private static UserDto MapToUserDto(User user)
         {
             return new UserDto
@@ -1338,9 +1199,6 @@ namespace UniversiteYoklamaAPI.Services
             };
         }
 
-        /// <summary>
-        /// Credential → DTO mapping
-        /// </summary>
         private static WebAuthnCredentialDto MapToCredentialDto(StudentWebAuthnCredential credential)
         {
             return new WebAuthnCredentialDto

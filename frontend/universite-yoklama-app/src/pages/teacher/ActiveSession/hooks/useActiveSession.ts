@@ -11,77 +11,68 @@ import type {
 } from '../types';
 
 interface UseActiveSessionResult {
-  // Session data
   session: LiveSessionDto | null;
   stats: SessionStats;
 
-  // Loading states
   isLoading: boolean;
   isRefreshingQR: boolean;
   isEnding: boolean;
 
-  // Error
   error: string | null;
 
-  // Connection status
   isPollingPaused: boolean;
 
-  // Actions
   refreshQR: () => Promise<void>;
+  toggleAutoRefresh: () => Promise<void>;
   finalizeAttendance: (verifiedStudentIds: number[]) => Promise<void>;
   refetch: () => Promise<void>;
   retryConnection: () => Promise<void>;
 
-  // Modal states
   isFullScreenQROpen: boolean;
   setIsFullScreenQROpen: (open: boolean) => void;
 
-  // New attendees (for animation)
   newAttendees: number[];
   clearNewAttendees: () => void;
+
+
+  lastRefreshAt: number;
 }
 
-// Polling as fallback when SignalR is not connected (30s instead of 5s)
 const POLLING_INTERVAL = 30000;
-const SIGNALR_POLLING_INTERVAL = 5000; // Keep 5s while SignalR is connecting
+const SIGNALR_POLLING_INTERVAL = 5000;
 const MAX_CONSECUTIVE_FAILURES = 3;
 
 export function useActiveSession(sessionId: number | undefined): UseActiveSessionResult {
   const navigate = useNavigate();
 
-  // State
   const [session, setSession] = useState<LiveSessionDto | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshingQR, setIsRefreshingQR] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Connection tracking
   const [consecutiveFailures, setConsecutiveFailures] = useState(0);
   const [isPollingPaused, setIsPollingPaused] = useState(false);
   const [isSignalRConnected, setIsSignalRConnected] = useState(false);
 
-  // Modal states
   const [isFullScreenQROpen, setIsFullScreenQROpen] = useState(false);
 
-  // Track new attendees for animation
   const [newAttendees, setNewAttendees] = useState<number[]>([]);
   const previousAttendeeIds = useRef<Set<number>>(new Set());
 
-  // Refs
+  const [lastRefreshAt, setLastRefreshAt] = useState<number>(Date.now());
+
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
   const hubConnectionRef = useRef<signalR.HubConnection | null>(null);
   const isInitialLoadDone = useRef(false);
   const fetchSessionRef = useRef<((isInitialLoad?: boolean) => Promise<void>) | null>(null);
 
-  // Fetch session data
   const fetchSession = useCallback(async (isInitialLoad = false) => {
     if (!sessionId) return;
 
     try {
       const result = await attendanceApi.getSessionLive(sessionId);
 
-      // Reset failure count on success
       if (consecutiveFailures > 0) {
         setConsecutiveFailures(0);
         if (isPollingPaused) {
@@ -90,7 +81,6 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
         }
       }
 
-      // Check for new attendees
       if (result.attendedStudents) {
         const currentIds: Set<number> = new Set(result.attendedStudents.map((s: AttendedStudent) => s.studentId));
         const newIds: number[] = [];
@@ -140,7 +130,6 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
 
   fetchSessionRef.current = fetchSession;
 
-  // SignalR connection — real-time attendance push
   useEffect(() => {
     if (!sessionId) return;
 
@@ -153,27 +142,47 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
       .configureLogging(signalR.LogLevel.Warning)
       .build();
 
-    // On reconnect, re-join the session group and refresh data
     connection.onreconnected(async () => {
       setIsSignalRConnected(true);
       try {
         await connection.invoke('JoinSession', sessionId.toString());
         await fetchSessionRef.current?.(false);
-      } catch { /* ignore */ }
+      } catch {  }
     });
 
     connection.onclose(() => {
       setIsSignalRConnected(false);
     });
 
-    // Handle attendance recorded event — immediately refresh session data
     connection.on('AttendanceRecorded', () => {
       fetchSessionRef.current?.(false);
     });
 
+    connection.on('QrCodeRefreshed', (payload: {
+      sessionId: number;
+      newQrCodeData: string;
+      newSessionCode: string;
+      expiresAt: string;
+      refreshedAt: string;
+    }) => {
+      if (payload.sessionId !== sessionId) return;
+      setSession(prev => prev ? {
+        ...prev,
+        qrCodeData: payload.newQrCodeData,
+        sessionCode: payload.newSessionCode,
+        qrCodeExpiry: payload.expiresAt,
+      } : prev);
+      const ts = new Date(payload.refreshedAt).getTime();
+      setLastRefreshAt(Number.isNaN(ts) ? Date.now() : ts);
+    });
+
+    connection.on('AutoRefreshToggled', (payload: { sessionId: number; enabled: boolean }) => {
+      if (payload.sessionId !== sessionId) return;
+      setSession(prev => prev ? { ...prev, autoRefreshEnabled: payload.enabled } : prev);
+    });
+
     hubConnectionRef.current = connection;
 
-    // Start connection
     connection.start()
       .then(async () => {
         setIsSignalRConnected(true);
@@ -186,13 +195,14 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
 
     return () => {
       connection.off('AttendanceRecorded');
-      connection.stop().catch(() => { /* ignore */ });
+      connection.off('QrCodeRefreshed');
+      connection.off('AutoRefreshToggled');
+      connection.stop().catch(() => {  });
       hubConnectionRef.current = null;
       setIsSignalRConnected(false);
     };
   }, [sessionId]);
 
-  // Polling — 5s while SignalR connecting, 30s as background fallback once connected
   useEffect(() => {
     if (!isInitialLoadDone.current) {
       fetchSessionRef.current?.(true);
@@ -214,20 +224,17 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
     };
   }, [sessionId, isPollingPaused, isSignalRConnected]);
 
-  // Retry connection
   const retryConnection = useCallback(async () => {
     setConsecutiveFailures(0);
     setIsPollingPaused(false);
     setIsLoading(true);
     await fetchSession(false);
 
-    // Also try to reconnect SignalR
     if (hubConnectionRef.current?.state === signalR.HubConnectionState.Disconnected) {
-      hubConnectionRef.current.start().catch(() => { /* ignore */ });
+      hubConnectionRef.current.start().catch(() => {  });
     }
   }, [fetchSession]);
 
-  // Calculate stats
   const stats = useMemo<SessionStats>(() => {
     if (!session) {
       return {
@@ -259,8 +266,7 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
     };
   }, [session]);
 
-  // Refresh QR code
-  const refreshQR = useCallback(async () => {
+  const refreshQR = useCallback(async (silent: boolean = false) => {
     if (!sessionId) return;
 
     try {
@@ -274,32 +280,58 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
           qrCodeExpiry: result.expiresAt ?? prev.qrCodeExpiry,
           sessionCode: result.newSessionCode ?? prev.sessionCode,
         } : null);
+        setLastRefreshAt(Date.now());
       }
 
-      toast.success('QR kod yenilendi');
+      if (!silent && !result.cooldownSkipped) {
+        toast.success('QR kod yenilendi');
+      }
     } catch (err: unknown) {
       console.error('Error refreshing QR:', err);
-      toast.error('QR kod yenilenemedi');
+      if (!silent) {
+        toast.error('QR kod yenilenemedi');
+      }
     } finally {
       setIsRefreshingQR(false);
     }
   }, [sessionId]);
 
-  // Finalize attendance (teacher verification)
+  const toggleAutoRefresh = useCallback(async () => {
+    if (!sessionId || !session) return;
+    const next = !session.autoRefreshEnabled;
+    setSession(prev => prev ? { ...prev, autoRefreshEnabled: next } : prev);
+    try {
+      await attendanceApi.setAutoRefresh(sessionId, next);
+      toast.success(next
+        ? 'Otomatik yenileme aktif (5 sn)'
+        : 'Otomatik yenileme pasif');
+    } catch (err) {
+      setSession(prev => prev ? { ...prev, autoRefreshEnabled: !next } : prev);
+      console.error('toggleAutoRefresh error:', err);
+      toast.error('Otomatik yenileme değiştirilemedi');
+    }
+  }, [sessionId, session?.autoRefreshEnabled]);
+
+  useEffect(() => {
+    if (!session?.autoRefreshEnabled || !session.isActive || isPollingPaused) return;
+    const id = setInterval(() => {
+      refreshQR(true);
+    }, 5000);
+    return () => clearInterval(id);
+  }, [session?.autoRefreshEnabled, session?.isActive, isPollingPaused, refreshQR]);
+
   const finalizeAttendance = useCallback(async (verifiedStudentIds: number[]) => {
     if (!sessionId) return;
 
     try {
       setIsEnding(true);
 
-      // Leave SignalR group before finalizing
       if (hubConnectionRef.current?.state === signalR.HubConnectionState.Connected) {
-        await hubConnectionRef.current.invoke('LeaveSession', sessionId.toString()).catch(() => { /* ignore */ });
+        await hubConnectionRef.current.invoke('LeaveSession', sessionId.toString()).catch(() => {  });
       }
 
       const result = await attendanceApi.finalizeSession(sessionId, { verifiedStudentIds });
 
-      // Stop polling
       if (pollingRef.current) {
         clearInterval(pollingRef.current);
       }
@@ -319,7 +351,6 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
     }
   }, [sessionId, navigate]);
 
-  // Clear new attendees (after animation)
   const clearNewAttendees = useCallback(() => {
     setNewAttendees([]);
   }, []);
@@ -332,7 +363,8 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
     isEnding,
     error,
     isPollingPaused,
-    refreshQR,
+    refreshQR: () => refreshQR(false),
+    toggleAutoRefresh,
     finalizeAttendance,
     refetch: fetchSession,
     retryConnection,
@@ -340,5 +372,7 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
     setIsFullScreenQROpen,
     newAttendees,
     clearNewAttendees,
+    lastRefreshAt,
   };
 }
+

@@ -1,8 +1,5 @@
 import type { ScheduledExam, ExamLocalConflict } from '../types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// EXAM CONFLICT DETECTION UTILITIES
-// ═══════════════════════════════════════════════════════════════════════════════
 
 function parseDateTime(dateTimeStr: string): number {
   return new Date(dateTimeStr).getTime();
@@ -32,10 +29,7 @@ function formatDateTimeLabel(dt: string): string {
   }
 }
 
-/**
- * Detect conflicts among ScheduledExam[].
- * Optionally skip conflicts between two locked exams (already in DB).
- */
+
 export function detectExamConflicts(
   exams: ScheduledExam[],
   lockedExamIds?: Set<string>
@@ -47,13 +41,11 @@ export function detectExamConflicts(
       const a = exams[i]!;
       const b = exams[j]!;
 
-      // Skip conflicts between two locked exams
       if (lockedExamIds?.has(a.tempId) && lockedExamIds?.has(b.tempId)) continue;
 
       if (!dateTimesOverlap(a.startDateTime, a.endDateTime, b.startDateTime, b.endDateTime))
         continue;
 
-      // Teacher conflict
       if (a.teacherId && b.teacherId && a.teacherId === b.teacherId) {
         conflicts.push({
           type: 'teacher',
@@ -63,7 +55,6 @@ export function detectExamConflicts(
         });
       }
 
-      // Classroom conflict
       if (a.classroomId && b.classroomId && a.classroomId === b.classroomId) {
         conflicts.push({
           type: 'classroom',
@@ -78,9 +69,7 @@ export function detectExamConflicts(
   return conflicts;
 }
 
-/**
- * Check drop conflicts for DnD preview (before placing).
- */
+
 export function checkExamDropConflicts(
   exams: ScheduledExam[],
   teacherId: number | undefined,
@@ -117,3 +106,4 @@ export function checkExamDropConflicts(
 
   return conflicts;
 }
+

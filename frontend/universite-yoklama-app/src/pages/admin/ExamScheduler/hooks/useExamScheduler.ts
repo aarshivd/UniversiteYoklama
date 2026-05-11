@@ -7,9 +7,6 @@ import type {
   UpdateExamSessionDto,
 } from '@/types/exam.types';
 
-// =========================================================================
-// QUERY KEYS
-// =========================================================================
 
 const EXAM_KEYS = {
   all: ['exams'] as const,
@@ -19,16 +16,10 @@ const EXAM_KEYS = {
     ['course-exam-statuses', semesterId] as const,
 };
 
-// =========================================================================
-// HOOK
-// =========================================================================
 
 export function useExamScheduler(semesterId: number | undefined, examType: ExamType) {
   const queryClient = useQueryClient();
 
-  // -----------------------------------------------------------------------
-  // Fetch exams for semester + type
-  // -----------------------------------------------------------------------
   const {
     data: exams = [],
     isLoading,
@@ -41,9 +32,6 @@ export function useExamScheduler(semesterId: number | undefined, examType: ExamT
     staleTime: 30_000,
   });
 
-  // -----------------------------------------------------------------------
-  // Fetch course exam statuses
-  // -----------------------------------------------------------------------
   const {
     data: courseStatuses = [],
     isLoading: isLoadingStatuses,
@@ -54,17 +42,11 @@ export function useExamScheduler(semesterId: number | undefined, examType: ExamT
     staleTime: 30_000,
   });
 
-  // -----------------------------------------------------------------------
-  // Invalidation helper
-  // -----------------------------------------------------------------------
   const invalidateExamQueries = () => {
     queryClient.invalidateQueries({ queryKey: ['exams', semesterId] });
     queryClient.invalidateQueries({ queryKey: ['course-exam-statuses', semesterId] });
   };
 
-  // -----------------------------------------------------------------------
-  // Create exam mutation
-  // -----------------------------------------------------------------------
   const createMutation = useMutation({
     mutationFn: (dto: CreateExamSessionDto) => examApi.createExam(dto),
     onSuccess: () => {
@@ -78,9 +60,6 @@ export function useExamScheduler(semesterId: number | undefined, examType: ExamT
     },
   });
 
-  // -----------------------------------------------------------------------
-  // Update exam mutation
-  // -----------------------------------------------------------------------
   const updateMutation = useMutation({
     mutationFn: ({ id, dto }: { id: number; dto: UpdateExamSessionDto }) =>
       examApi.updateExam(id, dto),
@@ -95,9 +74,6 @@ export function useExamScheduler(semesterId: number | undefined, examType: ExamT
     },
   });
 
-  // -----------------------------------------------------------------------
-  // Delete exam mutation
-  // -----------------------------------------------------------------------
   const deleteMutation = useMutation({
     mutationFn: (id: number) => examApi.deleteExam(id),
     onSuccess: () => {
@@ -111,9 +87,6 @@ export function useExamScheduler(semesterId: number | undefined, examType: ExamT
     },
   });
 
-  // -----------------------------------------------------------------------
-  // Auto-create exams mutation
-  // -----------------------------------------------------------------------
   const autoCreateMutation = useMutation({
     mutationFn: () => examApi.autoCreateExams(semesterId!),
     onSuccess: () => {
@@ -129,31 +102,25 @@ export function useExamScheduler(semesterId: number | undefined, examType: ExamT
     },
   });
 
-  // -----------------------------------------------------------------------
-  // Return
-  // -----------------------------------------------------------------------
   return {
-    // Data
     exams,
     courseStatuses,
 
-    // Loading states
     isLoading,
     isLoadingStatuses,
     error,
     refetch,
 
-    // Mutations
     createExam: createMutation.mutateAsync,
     updateExam: (id: number, dto: UpdateExamSessionDto) =>
       updateMutation.mutateAsync({ id, dto }),
     deleteExam: deleteMutation.mutateAsync,
     autoCreateExams: autoCreateMutation.mutateAsync,
 
-    // Pending states
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
     isAutoCreating: autoCreateMutation.isPending,
   };
 }
+

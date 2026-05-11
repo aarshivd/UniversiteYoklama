@@ -18,7 +18,6 @@ interface RecentActivityProps {
 
 const getStatusConfig = (item: StudentRecentAttendance) => {
   
-  // "Sınıf Dışında" treated as absent (backend counts isAbsent = true)
   const status = item.status === 'Sınıf Dışında' ? 'Katılmadı' : item.status;
 
   switch (status) {
@@ -32,7 +31,7 @@ const getStatusConfig = (item: StudentRecentAttendance) => {
         codeBadgeClass: 'bg-mtu-turquoise-100 text-mtu-turquoise-700 border-mtu-turquoise-200 dark:bg-mtu-turquoise-500/20 dark:text-mtu-turquoise-300 dark:border-mtu-turquoise-500/30',
         statusVariant: 'success' as const,
       };
-    default: // 'Katılmadı' (and remapped 'Sınıf Dışında')
+    default:
       return {
         icon: XCircle,
         label: 'Katılmadı',
@@ -168,7 +167,7 @@ export default function RecentActivity({ activities, isLoading }: Readonly<Recen
 
   return (
     <GlassCard variant="default" padding="none" hover="none" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/15 overflow-hidden">
-      {/* Colored header strip */}
+      {}
       <div className="px-6 py-4 bg-gradient-to-r from-mtu-turquoise-500/15 via-mtu-navy-500/10 to-transparent dark:from-mtu-turquoise-500/25 dark:via-mtu-navy-600/20 dark:to-transparent border-b border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/15">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -194,10 +193,11 @@ export default function RecentActivity({ activities, isLoading }: Readonly<Recen
         </div>
       </div>
 
-      {/* Content */}
+      {}
       <div className="p-6">
         {renderContent()}
       </div>
     </GlassCard>
   );
 }
+

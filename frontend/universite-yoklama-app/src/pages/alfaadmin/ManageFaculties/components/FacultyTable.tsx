@@ -2,9 +2,6 @@
 
 import { useTranslation } from '@/hooks/useTranslation';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// FACULTY TABLE — Dual-theme with row numbering, MTU colors & colorful cells
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import { Building, Eye, Edit, Trash2, UserPlus, Shield } from 'lucide-react';
@@ -23,7 +20,6 @@ interface FacultyTableProps {
   onAssignDean: (faculty: FacultyDetail) => void;
 }
 
-// Row number color: turquoise if dean assigned, orange if not
 const getRowNumberClass = (hasDean: boolean): string => {
   
   if (hasDean) return 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20';
@@ -41,11 +37,10 @@ export default function FacultyTable({
   const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
-  /** Translate faculty name via alfaAdmin.faculties.CODE, fallback to raw name */
+
   const getFacultyDisplayName = (faculty: FacultyDetail): string => {
     if (faculty.code) {
       const translated = t(`alfaAdmin.faculties.${faculty.code}`);
-      // If translation key exists (not returning the key itself), use it
       if (translated && !translated.startsWith('alfaAdmin.faculties.')) {
         return translated;
       }
@@ -75,7 +70,7 @@ export default function FacultyTable({
 
   return (
     <GlassCard variant="light" padding="none" className="overflow-hidden border-l-4 border-l-mtu-navy-500">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
@@ -88,7 +83,7 @@ export default function FacultyTable({
         </div>
       </div>
 
-      {/* Table */}
+      {}
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
@@ -112,10 +107,10 @@ export default function FacultyTable({
                 }}
                 className="border-b border-mtu-gray-100/50 dark:border-white/5 hover:bg-mtu-navy-50/50 dark:hover:bg-white/5 transition-colors"
               >
-                {/* Faculty Name */}
+                {}
                 <td className="py-4 px-4">
                   <div className="flex items-center gap-3">
-                    {/* Row number */}
+                    {}
                     <span className={`w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0 ${getRowNumberClass(!!faculty.deanId)}`}>
                       {index + 1}
                     </span>
@@ -131,7 +126,7 @@ export default function FacultyTable({
                   </div>
                 </td>
 
-                {/* Dean */}
+                {}
                 <td className="py-4 px-4">
                   {faculty.deanName ? (
                     <div className="flex items-center gap-2">
@@ -145,21 +140,21 @@ export default function FacultyTable({
                   )}
                 </td>
 
-                {/* Department Count */}
+                {}
                 <td className="py-4 px-4 text-center">
                   <span className="inline-flex items-center justify-center min-w-[2rem] px-2 py-0.5 rounded-md bg-mtu-navy-50/80 dark:bg-mtu-navy-500/10 text-mtu-navy-700 dark:text-mtu-navy-300 text-sm font-semibold border border-mtu-navy-100/50 dark:border-mtu-navy-500/15">
                     {faculty.departmentCount || 0}
                   </span>
                 </td>
 
-                {/* Student Count */}
+                {}
                 <td className="py-4 px-4 text-center">
                   <span className="inline-flex items-center justify-center min-w-[2rem] px-2 py-0.5 rounded-md bg-mtu-turquoise-50/80 dark:bg-mtu-turquoise-500/10 text-mtu-turquoise-700 dark:text-mtu-turquoise-300 text-sm font-semibold border border-mtu-turquoise-100/50 dark:border-mtu-turquoise-500/15">
                     {faculty.studentCount || 0}
                   </span>
                 </td>
 
-                {/* Actions */}
+                {}
                 <td className="py-4 px-4">
                   <div className="flex items-center justify-end gap-1.5">
                     <Button
@@ -245,3 +240,4 @@ function TableSkeleton() {
     </GlassCard>
   );
 }
+

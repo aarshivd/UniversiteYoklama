@@ -1,78 +1,51 @@
-// ═══════════════════════════════════════════════════════════════
-// HELPER UTILITIES
-// MTÜ Yoklama Sistemi - Genel Yardımcı Fonksiyonlar
-// ═══════════════════════════════════════════════════════════════
 
 import { ROLE_HIERARCHY, type UserRole } from './constants';
 
-// ═══════════════════════════════════════════════════════════════
-// TYPES
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Debounce edilmiş fonksiyon tipi
- */
+
 export interface DebouncedFunction<T extends (...args: unknown[]) => unknown> {
   (...args: Parameters<T>): void;
   cancel: () => void;
 }
 
-/**
- * Throttle edilmiş fonksiyon tipi
- */
+
 export interface ThrottledFunction<T extends (...args: unknown[]) => unknown> {
   (...args: Parameters<T>): void;
   cancel: () => void;
 }
 
-/**
- * Retry seçenekleri
- */
+
 export interface RetryOptions {
-  /** Maksimum deneme sayısı (varsayılan: 3) */
+
   maxAttempts?: number;
-  /** Denemeler arası bekleme süresi ms (varsayılan: 1000) */
+
   delay?: number;
-  /** Exponential backoff (varsayılan: true) */
+
   exponential?: boolean;
-  /** Hangi hatalarda retry yapılacak */
+
   retryCondition?: (error: unknown) => boolean;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ROLE HELPERS
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Kullanıcının belirtilen role sahip olup olmadığını kontrol eder
- */
+
 export function hasRole(userRole: string, requiredRole: UserRole): boolean {
   return userRole === requiredRole;
 }
 
-/**
- * Kullanıcının minimum rol seviyesine sahip olup olmadığını kontrol eder
- */
+
 export function hasMinRole(userRole: string, minRole: UserRole): boolean {
   const userLevel = ROLE_HIERARCHY[userRole as UserRole] || 0;
   const minLevel = ROLE_HIERARCHY[minRole] || 0;
   return userLevel >= minLevel;
 }
 
-/**
- * Kullanıcının belirtilen rollerden birine sahip olup olmadığını kontrol eder
- */
+
 export function hasAnyRole(userRole: string, roles: UserRole[]): boolean {
   return roles.includes(userRole as UserRole);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// STORAGE HELPERS
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * localStorage'dan veri okur
- */
+
 export function getFromStorage<T>(key: string, defaultValue: T): T {
   if (typeof window === 'undefined') return defaultValue;
 
@@ -84,9 +57,7 @@ export function getFromStorage<T>(key: string, defaultValue: T): T {
   }
 }
 
-/**
- * localStorage'a veri yazar
- */
+
 export function setToStorage<T>(key: string, value: T): void {
   if (typeof window === 'undefined') return;
 
@@ -97,9 +68,7 @@ export function setToStorage<T>(key: string, value: T): void {
   }
 }
 
-/**
- * localStorage'dan veri siler
- */
+
 export function removeFromStorage(key: string): void {
   if (typeof window === 'undefined') return;
 
@@ -110,9 +79,7 @@ export function removeFromStorage(key: string): void {
   }
 }
 
-/**
- * sessionStorage'dan veri okur
- */
+
 export function getFromSessionStorage<T>(key: string, defaultValue: T): T {
   if (typeof window === 'undefined') return defaultValue;
 
@@ -124,9 +91,7 @@ export function getFromSessionStorage<T>(key: string, defaultValue: T): T {
   }
 }
 
-/**
- * sessionStorage'a veri yazar
- */
+
 export function setToSessionStorage<T>(key: string, value: T): void {
   if (typeof window === 'undefined') return;
 
@@ -137,9 +102,7 @@ export function setToSessionStorage<T>(key: string, value: T): void {
   }
 }
 
-/**
- * sessionStorage'dan veri siler
- */
+
 export function removeFromSessionStorage(key: string): void {
   if (typeof window === 'undefined') return;
 
@@ -150,13 +113,8 @@ export function removeFromSessionStorage(key: string): void {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// URL HELPERS
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Nesneyi URL query string'e dönüştürür
- */
+
 export function buildQueryString(params: Record<string, unknown>): string {
   const searchParams = new URLSearchParams();
 
@@ -169,9 +127,7 @@ export function buildQueryString(params: Record<string, unknown>): string {
   return searchParams.toString();
 }
 
-/**
- * URL query string'i nesneye dönüştürür
- */
+
 export function parseQueryString<T extends Record<string, string>>(
   queryString: string
 ): Partial<T> {
@@ -185,13 +141,8 @@ export function parseQueryString<T extends Record<string, string>>(
   return result as Partial<T>;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// OBJECT HELPERS
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Nesneden belirtilen anahtarları alır
- */
+
 export function pick<T extends object, K extends keyof T>(
   obj: T,
   keys: K[]
@@ -205,9 +156,7 @@ export function pick<T extends object, K extends keyof T>(
   return result;
 }
 
-/**
- * Nesneden belirtilen anahtarları çıkarır
- */
+
 export function omit<T extends object, K extends keyof T>(
   obj: T,
   keys: K[]
@@ -219,13 +168,8 @@ export function omit<T extends object, K extends keyof T>(
   return result as Omit<T, K>;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ARRAY HELPERS
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Diziyi belirtilen anahtara göre gruplar
- */
+
 export function groupBy<T>(array: T[], key: keyof T): Record<string, T[]> {
   return array.reduce(
     (result, item) => {
@@ -240,9 +184,7 @@ export function groupBy<T>(array: T[], key: keyof T): Record<string, T[]> {
   );
 }
 
-/**
- * Diziyi belirtilen anahtara göre sıralar
- */
+
 export function sortBy<T>(
   array: T[],
   key: keyof T,
@@ -258,9 +200,7 @@ export function sortBy<T>(
   });
 }
 
-/**
- * Diziden tekrar eden elemanları çıkarır
- */
+
 export function uniqueBy<T>(array: T[], key: keyof T): T[] {
   const seen = new Set<unknown>();
   return array.filter((item) => {
@@ -271,9 +211,7 @@ export function uniqueBy<T>(array: T[], key: keyof T): T[] {
   });
 }
 
-/**
- * Diziyi belirtilen boyutlarda parçalara böler
- */
+
 export function chunk<T>(array: T[], size: number): T[][] {
   if (size <= 0) return [array];
 
@@ -284,9 +222,7 @@ export function chunk<T>(array: T[], size: number): T[][] {
   return chunks;
 }
 
-/**
- * Diziyi rastgele karıştırır (Fisher-Yates)
- */
+
 export function shuffle<T>(array: T[]): T[] {
   const result = [...array];
   for (let i = result.length - 1; i > 0; i--) {
@@ -296,21 +232,14 @@ export function shuffle<T>(array: T[]): T[] {
   return result;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// STRING HELPERS
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * String'in ilk harfini büyük yapar
- */
+
 export function capitalize(str: string): string {
   if (!str) return str;
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 }
 
-/**
- * String'i URL-safe slug'a dönüştürür
- */
+
 export function slugify(str: string): string {
   return str
     .toLowerCase()
@@ -326,21 +255,14 @@ export function slugify(str: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-/**
- * String'i belirtilen uzunlukta keser
- */
+
 export function truncate(str: string, length: number, suffix = '...'): string {
   if (str.length <= length) return str;
   return str.slice(0, length - suffix.length) + suffix;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// DEBOUNCE & THROTTLE
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Fonksiyonu belirtilen süre sonra çalıştırır (her çağrıda sıfırlanır)
- */
+
 export function debounce<T extends (...args: unknown[]) => unknown>(
   func: T,
   wait: number
@@ -368,9 +290,7 @@ export function debounce<T extends (...args: unknown[]) => unknown>(
   return debounced;
 }
 
-/**
- * Fonksiyonu belirtilen sürede en fazla bir kez çalıştırır
- */
+
 export function throttle<T extends (...args: unknown[]) => unknown>(
   func: T,
   limit: number
@@ -400,20 +320,13 @@ export function throttle<T extends (...args: unknown[]) => unknown>(
   return throttled;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ASYNC HELPERS
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Belirtilen süre bekler
- */
+
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/**
- * Fonksiyonu retry mekanizması ile çalıştırır
- */
+
 export async function retry<T>(
   fn: () => Promise<T>,
   options: RetryOptions = {}
@@ -445,40 +358,26 @@ export async function retry<T>(
   throw lastError;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// VALIDATION HELPERS
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * E-posta adresinin geçerli olup olmadığını kontrol eder
- */
+
 export function isValidEmail(email: string): boolean {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
 }
 
-/**
- * Öğrenci numarasının geçerli olup olmadığını kontrol eder (10 haneli)
- */
+
 export function isValidStudentNumber(studentNumber: string): boolean {
   return /^\d{10}$/.test(studentNumber);
 }
 
-/**
- * Telefon numarasının geçerli olup olmadığını kontrol eder (Türkiye formatı)
- */
+
 export function isValidPhoneNumber(phone: string): boolean {
   const cleaned = phone.replace(/\D/g, '');
   return cleaned.length === 10 && cleaned.startsWith('5');
 }
 
-// ═══════════════════════════════════════════════════════════════
-// BROWSER HELPERS
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Metni panoya kopyalar
- */
+
 export async function copyToClipboard(text: string): Promise<boolean> {
   if (typeof navigator === 'undefined' || !navigator.clipboard) {
     console.warn('[Clipboard] Clipboard API desteklenmiyor');
@@ -494,9 +393,7 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
-/**
- * Blob'u dosya olarak indirir
- */
+
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -508,9 +405,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
-/**
- * Data URL'i dosya olarak indirir
- */
+
 export function downloadDataUrl(dataUrl: string, filename: string): void {
   const link = document.createElement('a');
   link.href = dataUrl;
@@ -520,20 +415,13 @@ export function downloadDataUrl(dataUrl: string, filename: string): void {
   document.body.removeChild(link);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// MISC HELPERS
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Benzersiz ID üretir
- */
+
 export function generateId(): string {
   return Math.random().toString(36).slice(2, 11);
 }
 
-/**
- * Benzersiz UUID v4 üretir
- */
+
 export function generateUUID(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;
@@ -542,16 +430,12 @@ export function generateUUID(): string {
   });
 }
 
-/**
- * Değeri belirtilen aralıkta tutar
- */
+
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-/**
- * Değerin boş olup olmadığını kontrol eder
- */
+
 export function isEmpty(value: unknown): boolean {
   if (value === null || value === undefined) return true;
   if (typeof value === 'string') return value.trim() === '';
@@ -560,16 +444,12 @@ export function isEmpty(value: unknown): boolean {
   return false;
 }
 
-/**
- * Değerin boş olmadığını kontrol eder (type guard)
- */
+
 export function isNotEmpty<T>(value: T | null | undefined): value is T {
   return !isEmpty(value);
 }
 
-/**
- * İki değerin eşit olup olmadığını derin karşılaştırır
- */
+
 export function deepEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a !== typeof b) return false;
@@ -594,3 +474,4 @@ export function deepEqual(a: unknown, b: unknown): boolean {
 
   return false;
 }
+

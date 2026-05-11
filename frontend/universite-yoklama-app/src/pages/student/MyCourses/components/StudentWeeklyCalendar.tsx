@@ -31,17 +31,14 @@ export default function StudentWeeklyCalendar({
   const { t } = useTranslation();
   const weekRange = useMemo(() => getWeekRange(weekOffset), [weekOffset]);
 
-  // Detect if this week is an exam week
   const weekExamInfo = useMemo<ExamWeekInfo>(() => {
   
     return isWeekExamWeek(weekRange.start, weekRange.end, semester);
   }, [weekRange, semester]);
 
-  // During exam weeks: show only exam sessions; otherwise show regular sessions
   const filteredSessions = useMemo(() => {
   
     if (weekExamInfo.isExamWeek) {
-      // Show only exam sessions that fall within this week
       return examSessions.filter((session) => {
   
         if (!session.date) return false;
@@ -49,7 +46,6 @@ export default function StudentWeeklyCalendar({
         return sessionDate >= weekRange.start && sessionDate <= weekRange.end;
       });
     }
-    // Normal week: filter one-time sessions to only show in their specific week
     return sessions.filter((session) => {
   
       if (!session.isOneTime || !session.date) return true;
@@ -58,7 +54,6 @@ export default function StudentWeeklyCalendar({
     });
   }, [sessions, examSessions, weekRange, weekExamInfo]);
 
-  // Group sessions by day and hour
   const sessionGrid = useMemo(() => {
   
     const grid = new Map<string, StudentCalendarSession[]>();
@@ -84,14 +79,14 @@ export default function StudentWeeklyCalendar({
 
   return (
     <div className="rounded-xl border border-white/40 dark:border-white/10 bg-white/60 backdrop-blur-xl dark:bg-mtu-navy-800/50 shadow-[0_8px_32px_rgba(38,47,89,0.10)] overflow-hidden">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10 flex items-center gap-3 flex-wrap bg-gradient-to-r from-mtu-turquoise-50/60 via-mtu-turquoise-50/20 to-transparent dark:from-mtu-turquoise-500/10 dark:via-transparent dark:to-transparent">
         <div className="p-2 rounded-xl bg-mtu-turquoise-500/15 border border-mtu-turquoise-400/20">
           <Calendar className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
         </div>
         <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">{t('courses.weeklySchedule')}</h3>
 
-        {/* Week Navigation */}
+        {}
         {onWeekChange && (
           <div className="flex items-center gap-2 ml-auto">
             <button
@@ -124,7 +119,7 @@ export default function StudentWeeklyCalendar({
         )}
       </div>
 
-      {/* Exam Week Banner */}
+      {}
       {weekExamInfo.isExamWeek && (
         <div className="px-4 py-3 bg-gradient-to-r from-blue-50 to-blue-50/40 dark:from-blue-500/10 dark:to-transparent border-b border-blue-200/50 dark:border-blue-500/20 flex items-center gap-3">
           <div className="p-1.5 rounded-lg bg-blue-100 dark:bg-blue-500/20">
@@ -141,10 +136,10 @@ export default function StudentWeeklyCalendar({
         </div>
       )}
 
-      {/* Calendar Grid */}
+      {}
       <div className="overflow-x-auto">
         <div className="min-w-[800px]">
-          {/* Days Header */}
+          {}
           <div className="grid grid-cols-8 border-b border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10 bg-gradient-to-r from-mtu-turquoise-50/40 via-mtu-navy-50/30 to-mtu-turquoise-50/20 dark:from-mtu-turquoise-500/5 dark:via-mtu-navy-800/30 dark:to-transparent">
             <div className="p-3 border-r border-mtu-navy-100/50 dark:border-white/10">
               <span className="text-xs font-medium text-mtu-navy-500 dark:text-mtu-gray-400">{t('courses.timeHeader')}</span>
@@ -164,15 +159,15 @@ export default function StudentWeeklyCalendar({
             ))}
           </div>
 
-          {/* Time Slots */}
+          {}
           {TIME_SLOTS.map((slot) => (
             <div key={slot.hour} className="grid grid-cols-8">
-              {/* Time Label */}
+              {}
               <div className="p-2 border-r border-b border-mtu-gray-100 dark:border-white/5 flex items-center justify-center">
                 <span className="text-xs text-mtu-gray-400 font-mono">{slot.label}</span>
               </div>
 
-              {/* Day Cells */}
+              {}
               {DAYS_OF_WEEK.map((day) => (
                 <StudentCalendarCell
                   key={`${day.value}-${slot.hour}`}
@@ -185,7 +180,7 @@ export default function StudentWeeklyCalendar({
         </div>
       </div>
 
-      {/* Legend */}
+      {}
       <div className="p-4 border-t border-mtu-navy-100/50 dark:border-white/10 flex items-center gap-6 flex-wrap">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-mtu-turquoise-500/60" />
@@ -210,3 +205,4 @@ export default function StudentWeeklyCalendar({
     </div>
   );
 }
+

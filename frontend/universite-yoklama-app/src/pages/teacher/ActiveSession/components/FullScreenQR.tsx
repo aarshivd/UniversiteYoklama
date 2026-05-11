@@ -4,12 +4,14 @@
 import { useEffect, useState, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { X, Clock, Users, RefreshCw } from 'lucide-react';
+import { X, Clock, Users, RefreshCw, Zap } from 'lucide-react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { cn } from '@/utils/cn';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { FullScreenQRProps } from '../types';
+
+const AUTO_REFRESH_INTERVAL_MS = 5000;
 
 export default function FullScreenQR({
   isOpen,
@@ -23,15 +25,32 @@ export default function FullScreenQR({
   totalStudents,
   onRefreshQR,
   isRefreshing,
+  autoRefreshEnabled,
+  lastRefreshAt,
 }: FullScreenQRProps) {
   const { t } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
   const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const [nextRefreshIn, setNextRefreshIn] = useState(5);
+
+  useEffect(() => {
+    if (!autoRefreshEnabled || !isOpen) {
+      setNextRefreshIn(5);
+      return;
+    }
+    const update = () => {
+      const elapsed = Date.now() - lastRefreshAt;
+      const remaining = Math.max(0, Math.ceil((AUTO_REFRESH_INTERVAL_MS - elapsed) / 1000));
+      setNextRefreshIn(remaining);
+    };
+    update();
+    const id = setInterval(update, 250);
+    return () => clearInterval(id);
+  }, [autoRefreshEnabled, lastRefreshAt, isOpen]);
   const titleId = useId();
   const descId = useId();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  // Generate QR code
   useEffect(() => {
   
     const generateQR = async () => {
@@ -44,7 +63,6 @@ export default function FullScreenQR({
           width: 1000,
           margin: 1,
           errorCorrectionLevel: 'H',
-          version: 10,
           color: {
             dark: '#000000',
             light: '#ffffff',
@@ -58,7 +76,6 @@ export default function FullScreenQR({
     generateQR();
   }, [qrCodeData, isOpen]);
 
-  // Focus trap and scroll lock
   const focusTrapRef = useFocusTrap<HTMLDivElement>({
     enabled: isOpen,
     initialFocus: 'first',
@@ -68,7 +85,6 @@ export default function FullScreenQR({
 
   useScrollLock(isOpen);
 
-  // Update timer
   useEffect(() => {
   
     if (!isOpen) return;
@@ -87,7 +103,6 @@ export default function FullScreenQR({
     return () => clearInterval(interval);
   }, [expiryTime, isOpen]);
 
-  // Format time
   const formatTime = (seconds: number) => {
   
     const mins = Math.floor(seconds / 60);
@@ -99,7 +114,6 @@ export default function FullScreenQR({
     ? Math.round((presentCount / totalStudents) * 100)
     : 0;
 
-  // Motion variants
   const modalVariants = prefersReducedMotion
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
     : { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } };
@@ -120,33 +134,46 @@ export default function FullScreenQR({
           className="fixed inset-0 z-100 flex flex-col items-center justify-center
             bg-white dark:bg-mtu-navy-950"
         >
-          {/* Top accent strip */}
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-mtu-turquoise-500 via-mtu-gold-400 to-mtu-turquoise-500" />
+          {}
+          <div className="w-full flex-none h-1 bg-gradient-to-r from-mtu-turquoise-500 via-mtu-gold-400 to-mtu-turquoise-500" />
 
-          {/* Top bar: course info + close */}
-          <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-6 sm:px-10 pt-4 mt-1">
+          {}
+          <div className="w-full flex-none flex items-center justify-between px-6 sm:px-10 pt-4 pb-2 mt-1">
             <div className="flex items-center gap-3">
               <span className="text-lg font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400 tracking-wide">{courseCode}</span>
               <span className="text-mtu-navy-300 dark:text-mtu-navy-600">|</span>
               <h1 id={titleId} className="text-lg font-semibold text-mtu-navy-800 dark:text-white truncate max-w-[300px] sm:max-w-none">{courseName}</h1>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-2.5 rounded-xl bg-mtu-navy-100/50 hover:bg-mtu-navy-200/70 text-mtu-navy-500
-                dark:bg-white/5 dark:hover:bg-white/10 dark:text-mtu-gray-400
-                transition-colors"
-              aria-label={t('attendance.closeFullscreenAria')}
-            >
-              <X className="w-6 h-6" aria-hidden="true" />
-            </button>
+            <div className="flex items-center gap-2">
+              {}
+              {autoRefreshEnabled && (
+                <div
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-mtu-turquoise-500 text-white text-sm font-semibold shadow-md"
+                  aria-label={t('attendance.autoRefresh.badge')}
+                >
+                  <Zap className={`w-4 h-4 ${prefersReducedMotion ? '' : 'animate-pulse'}`} aria-hidden="true" />
+                  <span>{t('attendance.autoRefresh.badge')}</span>
+                  <span className="font-mono">·{nextRefreshIn}s</span>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-2.5 rounded-xl bg-mtu-navy-100/50 hover:bg-mtu-navy-200/70 text-mtu-navy-500
+                  dark:bg-white/5 dark:hover:bg-white/10 dark:text-mtu-gray-400
+                  transition-colors"
+                aria-label={t('attendance.closeFullscreenAria')}
+              >
+                <X className="w-6 h-6" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
-          {/* Center: QR Code — maximum size */}
-          <div className="flex flex-col items-center justify-center flex-1 w-full px-4">
+          {}
+          <div className="flex flex-col items-center justify-center flex-1 w-full px-4 min-h-0">
             <div
               id={descId}
-              className="p-5 sm:p-8 bg-white rounded-2xl sm:rounded-3xl
+              className="p-4 sm:p-5 bg-white rounded-2xl sm:rounded-3xl
                 border border-mtu-turquoise-200/40 dark:border-mtu-navy-700
                 shadow-[0_8px_40px_rgba(18,167,205,0.06)]
                 dark:shadow-none dark:bg-mtu-navy-900"
@@ -156,12 +183,12 @@ export default function FullScreenQR({
                 ref={canvasRef}
                 width={800}
                 height={800}
-                className="block w-[min(65vh,80vw)] max-w-[800px] h-auto"
+                className="block !w-[min(calc(100vh-140px),95vw)] !max-w-[1200px] !h-auto"
                 aria-label={t('attendance.qrCodeAria', { code: sessionCode })}
               />
             </div>
 
-            {/* Session code below QR */}
+            {}
             <div className="mt-4 sm:mt-6 text-center" aria-label={t('attendance.sessionCodeAria', { code: sessionCode })}>
               <p className="text-xs text-mtu-gray-400 dark:text-mtu-gray-500 uppercase tracking-[0.2em] font-medium mb-1">{t('attendance.sessionCode')}</p>
               <p className="text-3xl sm:text-5xl font-mono font-bold text-mtu-navy-900 dark:text-white tracking-[0.15em] sm:tracking-[0.25em]">
@@ -170,13 +197,13 @@ export default function FullScreenQR({
             </div>
           </div>
 
-          {/* Bottom bar: Stats + Actions */}
-          <div className="absolute bottom-0 left-0 right-0 border-t border-mtu-turquoise-100/50 dark:border-mtu-navy-800
+          {}
+          <div className="w-full flex-none mt-auto border-t border-mtu-turquoise-100/50 dark:border-mtu-navy-800
             bg-white/80 dark:bg-mtu-navy-950/80 backdrop-blur-sm px-6 sm:px-10 py-3 sm:py-4">
             <div className="flex items-center justify-between max-w-5xl mx-auto">
-              {/* Stats */}
+              {}
               <div className="flex items-center gap-4 sm:gap-8" aria-label={t('attendance.sessionStats')}>
-                {/* Timer */}
+                {}
                 <div className="flex items-center gap-2" aria-label={t('attendance.remainingTimeAria2', { time: formatTime(remainingSeconds) })}>
                   <Clock
                     className={cn(
@@ -196,7 +223,7 @@ export default function FullScreenQR({
                   </div>
                 </div>
 
-                {/* Attendance */}
+                {}
                 <div className="flex items-center gap-2" aria-label={t('attendance.attendanceFractionAria', { present: String(presentCount), total: String(totalStudents) })}>
                   <Users className="w-5 h-5 text-mtu-turquoise-500" aria-hidden="true" />
                   <div>
@@ -207,7 +234,7 @@ export default function FullScreenQR({
                   </div>
                 </div>
 
-                {/* Rate */}
+                {}
                 <div className="hidden sm:flex items-center gap-2" aria-label={t('attendance.attendanceRateAria', { rate: String(attendanceRate) })}>
                   <div className={cn(
                     'w-2.5 h-2.5 rounded-full',
@@ -223,9 +250,9 @@ export default function FullScreenQR({
                 </div>
               </div>
 
-              {/* Actions + Live */}
+              {}
               <div className="flex items-center gap-3">
-                {/* Live indicator */}
+                {}
                 <output className="flex items-center gap-1.5 mr-2" aria-live="polite">
                   <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
                     <span className={`${prefersReducedMotion ? '' : 'animate-ping'} absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75`}></span>
@@ -257,7 +284,7 @@ export default function FullScreenQR({
             </div>
           </div>
 
-          {/* ESC hint */}
+          {}
           <p className="absolute bottom-14 sm:bottom-16 right-6 sm:right-10 text-mtu-gray-300 dark:text-mtu-gray-600 text-xs hidden sm:block">
             {t('attendance.escToClose')}
           </p>
@@ -268,3 +295,4 @@ export default function FullScreenQR({
   )
   : null;
 }
+

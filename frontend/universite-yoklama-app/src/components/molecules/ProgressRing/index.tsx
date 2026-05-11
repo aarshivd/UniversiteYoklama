@@ -28,7 +28,6 @@ const progressRingVariants = cva('', {
   },
 });
 
-// Color-only map (CVA'nın varsayılan size class'ını text/circle'a uygulamasını önler)
 const variantColorMap: Record<string, string> = {
   default: 'text-mtu-turquoise-500',
   primary: 'text-mtu-navy-500',
@@ -38,16 +37,16 @@ const variantColorMap: Record<string, string> = {
 };
 
 export interface ProgressRingProps extends Omit<VariantProps<typeof progressRingVariants>, 'size'> {
-  readonly value: number; // 0-100
+  readonly value: number;
   readonly max?: number;
   readonly label?: string;
   readonly showValue?: boolean;
   readonly strokeWidth?: number;
   readonly className?: string;
   readonly animated?: boolean;
-  /** Size variant or custom pixel size */
+
   readonly size?: 'sm' | 'md' | 'lg' | 'xl' | number;
-  /** Custom color (overrides variant) */
+
   readonly color?: string;
 }
 
@@ -79,7 +78,6 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
     const rawValue = (value / max) * 100;
     const normalizedValue = Number.isFinite(rawValue) ? Math.min(Math.max(rawValue, 0), 100) : 0;
 
-    // Handle both string variants and numeric sizes
     const isCustomSize = typeof size === 'number';
     const sizeKey = isCustomSize ? 'sm' : (size ?? 'md');
     const dimensions = isCustomSize
@@ -109,7 +107,7 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            {/* Altın→Turkuaz→Lacivert gradyan tanımı */}
+            {}
             <defs>
               <linearGradient id={`ring-gradient-${variant}`} x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="var(--color-mtu-gold-400)" />
@@ -119,7 +117,7 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
               </linearGradient>
             </defs>
 
-            {/* Background circle */}
+            {}
             <circle
               cx={dimensions.size / 2}
               cy={dimensions.size / 2}
@@ -131,7 +129,7 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
               opacity={0.15}
             />
 
-            {/* Progress circle */}
+            {}
             {shouldAnimate ? (
               <motion.circle
                 cx={dimensions.size / 2}
@@ -223,3 +221,4 @@ export const ProgressRing = forwardRef<HTMLDivElement, ProgressRingProps>(
 ProgressRing.displayName = 'ProgressRing';
 
 export default ProgressRing;
+

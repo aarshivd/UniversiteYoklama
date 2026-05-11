@@ -14,7 +14,6 @@ import { Select } from '@/components/atoms/Select';
 import { TableSkeleton } from '@/components/atoms/Skeleton';
 import { EmptyState } from '@/components/molecules/EmptyState';
 
-// Types
 export interface Column<T> {
   id: string;
   header: string | ReactNode;
@@ -44,35 +43,28 @@ export interface DataTableProps<T> extends VariantProps<typeof tableVariants> {
   data: T[];
   columns: Column<T>[];
 
-  // Identification
   rowKey?: keyof T | ((row: T) => string);
 
-  // Sorting
   sortable?: boolean;
   defaultSort?: SortConfig;
   onSort?: (config: SortConfig) => void;
 
-  // Pagination
   pagination?: PaginationConfig;
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (size: number) => void;
 
-  // Selection
   selectable?: boolean;
   selectedRows?: string[];
   onSelectionChange?: (selectedIds: string[]) => void;
 
-  // States
   isLoading?: boolean;
   emptyState?: ReactNode;
   emptyTitle?: string;
   emptyDescription?: string;
 
-  // Row behavior
   onRowClick?: (row: T) => void;
   rowClassName?: string | ((row: T, index: number) => string);
 
-  // Styling
   stickyHeader?: boolean;
   maxHeight?: string;
   className?: string;
@@ -111,20 +103,17 @@ const alignClasses = {
   right: 'text-right',
 };
 
-// Helper function to get row key
 function getRowKey<T>(row: T, rowKey: DataTableProps<T>['rowKey'], index: number): string {
   if (!rowKey) return String(index);
   if (typeof rowKey === 'function') return rowKey(row);
   return String(row[rowKey]);
 }
 
-// Helper function to get cell value
 function getCellValue<T>(row: T, accessor: Column<T>['accessor']): unknown {
   if (typeof accessor === 'function') return accessor(row);
   return row[accessor];
 }
 
-// Sort Icon Component
 function SortIcon({ direction }: Readonly<{ direction?: 'asc' | 'desc' }>) {
   if (!direction) {
     return <ChevronsUpDown className="w-4 h-4 opacity-50" />;
@@ -136,7 +125,6 @@ function SortIcon({ direction }: Readonly<{ direction?: 'asc' | 'desc' }>) {
   );
 }
 
-// Pagination Component
 interface PaginationProps {
   page: number;
   pageSize: number;
@@ -248,7 +236,6 @@ function Pagination({
   );
 }
 
-// Main DataTable Component
 export function DataTable<T>({
   data,
   columns,
@@ -293,7 +280,6 @@ export function DataTable<T>({
     [sortConfig, onSort]
   );
 
-  // Client-side sorting when onSort is not provided
   const sortedData = useMemo(() => {
   
     if (onSort || !sortConfig || !sortable) return data;
@@ -364,7 +350,6 @@ export function DataTable<T>({
 
   const sizeClass = cellSizeClasses[size || 'md'];
 
-  // Loading state
   if (isLoading) {
     return (
       <div className={cn('rounded-xl overflow-hidden', containerClassName)}>
@@ -373,7 +358,6 @@ export function DataTable<T>({
     );
   }
 
-  // Empty state
   if (data.length === 0) {
     return (
       <div className={cn('rounded-xl overflow-hidden', containerClassName)}>
@@ -544,3 +528,4 @@ export function DataTable<T>({
 }
 
 export { tableVariants };
+

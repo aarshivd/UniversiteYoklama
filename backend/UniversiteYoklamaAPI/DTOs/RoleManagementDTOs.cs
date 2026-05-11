@@ -2,14 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace UniversiteYoklamaAPI.DTOs
 {
-    // ============================================
-    // TERFİ / TENZİL DTO'LARI
-    // ============================================
 
-    /// <summary>
-    /// Öğretmeni Admin'e (Bölüm Danışmanı) terfi ettirmek için DTO
-    /// SuperAdmin tarafından kullanılır
-    /// </summary>
     public class PromoteToAdminDto
     {
         [Required(ErrorMessage = "Öğretmen ID'si gereklidir.")]
@@ -22,10 +15,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? Note { get; set; }
     }
 
-    /// <summary>
-    /// Admin'i Teacher'a tenzil ettirmek için DTO
-    /// SuperAdmin tarafından kullanılır
-    /// </summary>
     public class DemoteToTeacherDto
     {
         [Required(ErrorMessage = "Admin ID'si gereklidir.")]
@@ -35,10 +24,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? Note { get; set; }
     }
 
-    /// <summary>
-    /// Admin'i SuperAdmin'e (Dekan) terfi ettirmek için DTO
-    /// AlfaAdmin tarafından kullanılır
-    /// </summary>
     public class PromoteToSuperAdminDto
     {
         [Required(ErrorMessage = "Admin ID'si gereklidir.")]
@@ -51,10 +36,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? Note { get; set; }
     }
 
-    /// <summary>
-    /// SuperAdmin'i Admin'e tenzil ettirmek için DTO
-    /// AlfaAdmin tarafından kullanılır
-    /// </summary>
     public class DemoteToAdminDto
     {
         [Required(ErrorMessage = "SuperAdmin ID'si gereklidir.")]
@@ -67,9 +48,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? Note { get; set; }
     }
 
-    /// <summary>
-    /// Terfi/Tenzil işlemi sonucu
-    /// </summary>
     public class RoleChangeResultDto
     {
         public bool Success { get; set; }
@@ -80,13 +58,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public DateTime? ChangedAt { get; set; }
     }
 
-    // ============================================
-    // KULLANICI YÖNETİMİ DTO'LARI
-    // ============================================
 
-    /// <summary>
-    /// Kullanıcı detayları (yönetim paneli için)
-    /// </summary>
     public class UserManagementDto
     {
         public int Id { get; set; }
@@ -108,9 +80,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public DateTime? PromotedDate { get; set; }
     }
 
-    /// <summary>
-    /// Fakültedeki öğretmenler listesi (SuperAdmin için)
-    /// </summary>
     public class FacultyTeacherDto
     {
         public int Id { get; set; }
@@ -121,12 +90,9 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? DepartmentName { get; set; }
         public int CourseCount { get; set; }
         public bool IsActive { get; set; }
-        public bool CanPromoteToAdmin { get; set; } // Zaten Admin değilse true
+        public bool CanPromoteToAdmin { get; set; }
     }
 
-    /// <summary>
-    /// Fakültedeki adminler listesi (SuperAdmin için)
-    /// </summary>
     public class FacultyAdminDto
     {
         public int Id { get; set; }
@@ -140,13 +106,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool IsActive { get; set; }
     }
 
-    // ============================================
-    // SUPERADMIN RAPORLARI DTO'LARI
-    // ============================================
 
-    /// <summary>
-    /// Fakülte genelindeki devamsızlık özeti (SuperAdmin için)
-    /// </summary>
     public class FacultyAttendanceOverviewDto
     {
         public int FacultyId { get; set; }
@@ -160,9 +120,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public List<DepartmentAttendanceSummaryDto> DepartmentSummaries { get; set; } = new();
     }
 
-    /// <summary>
-    /// Bölüm bazında devamsızlık özeti
-    /// </summary>
     public class DepartmentAttendanceSummaryDto
     {
         public int DepartmentId { get; set; }
@@ -173,13 +130,10 @@ namespace UniversiteYoklamaAPI.DTOs
         public int TeacherCount { get; set; }
         public int TotalSessions { get; set; }
         public double AttendanceRate { get; set; }
-        public int StudentsAtRisk { get; set; } // Devamsızlık limiti aşmak üzere olan öğrenciler
-        public string? AdminName { get; set; } // Bölüm danışmanı adı
+        public int StudentsAtRisk { get; set; }
+        public string? AdminName { get; set; }
     }
 
-    /// <summary>
-    /// Fakültedeki ders bazlı devamsızlık detayları (SuperAdmin için)
-    /// </summary>
     public class FacultyCourseAttendanceDto
     {
         public int CourseId { get; set; }
@@ -197,13 +151,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public DateTime? LastSessionDate { get; set; }
     }
 
-    // ============================================
-    // ALFA ADMIN RAPORLARI DTO'LARI
-    // ============================================
 
-    /// <summary>
-    /// Üniversite genelindeki devamsızlık özeti (AlfaAdmin için)
-    /// </summary>
     public class UniversityAttendanceOverviewDto
     {
         public int TotalFaculties { get; set; }
@@ -220,9 +168,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public List<FacultyAttendanceSummaryDto> FacultySummaries { get; set; } = new();
     }
 
-    /// <summary>
-    /// Fakülte bazında devamsızlık özeti (AlfaAdmin için)
-    /// </summary>
     public class FacultyAttendanceSummaryDto
     {
         public int FacultyId { get; set; }
@@ -240,9 +185,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public int StudentsContinuing { get; set; }
     }
 
-    /// <summary>
-    /// Tüm kullanıcıların rol dağılımı (AlfaAdmin için)
-    /// </summary>
     public class UserRoleDistributionDto
     {
         public int TotalUsers { get; set; }
@@ -256,9 +198,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public int UnverifiedUsers { get; set; }
     }
 
-    /// <summary>
-    /// SuperAdmin listesi (AlfaAdmin için)
-    /// </summary>
     public class SuperAdminListDto
     {
         public int Id { get; set; }
@@ -272,13 +211,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool IsActive { get; set; }
     }
 
-    // ============================================
-    // BÖLÜM YÖNETİMİ DTO'LARI (SUPERADMIN İÇİN)
-    // ============================================
 
-    /// <summary>
-    /// SuperAdmin'in bölüm oluşturması için DTO
-    /// </summary>
     public class SuperAdminCreateDepartmentDto
     {
         [Required(ErrorMessage = "Bölüm adı gereklidir.")]
@@ -289,9 +222,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? Code { get; set; }
     }
 
-    /// <summary>
-    /// SuperAdmin'in bölüm güncellemesi için DTO
-    /// </summary>
     public class SuperAdminUpdateDepartmentDto
     {
         [Required(ErrorMessage = "Bölüm adı gereklidir.")]
@@ -304,16 +234,8 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool IsActive { get; set; } = true;
     }
 
-    // NOTE: DepartmentDetailDto is defined in DepartmentDTOs.cs
-    // It extends DepartmentDto with StudentCount, TeacherCount, AdminId, AdminName
 
-    // ============================================
-    // KULLANICI DURUM DEĞİŞİKLİĞİ DTO'LARI
-    // ============================================
 
-    /// <summary>
-    /// Kullanıcıyı aktif/pasif yapma DTO'su
-    /// </summary>
     public class ToggleUserStatusDto
     {
         [Required(ErrorMessage = "Kullanıcı ID'si gereklidir.")]
@@ -325,9 +247,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? Note { get; set; }
     }
 
-    /// <summary>
-    /// Kullanıcı durum değişikliği sonucu
-    /// </summary>
     public class UserStatusResultDto
     {
         public bool Success { get; set; }

@@ -45,19 +45,14 @@ namespace UniversiteYoklamaAPI.Controllers
 
         private int? GetCurrentUserDepartmentId()
         {
-            // DepartmentId claim'ini JWT token'dan oku
             var departmentClaim = User.FindFirstValue("DepartmentId");
             if (string.IsNullOrEmpty(departmentClaim) || !int.TryParse(departmentClaim, out int departmentId))
             {
-                // Eğer DepartmentId claim'i yoksa veya geçersizse null dön
                 return null;
             }
             return departmentId;
         }
         
-        // ============================================
-        // CRUD İŞLEMLERİ (Admin Yetkili)
-        // ============================================
 
         [HttpPost]
         [Authorize(Roles = "Admin")]
@@ -66,22 +61,19 @@ namespace UniversiteYoklamaAPI.Controllers
             try
             {
                 var userId = GetCurrentUserId();
-                var departmentId = GetCurrentUserDepartmentId(); // Bölüm ID'sini al
+                var departmentId = GetCurrentUserDepartmentId();
 
                 if (!departmentId.HasValue)
                 {
-                    // DepartmentId yoksa, yetkilendirme (403 Forbidden) hatası dön
                     return Forbid("Bölüm bilgisi olmayan danışman sınıf oluşturamaz.");
                 }
 
-                // Kullanıcının bölümünün veritabanında varlığını kontrol et (Opsiyonel ama iyi bir pratik)
                 var department = await _context.Departments.FindAsync(departmentId.Value);
                 if (department == null)
                 {
                     return BadRequest(ApiResponseDto<ClassroomDto>.ErrorResult("Kullanıcının bölüm bilgisi veritabanında bulunamadı."));
                 }
 
-                // Aynı isimde, aynı bina isminde ve AYNI BÖLÜMDE aktif bir sınıf var mı kontrol et
                 var existingClassroom = await _context.Classrooms
                     .FirstOrDefaultAsync(c => c.Name == classroomDto.Name && c.BuildingName == classroomDto.BuildingName && c.DepartmentId == departmentId.Value && c.IsActive);
 
@@ -101,7 +93,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     Tolerance = classroomDto.Tolerance,
                     CreatedBy = userId,
                     Creator = creator,
-                    DepartmentId = departmentId.Value, // DepartmentId'yi ata
+                    DepartmentId = departmentId.Value,
                     Department = department
                 };
 
@@ -138,9 +130,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
         
-        /// <summary>
-        /// Yalnızca kullanıcının bölümündeki aktif sınıfları getirir.
-        /// </summary>
         [HttpGet]
         public async Task<ActionResult<ApiResponseDto<List<ClassroomDto>>>> GetClassrooms()
         {
@@ -196,7 +185,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     return Forbid("Bölüm bilgisi bulunamadı.");
                 }
 
-                // YALNIZCA kullanıcının bölümündeki aktif sınıfı getir
                 var classroom = await _context.Classrooms
                     .Include(c => c.Creator)
                     .FirstOrDefaultAsync(c => c.Id == id && c.IsActive && c.DepartmentId == departmentId.Value);
@@ -239,7 +227,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     return Forbid("Bölüm bilgisi olmayan danışman sınıf güncelleyemez.");
                 }
 
-                // YALNIZCA kullanıcının bölümündeki aktif sınıfı bul
                 var classroom = await _context.Classrooms
                     .Include(c => c.Creator)
                     .FirstOrDefaultAsync(c => c.Id == id && c.IsActive && c.DepartmentId == departmentId.Value);
@@ -249,7 +236,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     return NotFound(ApiResponseDto<ClassroomDto>.ErrorResult("Sınıf bulunamadı veya bu sınıfa erişim yetkiniz yok."));
                 }
 
-                // Aynı isimde, aynı bina isminde ve AYNI BÖLÜMDE başka bir aktif sınıf var mı kontrol et (kendisi hariç)
                 var existingClassroom = await _context.Classrooms
                     .FirstOrDefaultAsync(c => c.Id != id && c.Name == updateDto.Name && c.BuildingName == updateDto.BuildingName && c.DepartmentId == departmentId.Value && c.IsActive);
 
@@ -258,7 +244,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     return BadRequest(ApiResponseDto<ClassroomDto>.ErrorResult("Bu isimde bir sınıf zaten mevcut."));
                 }
 
-                // Sınıf bilgilerini güncelle
                 classroom.Name = updateDto.Name;
                 classroom.BuildingName = updateDto.BuildingName;
                 classroom.Latitude = updateDto.Latitude;
@@ -306,7 +291,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     return Forbid("Bölüm bilgisi olmayan danışman sınıf silemez.");
                 }
 
-                // YALNIZCA kullanıcının bölümündeki sınıfı silmek için bul
                 var classroom = await _context.Classrooms
                     .Include(c => c.Courses)
                     .FirstOrDefaultAsync(c => c.Id == id && c.DepartmentId == departmentId.Value);
@@ -316,17 +300,12 @@ namespace UniversiteYoklamaAPI.Controllers
                     return NotFound(ApiResponseDto<bool>.ErrorResult("Sınıf bulunamadı veya erişim yetkiniz yok."));
                 }
 
-                // Perform hard delete: remove related courses and their dependent records, then remove classroom
                 {
-                    // Course'ları ve bunlara bağlı tüm kayıtları silme işlemi:
-                    // 1. CourseId'leri topla
                     var courseIds = classroom.Courses.Select(c => c.Id).ToList();
 
-                    // 2. AttendanceSession'ları topla
                     var sessions = await _context.AttendanceSessions.Where(s => courseIds.Contains(s.CourseId)).ToListAsync();
                     var sessionIds = sessions.Select(s => s.Id).ToList();
 
-                    // 3. İlgili kayıtları toplu sil
                     if (sessionIds.Any())
                     {
                         var attendanceRecords = await _context.AttendanceRecords.Where(ar => sessionIds.Contains(ar.SessionId)).ToListAsync();
@@ -335,7 +314,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     
                     if (sessions.Any()) _context.AttendanceSessions.RemoveRange(sessions);
                     
-                    // SessionTemplates, SingleSessions, StudentCourses ve Course'ları sil
                     foreach (var courseId in courseIds)
                     {
                         var studentCourses = await _context.StudentCourses.Where(sc => sc.CourseId == courseId).ToListAsync();
@@ -351,7 +329,6 @@ namespace UniversiteYoklamaAPI.Controllers
                         if (course != null) _context.Courses.Remove(course);
                     }
 
-                    // Sınıfı sil
                     var deptId = classroom.DepartmentId;
                     _context.Classrooms.Remove(classroom);
 

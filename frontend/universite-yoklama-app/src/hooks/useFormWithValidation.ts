@@ -21,27 +21,7 @@ export interface UseFormWithValidationReturn<TFormData extends FieldValues>
   isSubmitting: boolean;
 }
 
-/**
- * Custom hook combining react-hook-form with Zod validation and toast notifications
- *
- * @example
- * ```tsx
- * const { register, handleSubmit, formState, onSubmit } = useFormWithValidation({
- *   schema: loginSchema,
- *   onSuccess: async (data) => {
- *     await api.login(data);
- *   },
- *   successMessage: 'Giriş başarılı!',
- * });
- *
- * return (
- *   <form onSubmit={onSubmit}>
- *     <Input {...register('email')} error={formState.errors.email?.message} />
- *     <Button type="submit" isLoading={formState.isSubmitting}>Giriş</Button>
- *   </form>
- * );
- * ```
- */
+
 export function useFormWithValidation<TFormData extends FieldValues>({
   schema,
   onSuccess,
@@ -53,7 +33,6 @@ export function useFormWithValidation<TFormData extends FieldValues>({
 }: UseFormWithValidationOptions<TFormData>): UseFormWithValidationReturn<TFormData> {
   const form = useForm<TFormData>({
     ...formOptions,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(schema as any) as Resolver<TFormData>,
   });
 
@@ -77,7 +56,6 @@ export function useFormWithValidation<TFormData extends FieldValues>({
       }
     },
     (errors) => {
-      // Validation errors
       console.log('Validation errors:', errors);
 
       if (showToast) {
@@ -95,9 +73,7 @@ export function useFormWithValidation<TFormData extends FieldValues>({
   };
 }
 
-/**
- * Helper function to extract error messages from form state
- */
+
 export function getFieldError(
   errors: Record<string, { message?: string }>,
   fieldName: string
@@ -106,16 +82,12 @@ export function getFieldError(
   return error?.message?.toString();
 }
 
-/**
- * Helper to check if a field has an error
- */
+
 export function hasFieldError(errors: Record<string, unknown>, fieldName: string): boolean {
   return !!errors[fieldName];
 }
 
-/**
- * Helper to get field props for common input attributes
- */
+
 export function getFieldProps<T extends FieldValues>(
   form: UseFormReturn<T>,
   name: Path<T>
@@ -127,25 +99,7 @@ export function getFieldProps<T extends FieldValues>(
   };
 }
 
-/**
- * Multi-step form state management hook
- *
- * @example
- * ```tsx
- * const multiStep = useMultiStepForm({
- *   totalSteps: 3,
- *   initialStep: 0,
- * });
- *
- * // In your render:
- * <FormStepper currentStep={multiStep.currentStep} steps={steps} />
- *
- * // Navigation:
- * <Button onClick={multiStep.nextStep} disabled={multiStep.isLastStep}>
- *   İleri
- * </Button>
- * ```
- */
+
 
 export interface UseMultiStepFormOptions {
   totalSteps: number;
@@ -219,3 +173,4 @@ export function useMultiStepForm({
     reset,
   };
 }
+

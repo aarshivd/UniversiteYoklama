@@ -1,12 +1,7 @@
 import { z } from 'zod';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// MANAGE CLASSROOMS TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Derslik arayüzü
- */
+
 export interface Classroom {
   id: number;
   name: string;
@@ -19,18 +14,14 @@ export interface Classroom {
   createdBy?: string;
 }
 
-/**
- * Derslik filtreleri
- */
+
 export interface ClassroomFilters {
   search: string;
   buildingName?: string;
   isActive?: boolean;
 }
 
-/**
- * Derslik form verisi
- */
+
 export interface ClassroomFormData {
   name: string;
   buildingName: string;
@@ -39,21 +30,14 @@ export interface ClassroomFormData {
   tolerance: number;
 }
 
-/**
- * Konum verisi
- */
+
 export interface LocationData {
   latitude: number;
   longitude: number;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ZOD SCHEMAS
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Derslik şeması
- */
+
 export const classroomSchema = z.object({
   name: z
     .string()
@@ -77,22 +61,15 @@ export const classroomSchema = z.object({
     .max(1000, 'Tolerans en fazla 1000 metre olabilir'),
 });
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CONSTANTS
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Durum seçenekleri
- */
+
 export const STATUS_OPTIONS = [
   { value: 'all', label: 'Tümü' },
   { value: 'active', label: 'Aktif' },
   { value: 'inactive', label: 'Pasif' },
 ];
 
-/**
- * Varsayılan tolerans değerleri
- */
+
 export const TOLERANCE_PRESETS = [
   { value: 10, label: '10m - Çok Hassas' },
   { value: 25, label: '25m - Hassas' },
@@ -103,10 +80,9 @@ export const TOLERANCE_PRESETS = [
   { value: 1000, label: '1000m - Maksimum' },
 ];
 
-/**
- * MTÜ kampüs merkezi (varsayılan konum)
- */
+
 export const DEFAULT_CENTER: LocationData = {
-  latitude: 38.3561, // MTÜ Rektörlük Binası, Malatya
+  latitude: 38.3561,
   longitude: 38.3096,
 };
+

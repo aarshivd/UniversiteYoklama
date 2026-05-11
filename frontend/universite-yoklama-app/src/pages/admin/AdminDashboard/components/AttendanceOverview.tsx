@@ -43,7 +43,6 @@ export default function AttendanceOverview({
     );
   }
 
-  // Approximate weekly variation from the average rates
   const dayLabels = [t('admin.monday'), t('admin.tuesday'), t('admin.wednesday'), t('admin.thursday'), t('admin.friday')];
   const weeklyData = [
     { day: dayLabels[0], rate: statistics.weeklyAttendanceRate * 0.95, monthlyRate: statistics.monthlyAttendanceRate * 0.97 },
@@ -115,7 +114,7 @@ export default function AttendanceOverview({
         </div>
       </div>
 
-      {/* Summary Cards */}
+      {}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
         {summaryCards.map((card) => (
           <GlassCard
@@ -133,7 +132,7 @@ export default function AttendanceOverview({
         ))}
       </div>
 
-      {/* Chart */}
+      {}
       <div className="glass-chart-bg p-4 h-48 sm:h-64">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
@@ -180,3 +179,4 @@ export default function AttendanceOverview({
     </GlassCard>
   );
 }
+

@@ -16,14 +16,12 @@ interface Props {
 export default function DeviceFilters({ filters, onChange, onRefresh, isRefreshing }: Props) {
   const [searchValue, setSearchValue] = useState(filters.search);
 
-  // Always hold the latest filters in a ref to avoid stale closures in debounce
   const filtersRef = useRef(filters);
   useEffect(() => {
   
     filtersRef.current = filters;
   }, [filters]);
 
-  // Debounce search input (300ms) — reads from ref, never stale
   useEffect(() => {
   
     const timer = setTimeout(() => {
@@ -35,7 +33,6 @@ export default function DeviceFilters({ filters, onChange, onRefresh, isRefreshi
     return () => clearTimeout(timer);
   }, [searchValue]);
 
-  // Sync if parent resets search externally
   useEffect(() => {
   
     setSearchValue(filters.search);
@@ -86,3 +83,4 @@ export default function DeviceFilters({ filters, onChange, onRefresh, isRefreshi
     </div>
   );
 }
+

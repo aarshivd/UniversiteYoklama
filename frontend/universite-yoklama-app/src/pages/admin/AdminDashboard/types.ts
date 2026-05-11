@@ -1,5 +1,3 @@
-// AdminDashboard Types
-// Extended types for admin dashboard page components
 
 import type { ComponentType } from 'react';
 import type {
@@ -10,7 +8,6 @@ import type {
   DepartmentStats,
 } from '@/types/dashboard.types';
 
-// Re-export base types for convenience
 export type {
   AdminDepartmentDashboard,
   AdminDepartmentStatistics,
@@ -19,14 +16,12 @@ export type {
   DepartmentStats,
 };
 
-// Extended pending items for dashboard
 export interface PendingItemsData {
   pendingExcuses: number;
   pendingDeviceRequests: number;
   scheduleConflicts: number;
 }
 
-// Stats card configuration
 export interface StatCardConfig {
   title: string;
   value: string | number;
@@ -39,7 +34,6 @@ export interface StatCardConfig {
   };
 }
 
-// Department stat for chart
 export interface DepartmentStatItem {
   departmentId: number;
   departmentName: string;
@@ -49,7 +43,6 @@ export interface DepartmentStatItem {
   attendanceRate: number;
 }
 
-// Activity type colors (MTU brand palette)
 export const activityTypeColors: Record<string, string> = {
   Create: 'text-mtu-turquoise-500',
   Update: 'text-mtu-navy-400',
@@ -62,7 +55,6 @@ export const activityTypeColors: Record<string, string> = {
   End: 'text-mtu-navy-400',
 };
 
-// Activity type icon container gradient backgrounds
 export const activityTypeBgColors: Record<string, string> = {
   Create: 'bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10',
   Update: 'bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10',
@@ -75,7 +67,6 @@ export const activityTypeBgColors: Record<string, string> = {
   End: 'bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10',
 };
 
-// Activity type icons
 export const activityTypeIcons: Record<string, string> = {
   Create: 'Plus',
   Update: 'Edit',
@@ -87,3 +78,4 @@ export const activityTypeIcons: Record<string, string> = {
   Start: 'Play',
   End: 'Square',
 };
+

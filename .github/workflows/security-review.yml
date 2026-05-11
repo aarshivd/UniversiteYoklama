@@ -1,0 +1,31 @@
+name: Security Review
+
+on:
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Frontend audit
+        working-directory: frontend/universite-yoklama-app
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
+      - name: Mobile audit
+        working-directory: mobile/mtu-yoklama
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
+      - name: .NET vulnerability scan
+        working-directory: backend/UniversiteYoklamaAPI
+        run: |
+          dotnet restore
+          dotnet list package --vulnerable --include-transitive 2>&1 | tee vuln-report.txt
+          if grep -q "has the following vulnerable packages" vuln-report.txt; then
+            echo "::warning::Vulnerable packages found — review vuln-report.txt"
+          fi
+        continue-on-error: true

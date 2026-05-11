@@ -2,19 +2,14 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { Suspense, lazy } from 'react';
 import { USER_ROLES } from '@/utils/constants';
 
-// Components
 import { Spinner as LoadingSpinner } from '@/components/atoms/Spinner';
 import { ProtectedRoute } from '@/components/guards/ProtectedRoute';
 import { GuestRoute } from '@/components/guards/GuestRoute';
 
-// Layouts
 import { DashboardLayout } from '@/components/templates/DashboardLayout';
 import { AuthLayout } from '@/components/templates/AuthLayout';
 import { MinimalLayout } from '@/components/templates/MinimalLayout';
 
-// =============================================
-// LOADING COMPONENT & HELPER
-// =============================================
 
 const PageLoader = () => (
   <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-white to-primary-50/30">
@@ -34,20 +29,16 @@ const Loadable = <P extends object>(Component: React.ComponentType<P>) =>
     );
   };
 
-// =============================================
-// LAZY LOADED PAGES
-// =============================================
 
-// Auth Pages
 const LoginPage = Loadable(lazy(() => import('@/pages/auth/LoginPage')));
 const RegisterPage = Loadable(lazy(() => import('@/pages/auth/RegisterPage')));
 const ForgotPasswordPage = Loadable(lazy(() => import('@/pages/auth/ForgotPasswordPage')));
 const ResetPasswordPage = Loadable(lazy(() => import('@/pages/auth/ResetPasswordPage')));
 const DeviceBindingPage = Loadable(lazy(() => import('@/pages/auth/DeviceBindingPage')));
 const DeviceChangeRequestPage = Loadable(lazy(() => import('@/pages/auth/DeviceChangeRequestPage')));
+const BackupCodeLoginPage = Loadable(lazy(() => import('@/pages/auth/BackupCodeLoginPage')));
 const SelectInterfacePage = Loadable(lazy(() => import('@/pages/auth/SelectInterface')));
 
-// Student Pages
 const StudentDashboard = Loadable(lazy(() => import('@/pages/student/StudentDashboard')));
 const StudentCourses = Loadable(lazy(() => import('@/pages/student/MyCourses')));
 const StudentQRScanner = Loadable(lazy(() => import('@/pages/student/QRScannerPage')));
@@ -55,8 +46,8 @@ const StudentAttendance = Loadable(lazy(() => import('@/pages/student/Attendance
 const StudentExcuses = Loadable(lazy(() => import('@/pages/student/MyExcuses')));
 const StudentReports = Loadable(lazy(() => import('@/pages/student/MyReports')));
 const StudentSubmitExcuse = Loadable(lazy(() => import('@/pages/student/SubmitExcuse')));
+const StudentSecurity = Loadable(lazy(() => import('@/pages/student/Security')));
 
-// Teacher Pages
 const TeacherDashboard = Loadable(lazy(() => import('@/pages/teacher/TeacherDashboard')));
 const TeacherCourses = Loadable(lazy(() => import('@/pages/teacher/MyCourses')));
 const TeacherStartSession = Loadable(lazy(() => import('@/pages/teacher/StartSession')));
@@ -65,7 +56,6 @@ const TeacherReports = Loadable(lazy(() => import('@/pages/teacher/TeacherReport
 const TeacherActiveSession = Loadable(lazy(() => import('@/pages/teacher/ActiveSession')));
 const TeacherCourseStudents = Loadable(lazy(() => import('@/pages/teacher/CourseStudents')));
 
-// Admin Pages
 const AdminDashboard = Loadable(lazy(() => import('@/pages/admin/AdminDashboard')));
 const AdminCourses = Loadable(lazy(() => import('@/pages/admin/ManageCourses')));
 const AdminStudents = Loadable(lazy(() => import('@/pages/admin/ManageStudents')));
@@ -80,15 +70,13 @@ const AdminAuditLogs = Loadable(lazy(() => import('@/pages/admin/AuditLogs')));
 const AdminSchedulePlanner = Loadable(lazy(() => import('@/pages/admin/SchedulePlanner')));
 const AdminExamScheduler = Loadable(lazy(() => import('@/pages/admin/ExamScheduler')));
 const AdminAttendanceManagement = Loadable(lazy(() => import('@/pages/admin/AttendanceManagement')));
-// SuperAdmin Pages
+const AdminSemesters = Loadable(lazy(() => import('@/pages/admin/ManageSemesters')));
 const SuperAdminDashboard = Loadable(lazy(() => import('@/pages/superadmin/SuperAdminDashboard')));
 const SuperAdminFacultyOverview = Loadable(lazy(() => import('@/pages/superadmin/FacultyOverview')));
 const SuperAdminDepartments = Loadable(lazy(() => import('@/pages/superadmin/ManageDepartments')));
 const SuperAdminUserManagement = Loadable(lazy(() => import('@/pages/superadmin/UserManagement')));
 const SuperAdminReports = Loadable(lazy(() => import('@/pages/superadmin/FacultyReports')));
-const SuperAdminSemesters = Loadable(lazy(() => import('@/pages/superadmin/ManageSemesters')));
 
-// AlfaAdmin Pages
 const AlfaAdminDashboard = Loadable(lazy(() => import('@/pages/alfaadmin/AlfaAdminDashboard')));
 const AlfaAdminUniversityOverview = Loadable(lazy(() => import('@/pages/alfaadmin/UniversityOverview')));
 const AlfaAdminFaculties = Loadable(lazy(() => import('@/pages/alfaadmin/ManageFaculties')));
@@ -96,19 +84,16 @@ const AlfaAdminSuperAdmins = Loadable(lazy(() => import('@/pages/alfaadmin/Manag
 const AlfaAdminSettings = Loadable(lazy(() => import('@/pages/alfaadmin/SystemSettings')));
 const AlfaAdminReports = Loadable(lazy(() => import('@/pages/alfaadmin/GlobalReports')));
 
-// Common Pages
 const ProfilePage = Loadable(lazy(() => import('@/pages/common/ProfilePage')));
 const SettingsPage = Loadable(lazy(() => import('@/pages/common/SettingsPage')));
 const HelpPage = Loadable(lazy(() => import('@/pages/common/HelpPage')));
 const ForceChangePasswordPage = Loadable(lazy(() => import('@/pages/common/ForceChangePasswordPage')));
 
-// Error Pages
 const NotFoundPage = Loadable(lazy(() => import('@/pages/errors/NotFoundPage')));
 const UnauthorizedPage = Loadable(lazy(() => import('@/pages/errors/UnauthorizedPage')));
 const ServerErrorPage = Loadable(lazy(() => import('@/pages/errors/ServerErrorPage')));
 
 export const router = createBrowserRouter([
-  // ========== AUTH ROUTES ==========
   {
     path: '/',
     element: (
@@ -124,10 +109,10 @@ export const router = createBrowserRouter([
       { path: 'reset-password', element: <ResetPasswordPage /> },
       { path: 'device-binding', element: <DeviceBindingPage /> },
       { path: 'device-change-request', element: <DeviceChangeRequestPage /> },
+      { path: 'backup-code-login', element: <BackupCodeLoginPage /> },
     ],
   },
 
-  // ========== INTERFACE SELECTION (dual-role users) ==========
   {
     path: '/select-interface',
     element: (
@@ -137,7 +122,6 @@ export const router = createBrowserRouter([
     ),
   },
 
-  // ========== STUDENT ROUTES ==========
   {
     path: '/student',
     element: (
@@ -154,10 +138,12 @@ export const router = createBrowserRouter([
       { path: 'excuses', element: <StudentExcuses /> },
       { path: 'reports', element: <StudentReports /> },
       { path: 'submit-excuse', element: <StudentSubmitExcuse /> },
+      { path: 'security', element: <StudentSecurity /> },
+      { path: 'my-devices', element: <Navigate to="/student/security" replace /> },
+      { path: 'backup-codes', element: <Navigate to="/student/security?tab=backup" replace /> },
     ],
   },
 
-  // ========== TEACHER ROUTES ==========
   {
     path: '/teacher',
     element: (
@@ -177,7 +163,6 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // ========== ADMIN ROUTES ==========
   {
     path: '/admin',
     element: (
@@ -201,11 +186,11 @@ export const router = createBrowserRouter([
       { path: 'reports', element: <AdminReports /> },
       { path: 'attendance-management', element: <AdminAttendanceManagement /> },
       { path: 'audit-logs', element: <AdminAuditLogs /> },
+      { path: 'semesters', element: <AdminSemesters /> },
       { path: 'settings', element: <AlfaAdminSettings /> },
     ],
   },
 
-  // ========== SUPER ADMIN ROUTES ==========
   {
     path: '/superadmin',
     element: (
@@ -222,11 +207,9 @@ export const router = createBrowserRouter([
       { path: 'admins', element: <Navigate to="/superadmin/user-management" replace /> },
       { path: 'promote-teachers', element: <Navigate to="/superadmin/user-management" replace /> },
       { path: 'reports', element: <SuperAdminReports /> },
-      { path: 'semesters', element: <SuperAdminSemesters /> },
     ],
   },
 
-  // ========== ALFA ADMIN ROUTES ==========
   {
     path: '/alfaadmin',
     element: (
@@ -244,7 +227,6 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // ========== FORCE CHANGE PASSWORD (no sidebar) ==========
   {
     path: '/force-change-password',
     element: (
@@ -254,7 +236,6 @@ export const router = createBrowserRouter([
     ),
   },
 
-  // ========== COMMON ROUTES ==========
   {
     path: '/',
     element: (
@@ -269,7 +250,6 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // ========== ERROR ROUTES ==========
   {
     path: '/',
     element: <MinimalLayout />,
@@ -280,3 +260,4 @@ export const router = createBrowserRouter([
     ],
   },
 ]);
+

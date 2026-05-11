@@ -8,44 +8,31 @@ import { motion } from 'framer-motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Lock, ShieldCheck, ArrowLeft, AlertCircle, KeyRound } from 'lucide-react';
 
-// Components
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { PasswordStrength } from '@/components/atoms/PasswordStrength';
 
-// Context
 import { useAuth } from '@/contexts/AuthContext';
 
-// Hooks
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
-// Utils
 import { handleApiError } from '@/utils/errorHandler';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 interface LocationState {
   email: string;
   verificationCode: string;
 }
 
-// ============================================================================
-// COMPONENT
-// ============================================================================
 export default function ResetPasswordPage() {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const { resetPassword, isLoading } = useAuth();
 
-  // Accessibility: Reduced motion preference
   const reducedMotion = usePrefersReducedMotion();
 
-  // Get state from navigation
   const state = location.state as LocationState | null;
 
-  // Redirect if no state
   useEffect(() => {
 
     if (!state?.email || !state?.verificationCode) {
@@ -53,18 +40,14 @@ export default function ResetPasswordPage() {
     }
   }, [state, navigate]);
 
-  // Form state
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  // Error state
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState<string | null>(null);
 
-  // Loading state
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Validate form
   const validateForm = (): boolean => {
 
     const newErrors: Record<string, string> = {};
@@ -87,7 +70,6 @@ export default function ResetPasswordPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  // Handle submit
   const handleSubmit = async () => {
 
     if (!validateForm() || !state) return;
@@ -105,7 +87,6 @@ export default function ResetPasswordPage() {
       if (!response.success) {
         setApiError(response.message || t('auth.passwordChangeFailed'));
       } else {
-        // Redirect to login page — user must login manually
         navigate('/login', { state: { passwordResetSuccess: true }, replace: true });
       }
     } catch (error: unknown) {
@@ -125,9 +106,9 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="w-full">
-      {/* Header */}
+      {}
       <div className="mb-6">
-        {/* Back Link */}
+        {}
         <Link
           to="/forgot-password"
           className="flex items-center gap-1 text-mtu-navy-400 hover:text-mtu-navy-700 transition-colors text-sm mb-4"
@@ -137,7 +118,7 @@ export default function ResetPasswordPage() {
           <span>{t('common.back')}</span>
         </Link>
 
-        {/* Title */}
+        {}
         <div className="text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-100 mb-4">
             <KeyRound className="w-8 h-8 text-mtu-turquoise-600" aria-hidden="true" />
@@ -149,7 +130,7 @@ export default function ResetPasswordPage() {
         </div>
       </div>
 
-      {/* API Error */}
+      {}
       {apiError && (
         <motion.div
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -166,9 +147,9 @@ export default function ResetPasswordPage() {
         </motion.div>
       )}
 
-      {/* Form */}
+      {}
       <div className="space-y-4">
-        {/* Password Input */}
+        {}
         <Input
           variant="glass-light"
           type="password"
@@ -189,7 +170,7 @@ export default function ResetPasswordPage() {
           {t('auth.passwordRequirements')}
         </div>
 
-        {/* Password Strength Indicator */}
+        {}
         {password && (
           <PasswordStrength
             password={password}
@@ -201,7 +182,7 @@ export default function ResetPasswordPage() {
           />
         )}
 
-        {/* Confirm Password Input */}
+        {}
         <Input
           variant="glass-light"
           type="password"
@@ -218,7 +199,7 @@ export default function ResetPasswordPage() {
           aria-label={t('auth.confirmPassword')}
         />
 
-        {/* Submit Button */}
+        {}
         <Button
           type="button"
           variant="secondary"
@@ -232,7 +213,7 @@ export default function ResetPasswordPage() {
         </Button>
       </div>
 
-      {/* Login Link */}
+      {}
       <p className="text-center text-mtu-navy-400 text-sm mt-6">
         {t('auth.rememberPassword')}{' '}
         <Link
@@ -245,3 +226,4 @@ export default function ResetPasswordPage() {
     </div>
   );
 }
+

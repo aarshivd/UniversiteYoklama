@@ -22,7 +22,6 @@ export default function SessionControls({
   const prefersReducedMotion = useReducedMotion();
   const [copyAnnouncement, setCopyAnnouncement] = useState('');
 
-  // Copy session code to clipboard with screen reader announcement
   const copySessionCode = async () => {
 
     try {
@@ -35,17 +34,14 @@ export default function SessionControls({
     }
   };
 
-  // QR Yazdırma fonksiyonu
   const handlePrint = async () => {
   
     try {
-      // QR data URL'i React tarafında oluştur (CDN'e bağımlılık yok)
       const QRCode = (await import('qrcode')).default;
       const qrDataUrl = await QRCode.toDataURL(qrCodeData, {
         width: 500,
         margin: 2,
         errorCorrectionLevel: 'H',
-        version: 10,
         color: { dark: '#000000', light: '#ffffff' },
       });
 
@@ -83,7 +79,7 @@ export default function SessionControls({
               min-height: 297mm; padding: 18mm 20mm;
             }
 
-            /* Header gradient strip */
+
             .header-strip {
               width: 100%; height: 4px;
               background: linear-gradient(90deg, #12A7CD, #B99C71, #12A7CD);
@@ -93,15 +89,15 @@ export default function SessionControls({
 
             .container { text-align: center; width: 100%; max-width: 170mm; flex: 1; }
 
-            /* Branding */
+
             .uni-name { font-size: 13px; font-weight: 600; color: #B99C71; text-transform: uppercase; letter-spacing: 4px; margin-bottom: 4px; }
             .system-label { font-size: 10px; font-weight: 500; color: #8d93ab; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 24px; }
 
-            /* Course info */
+
             .course-code { font-size: 22px; font-weight: 700; color: #12A7CD; letter-spacing: 3px; margin-bottom: 4px; }
             .course-name { font-size: 30px; font-weight: 800; color: #262F59; margin-bottom: 28px; line-height: 1.25; }
 
-            /* QR section */
+
             .qr-wrapper { display: inline-block; position: relative; margin-bottom: 24px; }
             .qr-container {
               background: #ffffff; border-radius: 20px; padding: 28px;
@@ -110,25 +106,25 @@ export default function SessionControls({
             }
             .qr-image { width: 420px; height: 420px; display: block; }
 
-            /* Session code */
+
             .session-label { font-size: 11px; font-weight: 600; color: #8d93ab; text-transform: uppercase; letter-spacing: 4px; margin-bottom: 6px; }
             .session-code {
               font-size: 52px; font-weight: 800; letter-spacing: 12px; color: #262F59;
               font-family: 'Courier New', monospace; margin-bottom: 20px;
             }
 
-            /* Divider */
+
             .divider { width: 60px; height: 2px; background: linear-gradient(90deg, #12A7CD, #B99C71); margin: 0 auto 20px; border-radius: 1px; }
 
-            /* Expiry */
+
             .expires { font-size: 16px; color: #676f8f; margin-bottom: 12px; }
             .expires strong { color: #262F59; font-weight: 700; }
 
-            /* Instructions */
+
             .instructions { font-size: 14px; color: #8d93ab; line-height: 1.6; margin-bottom: 8px; }
             .warning { font-size: 12px; color: #EF7F1A; font-weight: 600; margin-top: 10px; }
 
-            /* Footer */
+
             .footer {
               width: 100%; padding-top: 16px; margin-top: auto;
               border-top: 1px solid #e8f7fb;
@@ -186,12 +182,12 @@ export default function SessionControls({
 
   return (
     <section className="space-y-3" aria-label={t('attendance.sessionControls')}>
-      {/* Screen reader announcement for clipboard */}
+      {}
       <output aria-live="polite" className="sr-only">
         {copyAnnouncement}
       </output>
 
-      {/* Primary actions - 3 columns */}
+      {}
       <div className="grid grid-cols-3 gap-2">
         <Button
           variant="outline"
@@ -234,3 +230,4 @@ export default function SessionControls({
     </section>
   );
 }
+

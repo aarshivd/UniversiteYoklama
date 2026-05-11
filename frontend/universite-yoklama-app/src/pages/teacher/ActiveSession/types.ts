@@ -1,10 +1,7 @@
-// ActiveSession Page Types
-import type { AttendanceSession, AttendanceRecord, AttendanceStatus } from '@/types/attendance.types';
+import type { AttendanceSession, AttendanceRecord, AttendanceStatus, BlockMember } from '@/types/attendance.types';
 
-// Re-export for convenience
-export type { AttendanceSession, AttendanceRecord, AttendanceStatus };
+export type { AttendanceSession, AttendanceRecord, AttendanceStatus, BlockMember };
 
-// Live session DTO (from API)
 export interface LiveSessionDto {
   id: number;
   courseId: number;
@@ -21,13 +18,20 @@ export interface LiveSessionDto {
   qrCodeExpiry: string;
   validityDurationMinutes: number;
   totalStudents: number;
+
+  autoRefreshEnabled: boolean;
   presentCount: number;
   absentCount: number;
   attendedStudents: AttendedStudent[];
   notAttendedStudents: NotAttendedStudent[];
+  blockGroupId?: string;
+  blockOwnerSessionId?: number;
+  blockSize?: number;
+  blockMembers?: BlockMember[];
 }
 
-// Student who attended
+export type AttendanceMarkSource = 'Qr' | 'Manual' | 'Excuse' | 'AdminOverride';
+
 export interface AttendedStudent {
   studentId: number;
   studentNumber: string;
@@ -37,35 +41,32 @@ export interface AttendedStudent {
   deviceInfo?: string;
   distanceFromClassroom?: number;
   isLocationValid?: boolean;
+  markSource?: AttendanceMarkSource;
+  markedByName?: string | null;
 }
 
-// Student who hasn't attended yet
 export interface NotAttendedStudent {
   studentId: number;
   studentNumber: string;
   fullName: string;
 }
 
-// Session statistics
 export interface SessionStats {
   totalStudents: number;
   presentCount: number;
   absentCount: number;
   attendanceRate: number;
-  remainingTime: number; // seconds
+  remainingTime: number;
   isExpired: boolean;
 }
 
-// QR refresh response
 export interface QrRefreshResponse {
   qrCodeData: string;
   qrCodeExpiry: string;
 }
 
-// Tab type for attendance list
-export type AttendanceTab = 'present' | 'absent';
+export type AttendanceTab = 'class' | 'present' | 'absent';
 
-// Session status config
 export interface SessionStatusConfig {
   label: string;
   color: string;
@@ -94,7 +95,6 @@ export const sessionStatusConfig: Record<string, SessionStatusConfig> = {
   },
 };
 
-// Attendance status config
 export const attendanceStatusConfig: Record<AttendanceStatus, { label: string; color: string }> = {
   Present: {
     label: 'Mevcut',
@@ -114,11 +114,8 @@ export const attendanceStatusConfig: Record<AttendanceStatus, { label: string; c
   },
 };
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COMPONENT PROPS INTERFACES
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/** QRCodeDisplay component props */
+
 export interface QRCodeDisplayProps {
   qrCodeData: string;
   sessionCode: string;
@@ -126,15 +123,21 @@ export interface QRCodeDisplayProps {
   isRefreshing: boolean;
   onRefresh: () => void;
   onFullScreen: () => void;
+
+  autoRefreshEnabled: boolean;
+
+  onToggleAutoRefresh: () => void;
+
+  lastRefreshAt: number;
 }
 
-/** SessionTimer component props */
+
 export interface SessionTimerProps {
   expiryTime: string;
   validityDuration: number;
 }
 
-/** LiveAttendanceList component props */
+
 export interface LiveAttendanceListProps {
   attendedStudents: AttendedStudent[];
   notAttendedStudents: NotAttendedStudent[];
@@ -147,12 +150,12 @@ export interface LiveAttendanceListProps {
   isEnding: boolean;
 }
 
-/** AttendanceProgress component props */
+
 export interface AttendanceProgressProps {
   stats: SessionStats;
 }
 
-/** SessionControls component props */
+
 export interface SessionControlsProps {
   sessionCode: string;
   qrCodeData: string;
@@ -163,7 +166,7 @@ export interface SessionControlsProps {
   onRefreshQR: () => void;
 }
 
-/** FullScreenQR component props */
+
 export interface FullScreenQRProps {
   isOpen: boolean;
   onClose: () => void;
@@ -176,5 +179,10 @@ export interface FullScreenQRProps {
   totalStudents: number;
   onRefreshQR: () => void;
   isRefreshing: boolean;
+
+  autoRefreshEnabled: boolean;
+
+  lastRefreshAt: number;
 }
+
 

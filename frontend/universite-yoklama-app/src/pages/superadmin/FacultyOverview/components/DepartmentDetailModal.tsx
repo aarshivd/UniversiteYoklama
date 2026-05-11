@@ -2,11 +2,6 @@
 
 import { useTranslation } from '@/hooks/useTranslation';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEPARTMENT DETAIL MODAL (Drawer)
-// Shows department detail when clicking a department card in FacultyOverview
-// Uses GET /api/superadmin/departments/{id} — no 404 route needed
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useEffect, useState } from 'react';
 import { Building2, Users, BookOpen, UserCheck, AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
@@ -101,7 +96,7 @@ export default function DepartmentDetailModal({ departmentId, onClose }: Departm
         </div>
       ) : detail ? (
         <div className="p-4 space-y-4">
-          {/* Status badge */}
+          {}
           <div className="flex items-center gap-2">
             {detail.isActive ? (
               <Badge variant="success" size="sm">
@@ -119,7 +114,7 @@ export default function DepartmentDetailModal({ departmentId, onClose }: Departm
             )}
           </div>
 
-          {/* Advisor */}
+          {}
           <GlassCard variant="light" padding="md">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
@@ -134,7 +129,7 @@ export default function DepartmentDetailModal({ departmentId, onClose }: Departm
             </div>
           </GlassCard>
 
-          {/* Stats grid */}
+          {}
           <div className="grid grid-cols-2 gap-3">
             <GlassCard variant="light" padding="sm">
               <div className="flex items-center gap-2">
@@ -191,7 +186,7 @@ export default function DepartmentDetailModal({ departmentId, onClose }: Departm
             )}
           </div>
 
-          {/* Risk info */}
+          {}
           {report && report.studentsAtRisk > 0 && (
             <GlassCard
               variant="colored"
@@ -216,3 +211,4 @@ export default function DepartmentDetailModal({ departmentId, onClose }: Departm
     </Drawer>
   );
 }
+

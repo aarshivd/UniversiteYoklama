@@ -12,7 +12,7 @@ export interface FileUploadProps {
   hint?: string;
   disabled?: boolean;
   accept?: string;
-  maxSize?: number; // in bytes
+  maxSize?: number;
   showPreview?: boolean;
   variant?: 'default' | 'compact';
   className?: string;
@@ -27,7 +27,7 @@ export function FileUpload({
   hint,
   disabled = false,
   accept = 'image/*,.pdf',
-  maxSize = 5 * 1024 * 1024, // 5MB default
+  maxSize = 5 * 1024 * 1024,
   showPreview = true,
   variant = 'default',
   className,
@@ -44,7 +44,6 @@ export function FileUpload({
   
     if (disabled) return;
 
-    // Check file size
     if (file.size > maxSize) {
       onChange?.(null);
       return;
@@ -52,7 +51,6 @@ export function FileUpload({
 
     onChange?.(file);
 
-    // Generate preview for images
     if (file.type.startsWith('image/') && showPreview) {
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -293,3 +291,4 @@ export function FileUpload({
     </div>
   );
 }
+

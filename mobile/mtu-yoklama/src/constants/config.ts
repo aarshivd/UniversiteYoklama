@@ -1,8 +1,20 @@
 import { Platform } from 'react-native';
 
+const DEV_API_URL = Platform.OS === 'android'
+  ? 'http://10.0.2.2:5048/api'
+  : 'http://localhost:5048/api';
+
+const PROD_API_URL = 'https://api.yoklama.mtu.edu.tr';
+
+const RESOLVED_API_URL = process.env.EXPO_PUBLIC_API_URL || (__DEV__ ? DEV_API_URL : PROD_API_URL);
+
+if (__DEV__) {
+  console.log('[Config] API_BASE_URL =', RESOLVED_API_URL);
+}
+
 export const Config = {
   // API
-  API_BASE_URL: process.env.EXPO_PUBLIC_API_URL || 'https://api.yoklama.mtu.edu.tr',
+  API_BASE_URL: RESOLVED_API_URL,
   API_TIMEOUT: 15000,
 
   // Geofence

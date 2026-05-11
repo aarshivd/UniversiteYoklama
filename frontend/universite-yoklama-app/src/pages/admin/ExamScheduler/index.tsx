@@ -18,9 +18,6 @@ import ExamDnDView from './components/ExamDnDView';
 import { EXAM_TYPE_CONFIG } from './types';
 import type { ExamType, ExamDateRange, Teacher, Classroom } from './types';
 
-// =========================================================================
-// ANIMATION VARIANTS
-// =========================================================================
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -35,9 +32,6 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
-// =========================================================================
-// HELPERS
-// =========================================================================
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString('tr-TR', {
@@ -47,9 +41,6 @@ function formatDate(dateStr: string): string {
   });
 }
 
-// =========================================================================
-// COMPONENT
-// =========================================================================
 
 export default function ExamScheduler() {
   const { t } = useTranslation();
@@ -66,7 +57,6 @@ export default function ExamScheduler() {
     setSelectedSemesterId,
   } = useSelectedSemester();
 
-  // Fetch teachers + classrooms
   const fetchData = useCallback(async () => {
   
     try {
@@ -89,7 +79,6 @@ export default function ExamScheduler() {
     fetchData();
   }, [fetchData]);
 
-  // Get exam date range for active type from selected semester
   const getExamDateRange = (): ExamDateRange | null => {
   
     if (!selectedSemester) return null;
@@ -111,7 +100,6 @@ export default function ExamScheduler() {
   const examDateRange = getExamDateRange();
   const examTypeConfig = EXAM_TYPE_CONFIG[activeExamType];
 
-  // Loading state
   if (isLoading && !teachers.length && !classrooms.length) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -130,7 +118,7 @@ export default function ExamScheduler() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="gradient" padding="md">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -148,7 +136,7 @@ export default function ExamScheduler() {
               </div>
             </div>
 
-            {/* Semester Selector */}
+            {}
             <div className={cn("min-w-[220px]", isEditingListOrDnD && "opacity-50 pointer-events-none")}>
               <SemesterSelector
                 value={selectedSemesterId}
@@ -160,18 +148,18 @@ export default function ExamScheduler() {
         </GlassCard>
       </motion.div>
 
-      {/* Exam Type Tabs + View Mode Toggle */}
+      {}
       <motion.div
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
       >
-        <ExamTypeTab 
-          activeType={activeExamType} 
-          onTypeChange={setActiveExamType} 
+        <ExamTypeTab
+          activeType={activeExamType}
+          onTypeChange={setActiveExamType}
           disabled={isEditingListOrDnD}
         />
 
-        {/* View Mode Toggle */}
+        {}
         <div className="flex items-center gap-1 p-1.5 rounded-xl glass-light bg-mtu-navy-50/60 dark:bg-mtu-navy-800/40 border border-mtu-navy-200/40 dark:border-mtu-navy-600/30 shadow-sm">
           <button
             onClick={() => setViewMode('list')}
@@ -204,7 +192,7 @@ export default function ExamScheduler() {
         </div>
       </motion.div>
 
-      {/* Date Range Info */}
+      {}
       <motion.div variants={itemVariants}>
         {examDateRange ? (
           <div className={cn(
@@ -232,7 +220,7 @@ export default function ExamScheduler() {
         ) : null}
       </motion.div>
 
-      {/* Content */}
+      {}
       <motion.div variants={itemVariants}>
         {selectedSemesterId && examDateRange ? (
           viewMode === 'list' ? (
@@ -272,3 +260,4 @@ export default function ExamScheduler() {
     </motion.div>
   );
 }
+

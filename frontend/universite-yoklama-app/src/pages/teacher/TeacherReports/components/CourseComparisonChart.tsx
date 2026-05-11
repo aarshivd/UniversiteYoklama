@@ -24,7 +24,6 @@ export default function CourseComparisonChart({
   reducedMotion = false,
 }: Readonly<CourseComparisonChartProps>) {
   const { t } = useTranslation();
-  // Loading state
   if (isLoading) {
   
     return (
@@ -34,7 +33,6 @@ export default function CourseComparisonChart({
     );
   }
 
-  // Empty state
   if (data.length === 0) {
   
     return (
@@ -96,3 +94,4 @@ export default function CourseComparisonChart({
     </div>
   );
 }
+

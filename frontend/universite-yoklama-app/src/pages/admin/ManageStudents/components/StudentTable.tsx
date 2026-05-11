@@ -84,7 +84,7 @@ export default function StudentTable({
               className="border-b border-mtu-navy-100/20 dark:border-white/5 hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/5 transition-all duration-300 cursor-pointer border-l-2 border-l-transparent hover:border-l-mtu-turquoise-400/50"
               onClick={() => onViewDetails(student)}
             >
-              {/* Student Info */}
+              {}
               <td className="py-4 px-6">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-gradient-to-br from-mtu-turquoise-400 to-mtu-turquoise-600 flex items-center justify-center text-white font-medium shadow-sm">
@@ -103,7 +103,7 @@ export default function StudentTable({
                 </div>
               </td>
 
-              {/* Student Number */}
+              {}
               <td className="py-4 px-6">
                 <div className="flex items-center gap-2 text-mtu-gray-600 dark:text-mtu-gray-300">
                   <Hash className="w-4 h-4 text-mtu-gray-500" />
@@ -111,7 +111,7 @@ export default function StudentTable({
                 </div>
               </td>
 
-              {/* Department */}
+              {}
               <td className="py-4 px-6">
                 {student.departmentName ? (
                   <div className="flex items-center gap-2">
@@ -123,7 +123,7 @@ export default function StudentTable({
                 )}
               </td>
 
-              {/* Enrolled Courses */}
+              {}
               <td className="py-4 px-6">
                 <Badge variant="warning" size="sm">
                   <BookOpen className="w-3 h-3 mr-1" />
@@ -131,7 +131,7 @@ export default function StudentTable({
                 </Badge>
               </td>
 
-              {/* Actions */}
+              {}
               <td className="py-4 px-6 text-right">
                 <div className="flex items-center justify-end gap-1">
                   <Button
@@ -168,3 +168,4 @@ export default function StudentTable({
     </div>
   );
 }
+

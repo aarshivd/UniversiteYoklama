@@ -89,7 +89,7 @@ export default function ClassroomTable({
               className="border-b border-mtu-navy-100/20 dark:border-white/5 hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/5 transition-all duration-300 cursor-pointer border-l-2 border-l-transparent hover:border-l-mtu-turquoise-400/50"
               onClick={() => onViewDetails(classroom)}
             >
-              {/* Classroom Name */}
+              {}
               <td className="py-4 px-6">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-mtu-turquoise-400 to-mtu-turquoise-600 flex items-center justify-center text-white shadow-sm">
@@ -99,12 +99,12 @@ export default function ClassroomTable({
                 </div>
               </td>
 
-              {/* Building */}
+              {}
               <td className="py-4 px-6">
                 <span className="text-mtu-gray-600 dark:text-mtu-gray-300">{classroom.buildingName}</span>
               </td>
 
-              {/* Location */}
+              {}
               <td className="py-4 px-6">
                 <div className="flex items-center gap-2 text-sm">
                   <MapPin className="w-4 h-4 text-mtu-turquoise-500" />
@@ -114,7 +114,7 @@ export default function ClassroomTable({
                 </div>
               </td>
 
-              {/* Tolerance */}
+              {}
               <td className="py-4 px-6">
                 <Badge variant="warning" size="sm">
                   <Navigation className="w-3 h-3 mr-1" />
@@ -122,7 +122,7 @@ export default function ClassroomTable({
                 </Badge>
               </td>
 
-              {/* Status */}
+              {}
               <td className="py-4 px-6">
                 <Badge
                   variant={classroom.isActive ? 'success' : 'error'}
@@ -142,7 +142,7 @@ export default function ClassroomTable({
                 </Badge>
               </td>
 
-              {/* Actions */}
+              {}
               <td className="py-4 px-6 text-right">
                 <div className="flex items-center justify-end gap-1">
                   <Button
@@ -182,3 +182,4 @@ export default function ClassroomTable({
     </div>
   );
 }
+

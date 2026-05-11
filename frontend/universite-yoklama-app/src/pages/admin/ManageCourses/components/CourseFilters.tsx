@@ -52,7 +52,7 @@ export default function CourseFilters({
 
   return (
     <div className="flex flex-col lg:flex-row gap-4">
-      {/* Search */}
+      {}
       <div className="flex-1 relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
         <Input
@@ -65,7 +65,7 @@ export default function CourseFilters({
         />
       </div>
 
-      {/* Teacher Filter */}
+      {}
       <div className="w-full lg:w-48">
         <Select
           variant="glass-light"
@@ -79,7 +79,7 @@ export default function CourseFilters({
         />
       </div>
 
-      {/* Course Type Filter */}
+      {}
       <div className="w-full lg:w-40">
         <Select
           variant="glass-light"
@@ -91,7 +91,7 @@ export default function CourseFilters({
         />
       </div>
 
-      {/* Filter indicator and Clear Filters */}
+      {}
       <div className="flex items-center gap-2">
         {activeFilterCount > 0 && (
           <>
@@ -114,3 +114,4 @@ export default function CourseFilters({
     </div>
   );
 }
+

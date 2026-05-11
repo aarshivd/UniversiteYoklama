@@ -148,10 +148,8 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
     const selectedOption = options.find((opt) => opt.value === value);
     const hasError = !!error;
 
-    // Forward ref to container
     useImperativeHandle(forwardedRef, () => containerRef.current as HTMLDivElement);
 
-    // Filter options based on search query
     const filteredOptions = useMemo(() => {
       if (!searchQuery) return options;
       const query = searchQuery.toLowerCase();
@@ -163,7 +161,6 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
       );
     }, [options, searchQuery]);
 
-    // Group options
     const groupedOptions = useMemo(() => {
       const groups: Record<string, ComboboxOption[]> = {};
       filteredOptions.forEach((opt) => {
@@ -174,10 +171,8 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
       return groups;
     }, [filteredOptions]);
 
-    // Create option for creatable mode
     const canCreateOption = creatable && searchQuery && !filteredOptions.some(opt => opt.label.toLowerCase() === searchQuery.toLowerCase());
 
-    // Debounced search for async mode
     useEffect(() => {
       if (!async || !onSearch) return;
 
@@ -303,7 +298,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
         )}
 
         <div className="relative">
-          {/* Trigger Button */}
+          {}
           <motion.button
             type="button"
             disabled={disabled}
@@ -348,7 +343,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
             </div>
           </motion.button>
 
-          {/* Focus glow effect */}
+          {}
           {(isOpen) && !hasError && (
             <motion.div
               className="absolute inset-0 rounded-xl pointer-events-none"
@@ -366,7 +361,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
           <AnimatePresence>
             {isOpen && (
               <>
-                {/* Backdrop */}
+                {}
                 <motion.div
                   className="fixed inset-0 z-40"
                   initial={{ opacity: 0 }}
@@ -379,7 +374,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                   }}
                 />
 
-                {/* Dropdown */}
+                {}
                 <motion.div
                   initial={{ opacity: 0, y: -12, scale: 0.95 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -394,7 +389,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                     'overflow-hidden'
                   )}
                 >
-                  {/* Search Input */}
+                  {}
                   <div className="p-4 border-b border-mtu-gray-100 dark:border-mtu-navy-700">
                     <div className="relative">
                       <div className="absolute left-3 top-1/2 -translate-y-1/2">
@@ -426,7 +421,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                     </div>
                   </div>
 
-                  {/* Options List */}
+                  {}
                   <div
                     className="max-h-64 overflow-y-auto"
                     style={{ maxHeight }}
@@ -514,7 +509,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                           </div>
                         ))}
 
-                        {/* Create option */}
+                        {}
                         {canCreateOption && (
                           <motion.button
                             type="button"
@@ -541,7 +536,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                     )}
                   </div>
 
-                  {/* Footer */}
+                  {}
                   <div className="px-4 py-3 bg-mtu-gray-50/30 dark:bg-mtu-navy-800/30 border-t border-mtu-gray-100 dark:border-mtu-navy-700">
                     <div className="flex items-center justify-between text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
                       <span>↑↓ ile gezinin, Enter ile seçin</span>
@@ -554,7 +549,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
           </AnimatePresence>
         </div>
 
-        {/* Error message */}
+        {}
         <AnimatePresence>
           {hasError && (
             <motion.p
@@ -570,7 +565,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
           )}
         </AnimatePresence>
 
-        {/* Hint message */}
+        {}
         {!hasError && hint && (
           <motion.p
             initial={{ opacity: 0 }}
@@ -587,3 +582,4 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
 );
 
 Combobox.displayName = 'Combobox';
+

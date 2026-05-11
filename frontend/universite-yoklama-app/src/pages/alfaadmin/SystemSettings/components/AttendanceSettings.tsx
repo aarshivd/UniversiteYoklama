@@ -32,7 +32,7 @@ export default function AttendanceSettings() {
 
   return (
     <GlassCard variant="default" padding="lg">
-      {/* Section Header */}
+      {}
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2.5 rounded-xl bg-mtu-navy-100 dark:bg-mtu-navy-500/20 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
           <Clock className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-300" />
@@ -43,7 +43,7 @@ export default function AttendanceSettings() {
         </div>
       </div>
 
-      {/* Navy divider */}
+      {}
       <div className="h-px bg-linear-to-r from-mtu-navy-200 via-mtu-navy-100 to-transparent dark:from-mtu-navy-500/30 dark:via-mtu-navy-500/10 dark:to-transparent mb-6" />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
@@ -89,7 +89,7 @@ export default function AttendanceSettings() {
           </FormField>
         </div>
 
-        {/* Warning box with gold accent */}
+        {}
         <div className="p-4 rounded-xl bg-mtu-gold-50 dark:bg-mtu-gold-500/10 border border-mtu-gold-200 dark:border-mtu-gold-500/20">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400 flex-shrink-0 mt-0.5" />
@@ -123,3 +123,4 @@ export default function AttendanceSettings() {
     </GlassCard>
   );
 }
+

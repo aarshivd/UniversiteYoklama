@@ -2,10 +2,6 @@
 
 import { useTranslation } from '@/hooks/useTranslation';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// FACULTY STATS CARD COMPONENT
-// Glassmorphism faculty summary with gradient icon containers, dual-theme
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import {
   Building,
@@ -44,7 +40,7 @@ export default function FacultyStatsCard({
   return (
     <GlassCard variant="light" padding="lg">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-        {/* Faculty Info */}
+        {}
         <div className="flex items-start gap-4">
           <div className="p-4 rounded-2xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
             <Building className="w-10 h-10 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
@@ -70,7 +66,7 @@ export default function FacultyStatsCard({
           </div>
         </div>
 
-        {/* Attendance Rate */}
+        {}
         <div className="flex items-center gap-4">
           <ProgressRing
             value={overview.overallAttendanceRate}
@@ -87,9 +83,9 @@ export default function FacultyStatsCard({
         </div>
       </div>
 
-      {/* Stats Grid */}
+      {}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-mtu-gray-100 dark:border-white/10">
-        {/* Bölüm — navy */}
+        {}
         <div className="text-center">
           <div className="flex items-center justify-center gap-2 mb-2">
             <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
@@ -102,7 +98,7 @@ export default function FacultyStatsCard({
           <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">Bölüm</p>
         </div>
 
-        {/* Öğrenci — turquoise */}
+        {}
         <div className="text-center">
           <div className="flex items-center justify-center gap-2 mb-2">
             <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
@@ -115,7 +111,7 @@ export default function FacultyStatsCard({
           <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{t('courses.students')}</p>
         </div>
 
-        {/* Öğretmen — emerald */}
+        {}
         <div className="text-center">
           <div className="flex items-center justify-center gap-2 mb-2">
             <div className="p-1.5 rounded-lg bg-linear-to-br from-emerald-100 to-emerald-50 dark:from-emerald-500/20 dark:to-emerald-400/10 border border-emerald-200/50 dark:border-emerald-500/20">
@@ -128,7 +124,7 @@ export default function FacultyStatsCard({
           <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{t('courses.teacher')}</p>
         </div>
 
-        {/* Oturum — gold */}
+        {}
         <div className="text-center">
           <div className="flex items-center justify-center gap-2 mb-2">
             <div className="p-1.5 rounded-lg bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20">
@@ -169,3 +165,4 @@ function FacultyStatsCardSkeleton() {
     </GlassCard>
   );
 }
+

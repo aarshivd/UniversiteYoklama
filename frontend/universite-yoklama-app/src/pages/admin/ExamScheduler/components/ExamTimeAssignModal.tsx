@@ -20,8 +20,8 @@ interface ExamTimeAssignModalProps {
   isOpen: boolean;
   onClose: () => void;
   exam: DraftExam | ScheduledExam | null;
-  date: string; // YYYY-MM-DD
-  timeSlot: string; // HH:MM
+  date: string;
+  timeSlot: string;
   examType: ExamType;
   classrooms: Classroom[];
   teachers: Teacher[];
@@ -66,13 +66,11 @@ export default function ExamTimeAssignModal({
   const [teacherId, setTeacherId] = useState<number>(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Pre-fill from drop target
   useEffect(() => {
   
     if (isOpen && exam) {
       setStartTime(timeSlot || '09:00');
 
-      // Calculate initial duration
       let initialDuration = 90;
       if (isMove && exam && 'startDateTime' in exam && exam.startDateTime && 'endDateTime' in exam && exam.endDateTime) {
         const startD = new Date(exam.startDateTime);
@@ -81,21 +79,18 @@ export default function ExamTimeAssignModal({
       }
       setDuration(initialDuration.toString());
 
-      // End
       const [h, m] = (timeSlot || '09:00').split(':').map(Number);
       const endMinutes = (h || 0) * 60 + (m || 0) + initialDuration;
       const endH = Math.min(Math.floor(endMinutes / 60), 23);
       const endM = endMinutes % 60;
       setEndTime(`${endH.toString().padStart(2, '0')}:${endM.toString().padStart(2, '0')}`);
 
-      // Pre-fill classroom from scheduled exam if moving
       if (isMove && 'classroomId' in exam && exam.classroomId) {
         setClassroomId(exam.classroomId);
       } else {
         setClassroomId(0);
       }
 
-      // Pre-fill teacher if available
       if ('teacherId' in exam && exam.teacherId) {
         setTeacherId(exam.teacherId);
       } else {
@@ -108,7 +103,6 @@ export default function ExamTimeAssignModal({
 
   const typeConfig = EXAM_TYPE_CONFIG[examType];
 
-  // Classroom options
   const classroomOptions = useMemo(
     () =>
       classrooms.map((c) => ({
@@ -118,7 +112,6 @@ export default function ExamTimeAssignModal({
     [classrooms]
   );
 
-  // Teacher options
   const teacherOptions = useMemo(
     () =>
       teachers.map((t) => ({
@@ -128,7 +121,6 @@ export default function ExamTimeAssignModal({
     [teachers]
   );
 
-  // Selected classroom info
   const selectedClassroom = useMemo(() => {
   
     if (!classroomId) return null;
@@ -137,7 +129,6 @@ export default function ExamTimeAssignModal({
     return { classroomId: c.id, classroomName: c.name, buildingName: c.buildingName || '' };
   }, [classroomId, classrooms]);
 
-  // Selected teacher info
   const selectedTeacher = useMemo(() => {
   
     if (!teacherId) return null;
@@ -146,7 +137,6 @@ export default function ExamTimeAssignModal({
     return { teacherId: t.id, teacherName: `${t.firstName} ${t.lastName}` };
   }, [teacherId, teachers]);
 
-  // Formatted date label
   const dateLabel = useMemo(() => {
   
     try {
@@ -161,7 +151,6 @@ export default function ExamTimeAssignModal({
     }
   }, [date]);
 
-  // Live conflict preview
   const previewConflicts = useMemo(() => {
   
     if (!exam || !startTime || !endTime || !classroomId) return [];
@@ -176,7 +165,6 @@ export default function ExamTimeAssignModal({
     );
   }, [exam, date, startTime, endTime, classroomId, teacherId, checkConflicts, isMove]);
 
-  // Handlers for syncing Time and Duration
   const handleStartTimeChange = (newStartTime: string) => {
   
     setStartTime(newStartTime);
@@ -270,7 +258,7 @@ export default function ExamTimeAssignModal({
       size="lg"
     >
       <div className="space-y-5 overflow-visible">
-        {/* Exam Info */}
+        {}
         <div
           className={cn(
             'p-4 rounded-xl border',
@@ -297,7 +285,7 @@ export default function ExamTimeAssignModal({
           </div>
         </div>
 
-        {/* Time Settings */}
+        {}
         <div className="grid grid-cols-3 gap-4">
           <FormField label="Başlangıç" error={errors.startTime}>
             <TimePicker
@@ -328,7 +316,7 @@ export default function ExamTimeAssignModal({
           </FormField>
         </div>
 
-        {/* Classroom Selection */}
+        {}
         <FormField label="Derslik" error={errors.classroom}>
           <Select
             variant="glass-light"
@@ -341,7 +329,7 @@ export default function ExamTimeAssignModal({
           />
         </FormField>
 
-        {/* Teacher Selection */}
+        {}
         <FormField label="Gözetmen / Öğretmen" error={errors.teacher}>
           <Select
             variant="glass-light"
@@ -354,7 +342,7 @@ export default function ExamTimeAssignModal({
           />
         </FormField>
 
-        {/* Conflict Warnings */}
+        {}
         {previewConflicts.length > 0 && (
           <div className="p-3.5 rounded-xl border-l-4 border-l-red-400 bg-red-50/50 dark:bg-red-500/10 border border-red-200/50 dark:border-red-500/20">
             <div className="flex items-center gap-2 mb-2">
@@ -394,7 +382,7 @@ export default function ExamTimeAssignModal({
         )}
       </div>
 
-      {/* Footer */}
+      {}
       <div className="flex justify-end gap-3 pt-4 mt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
         <Button variant="outline" onClick={onClose}>
           İptal
@@ -406,3 +394,4 @@ export default function ExamTimeAssignModal({
     </Modal>
   );
 }
+

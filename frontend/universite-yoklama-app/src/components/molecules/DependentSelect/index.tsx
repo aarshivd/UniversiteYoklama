@@ -13,7 +13,6 @@ export interface DependentSelectOption extends SelectOption {
 }
 
 export interface DependentSelectProps {
-  // Parent Select
   parentLabel: string;
   parentOptions: SelectOption[];
   parentValue?: string | number;
@@ -21,7 +20,6 @@ export interface DependentSelectProps {
   parentPlaceholder?: string;
   parentError?: string;
 
-  // Child Select
   childLabel: string;
   childOptions: DependentSelectOption[];
   childValue?: string | number;
@@ -29,10 +27,8 @@ export interface DependentSelectProps {
   childPlaceholder?: string;
   childError?: string;
 
-  // Loading state for async child options
   isLoadingChild?: boolean;
 
-  // Layout
   layout?: 'horizontal' | 'vertical';
   className?: string;
 }
@@ -59,14 +55,12 @@ export function DependentSelect({
   const [internalParentValue, setInternalParentValue] = useState(parentValue);
   const [internalChildValue, setInternalChildValue] = useState(childValue);
 
-  // Filter child options based on parent selection
   const filteredChildOptions = useMemo(() => {
   
     if (!internalParentValue) return [];
     return childOptions.filter((opt) => opt.parentId === internalParentValue);
   }, [childOptions, internalParentValue]);
 
-  // Reset child when parent changes
   useEffect(() => {
   
     if (parentValue !== internalParentValue) {
@@ -84,9 +78,9 @@ export function DependentSelect({
   const handleParentChange = (value: string | number) => {
   
     setInternalParentValue(value);
-    setInternalChildValue(undefined); // Reset child
+    setInternalChildValue(undefined);
     onParentChange?.(value);
-    onChildChange?.(undefined as unknown as string | number); // Notify parent about child reset
+    onChildChange?.(undefined as unknown as string | number);
   };
 
   const handleChildChange = (value: string | number) => {
@@ -105,7 +99,7 @@ export function DependentSelect({
         className
       )}
     >
-      {/* Parent Select */}
+      {}
       <Select
         label={parentLabel}
         options={parentOptions}
@@ -115,7 +109,7 @@ export function DependentSelect({
         error={parentError}
       />
 
-      {/* Child Select */}
+      {}
       <div className="relative">
         <Select
           label={childLabel}
@@ -135,7 +129,7 @@ export function DependentSelect({
           disabled={isChildDisabled}
         />
 
-        {/* Loading Overlay */}
+        {}
         <AnimatePresence>
           {isLoadingChild && (
             <motion.div
@@ -153,7 +147,6 @@ export function DependentSelect({
   );
 }
 
-// Pre-configured Faculty → Department Select
 export interface FacultyDepartmentSelectProps {
   faculties: SelectOption[];
   departments: DependentSelectOption[];
@@ -203,3 +196,4 @@ export function FacultyDepartmentSelect({
     />
   );
 }
+

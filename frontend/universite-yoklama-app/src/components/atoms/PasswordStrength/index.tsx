@@ -121,28 +121,22 @@ export function PasswordStrength({
   
     if (!password) return null;
 
-    // Check requirements
     const checkedRequirements = requirements.map((req) => ({
       ...req,
       met: req.test(password),
     }));
 
-    // Calculate strength score
     let score = 0;
     const metCount = checkedRequirements.filter(r => r.met).length;
     const highPriorityMet = checkedRequirements.filter(r => r.priority === 'high' && r.met).length;
     const mediumPriorityMet = checkedRequirements.filter(r => r.priority === 'medium' && r.met).length;
 
-    // Base score from met requirements
     score += metCount;
 
-    // Bonus for high priority requirements
     score += highPriorityMet * 0.5;
 
-    // Bonus for medium priority requirements
     score += mediumPriorityMet * 0.25;
 
-    // Normalize to 0-4 range
     const normalizedScore = Math.min(Math.max(Math.floor(score), 0), 4);
 
     return {
@@ -171,7 +165,7 @@ export function PasswordStrength({
       transition={{ duration: 0.3 }}
       className={cn(strengthContainerVariants({ variant, size }), className)}
     >
-      {/* Strength Header */}
+      {}
       <div className="flex items-center justify-between">
         <motion.div
           className="flex items-center gap-3"
@@ -202,7 +196,7 @@ export function PasswordStrength({
           </div>
         </motion.div>
 
-        {/* Progress percentage */}
+        {}
         <motion.div
           className="text-right"
           initial={{ x: 20, opacity: 0 }}
@@ -218,7 +212,7 @@ export function PasswordStrength({
         </motion.div>
       </div>
 
-      {/* Strength Bar */}
+      {}
       {showStrengthBar && (
         <motion.div
           className="space-y-3"
@@ -247,7 +241,7 @@ export function PasswordStrength({
                     : 'bg-mtu-gray-200 dark:bg-mtu-navy-700'
                 )} />
 
-                {/* Animated shine effect */}
+                {}
                 {index <= analysis.strength && (
                   <motion.div
                     className="absolute inset-0 rounded-full bg-gradient-to-r from-transparent via-white/30 to-transparent"
@@ -264,7 +258,7 @@ export function PasswordStrength({
             ))}
           </div>
 
-          {/* Description */}
+          {}
           <motion.p
             className="text-sm text-mtu-gray-600 dark:text-mtu-gray-300"
             initial={{ opacity: 0 }}
@@ -276,7 +270,7 @@ export function PasswordStrength({
         </motion.div>
       )}
 
-      {/* Requirements List */}
+      {}
       {showRequirements && (
         <motion.div
           className="space-y-2"
@@ -360,7 +354,7 @@ export function PasswordStrength({
                   )}
                 </span>
 
-                {/* Priority indicator */}
+                {}
                 {req.priority === 'high' && (
                   <motion.div
                     className="shrink-0"
@@ -373,7 +367,7 @@ export function PasswordStrength({
             ))}
           </div>
 
-          {/* Progress summary */}
+          {}
           <motion.div
             className="flex items-center justify-between pt-3 border-t border-mtu-gray-200 dark:border-mtu-navy-700"
             initial={{ opacity: 0, y: 10 }}
@@ -403,7 +397,6 @@ export function PasswordStrength({
   );
 }
 
-// Quick preview component for password input
 export interface PasswordPreviewProps {
   password: string;
   showStrength?: boolean;
@@ -456,3 +449,4 @@ export function PasswordPreview({ password, showStrength = true, className }: Pa
     </motion.div>
   );
 }
+

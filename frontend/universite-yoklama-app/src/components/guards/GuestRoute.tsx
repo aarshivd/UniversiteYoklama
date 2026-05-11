@@ -22,8 +22,6 @@ export function GuestRoute({ children }: GuestRouteProps) {
   const { isAuthenticated, isLoading, user, activeInterface } = useAuth();
   const location = useLocation();
 
-  // İlk auth kontrolünün tamamlanıp tamamlanmadığını takip et
-  // AUTH_START (login denemesi) sırasında loading spinner göstermeyi engeller
   const [initialCheckDone, setInitialCheckDone] = useState(false);
 
   useEffect(() => {
@@ -33,8 +31,6 @@ export function GuestRoute({ children }: GuestRouteProps) {
     }
   }, [isLoading, initialCheckDone]);
 
-  // Sadece ilk auth kontrolü sırasında loading göster (sayfa ilk açıldığında)
-  // Login denemesi sırasında (AUTH_START) form görünür kalır
   if (isLoading && !initialCheckDone) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-mtu-gradient">
@@ -46,11 +42,8 @@ export function GuestRoute({ children }: GuestRouteProps) {
     );
   }
 
-  // Authenticated - redirect to dashboard
   if (isAuthenticated && user) {
-    // Dual-role kullanıcı henüz arayüz seçmemişse
     if (isDualRole(user.userType) && !sessionStorage.getItem('mtu_active_interface')) {
-      // Otomatik tercih varsa direkt ilgili arayüze geç
       const autoInterface = localStorage.getItem('mtu_auto_interface') as 'primary' | 'teacher' | null;
       if (autoInterface) {
         sessionStorage.setItem('mtu_active_interface', autoInterface);
@@ -62,7 +55,6 @@ export function GuestRoute({ children }: GuestRouteProps) {
       return <Navigate to="/select-interface" replace />;
     }
 
-    // Aktif arayüze göre doğru dashboard'a yönlendir
     const dashboardPath = activeInterface === 'teacher'
       ? '/teacher/dashboard'
       : getDashboardPath(user.userType);
@@ -70,8 +62,7 @@ export function GuestRoute({ children }: GuestRouteProps) {
     const state = location.state as LocationState | null;
     const from = state?.from?.pathname;
 
-    // from yolu yeni kullanıcının rolüne uygunsa kullan, değilse dashboard'a yönlendir
-    const rolePrefix = dashboardPath.split('/')[1]; // 'student', 'teacher', 'admin', etc.
+    const rolePrefix = dashboardPath.split('/')[1];
     const redirectTo = (from && rolePrefix && from.startsWith(`/${rolePrefix}/`))
       ? from
       : dashboardPath;
@@ -81,3 +72,4 @@ export function GuestRoute({ children }: GuestRouteProps) {
 
   return <>{children}</>;
 }
+

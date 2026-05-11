@@ -5,11 +5,11 @@ using System.Security.Claims;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Services;
-using System; // TimeSpan ve DateTime için eklendi
-using System.Collections.Generic; // List ve Dictionary için eklendi
-using System.Threading.Tasks; // Görevler için eklendi
-using UniversiteYoklamaAPI.Models; // Gerekli olabilir
-using Microsoft.Extensions.Logging; // Loglama için eklendi
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using UniversiteYoklamaAPI.Models;
+using Microsoft.Extensions.Logging;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -20,7 +20,7 @@ namespace UniversiteYoklamaAPI.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IDashboardService _dashboardService;
-        private readonly ILogger<DashboardController> _logger; // Loglama için eklendi
+        private readonly ILogger<DashboardController> _logger;
 
         public DashboardController(ApplicationDbContext context, IDashboardService dashboardService, ILogger<DashboardController> logger)
         {
@@ -54,9 +54,6 @@ namespace UniversiteYoklamaAPI.Controllers
             return User.FindFirstValue(ClaimTypes.Role) ?? "";
         }
 
-        // ============================================
-        // Admin Dashboard
-        // ============================================
 
         [HttpGet("admin")]
         [Authorize(Roles = "Admin")]
@@ -82,7 +79,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Admin - Bugünkü Dersler
         [HttpGet("admin/today-sessions")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<TodaySessionDto>>>> GetTodayAdminSessions()
@@ -106,9 +102,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // Teacher Dashboard
-        // ============================================
 
         [HttpGet("teacher/{teacherId}")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
@@ -119,13 +112,11 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentUserId = GetCurrentUserId();
                 var currentRole = GetCurrentUserRole();
 
-                // Teacher sadece kendi dashboard'unu görebilir
                 if (currentRole == "Teacher" && currentUserId != teacherId)
                 {
                     return Forbid();
                 }
 
-                // Admin sadece kendi bölümündeki öğretmenleri görebilir
                 if (currentRole == "Admin")
                 {
                     var currentDeptId = GetCurrentUserDepartmentId();
@@ -147,9 +138,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // Student Dashboard
-        // ============================================
 
         [HttpGet("student/{studentId}")]
         [Authorize(Roles = "Student,Teacher,Admin,SuperAdmin,AlfaAdmin")]
@@ -160,13 +148,11 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentUserId = GetCurrentUserId();
                 var currentRole = GetCurrentUserRole();
 
-                // Student sadece kendi dashboard'unu görebilir
                 if (currentRole == "Student" && currentUserId != studentId)
                 {
                     return Forbid();
                 }
 
-                // Teacher ve Admin sadece kendi bölümündeki öğrencileri görebilir
                 if (currentRole == "Teacher" || currentRole == "Admin")
                 {
                     var currentDeptId = GetCurrentUserDepartmentId();
@@ -188,9 +174,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // Bölüm İstatistikleri
-        // ============================================
 
         [HttpGet("department-stats/{departmentId?}")]
         [Authorize]
@@ -201,7 +184,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentRole = GetCurrentUserRole();
                 var currentDeptId = GetCurrentUserDepartmentId();
 
-                // Parametrede departmentId yoksa, kullanıcının kendi bölümünü kullan
                 if (!departmentId.HasValue)
                 {
                     departmentId = currentDeptId;
@@ -212,13 +194,11 @@ namespace UniversiteYoklamaAPI.Controllers
                     return BadRequest(ApiResponseDto<DepartmentStatsDto>.ErrorResult("Bölüm bilgisi bulunamadı."));
                 }
 
-                // Kullanıcı sadece kendi bölümünün istatistiklerini görebilir
                 if (currentRole != "Admin" && departmentId != currentDeptId)
                 {
                     return Forbid();
                 }
 
-                // Admin da sadece kendi bölümünü görebilir (Bu kontrol yukarıdaki "if (currentRole != \"Admin\"..." içinde de ele alınıyor, ancak burada Admin rolü için netleştirilebilir)
                 if (currentRole == "Admin" && departmentId != currentDeptId)
                 {
                     return Forbid();
@@ -234,9 +214,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // Devam İstatistikleri
-        // ============================================
 
         [HttpGet("attendance-stats")]
         [Authorize]
@@ -250,13 +227,11 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentRole = GetCurrentUserRole();
                 var currentDeptId = GetCurrentUserDepartmentId();
 
-                // Bölüm belirtilmemişse kullanıcının kendi bölümü
                 if (!departmentId.HasValue)
                 {
                     departmentId = currentDeptId;
                 }
 
-                // Kullanıcı sadece kendi bölümünün istatistiklerini görebilir
                 if (departmentId != currentDeptId)
                 {
                     return Forbid();
@@ -272,9 +247,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // Son Aktiviteler
-        // ============================================
 
         [HttpGet("recent-activities")]
         [Authorize]
@@ -289,7 +261,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 List<ActivityLogDto> activities;
 
-                // Bölüm ID'si yoksa Admin bile olsa işlem yapamayız
                 if (currentDeptId == null && (currentRole == "Admin" || currentRole == "Teacher"))
                 {
                     return BadRequest(ApiResponseDto<List<ActivityLogDto>>.ErrorResult("Bölüm bilgisi bulunamadı."));
@@ -298,15 +269,12 @@ namespace UniversiteYoklamaAPI.Controllers
                 switch (currentRole)
                 {
                     case "Admin":
-                        // Admin kendi bölümündeki tüm aktiviteleri görebilir
                         activities = await _dashboardService.GetDepartmentActivitiesAsync(currentDeptId!.Value, limit);
                         break;
                     case "Teacher":
-                        // Teacher kendi derslerindeki aktiviteleri görebilir
                         activities = await _dashboardService.GetTeacherActivitiesAsync(currentUserId, limit);
                         break;
                     case "Student":
-                        // Student sadece kendi aktivitelerini görebilir
                         activities = await _dashboardService.GetStudentActivitiesAsync(currentUserId, limit);
                         break;
                     default:

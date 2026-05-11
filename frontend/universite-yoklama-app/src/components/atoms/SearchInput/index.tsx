@@ -128,7 +128,6 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
     const containerRef = useRef<HTMLDivElement>(null);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    // Update local value when prop changes
     useEffect(() => {
       setLocalValue(value);
     }, [value]);
@@ -136,7 +135,6 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
     const showSuggestions = isFocused && localValue.length >= minChars && suggestions.length > 0;
     const hasError = !!error;
 
-    // Group suggestions by category
     const groupedSuggestions = useMemo(() => {
       const groups: Record<string, SearchSuggestion[]> = {};
       suggestions.forEach((suggestion) => {
@@ -147,7 +145,6 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
       return groups;
     }, [suggestions]);
 
-    // Debounced search with loading state
     useEffect(() => {
       if (debounceRef.current) {
         clearTimeout(debounceRef.current);
@@ -279,7 +276,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
         )}
 
         <div className="relative">
-          {/* Search Icon with Loading Animation */}
+          {}
           <div className={cn(
             'absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10',
             variant === 'glass' || variant === 'hero' ? 'text-white/60' : 'text-mtu-gray-400'
@@ -309,7 +306,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
             </AnimatePresence>
           </div>
 
-          {/* Live Search Indicator */}
+          {}
           {showLiveIndicator && isSearching && (
             <motion.div
               initial={{ opacity: 0, scale: 0.8 }}
@@ -324,7 +321,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
             </motion.div>
           )}
 
-          {/* Input */}
+          {}
           <input
             ref={ref}
             type="text"
@@ -342,7 +339,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
             {...(props as Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'onChange' | 'onSelect'>)}
           />
 
-          {/* Clear Button */}
+          {}
           <AnimatePresence>
             {showClearButton && localValue && (
               <motion.button
@@ -368,7 +365,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
             )}
           </AnimatePresence>
 
-          {/* Suggestions Dropdown */}
+          {}
           <AnimatePresence>
             {showSuggestions && (
               <motion.div
@@ -440,7 +437,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
                   ))}
                 </div>
 
-                {/* Footer */}
+                {}
                 <div className="px-4 py-3 bg-mtu-gray-50/30 dark:bg-mtu-navy-800/30 border-t border-mtu-gray-100 dark:border-mtu-navy-700">
                   <div className="flex items-center justify-between text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
                     <span>↑↓ ile gezinin, Enter ile seçin</span>
@@ -452,7 +449,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
           </AnimatePresence>
         </div>
 
-        {/* Error message */}
+        {}
         <AnimatePresence>
           {hasError && (
             <motion.p
@@ -473,3 +470,4 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
 );
 
 SearchInput.displayName = 'SearchInput';
+

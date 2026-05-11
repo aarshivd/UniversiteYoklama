@@ -73,3 +73,4 @@ export default function LocationStatus({ position, loading, error }: Readonly<Lo
     </motion.div>
   );
 }
+

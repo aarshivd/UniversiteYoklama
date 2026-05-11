@@ -1,42 +1,27 @@
-// ═══════════════════════════════════════════════════════════════
-// LOCATION UTILITIES
-// MTÜ Yoklama Sistemi - Konum Tabanlı İşlemler
-// ═══════════════════════════════════════════════════════════════
 
-// ═══════════════════════════════════════════════════════════════
-// TYPES
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Temel koordinat bilgisi
- */
+
 export interface Coordinates {
   latitude: number;
   longitude: number;
 }
 
-/**
- * Genişletilmiş konum bilgisi (accuracy ve timestamp dahil)
- */
+
 export interface LocationData extends Coordinates {
-  /** Konum doğruluğu (metre) */
+
   accuracy: number;
-  /** Konum alınma zamanı (timestamp) */
+
   timestamp: number;
 }
 
-/**
- * Konum hata kodları
- */
+
 export type LocationErrorCode =
   | 'PERMISSION_DENIED'
   | 'POSITION_UNAVAILABLE'
   | 'TIMEOUT'
   | 'NOT_SUPPORTED';
 
-/**
- * Konum hatası sınıfı
- */
+
 export class LocationError extends Error {
   constructor(
     public readonly code: LocationErrorCode,
@@ -47,33 +32,23 @@ export class LocationError extends Error {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// CONSTANTS
-// ═══════════════════════════════════════════════════════════════
 
-/** Dünya yarıçapı (metre) */
+
 const EARTH_RADIUS_METERS = 6371000;
 
-/** Varsayılan konum alma zaman aşımı (ms) */
+
 const DEFAULT_TIMEOUT = 10000;
 
-/** Varsayılan accuracy eşiği (metre) */
+
 const DEFAULT_ACCURACY_THRESHOLD = 100;
 
-// ═══════════════════════════════════════════════════════════════
-// HELPER FUNCTIONS
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Dereceyi radyana çevirir
- */
+
 function toRadians(degrees: number): number {
   return degrees * (Math.PI / 180);
 }
 
-/**
- * Geolocation hata kodunu LocationErrorCode'a çevirir
- */
+
 function mapGeolocationError(error: GeolocationPositionError): LocationError {
   const errorMap: Record<number, { code: LocationErrorCode; message: string }> = {
     1: { code: 'PERMISSION_DENIED', message: 'Konum izni reddedildi.' },
@@ -89,15 +64,8 @@ function mapGeolocationError(error: GeolocationPositionError): LocationError {
   return new LocationError(mapped.code, mapped.message);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// VALIDATION FUNCTIONS
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Koordinatların geçerli olup olmadığını kontrol eder
- * Latitude: -90 ile 90 arası
- * Longitude: -180 ile 180 arası
- */
+
 export function isValidCoordinate(latitude: number, longitude: number): boolean {
   return (
     typeof latitude === 'number' &&
@@ -111,11 +79,7 @@ export function isValidCoordinate(latitude: number, longitude: number): boolean 
   );
 }
 
-/**
- * GPS doğruluğunun güvenilir olup olmadığını kontrol eder
- * @param accuracy - Metre cinsinden doğruluk değeri
- * @param threshold - Kabul edilebilir maksimum doğruluk (varsayılan: 100m)
- */
+
 export function isAccuracyReliable(
   accuracy: number,
   threshold: number = DEFAULT_ACCURACY_THRESHOLD
@@ -123,14 +87,8 @@ export function isAccuracyReliable(
   return typeof accuracy === 'number' && accuracy > 0 && accuracy <= threshold;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// DISTANCE CALCULATION
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * İki koordinat arasındaki mesafeyi hesaplar (Haversine formülü)
- * @returns Mesafe (metre)
- */
+
 export function calculateDistance(
   lat1: number,
   lon1: number,
@@ -152,10 +110,7 @@ export function calculateDistance(
   return EARTH_RADIUS_METERS * c;
 }
 
-/**
- * İki koordinat arasındaki mesafeyi hesaplar (Coordinates nesneleri ile)
- * @returns Mesafe (metre)
- */
+
 export function getDistanceBetween(point1: Coordinates, point2: Coordinates): number {
   return calculateDistance(
     point1.latitude,
@@ -165,12 +120,7 @@ export function getDistanceBetween(point1: Coordinates, point2: Coordinates): nu
   );
 }
 
-/**
- * Bir noktanın belirtilen yarıçap içinde olup olmadığını kontrol eder
- * @param center - Merkez koordinat
- * @param point - Kontrol edilecek nokta
- * @param radiusMeters - Yarıçap (metre)
- */
+
 export function isWithinRadius(
   center: Coordinates,
   point: Coordinates,
@@ -180,15 +130,8 @@ export function isWithinRadius(
   return distance <= radiusMeters;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// GEOLOCATION API WRAPPERS
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Mevcut konumu alır
- * @param options - Geolocation seçenekleri
- * @throws LocationError
- */
+
 export async function getCurrentLocation(options?: {
   enableHighAccuracy?: boolean;
   timeout?: number;
@@ -221,12 +164,7 @@ export async function getCurrentLocation(options?: {
   });
 }
 
-/**
- * Konumu gerçek zamanlı takip eder
- * @param onUpdate - Konum güncellemelerinde çağrılacak callback
- * @param onError - Hata durumunda çağrılacak callback
- * @returns Takibi durdurmak için cleanup fonksiyonu
- */
+
 export function watchLocation(
   onUpdate: (location: LocationData) => void,
   onError?: (error: LocationError) => void
@@ -255,20 +193,13 @@ export function watchLocation(
     }
   );
 
-  // Cleanup function
   return () => {
     navigator.geolocation.clearWatch(watchId);
   };
 }
 
-// ═══════════════════════════════════════════════════════════════
-// UTILITY FUNCTIONS
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Koordinatları formatlı string olarak döndürür
- * Örnek: "38.3552°N, 38.3095°E"
- */
+
 export function formatCoordinates(coords: Coordinates): string {
   const latDir = coords.latitude >= 0 ? 'N' : 'S';
   const lonDir = coords.longitude >= 0 ? 'E' : 'W';
@@ -276,10 +207,7 @@ export function formatCoordinates(coords: Coordinates): string {
   return `${Math.abs(coords.latitude).toFixed(4)}°${latDir}, ${Math.abs(coords.longitude).toFixed(4)}°${lonDir}`;
 }
 
-/**
- * Mesafeyi okunabilir formatta döndürür
- * Örnek: "150 m" veya "2.5 km"
- */
+
 export function formatDistance(meters: number): string {
   if (meters < 1000) {
     return `${Math.round(meters)} m`;
@@ -287,11 +215,7 @@ export function formatDistance(meters: number): string {
   return `${(meters / 1000).toFixed(1)} km`;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// BACKWARD COMPATIBILITY
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * @deprecated GeolocationPosition yerine Coordinates kullanın
- */
+
 export type GeolocationPosition = Coordinates;
+

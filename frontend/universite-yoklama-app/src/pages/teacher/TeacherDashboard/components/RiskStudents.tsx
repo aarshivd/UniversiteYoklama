@@ -82,7 +82,7 @@ export default function RiskStudents({
         </div>
       ) : (
         <>
-          {/* Risk Summary */}
+          {}
           {(criticalCount > 0 || warningCount > 0) && (
             <div className="flex gap-2 mb-3">
               {criticalCount > 0 && (
@@ -100,7 +100,7 @@ export default function RiskStudents({
             </div>
           )}
 
-          {/* Student List */}
+          {}
           <div className="space-y-2">
             {students.slice(0, 3).map((student, index) => {
               const config = riskLevelConfig[student.riskLevel];
@@ -161,3 +161,4 @@ export default function RiskStudents({
     </GlassCard>
   );
 }
+

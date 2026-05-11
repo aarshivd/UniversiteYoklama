@@ -80,7 +80,7 @@ export default function CourseSessionsModal({
       size="3xl"
     >
       <div className="space-y-6">
-        {/* Course Summary Band */}
+        {}
         <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-mtu-navy-50/50 dark:bg-white/5 border border-mtu-navy-100/30 dark:border-white/8">
           <span className={cn('px-2.5 py-1 rounded-lg text-xs font-bold border', typeConfig.bgColor, typeConfig.color, typeConfig.borderColor)}>
             {typeConfig.label}
@@ -117,7 +117,7 @@ export default function CourseSessionsModal({
           )}
         </div>
 
-        {/* Weekly Sessions */}
+        {}
         {sessionsByDay.length > 0 && (
           <section>
             <h3 className="text-sm font-semibold text-mtu-navy-700 dark:text-mtu-gray-300 mb-3 flex items-center gap-2">
@@ -177,7 +177,7 @@ export default function CourseSessionsModal({
           </section>
         )}
 
-        {/* Single Sessions */}
+        {}
         {singleSessions.length > 0 && (
           <section>
             <h3 className="text-sm font-semibold text-mtu-navy-700 dark:text-mtu-gray-300 mb-3 flex items-center gap-2">
@@ -246,7 +246,7 @@ export default function CourseSessionsModal({
           </section>
         )}
 
-        {/* Empty state */}
+        {}
         {sessionsByDay.length === 0 && singleSessions.length === 0 && (
           <div className="py-8 text-center">
             <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-mtu-turquoise-100/50 dark:bg-mtu-turquoise-500/10 flex items-center justify-center">
@@ -258,7 +258,7 @@ export default function CourseSessionsModal({
           </div>
         )}
 
-        {/* Absence Limits */}
+        {}
         {(course.theoreticalAbsenceLimit || course.practicalAbsenceLimit) && (
           <section className="pt-4 border-t border-mtu-navy-100/30 dark:border-white/8">
             <h3 className="text-sm font-semibold text-mtu-navy-700 dark:text-mtu-gray-300 mb-3">
@@ -288,3 +288,4 @@ export default function CourseSessionsModal({
     </Modal>
   );
 }
+

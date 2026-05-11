@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// FACULTY REPORTS PAGE
-// Glassmorphism redesign with gradient header, colorful stats, dual-theme
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -19,18 +15,15 @@ import { exportFacultyCompleteReportPDF } from '@/utils/pdfExport';
 import { superAdminApi } from '@/services/api/superAdminApi';
 import { handleApiError } from '@/utils/errorHandler';
 
-// Components
 import ReportSummary from './components/ReportSummary';
 import ReportFilters from './components/ReportFilters';
 import DepartmentComparisonChart from './components/DepartmentComparisonChart';
 import CoursePerformanceTable from './components/CoursePerformanceTable';
 import ExportButtons from './components/ExportButtons';
 
-// Hook & Types
 import { useFacultyReports } from './hooks/useFacultyReports';
 import { defaultFilters, type ReportFilters as FilterType, type ExportFormat } from './types';
 
-// Animation variants
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -45,10 +38,8 @@ const itemVariants = {
 };
 
 export default function FacultyReports() {
-  // Filters state
   const [filters, setFilters] = useState<FilterType>(defaultFilters);
 
-  // Fetch data
   const {
     overview,
     departments,
@@ -62,9 +53,6 @@ export default function FacultyReports() {
     refetch,
   } = useFacultyReports({ filters });
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // EXCEL STİL SABİTLERİ (MTU Kurumsal)
-  // ═══════════════════════════════════════════════════════════════════════════
 
   const BORDER_THIN = { style: 'thin' as const, color: { rgb: 'B0B0B0' } };
   const BORDER_ALL = { top: BORDER_THIN, bottom: BORDER_THIN, left: BORDER_THIN, right: BORDER_THIN };
@@ -165,7 +153,6 @@ export default function FacultyReports() {
     };
   };
 
-  // Helper: Hücreye değer + stil yaz
   const setCell = (ws: XLSX.WorkSheet, r: number, c: number, value: string | number, style: XLSX.CellStyle): void => {
   
     const addr = XLSX.utils.encode_cell({ r, c });
@@ -173,7 +160,6 @@ export default function FacultyReports() {
     ws[addr] = { v: value, t, s: style };
   };
 
-  // Helper: Merged başlık satırı yaz
   const setMergedRow = (ws: XLSX.WorkSheet, row: number, colCount: number, value: string, style: XLSX.CellStyle): void => {
   
     setCell(ws, row, 0, value, style);
@@ -184,13 +170,11 @@ export default function FacultyReports() {
     ws['!merges'].push({ s: { r: row, c: 0 }, e: { r: row, c: colCount - 1 } });
   };
 
-  // Helper: Header satırı yaz
   const setHeaderRow = (ws: XLSX.WorkSheet, row: number, headers: string[], style: XLSX.CellStyle = headerStyle): void => {
   
     headers.forEach((h, c) => setCell(ws, row, c, h, style));
   };
 
-  // Helper: Veri satırı yaz (stil seçenekleriyle)
   const setDataRow = (
     ws: XLSX.WorkSheet,
     row: number,
@@ -214,15 +198,11 @@ export default function FacultyReports() {
     });
   };
 
-  // Helper: Worksheet ref alanını güncelle
   const updateRange = (ws: XLSX.WorkSheet, rowCount: number, colCount: number): void => {
   
     ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rowCount - 1, c: colCount - 1 } });
   };
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // EXPORT HANDLER
-  // ═══════════════════════════════════════════════════════════════════════════
 
   const handleExport = async (format: ExportFormat) => {
   
@@ -230,7 +210,6 @@ export default function FacultyReports() {
       const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
       const dateFull = new Date().toLocaleDateString('tr-TR');
 
-      // Tam kapsamlı rapor verisini ve riskli öğrenci verisini paralel getir
       const [completeReport, studentsAtRisk] = await Promise.all([
         superAdminApi.getCompleteReport(),
         superAdminApi.getStudentsAtRisk(),
@@ -246,20 +225,15 @@ export default function FacultyReports() {
           const wb = XLSX.utils.book_new();
           const facultyName = completeReport.facultyName || overview?.facultyName || 'Fakülte';
 
-          // ═════════════════════════════════════════════════════════════
-          // SHEET 1: FAKÜLTE ÖZETİ
-          // ═════════════════════════════════════════════════════════════
           {
             const ws = XLSX.utils.aoa_to_sheet([[]]);
-            const cols = 9; // #, Bölüm Adı, Bölüm Kodu, Ders, Öğrenci, Öğretmen, Oturum, Katılım(%), Riskli
+            const cols = 9;
             let row = 0;
 
-            // Başlık
             setMergedRow(ws, row++, cols, 'MALATYA TURGUT ÖZAL ÜNİVERSİTESİ - Fakülte Tam Kapsamlı Yoklama Raporu', titleStyle);
             setMergedRow(ws, row++, cols, `${facultyName} | Rapor Tarihi: ${dateFull}`, subTitleStyle);
-            row++; // Boş satır
+            row++;
 
-            // KPI tablosu
             const kpiItems: [string, string | number][] = [
               ['Toplam Bölüm', completeReport.totalDepartments],
               ['Toplam Ders', completeReport.totalCourses],
@@ -274,14 +248,12 @@ export default function FacultyReports() {
   
               setCell(ws, row, 0, label, kpiLabelStyle);
               setCell(ws, row, 1, value, typeof value === 'number' ? kpiValueStyle : { ...kpiValueStyle, font: { ...kpiValueStyle.font!, bold: true } });
-              // Merge label across 0, merge value across 1
               for (let c = 2; c < cols; c++) setCell(ws, row, c, '', dataStyle);
               row++;
             });
 
-            row++; // Boş satır
+            row++;
 
-            // Bölüm karşılaştırma tablosu
             setMergedRow(ws, row++, cols, 'BÖLÜM KARŞILAŞTIRMASI', sectionHeaderStyle);
             setHeaderRow(ws, row++, ['#', 'Bölüm Adı', 'Bölüm Kodu', 'Ders', 'Öğrenci', 'Öğretmen', 'Oturum', 'Katılım (%)', 'Riskli']);
             const sortedDepts = [...completeReport.departments].sort((a, b) => b.attendanceRate - a.attendanceRate);
@@ -302,29 +274,22 @@ export default function FacultyReports() {
             XLSX.utils.book_append_sheet(wb, ws, 'Fakülte Özeti');
           }
 
-          // ═════════════════════════════════════════════════════════════
-          // SHEET 2: BÖLÜM DETAY
-          // ═════════════════════════════════════════════════════════════
           {
             const ws = XLSX.utils.aoa_to_sheet([[]]);
-            const cols = 10; // #, Ders Kodu, Ders Adı, Tür, Öğretmen, Öğrenci, Oturum, Son Oturum, Katılım(%), Riskli
+            const cols = 10;
             let row = 0;
 
             setMergedRow(ws, row++, cols, 'BÖLÜM DETAYLARI', titleStyle);
             row++;
 
             for (const dept of completeReport.departments) {
-              // Bölüm başlığı
               setMergedRow(ws, row++, cols, `${dept.departmentName} (${dept.departmentCode})`, sectionHeaderStyle);
 
-              // Mini istatistikler
               const miniStats = `Ders: ${dept.courseCount}  |  Öğrenci: ${dept.studentCount}  |  Öğretmen: ${dept.teacherCount}  |  Oturum: ${dept.totalSessions}  |  Katılım: %${dept.attendanceRate.toFixed(1)}  |  Riskli: ${dept.studentsAtRisk}`;
               setMergedRow(ws, row++, cols, miniStats, miniStatStyle);
 
-              // Ders tablosu başlığı
               setHeaderRow(ws, row++, ['#', 'Ders Kodu', 'Ders Adı', 'Tür', 'Öğretmen', 'Öğrenci', 'Oturum', 'Son Oturum', 'Katılım (%)', 'Riskli']);
 
-              // Ders verileri
               dept.courses.forEach((c, i) => {
   
                 setDataRow(ws, row++, [
@@ -336,7 +301,7 @@ export default function FacultyReports() {
                 ], { percentCols: [8], centerCols: [0, 1, 3, 5, 6, 7, 9] });
               });
 
-              row++; // Bölümler arası boşluk
+              row++;
             }
 
             ws['!cols'] = [
@@ -348,12 +313,9 @@ export default function FacultyReports() {
             XLSX.utils.book_append_sheet(wb, ws, 'Bölüm Detay');
           }
 
-          // ═════════════════════════════════════════════════════════════
-          // SHEET 3: DERS-OTURUM DETAY
-          // ═════════════════════════════════════════════════════════════
           {
             const ws = XLSX.utils.aoa_to_sheet([[]]);
-            const cols = 8; // #, Tarih, Saat, Tür, Sınıf, Kayıtlı, Katılan, Katılım(%)
+            const cols = 8;
             let row = 0;
 
             setMergedRow(ws, row++, cols, 'DERS-OTURUM DETAYLARI', titleStyle);
@@ -363,20 +325,16 @@ export default function FacultyReports() {
               for (const course of dept.courses) {
                 if (course.sessions.length === 0) continue;
 
-                // Ders başlığı
                 setMergedRow(ws, row++, cols, `${course.courseCode} - ${course.courseName} (${dept.departmentName})`, courseHeaderStyle);
 
-                // Ders mini istatistikleri
                 const courseStats = `Öğretmen: ${course.teacherName}  |  Öğrenci: ${course.studentCount}  |  Toplam Oturum: ${course.totalSessions}  |  Katılım: %${course.attendanceRate.toFixed(1)}`;
                 setMergedRow(ws, row++, cols, courseStats, miniStatStyle);
 
-                // Oturum tablosu başlığı
                 setHeaderRow(ws, row++, ['#', 'Tarih', 'Saat', 'Tür', 'Sınıf', 'Kayıtlı', 'Katılan', 'Katılım (%)'], {
                   ...headerStyle,
                   fill: { fgColor: { rgb: '12A7CD' } },
                 });
 
-                // Oturum verileri
                 course.sessions.forEach((s, i) => {
   
                   setDataRow(ws, row++, [
@@ -391,7 +349,7 @@ export default function FacultyReports() {
                   ], { percentCols: [7], centerCols: [0, 1, 2, 3, 5, 6] });
                 });
 
-                row++; // Dersler arası boşluk
+                row++;
               }
             }
 
@@ -404,9 +362,6 @@ export default function FacultyReports() {
             XLSX.utils.book_append_sheet(wb, ws, 'Ders-Oturum Detay');
           }
 
-          // ═════════════════════════════════════════════════════════════
-          // SHEET 4: OTURUMLAR (DÜZ LİSTE)
-          // ═════════════════════════════════════════════════════════════
           {
             const ws = XLSX.utils.aoa_to_sheet([[]]);
             const cols = 11;
@@ -445,9 +400,6 @@ export default function FacultyReports() {
             XLSX.utils.book_append_sheet(wb, ws, 'Oturumlar');
           }
 
-          // ═════════════════════════════════════════════════════════════
-          // SHEET 5: RİSKLİ ÖĞRENCİLER
-          // ═════════════════════════════════════════════════════════════
           {
             const ws = XLSX.utils.aoa_to_sheet([[]]);
             const cols = 11;
@@ -494,7 +446,6 @@ export default function FacultyReports() {
     }
   };
 
-  // Loading state
   if (isLoading && !overview) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -506,7 +457,6 @@ export default function FacultyReports() {
     );
   }
 
-  // Error state
   if (error) {
     return (
       <div className="p-6">
@@ -538,7 +488,7 @@ export default function FacultyReports() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="gradient" padding="lg" shadow="lg">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -560,7 +510,7 @@ export default function FacultyReports() {
         </GlassCard>
       </motion.div>
 
-      {/* Summary Stats */}
+      {}
       <motion.div variants={itemVariants}>
         <ReportSummary
           stats={summaryStats}
@@ -570,7 +520,7 @@ export default function FacultyReports() {
         />
       </motion.div>
 
-      {/* Filters & Export Row */}
+      {}
       <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
           <ReportFilters
@@ -584,7 +534,7 @@ export default function FacultyReports() {
         </div>
       </motion.div>
 
-      {/* Department Comparison Chart */}
+      {}
       <motion.div variants={itemVariants}>
         <DepartmentComparisonChart
           data={departmentChartData}
@@ -592,10 +542,11 @@ export default function FacultyReports() {
         />
       </motion.div>
 
-      {/* Course Performance Table */}
+      {}
       <motion.div variants={itemVariants}>
         <CoursePerformanceTable courses={courses} isLoading={isLoading} />
       </motion.div>
     </motion.div>
   );
 }
+

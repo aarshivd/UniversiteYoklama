@@ -16,9 +16,11 @@ import './styles/index.css';
 // ERROR TRACKING — Sentry (production only)
 // ═══════════════════════════════════════════════════════════════
 
-if (import.meta.env.PROD && import.meta.env.VITE_SENTRY_DSN) {
+const sentryDsn = import.meta.env.VITE_SENTRY_DSN;
+const isRealDsn = sentryDsn && !sentryDsn.includes('__SET_IN_CI') && sentryDsn.startsWith('https://');
+if (import.meta.env.PROD && isRealDsn) {
   Sentry.init({
-    dsn: import.meta.env.VITE_SENTRY_DSN,
+    dsn: sentryDsn,
     environment: import.meta.env.MODE,
     tracesSampleRate: 0.1,
   });

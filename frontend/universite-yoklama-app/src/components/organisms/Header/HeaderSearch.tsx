@@ -59,14 +59,12 @@ export function HeaderSearch() {
     setQuery('');
   });
 
-  // Keyboard shortcut to open search
   useSearchShortcut(() => {
   
     setIsOpen(true);
     setTimeout(() => inputRef.current?.focus(), 100);
   });
 
-  // Search function (mock)
   const handleSearch = useCallback(async (searchQuery: string) => {
   
     if (!searchQuery.trim()) {
@@ -76,7 +74,6 @@ export function HeaderSearch() {
 
     setIsLoading(true);
 
-    // Mock search - replace with actual API call
     await new Promise((resolve) => setTimeout(resolve, 500));
 
     const mockResults: SearchResult[] = [
@@ -107,7 +104,6 @@ export function HeaderSearch() {
     setIsLoading(false);
   }, []);
 
-  // Effect for debounced search
   useEffect(() => {
   
     if (debouncedQuery) {
@@ -143,7 +139,7 @@ export function HeaderSearch() {
 
   return (
     <div ref={containerRef} className="relative flex-1 max-w-md">
-      {/* Search Input */}
+      {}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-mtu-navy-400 dark:text-mtu-gray-400" />
         <input
@@ -186,7 +182,7 @@ export function HeaderSearch() {
         )}
       </div>
 
-      {/* Search Results Dropdown */}
+      {}
       <AnimatePresence>
         {isOpen && query && (
           <motion.div
@@ -255,3 +251,4 @@ export function HeaderSearch() {
     </div>
   );
 }
+

@@ -4,9 +4,9 @@ import { systemSettingsApi } from '@/services/api';
 import type { TimezoneOption } from '@/services/api/systemSettingsApi';
 import { toast } from '@/components/molecules/Toast';
 import { handleApiError } from '@/utils/errorHandler';
+import { useTimezone } from '@/contexts/TimezoneContext';
 import type { GeneralSettings, AttendanceSettings, NotificationSettings } from '../types';
 
-// DB'deki key-value yapısını frontend settings yapısına dönüştür
 function mapToSettings(raw: Record<string, string>) {
   return {
     general: {
@@ -31,7 +31,6 @@ function mapToSettings(raw: Record<string, string>) {
   };
 }
 
-// Frontend settings yapısını DB key-value'ya dönüştür
 function flattenSettings<T extends object>(data: T): Record<string, string> {
   const result: Record<string, string> = {};
   for (const [key, value] of Object.entries(data)) {
@@ -42,9 +41,9 @@ function flattenSettings<T extends object>(data: T): Record<string, string> {
 
 export function useSystemSettings() {
   const queryClient = useQueryClient();
+  const { refreshTimezone } = useTimezone();
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
-  // Fetch settings from API
   const { data: settings, isLoading, refetch } = useQuery({
     queryKey: ['alfaadmin', 'system-settings'],
     queryFn: async () => {
@@ -52,20 +51,17 @@ export function useSystemSettings() {
         const raw = await systemSettingsApi.getSettings();
         return mapToSettings(raw);
       } catch {
-        // Fallback to defaults if API fails
         return mapToSettings({});
       }
     },
   });
 
-  // Fetch timezone list
   const { data: timezones } = useQuery<TimezoneOption[]>({
     queryKey: ['system-settings', 'timezones'],
     queryFn: () => systemSettingsApi.getTimezones(),
     staleTime: Infinity,
   });
 
-  // Save general settings
   const saveGeneralMutation = useMutation({
     mutationFn: async (data: GeneralSettings) => {
       setHasUnsavedChanges(true);
@@ -75,6 +71,7 @@ export function useSystemSettings() {
     onSuccess: () => {
       setHasUnsavedChanges(false);
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'system-settings'] });
+      void refreshTimezone();
       toast.success('Genel ayarlar kaydedildi');
     },
     onError: (error) => {
@@ -82,7 +79,6 @@ export function useSystemSettings() {
     },
   });
 
-  // Save attendance settings
   const saveAttendanceMutation = useMutation({
     mutationFn: async (data: AttendanceSettings) => {
       await systemSettingsApi.updateSettings(flattenSettings(data as unknown as Record<string, unknown>));
@@ -97,7 +93,6 @@ export function useSystemSettings() {
     },
   });
 
-  // Save notification settings
   const saveNotificationMutation = useMutation({
     mutationFn: async (data: NotificationSettings) => {
       await systemSettingsApi.updateSettings(flattenSettings(data as unknown as Record<string, unknown>));
@@ -112,7 +107,6 @@ export function useSystemSettings() {
     },
   });
 
-  // Maintenance operations (mock for now)
   const clearCacheMutation = useMutation({
     mutationFn: async () => {
       await new Promise(resolve => setTimeout(resolve, 800));
@@ -147,3 +141,4 @@ export function useSystemSettings() {
     isBackingUp: backupDatabaseMutation.isPending,
   };
 }
+

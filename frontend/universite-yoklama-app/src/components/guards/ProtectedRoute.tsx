@@ -22,7 +22,6 @@ export function ProtectedRoute({
   const { isAuthenticated, isLoading, user } = useAuth();
   const location = useLocation();
 
-  // Show loading spinner while checking auth
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-mtu-gray-50 dark:bg-mtu-navy-950">
@@ -36,20 +35,18 @@ export function ProtectedRoute({
     );
   }
 
-  // Not authenticated - redirect to login
   if (!isAuthenticated || !user) {
     return <Navigate to={redirectTo} state={{ from: location }} replace />;
   }
 
-  // Check role-based access
   if (allowedRoles && !hasAnyRole(user.userType, allowedRoles)) {
     return <Navigate to="/unauthorized" replace />;
   }
 
-  // Check minimum role level
   if (minRole && !hasMinRole(user.userType, minRole)) {
     return <Navigate to="/unauthorized" replace />;
   }
 
   return <>{children}</>;
 }
+

@@ -24,7 +24,6 @@ export function SidebarHeader({ isCollapsed }: SidebarHeaderProps) {
               alt="MTÜ"
               className="h-8 w-8 object-contain"
               onError={(e) => {
-                // Fallback to text if image fails
                 e.currentTarget.style.display = 'none';
                 const fallback = e.currentTarget.nextElementSibling;
                 if (fallback) {
@@ -69,3 +68,4 @@ export function SidebarHeader({ isCollapsed }: SidebarHeaderProps) {
     </div>
   );
 }
+

@@ -1,0 +1,254 @@
+import React, { useCallback, useState } from 'react';
+import {
+  View, Text, FlatList, RefreshControl, ScrollView, Pressable,
+} from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { BookOpen, Clock, User as UserIcon, ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { ListScaffold } from '@components/scaffolds/ListScaffold';
+import { GlassCard } from '@components/glass/GlassCard';
+import { SegmentedControl } from '@components/ui/SegmentedControl';
+import { useTheme } from '@theme/ThemeContext';
+import { useAuthStore } from '@store/authStore';
+import { coursesApi } from '@services/api/coursesApi';
+import type { Course } from '@services/api/coursesApi';
+import { useStudentWeeklySchedule } from '@hooks/useStudentSchedule';
+import type { ExpandedSession } from '@/types/teacher.types';
+
+const DAY_KEY = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+
+function getDayLabel(t: (k: string) => string, dayOfWeek: number): string {
+  return t(`days.short.${DAY_KEY[(dayOfWeek + 6) % 7]}`);
+}
+
+function formatTimeRange(startISO?: string, endISO?: string): string {
+  if (!startISO || !endISO) return '';
+  const fmt = (d: Date) => d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const s = new Date(startISO);
+  const e = new Date(endISO);
+  if (isNaN(s.getTime()) || isNaN(e.getTime())) return '';
+  return `${fmt(s)} – ${fmt(e)}`;
+}
+
+export default function MyCoursesScreen() {
+  const { t } = useTranslation();
+  const { colors, fontSize: fs, fontWeight: fw, screenPadding, withOpacity } = useTheme();
+  const { user } = useAuthStore();
+
+  const [viewIndex, setViewIndex] = useState(0);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [weekOffset, setWeekOffset] = useState(0);
+
+  const { schedule, loading: schedLoading, weekStartDate, weekEndDate } = useStudentWeeklySchedule(weekOffset);
+
+  const load = useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      const data = await coursesApi.getByStudent(user.id);
+      setCourses(data);
+    } catch {
+      // empty
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [user?.id]);
+
+  React.useEffect(() => { void load(); }, [load]);
+
+  const onRefresh = () => { setRefreshing(true); void load(); };
+
+  const weekLabel = weekOffset === 0 ? t('teacher.thisWeek') : `${weekStartDate} – ${weekEndDate}`;
+
+  const dayOfWeekOptions = schedule?.days.map((d) => ({
+    dow: d.dayOfWeek,
+    label: getDayLabel(t, d.dayOfWeek),
+    dateLabel: d.dateLabel,
+  })) ?? [];
+
+  return (
+    <ListScaffold
+      title={t('courses.myCourses')}
+      filters={
+        <SegmentedControl
+          segments={[t('teacher.listView'), t('teacher.scheduleView')]}
+          selectedIndex={viewIndex}
+          onChange={setViewIndex}
+        />
+      }
+    >
+      {viewIndex === 0 ? (
+        <FlatList
+          data={courses}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={{ paddingHorizontal: screenPadding, paddingVertical: 12, paddingBottom: 32 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.input.focusBorder} />}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={{ alignItems: 'center', marginTop: 60 }}>
+              <BookOpen size={48} color={colors.text.tertiary} />
+              <Text style={{ color: colors.text.tertiary, marginTop: 12 }}>
+                {loading ? t('common.loading') : t('common.noData')}
+              </Text>
+            </View>
+          }
+          renderItem={({ item }) => {
+            const theoreticalTemplate = item.sessionTemplates?.find((s) => s.sessionType === 'Theoretical');
+            const practicalTemplate = item.sessionTemplates?.find((s) => s.sessionType === 'Practical');
+            return (
+              <GlassCard style={{ marginBottom: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                  <View style={{
+                    width: 42, height: 42, borderRadius: 10,
+                    backgroundColor: withOpacity(colors.input.focusBorder, 0.13),
+                    alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <BookOpen size={22} color={colors.input.focusBorder} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontWeight: fw.semibold, color: colors.text.primary, fontSize: fs.body }} numberOfLines={2}>
+                      {item.courseName}
+                    </Text>
+                    <Text style={{ fontSize: fs.small, color: colors.text.tertiary, marginTop: 2 }}>
+                      {item.courseCode} · {item.courseType}
+                    </Text>
+                  </View>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
+                  <UserIcon size={14} color={colors.text.tertiary} />
+                  <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{item.teacherName}</Text>
+                </View>
+                {(theoreticalTemplate || practicalTemplate) && (
+                  <View style={{ marginTop: 8, gap: 4 }}>
+                    {theoreticalTemplate && (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Clock size={14} color={colors.text.tertiary} />
+                        <Text style={{ fontSize: fs.small, color: colors.text.tertiary }} numberOfLines={1}>
+                          {t('courses.theoretical')}: {getDayLabel(t, theoreticalTemplate.dayOfWeek)} {theoreticalTemplate.startTime}–{theoreticalTemplate.endTime} · {theoreticalTemplate.classroomName}
+                        </Text>
+                      </View>
+                    )}
+                    {practicalTemplate && (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Clock size={14} color={colors.text.tertiary} />
+                        <Text style={{ fontSize: fs.small, color: colors.text.tertiary }} numberOfLines={1}>
+                          {t('courses.practical')}: {getDayLabel(t, practicalTemplate.dayOfWeek)} {practicalTemplate.startTime}–{practicalTemplate.endTime} · {practicalTemplate.classroomName}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                )}
+              </GlassCard>
+            );
+          }}
+        />
+      ) : (
+        <View style={{ flex: 1 }}>
+          <View style={{
+            flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+            paddingHorizontal: screenPadding, paddingVertical: 10,
+          }}>
+            <Pressable onPress={() => setWeekOffset((w) => w - 1)} hitSlop={8}
+              style={{ padding: 8, borderRadius: 10, backgroundColor: colors.glass.backgroundMedium }}>
+              <ChevronLeft size={20} color={colors.text.secondary} />
+            </Pressable>
+            <Pressable onPress={() => setWeekOffset(0)} hitSlop={8} style={{ alignItems: 'center', paddingHorizontal: 12 }}>
+              <Text style={{ fontSize: fs.body, fontWeight: fw.semibold, color: colors.text.primary }}>
+                {weekLabel}
+              </Text>
+              {weekOffset !== 0 && (
+                <Text style={{ fontSize: 11, color: colors.input.focusBorder, marginTop: 2 }}>
+                  {t('teacher.goToCurrentWeek')}
+                </Text>
+              )}
+            </Pressable>
+            <Pressable onPress={() => setWeekOffset((w) => w + 1)} hitSlop={8}
+              style={{ padding: 8, borderRadius: 10, backgroundColor: colors.glass.backgroundMedium }}>
+              <ChevronRight size={20} color={colors.text.secondary} />
+            </Pressable>
+          </View>
+          {schedLoading ? (
+            <GlassCard style={{ margin: screenPadding }}>
+              <Text style={{ color: colors.text.tertiary, textAlign: 'center' }}>{t('common.loading')}</Text>
+            </GlassCard>
+          ) : (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}
+              style={{ flex: 1 }}
+              contentContainerStyle={{ paddingHorizontal: screenPadding, paddingBottom: 16 }}>
+              {dayOfWeekOptions.map(({ dow, label, dateLabel }) => {
+                const dayData = schedule?.days.find((d) => d.dayOfWeek === dow);
+                const sessions = dayData?.sessions ?? [];
+                return (
+                  <View key={dow}
+                    style={{
+                      width: 140, marginRight: 8, borderRadius: 12,
+                      borderWidth: 1, borderColor: colors.glass.border,
+                      backgroundColor: colors.glass.background, padding: 8,
+                    }}>
+                    <View style={{ alignItems: 'center', marginBottom: 8, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: colors.glass.border }}>
+                      <Text style={{ fontSize: fs.small, fontWeight: fw.bold, color: colors.text.primary }}>{label}</Text>
+                      <Text style={{ fontSize: 10, color: colors.text.tertiary, marginTop: 2 }}>{dateLabel}</Text>
+                    </View>
+                    {sessions.length === 0 ? (
+                      <Text style={{ fontSize: fs.small, color: colors.text.tertiary, textAlign: 'center', paddingVertical: 12, opacity: 0.5 }}>—</Text>
+                    ) : (
+                      <ScrollView style={{ maxHeight: 480 }} showsVerticalScrollIndicator={false}>
+                        {sessions.map((s, i) => (
+                          <SessionCell key={`${s.courseId}-${s.startDateTime ?? `idx${i}`}-${s.sessionType}`}
+                            session={s} colors={colors} fw={fw} withOpacity={withOpacity} />
+                        ))}
+                      </ScrollView>
+                    )}
+                  </View>
+                );
+              })}
+            </ScrollView>
+          )}
+        </View>
+      )}
+    </ListScaffold>
+  );
+}
+
+function SessionCell({ session, colors, fw, withOpacity }: {
+  session: ExpandedSession;
+  colors: ReturnType<typeof useTheme>['colors'];
+  fw: ReturnType<typeof useTheme>['fontWeight'];
+  withOpacity: ReturnType<typeof useTheme>['withOpacity'];
+}) {
+  const isExam = session.sessionType === 'Exam';
+  const isPractical = session.sessionType === 'Practical';
+  const accent = isExam
+    ? colors.status.error.DEFAULT
+    : isPractical
+      ? colors.status.warning.DEFAULT
+      : colors.input.focusBorder;
+  const timeText = formatTimeRange(session.startDateTime, session.endDateTime);
+  return (
+    <View style={{
+      marginBottom: 6, padding: 6, borderRadius: 8,
+      borderLeftWidth: 3, borderLeftColor: accent,
+      backgroundColor: withOpacity(accent, 0.1),
+    }}>
+      <Text style={{ fontSize: 11, fontWeight: fw.bold, color: colors.text.primary }} numberOfLines={1}>
+        {session.courseCode}
+      </Text>
+      {session.courseName ? (
+        <Text style={{ fontSize: 9, color: colors.text.secondary, marginTop: 1 }} numberOfLines={1}>
+          {session.courseName}
+        </Text>
+      ) : null}
+      {timeText ? (
+        <Text style={{ fontSize: 10, color: colors.text.tertiary, marginTop: 1 }} numberOfLines={1}>
+          {timeText}
+        </Text>
+      ) : null}
+      {session.classroomName ? (
+        <Text style={{ fontSize: 10, color: colors.text.tertiary }} numberOfLines={1}>
+          {session.classroomName}
+        </Text>
+      ) : null}
+    </View>
+  );
+}

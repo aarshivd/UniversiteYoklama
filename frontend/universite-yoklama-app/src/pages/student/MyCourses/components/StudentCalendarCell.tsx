@@ -77,3 +77,4 @@ export default function StudentCalendarCell({ sessions, onSessionClick }: Readon
     </div>
   );
 }
+

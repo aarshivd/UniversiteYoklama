@@ -35,3 +35,4 @@ export function useManageStudents(options: UseManageStudentsOptions = { search: 
     refetch,
   };
 }
+

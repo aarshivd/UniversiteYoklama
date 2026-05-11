@@ -72,7 +72,7 @@ export default function CourseReportCard({
       )}
     >
       <div className="flex flex-col lg:flex-row lg:items-start gap-4">
-        {/* Course Info */}
+        {}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-2">
             <Badge variant="outline" size="xs">
@@ -97,7 +97,7 @@ export default function CourseReportCard({
             {course.courseName}
           </h4>
 
-          {/* Stats Grid */}
+          {}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="flex items-center gap-2 text-sm">
               <Users className="w-4 h-4 text-mtu-navy-500 dark:text-mtu-navy-300" aria-hidden="true" />
@@ -118,9 +118,9 @@ export default function CourseReportCard({
           </div>
         </div>
 
-        {/* Attendance Rates */}
+        {}
         <div className="lg:w-64 space-y-3">
-          {/* Overall Rate */}
+          {}
           <div className="text-center p-3 rounded-xl glass-inner">
             <div className="flex items-center justify-center gap-2 mb-1">
               <TrendingUp
@@ -134,7 +134,7 @@ export default function CourseReportCard({
             </p>
           </div>
 
-          {/* Theoretical/Practical Rates */}
+          {}
           <div className="grid grid-cols-2 gap-2">
             <div className="text-center p-2 rounded-lg bg-mtu-turquoise-50/60 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
               <p className="text-xs text-mtu-turquoise-600 dark:text-mtu-turquoise-400 mb-1">Teorik</p>
@@ -151,7 +151,7 @@ export default function CourseReportCard({
           </div>
         </div>
 
-        {/* View Detail Icon */}
+        {}
         {onCourseClick && (
           <div className="hidden lg:flex items-center">
             <Eye className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" aria-hidden="true" />
@@ -159,7 +159,7 @@ export default function CourseReportCard({
         )}
       </div>
 
-      {/* Progress Bar */}
+      {}
       <div className="mt-4">
         <ProgressBar
           value={course.averageAttendanceRate}
@@ -173,3 +173,4 @@ export default function CourseReportCard({
     </motion.div>
   );
 }
+

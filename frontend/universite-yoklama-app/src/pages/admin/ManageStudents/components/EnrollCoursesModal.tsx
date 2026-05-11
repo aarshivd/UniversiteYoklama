@@ -35,7 +35,6 @@ export default function EnrollCoursesModal({
   const [showAddPanel, setShowAddPanel] = useState(false);
   const queryClient = useQueryClient();
 
-  // Fetch all courses (large page for dropdown)
   const { data: allCoursesPage, isLoading: loadingCourses } = useQuery({
     queryKey: ['all-courses', { pageSize: 1000 }],
     queryFn: () => coursesApi.getAll({ pageSize: 1000 }),
@@ -43,17 +42,14 @@ export default function EnrollCoursesModal({
   });
   const allCourses = allCoursesPage?.items ?? [];
 
-  // Fetch enrolled courses for this student
   const { data: enrolledCoursesData = [], isLoading: loadingEnrolled } = useQuery({
     queryKey: ['student-enrolled-courses', student.id],
     queryFn: () => coursesApi.getByStudent(student.id),
     staleTime: 30000,
   });
 
-  // Extract enrolled course IDs
   const enrolledCourseIds = enrolledCoursesData.map((c) => c.id);
 
-  // Filter courses - use API data for enrolled, filter allCourses for available
   const enrolledCourses = enrolledCoursesData;
   const availableCourses = allCourses.filter((c) => !enrolledCourseIds.includes(c.id));
 
@@ -69,7 +65,6 @@ export default function EnrollCoursesModal({
       : true
   );
 
-  // Enroll mutation
   const enrollMutation = useMutation({
     mutationFn: (courseId: number) => coursesApi.assignStudent(courseId, student.id),
     onSuccess: () => {
@@ -81,7 +76,6 @@ export default function EnrollCoursesModal({
     onError: () => toast.error('Kayıt oluşturulamadı'),
   });
 
-  // Unenroll mutation
   const unenrollMutation = useMutation({
     mutationFn: (courseId: number) => coursesApi.removeStudent(courseId, student.id),
     onSuccess: () => {
@@ -101,7 +95,7 @@ export default function EnrollCoursesModal({
       size="3xl"
     >
       <div className="space-y-4">
-        {/* Header Stats */}
+        {}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Badge variant="warning" size="md">
@@ -127,7 +121,7 @@ export default function EnrollCoursesModal({
           </div>
         </div>
 
-        {/* Search */}
+        {}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
           <Input
@@ -140,7 +134,7 @@ export default function EnrollCoursesModal({
 
         <AnimatePresence mode="wait">
           {showAddPanel ? (
-            /* Add Courses Panel */
+
             <motion.div
               key="add"
               initial={{ opacity: 0, y: 10 }}
@@ -193,7 +187,7 @@ export default function EnrollCoursesModal({
               </GlassCard>
             </motion.div>
           ) : (
-            /* Enrolled Courses List */
+
             <motion.div
               key="list"
               initial={{ opacity: 0, y: 10 }}
@@ -268,3 +262,4 @@ export default function EnrollCoursesModal({
     </Modal>
   );
 }
+

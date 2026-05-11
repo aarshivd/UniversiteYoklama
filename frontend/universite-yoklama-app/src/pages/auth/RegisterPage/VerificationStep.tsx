@@ -6,16 +6,11 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Mail, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
 
-// Components
 import { Button } from '@/components/atoms/Button';
 import { OTPInput } from '@/components/auth/OTPInput';
 
-// Hooks
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 interface VerificationStepProps {
   email: string;
   onVerify: (code: string) => Promise<{ success: boolean; message?: string }>;
@@ -24,14 +19,8 @@ interface VerificationStepProps {
   isLoading?: boolean;
 }
 
-// ============================================================================
-// CONSTANTS
-// ============================================================================
-const RESEND_COOLDOWN = 60; // seconds
+const RESEND_COOLDOWN = 60;
 
-// ============================================================================
-// COMPONENT
-// ============================================================================
 export default function VerificationStep({
   email,
   onVerify,
@@ -42,7 +31,6 @@ export default function VerificationStep({
   const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
-  // State
   const [_code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -51,7 +39,6 @@ export default function VerificationStep({
   const [countdown, setCountdown] = useState(RESEND_COOLDOWN);
   const [canResend, setCanResend] = useState(false);
 
-  // Countdown timer for resend
   useEffect(() => {
   
     if (countdown > 0) {
@@ -62,7 +49,6 @@ export default function VerificationStep({
     }
   }, [countdown]);
 
-  // Handle OTP complete
   const handleVerify = async (otpCode: string) => {
   
     setError(null);
@@ -74,7 +60,6 @@ export default function VerificationStep({
       if (!result.success) {
         setError(result.message || t('auth.verificationFailed'));
       }
-      // Success is handled by parent - redirect happens automatically
     } catch (err: unknown) {
       const message = (err as Error).message || t('common.error');
       setError(message);
@@ -83,7 +68,6 @@ export default function VerificationStep({
     }
   };
 
-  // Handle resend code
   const handleResend = async () => {
   
     if (!canResend || isResending) return;
@@ -98,7 +82,7 @@ export default function VerificationStep({
         setSuccess(result.message || t('auth.resendCodeSent'));
         setCountdown(RESEND_COOLDOWN);
         setCanResend(false);
-        setCode(''); // Reset _code state
+        setCode('');
       } else {
         setError(result.message || t('auth.codeSendFailed'));
       }
@@ -110,7 +94,6 @@ export default function VerificationStep({
     }
   };
 
-  // Mask email for display
   const maskedEmail = email.replace(
     /(.{2})(.*)(@.*)/,
     (_, first, middle, domain) => first + '*'.repeat(Math.min(middle.length, 5)) + domain
@@ -118,7 +101,7 @@ export default function VerificationStep({
 
   return (
     <div className="space-y-6">
-      {/* Email Info */}
+      {}
       <motion.div
         initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
         animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
@@ -135,7 +118,7 @@ export default function VerificationStep({
         </p>
       </motion.div>
 
-      {/* Success Message */}
+      {}
       {success && (
         <motion.div
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -152,7 +135,7 @@ export default function VerificationStep({
         </motion.div>
       )}
 
-      {/* Error Message */}
+      {}
       {error && (
         <motion.div
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -169,7 +152,7 @@ export default function VerificationStep({
         </motion.div>
       )}
 
-      {/* OTP Input */}
+      {}
       <OTPInput
         length={6}
         onComplete={handleVerify}
@@ -180,7 +163,7 @@ export default function VerificationStep({
         aria-label={t('auth.codeHint')}
       />
 
-      {/* Resend Code */}
+      {}
       <div className="text-center">
         <p className="text-mtu-gray-500 text-sm mb-2">{t('auth.didntReceiveCode')}</p>
         <Button
@@ -198,7 +181,7 @@ export default function VerificationStep({
         </Button>
       </div>
 
-      {/* Help Text */}
+      {}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -221,3 +204,4 @@ export default function VerificationStep({
     </div>
   );
 }
+

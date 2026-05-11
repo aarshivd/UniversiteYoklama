@@ -31,9 +31,6 @@ import type { DeviceAuditLog } from '@/types/device.types';
 import type { PaginationState } from '../types';
 import { getActionConfig, getCategoryConfig, isDestructiveAction } from '../types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// PROPS INTERFACE
-// ═══════════════════════════════════════════════════════════════════════════════
 
 interface AuditLogTableProps {
   logs: DeviceAuditLog[];
@@ -44,9 +41,6 @@ interface AuditLogTableProps {
   onPageSizeChange: (size: number) => void;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ICON MAP - Backend action'ları ile uyumlu
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Smartphone,
@@ -62,13 +56,10 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Trash2,
   ShieldAlert,
   Activity,
-  SmartphoneOff: Smartphone, // Fallback
-  QrCode: RefreshCw, // Fallback
+  SmartphoneOff: Smartphone,
+  QrCode: RefreshCw,
 };
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// PAGE SIZE OPTIONS & HELPERS
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const getPlatformInfo = (userAgent?: string) => {
   if (!userAgent) return { label: 'Sistem', icon: Globe, colorClass: 'text-mtu-gray-400' };
@@ -93,9 +84,6 @@ const PAGE_SIZE_OPTIONS = [
   { value: '100', label: '100' },
 ];
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export default function AuditLogTable({
   logs,
@@ -151,7 +139,7 @@ export default function AuditLogTable({
 
   return (
     <GlassCard variant="light" shadow="sm" padding="none" className="overflow-hidden">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-navy-100/50 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-gradient-to-br from-mtu-navy-600 to-mtu-turquoise-600 shadow-lg shadow-mtu-turquoise-500/20">
@@ -164,7 +152,7 @@ export default function AuditLogTable({
         </div>
       </div>
 
-      {/* Table */}
+      {}
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
@@ -221,12 +209,12 @@ export default function AuditLogTable({
                       : 'bg-mtu-orange-50/30 dark:bg-mtu-orange-500/5 border-l-mtu-orange-400 hover:bg-mtu-orange-50/60 dark:hover:bg-mtu-orange-500/10'
                   )}
                 >
-                  {/* Row Number */}
+                  {}
                   <td className="py-4 px-3 text-center align-middle">
                     <span className="text-xs font-mono text-mtu-gray-400 dark:text-mtu-gray-500">{rowNumber}</span>
                   </td>
 
-                  {/* Timestamp */}
+                  {}
                   <td className="py-4 px-4 align-middle">
                     <div className="flex items-center gap-2">
                       <Clock className="w-4 h-4 text-mtu-gray-400 dark:text-mtu-gray-500 shrink-0" />
@@ -237,7 +225,7 @@ export default function AuditLogTable({
                     </div>
                   </td>
 
-                  {/* User */}
+                  {}
                   <td className="py-4 px-4 align-middle">
                     <div className="flex items-center gap-2">
                       <User className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0" />
@@ -252,7 +240,7 @@ export default function AuditLogTable({
                     </div>
                   </td>
 
-                  {/* Action */}
+                  {}
                   <td className="py-4 px-4 align-middle">
                     <div className="flex items-center gap-2">
                       <div className={cn('p-1.5 rounded-lg border shrink-0', iconBgClass)}>
@@ -265,7 +253,7 @@ export default function AuditLogTable({
                     </div>
                   </td>
 
-                  {/* Status */}
+                  {}
                   <td className="py-4 px-4 align-middle">
                     <Badge
                       variant={log.isSuccess ? 'success' : 'error'}
@@ -277,7 +265,7 @@ export default function AuditLogTable({
                     </Badge>
                   </td>
 
-                  {/* IP Address & Platform */}
+                  {}
                   <td className="py-4 px-4 align-middle">
                     <div className="flex flex-col gap-1.5">
                       <div className="flex items-center gap-2">
@@ -299,7 +287,7 @@ export default function AuditLogTable({
                     </div>
                   </td>
 
-                  {/* Actions */}
+                  {}
                   <td className="py-4 px-4 text-right align-middle">
                     <Button
                       variant="ghost"
@@ -316,7 +304,7 @@ export default function AuditLogTable({
         </table>
       </div>
 
-      {/* Pagination */}
+      {}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 border-t border-mtu-navy-100/50 dark:border-white/10">
         <div className="flex items-center gap-2 text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
           <span>Sayfa başına:</span>
@@ -368,3 +356,4 @@ export default function AuditLogTable({
     </GlassCard>
   );
 }
+

@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Download, BookOpen, CheckSquare, Square } from 'lucide-react';
+import { BookOpen, CheckSquare, Square } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
@@ -118,7 +118,7 @@ export default function ImportSemesterModal({
       size="2xl"
     >
       <div className="space-y-4">
-        {/* Semester Select */}
+        {}
         <div>
           <label className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-200 mb-1.5">
             Kaynak Dönem
@@ -134,14 +134,14 @@ export default function ImportSemesterModal({
           />
         </div>
 
-        {/* Loading */}
+        {}
         {isLoadingTemplates && (
           <div className="flex justify-center py-8">
             <Spinner size="lg" />
           </div>
         )}
 
-        {/* Course List */}
+        {}
         {templates && !isLoadingTemplates && (
           <>
             <div className="flex items-center justify-between">
@@ -216,7 +216,7 @@ export default function ImportSemesterModal({
               ))}
             </div>
 
-            {/* Actions */}
+            {}
             <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
               <Button variant="outline" onClick={handleClose}>
                 İptal
@@ -241,7 +241,7 @@ export default function ImportSemesterModal({
           </>
         )}
 
-        {/* Empty state */}
+        {}
         {!selectedSemesterId && !isLoadingTemplates && (
           <div className="text-center py-8 text-mtu-gray-400">
             <BookOpen className="w-12 h-12 mx-auto mb-3 opacity-50" />
@@ -259,3 +259,4 @@ export default function ImportSemesterModal({
     </Modal>
   );
 }
+

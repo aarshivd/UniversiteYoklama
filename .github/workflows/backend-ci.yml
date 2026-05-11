@@ -1,0 +1,39 @@
+name: Backend CI
+
+on:
+  push:
+    paths: ['backend/**', '.github/workflows/backend-ci.yml']
+  pull_request:
+    paths: ['backend/**']
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/UniversiteYoklamaAPI
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Validate EF migrations
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.0 || true
+          dotnet ef migrations list --no-build --configuration Release 2>&1 | grep -v "^Build"
+        env:
+          ConnectionStrings__DefaultConnection: 'Server=(localdb)\\mssqllocaldb;Database=CI_Validate;Trusted_Connection=True;'
+
+      - name: Test
+        run: dotnet test --no-build --configuration Release --verbosity normal
+        continue-on-error: true

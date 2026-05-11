@@ -4,10 +4,6 @@ using UniversiteYoklamaAPI.DTOs;
 
 namespace UniversiteYoklamaAPI.Filters
 {
-    /// <summary>
-    /// Tüm controller action'larında otomatik ModelState doğrulaması yapar.
-    /// Geçersiz model state durumunda tutarlı ApiResponseDto hata yanıtı döner.
-    /// </summary>
     public class ValidateModelStateFilter : ActionFilterAttribute
     {
         public override void OnActionExecuting(ActionExecutingContext context)

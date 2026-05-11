@@ -2,13 +2,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using UniversiteYoklamaAPI.DTOs;
+using UniversiteYoklamaAPI.Models;
 using UniversiteYoklamaAPI.Services;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
     [ApiController]
     [Route("api/exams")]
-    [Authorize(Policy = "AdminOrAbove")]
+    [Authorize]
     public class ExamSessionController : ControllerBase
     {
         private readonly IExamSessionService _examService;
@@ -48,9 +49,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region CRUD Endpoints
 
-        /// <summary>
-        /// Dönem ve türe göre sınav oturumlarını listeler
-        /// </summary>
         [HttpGet]
         [Authorize]
         public async Task<ActionResult<ApiResponseDto<List<ExamSessionDto>>>> GetExams(
@@ -59,7 +57,18 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
-                var data = await _examService.GetExamSessionsAsync(semesterId, examType, GetDepartmentId());
+                var role = User.FindFirstValue(ClaimTypes.Role);
+                List<ExamSessionDto> data;
+
+                if (role == UserRoles.Student)
+                {
+                    data = await _examService.GetExamSessionsForStudentAsync(GetUserId(), semesterId, examType);
+                }
+                else
+                {
+                    data = await _examService.GetExamSessionsAsync(semesterId, examType, GetDepartmentId());
+                }
+
                 return Ok(ApiResponseDto<List<ExamSessionDto>>.SuccessResult(data, "Sınav oturumları başarıyla getirildi."));
             }
             catch (Exception ex)
@@ -70,11 +79,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Tek bir sınav oturumunu getirir
-        /// </summary>
         [HttpGet("{id}")]
-        [Authorize]
+        [Authorize(Policy = "TeacherOrAbove")]
         public async Task<ActionResult<ApiResponseDto<ExamSessionDto>>> GetExamById(int id)
         {
             try
@@ -94,10 +100,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Yeni sınav oturumu oluşturur
-        /// </summary>
         [HttpPost]
+        [Authorize(Policy = "AdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<ExamSessionDto>>> CreateExam([FromBody] CreateExamSessionDto dto)
         {
             try
@@ -112,10 +116,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Mevcut sınav oturumunu günceller
-        /// </summary>
         [HttpPut("{id}")]
+        [Authorize(Policy = "AdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<ExamSessionDto>>> UpdateExam(int id, [FromBody] UpdateExamSessionDto dto)
         {
             try
@@ -130,10 +132,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Sınav oturumunu siler (soft delete)
-        /// </summary>
         [HttpDelete("{id}")]
+        [Authorize(Policy = "AdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<bool>>> DeleteExam(int id)
         {
             try
@@ -152,10 +152,8 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Conflict Check
 
-        /// <summary>
-        /// Öğretmen ve derslik çakışma kontrolü
-        /// </summary>
         [HttpGet("check-conflict")]
+        [Authorize(Policy = "AdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<ConflictCheckResult>>> CheckConflict(
             [FromQuery] int? teacherId,
             [FromQuery] int classroomId,
@@ -183,10 +181,8 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Batch Operations
 
-        /// <summary>
-        /// Toplu sınav taslağı doğrulama (çakışma kontrolü)
-        /// </summary>
         [HttpPost("validate-batch")]
+        [Authorize(Policy = "AdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<ExamBatchValidationResultDto>>> ValidateBatch(
             [FromBody] ExamBatchValidationRequestDto request)
         {
@@ -208,10 +204,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Doğrulanmış sınav taslaklarını veritabanına uygular
-        /// </summary>
         [HttpPost("apply-batch")]
+        [Authorize(Policy = "AdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<ExamBatchApplyResultDto>>> ApplyBatch(
             [FromBody] ExamBatchValidationRequestDto request)
         {
@@ -241,11 +235,8 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Semester Exam Statuses
 
-        /// <summary>
-        /// Dönemdeki derslerin sınav durumlarını getirir (vize/final/bütünleme planlanmış mı)
-        /// </summary>
         [HttpGet("semester/{semesterId}/courses")]
-        [Authorize]
+        [Authorize(Policy = "TeacherOrAbove")]
         public async Task<ActionResult<ApiResponseDto<List<CourseExamStatusDto>>>> GetCourseExamStatuses(int semesterId)
         {
             try
@@ -266,10 +257,8 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Auto Create
 
-        /// <summary>
-        /// Dönemdeki tüm dersler için otomatik sınav oturumu placeholder'ları oluşturur
-        /// </summary>
         [HttpPost("auto-create/{semesterId}")]
+        [Authorize(Policy = "AdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<bool>>> AutoCreateExams(int semesterId)
         {
             try

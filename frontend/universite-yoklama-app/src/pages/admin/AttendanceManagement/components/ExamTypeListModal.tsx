@@ -150,7 +150,7 @@ export default function ExamTypeListModal({
   return (
     <Modal isOpen onClose={onClose} title={`${courseCode} — Sınav Yoklama`} size="5xl">
       <div className="space-y-4">
-        {/* Stats */}
+        {}
         <div className="grid grid-cols-3 gap-3">
           <GlassCard variant="colored" padding="sm" className="border-red-300/30 dark:border-red-500/20">
             <div className="flex items-center gap-2 mb-1">
@@ -177,7 +177,7 @@ export default function ExamTypeListModal({
           </GlassCard>
         </div>
 
-        {/* Exams Table */}
+        {}
         <DataTable<ExamAttendanceReport>
           data={sortedExams}
           columns={columns}
@@ -192,3 +192,4 @@ export default function ExamTypeListModal({
     </Modal>
   );
 }
+

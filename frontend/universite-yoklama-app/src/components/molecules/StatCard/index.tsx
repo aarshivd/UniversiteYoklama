@@ -84,7 +84,6 @@ export function StatCard({
   variant = 'default',
   className,
 }: Readonly<StatCardProps>) {
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
   const styles = variantStyles[variant];
   const isPositive = trend && trend.value >= 0;
@@ -150,3 +149,4 @@ export function StatCard({
     </motion.div>
   );
 }
+

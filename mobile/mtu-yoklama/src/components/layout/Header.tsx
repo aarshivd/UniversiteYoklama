@@ -13,6 +13,12 @@ interface HeaderProps {
   rightAction?: { icon: React.ReactNode; onPress: () => void; label: string };
   variant?: 'transparent' | 'glass';
   subtitle?: string;
+  /**
+   * Custom handler for the top-left back arrow. When provided, replaces the default
+   * `navigation.goBack()` behavior. Useful for multi-step flows where the back arrow
+   * should decrement an internal step instead of leaving the screen.
+   */
+  onBack?: () => void;
 }
 
 export function Header({
@@ -22,6 +28,7 @@ export function Header({
   rightAction,
   variant = 'transparent',
   subtitle,
+  onBack,
 }: HeaderProps) {
   const navigation = useNavigation();
   const { colors, glass, fontSize: fs, fontWeight: fw } = useTheme();
@@ -55,7 +62,7 @@ export function Header({
       <View style={{ width: 40, alignItems: 'flex-start' }}>
         {showBack && (
           <Pressable
-            onPress={() => navigation.goBack()}
+            onPress={onBack ?? (() => navigation.goBack())}
             hitSlop={hitSlop}
             accessibilityRole="button"
             accessibilityLabel="Geri"

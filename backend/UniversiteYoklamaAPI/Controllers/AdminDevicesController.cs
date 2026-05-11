@@ -7,12 +7,6 @@ using UniversiteYoklamaAPI.Services;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
-    /// <summary>
-    /// Admin cihaz yönetimi endpoint'leri
-    /// Admin: Sadece kendi bölümündeki öğrencileri görebilir
-    /// SuperAdmin: Kendi fakültesindeki tüm bölümleri görebilir
-    /// AlfaAdmin: Tüm sistemi görebilir
-    /// </summary>
     [ApiController]
     [Route("api/admin/devices")]
     [Authorize(Policy = "AdminOrAbove")]
@@ -20,15 +14,18 @@ namespace UniversiteYoklamaAPI.Controllers
     {
         private readonly IDeviceService _deviceService;
         private readonly IWebAuthnService _webAuthnService;
+        private readonly IDeviceChangeRequestService _changeRequestService;
         private readonly ILogger<AdminDevicesController> _logger;
 
         public AdminDevicesController(
             IDeviceService deviceService,
             IWebAuthnService webAuthnService,
+            IDeviceChangeRequestService changeRequestService,
             ILogger<AdminDevicesController> logger)
         {
             _deviceService = deviceService;
             _webAuthnService = webAuthnService;
+            _changeRequestService = changeRequestService;
             _logger = logger;
         }
 
@@ -74,12 +71,9 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Device Change Request Management
 
-        /// <summary>
-        /// Bekleyen cihaz değişiklik taleplerini listeler
-        /// Admin: Sadece kendi bölümü | SuperAdmin: Kendi fakültesi | AlfaAdmin: Tüm sistem
-        /// </summary>
         [HttpGet("requests")]
-        public async Task<ActionResult<ApiResponseDto<DeviceChangeRequestListDto>>> GetPendingRequests(
+        public async Task<ActionResult<ApiResponseDto<DeviceChangeRequestListDto>>> GetRequests(
+            [FromQuery] string? status = null,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20)
         {
@@ -91,39 +85,27 @@ namespace UniversiteYoklamaAPI.Controllers
                 var departmentId = GetCurrentDepartmentId();
                 var facultyId = GetCurrentFacultyId();
 
-                DeviceChangeRequestListDto result;
-
-                if (role == UserRoles.AlfaAdmin)
-                {
-                    result = await _deviceService.GetAllPendingRequestsAsync(page, pageSize);
-                }
-                else if (role == UserRoles.SuperAdmin && facultyId.HasValue)
-                {
-                    result = await _deviceService.GetPendingRequestsByFacultyAsync(facultyId.Value, page, pageSize);
-                }
-                else if ((role == UserRoles.Admin || role == UserRoles.SuperAdmin) && departmentId.HasValue)
-                {
-                    result = await _deviceService.GetPendingRequestsByDepartmentAsync(departmentId.Value, page, pageSize);
-                }
-                else
+                if (role != UserRoles.AlfaAdmin &&
+                    !(role == UserRoles.SuperAdmin && facultyId.HasValue) &&
+                    !((role == UserRoles.Admin || role == UserRoles.SuperAdmin) && departmentId.HasValue))
                 {
                     return Forbid("Yetki alanınız belirlenemedi.");
                 }
 
+                var result = await _changeRequestService.GetRequestsAsync(
+                    status, role, departmentId, facultyId, page, pageSize);
+
                 return Ok(ApiResponseDto<DeviceChangeRequestListDto>.SuccessResult(
-                    result, $"Toplam {result.TotalCount} bekleyen talep bulundu."));
+                    result, $"Toplam {result.TotalCount} talep bulundu."));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting pending device change requests");
+                _logger.LogError(ex, "Error getting device change requests");
                 return StatusCode(500, ApiResponseDto<DeviceChangeRequestListDto>.ErrorResult(
                     "Sunucu hatası"));
             }
         }
 
-        /// <summary>
-        /// Belirli bir cihaz değişiklik talebinin detayını getirir
-        /// </summary>
         [HttpGet("requests/{requestId}")]
         public async Task<ActionResult<ApiResponseDto<DeviceChangeRequestDto>>> GetRequestDetails(int requestId)
         {
@@ -133,13 +115,10 @@ namespace UniversiteYoklamaAPI.Controllers
                 var departmentId = GetCurrentDepartmentId();
                 var facultyId = GetCurrentFacultyId();
 
-                var request = await _deviceService.GetChangeRequestByIdAsync(requestId);
+                var request = await _changeRequestService.GetRequestByIdAsync(requestId, role, departmentId, facultyId);
 
                 if (request == null)
-                    return NotFound(ApiResponseDto<DeviceChangeRequestDto>.ErrorResult("Talep bulunamadı."));
-
-                if (!CanAccessRequest(request, role, departmentId, facultyId))
-                    return Forbid("Bu talebe erişim yetkiniz yok.");
+                    return NotFound(ApiResponseDto<DeviceChangeRequestDto>.ErrorResult("Talep bulunamadı veya erişim yetkiniz yok."));
 
                 return Ok(ApiResponseDto<DeviceChangeRequestDto>.SuccessResult(
                     request, "Talep detayları getirildi."));
@@ -152,10 +131,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Cihaz değişiklik talebini onaylar
-        /// Eski cihaz pasifleştirilir, yeni cihaz aktifleştirilir, TokenVersion artırılır
-        /// </summary>
         [HttpPost("requests/{requestId}/approve")]
         public async Task<ActionResult<ApiResponseDto<object>>> ApproveRequest(
             int requestId,
@@ -170,34 +145,19 @@ namespace UniversiteYoklamaAPI.Controllers
                 var ipAddress = GetClientIpAddress();
                 var userAgent = Request.Headers.UserAgent.ToString();
 
-                var request = await _deviceService.GetChangeRequestByIdAsync(requestId);
+                var (success, errorMessage, statusCode) = await _changeRequestService.ApproveRequestAsync(
+                    requestId, adminId, role, departmentId, facultyId, dto.AdminNotes, ipAddress, userAgent);
 
-                if (request == null)
-                    return NotFound(ApiResponseDto<object>.ErrorResult("Talep bulunamadı."));
+                if (statusCode == 404)
+                    return NotFound(ApiResponseDto<object>.ErrorResult(errorMessage!));
+                if (statusCode == 403)
+                    return Forbid(errorMessage!);
+                if (!success)
+                    return BadRequest(ApiResponseDto<object>.ErrorResult(errorMessage!));
 
-                if (!CanAccessRequest(request, role, departmentId, facultyId))
-                    return Forbid("Bu talebi onaylama yetkiniz yok.");
-
-                if (request.Status != "Pending")
-                    return BadRequest(ApiResponseDto<object>.ErrorResult(
-                        $"Bu talep zaten işlenmiş. Mevcut durum: {request.Status}"));
-
-                var result = await _deviceService.ApproveChangeRequestAsync(
-                    requestId, adminId, dto.AdminNotes, ipAddress, userAgent);
-
-                if (result)
-                {
-                    _logger.LogInformation(
-                        "Device change request {RequestId} approved by admin {AdminId}",
-                        requestId, adminId);
-
-                    return Ok(ApiResponseDto<object>.SuccessResult(
-                        new { requestId, approved = true },
-                        "Cihaz değişiklik talebi onaylandı. Öğrenci yeni cihazıyla giriş yapabilir."));
-                }
-
-                return BadRequest(ApiResponseDto<object>.ErrorResult(
-                    "Talep onaylanırken bir hata oluştu."));
+                return Ok(ApiResponseDto<object>.SuccessResult(
+                    new { requestId, approved = true },
+                    "Cihaz değişiklik talebi onaylandı. Öğrenci yeni cihazıyla giriş yapabilir."));
             }
             catch (Exception ex)
             {
@@ -206,9 +166,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Cihaz değişiklik talebini reddeder
-        /// </summary>
         [HttpPost("requests/{requestId}/reject")]
         public async Task<ActionResult<ApiResponseDto<object>>> RejectRequest(
             int requestId,
@@ -223,34 +180,19 @@ namespace UniversiteYoklamaAPI.Controllers
                 var ipAddress = GetClientIpAddress();
                 var userAgent = Request.Headers.UserAgent.ToString();
 
-                var request = await _deviceService.GetChangeRequestByIdAsync(requestId);
+                var (success, errorMessage, statusCode) = await _changeRequestService.RejectRequestAsync(
+                    requestId, adminId, role, departmentId, facultyId, dto.Reason, dto.AdminNotes, ipAddress, userAgent);
 
-                if (request == null)
-                    return NotFound(ApiResponseDto<object>.ErrorResult("Talep bulunamadı."));
+                if (statusCode == 404)
+                    return NotFound(ApiResponseDto<object>.ErrorResult(errorMessage!));
+                if (statusCode == 403)
+                    return Forbid(errorMessage!);
+                if (!success)
+                    return BadRequest(ApiResponseDto<object>.ErrorResult(errorMessage!));
 
-                if (!CanAccessRequest(request, role, departmentId, facultyId))
-                    return Forbid("Bu talebi reddetme yetkiniz yok.");
-
-                if (request.Status != "Pending")
-                    return BadRequest(ApiResponseDto<object>.ErrorResult(
-                        $"Bu talep zaten işlenmiş. Mevcut durum: {request.Status}"));
-
-                var result = await _deviceService.RejectChangeRequestAsync(
-                    requestId, adminId, dto.Reason, dto.AdminNotes, ipAddress, userAgent);
-
-                if (result)
-                {
-                    _logger.LogInformation(
-                        "Device change request {RequestId} rejected by admin {AdminId}. Reason: {Reason}",
-                        requestId, adminId, dto.Reason);
-
-                    return Ok(ApiResponseDto<object>.SuccessResult(
-                        new { requestId, rejected = true },
-                        "Cihaz değişiklik talebi reddedildi."));
-                }
-
-                return BadRequest(ApiResponseDto<object>.ErrorResult(
-                    "Talep reddedilirken bir hata oluştu."));
+                return Ok(ApiResponseDto<object>.SuccessResult(
+                    new { requestId, rejected = true },
+                    "Cihaz değişiklik talebi reddedildi."));
             }
             catch (Exception ex)
             {
@@ -263,12 +205,8 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Student Device Overview
 
-        /// <summary>
-        /// Tüm öğrencileri WebAuthn credential durumlarıyla birlikte listeler
-        /// Admin: Sadece kendi bölümü | SuperAdmin: Kendi fakültesi | AlfaAdmin: Tüm sistem
-        /// </summary>
         [HttpGet("students")]
-        public async Task<ActionResult<ApiResponseDto<StudentDeviceOverviewListDto>>> GetStudentsOverview(
+        public async Task<ActionResult<ApiResponseDto<StudentDeviceGroupListDto>>> GetStudentsOverview(
             [FromQuery] string? search = null,
             [FromQuery] bool? hasDevice = null,
             [FromQuery] int? departmentId = null,
@@ -283,22 +221,21 @@ namespace UniversiteYoklamaAPI.Controllers
                 var adminDepartmentId = GetCurrentDepartmentId();
                 var adminFacultyId = GetCurrentFacultyId();
 
-                // Admin kendi bölümüne kısıtlı — departmentId override edilir
                 if (role == UserRoles.Admin && adminDepartmentId.HasValue)
                 {
                     departmentId = adminDepartmentId.Value;
                 }
 
-                var result = await _deviceService.GetStudentsWithDeviceOverviewAsync(
+                var result = await _deviceService.GetStudentsWithDeviceGroupsAsync(
                     search, hasDevice, departmentId, adminFacultyId, role, page, pageSize);
 
-                return Ok(ApiResponseDto<StudentDeviceOverviewListDto>.SuccessResult(
+                return Ok(ApiResponseDto<StudentDeviceGroupListDto>.SuccessResult(
                     result, $"Toplam {result.TotalCount} öğrenci listelendi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting students device overview");
-                return StatusCode(500, ApiResponseDto<StudentDeviceOverviewListDto>.ErrorResult(
+                return StatusCode(500, ApiResponseDto<StudentDeviceGroupListDto>.ErrorResult(
                     "Sunucu hatası"));
             }
         }
@@ -307,9 +244,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Student Device Management
 
-        /// <summary>
-        /// Belirli bir öğrencinin tüm cihazlarını listeler
-        /// </summary>
         [HttpGet("students/{studentId}/devices")]
         public async Task<ActionResult<ApiResponseDto<StudentDeviceListDto>>> GetStudentDevices(int studentId)
         {
@@ -338,9 +272,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğrencinin aktif cihazını pasifleştirir (force logout)
-        /// </summary>
         [HttpPost("students/{studentId}/devices/{deviceId}/deactivate")]
         public async Task<ActionResult<ApiResponseDto<object>>> DeactivateStudentDevice(
             int studentId,
@@ -363,7 +294,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     return Forbid("Bu öğrenciye erişim yetkiniz yok.");
 
                 var result = await _deviceService.DeactivateDeviceByAdminAsync(
-                    deviceId, studentId, adminId, dto.Reason, ipAddress, userAgent);
+                    deviceId, studentId, adminId, dto.Reason, ipAddress, userAgent, dto.Source);
 
                 if (result)
                 {
@@ -387,11 +318,51 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğrencinin WebAuthn credential'ını sıfırlar.
-        /// Aktif credential deaktive edilir, TokenVersion artırılır (tüm JWT'ler geçersiz).
-        /// Öğrenci bir sonraki girişte yeni cihaz kaydedecektir.
-        /// </summary>
+        [HttpPost("students/{studentId}/reset")]
+        public async Task<ActionResult<ApiResponseDto<object>>> ResetAllStudentDevices(
+            int studentId,
+            [FromBody] ResetCredentialDto dto)
+        {
+            try
+            {
+                var adminId = GetCurrentUserId();
+                var role = GetCurrentUserRole();
+                var departmentId = GetCurrentDepartmentId();
+                var facultyId = GetCurrentFacultyId();
+                var ipAddress = GetClientIpAddress();
+                var userAgent = Request.Headers.UserAgent.ToString();
+
+                var canAccess = await _deviceService.CanAdminAccessStudentAsync(
+                    studentId, role, departmentId, facultyId);
+
+                if (!canAccess)
+                    return Forbid("Bu öğrenciye erişim yetkiniz yok.");
+
+                var deactivatedCount = await _deviceService.ResetAllDevicesAsync(
+                    studentId, adminId, dto.Reason, ipAddress, userAgent);
+
+                if (deactivatedCount == 0)
+                {
+                    return Ok(ApiResponseDto<object>.SuccessResult(
+                        new { studentId, deactivatedCount = 0, allDevicesReset = true },
+                        "Öğrencinin sıfırlanacak aktif cihazı bulunmuyordu."));
+                }
+
+                _logger.LogInformation(
+                    "All devices reset for student {StudentId} by admin {AdminId}. Reason: {Reason}, Count: {Count}",
+                    studentId, adminId, dto.Reason, deactivatedCount);
+
+                return Ok(ApiResponseDto<object>.SuccessResult(
+                    new { studentId, deactivatedCount, allDevicesReset = true },
+                    $"Öğrencinin tüm cihazları sıfırlandı ({deactivatedCount} kayıt). Öğrenci bir sonraki girişte yeniden cihaz kaydedecektir."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error resetting all devices for student {StudentId}", studentId);
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
+            }
+        }
+
         [HttpPost("students/{studentId}/reset-credential")]
         public async Task<ActionResult<ApiResponseDto<object>>> ResetStudentCredential(
             int studentId,
@@ -437,9 +408,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Statistics & Audit Logs
 
-        /// <summary>
-        /// Cihaz istatistiklerini getirir
-        /// </summary>
         [HttpGet("stats")]
         public async Task<ActionResult<ApiResponseDto<DeviceStatsDto>>> GetDeviceStats()
         {
@@ -469,9 +437,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Bölüm bazında istatistikleri getirir (AlfaAdmin ve SuperAdmin için)
-        /// </summary>
         [HttpGet("stats/departments")]
         [Authorize(Policy = "SuperAdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<List<DepartmentDeviceStatsDto>>>> GetDepartmentStats()
@@ -501,9 +466,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Cihaz audit loglarını sorgular
-        /// </summary>
         [HttpGet("audit-logs")]
         public async Task<ActionResult<ApiResponseDto<List<DeviceAuditLogDto>>>> GetAuditLogs(
             [FromQuery] AuditLogFilterDto filter)
@@ -534,22 +496,5 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #endregion
 
-        #region Private Methods
-
-        private bool CanAccessRequest(DeviceChangeRequestDto request, string role, int? departmentId, int? facultyId)
-        {
-            if (role == UserRoles.AlfaAdmin)
-                return true;
-
-            if (role == UserRoles.SuperAdmin && facultyId.HasValue)
-                return request.StudentFacultyId == facultyId.Value;
-
-            if (role == UserRoles.Admin && departmentId.HasValue)
-                return request.StudentDepartmentId == departmentId.Value;
-
-            return false;
-        }
-
-        #endregion
     }
 }

@@ -40,7 +40,6 @@ export default function UpcomingCourses({
     );
   }
 
-  // Group courses by day
   const groupedByDay = courses.reduce<Record<string, TeacherUpcomingCourse[]>>((acc, course) => {
     const key = course.dayName;
     if (!acc[key]) acc[key] = [];
@@ -78,13 +77,13 @@ export default function UpcomingCourses({
               animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
               transition={reducedMotion ? { duration: 0 } : { delay: dayIndex * 0.1 }}
             >
-              {/* Day header */}
+              {}
               <div className="flex items-center gap-2 mb-2">
                 <Badge variant={dayColorCycle[dayIndex % dayColorCycle.length]!.badge} size="xs">{dayName}</Badge>
                 <div className="flex-1 h-px bg-mtu-navy-200/30 dark:bg-white/10" />
               </div>
 
-              {/* Day's courses */}
+              {}
               <div className="space-y-2">
                 {dayCourses.map((course) => {
                   const colors = dayColorCycle[dayIndex % dayColorCycle.length];
@@ -124,3 +123,4 @@ export default function UpcomingCourses({
     </GlassCard>
   );
 }
+

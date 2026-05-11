@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEPARTMENT TABLE COMPONENT
-// Card-based list with glassmorphism, numbering, and colorful badges
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import {
@@ -59,7 +55,7 @@ export default function DepartmentTable({
 
   return (
     <GlassCard variant="light" padding="none" className="overflow-hidden">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
@@ -72,7 +68,7 @@ export default function DepartmentTable({
         </div>
       </div>
 
-      {/* Department List */}
+      {}
       <div className="divide-y divide-mtu-gray-100 dark:divide-white/5 max-h-[600px] overflow-y-auto">
         {departments.map((dept, index) => (
           <motion.div
@@ -89,7 +85,7 @@ export default function DepartmentTable({
             )}
           >
             <div className="flex items-start gap-3">
-              {/* Row number */}
+              {}
               <span
                 className={cn(
                   'w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5',
@@ -101,7 +97,7 @@ export default function DepartmentTable({
                 {index + 1}
               </span>
 
-              {/* Department icon */}
+              {}
               <div
                 className={cn(
                   'p-2 rounded-lg flex-shrink-0',
@@ -120,7 +116,7 @@ export default function DepartmentTable({
                 />
               </div>
 
-              {/* Content */}
+              {}
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -142,7 +138,7 @@ export default function DepartmentTable({
                     </div>
                   </div>
 
-                  {/* Action buttons */}
+                  {}
                   <div className="flex items-center gap-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
                     <Button
                       variant="ghost"
@@ -174,7 +170,7 @@ export default function DepartmentTable({
                   </div>
                 </div>
 
-                {/* Stats row */}
+                {}
                 <div className="flex items-center gap-2 mt-2 flex-wrap">
                   <Badge variant="info" size="sm">
                     <Users className="w-3 h-3 mr-1" />
@@ -231,3 +227,4 @@ function DepartmentTableSkeleton() {
     </GlassCard>
   );
 }
+

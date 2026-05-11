@@ -1,13 +1,6 @@
-// ═══════════════════════════════════════════════════════════════
-// EXCEL EXPORT UTILITIES — MTÜ Kurumsal Stil
-// Roboto font referansı, Türkçe karakter desteği
-// ═══════════════════════════════════════════════════════════════
 
 import * as XLSX from 'xlsx-js-style';
 
-// ═══════════════════════════════════════════════════════════════
-// MTÜ KURUMSAL RENKLER (Excel hex format — # olmadan)
-// ═══════════════════════════════════════════════════════════════
 
 const C = {
   navy: '262F59',
@@ -25,16 +18,13 @@ const C = {
   grayText: '727271',
 };
 
-// ═══════════════════════════════════════════════════════════════
-// YARDIMCI FONKSİYONLAR
-// ═══════════════════════════════════════════════════════════════
 
-/** Fakülte adı boşsa fallback */
+
 export function safeFacultyName(f: { facultyName: string; facultyCode?: string }): string {
   return f.facultyName || f.facultyCode || 'İsimsiz Fakülte';
 }
 
-/** Katılım oranına göre Excel renk kodu */
+
 export function attendanceExcelColor(rate: number): string {
   if (rate >= 80) return C.success;
   if (rate >= 60) return C.turquoise;
@@ -42,7 +32,7 @@ export function attendanceExcelColor(rate: number): string {
   return C.error;
 }
 
-/** İnce gri kenarlık stili */
+
 const thinBorder = {
   top: { style: 'thin' as const, color: { rgb: C.grayBorder } },
   bottom: { style: 'thin' as const, color: { rgb: C.grayBorder } },
@@ -50,7 +40,7 @@ const thinBorder = {
   right: { style: 'thin' as const, color: { rgb: C.grayBorder } },
 };
 
-/** Başlık satırı alt kenarlık (gold) */
+
 const headerBorder = {
   top: { style: 'thin' as const, color: { rgb: C.grayBorder } },
   bottom: { style: 'medium' as const, color: { rgb: C.gold } },
@@ -58,11 +48,8 @@ const headerBorder = {
   right: { style: 'thin' as const, color: { rgb: C.grayBorder } },
 };
 
-// ═══════════════════════════════════════════════════════════════
-// SAYISAL HÜCRE BİÇİMLEME (ExportCenterModal'dan taşındı)
-// ═══════════════════════════════════════════════════════════════
 
-/** Sayısal hücreleri düzgün formatlama + yüzde biçimi */
+
 export function applyNumberFormats(ws: XLSX.WorkSheet, data: (string | number)[][], percentCols: number[]): void {
   for (let r = 1; r < data.length; r++) {
     for (let c = 0; c < data[r]!.length; c++) {
@@ -82,18 +69,15 @@ export function applyNumberFormats(ws: XLSX.WorkSheet, data: (string | number)[]
   }
 }
 
-/** Otomatik sütun genişliği */
+
 export function autoColWidths(ws: XLSX.WorkSheet, data: (string | number)[][]): void {
   ws['!cols'] = data[0]!.map((_, i) => ({
     wch: Math.max(...data.map(row => String(row[i] ?? '').length), 10) + 2,
   }));
 }
 
-// ═══════════════════════════════════════════════════════════════
-// BAŞLIK SATIRI STİLLEME
-// ═══════════════════════════════════════════════════════════════
 
-/** Belirtilen satırın tüm hücrelerine navy başlık stili uygula */
+
 export function applyHeaderStyle(ws: XLSX.WorkSheet, colCount: number, rowIndex: number): void {
   for (let c = 0; c < colCount; c++) {
     const addr = XLSX.utils.encode_cell({ r: rowIndex, c });
@@ -108,17 +92,8 @@ export function applyHeaderStyle(ws: XLSX.WorkSheet, colCount: number, rowIndex:
   }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// VERİ SATIRLARI STİLLEME
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Veri satırlarına alternatif renkler, kenarlıklar ve koşullu katılım rengi uygula.
- * @param headerRow - Başlık satırının indeksi (veri satırları headerRow+1'den başlar)
- * @param percentCols - Yüzde sütunları
- * @param attendanceCol - Katılım % sütunu (koşullu renklendirme)
- * @param riskCols - Devamsız sayı sütunları (>0 ise kırmızı)
- */
+
 export function applyDataStyles(
   ws: XLSX.WorkSheet,
   data: (string | number)[][],
@@ -137,7 +112,6 @@ export function applyDataStyles(
       const cell = ws[addr];
       if (!cell) continue;
 
-      // Temel stil
       const style: any = {
         font: { sz: 9, name: 'Calibri', color: { rgb: C.navy } },
         fill: { fgColor: { rgb: bgColor } },
@@ -145,7 +119,6 @@ export function applyDataStyles(
         alignment: { vertical: 'center' },
       };
 
-      // Sayısal hücreler
       const val = data[r]![c];
       if (typeof val === 'number') {
         cell.t = 'n';
@@ -156,12 +129,10 @@ export function applyDataStyles(
         }
       }
 
-      // Katılım % sütunu — koşullu renklendirme
       if (attendanceCol !== undefined && c === attendanceCol && typeof val === 'number') {
         style.font = { ...style.font, bold: true, color: { rgb: attendanceExcelColor(val) } };
       }
 
-      // Devamsız sayı sütunları — >0 ise kırmızı
       if (riskCols?.includes(c) && typeof val === 'number' && val > 0) {
         style.font = { ...style.font, bold: true, color: { rgb: C.error } };
       }
@@ -171,14 +142,8 @@ export function applyDataStyles(
   }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// BAŞLIK + ALT BAŞLIK SATIRLARI
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * Birleştirilmiş başlık satırı ekle (navy bold).
- * @returns Sonraki satır indeksi
- */
+
 export function addTitleRow(ws: XLSX.WorkSheet, title: string, colSpan: number, rowIndex: number): number {
   const addr = XLSX.utils.encode_cell({ r: rowIndex, c: 0 });
   ws[addr] = {
@@ -192,17 +157,13 @@ export function addTitleRow(ws: XLSX.WorkSheet, title: string, colSpan: number, 
   if (!ws['!merges']) ws['!merges'] = [];
   ws['!merges'].push({ s: { r: rowIndex, c: 0 }, e: { r: rowIndex, c: colSpan - 1 } });
 
-  // Satır yüksekliği
   if (!ws['!rows']) ws['!rows'] = [];
   ws['!rows'][rowIndex] = { hpt: 28 };
 
   return rowIndex + 1;
 }
 
-/**
- * Alt başlık satırı (tarih bilgisi, gri italik).
- * @returns Sonraki satır indeksi
- */
+
 export function addSubtitleRow(ws: XLSX.WorkSheet, text: string, colSpan: number, rowIndex: number): number {
   const dateStr = new Date().toLocaleDateString('tr-TR', {
     day: '2-digit', month: '2-digit', year: 'numeric',
@@ -222,9 +183,6 @@ export function addSubtitleRow(ws: XLSX.WorkSheet, text: string, colSpan: number
   return rowIndex + 1;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// TAM STİLLİ WORKSHEET OLUŞTURUCU
-// ═══════════════════════════════════════════════════════════════
 
 export interface SheetConfig {
   title: string;
@@ -237,30 +195,23 @@ export interface SheetConfig {
   colWidths?: number[];
 }
 
-/**
- * Başlık, alt başlık, stilli başlık satırı ve koşullu biçimlendirilmiş veri satırlarıyla
- * tam stilli bir worksheet oluşturur.
- */
+
 export function createStyledSheet(config: SheetConfig): XLSX.WorkSheet {
   const { title, subtitle, headers, data, percentCols = [], attendanceCol, riskCols, colWidths } = config;
   const colCount = headers.length;
 
-  // Boş worksheet oluştur
   const ws: XLSX.WorkSheet = {};
-  ws['!ref'] = undefined; // aoa_to_sheet'ten sonra ayarlanacak
+  ws['!ref'] = undefined;
 
-  // Başlık satırları
   let row = 0;
   row = addTitleRow(ws, title, colCount, row);
   if (subtitle) {
     row = addSubtitleRow(ws, subtitle, colCount, row);
   }
-  row++; // Boş satır
+  row++;
 
-  // Header + data birleştir
   const tableData: (string | number)[][] = [headers, ...data];
 
-  // Veriyi worksheet'e ekle (startRow = row)
   const headerRowIndex = row;
   for (let r = 0; r < tableData.length; r++) {
     for (let c = 0; c < tableData[r]!.length; c++) {
@@ -273,22 +224,17 @@ export function createStyledSheet(config: SheetConfig): XLSX.WorkSheet {
     }
   }
 
-  // Range güncelle
   const lastRow = row + tableData.length - 1;
   const lastCol = colCount - 1;
   ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: lastRow, c: lastCol } });
 
-  // Başlık stili
   applyHeaderStyle(ws, colCount, headerRowIndex);
 
-  // Veri stilleri
   applyDataStyles(ws, tableData, headerRowIndex, percentCols, attendanceCol, riskCols);
 
-  // Sütun genişlikleri
   if (colWidths) {
     ws['!cols'] = colWidths.map(w => ({ wch: w }));
   } else {
-    // Otomatik genişlik hesapla
     ws['!cols'] = headers.map((h, i) => ({
       wch: Math.max(
         h.length,
@@ -301,9 +247,6 @@ export function createStyledSheet(config: SheetConfig): XLSX.WorkSheet {
   return ws;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ÇEVİRİ YARDIMCILARI
-// ═══════════════════════════════════════════════════════════════
 
 export function translateRiskLevel(level: string): string {
   switch (level) {
@@ -327,3 +270,4 @@ export function translateSessionType(type: string): string {
     default: return type;
   }
 }
+

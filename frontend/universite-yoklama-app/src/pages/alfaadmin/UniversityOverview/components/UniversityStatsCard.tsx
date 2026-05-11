@@ -1,8 +1,5 @@
 'use client';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// UNIVERSITY STATS CARD — Gradient container with colorful stat items
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import {
@@ -111,7 +108,7 @@ export default function UniversityStatsCard({
       </div>
 
       <div className="relative z-10">
-        {/* Header */}
+        {}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">
             <BarChart3 className="w-5 h-5 text-mtu-turquoise-400" />
@@ -134,7 +131,7 @@ export default function UniversityStatsCard({
           </div>
         </div>
 
-        {/* Stats Grid */}
+        {}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 lg:gap-6">
           {stats.map((stat, index) => (
             <motion.div
@@ -184,3 +181,4 @@ function StatsCardSkeleton() {
     </GlassCard>
   );
 }
+

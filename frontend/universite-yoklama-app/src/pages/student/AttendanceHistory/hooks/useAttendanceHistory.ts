@@ -21,16 +21,11 @@ interface UseAttendanceHistoryResult {
   refetch: () => void;
 }
 
-/**
- * Backend status string'ini local type'a map'le
- * Backend: "Katıldı", "Katılmadı", "Mazeretli"
- */
+
 function mapBackendStatus(record: StudentAttendance): AttendanceStatus {
-  // Primary: use boolean fields for reliable mapping
   if (record.isExcused) return 'Excused';
   if (record.isPresent) return 'Present';
 
-  // Fallback: use attendanceStatus text
   const statusMap: Record<string, AttendanceStatus> = {
     'Katıldı': 'Present',
     'Present': 'Present',
@@ -52,7 +47,6 @@ export function useAttendanceHistory(
     status: 'all',
   });
 
-  // React Query ile veri çekme
   const {
     data: rawRecords = [],
     isLoading: loadingRecords,
@@ -62,18 +56,16 @@ export function useAttendanceHistory(
     queryKey: ['student-attendance-history', studentId],
     queryFn: () => attendanceApi.getStudentHistory(studentId!),
     enabled: !!studentId,
-    staleTime: 30000, // 30 saniye
+    staleTime: 30000,
   });
 
-  // Kursları çek (filtre dropdown için)
   const { data: rawCourses = [], isLoading: loadingCourses } = useQuery({
     queryKey: ['student-courses-for-filter', studentId],
     queryFn: () => coursesApi.getByStudent(studentId!),
     enabled: !!studentId,
-    staleTime: 60000, // 1 dakika
+    staleTime: 60000,
   });
 
-  // Backend status'unu kullanarak map'le ve filtrele
   const records = useMemo<MappedAttendanceRecord[]>(() => {
     let items = rawRecords.map((record: StudentAttendance) => ({
       id: record.id,
@@ -82,23 +74,20 @@ export function useAttendanceHistory(
       courseName: record.courseName,
       sessionDate: record.sessionDate,
       sessionType: record.sessionType,
-      status: mapBackendStatus(record), // Boolean fields + text fallback
+      status: mapBackendStatus(record),
       timestamp: record.timestamp,
       distanceFromClassroom: record.distanceFromClassroom,
       isLocationValid: record.isLocationValid,
     }));
 
-    // courseCode ile filtrele (courseId değil!)
     if (filter.courseCode) {
       items = items.filter((item) => item.courseCode === filter.courseCode);
     }
 
-    // Status filtresi
     if (filter.status && filter.status !== 'all') {
       items = items.filter((item) => item.status === filter.status);
     }
 
-    // Tarih filtreleri
     if (filter.startDate) {
       const start = new Date(filter.startDate);
       items = items.filter((item) => new Date(item.sessionDate) >= start);
@@ -109,14 +98,12 @@ export function useAttendanceHistory(
       items = items.filter((item) => new Date(item.sessionDate) <= end);
     }
 
-    // Tarihe göre sırala (en yeni en üstte)
     return items.sort(
       (a, b) =>
         new Date(b.sessionDate).getTime() - new Date(a.sessionDate).getTime()
     );
   }, [rawRecords, filter]);
 
-  // İstatistikleri hesapla
   const stats = useMemo<AttendanceStatsSummary>(() => {
     const totalSessions = records.length;
     const presentCount = records.filter((r) => r.status === 'Present').length;
@@ -136,11 +123,9 @@ export function useAttendanceHistory(
     };
   }, [records]);
 
-  // Kurs listesi (courseCode bazlı, unique)
   const courses = useMemo(() => {
     const uniqueCourses = new Map<string, { code: string; name: string }>();
 
-    // Attendance kayıtlarından kursları çıkar
     rawRecords.forEach((record: StudentAttendance) => {
       if (record.courseCode && !uniqueCourses.has(record.courseCode)) {
         uniqueCourses.set(record.courseCode, {
@@ -150,7 +135,6 @@ export function useAttendanceHistory(
       }
     });
 
-    // Ayrıca kayıtlı kursları da ekle
     rawCourses.forEach((course) => {
       if (!uniqueCourses.has(course.courseCode)) {
         uniqueCourses.set(course.courseCode, {
@@ -163,7 +147,6 @@ export function useAttendanceHistory(
     return Array.from(uniqueCourses.values());
   }, [rawRecords, rawCourses]);
 
-  // Error handling
   const error = recordsError
     ? handleApiError(recordsError, {
         showToast: false,
@@ -184,3 +167,4 @@ export function useAttendanceHistory(
     },
   };
 }
+

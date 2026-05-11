@@ -20,7 +20,6 @@ export default function RiskAnalysis({
   reducedMotion = false,
 }: Readonly<RiskAnalysisProps>) {
   const { t } = useTranslation();
-  // Loading state
   if (isLoading) {
     return (
       <div aria-busy="true">
@@ -42,7 +41,6 @@ export default function RiskAnalysis({
   const totalCritical = data.reduce((sum, d) => sum + d.criticalCount, 0);
   const totalAtRisk = totalWarning + totalCritical;
 
-  // Empty state - no risk
   if (data.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-8">
@@ -59,7 +57,7 @@ export default function RiskAnalysis({
 
   return (
     <div className="space-y-4">
-      {/* Summary */}
+      {}
       <motion.div
         className="grid grid-cols-3 gap-3"
         initial="hidden"
@@ -125,7 +123,7 @@ export default function RiskAnalysis({
         </motion.div>
       </motion.div>
 
-      {/* Course breakdown with progress bars */}
+      {}
       <motion.div
         className="space-y-3"
         initial="hidden"
@@ -200,7 +198,7 @@ export default function RiskAnalysis({
                 </div>
               </div>
 
-              {/* Risk distribution progress bar */}
+              {}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('report.riskDistribution')}</span>
@@ -250,3 +248,4 @@ export default function RiskAnalysis({
     </div>
   );
 }
+

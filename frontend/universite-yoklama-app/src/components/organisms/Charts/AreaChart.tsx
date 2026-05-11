@@ -20,29 +20,7 @@ import { ChartEmptyState } from './ChartEmptyState';
 import { MTU_CHART_COLORS, CHART_DEFAULTS, CHART_ANIMATION } from './constants';
 import type { AreaChartProps } from './types';
 
-/**
- * Glassmorphism tasarımlı alan grafik komponenti
- *
- * Özellikler:
- * - Gradient fill
- * - Stacked areas
- * - Multiple areas
- * - Reference line
- *
- * @example
- * ```tsx
- * <AreaChart
- *   title="Haftalık Trend"
- *   data={weeklyData}
- *   areas={[
- *     { dataKey: 'theoretical', name: 'Teorik', color: '#262F59' },
- *     { dataKey: 'practical', name: 'Uygulama', color: '#12A7CD' },
- *   ]}
- *   xAxisKey="week"
- *   stacked
- * />
- * ```
- */
+
 export function AreaChart({
   data,
   areas,
@@ -64,7 +42,6 @@ export function AreaChart({
   onExport,
   className,
 }: AreaChartProps) {
-  // Process area configs with default colors
   const processedAreas = useMemo(() => {
   
     return areas.map((area, index) => ({
@@ -77,7 +54,6 @@ export function AreaChart({
     }));
   }, [areas, stacked]);
 
-  // Check if data is empty
   const isEmpty = !data || data.length === 0;
 
   return (
@@ -99,7 +75,7 @@ export function AreaChart({
             data={data}
             margin={CHART_DEFAULTS.margin}
           >
-            {/* Gradient definitions */}
+            {}
             <defs>
               {processedAreas.map((area) => (
                 <linearGradient
@@ -116,7 +92,7 @@ export function AreaChart({
               ))}
             </defs>
 
-            {/* Grid */}
+            {}
             <CartesianGrid
               strokeDasharray="3 3"
               stroke="currentColor"
@@ -124,7 +100,7 @@ export function AreaChart({
               opacity={0.5}
             />
 
-            {/* X Axis */}
+            {}
             <XAxis
               dataKey={xAxisKey}
               tickFormatter={xAxisFormatter}
@@ -137,7 +113,7 @@ export function AreaChart({
               className="text-gray-600 dark:text-gray-400"
             />
 
-            {/* Y Axis */}
+            {}
             <YAxis
               domain={yAxisDomain}
               tickFormatter={yAxisFormatter}
@@ -150,7 +126,7 @@ export function AreaChart({
               className="text-gray-600 dark:text-gray-400"
             />
 
-            {/* Tooltip */}
+            {}
             <Tooltip
               content={
                 <ChartTooltip
@@ -160,10 +136,10 @@ export function AreaChart({
               }
             />
 
-            {/* Legend */}
+            {}
             {showLegend && <Legend content={<ChartLegend />} />}
 
-            {/* Reference line */}
+            {}
             {referenceLine && (
               <ReferenceLine
                 y={referenceLine.y}
@@ -178,7 +154,7 @@ export function AreaChart({
               />
             )}
 
-            {/* Areas */}
+            {}
             {processedAreas.map((area) => (
               <Area
                 key={area.dataKey}
@@ -200,3 +176,4 @@ export function AreaChart({
     </ChartWrapper>
   );
 }
+

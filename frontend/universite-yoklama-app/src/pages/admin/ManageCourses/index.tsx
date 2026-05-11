@@ -15,26 +15,25 @@ import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { Pagination } from '@/components/atoms/Pagination';
 import { ConfirmModal } from '@/components/organisms/Modal';
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { coursesApi } from '@/services/api';
+import { useCurrentSemester } from '@/hooks/useSemesters';
 import { toast } from '@/components/molecules/Toast';
 import * as XLSX from 'xlsx-js-style';
 import { createStyledSheet } from '@/utils/excelExport';
 
-// Components
 import CourseFilters from './components/CourseFilters';
 import CourseTable from './components/CourseTable';
 import CreateCourseModal from './components/CreateCourseModal';
 import EditCourseModal from './components/EditCourseModal';
 import CourseStudentsModal from './components/CourseStudentsModal';
 import CourseDetailDrawer from './components/CourseDetailDrawer';
+import CopyCourseToSemesterModal from './components/CopyCourseToSemesterModal';
 
-// Hook
 import { useManageCourses } from './hooks/useManageCourses';
 
-// Types
 import type { Course, CourseFiltersState } from './types';
 
-// Animation variants
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -52,15 +51,17 @@ export default function ManageCourses() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
-  // Modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [studentsModalCourse, setStudentsModalCourse] = useState<Course | null>(null);
   const [detailDrawerCourse, setDetailDrawerCourse] = useState<Course | null>(null);
   const [deletingCourse, setDeletingCourse] = useState<Course | null>(null);
+  const [copyingCourse, setCopyingCourse] = useState<Course | null>(null);
   const [_isLoadingCourseDetails, setIsLoadingCourseDetails] = useState(false);
 
-  // Fetch data
+  const { currentSemester } = useCurrentSemester();
+  const [selectedSemesterId, setSelectedSemesterId] = useState<number | null>(null);
+
   const {
     courses,
     teachers,
@@ -75,9 +76,8 @@ export default function ManageCourses() {
     isLoading,
     error,
     refetch,
-  } = useManageCourses();
+  } = useManageCourses(selectedSemesterId);
 
-  // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: (id: number) => coursesApi.delete(id),
     onSuccess: () => {
@@ -93,7 +93,6 @@ export default function ManageCourses() {
     },
   });
 
-  // Handlers
   const handleFilterChange = (newFilters: CourseFiltersState) => {
   
     setFilters(newFilters);
@@ -129,7 +128,6 @@ export default function ManageCourses() {
     setDetailDrawerCourse(course);
   };
 
-  // Course list XLSX export
   const handleExportCoursesCSV = () => {
 
     if (courses.length === 0) {
@@ -165,7 +163,6 @@ export default function ManageCourses() {
     toast.success(t('admin.studentListExport'));
   };
 
-  // Loading state
   if (isLoading && !courses.length) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -177,7 +174,6 @@ export default function ManageCourses() {
     );
   }
 
-  // Error state
   if (error && !courses.length) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -203,7 +199,7 @@ export default function ManageCourses() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
@@ -219,7 +215,14 @@ export default function ManageCourses() {
             {t('admin.courseManagementDesc')}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          {}
+          <SemesterSelector
+            value={selectedSemesterId ?? currentSemester?.id ?? null}
+            onChange={setSelectedSemesterId}
+            showCurrentBadge
+            compact
+          />
           <Badge variant="primary" size="md">
             {totalCount} {t('admin.courseCount')}
           </Badge>
@@ -240,7 +243,7 @@ export default function ManageCourses() {
         </div>
       </motion.div>
 
-      {/* Filters */}
+      {}
       <div>
         <GlassCard variant="default" padding="md" shadow="sm">
           <CourseFilters
@@ -251,7 +254,7 @@ export default function ManageCourses() {
         </GlassCard>
       </div>
 
-      {/* Table */}
+      {}
       <div>
         <GlassCard variant="colored" padding="none" className="overflow-hidden">
           <CourseTable
@@ -261,6 +264,7 @@ export default function ManageCourses() {
             onDelete={handleDelete}
             onManageStudents={handleManageStudents}
             onView={handleViewDetails}
+            onCopyToSemester={(c) => setCopyingCourse(c)}
           />
           {totalPages > 1 && (
             <div className="px-6 pb-4 border-t border-mtu-turquoise-100/30 dark:border-mtu-navy-700/30">
@@ -276,7 +280,7 @@ export default function ManageCourses() {
         </GlassCard>
       </div>
 
-      {/* Create Modal */}
+      {}
       {showCreateModal && (
         <CreateCourseModal
           isOpen={showCreateModal}
@@ -291,7 +295,7 @@ export default function ManageCourses() {
         />
       )}
 
-      {/* Edit Modal */}
+      {}
       {editingCourse && (
         <EditCourseModal
           course={editingCourse}
@@ -306,7 +310,7 @@ export default function ManageCourses() {
         />
       )}
 
-      {/* Students Modal */}
+      {}
       {studentsModalCourse && (
         <CourseStudentsModal
           course={studentsModalCourse}
@@ -314,7 +318,7 @@ export default function ManageCourses() {
         />
       )}
 
-      {/* Detail Drawer */}
+      {}
       {detailDrawerCourse && (
         <CourseDetailDrawer
           course={detailDrawerCourse}
@@ -325,7 +329,19 @@ export default function ManageCourses() {
         />
       )}
 
-      {/* Delete Confirmation */}
+      {}
+      {copyingCourse && (
+        <CopyCourseToSemesterModal
+          course={copyingCourse}
+          onClose={() => setCopyingCourse(null)}
+          onSuccess={() => {
+            setCopyingCourse(null);
+            refetch();
+          }}
+        />
+      )}
+
+      {}
       <ConfirmModal
         isOpen={!!deletingCourse}
         onClose={() => setDeletingCourse(null)}
@@ -345,3 +361,4 @@ export default function ManageCourses() {
     </motion.div>
   );
 }
+

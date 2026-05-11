@@ -33,7 +33,7 @@ export default function NotificationSettings() {
 
   return (
     <GlassCard variant="default" padding="lg">
-      {/* Section Header */}
+      {}
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2.5 rounded-xl bg-mtu-gold-100 dark:bg-mtu-gold-500/20 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20">
           <Bell className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400" />
@@ -44,11 +44,11 @@ export default function NotificationSettings() {
         </div>
       </div>
 
-      {/* Gold divider */}
+      {}
       <div className="h-px bg-linear-to-r from-mtu-gold-200 via-mtu-gold-100 to-transparent dark:from-mtu-gold-500/30 dark:via-mtu-gold-500/10 dark:to-transparent mb-6" />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {/* E-posta Bildirimleri */}
+        {}
         <div className="flex items-center justify-between p-4 rounded-xl bg-mtu-gold-50/50 dark:bg-white/5 border border-mtu-gold-100 dark:border-white/5">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-mtu-gold-100 dark:bg-mtu-gold-500/20">
@@ -72,7 +72,7 @@ export default function NotificationSettings() {
           />
         </div>
 
-        {/* Haftalık Raporlar */}
+        {}
         <div className="flex items-center justify-between p-4 rounded-xl bg-mtu-gold-50/50 dark:bg-white/5 border border-mtu-gold-100 dark:border-white/5">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-mtu-gold-100 dark:bg-mtu-gold-500/20">
@@ -96,7 +96,7 @@ export default function NotificationSettings() {
           />
         </div>
 
-        {/* Yeni Kayıt Bildirimleri */}
+        {}
         <div className="flex items-center justify-between p-4 rounded-xl bg-mtu-gold-50/50 dark:bg-white/5 border border-mtu-gold-100 dark:border-white/5">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-mtu-gold-100 dark:bg-mtu-gold-500/20">
@@ -120,7 +120,7 @@ export default function NotificationSettings() {
           />
         </div>
 
-        {/* Devamsızlık Uyarı Eşiği */}
+        {}
         <div className="pt-2">
           <FormField label="Devamsızlık Uyarı Eşiği (%)" error={errors.absenceWarningThreshold?.message} required>
             <Input
@@ -154,3 +154,4 @@ export default function NotificationSettings() {
     </GlassCard>
   );
 }
+

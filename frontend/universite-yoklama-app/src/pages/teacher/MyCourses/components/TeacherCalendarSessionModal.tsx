@@ -70,11 +70,11 @@ export default function TeacherCalendarSessionModal({ session, onClose }: Readon
           exit={{ scale: 0.92, opacity: 0, y: 10 }}
           transition={{ type: 'spring', stiffness: 300, damping: 25 }}
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md"
+          className="w-full max-w-md max-h-[90vh] overflow-y-auto"
         >
           <div className="rounded-2xl overflow-hidden shadow-2xl ring-1 ring-mtu-navy-200/50 dark:ring-white/10 bg-white dark:bg-mtu-navy-900">
 
-            {/* Colored header band */}
+            {}
             <div className={`px-6 pt-6 pb-5 bg-gradient-to-r ${headerGradient}`}>
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
@@ -124,9 +124,9 @@ export default function TeacherCalendarSessionModal({ session, onClose }: Readon
               </div>
             </div>
 
-            {/* Info rows */}
+            {}
             <div className="p-6 space-y-3">
-              {/* Day & Time */}
+              {}
               <div className="flex items-center gap-3 p-3 rounded-xl bg-mtu-navy-50/60 border border-mtu-navy-100/50 dark:bg-white/5 dark:border-white/8">
                 <div className="w-9 h-9 rounded-xl bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 flex items-center justify-center shrink-0">
                   <Calendar className="w-4.5 h-4.5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
@@ -143,7 +143,7 @@ export default function TeacherCalendarSessionModal({ session, onClose }: Readon
                 </div>
               </div>
 
-              {/* Classroom */}
+              {}
               {session.classroomName && (
                 <div className="flex items-center gap-3 p-3 rounded-xl bg-mtu-navy-50/60 border border-mtu-navy-100/50 dark:bg-white/5 dark:border-white/8">
                   <div className="w-9 h-9 rounded-xl bg-mtu-navy-100/70 dark:bg-mtu-navy-600/50 flex items-center justify-center shrink-0">
@@ -163,7 +163,7 @@ export default function TeacherCalendarSessionModal({ session, onClose }: Readon
                 </div>
               )}
 
-              {/* Student Count */}
+              {}
               <div className="flex items-center gap-3 p-3 rounded-xl bg-mtu-navy-50/60 border border-mtu-navy-100/50 dark:bg-white/5 dark:border-white/8">
                 <div className="w-9 h-9 rounded-xl bg-mtu-gold-100 dark:bg-mtu-gold-500/20 flex items-center justify-center shrink-0">
                   <Users className="w-4.5 h-4.5 text-mtu-gold-600 dark:text-mtu-gold-400" />
@@ -174,7 +174,7 @@ export default function TeacherCalendarSessionModal({ session, onClose }: Readon
                 </div>
               </div>
 
-              {/* Notes */}
+              {}
               {session.notes && (
                 <div className="p-3 rounded-xl bg-mtu-gold-50 border border-mtu-gold-200/60 dark:bg-mtu-gold-500/10 dark:border-mtu-gold-500/20">
                   <div className="flex items-center gap-2 mb-1.5">
@@ -192,3 +192,4 @@ export default function TeacherCalendarSessionModal({ session, onClose }: Readon
     </AnimatePresence>
   );
 }
+

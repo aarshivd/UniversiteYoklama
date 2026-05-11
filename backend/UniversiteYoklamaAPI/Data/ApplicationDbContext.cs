@@ -26,15 +26,21 @@ namespace UniversiteYoklamaAPI.Data
         public DbSet<SingleSession> SingleSessions { get; set; } = null!;
         public DbSet<SessionTemplateOverride> SessionTemplateOverrides { get; set; } = null!;
         public DbSet<StudentDevice> StudentDevices { get; set; } = null!;
+        public DbSet<BackupCode> BackupCodes { get; set; } = null!;
+        public DbSet<PushDevice> PushDevices { get; set; } = null!;
         public DbSet<DeviceChangeRequest> DeviceChangeRequests { get; set; } = null!;
+        public DbSet<DeviceChangeRequestFile> DeviceChangeRequestFiles { get; set; } = null!;
         public DbSet<AuditLog> AuditLogs { get; set; } = null!;
         public DbSet<Semester> Semesters { get; set; } = null!;
-        public DbSet<CourseSemester> CourseSemesters { get; set; } = null!;
         public DbSet<StudentWebAuthnCredential> WebAuthnCredentials { get; set; } = null!;
         public DbSet<WebAuthnChallenge> WebAuthnChallenges { get; set; } = null!;
         public DbSet<Notification> Notifications { get; set; } = null!;
+        // Phase 8: RASP threat audit
+        public DbSet<ThreatEvent> ThreatEvents { get; set; } = null!;
+        public DbSet<RefreshToken> RefreshTokens { get; set; } = null!;
         public DbSet<AuditLogArchive> AuditLogArchives { get; set; } = null!;
         public DbSet<ExamSession> ExamSessions { get; set; } = null!;
+        public DbSet<ThreatEventArchive> ThreatEventsArchive { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -89,181 +95,194 @@ namespace UniversiteYoklamaAPI.Data
                     .OnDelete(DeleteBehavior.Restrict); // Fakülte silinirse, bağlı bölümler varsa silmeyi engelle
             });
 
-            // Faculty seed data - YENİ EKLENDİ
+            // Faculty seed data — Malatya Turgut Özal Üniversitesi (17 birim: 6 Fakülte + 2 Yüksekokul + 9 MYO)
+            var seedDate = new DateTime(2024, 1, 1);
             modelBuilder.Entity<Faculty>().HasData(
-                new
-                {
-                    Id = 1,
-                    Name = "Mühendislik ve Doğa Bilimleri Fakültesi",
-                    Code = "MDF",
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                },
-                new
-                {
-                    Id = 2,
-                    Name = "Sağlık Bilimleri Fakültesi",
-                    Code = "SBF",
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                },
-                new
-                {
-                    Id = 4,
-                    Name = "Sanat, Tasarım ve Mimarlık Fakültesi",
-                    Code = "STMF",
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                },
-                new
-                {
-                    Id = 5,
-                    Name = "Sosyal ve Beşeri Bilimler Fakültesi",
-                    Code = "SBBF",
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                },
-                new
-                {
-                    Id = 6,
-                    Name = "Tıp Fakültesi",
-                    Code = "TF",
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                },
-                new
-                {
-                    Id = 7,
-                    Name = "Ziraat Fakültesi",
-                    Code = "ZF",
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                },
-                new
-                {
-                    Id = 8,
-                    Name = "", // İsim boş gelmişti, burayı kontrol etmeniz gerekebilir
-                    Code = "İF",
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                }
+                // Fakülteler
+                new { Id = 1,  Name = "Mühendislik ve Doğa Bilimleri Fakültesi",                Code = "MDF",     IsActive = true, CreatedDate = seedDate },
+                new { Id = 2,  Name = "Sağlık Bilimleri Fakültesi",                              Code = "SBF",     IsActive = true, CreatedDate = seedDate },
+                new { Id = 3,  Name = "Sanat, Tasarım ve Mimarlık Fakültesi",                    Code = "STMF",    IsActive = true, CreatedDate = seedDate },
+                new { Id = 4,  Name = "Sosyal ve Beşeri Bilimler Fakültesi",                     Code = "SBBF",    IsActive = true, CreatedDate = seedDate },
+                new { Id = 5,  Name = "Tıp Fakültesi",                                            Code = "TF",      IsActive = true, CreatedDate = seedDate },
+                new { Id = 6,  Name = "Ziraat Fakültesi",                                         Code = "ZF",      IsActive = true, CreatedDate = seedDate },
+                // Yüksekokullar
+                new { Id = 7,  Name = "Yabancı Diller Yüksekokulu",                              Code = "YDYO",    IsActive = true, CreatedDate = seedDate },
+                new { Id = 8,  Name = "Sivil Havacılık Yüksekokulu",                             Code = "SHYO",    IsActive = true, CreatedDate = seedDate },
+                // Meslek Yüksekokulları
+                new { Id = 9,  Name = "Akçadağ Meslek Yüksekokulu",                              Code = "AKCMYO",  IsActive = true, CreatedDate = seedDate },
+                new { Id = 10, Name = "Arapgir Meslek Yüksekokulu",                              Code = "ARPMYO",  IsActive = true, CreatedDate = seedDate },
+                new { Id = 11, Name = "Battalgazi Meslek Yüksekokulu",                           Code = "BTGMYO",  IsActive = true, CreatedDate = seedDate },
+                new { Id = 12, Name = "Darende Bekir Ilıcak Meslek Yüksekokulu",                 Code = "DBIMYO",  IsActive = true, CreatedDate = seedDate },
+                new { Id = 13, Name = "Doğanşehir Vahap Küçük Meslek Yüksekokulu",               Code = "DVKMYO",  IsActive = true, CreatedDate = seedDate },
+                new { Id = 14, Name = "Hekimhan Mehmet Emin Sungur Meslek Yüksekokulu",          Code = "HMSMYO",  IsActive = true, CreatedDate = seedDate },
+                new { Id = 15, Name = "Kale Turizm ve Otel İşletmeciliği Meslek Yüksekokulu",    Code = "KTOMYO",  IsActive = true, CreatedDate = seedDate },
+                new { Id = 16, Name = "Sağlık Hizmetleri Meslek Yüksekokulu",                    Code = "SHMYO",   IsActive = true, CreatedDate = seedDate },
+                new { Id = 17, Name = "Yeşilyurt Meslek Yüksekokulu",                            Code = "YYMYO",   IsActive = true, CreatedDate = seedDate }
             );
 
-            // Department seed data - Mühendislik Bölümleri - GÜNCELLENDİ (FacultyId eklendi)
+            // Department seed data — 96 bölüm/program
             modelBuilder.Entity<Department>().HasData(
-                new
-                {
-                    Id = 1,
-                    Name = "Bilgisayar Mühendisliği",
-                    Code = "BM",
-                    FacultyId = 1, // Eklendi
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                },
-                new
-                {
-                    Id = 2,
-                    Name = "Biyomühendislik",
-                    Code = "YM",
-                    FacultyId = 1, // Eklendi
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                },
-                new
-                {
-                    Id = 3,
-                    Name = "Elektrik-Elektronik Mühendisliği",
-                    Code = "EEM",
-                    FacultyId = 1, // Eklendi
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                },
-                new
-                {
-                    Id = 4,
-                    Name = "İnşaat Mühendisliği",
-                    Code = "EM",
-                    FacultyId = 1, // Eklendi
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                },
-                new
-                {
-                    Id = 5,
-                    Name = "Mühendislik Temel Bilimleri",
-                    Code = "MM",
-                    FacultyId = 1, // Eklendi
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                },
-                new
-                {
-                    Id = 6,
-                    Name = "Yazılım Mühendisliği",
-                    Code = "İM",
-                    FacultyId = 1, // Eklendi
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                }
+                // FacultyId=1 — Mühendislik ve Doğa Bilimleri Fakültesi (6 bölüm)
+                new { Id = 1,  Name = "Bilgisayar Mühendisliği",                Code = "BMÜH", FacultyId = 1, IsActive = true, CreatedDate = seedDate },
+                new { Id = 2,  Name = "Biyomühendislik",                        Code = "BYM",  FacultyId = 1, IsActive = true, CreatedDate = seedDate },
+                new { Id = 3,  Name = "Elektrik Elektronik Mühendisliği",       Code = "EEM",  FacultyId = 1, IsActive = true, CreatedDate = seedDate },
+                new { Id = 4,  Name = "İnşaat Mühendisliği",                    Code = "INM",  FacultyId = 1, IsActive = true, CreatedDate = seedDate },
+                new { Id = 5,  Name = "Mühendislik Temel Bilimleri",            Code = "MTB",  FacultyId = 1, IsActive = true, CreatedDate = seedDate },
+                new { Id = 6,  Name = "Yazılım Mühendisliği",                   Code = "YZM",  FacultyId = 1, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=2 — Sağlık Bilimleri Fakültesi (7 bölüm)
+                new { Id = 7,  Name = "Acil Yardım ve Afet Yönetimi",           Code = "AYAY", FacultyId = 2, IsActive = true, CreatedDate = seedDate },
+                new { Id = 8,  Name = "Beslenme ve Diyetetik",                  Code = "BSD",  FacultyId = 2, IsActive = true, CreatedDate = seedDate },
+                new { Id = 9,  Name = "Ebelik",                                  Code = "EBE",  FacultyId = 2, IsActive = true, CreatedDate = seedDate },
+                new { Id = 10, Name = "Egzersiz ve Spor Bilimleri",              Code = "ESB",  FacultyId = 2, IsActive = true, CreatedDate = seedDate },
+                new { Id = 11, Name = "Gerontoloji",                             Code = "GER",  FacultyId = 2, IsActive = true, CreatedDate = seedDate },
+                new { Id = 12, Name = "Hemşirelik",                              Code = "HEM",  FacultyId = 2, IsActive = true, CreatedDate = seedDate },
+                new { Id = 13, Name = "Sosyal Hizmet",                           Code = "SOH",  FacultyId = 2, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=3 — Sanat, Tasarım ve Mimarlık Fakültesi (7 bölüm)
+                new { Id = 14, Name = "Görsel İletişim Tasarımı",                Code = "GIT",  FacultyId = 3, IsActive = true, CreatedDate = seedDate },
+                new { Id = 15, Name = "Sahne Sanatları",                         Code = "SHS",  FacultyId = 3, IsActive = true, CreatedDate = seedDate },
+                new { Id = 16, Name = "Müzik",                                   Code = "MUZ",  FacultyId = 3, IsActive = true, CreatedDate = seedDate },
+                new { Id = 17, Name = "Resim",                                   Code = "RES",  FacultyId = 3, IsActive = true, CreatedDate = seedDate },
+                new { Id = 18, Name = "Radyo, Televizyon ve Sinema",             Code = "RTS",  FacultyId = 3, IsActive = true, CreatedDate = seedDate },
+                new { Id = 19, Name = "İç Mimarlık",                             Code = "ICM",  FacultyId = 3, IsActive = true, CreatedDate = seedDate },
+                new { Id = 20, Name = "Endüstriyel Tasarım",                     Code = "ENT",  FacultyId = 3, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=4 — Sosyal ve Beşeri Bilimler Fakültesi (13 bölüm)
+                new { Id = 21, Name = "İngilizce Mütercim Tercümanlık",          Code = "IMT",  FacultyId = 4, IsActive = true, CreatedDate = seedDate },
+                new { Id = 22, Name = "Kültür Varlıklarını Koruma ve Onarım",    Code = "KVKO", FacultyId = 4, IsActive = true, CreatedDate = seedDate },
+                new { Id = 23, Name = "Muhasebe ve Finans Yönetimi",             Code = "MFY",  FacultyId = 4, IsActive = true, CreatedDate = seedDate },
+                new { Id = 24, Name = "Psikoloji",                               Code = "PSI",  FacultyId = 4, IsActive = true, CreatedDate = seedDate },
+                new { Id = 25, Name = "Siyaset Bilimi ve Kamu Yönetimi",         Code = "SBKY", FacultyId = 4, IsActive = true, CreatedDate = seedDate },
+                new { Id = 26, Name = "Sosyoloji",                               Code = "SOS",  FacultyId = 4, IsActive = true, CreatedDate = seedDate },
+                new { Id = 27, Name = "Tarih",                                   Code = "TAR",  FacultyId = 4, IsActive = true, CreatedDate = seedDate },
+                new { Id = 28, Name = "Turizm İşletmeciliği",                    Code = "TIS",  FacultyId = 4, IsActive = true, CreatedDate = seedDate },
+                new { Id = 29, Name = "Türk Dili ve Edebiyatı",                  Code = "TDE",  FacultyId = 4, IsActive = true, CreatedDate = seedDate },
+                new { Id = 30, Name = "Uluslararası İşletme Yönetimi",           Code = "UIY",  FacultyId = 4, IsActive = true, CreatedDate = seedDate },
+                new { Id = 31, Name = "Uluslararası Ticaret ve Finansman",       Code = "UTF",  FacultyId = 4, IsActive = true, CreatedDate = seedDate },
+                new { Id = 32, Name = "Yeni Medya ve İletişim",                  Code = "YMI",  FacultyId = 4, IsActive = true, CreatedDate = seedDate },
+                new { Id = 33, Name = "Yönetim Bilişim Sistemleri",              Code = "YBS",  FacultyId = 4, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=5 — Tıp Fakültesi (3 bölüm)
+                new { Id = 34, Name = "Dahili Tıp Bilimleri",                    Code = "DTB",  FacultyId = 5, IsActive = true, CreatedDate = seedDate },
+                new { Id = 35, Name = "Cerrahi Tıp Bilimleri",                   Code = "CTB",  FacultyId = 5, IsActive = true, CreatedDate = seedDate },
+                new { Id = 36, Name = "Temel Tıp Bilimleri",                     Code = "TTB",  FacultyId = 5, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=6 — Ziraat Fakültesi (8 bölüm)
+                new { Id = 37, Name = "Bahçe Bitkileri",                         Code = "BB",   FacultyId = 6, IsActive = true, CreatedDate = seedDate },
+                new { Id = 38, Name = "Bitki Koruma",                            Code = "BK",   FacultyId = 6, IsActive = true, CreatedDate = seedDate },
+                new { Id = 39, Name = "Biyosistem Mühendisliği",                 Code = "BSM",  FacultyId = 6, IsActive = true, CreatedDate = seedDate },
+                new { Id = 40, Name = "Su Ürünleri Mühendisliği",                Code = "SUM",  FacultyId = 6, IsActive = true, CreatedDate = seedDate },
+                new { Id = 41, Name = "Tarım Ekonomisi",                         Code = "TE",   FacultyId = 6, IsActive = true, CreatedDate = seedDate },
+                new { Id = 42, Name = "Tarla Bitkileri",                         Code = "TB",   FacultyId = 6, IsActive = true, CreatedDate = seedDate },
+                new { Id = 43, Name = "Toprak Bilimi ve Bitki Besleme",          Code = "TBBB", FacultyId = 6, IsActive = true, CreatedDate = seedDate },
+                new { Id = 44, Name = "Zootekni",                                Code = "ZOO",  FacultyId = 6, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=7 — Yabancı Diller Yüksekokulu (1 bölüm)
+                new { Id = 45, Name = "Yabancı Diller",                          Code = "YD",   FacultyId = 7, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=8 — Sivil Havacılık Yüksekokulu (1 bölüm)
+                new { Id = 46, Name = "Havacılık Yönetimi",                      Code = "HVY",  FacultyId = 8, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=9 — Akçadağ MYO (4 program)
+                new { Id = 47, Name = "Bilgisayar Programcılığı",                Code = "AK-BP", FacultyId = 9, IsActive = true, CreatedDate = seedDate },
+                new { Id = 48, Name = "Sivil Hava Ulaştırma İşletmeciliği",      Code = "AK-SHU", FacultyId = 9, IsActive = true, CreatedDate = seedDate },
+                new { Id = 49, Name = "Laborant ve Veteriner Sağlık",            Code = "AK-LVS", FacultyId = 9, IsActive = true, CreatedDate = seedDate },
+                new { Id = 50, Name = "İşletme Yönetimi",                        Code = "AK-IY", FacultyId = 9, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=10 — Arapgir MYO (10 program)
+                new { Id = 51, Name = "Bilgisayar Programcılığı",                Code = "AR-BP", FacultyId = 10, IsActive = true, CreatedDate = seedDate },
+                new { Id = 52, Name = "Büro Yönetimi ve Yönetici Asistanlığı",   Code = "AR-BYA", FacultyId = 10, IsActive = true, CreatedDate = seedDate },
+                new { Id = 53, Name = "Elektrik",                                Code = "AR-EL", FacultyId = 10, IsActive = true, CreatedDate = seedDate },
+                new { Id = 54, Name = "Mekatronik",                              Code = "AR-MK", FacultyId = 10, IsActive = true, CreatedDate = seedDate },
+                new { Id = 55, Name = "Bankacılık ve Sigortacılık",              Code = "AR-BS", FacultyId = 10, IsActive = true, CreatedDate = seedDate },
+                new { Id = 56, Name = "Mimari Restorasyon",                      Code = "AR-MR", FacultyId = 10, IsActive = true, CreatedDate = seedDate },
+                new { Id = 57, Name = "Muhasebe ve Vergi Uygulamaları",          Code = "AR-MVU", FacultyId = 10, IsActive = true, CreatedDate = seedDate },
+                new { Id = 58, Name = "İş Makineleri Operatörlüğü",              Code = "AR-IMO", FacultyId = 10, IsActive = true, CreatedDate = seedDate },
+                new { Id = 59, Name = "Otomotiv Teknolojisi",                    Code = "AR-OT", FacultyId = 10, IsActive = true, CreatedDate = seedDate },
+                new { Id = 60, Name = "Seramik ve Cam Tasarımı",                 Code = "AR-SCT", FacultyId = 10, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=11 — Battalgazi MYO (8 program)
+                new { Id = 61, Name = "Akıllı Sera Teknolojileri",               Code = "BT-AST", FacultyId = 11, IsActive = true, CreatedDate = seedDate },
+                new { Id = 62, Name = "Atçılık ve Antrenörlüğü",                 Code = "BT-AT",  FacultyId = 11, IsActive = true, CreatedDate = seedDate },
+                new { Id = 63, Name = "Bahçe Tarımı",                            Code = "BT-BT",  FacultyId = 11, IsActive = true, CreatedDate = seedDate },
+                new { Id = 64, Name = "Basım ve Yayım Teknolojileri",            Code = "BT-BYT", FacultyId = 11, IsActive = true, CreatedDate = seedDate },
+                new { Id = 65, Name = "Dijital Tarım Teknolojileri",             Code = "BT-DTT", FacultyId = 11, IsActive = true, CreatedDate = seedDate },
+                new { Id = 66, Name = "Peyzaj ve Süs Bitkileri Yetiştiriciliği", Code = "BT-PSB", FacultyId = 11, IsActive = true, CreatedDate = seedDate },
+                new { Id = 67, Name = "Tıbbi ve Aromatik Bitkiler",              Code = "BT-TAB", FacultyId = 11, IsActive = true, CreatedDate = seedDate },
+                new { Id = 68, Name = "Yerel Yönetimler",                        Code = "BT-YY",  FacultyId = 11, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=12 — Darende Bekir Ilıcak MYO (5 program)
+                new { Id = 69, Name = "Gıda Teknolojisi",                        Code = "DR-GT",  FacultyId = 12, IsActive = true, CreatedDate = seedDate },
+                new { Id = 70, Name = "İnşaat Teknolojisi",                      Code = "DR-INT", FacultyId = 12, IsActive = true, CreatedDate = seedDate },
+                new { Id = 71, Name = "Yeşil ve Ekolojik Bina Teknikerliği",     Code = "DR-YEB", FacultyId = 12, IsActive = true, CreatedDate = seedDate },
+                new { Id = 72, Name = "Harita ve Kadastro",                      Code = "DR-HK",  FacultyId = 12, IsActive = true, CreatedDate = seedDate },
+                new { Id = 73, Name = "Optisyenlik",                             Code = "DR-OP",  FacultyId = 12, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=13 — Doğanşehir Vahap Küçük MYO (4 program)
+                new { Id = 74, Name = "Bilgisayar Programcılığı",                Code = "DG-BP",  FacultyId = 13, IsActive = true, CreatedDate = seedDate },
+                new { Id = 75, Name = "Çağrı Merkezi Hizmetleri",                Code = "DG-CMH", FacultyId = 13, IsActive = true, CreatedDate = seedDate },
+                new { Id = 76, Name = "Dış Ticaret",                             Code = "DG-DT",  FacultyId = 13, IsActive = true, CreatedDate = seedDate },
+                new { Id = 77, Name = "Sivil Savunma ve İtfaiyecilik",           Code = "DG-SSI", FacultyId = 13, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=14 — Hekimhan Mehmet Emin Sungur MYO (5 program)
+                new { Id = 78, Name = "Yapı Denetimi",                           Code = "HK-YD",  FacultyId = 14, IsActive = true, CreatedDate = seedDate },
+                new { Id = 79, Name = "Madencilik Teknolojisi",                  Code = "HK-MT",  FacultyId = 14, IsActive = true, CreatedDate = seedDate },
+                new { Id = 80, Name = "Sondaj Teknolojisi",                      Code = "HK-ST",  FacultyId = 14, IsActive = true, CreatedDate = seedDate },
+                new { Id = 81, Name = "İş Sağlığı ve Güvenliği",                 Code = "HK-ISG", FacultyId = 14, IsActive = true, CreatedDate = seedDate },
+                new { Id = 82, Name = "İç Mekan Tasarımı",                       Code = "HK-IMT", FacultyId = 14, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=15 — Kale Turizm ve Otel İşletmeciliği MYO (3 program)
+                new { Id = 83, Name = "Aşçılık",                                  Code = "KL-AS",  FacultyId = 15, IsActive = true, CreatedDate = seedDate },
+                new { Id = 84, Name = "Turizm ve Otel İşletmeciliği",            Code = "KL-TOI", FacultyId = 15, IsActive = true, CreatedDate = seedDate },
+                new { Id = 85, Name = "Turist Rehberliği",                       Code = "KL-TR",  FacultyId = 15, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=16 — Sağlık Hizmetleri MYO (3 program)
+                new { Id = 86, Name = "Çocuk Gelişimi",                          Code = "SH-CG",  FacultyId = 16, IsActive = true, CreatedDate = seedDate },
+                new { Id = 87, Name = "Tıbbi Veri İşleme Teknikerliği",          Code = "SH-TVI", FacultyId = 16, IsActive = true, CreatedDate = seedDate },
+                new { Id = 88, Name = "Tıbbi Laboratuvar Teknikleri",            Code = "SH-TLT", FacultyId = 16, IsActive = true, CreatedDate = seedDate },
+
+                // FacultyId=17 — Yeşilyurt MYO (8 program)
+                new { Id = 89, Name = "Yenilenebilir Enerji Teknikerliği",       Code = "YS-YET", FacultyId = 17, IsActive = true, CreatedDate = seedDate },
+                new { Id = 90, Name = "Biyomedikal Cihaz Teknolojisi",           Code = "YS-BCT", FacultyId = 17, IsActive = true, CreatedDate = seedDate },
+                new { Id = 91, Name = "İnsansız Hava Aracı Teknolojisi ve Operatörlüğü", Code = "YS-IHA", FacultyId = 17, IsActive = true, CreatedDate = seedDate },
+                new { Id = 92, Name = "Endüstriyel Cam ve Seramik",              Code = "YS-ECS", FacultyId = 17, IsActive = true, CreatedDate = seedDate },
+                new { Id = 93, Name = "Otomotiv Teknolojisi",                    Code = "YS-OT",  FacultyId = 17, IsActive = true, CreatedDate = seedDate },
+                new { Id = 94, Name = "Raylı Sistemler Makine Teknolojisi",      Code = "YS-RSM", FacultyId = 17, IsActive = true, CreatedDate = seedDate },
+                new { Id = 95, Name = "Giyim Üretim Teknolojisi",                Code = "YS-GUT", FacultyId = 17, IsActive = true, CreatedDate = seedDate },
+                new { Id = 96, Name = "Moda Tasarım",                            Code = "YS-MT",  FacultyId = 17, IsActive = true, CreatedDate = seedDate }
             );
 
-            // İşletme Fakültesi Bölümleri - YENİ EKLENDİ
-            modelBuilder.Entity<Department>().HasData(
-                new
-                {
-                    Id = 8,
-                    Name = "İşletme",
-                    Code = "İŞL",
-                    FacultyId = 2,
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                },
-                new
-                {
-                    Id = 9,
-                    Name = "İktisat",
-                    Code = "İKT",
-                    FacultyId = 2,
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                },
-                new
-                {
-                    Id = 10,
-                    Name = "Uluslararası Ticaret ve Finansman",
-                    Code = "UTF",
-                    FacultyId = 2,
-                    IsActive = true,
-                    CreatedDate = new DateTime(2024, 1, 1)
-                }
-            );
-
-            // Course konfigürasyonu
+            // Course konfigürasyonu — per-semester scoped
             modelBuilder.Entity<Course>(entity =>
             {
                 entity.ToTable("Courses");
-                
-                entity.HasIndex(e => e.CourseCode)
+
+                // Aynı kod farklı dönemlerde farklı satır olarak yer alır.
+                entity.HasIndex(e => new { e.CourseCode, e.SemesterId })
                     .IsUnique()
                     .HasFilter("[IsActive] = 1")
-                    .HasDatabaseName("IX_Courses_CourseCode");
-                
+                    .HasDatabaseName("IX_Courses_CourseCode_Semester");
+
                 entity.HasIndex(e => new { e.DepartmentId, e.IsActive })
                     .HasDatabaseName("IX_Courses_Department_Active");
-                
+
+                entity.HasIndex(e => new { e.SemesterId, e.IsActive })
+                    .HasDatabaseName("IX_Courses_Semester_Active");
+
                 entity.Property(e => e.CourseName)
                     .HasMaxLength(100)
                     .IsRequired();
-                
+
                 entity.Property(e => e.CourseCode)
                     .HasMaxLength(20)
                     .IsRequired();
-                
+
                 entity.Property(e => e.CourseType)
                     .HasMaxLength(20)
                     .IsRequired()
                     .HasDefaultValue("Both");
-                
+
                 entity.HasOne(c => c.Teacher)
                     .WithMany(u => u.TeacherCourses)
                     .HasForeignKey(c => c.TeacherId)
@@ -273,11 +292,21 @@ namespace UniversiteYoklamaAPI.Data
                     .WithMany(d => d.Courses)
                     .HasForeignKey(c => c.DepartmentId)
                     .OnDelete(DeleteBehavior.SetNull);
-                
+
                 entity.HasOne(c => c.Creator)
                     .WithMany()
                     .HasForeignKey(c => c.CreatedBy)
                     .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(c => c.Semester)
+                    .WithMany(s => s.Courses)
+                    .HasForeignKey(c => c.SemesterId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(c => c.CopiedFromCourse)
+                    .WithMany()
+                    .HasForeignKey(c => c.CopiedFromCourseId)
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             // StudentCourse konfigürasyonu
@@ -343,6 +372,16 @@ namespace UniversiteYoklamaAPI.Data
                     .WithMany(u => u.AttendanceRecords)
                     .HasForeignKey(ar => ar.StudentId)
                     .OnDelete(DeleteBehavior.Restrict);
+
+                // Manuel işaretleme denetim izi — kim manuel onayladı?
+                entity.Property(e => e.MarkSource)
+                    .HasConversion<int>()
+                    .HasDefaultValue(AttendanceMarkSource.Qr);
+
+                entity.HasOne(ar => ar.MarkedBy)
+                    .WithMany()
+                    .HasForeignKey(ar => ar.MarkedByUserId)
+                    .OnDelete(DeleteBehavior.SetNull);
 
                 // Optimistic concurrency — eş zamanlı QR tarama race condition koruması
                 entity.Property(e => e.RowVersion).IsRowVersion();
@@ -563,21 +602,86 @@ namespace UniversiteYoklamaAPI.Data
             // DeviceChangeRequest ilişkileri
             modelBuilder.Entity<DeviceChangeRequest>(entity =>
             {
-                // Check constraint: Status sadece bilinen değerler
-                entity.ToTable(t => t.HasCheckConstraint(
-                    "CK_DeviceChangeRequests_Status", "[Status] IN ('Pending','Approved','Rejected')"));
+                entity.Property(e => e.Status)
+                    .HasConversion<string>()
+                    .HasMaxLength(20);
 
-                // User ilişkisi (talebi oluşturan) — Restrict: kullanıcı silinirse talep kaydı korunsun
+                entity.ToTable(t => t.HasCheckConstraint(
+                    "CK_DeviceChangeRequests_Status",
+                    "[Status] IN ('Pending','Approved','Rejected','Expired','Cancelled')"));
+
                 entity.HasOne(dcr => dcr.User)
                     .WithMany(u => u.DeviceChangeRequests)
                     .HasForeignKey(dcr => dcr.UserId)
                     .OnDelete(DeleteBehavior.Restrict);
 
-                // Processor ilişkisi (admin - işlem yapan)
                 entity.HasOne(dcr => dcr.Processor)
-                    .WithMany()  // User'da DeviceChangeRequests navigation property yok, WithMany() boş
+                    .WithMany()
                     .HasForeignKey(dcr => dcr.ProcessedBy)
-                    .OnDelete(DeleteBehavior.Restrict);  // Admin silinse bile kayıt korunsun
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // T+2.4: Admin queue performance — Pending status filtered timeline
+                entity.HasIndex(e => new { e.Status, e.RequestedAt })
+                    .HasDatabaseName("IX_DeviceChangeRequests_Status_RequestedAt")
+                    .HasFilter("[Status] = 'Pending'");
+
+                // T+2.4: User history timeline (covering)
+                entity.HasIndex(e => new { e.UserId, e.RequestedAt })
+                    .HasDatabaseName("IX_DeviceChangeRequests_UserId_RequestedAt");
+            });
+
+            // BackupCode konfigürasyonu — Google MFA pattern (8 kod / kullanıcı)
+            modelBuilder.Entity<BackupCode>(entity =>
+            {
+                entity.HasOne(bc => bc.User)
+                    .WithMany()
+                    .HasForeignKey(bc => bc.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Hızlı lookup: aktif (UsedAt=null) kodlar için filtered index
+                entity.HasIndex(bc => new { bc.UserId, bc.UsedAt })
+                    .HasDatabaseName("IX_BackupCodes_UserId_UsedAt");
+            });
+
+            // PushDevice konfigürasyonu — FCM/APNs token kayıtları (cross-device prompt için)
+            modelBuilder.Entity<PushDevice>(entity =>
+            {
+                entity.HasOne(p => p.User)
+                    .WithMany()
+                    .HasForeignKey(p => p.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Aktif token'larda hızlı lookup
+                entity.HasIndex(p => new { p.UserId, p.IsActive })
+                    .HasDatabaseName("IX_PushDevices_UserId_IsActive");
+
+                // Token uniqueness (aynı token farklı user'a kayıt olursa eski'yi pasifleştir — manuel)
+                entity.HasIndex(p => p.Token)
+                    .HasDatabaseName("IX_PushDevices_Token");
+            });
+
+            // DeviceChangeRequestFile konfigürasyonu — dosya binary DB'de saklanır (mazeret pattern)
+            modelBuilder.Entity<DeviceChangeRequestFile>(entity =>
+            {
+                entity.HasOne(f => f.DeviceChangeRequest)
+                    .WithMany(r => r.Files)
+                    .HasForeignKey(f => f.DeviceChangeRequestId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.Property(f => f.FileContent)
+                    .HasColumnType("varbinary(max)")
+                    .IsRequired();
+
+                entity.Property(f => f.ContentType)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.Property(f => f.OriginalFileName)
+                    .HasMaxLength(255)
+                    .IsRequired();
+
+                entity.HasIndex(f => f.DeviceChangeRequestId)
+                    .HasDatabaseName("IX_DeviceChangeRequestFiles_RequestId");
             });
 
             // Semester konfigürasyonu
@@ -596,13 +700,23 @@ namespace UniversiteYoklamaAPI.Data
                         "[MakeupStartDate] IS NULL OR [MakeupEndDate] IS NULL OR [MakeupStartDate] < [MakeupEndDate]");
                 });
 
-                entity.HasIndex(e => e.SemesterCode)
+                // Department-scoped unique: aynı bölüm içinde aynı SemesterCode tekrarlanamaz
+                entity.HasIndex(e => new { e.DepartmentId, e.SemesterCode })
                     .IsUnique()
                     .HasFilter("[IsActive] = 1")
-                    .HasDatabaseName("IX_Semesters_SemesterCode");
+                    .HasDatabaseName("IX_Semesters_Department_SemesterCode");
 
-                entity.HasIndex(e => e.IsCurrent)
-                    .HasDatabaseName("IX_Semesters_IsCurrent");
+                // Department başına yalnızca bir aktif (IsCurrent=1) dönem
+                entity.HasIndex(e => new { e.DepartmentId, e.IsCurrent })
+                    .IsUnique()
+                    .HasFilter("[IsCurrent] = 1 AND [IsActive] = 1")
+                    .HasDatabaseName("IX_Semesters_Department_IsCurrent");
+
+                // Department FK — Restrict: bölüm silinmeden döneme bağlı kayıtlar varsa engelle
+                entity.HasOne(s => s.Department)
+                    .WithMany()
+                    .HasForeignKey(s => s.DepartmentId)
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 entity.Property(e => e.SemesterCode)
                     .HasMaxLength(20)
@@ -665,43 +779,22 @@ namespace UniversiteYoklamaAPI.Data
                     .OnDelete(DeleteBehavior.NoAction);
             });
 
-            // CourseSemester konfigürasyonu (Many-to-Many Junction)
-            modelBuilder.Entity<CourseSemester>(entity =>
-            {
-                entity.ToTable("CourseSemesters");
-
-                entity.HasIndex(e => new { e.CourseId, e.SemesterId })
-                    .IsUnique()
-                    .HasFilter("[IsActive] = 1")
-                    .HasDatabaseName("IX_CourseSemesters_Course_Semester");
-
-                entity.HasOne(cs => cs.Course)
-                    .WithMany(c => c.CourseSemesters)
-                    .HasForeignKey(cs => cs.CourseId)
-                    .OnDelete(DeleteBehavior.Cascade);
-
-                entity.HasOne(cs => cs.Semester)
-                    .WithMany(s => s.CourseSemesters)
-                    .HasForeignKey(cs => cs.SemesterId)
-                    .OnDelete(DeleteBehavior.Cascade);
-            });
-
-            // StudentCourse - Semester ilişkisi
+            // StudentCourse - Semester ilişkisi (NOT NULL — Course ile aynı dönem)
             modelBuilder.Entity<StudentCourse>(entity =>
             {
                 entity.HasOne(sc => sc.Semester)
                     .WithMany(s => s.StudentCourses)
                     .HasForeignKey(sc => sc.SemesterId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
-            // AttendanceSession - Semester ve ExamSession ilişkisi
+            // AttendanceSession - Semester ve ExamSession ilişkisi (NOT NULL) + Auto-refresh
             modelBuilder.Entity<AttendanceSession>(entity =>
             {
                 entity.HasOne(ats => ats.Semester)
                     .WithMany(s => s.AttendanceSessions)
                     .HasForeignKey(ats => ats.SemesterId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasOne(ats => ats.ExamSession)
                     .WithMany()
@@ -710,6 +803,11 @@ namespace UniversiteYoklamaAPI.Data
 
                 entity.Property(ats => ats.ExamType)
                     .HasMaxLength(20);
+
+                // Auto-refresh QR — default OFF, öğretmen istediğinde açar
+                entity.Property(e => e.AutoRefreshEnabled)
+                    .IsRequired()
+                    .HasDefaultValue(false);
             });
 
             // WebAuthn Credential konfigürasyonu
@@ -724,11 +822,9 @@ namespace UniversiteYoklamaAPI.Data
                 entity.HasIndex(e => new { e.UserId, e.IsActive })
                     .HasDatabaseName("IX_WebAuthnCredentials_User_Active");
 
-                // Tek cihaz kısıtlaması: Bir kullanıcının yalnızca 1 aktif credential'ı olabilir
-                entity.HasIndex(e => e.UserId)
+                entity.HasIndex(e => new { e.UserId, e.Platform })
                     .HasFilter("[IsActive] = 1")
-                    .IsUnique()
-                    .HasDatabaseName("IX_WebAuthnCredentials_UserId_SingleActive");
+                    .HasDatabaseName("IX_WebAuthnCredentials_UserId_Platform_Active");
 
                 entity.Property(e => e.CredentialId)
                     .IsRequired();
@@ -770,6 +866,19 @@ namespace UniversiteYoklamaAPI.Data
                     .HasDatabaseName("IX_AttendanceSessions_IsActive_EndTime");
                 entity.HasIndex(e => e.StartTime)
                     .HasDatabaseName("IX_AttendanceSessions_StartTime");
+
+                entity.HasIndex(e => e.BlockGroupId)
+                    .HasDatabaseName("IX_AttendanceSessions_BlockGroupId")
+                    .HasFilter("[BlockGroupId] IS NOT NULL");
+
+                entity.HasIndex(e => e.BlockOwnerSessionId)
+                    .HasDatabaseName("IX_AttendanceSessions_BlockOwnerSessionId")
+                    .HasFilter("[BlockOwnerSessionId] IS NOT NULL");
+
+                entity.HasOne<AttendanceSession>()
+                    .WithMany()
+                    .HasForeignKey(e => e.BlockOwnerSessionId)
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             // AuditLog — zaman bazlı sorgular
@@ -806,13 +915,41 @@ namespace UniversiteYoklamaAPI.Data
                     .HasDatabaseName("IX_DeviceChangeRequests_UserId_Status");
             });
 
-            // StudentDevice — aktif cihaz sorgusu
+            // StudentDevice — aktif cihaz sorgusu (platform-aware)
             modelBuilder.Entity<StudentDevice>(entity =>
             {
-                entity.HasIndex(e => new { e.UserId, e.IsActive })
-                    .HasDatabaseName("IX_StudentDevices_UserId_IsActive");
+                entity.HasIndex(e => new { e.UserId, e.Platform, e.IsActive })
+                    .HasDatabaseName("IX_StudentDevices_UserId_Platform_IsActive");
+
+                // Platform başına tek aktif cihaz: kullanıcı her platform için
+                // (Web / MobileWeb / Mobile) ayrı bir aktif cihaza sahip olabilir.
+                entity.HasIndex(e => new { e.UserId, e.Platform })
+                    .IsUnique()
+                    .HasFilter("[IsActive] = 1")
+                    .HasDatabaseName("UX_StudentDevices_UserId_Platform_Active");
+
+                // Aynı fiziksel cihaza (DPoP key) aktif olarak yalnızca bir
+                // öğrenci kayıtlı olabilir. Cihaz başka kullanıcıya geçecekse
+                // önce eski IsActive=false yapılmalı (DeactivateDeviceAsync).
+                entity.HasIndex(e => e.DPoPKeyThumbprint)
+                    .IsUnique()
+                    .HasFilter("[IsActive] = 1 AND [DPoPKeyThumbprint] IS NOT NULL")
+                    .HasDatabaseName("UX_StudentDevices_DPoPKeyThumbprint_Active");
             });
             // ── /AŞAMA 1-D ────────────────────────────────────────────────────────
+
+            // Phase 8: ThreatEvent — fingerprint hash + zaman index'i (24sa 3-strike sorgusu için)
+            modelBuilder.Entity<ThreatEvent>(entity =>
+            {
+                entity.ToTable("ThreatEvents");
+                entity.HasIndex(e => new { e.DeviceFingerprintHash, e.CreatedAt })
+                    .HasDatabaseName("IX_ThreatEvents_FingerprintHash_CreatedAt");
+                entity.HasIndex(e => e.UserId).HasDatabaseName("IX_ThreatEvents_UserId");
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
 
             // AuditLogArchive konfigürasyonu
             modelBuilder.Entity<AuditLogArchive>(entity =>
@@ -820,6 +957,14 @@ namespace UniversiteYoklamaAPI.Data
                 entity.ToTable("AuditLogArchives");
                 entity.HasIndex(e => e.CreatedAt).HasDatabaseName("IX_AuditLogArchives_CreatedAt");
                 entity.HasIndex(e => e.ArchivedAt).HasDatabaseName("IX_AuditLogArchives_ArchivedAt");
+            });
+
+            // ThreatEventArchive konfigürasyonu
+            modelBuilder.Entity<ThreatEventArchive>(entity =>
+            {
+                entity.ToTable("ThreatEventsArchive");
+                entity.HasIndex(e => e.ArchivedAt).HasDatabaseName("IX_ThreatEventsArchive_ArchivedAt");
+                entity.HasIndex(e => e.CreatedAt).HasDatabaseName("IX_ThreatEventsArchive_CreatedAt");
             });
 
             // Notification konfigürasyonu
@@ -837,6 +982,26 @@ namespace UniversiteYoklamaAPI.Data
                     .WithMany()
                     .HasForeignKey(n => n.UserId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<RefreshToken>(entity =>
+            {
+                entity.ToTable("RefreshTokens");
+
+                entity.HasIndex(e => e.TokenHash)
+                    .IsUnique()
+                    .HasDatabaseName("IX_RefreshTokens_TokenHash");
+
+                entity.HasIndex(e => new { e.UserId, e.FamilyId })
+                    .HasDatabaseName("IX_RefreshTokens_UserId_FamilyId");
+
+                entity.HasIndex(e => e.ExpiresAt)
+                    .HasDatabaseName("IX_RefreshTokens_ExpiresAt");
+
+                entity.HasOne(r => r.User)
+                    .WithMany()
+                    .HasForeignKey(r => r.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
         }

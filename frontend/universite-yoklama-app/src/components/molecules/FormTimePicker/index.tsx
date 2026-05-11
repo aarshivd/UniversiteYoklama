@@ -15,7 +15,7 @@ import { Icon } from '../../atoms/Icon';
 
 export interface TimePreset {
   label: string;
-  value: string; // HH:mm format
+  value: string;
 }
 
 export interface TimePickerProps {
@@ -173,4 +173,5 @@ export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
 TimePicker.displayName = 'TimePicker';
 
 export default TimePicker;
+
 

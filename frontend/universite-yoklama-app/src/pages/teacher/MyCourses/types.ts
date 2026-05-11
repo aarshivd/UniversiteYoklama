@@ -1,4 +1,3 @@
-// Teacher MyCourses Types
 
 import type { Course, SessionTemplate, CourseType } from '@/types/course.types';
 import type { ExamType } from '@/types/exam.types';
@@ -9,12 +8,10 @@ export type SortBy = 'name' | 'code' | 'students' | 'attendance';
 export type ViewMode = 'list' | 'schedule';
 
 export interface TeacherCourse extends Course {
-  // Extended properties from TeacherCourseStatus API
   hasActiveSession: boolean;
   activeSessionId?: number;
   todaySessionCount: number;
   completedSessionCount: number;
-  // Statistics - populated from attendance data
   averageAttendance: number;
   riskStudentsCount: number;
   lastSessionDate?: string;
@@ -63,7 +60,6 @@ export interface ScheduleDay {
   sessions: SessionTemplate[];
 }
 
-// Day names in Turkish
 export const dayNames: Record<number, string> = {
   0: 'Pazar',
   1: 'Pazartesi',
@@ -84,7 +80,6 @@ export const dayShortNames: Record<number, string> = {
   6: 'Cmt',
 };
 
-// Calendar constants
 export const DAYS_OF_WEEK = [
   { value: 1, label: 'Pazartesi', shortLabel: 'Pzt' },
   { value: 2, label: 'Salı', shortLabel: 'Sal' },
@@ -100,7 +95,6 @@ export const TIME_SLOTS = Array.from({ length: 13 }, (_, i) => ({
   label: `${(i + 8).toString().padStart(2, '0')}:00`,
 }));
 
-// Week navigation helpers
 const TURKISH_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const TURKISH_SHORT_MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
@@ -108,12 +102,12 @@ export interface WeekRange {
   start: Date;
   end: Date;
   label: string;
-  dayDates: string[]; // "3 Mar" format, indexed by DAYS_OF_WEEK order
+  dayDates: string[];
 }
 
 export function getWeekRange(offset: number): WeekRange {
   const now = new Date();
-  const currentDay = now.getDay(); // 0=Sun
+  const currentDay = now.getDay();
   const mondayOffset = currentDay === 0 ? -6 : 1 - currentDay;
   const monday = new Date(now);
   monday.setDate(now.getDate() + mondayOffset + offset * 7);
@@ -129,7 +123,6 @@ export function getWeekRange(offset: number): WeekRange {
     ? `${monday.getDate()} - ${sunday.getDate()} ${startMonth} ${monday.getFullYear()}`
     : `${monday.getDate()} ${startMonth} - ${sunday.getDate()} ${endMonth} ${sunday.getFullYear()}`;
 
-  // dayDates indexed by DAYS_OF_WEEK order: Mon(1),Tue(2),...,Sat(6),Sun(0)
   const dayDates: string[] = [];
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday);
@@ -158,7 +151,6 @@ export const SESSION_TYPE_COLORS: Record<string, { bg: string; border: string; t
   },
 };
 
-// Course type configurations (MTU colors)
 export const courseTypeConfig = {
   Theoretical: {
     label: 'Teorik',
@@ -180,7 +172,6 @@ export const courseTypeConfig = {
   },
 } as const;
 
-// Filter status configurations (MTU colors)
 export const filterStatusConfig = {
   all: {
     label: 'Tümü',
@@ -202,7 +193,6 @@ export const filterStatusConfig = {
   },
 } as const;
 
-// Attendance status configurations
 export const attendanceStatusConfig = {
   excellent: { label: 'Mükemmel', variant: 'success' as const, threshold: 80 },
   good: { label: 'İyi', variant: 'info' as const, threshold: 60 },
@@ -211,3 +201,4 @@ export const attendanceStatusConfig = {
 } as const;
 
 export type AttendanceStatusKey = keyof typeof attendanceStatusConfig;
+

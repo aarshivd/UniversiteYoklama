@@ -55,7 +55,6 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var teacherId = GetCurrentUserId();
 
-                // Validasyon kontrolleri
                 if (startDto.SessionTemplateId <= 0)
                 {
                     return BadRequest(ApiResponseDto<AttendanceSessionDto>.ErrorResult(
@@ -68,7 +67,6 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Yoklama süresi 5 ile 120 dakika arasında olmalıdır."));
                 }
 
-                // SessionTemplate'den ders ve sınıf bilgilerini al
                 var sessionTemplate = await _context.SessionTemplates
                     .Include(st => st.Course)
                     .Include(st => st.Classroom)
@@ -80,7 +78,6 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Oturum şablonu bulunamadı."));
                 }
 
-                // Öğretmen bu derse yetkili mi kontrol et
                 if (sessionTemplate.Course.TeacherId != teacherId)
                 {
                     return Forbid();
@@ -134,6 +131,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [HttpPost("submit")]
         [Authorize(Roles = "Student")]
+        [Filters.IdempotencyKey]
         public async Task<ActionResult<ApiResponseDto<AttendanceRecordDto>>> SubmitAttendance([FromBody] SubmitAttendanceDto submitDto)
         {
             try
@@ -174,23 +172,19 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğrenci: Oturum kodu ile yoklama girişi yap
-        /// </summary>
         [HttpPost("submit-with-code")]
         [Authorize(Roles = "Student")]
+        [Filters.IdempotencyKey]
         public async Task<ActionResult<AttendanceResponseDto>> SubmitAttendanceWithCode([FromBody] AttendanceSubmitDto dto)
         {
             try
             {
                 var studentId = GetCurrentUserId();
 
-                // Session kontrolü
                 AttendanceSession? session;
 
                 if (dto.SessionId > 0)
                 {
-                    // Öncelikle SessionId ile ara
                     session = await _context.AttendanceSessions
                         .Include(s => s.Course)
                         .Include(s => s.Classroom)
@@ -198,7 +192,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
                 else
                 {
-                    // SessionId yoksa SessionCode ile ara (QR parse fallback)
                     session = await _context.AttendanceSessions
                         .Include(s => s.Course)
                         .Include(s => s.Classroom)
@@ -217,33 +210,27 @@ namespace UniversiteYoklamaAPI.Controllers
                     session.Classroom?.Longitude ?? 0,
                     session.Classroom?.Tolerance ?? 0);
 
-                // Oturum kodu kontrolü
                 if (session.SessionCode != dto.SessionCode)
                 {
-                    // Başarısız deneme kaydı oluştur
                     await CreateAttendanceAttempt(dto.SessionId, studentId, dto.Latitude, dto.Longitude,
                         false, "Hatalı oturum kodu", null);
 
                     return BadRequest(ApiResponseDto<AttendanceResponseDto>.ErrorResult("Hatalı oturum kodu."));
                 }
 
-                // ✅ FIX: Use DateTime.UtcNow for timezone safety
-                // Yoklama süresi kontrolü
                 var now = DateTime.UtcNow;
                 if (now < session.StartTime || now > session.EndTime)
                 {
-                    // Başarısız deneme kaydı oluştur
-                    await CreateAttendanceAttempt(dto.SessionId, studentId, dto.Latitude, dto.Longitude, 
+                    await CreateAttendanceAttempt(dto.SessionId, studentId, dto.Latitude, dto.Longitude,
                         false, "Yoklama süresi dışında", null);
                     
                     return BadRequest(ApiResponseDto<AttendanceResponseDto>.ErrorResult("Yoklama süresi dışındasınız."));
                 }
 
-                // Öğrenci ders kaydı kontrolü
                 var studentCourse = await _context.StudentCourses
-                    .FirstOrDefaultAsync(sc => 
-                        sc.StudentId == studentId && 
-                        sc.CourseId == session.CourseId && 
+                    .FirstOrDefaultAsync(sc =>
+                        sc.StudentId == studentId &&
+                        sc.CourseId == session.CourseId &&
                         sc.IsActive);
 
                 if (studentCourse == null)
@@ -251,17 +238,14 @@ namespace UniversiteYoklamaAPI.Controllers
                     return BadRequest(ApiResponseDto<AttendanceResponseDto>.ErrorResult("Bu derse kayıtlı değilsiniz."));
                 }
 
-                // Konum doğrulama ve mesafe hesaplama
                 bool isLocationValid = true;
                 decimal? distanceFromClassroom = null;
                 string failureReason = null;
 
-                // Sadece sınıf koordinatları geçerliyse (0,0 değilse) ve tolerans > 0 ise mesafe kontrolü yap
                 if (session.Classroom != null && dto.Latitude.HasValue && dto.Longitude.HasValue
                     && session.Classroom.Latitude != 0 && session.Classroom.Longitude != 0
                     && session.Classroom.Tolerance > 0)
                 {
-                    // Mesafe hesapla (metre cinsinden)
                     var distance = _locationService.CalculateDistance(
                         (double)dto.Latitude.Value,
                         (double)dto.Longitude.Value,
@@ -271,7 +255,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
                     distanceFromClassroom = (decimal)distance;
 
-                    // Tolerans kontrolü
                     isLocationValid = distance <= (double)session.Classroom.Tolerance;
 
                     if (!isLocationValid)
@@ -280,7 +263,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
                 }
 
-                // Mevcut yoklama kaydını kontrol et (session.Id kullan, dto.SessionId 0 olabilir)
                 var existingRecord = await _context.AttendanceRecords
                     .FirstOrDefaultAsync(ar =>
                         ar.SessionId == session.Id &&
@@ -290,9 +272,8 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (existingRecord != null)
                 {
-                    // Mevcut kaydı güncelle
                     existingRecord.Timestamp = now;
-                    existingRecord.IsPresent = false;  // Öğretmen onayı ile true olur
+                    existingRecord.IsPresent = false;
                     existingRecord.Status = attendanceStatus;
                     existingRecord.LocationLatitude = dto.Latitude;
                     existingRecord.LocationLongitude = dto.Longitude;
@@ -303,13 +284,12 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
                 else
                 {
-                    // Yeni kayıt oluştur
                     var attendanceRecord = new AttendanceRecord
                     {
                         SessionId = session.Id,
                         StudentId = studentId,
                         Timestamp = now,
-                        IsPresent = false,  // Öğretmen onayı ile true olur
+                        IsPresent = false,
                         Status = attendanceStatus,
                         LocationLatitude = dto.Latitude,
                         LocationLongitude = dto.Longitude,
@@ -321,13 +301,11 @@ namespace UniversiteYoklamaAPI.Controllers
                     _context.AttendanceRecords.Add(attendanceRecord);
                 }
 
-                // Her yoklama denemesi için kayıt oluştur (başarılı veya başarısız)
                 await CreateAttendanceAttempt(session.Id, studentId, dto.Latitude, dto.Longitude,
                     isLocationValid, failureReason, distanceFromClassroom);
 
                 await _context.SaveChangesAsync();
 
-                // Yanıt hazırla — yoklama kaydedildiyse Success her zaman true
                 var response = new AttendanceResponseDto
                 {
                     Success = true,
@@ -348,16 +326,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğrenci yoklama kaydı oluştur - Konum bilgisi ve mesafe hesaplaması dahil
-        /// </summary>
         [HttpPost("mark")]
         [Authorize(Roles = "Student")]
         public async Task<IActionResult> MarkAttendance([FromBody] MarkAttendanceDto dto)
         {
             try
             {
-                // Oturum kontrolü
                 var session = await _context.AttendanceSessions
                     .Include(s => s.Classroom)
                     .Include(s => s.Course)
@@ -366,8 +340,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (session == null)
                     return NotFound(new { message = "Oturum bulunamadı." });
 
-                // ✅ FIX: Use DateTime.UtcNow for timezone safety
-                // Yoklama süresi kontrolü
                 var now = DateTime.UtcNow;
                 if (now < session.StartTime || now > session.EndTime)
                 {
@@ -379,23 +351,20 @@ namespace UniversiteYoklamaAPI.Controllers
                     });
                 }
 
-                // Öğrenci ders kaydı kontrolü
                 var studentCourse = await _context.StudentCourses
-                    .FirstOrDefaultAsync(sc => 
-                        sc.StudentId == dto.StudentId && 
-                        sc.CourseId == session.CourseId && 
+                    .FirstOrDefaultAsync(sc =>
+                        sc.StudentId == dto.StudentId &&
+                        sc.CourseId == session.CourseId &&
                         sc.IsActive);
 
                 if (studentCourse == null)
                     return BadRequest(new { message = "Bu derse kayıtlı değilsiniz." });
 
-                // Konum doğrulama ve mesafe hesaplama
                 bool isLocationValid = true;
                 decimal? distanceFromClassroom = null;
 
                 if (session.Classroom != null && dto.Latitude.HasValue && dto.Longitude.HasValue)
                 {
-                    // Mesafe hesapla (metre cinsinden)
                     var distance = _locationService.CalculateDistance(
                         (double)dto.Latitude.Value,
                         (double)dto.Longitude.Value,
@@ -405,11 +374,9 @@ namespace UniversiteYoklamaAPI.Controllers
 
                     distanceFromClassroom = (decimal)distance;
 
-                    // Tolerans kontrolü
                     isLocationValid = distance <= (double)session.Classroom.Tolerance;
                 }
 
-                // Mevcut yoklama kaydını kontrol et (güncelleme için)
                 var existingRecord = await _context.AttendanceRecords
                     .FirstOrDefaultAsync(ar =>
                         ar.SessionId == dto.SessionId &&
@@ -419,9 +386,8 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (existingRecord != null)
                 {
-                    // Mevcut kaydı güncelle
                     existingRecord.Timestamp = now;
-                    existingRecord.IsPresent = false;  // Öğretmen onayı ile true olur
+                    existingRecord.IsPresent = false;
                     existingRecord.Status = attendanceStatus;
                     existingRecord.LocationLatitude = dto.Latitude;
                     existingRecord.LocationLongitude = dto.Longitude;
@@ -432,13 +398,12 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
                 else
                 {
-                    // Yeni kayıt oluştur
                     var attendanceRecord = new AttendanceRecord
                     {
                         SessionId = dto.SessionId,
                         StudentId = dto.StudentId,
                         Timestamp = now,
-                        IsPresent = false,  // Öğretmen onayı ile true olur
+                        IsPresent = false,
                         Status = attendanceStatus,
                         LocationLatitude = dto.Latitude,
                         LocationLongitude = dto.Longitude,
@@ -450,7 +415,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     _context.AttendanceRecords.Add(attendanceRecord);
                 }
 
-                // Yoklama deneme kaydı oluştur (her deneme için)
                 var attemptRecord = new AttendanceAttempt
                 {
                     SessionId = dto.SessionId,
@@ -461,14 +425,13 @@ namespace UniversiteYoklamaAPI.Controllers
                     DistanceFromClassroom = distanceFromClassroom,
                     IsLocationValid = isLocationValid,
                     IsSuccessful = isLocationValid,
-                    FailureReason = !isLocationValid ? 
+                    FailureReason = !isLocationValid ?
                         $"Sınıf dışında - {distanceFromClassroom:F0}m uzaklıkta" : null
                 };
 
                 _context.AttendanceAttempts.Add(attemptRecord);
                 await _context.SaveChangesAsync();
 
-                // Yanıt hazırla — yoklama kaydedildiyse Success her zaman true
                 var response = new AttendanceResponseDto
                 {
                     Success = true,
@@ -493,9 +456,9 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Yoklama kaydı oluşturulurken hata oluştu.");
-                return StatusCode(500, new { 
-                    message = "Yoklama kaydı oluşturulurken hata oluştu.", 
-                    error = "Sunucu hatasi." 
+                return StatusCode(500, new {
+                    message = "Yoklama kaydı oluşturulurken hata oluştu.",
+                    error = "Sunucu hatasi."
                 });
             }
         }
@@ -509,7 +472,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentUserId = GetCurrentUserId();
                 var userRole = User.FindFirstValue(ClaimTypes.Role);
 
-                // Öğretmen sadece kendi derslerini görebilir
                 if (userRole == "Teacher" && currentUserId != teacherId)
                 {
                     return Forbid();
@@ -535,7 +497,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentUserId = GetCurrentUserId();
                 var userRole = User.FindFirstValue(ClaimTypes.Role);
 
-                // Öğrenci sadece kendi geçmişini görebilir
                 if (userRole == "Student" && currentUserId != studentId)
                 {
                     return Forbid();
@@ -556,9 +517,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğrenci yoklama geçmişi - Mazeret durumu dahil
-        /// </summary>
         [HttpGet("student/{studentId}")]
         [Authorize]
         public async Task<IActionResult> GetStudentAllAttendanceHistory(int studentId)
@@ -568,47 +526,102 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentUserId = GetCurrentUserId();
                 var userRole = User.FindFirstValue(ClaimTypes.Role);
 
-                // Öğrenci sadece kendi geçmişini görebilir
                 if (userRole == "Student" && currentUserId != studentId)
                 {
                     return Forbid();
                 }
 
-                var records = await _context.AttendanceRecords
+                var rawRecords = await _context.AttendanceRecords
                     .Include(ar => ar.Session)
-                        .ThenInclude(s => s.Course)
-                    .Include(ar => ar.Session.Classroom)
+                        .ThenInclude(s => s!.Course)
+                    .Include(ar => ar.Session)
+                        .ThenInclude(s => s!.Classroom)
                     .Where(ar => ar.StudentId == studentId)
-                    .Select(ar => new StudentAttendanceDto
-                    {
-                        Id = ar.Id,
-                        SessionId = ar.SessionId,
-                        CourseName = ar.Session.Course.CourseName,
-                        CourseCode = ar.Session.Course.CourseCode,
-                        SessionDate = ar.Session.StartTime.Date,
-                        SessionType = ar.Session.SessionType,
-                        ClassroomName = ar.Session.Classroom.Name,
-                        BuildingName = ar.Session.Classroom.BuildingName,
-                        IsPresent = ar.IsPresent,
-                        IsLocationValid = ar.IsLocationValid,
-                        DistanceFromClassroom = ar.DistanceFromClassroom,
-                        Timestamp = ar.Timestamp,
-                        IsExcused = ar.IsExcused,
-                        AttendanceStatus = DetermineAttendanceStatus(ar)
-                    })
-                    .OrderByDescending(ar => ar.SessionDate)
+                    .OrderByDescending(ar => ar.Session != null ? ar.Session.StartTime : DateTime.MinValue)
                     .ToListAsync();
+
+                var records = rawRecords.Select(ar => new StudentAttendanceDto
+                {
+                    Id = ar.Id,
+                    SessionId = ar.SessionId,
+                    CourseName = ar.Session?.Course?.CourseName ?? string.Empty,
+                    CourseCode = ar.Session?.Course?.CourseCode ?? string.Empty,
+                    SessionDate = ar.Session?.StartTime.Date ?? DateTime.MinValue,
+                    SessionType = ar.Session?.SessionType ?? string.Empty,
+                    ClassroomName = ar.Session?.Classroom?.Name ?? string.Empty,
+                    BuildingName = ar.Session?.Classroom?.BuildingName ?? string.Empty,
+                    IsPresent = ar.IsPresent,
+                    IsLocationValid = ar.IsLocationValid,
+                    DistanceFromClassroom = ar.DistanceFromClassroom,
+                    Timestamp = ar.Timestamp,
+                    IsExcused = ar.IsExcused,
+                    AttendanceStatus = DetermineAttendanceStatus(ar)
+                }).ToList();
 
                 return Ok(new { success = true, data = records });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Yoklama geçmişi alınırken hata oluştu.");
-                return StatusCode(500, new { 
-                    success = false, 
-                    message = "Yoklama geçmişi alınırken hata oluştu.", 
-                    error = "Sunucu hatasi." 
+                _logger.LogError(ex,
+                    "Yoklama geçmişi alınırken hata oluştu. StudentId={StudentId} ExceptionType={ExceptionType} Inner={Inner}",
+                    studentId, ex.GetType().Name, ex.InnerException?.Message);
+                return StatusCode(500, new {
+                    success = false,
+                    message = "Yoklama geçmişi alınırken hata oluştu.",
+                    error = "Sunucu hatasi."
                 });
+            }
+        }
+
+        [HttpGet("student/{studentId}/pending-attendance")]
+        [Authorize(Roles = "Student,Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<IActionResult> GetStudentPendingAttendance(int studentId)
+        {
+            try
+            {
+                var currentUserId = GetCurrentUserId();
+                var userRole = User.FindFirstValue(ClaimTypes.Role);
+                if (userRole == "Student" && currentUserId != studentId)
+                {
+                    return Forbid();
+                }
+
+                var now = _timeService.GetNow();
+                var startOfDay = now.Date;
+                var endOfDay = startOfDay.AddDays(1);
+
+                var pending = await _context.AttendanceRecords
+                    .AsNoTracking()
+                    .Include(ar => ar.Session)
+                        .ThenInclude(s => s.Course)
+                    .Include(ar => ar.Session.Classroom)
+                    .Where(ar => ar.StudentId == studentId
+                                 && ar.Timestamp >= startOfDay
+                                 && ar.Timestamp < endOfDay
+                                 && ar.Session.IsActive
+                                 && !ar.Session.IsFinalized)
+                    .OrderByDescending(ar => ar.Timestamp)
+                    .Select(ar => new
+                    {
+                        recordId = ar.Id,
+                        sessionId = ar.SessionId,
+                        courseCode = ar.Session.Course.CourseCode,
+                        courseName = ar.Session.Course.CourseName,
+                        classroomName = ar.Session.Classroom != null ? ar.Session.Classroom.Name : "",
+                        sessionType = ar.Session.SessionType,
+                        scannedAt = ar.Timestamp,
+                        sessionEndTime = ar.Session.EndTime,
+                        isLocationValid = ar.IsLocationValid,
+                        distanceFromClassroom = ar.DistanceFromClassroom,
+                    })
+                    .FirstOrDefaultAsync();
+
+                return Ok(new { success = true, data = pending });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Bekleyen yoklama bilgisi alınırken hata oluştu.");
+                return StatusCode(500, new { success = false, message = "Sunucu hatası" });
             }
         }
 
@@ -644,10 +657,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// ✅ Task 4: QR kodunu yeniler (oturum aktif ise)
-        /// Sadece oturumu başlatan öğretmen yenileyebilir
-        /// </summary>
         [HttpPost("session/{sessionId}/refresh-qr")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<AttendanceSessionDto>>> RefreshQRCode(int sessionId)
@@ -694,10 +703,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Yaklaşan oturumları getirir (öğretmen için)
-        /// Sadece 30 dakika içinde başlayacak veya şu an devam eden oturumları döndürür
-        /// </summary>
         [HttpGet("upcoming-sessions")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<UpcomingSessionDto>>>> GetUpcomingSessions()
@@ -717,9 +722,78 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// SessionTemplate ID ile yoklama başlatır (sadeleştirilmiş)
-        /// </summary>
+        [HttpGet("upcoming-exams")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<ActionResult<ApiResponseDto<List<UpcomingExamSessionDto>>>> GetUpcomingExams()
+        {
+            try
+            {
+                var teacherId = GetCurrentUserId();
+                var now = _timeService.GetNow();
+                var horizon = now.AddDays(14);
+
+                var exams = await _context.ExamSessions
+                    .AsNoTracking()
+                    .Include(e => e.Classroom)
+                    .Include(e => e.Course)
+                    .Where(e => e.IsActive
+                                && (e.TeacherId == teacherId || e.Course!.TeacherId == teacherId)
+                                && e.EndDateTime >= now
+                                && e.StartDateTime <= horizon)
+                    .OrderBy(e => e.StartDateTime)
+                    .ToListAsync();
+
+                var examIds = exams.Select(e => e.Id).ToList();
+                var activeAttendances = await _context.AttendanceSessions
+                    .AsNoTracking()
+                    .Where(a => a.IsActive && a.ExamSessionId.HasValue && examIds.Contains(a.ExamSessionId.Value))
+                    .Select(a => new { a.Id, a.ExamSessionId, a.IsFinalized })
+                    .ToListAsync();
+
+                var result = exams.Select(e =>
+                {
+                    var startLocal = _timeService.ToLocalTime(e.StartDateTime);
+                    var endLocal = _timeService.ToLocalTime(e.EndDateTime);
+                    var minutesUntil = (startLocal - now).TotalMinutes;
+                    var active = activeAttendances.FirstOrDefault(a => a.ExamSessionId == e.Id && !a.IsFinalized);
+
+                    return new UpcomingExamSessionDto
+                    {
+                        ExamSessionId = e.Id,
+                        CourseId = e.CourseId,
+                        CourseName = e.Course?.CourseName ?? "",
+                        CourseCode = e.Course?.CourseCode ?? "",
+                        ClassroomName = e.Classroom?.Name,
+                        BuildingName = e.Classroom?.BuildingName,
+                        ExamType = e.ExamType,
+                        ExamTypeName = e.ExamType switch
+                        {
+                            "Midterm" => "Vize",
+                            "Final" => "Final",
+                            "Makeup" => "Bütünleme",
+                            _ => e.ExamType,
+                        },
+                        StartDateTime = startLocal,
+                        EndDateTime = endLocal,
+                        DurationMinutes = (int)Math.Round((endLocal - startLocal).TotalMinutes),
+                        IsReady = minutesUntil <= 30 && endLocal >= now,
+                        MinutesUntilStart = minutesUntil,
+                        HasActiveSession = active != null,
+                        ActiveSessionId = active?.Id,
+                        Notes = e.Notes,
+                    };
+                }).ToList();
+
+                return Ok(ApiResponseDto<List<UpcomingExamSessionDto>>.SuccessResult(result));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Yaklaşan sınavlar alınırken hata");
+                return StatusCode(500, ApiResponseDto<List<UpcomingExamSessionDto>>.ErrorResult(
+                    "Sunucu hatası"));
+            }
+        }
+
         [HttpPost("start-from-template")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<AttendanceSessionDto>>> StartFromTemplate([FromBody] StartAttendanceDto startDto)
@@ -770,10 +844,61 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Sınav oturumu için yoklama başlatır
-        /// ExamSession bilgileri üzerinden AttendanceSession oluşturur
-        /// </summary>
+        [HttpPost("start-block")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<ActionResult<ApiResponseDto<BlockAttendanceSessionDto>>> StartBlock(
+            [FromBody] StartBlockAttendanceDto dto)
+        {
+            try
+            {
+                var teacherId = GetCurrentUserId();
+                var result = await _attendanceService.StartBlockAttendanceAsync(
+                    teacherId, dto.SessionTemplateIds, dto.DurationMinutes);
+                return Ok(ApiResponseDto<BlockAttendanceSessionDto>.SuccessResult(
+                    result, "Blok yoklama başarıyla başlatıldı."));
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(ApiResponseDto<BlockAttendanceSessionDto>.ErrorResult(ex.Message));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponseDto<BlockAttendanceSessionDto>.ErrorResult(ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ApiResponseDto<BlockAttendanceSessionDto>.ErrorResult(ex.Message));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Blok yoklama başlatma hatası");
+                return StatusCode(500, ApiResponseDto<BlockAttendanceSessionDto>.ErrorResult(
+                    "Blok yoklama başlatılırken bir hata oluştu."));
+            }
+        }
+
+        [HttpGet("session/{sessionId}/block-members")]
+        [Authorize]
+        public async Task<ActionResult<ApiResponseDto<List<BlockMemberDto>>>> GetBlockMembers(int sessionId)
+        {
+            try
+            {
+                var members = await _attendanceService.GetBlockMembersAsync(sessionId);
+                return Ok(ApiResponseDto<List<BlockMemberDto>>.SuccessResult(
+                    members, "Blok üyeleri getirildi."));
+            }
+            catch (ArgumentException ex)
+            {
+                return NotFound(ApiResponseDto<List<BlockMemberDto>>.ErrorResult(ex.Message));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Block members getirme hatası, sessionId={SessionId}", sessionId);
+                return StatusCode(500, ApiResponseDto<List<BlockMemberDto>>.ErrorResult(
+                    "Blok üyeleri alınırken bir hata oluştu."));
+            }
+        }
+
         [HttpPost("start-exam-session")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<AttendanceSessionDto>>> StartExamAttendanceSession([FromBody] StartExamAttendanceDto dto)
@@ -782,7 +907,6 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var currentUserId = GetCurrentUserId();
 
-                // ExamSession bilgilerini al
                 var examSession = await _context.ExamSessions
                     .Include(e => e.Course)
                         .ThenInclude(c => c!.Teacher)
@@ -796,7 +920,6 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Sınav oturumu bulunamadı."));
                 }
 
-                // Gözetmen: ExamSession.TeacherId varsa onu, yoksa dersin öğretmenini kullan
                 var resolvedTeacherId = examSession.TeacherId ?? examSession.Course!.TeacherId;
                 if (!resolvedTeacherId.HasValue)
                 {
@@ -805,14 +928,12 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
                 var teacherId = resolvedTeacherId.Value;
 
-                // Yetki kontrolü: Sadece gözetmen veya admin başlatabilir
                 var userRole = User.FindFirstValue(ClaimTypes.Role);
                 if (userRole == "Teacher" && currentUserId != teacherId)
                 {
                     return Forbid();
                 }
 
-                // Mevcut yoklama servisini kullanarak yoklama oturumu başlat
                 var result = await _attendanceService.StartAttendanceSessionAsync(
                     examSession.CourseId,
                     teacherId,
@@ -820,7 +941,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     dto.DurationMinutes
                 );
 
-                // Oluşturulan AttendanceSession'a sınav bilgilerini ekle
                 var attendanceSession = await _context.AttendanceSessions
                     .FirstOrDefaultAsync(s => s.Id == result.Id);
 
@@ -867,9 +987,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Aktif oturum canlı bilgilerini getirir (polling için)
-        /// </summary>
         [HttpGet("session/{sessionId}/live")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<LiveSessionDto>>> GetSessionLive(int sessionId)
@@ -896,9 +1013,229 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// QR kodunu yeniler ve sadece yeni QR verilerini döndürür (basitleştirilmiş)
-        /// </summary>
+        [HttpGet("teacher/{teacherId}/sessions")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<ActionResult<ApiResponseDto<PaginatedResponseDto<TeacherSessionHistoryItemDto>>>> GetTeacherSessions(
+            int teacherId,
+            [FromQuery] int? courseId = null,
+            [FromQuery] DateTime? startDate = null,
+            [FromQuery] DateTime? endDate = null,
+            [FromQuery] string? status = null,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20)
+        {
+            try
+            {
+                var currentUserId = GetCurrentUserId();
+                var userRole = User.FindFirstValue(ClaimTypes.Role);
+                if (userRole == "Teacher" && currentUserId != teacherId)
+                    return Forbid();
+
+                if (page < 1) page = 1;
+                if (pageSize < 1 || pageSize > 100) pageSize = 20;
+
+                var q = _context.AttendanceSessions
+                    .AsNoTracking()
+                    .Include(s => s.Course)
+                    .Include(s => s.Classroom)
+                    .Include(s => s.AttendanceRecords)
+                    .Where(s => s.TeacherId == teacherId);
+
+                if (courseId.HasValue)
+                    q = q.Where(s => s.CourseId == courseId.Value);
+                if (startDate.HasValue)
+                    q = q.Where(s => s.StartTime >= startDate.Value);
+                if (endDate.HasValue)
+                    q = q.Where(s => s.StartTime <= endDate.Value);
+                if (!string.IsNullOrEmpty(status) && status != "all")
+                {
+                    q = status switch
+                    {
+                        "active" => q.Where(s => s.IsActive),
+                        "finalized" => q.Where(s => s.IsFinalized),
+                        "completed" => q.Where(s => !s.IsActive && !s.IsFinalized),
+                        _ => q,
+                    };
+                }
+
+                q = q.OrderByDescending(s => s.StartTime);
+                var totalCount = await q.CountAsync();
+
+                var enrollments = await _context.StudentCourses
+                    .Where(sc => sc.IsActive)
+                    .GroupBy(sc => sc.CourseId)
+                    .Select(g => new { CourseId = g.Key, Count = g.Count() })
+                    .ToDictionaryAsync(x => x.CourseId, x => x.Count);
+
+                var rows = await q.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+
+                var items = rows.Select(s =>
+                {
+                    var present = s.AttendanceRecords.Count(r => r.IsPresent);
+                    var excused = s.AttendanceRecords.Count(r => r.IsExcused);
+                    var totalEnrolled = enrollments.TryGetValue(s.CourseId, out var e) ? e : 0;
+                    var absent = Math.Max(0, totalEnrolled - present);
+                    var rate = totalEnrolled > 0
+                        ? Math.Round((double)present / totalEnrolled * 100.0, 1)
+                        : 0.0;
+                    return new TeacherSessionHistoryItemDto
+                    {
+                        SessionId = s.Id,
+                        CourseId = s.CourseId,
+                        CourseCode = s.Course?.CourseCode ?? string.Empty,
+                        CourseName = s.Course?.CourseName ?? string.Empty,
+                        ClassroomName = s.Classroom?.Name ?? string.Empty,
+                        SessionDate = _timeService.ToLocalTime(s.StartTime),
+                        StartTime = _timeService.ToLocalTime(s.StartTime).ToString("HH:mm"),
+                        EndTime = _timeService.ToLocalTime(s.EndTime).ToString("HH:mm"),
+                        SessionType = s.SessionType ?? string.Empty,
+                        TotalEnrolled = totalEnrolled,
+                        PresentCount = present,
+                        AbsentCount = absent,
+                        ExcusedCount = excused,
+                        AttendanceRate = rate,
+                        IsActive = s.IsActive,
+                        IsFinalized = s.IsFinalized,
+                        ExamType = s.ExamType?.ToString(),
+                    };
+                }).ToList();
+
+                var result = new PaginatedResponseDto<TeacherSessionHistoryItemDto>
+                {
+                    Items = items,
+                    TotalCount = totalCount,
+                    Page = page,
+                    PageSize = pageSize,
+                };
+                return Ok(ApiResponseDto<PaginatedResponseDto<TeacherSessionHistoryItemDto>>.SuccessResult(result));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Öğretmen oturum geçmişi alınırken hata. TeacherId: {TeacherId}", teacherId);
+                return StatusCode(500, ApiResponseDto<PaginatedResponseDto<TeacherSessionHistoryItemDto>>.ErrorResult(
+                    "Sunucu hatası"));
+            }
+        }
+
+        [HttpGet("session/{sessionId}/detail")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<ActionResult<ApiResponseDto<SessionDetailDto>>> GetSessionDetail(int sessionId)
+        {
+            try
+            {
+                var currentUserId = GetCurrentUserId();
+                var userRole = User.FindFirstValue(ClaimTypes.Role);
+
+                var session = await _context.AttendanceSessions
+                    .AsNoTracking()
+                    .Include(s => s.Course)
+                    .Include(s => s.Classroom)
+                    .Include(s => s.AttendanceRecords)
+                        .ThenInclude(r => r.Student)
+                    .Include(s => s.AttendanceRecords)
+                        .ThenInclude(r => r.Excuse)
+                    .Include(s => s.AttendanceRecords)
+                        .ThenInclude(r => r.MarkedBy)
+                    .FirstOrDefaultAsync(s => s.Id == sessionId);
+
+                if (session == null)
+                    return NotFound(ApiResponseDto<SessionDetailDto>.ErrorResult("Oturum bulunamadı"));
+
+                if (userRole == "Teacher" && session.TeacherId != currentUserId)
+                    return Forbid();
+
+                var enrolledStudents = await _context.StudentCourses
+                    .Include(sc => sc.Student)
+                    .Where(sc => sc.CourseId == session.CourseId && sc.IsActive)
+                    .Select(sc => sc.Student!)
+                    .ToListAsync();
+
+                var recordByStudentId = session.AttendanceRecords
+                    .Where(r => r.Student != null)
+                    .ToDictionary(r => r.StudentId);
+
+                var records = enrolledStudents.Select(s =>
+                {
+                    if (recordByStudentId.TryGetValue(s.Id, out var rec))
+                    {
+                        return new SessionDetailRecordDto
+                        {
+                            StudentId = s.Id,
+                            StudentNumber = s.StudentNumber ?? string.Empty,
+                            FullName = $"{s.FirstName} {s.LastName}".Trim(),
+                            Status = (int)rec.Status,
+                            StatusText = rec.Status.ToString(),
+                            IsPresent = rec.IsPresent,
+                            IsExcused = rec.IsExcused,
+                            IsLocationValid = rec.IsLocationValid,
+                            CheckinTime = _timeService.ToLocalTime(rec.Timestamp),
+                            DistanceFromClassroom = rec.DistanceFromClassroom,
+                            ExcuseReason = rec.Excuse?.Reason,
+                            MarkSource = rec.MarkSource.ToString(),
+                            MarkedByName = rec.MarkedBy != null
+                                ? $"{rec.MarkedBy.FirstName} {rec.MarkedBy.LastName}".Trim()
+                                : null,
+                        };
+                    }
+                    return new SessionDetailRecordDto
+                    {
+                        StudentId = s.Id,
+                        StudentNumber = s.StudentNumber ?? string.Empty,
+                        FullName = $"{s.FirstName} {s.LastName}".Trim(),
+                        Status = (int)AttendanceStatus.Absent,
+                        StatusText = AttendanceStatus.Absent.ToString(),
+                        IsPresent = false,
+                        IsExcused = false,
+                        IsLocationValid = false,
+                        CheckinTime = null,
+                        DistanceFromClassroom = null,
+                        ExcuseReason = null,
+                        MarkSource = "Qr",
+                        MarkedByName = null,
+                    };
+                }).OrderBy(r => r.StudentNumber).ToList();
+
+                var presentCount = records.Count(r => r.IsPresent);
+                var excusedCount = records.Count(r => r.IsExcused);
+                var totalEnrolled = enrolledStudents.Count;
+                var absentCount = Math.Max(0, totalEnrolled - presentCount);
+                var rate = totalEnrolled > 0
+                    ? Math.Round((double)presentCount / totalEnrolled * 100.0, 1)
+                    : 0.0;
+
+                var result = new SessionDetailDto
+                {
+                    Session = new TeacherSessionHistoryItemDto
+                    {
+                        SessionId = session.Id,
+                        CourseId = session.CourseId,
+                        CourseCode = session.Course?.CourseCode ?? string.Empty,
+                        CourseName = session.Course?.CourseName ?? string.Empty,
+                        ClassroomName = session.Classroom?.Name ?? string.Empty,
+                        SessionDate = _timeService.ToLocalTime(session.StartTime),
+                        StartTime = _timeService.ToLocalTime(session.StartTime).ToString("HH:mm"),
+                        EndTime = _timeService.ToLocalTime(session.EndTime).ToString("HH:mm"),
+                        SessionType = session.SessionType ?? string.Empty,
+                        TotalEnrolled = totalEnrolled,
+                        PresentCount = presentCount,
+                        AbsentCount = absentCount,
+                        ExcusedCount = excusedCount,
+                        AttendanceRate = rate,
+                        IsActive = session.IsActive,
+                        IsFinalized = session.IsFinalized,
+                        ExamType = session.ExamType?.ToString(),
+                    },
+                    Records = records,
+                };
+                return Ok(ApiResponseDto<SessionDetailDto>.SuccessResult(result));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Oturum detayı alınırken hata. SessionId: {SessionId}", sessionId);
+                return StatusCode(500, ApiResponseDto<SessionDetailDto>.ErrorResult("Sunucu hatası"));
+            }
+        }
+
         [HttpPost("{sessionId}/refresh-qr")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<RefreshQrResultDto>>> RefreshQrSimple(int sessionId)
@@ -923,10 +1260,37 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğretmen yoklamayı doğrular ve oturumu sonlandırır
-        /// Onaylanan öğrencilerin kaydı korunur, diğerleri geçersiz sayılır
-        /// </summary>
+        [HttpPost("{sessionId}/auto-refresh")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<ActionResult<ApiResponseDto<bool>>> SetAutoRefresh(
+            int sessionId, [FromBody] SetAutoRefreshDto dto)
+        {
+            try
+            {
+                var teacherId = GetCurrentUserId();
+                await _attendanceService.SetAutoRefreshAsync(sessionId, teacherId, dto.Enabled);
+                return Ok(ApiResponseDto<bool>.SuccessResult(dto.Enabled,
+                    dto.Enabled ? "Otomatik yenileme aktif." : "Otomatik yenileme pasif."));
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(403, ApiResponseDto<bool>.ErrorResult(ex.Message));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ApiResponseDto<bool>.ErrorResult(ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ApiResponseDto<bool>.ErrorResult(ex.Message));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "SetAutoRefresh hatası: SessionId={SessionId}", sessionId);
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
+            }
+        }
+
         [HttpPost("session/{sessionId}/finalize")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<IActionResult> FinalizeSession(int sessionId, [FromBody] FinalizeAttendanceDto dto)
@@ -978,7 +1342,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentUserId = GetCurrentUserId();
                 var userRole = User.FindFirstValue(ClaimTypes.Role);
 
-                // Öğrenci sadece kendi kayıtlarını görebilir
                 if (userRole == "Student" && currentUserId != studentId)
                 {
                     return Forbid();
@@ -995,9 +1358,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğrenci yoklama denemeleri listesi
-        /// </summary>
         [HttpGet("attempts/{sessionId}/{studentId}")]
         [Authorize]
         public async Task<IActionResult> GetAttendanceAttempts(int sessionId, int studentId)
@@ -1007,7 +1367,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentUserId = GetCurrentUserId();
                 var userRole = User.FindFirstValue(ClaimTypes.Role);
 
-                // Öğrenci sadece kendi denemelerini görebilir
                 if (userRole == "Student" && currentUserId != studentId)
                 {
                     return Forbid();
@@ -1034,22 +1393,18 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Yoklama denemeleri alınırken hata oluştu.");
-                return StatusCode(500, new { 
-                    success = false, 
-                    message = "Yoklama denemeleri alınırken hata oluştu.", 
-                    error = "Sunucu hatasi." 
+                return StatusCode(500, new {
+                    success = false,
+                    message = "Yoklama denemeleri alınırken hata oluştu.",
+                    error = "Sunucu hatasi."
                 });
             }
         }
 
-        /// <summary>
-        /// Yoklama deneme kaydı oluştur
-        /// </summary>
-        private async Task CreateAttendanceAttempt(int sessionId, int studentId, 
-            decimal? latitude, decimal? longitude, bool isSuccessful, 
+        private async Task CreateAttendanceAttempt(int sessionId, int studentId,
+            decimal? latitude, decimal? longitude, bool isSuccessful,
             string failureReason, decimal? distance)
         {
-            // ✅ FIX: Use DateTime.UtcNow for timezone safety
             var attempt = new AttendanceAttempt
             {
                 SessionId = sessionId,
@@ -1067,9 +1422,6 @@ namespace UniversiteYoklamaAPI.Controllers
             await _context.SaveChangesAsync();
         }
 
-        /// <summary>
-        /// Yoklama durumunu belirle
-        /// </summary>
         private static string DetermineAttendanceStatus(AttendanceRecord ar)
         {
             if (ar.IsExcused)
@@ -1084,14 +1436,7 @@ namespace UniversiteYoklamaAPI.Controllers
             return "Katıldı";
         }
 
-        // ═══════════════════════════════════════════════════════════════════════════
-        // ADMIN ATTENDANCE MANAGEMENT
-        // ═══════════════════════════════════════════════════════════════════════════
 
-        /// <summary>
-        /// Admin: Yoklama durumlarını toplu güncelle
-        /// Sadece aktif dönemdeki oturumlarda değişiklik yapılabilir
-        /// </summary>
         [HttpPut("admin/bulk-update-status")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> AdminBulkUpdateStatus([FromBody] AdminBulkUpdateAttendanceDto dto)
@@ -1101,7 +1446,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 var adminId = GetCurrentUserId();
                 var result = await _attendanceService.AdminBulkUpdateAttendanceAsync(dto, adminId);
 
-                // Audit log
                 await _auditLogService.LogAsync(
                     AuditActions.AttendanceStatusUpdatedByAdmin,
                     adminId,

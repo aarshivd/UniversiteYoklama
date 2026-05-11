@@ -44,7 +44,6 @@ const CustomTooltip = ({ active, payload, label }: Readonly<ChartTooltipProps>) 
 };
 
 export default function AttendanceChart({ data, isLoading }: Readonly<AttendanceChartProps>) {
-  // Transform data for the chart
   const chartData = useMemo(() => {
   
     return data.map(item => ({
@@ -145,3 +144,4 @@ export default function AttendanceChart({ data, isLoading }: Readonly<Attendance
     </GlassCard>
   );
 }
+

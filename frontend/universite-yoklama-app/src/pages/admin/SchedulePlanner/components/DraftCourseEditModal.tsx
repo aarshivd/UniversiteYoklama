@@ -193,7 +193,7 @@ export default function DraftCourseEditModal({
       size="3xl"
     >
       <div className="space-y-5 max-h-[70vh] overflow-y-auto pr-1">
-        {/* Course Info */}
+        {}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField label="Ders Kodu" error={errors.courseCode} required>
             <Input
@@ -227,7 +227,7 @@ export default function DraftCourseEditModal({
           />
         </FormField>
 
-        {/* Absence Limits — Conditional by session type */}
+        {}
         {(() => {
   
           const hasTheoretical = formData.sessionTemplates.some(s => s.sessionType === 'Theoretical');
@@ -399,7 +399,7 @@ export default function DraftCourseEditModal({
           );
         })()}
 
-        {/* Session Templates */}
+        {}
         <div>
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-mtu-turquoise-700 dark:text-mtu-turquoise-300">
@@ -509,7 +509,7 @@ export default function DraftCourseEditModal({
         </div>
       </div>
 
-      {/* Footer */}
+      {}
       <div className="flex justify-end gap-3 pt-4 mt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
         <Button variant="outline" onClick={onClose}>
           İptal
@@ -521,3 +521,4 @@ export default function DraftCourseEditModal({
     </Modal>
   );
 }
+

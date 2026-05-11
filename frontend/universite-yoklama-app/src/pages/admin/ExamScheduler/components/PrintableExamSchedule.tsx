@@ -5,6 +5,7 @@ interface PrintableExamScheduleProps {
   scheduledExams: ScheduledExam[];
   examType: ExamType;
   departmentName?: string;
+  facultyName?: string;
   semesterName?: string;
 }
 
@@ -16,11 +17,12 @@ const EXAM_LABELS: Record<ExamType, string> = {
 
 const DAY_NAMES = ['PAZAR', 'PAZARTESİ', 'SALI', 'ÇARŞAMBA', 'PERŞEMBE', 'CUMA', 'CUMARTESİ'];
 
-export default function PrintableExamSchedule({ 
-  scheduledExams, 
-  examType, 
-  departmentName = "BİLGİSAYAR MÜHENDİSLİĞİ BÖLÜMÜ", 
-  semesterName = "2025-2026 GÜZ DÖNEMİ" 
+export default function PrintableExamSchedule({
+  scheduledExams,
+  examType,
+  departmentName,
+  facultyName,
+  semesterName = "2025-2026 GÜZ DÖNEMİ"
 }: PrintableExamScheduleProps) {
   const exactDates = Array.from(new Set(
     scheduledExams
@@ -49,10 +51,9 @@ export default function PrintableExamSchedule({
     }
   });
 
-  // Theme gradient based on ExamType
-  const themeGradient = 
-    examType === 'Midterm' ? 'from-mtu-turquoise-400 via-mtu-navy-500 to-mtu-orange-500' : 
-    examType === 'Final' ? 'from-mtu-navy-400 via-mtu-navy-700 to-mtu-turquoise-500' : 
+  const themeGradient =
+    examType === 'Midterm' ? 'from-mtu-turquoise-400 via-mtu-navy-500 to-mtu-orange-500' :
+    examType === 'Final' ? 'from-mtu-navy-400 via-mtu-navy-700 to-mtu-turquoise-500' :
     'from-mtu-gold-400 via-mtu-navy-600 to-mtu-orange-400';
   const currentDate = new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute:'2-digit' });
 
@@ -60,7 +61,7 @@ export default function PrintableExamSchedule({
     <div className="hidden print:flex fixed inset-0 z-[9999] bg-white text-mtu-navy-900 font-sans print:m-0 print:p-8 overflow-visible" style={{ '@page': { size: 'A4 landscape', margin: '0' } } as any}>
       <div className="w-full mx-auto max-w-[280mm] flex flex-col">
         
-        {/* Header - Brand/Logo Section */}
+        {}
         <div className="flex justify-between items-center border-b-[3px] border-mtu-navy-900 pb-3 mb-3 shrink-0">
           <div className="flex items-center gap-4">
             <img src="/mtu-logo.png" alt="MTU Logo" className="h-16 w-auto object-contain" />
@@ -75,18 +76,23 @@ export default function PrintableExamSchedule({
           </div>
         </div>
 
-        {/* Title Section */}
+        {}
         <div className="relative overflow-hidden bg-mtu-navy-50 rounded-xl border border-mtu-navy-100 p-3 text-center shadow-sm shrink-0 mb-4" style={{ breakInside: 'avoid' }}>
           <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${themeGradient}`} />
+          {facultyName && (
+            <h2 className="text-md font-semibold tracking-wide text-mtu-navy-700 uppercase mb-1">
+              {facultyName}
+            </h2>
+          )}
           <h2 className="text-lg font-bold tracking-widest text-mtu-navy-900 uppercase">
-            {departmentName}
+            {departmentName || "BÖLÜM BİLGİSİ BULUNAMADI"}
           </h2>
           <h3 className="text-sm font-bold text-mtu-navy-600 mt-1 uppercase tracking-wider">
             {semesterName} - {EXAM_LABELS[examType]}
           </h3>
         </div>
 
-        {/* Schedule Table */}
+        {}
         <div className="rounded-xl border border-gray-200 shadow-sm w-full relative overflow-hidden">
           <div className={`h-1 w-full bg-gradient-to-r ${themeGradient}`} />
           <table className="w-full text-center border-collapse text-[11px] leading-snug table-fixed">
@@ -124,8 +130,8 @@ export default function PrintableExamSchedule({
                   rows.push(
                     <tr key={`${dateStr}-${r}`} className={dayRowClass + " border-b border-gray-100"} style={{ breakInside: 'avoid-page' }}>
                       {r === 0 && (
-                        <td 
-                          rowSpan={maxRows} 
+                        <td
+                          rowSpan={maxRows}
                           className="border-r border-gray-200 bg-mtu-navy-50/50 text-mtu-navy-900 font-bold tracking-[0.2em] relative"
                         >
                           <div className="flex flex-col items-center justify-center p-2 h-full min-h-[60px]">
@@ -181,11 +187,11 @@ export default function PrintableExamSchedule({
           </table>
         </div>
         
-        {/* Footer */}
+        {}
         <div className="mt-auto flex justify-between items-center text-[10px] font-medium text-gray-400 border-t border-gray-200 pt-3 shrink-0" style={{ breakInside: 'avoid' }}>
           <span>MTÜ Yoklama Sistemi - Planlama Modülü</span>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-mtu-navy-900"></span> MTÜ 
+            <span className="w-2 h-2 rounded-full bg-mtu-navy-900"></span> MTÜ
             <span className="w-2 h-2 rounded-full bg-mtu-turquoise-400 ml-2"></span> Akademik Yönetim
           </div>
         </div>
@@ -222,3 +228,4 @@ export default function PrintableExamSchedule({
     </div>
   );
 }
+

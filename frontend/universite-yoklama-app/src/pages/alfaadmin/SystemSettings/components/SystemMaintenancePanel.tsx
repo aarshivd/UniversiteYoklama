@@ -10,7 +10,7 @@ export default function SystemMaintenancePanel() {
 
   return (
     <GlassCard variant="default" padding="lg">
-      {/* Section Header */}
+      {}
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2.5 rounded-xl bg-mtu-orange-100 dark:bg-mtu-orange-500/20 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20">
           <Wrench className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" />
@@ -21,11 +21,11 @@ export default function SystemMaintenancePanel() {
         </div>
       </div>
 
-      {/* Orange divider */}
+      {}
       <div className="h-px bg-linear-to-r from-mtu-orange-200 via-mtu-orange-100 to-transparent dark:from-mtu-orange-500/30 dark:via-mtu-orange-500/10 dark:to-transparent mb-6" />
 
       <div className="space-y-4">
-        {/* Önbellek Temizle */}
+        {}
         <div className="flex items-center justify-between p-4 rounded-xl bg-mtu-turquoise-50/50 dark:bg-white/5 border border-mtu-turquoise-100 dark:border-white/5">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20">
@@ -54,7 +54,7 @@ export default function SystemMaintenancePanel() {
           </Button>
         </div>
 
-        {/* Veritabanı Yedekle */}
+        {}
         <div className="flex items-center justify-between p-4 rounded-xl bg-emerald-50/50 dark:bg-white/5 border border-emerald-100 dark:border-white/5">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-500/20">
@@ -83,7 +83,7 @@ export default function SystemMaintenancePanel() {
           </Button>
         </div>
 
-        {/* Tehlikeli Bölge */}
+        {}
         <div className="p-4 rounded-xl bg-mtu-orange-50 dark:bg-mtu-orange-500/10 border border-mtu-orange-200 dark:border-mtu-orange-500/20">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400 flex-shrink-0 mt-0.5" />
@@ -108,3 +108,4 @@ export default function SystemMaintenancePanel() {
     </GlassCard>
   );
 }
+

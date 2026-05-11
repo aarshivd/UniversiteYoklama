@@ -31,13 +31,7 @@ public class SessionOverridesController : ControllerBase
         _auditLogService = auditLogService;
     }
 
-    // ═════════════════════════════════════════════════════════════════════════════
-    // GET: api/SessionOverrides
-    // ═════════════════════════════════════════════════════════════════════════════
 
-    /// <summary>
-    /// Tüm haftalık oturum istisnalarını getir
-    /// </summary>
     [HttpGet]
     [Authorize(Roles = "Admin,Dean,Teacher,SuperAdmin,AlfaAdmin")]
     public async Task<ActionResult<ApiResponseDto<List<SessionOverrideListItemDto>>>> GetAll(
@@ -55,7 +49,6 @@ public class SessionOverridesController : ControllerBase
                 .Include(so => so.OverrideClassroom)
                 .AsQueryable();
 
-            // Filtreler
             if (sessionTemplateId.HasValue)
                 query = query.Where(so => so.SessionTemplateId == sessionTemplateId.Value);
 
@@ -112,13 +105,7 @@ public class SessionOverridesController : ControllerBase
         }
     }
 
-    // ═════════════════════════════════════════════════════════════════════════════
-    // GET: api/SessionOverrides/{id}
-    // ═════════════════════════════════════════════════════════════════════════════
 
-    /// <summary>
-    /// Belirli bir haftalık istisna detayını getir
-    /// </summary>
     [HttpGet("{id}")]
     [Authorize(Roles = "Admin,Dean,Teacher,SuperAdmin,AlfaAdmin")]
     public async Task<ActionResult<ApiResponseDto<SessionOverrideDto>>> GetById(int id)
@@ -182,20 +169,13 @@ public class SessionOverridesController : ControllerBase
         }
     }
 
-    // ═════════════════════════════════════════════════════════════════════════════
-    // POST: api/SessionOverrides
-    // ═════════════════════════════════════════════════════════════════════════════
 
-    /// <summary>
-    /// Yeni haftalık istisna oluştur
-    /// </summary>
     [HttpPost]
     [Authorize(Roles = "Admin,Dean,Teacher,SuperAdmin,AlfaAdmin")]
     public async Task<ActionResult<ApiResponseDto<SessionOverrideDto>>> Create([FromBody] CreateSessionOverrideDto createDto)
     {
         try
         {
-            // Template kontrolü
             var template = await _context.SessionTemplates
                 .Include(st => st.Course)
                 .FirstOrDefaultAsync(st => st.Id == createDto.SessionTemplateId);
@@ -209,7 +189,6 @@ public class SessionOverridesController : ControllerBase
                 });
             }
 
-            // Tarih parse
             if (!DateTime.TryParse(createDto.OverrideDate, out var overrideDate))
             {
                 return BadRequest(new ApiResponseDto<SessionOverrideDto>
@@ -219,7 +198,6 @@ public class SessionOverridesController : ControllerBase
                 });
             }
 
-            // Aynı tarihte aynı şablon için istisna var mı kontrol et
             var existingOverride = await _context.SessionTemplateOverrides
                 .AnyAsync(so => so.SessionTemplateId == createDto.SessionTemplateId
                                && so.OverrideDate.Date == overrideDate.Date
@@ -234,7 +212,6 @@ public class SessionOverridesController : ControllerBase
                 });
             }
 
-            // TimeSpan parse
             TimeSpan? overrideStartTime = null;
             TimeSpan? overrideEndTime = null;
 
@@ -264,7 +241,6 @@ public class SessionOverridesController : ControllerBase
                 overrideEndTime = end;
             }
 
-            // Saat validasyonu
             if (overrideStartTime.HasValue && overrideEndTime.HasValue && overrideEndTime <= overrideStartTime)
             {
                 return BadRequest(new ApiResponseDto<SessionOverrideDto>
@@ -274,7 +250,6 @@ public class SessionOverridesController : ControllerBase
                 });
             }
 
-            // Current user ID
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
             {
@@ -285,10 +260,8 @@ public class SessionOverridesController : ControllerBase
                 });
             }
 
-            // ÇAKIŞMA KONTROLÜ - İptal edilen oturumlar için çakışma kontrolü gerekmez
             if (!createDto.IsCancelled)
             {
-                // Effective değerleri hesapla (override varsa override, yoksa template)
                 var effectiveStartTime = overrideStartTime ?? template.StartTime;
                 var effectiveEndTime = overrideEndTime ?? template.EndTime;
                 var effectiveClassroomId = createDto.OverrideClassroomId ?? template.ClassroomId;
@@ -297,7 +270,6 @@ public class SessionOverridesController : ControllerBase
                 var overrideStartDateTime = overrideDate.Date.Add(effectiveStartTime);
                 var overrideEndDateTime = overrideDate.Date.Add(effectiveEndTime);
 
-                // Öğretmen çakışma kontrolü
                 var teacherConflict = await _conflictService.CheckSingleSessionTeacherConflictAsync(
                     teacherId, overrideStartDateTime, overrideEndDateTime,
                     excludeCourseId: template.CourseId);
@@ -311,7 +283,6 @@ public class SessionOverridesController : ControllerBase
                     });
                 }
 
-                // Sınıf çakışma kontrolü
                 var classroomConflict = await _conflictService.CheckSingleSessionClassroomConflictAsync(
                     effectiveClassroomId, overrideStartDateTime, overrideEndDateTime,
                     excludeCourseId: template.CourseId);
@@ -326,7 +297,6 @@ public class SessionOverridesController : ControllerBase
                 }
             }
 
-            // Yeni istisna oluştur
             var newOverride = new SessionTemplateOverride
             {
                 SessionTemplateId = createDto.SessionTemplateId,
@@ -349,7 +319,6 @@ public class SessionOverridesController : ControllerBase
                 $"{template.Course.CourseCode} dersi için {overrideDate:yyyy-MM-dd} tarihinde oturum istisnası oluşturuldu",
                 HttpContext, entityType: "SessionTemplateOverride", entityId: newOverride.Id);
 
-            // DTO oluştur
             var createdOverride = await _context.SessionTemplateOverrides
                 .Include(so => so.SessionTemplate)
                     .ThenInclude(st => st.Course)
@@ -402,13 +371,7 @@ public class SessionOverridesController : ControllerBase
         }
     }
 
-    // ═════════════════════════════════════════════════════════════════════════════
-    // PUT: api/SessionOverrides/{id}
-    // ═════════════════════════════════════════════════════════════════════════════
 
-    /// <summary>
-    /// Haftalık istisnayı güncelle
-    /// </summary>
     [HttpPut("{id}")]
     [Authorize(Roles = "Admin,Dean,Teacher,SuperAdmin,AlfaAdmin")]
     public async Task<ActionResult<ApiResponseDto<SessionOverrideDto>>> Update(int id, [FromBody] UpdateSessionOverrideDto updateDto)
@@ -431,7 +394,6 @@ public class SessionOverridesController : ControllerBase
                 });
             }
 
-            // TimeSpan parse ve güncelle
             if (updateDto.OverrideStartTime != null)
             {
                 if (!TimeSpan.TryParse(updateDto.OverrideStartTime, out var start))
@@ -458,7 +420,6 @@ public class SessionOverridesController : ControllerBase
                 overrideEntity.OverrideEndTime = end;
             }
 
-            // Saat validasyonu
             if (overrideEntity.OverrideStartTime.HasValue && overrideEntity.OverrideEndTime.HasValue &&
                 overrideEntity.OverrideEndTime <= overrideEntity.OverrideStartTime)
             {
@@ -538,13 +499,7 @@ public class SessionOverridesController : ControllerBase
         }
     }
 
-    // ═════════════════════════════════════════════════════════════════════════════
-    // DELETE: api/SessionOverrides/{id}
-    // ═════════════════════════════════════════════════════════════════════════════
 
-    /// <summary>
-    /// Haftalık istisnayı sil (soft delete)
-    /// </summary>
     [HttpDelete("{id}")]
     [Authorize(Roles = "Admin,Dean,Teacher,SuperAdmin,AlfaAdmin")]
     public async Task<ActionResult<ApiResponseDto<object>>> Delete(int id)
@@ -563,7 +518,6 @@ public class SessionOverridesController : ControllerBase
                 });
             }
 
-            // Soft delete
             overrideEntity.IsActive = false;
             await _context.SaveChangesAsync();
 

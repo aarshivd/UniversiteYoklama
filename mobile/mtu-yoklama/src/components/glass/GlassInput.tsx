@@ -1,11 +1,12 @@
 import React, { useState, useRef } from 'react';
 import {
   View, TextInput, Text, Pressable,
-  type KeyboardTypeOptions, type ReturnKeyTypeOptions, type StyleProp, type ViewStyle,
+  type KeyboardTypeOptions, type ReturnKeyTypeOptions,
 } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming, interpolate, interpolateColor } from 'react-native-reanimated';
 import { Eye, EyeOff } from 'lucide-react-native';
 import { useTheme } from '@theme/ThemeContext';
+import { useTranslation } from 'react-i18next';
 
 interface GlassInputProps {
   label?: string;
@@ -19,6 +20,7 @@ interface GlassInputProps {
   keyboardType?: KeyboardTypeOptions;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   autoComplete?: string;
+  autoCorrect?: boolean;
   editable?: boolean;
   multiline?: boolean;
   maxLength?: number;
@@ -42,6 +44,8 @@ export function GlassInput({
   rightIcon,
   keyboardType,
   autoCapitalize = 'none',
+  autoComplete,
+  autoCorrect = false,
   editable = true,
   multiline = false,
   maxLength,
@@ -52,6 +56,7 @@ export function GlassInput({
   testID,
 }: GlassInputProps) {
   const { glass, colors } = useTheme();
+  const { t } = useTranslation();
   const [isFocused, setIsFocused] = useState(false);
   const [isSecure, setIsSecure] = useState(secureTextEntry);
   const inputRef = useRef<TextInput>(null);
@@ -80,11 +85,15 @@ export function GlassInput({
 
   const labelStyle = useAnimatedStyle(() => ({
     position: 'absolute' as const,
-    left: leftIcon ? 44 : 16,
+    left: leftIcon ? 40 : 12,
     top: interpolate(labelAnim.value, [0, 1], [14, -10]),
     fontSize: interpolate(labelAnim.value, [0, 1], [16, 12]),
-    backgroundColor: 'transparent',
-    paddingHorizontal: 4,
+    backgroundColor: interpolateColor(
+      labelAnim.value,
+      [0, 0.5, 1],
+      ['transparent', 'transparent', colors.input.labelBackground],
+    ),
+    paddingHorizontal: 6,
     zIndex: 10,
   }));
 
@@ -127,11 +136,13 @@ export function GlassInput({
           ref={inputRef}
           value={value}
           onChangeText={onChangeText}
-          placeholder={isLabelFloated && label ? '' : placeholder}
+          placeholder={label && !isLabelFloated ? '' : placeholder}
           placeholderTextColor={colors.text.placeholder}
           secureTextEntry={isSecure}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
+          autoComplete={autoComplete as any}
+          autoCorrect={autoCorrect}
           editable={editable}
           multiline={multiline}
           maxLength={maxLength}
@@ -155,7 +166,7 @@ export function GlassInput({
             onPress={() => setIsSecure(!isSecure)}
             style={{ position: 'absolute', right: 14, top: 14 }}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            accessibilityLabel={isSecure ? 'Şifreyi göster' : 'Şifreyi gizle'}
+            accessibilityLabel={isSecure ? t('auth.showPassword') : t('auth.hidePassword')}
           >
             {isSecure
               ? <EyeOff size={20} color={colors.text.tertiary} />

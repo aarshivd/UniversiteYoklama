@@ -12,7 +12,6 @@ import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 
-// Types
 export type TimelineItemStatus = 'success' | 'warning' | 'error' | 'info' | 'pending' | 'default';
 
 export interface TimelineItem {
@@ -115,7 +114,6 @@ const connectorClasses = {
   dotted: 'border-l-2 border-dotted',
 };
 
-// Helper function to format date
 function formatDate(date: Date | string): string {
   const d = typeof date === 'string' ? new Date(date) : date;
   return d.toLocaleDateString('tr-TR', {
@@ -148,7 +146,6 @@ function formatRelativeTime(date: Date | string): string {
   return formatDate(d);
 }
 
-// Single Timeline Item Component
 interface TimelineItemComponentProps {
   item: TimelineItem;
   variant: 'default' | 'compact' | 'detailed' | null | undefined;
@@ -174,7 +171,7 @@ function TimelineItemComponent({
 
   const content = (
     <div className="relative flex gap-4">
-      {/* Connector Line */}
+      {}
       {showConnector && !isLast && (
         <div
           className={cn(
@@ -186,7 +183,7 @@ function TimelineItemComponent({
         />
       )}
 
-      {/* Icon */}
+      {}
       <div
         className={cn(
           'relative z-10 flex items-center justify-center shrink-0',
@@ -198,11 +195,11 @@ function TimelineItemComponent({
         <IconComponent className={cn('w-5 h-5', config.color)} />
       </div>
 
-      {/* Content */}
+      {}
       <div className="flex-1 min-w-0 pb-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
-            {/* Title & Badge */}
+            {}
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="font-semibold text-mtu-navy-900 dark:text-white">
                 {item.title}
@@ -217,14 +214,14 @@ function TimelineItemComponent({
               )}
             </div>
 
-            {/* Description */}
+            {}
             {item.description && variant !== 'compact' && (
               <p className="mt-1 text-sm text-mtu-gray-600 dark:text-mtu-gray-400">
                 {item.description}
               </p>
             )}
 
-            {/* User */}
+            {}
             {item.user && variant === 'detailed' && (
               <div className="flex items-center gap-2 mt-2">
                 <Avatar
@@ -238,7 +235,7 @@ function TimelineItemComponent({
               </div>
             )}
 
-            {/* Metadata */}
+            {}
             {item.metadata && variant === 'detailed' && (
               <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
                 {Object.entries(item.metadata).map(([key, value]) => (
@@ -250,7 +247,7 @@ function TimelineItemComponent({
             )}
           </div>
 
-          {/* Timestamp */}
+          {}
           <div className="shrink-0 text-right">
             <div className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
               {formatRelativeTime(item.timestamp)}
@@ -281,7 +278,6 @@ function TimelineItemComponent({
   return content;
 }
 
-// Date Group Header
 function DateGroupHeader({ date }: Readonly<{ date: string }>) {
   return (
     <div className="sticky top-0 z-10 py-2 mb-4">
@@ -296,7 +292,6 @@ function DateGroupHeader({ date }: Readonly<{ date: string }>) {
   );
 }
 
-// Main ActivityTimeline Component
 export function ActivityTimeline({
   items,
   variant = 'default',
@@ -311,7 +306,6 @@ export function ActivityTimeline({
   emptyMessage = 'Henüz aktivite yok.',
   className,
 }: Readonly<ActivityTimelineProps>) {
-  // Group items by date if needed
   const groupedItems = useMemo(() => {
   
     if (!groupByDate) return null;
@@ -329,10 +323,8 @@ export function ActivityTimeline({
     return groups;
   }, [items, groupByDate]);
 
-  // Apply max items limit
   const displayItems = maxItems ? items.slice(0, maxItems) : items;
 
-  // Empty state
   if (items.length === 0 && !isLoading) {
     return (
       <div className={cn('text-center py-12', className)}>
@@ -345,7 +337,6 @@ export function ActivityTimeline({
   return (
     <div className={cn(timelineVariants({ variant, connectorStyle }), className)}>
       {groupByDate && groupedItems ? (
-        // Grouped view
         Object.entries(groupedItems).map(([date, dateItems]) => (
           <div key={date}>
             <DateGroupHeader date={date} />
@@ -364,7 +355,6 @@ export function ActivityTimeline({
           </div>
         ))
       ) : (
-        // Flat view
         displayItems.map((item, index) => (
           <TimelineItemComponent
             key={item.id}
@@ -379,7 +369,7 @@ export function ActivityTimeline({
         ))
       )}
 
-      {/* Load more */}
+      {}
       {(hasMore || (maxItems && items.length > maxItems)) && onLoadMore && (
         <div className="flex justify-center pt-4">
           <Button
@@ -400,7 +390,7 @@ export function ActivityTimeline({
         </div>
       )}
 
-      {/* Loading state */}
+      {}
       {isLoading && items.length === 0 && (
         <div className="flex justify-center py-8">
           <Spinner size="lg" />
@@ -411,3 +401,4 @@ export function ActivityTimeline({
 }
 
 export { timelineVariants };
+

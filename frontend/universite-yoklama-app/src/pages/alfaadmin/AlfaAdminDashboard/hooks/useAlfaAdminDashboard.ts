@@ -1,7 +1,3 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// USE ALFAADMIN DASHBOARD HOOK
-// Data fetching and state management for AlfaAdmin dashboard
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -12,7 +8,6 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 export function useAlfaAdminDashboard() {
   const { t } = useTranslation();
-  // Fetch overview report
   const {
     data: overview,
     isLoading: overviewLoading,
@@ -25,7 +20,6 @@ export function useAlfaAdminDashboard() {
     refetchInterval: 60000,
   });
 
-  // Fetch statistics
   const {
     data: statistics,
     isLoading: statsLoading,
@@ -37,7 +31,6 @@ export function useAlfaAdminDashboard() {
     refetchInterval: 60000,
   });
 
-  // Fetch role distribution
   const {
     data: roleDistribution,
     isLoading: roleLoading,
@@ -48,7 +41,6 @@ export function useAlfaAdminDashboard() {
     staleTime: 60000,
   });
 
-  // Fetch faculties
   const {
     data: faculties,
     isLoading: facultiesLoading,
@@ -59,7 +51,6 @@ export function useAlfaAdminDashboard() {
     staleTime: 60000,
   });
 
-  // Fetch students at risk
   const {
     data: studentsAtRisk,
     isLoading: riskLoading,
@@ -70,7 +61,6 @@ export function useAlfaAdminDashboard() {
     staleTime: 60000,
   });
 
-  // Prepare role distribution chart data
   const roleDistributionData: RoleDistributionData[] = useMemo(() => {
     if (!roleDistribution) return [];
 
@@ -110,7 +100,6 @@ export function useAlfaAdminDashboard() {
     ].filter((item) => item.value > 0);
   }, [roleDistribution]);
 
-  // Top performing faculties
   const topFaculties = useMemo(() => {
     if (!overview?.facultySummaries) return [];
 
@@ -119,7 +108,6 @@ export function useAlfaAdminDashboard() {
       .slice(0, 5);
   }, [overview?.facultySummaries]);
 
-  // Faculties needing attention (low attendance)
   const facultiesNeedingAttention = useMemo(() => {
     if (!overview?.facultySummaries) return [];
 
@@ -155,3 +143,4 @@ export function useAlfaAdminDashboard() {
 }
 
 export default useAlfaAdminDashboard;
+

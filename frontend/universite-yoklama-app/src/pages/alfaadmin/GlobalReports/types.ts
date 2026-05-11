@@ -1,10 +1,4 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// GLOBAL REPORTS TYPES
-// Types for university-wide attendance reports (AlfaAdmin / Rektör)
-// Only attendance (yoklama) related data — no user counts
-// ═══════════════════════════════════════════════════════════════════════════════
 
-// Re-export backend types for component use
 export type {
   UniversityAttendanceOverview,
   FacultyAttendanceSummary,
@@ -13,9 +7,6 @@ export type {
 export type { StudentAtRiskDetail } from '@/types/report.types';
 export type { SystemStatistics } from '@/types/dashboard.types';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FILTERS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface ReportFilters {
   facultyIds: number[];
@@ -29,9 +20,6 @@ export const defaultFilters: ReportFilters = {
 
 export type ExportFormat = 'pdf' | 'excel';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ATTENDANCE SUMMARY STATS (6 KPI — yoklama odaklı)
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface AttendanceSummaryStats {
   totalSessions: number;
@@ -42,9 +30,6 @@ export interface AttendanceSummaryStats {
   totalFaculties: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CHART DATA SHAPES
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface FacultyChartData {
   name: string;
@@ -67,9 +52,6 @@ export interface FacultyRiskData {
   totalStudents: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// EXPORT CONFIG
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface GlobalExportConfig {
   format: 'pdf' | 'excel';
@@ -90,9 +72,6 @@ export const GLOBAL_REPORT_TYPES = [
   { value: 'risk', label: 'Fakülte Devamsızlık Özeti', description: 'Fakülte bazlı devamsızlık dağılımı' },
 ] as const;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CONSTANTS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const CHART_COLORS = [
   '#12A7CD',
@@ -117,3 +96,4 @@ export const getAttendanceVariant = (rate: number): 'success' | 'warning' | 'dan
   if (rate >= 60) return 'warning';
   return 'danger';
 };
+

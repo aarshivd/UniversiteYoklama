@@ -1,8 +1,5 @@
 'use client';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// RISK ANALYSIS PANEL — Dual-theme with row numbering, MTU colors & ProgressRing
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import { AlertTriangle, Building, Users, TrendingDown, TrendingUp } from 'lucide-react';
@@ -21,7 +18,6 @@ interface RiskAnalysisPanelProps {
   isLoading: boolean;
 }
 
-// Row number color-coded by attendance rate (dual-theme)
 const getRowNumberClass = (rate: number): string => {
   if (rate >= ATTENDANCE_THRESHOLDS.SAFE) return 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20';
   if (rate >= ATTENDANCE_THRESHOLDS.WARNING) return 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
@@ -40,15 +36,12 @@ export default function RiskAnalysisPanel({
     return <RiskPanelSkeleton />;
   }
 
-  // Faculties with low attendance
   const lowAttendanceFaculties = faculties.filter((f) => f.attendanceRate < ATTENDANCE_THRESHOLDS.SAFE);
 
-  // Use studentsAtRisk data if available, otherwise calculate from faculties
   const totalRiskStudents = studentsAtRisk.length > 0
     ? studentsAtRisk.length
     : faculties.reduce((sum, f) => sum + f.studentsAtRisk, 0);
 
-  // Risk levels
   const criticalFaculties = faculties.filter((f) => f.attendanceRate < ATTENDANCE_THRESHOLDS.WARNING);
   const warningFaculties = faculties.filter(
     (f) => f.attendanceRate >= ATTENDANCE_THRESHOLDS.WARNING && f.attendanceRate < ATTENDANCE_THRESHOLDS.SAFE
@@ -56,7 +49,7 @@ export default function RiskAnalysisPanel({
 
   return (
     <GlassCard variant="light" padding="none" className="overflow-hidden border-l-4 border-l-mtu-orange-500">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-linear-to-br from-mtu-orange-100 to-mtu-orange-50 dark:from-mtu-orange-500/20 dark:to-mtu-orange-400/10 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20">
@@ -70,21 +63,21 @@ export default function RiskAnalysisPanel({
       </div>
 
       <div className="p-4">
-        {/* Summary Stats */}
+        {}
         <div className="grid grid-cols-3 gap-3 mb-5">
-          {/* Critical Faculties */}
+          {}
           <div className="p-3 rounded-xl bg-red-50/80 dark:bg-red-500/10 border border-red-200/50 dark:border-red-500/20 text-center">
             <TrendingDown className="w-5 h-5 text-red-500 dark:text-red-400 mx-auto mb-1.5" />
             <p className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{criticalFaculties.length}</p>
             <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">{t('alfaAdmin.overview.risk.criticalFaculty')}</p>
           </div>
-          {/* Warning */}
+          {}
           <div className="p-3 rounded-xl bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20 text-center">
             <AlertTriangle className="w-5 h-5 text-mtu-orange-500 dark:text-mtu-orange-400 mx-auto mb-1.5" />
             <p className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{warningFaculties.length}</p>
             <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400 font-medium">{t('alfaAdmin.overview.risk.warning')}</p>
           </div>
-          {/* Risk Students */}
+          {}
           <div className="p-3 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20 text-center">
             <Users className="w-5 h-5 text-mtu-gold-500 dark:text-mtu-gold-400 mx-auto mb-1.5" />
             <p className="text-2xl font-bold text-mtu-navy-900 dark:text-white">{totalRiskStudents}</p>
@@ -92,7 +85,7 @@ export default function RiskAnalysisPanel({
           </div>
         </div>
 
-        {/* Low Attendance Faculties */}
+        {}
         {lowAttendanceFaculties.length > 0 ? (
           <div className="space-y-2.5">
             <h4 className="text-sm font-semibold text-mtu-navy-800 dark:text-mtu-gray-300 mb-3">
@@ -110,7 +103,7 @@ export default function RiskAnalysisPanel({
                 className="flex items-center justify-between p-3 rounded-xl bg-mtu-gray-50/50 dark:bg-white/5 hover:bg-mtu-navy-50/50 dark:hover:bg-white/10 transition-colors border border-mtu-gray-200/50 dark:border-white/5"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  {/* Row number */}
+                  {}
                   <span className={`w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0 ${getRowNumberClass(faculty.attendanceRate)}`}>
                     {index + 1}
                   </span>
@@ -194,3 +187,4 @@ function RiskPanelSkeleton() {
     </GlassCard>
   );
 }
+

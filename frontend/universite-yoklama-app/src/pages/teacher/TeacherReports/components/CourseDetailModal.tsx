@@ -49,14 +49,12 @@ export default function CourseDetailModal({
     staleTime: 60 * 1000,
   });
 
-  // Sınav yoklamalarını ders istatistiklerinden çıkar
   const courseSessions = useMemo(() => {
   
     if (!sessions) return [];
     return sessions.filter(s => !s.examSessionId);
   }, [sessions]);
 
-  // Compute stats from course sessions only (excluding exams)
   const stats = useMemo(() => {
   
     if (courseSessions.length === 0) {
@@ -238,7 +236,7 @@ export default function CourseDetailModal({
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Stats */}
+          {}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <GlassCard variant="light" padding="sm" className="border border-mtu-turquoise-200/40 dark:border-mtu-turquoise-500/20">
               <div className="flex items-center gap-2.5">
@@ -290,7 +288,7 @@ export default function CourseDetailModal({
             </GlassCard>
           </div>
 
-          {/* Sessions Table */}
+          {}
           <DataTable<TeacherSessionSummary>
             data={sessions || []}
             columns={columns}
@@ -306,7 +304,7 @@ export default function CourseDetailModal({
             rowClassName="cursor-pointer hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/5 transition-all duration-300"
           />
 
-          {/* Actions */}
+          {}
           <div className="flex justify-end gap-3 pt-2 border-t border-mtu-navy-100/50 dark:border-white/10">
             <Button
               type="button"
@@ -323,3 +321,4 @@ export default function CourseDetailModal({
     </Modal>
   );
 }
+

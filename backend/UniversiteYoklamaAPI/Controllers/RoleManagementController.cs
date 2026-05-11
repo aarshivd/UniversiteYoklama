@@ -46,13 +46,7 @@ namespace UniversiteYoklamaAPI.Controllers
             return User.FindFirstValue(ClaimTypes.Role) ?? "";
         }
 
-        // ============================================
-        // KULLANICI DETAY VE DURUM İŞLEMLERİ
-        // ============================================
 
-        /// <summary>
-        /// Kullanıcı detaylarını getirir
-        /// </summary>
         [HttpGet("users/{userId}")]
         [Authorize(Policy = "AdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<UserManagementDto>>> GetUserDetails(int userId)
@@ -73,9 +67,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Kullanıcıyı aktif/pasif yapar
-        /// </summary>
         [HttpPost("users/toggle-status")]
         [Authorize(Policy = "AdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<UserStatusResultDto>>> ToggleUserStatus([FromBody] ToggleUserStatusDto dto)
@@ -101,9 +92,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Kullanıcı rol dağılımını getirir
-        /// </summary>
         [HttpGet("role-distribution")]
         [Authorize(Policy = "SuperAdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<UserRoleDistributionDto>>> GetRoleDistribution()
@@ -120,9 +108,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Kullanıcının terfi edilebilir olup olmadığını kontrol eder
-        /// </summary>
         [HttpGet("users/{userId}/can-promote/{targetRole}")]
         [Authorize(Policy = "SuperAdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<bool>>> CanPromoteUser(int userId, string targetRole)
@@ -140,13 +125,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // SUPERADMIN TERFİ/TENZİL İŞLEMLERİ
-        // ============================================
 
-        /// <summary>
-        /// Öğretmeni Admin'e terfi ettirir (SuperAdmin tarafından)
-        /// </summary>
         [HttpPost("promote/teacher-to-admin")]
         [Authorize(Policy = "SuperAdminOnly")]
         public async Task<ActionResult<ApiResponseDto<RoleChangeResultDto>>> PromoteTeacherToAdmin([FromBody] PromoteToAdminDto dto)
@@ -177,9 +156,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Admin'i Teacher'a tenzil ettirir (SuperAdmin tarafından)
-        /// </summary>
         [HttpPost("demote/admin-to-teacher")]
         [Authorize(Policy = "SuperAdminOnly")]
         public async Task<ActionResult<ApiResponseDto<RoleChangeResultDto>>> DemoteAdminToTeacher([FromBody] DemoteToTeacherDto dto)
@@ -210,9 +186,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Fakültedeki öğretmenleri listeler (SuperAdmin tarafından)
-        /// </summary>
         [HttpGet("faculty/teachers")]
         [Authorize(Policy = "SuperAdminOnly")]
         public async Task<ActionResult<ApiResponseDto<List<FacultyTeacherDto>>>> GetFacultyTeachers()
@@ -236,9 +209,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Fakültedeki adminleri listeler (SuperAdmin tarafından)
-        /// </summary>
         [HttpGet("faculty/admins")]
         [Authorize(Policy = "SuperAdminOnly")]
         public async Task<ActionResult<ApiResponseDto<List<FacultyAdminDto>>>> GetFacultyAdmins()
@@ -262,13 +232,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // ALFA ADMIN TERFİ/TENZİL İŞLEMLERİ
-        // ============================================
 
-        /// <summary>
-        /// Admin'i SuperAdmin'e terfi ettirir (AlfaAdmin tarafından)
-        /// </summary>
         [HttpPost("promote/admin-to-superadmin")]
         [Authorize(Policy = "AlfaAdminOnly")]
         public async Task<ActionResult<ApiResponseDto<RoleChangeResultDto>>> PromoteAdminToSuperAdmin([FromBody] PromoteToSuperAdminDto dto)
@@ -292,9 +256,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// SuperAdmin'i Öğretmene tenzil ettirir (AlfaAdmin tarafından)
-        /// </summary>
         [HttpPost("demote/superadmin-to-teacher")]
         [Authorize(Policy = "AlfaAdminOnly")]
         public async Task<ActionResult<ApiResponseDto<RoleChangeResultDto>>> DemoteSuperAdminToTeacher([FromBody] int superAdminId)
@@ -318,9 +279,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Tüm SuperAdminleri listeler (AlfaAdmin tarafından)
-        /// </summary>
         [HttpGet("superadmins")]
         [Authorize(Policy = "AlfaAdminOnly")]
         public async Task<ActionResult<ApiResponseDto<List<SuperAdminListDto>>>> GetAllSuperAdmins()
@@ -337,9 +295,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Tüm Adminleri listeler (AlfaAdmin tarafından)
-        /// </summary>
         [HttpGet("admins")]
         [Authorize(Policy = "AlfaAdminOnly")]
         public async Task<ActionResult<ApiResponseDto<List<UserManagementDto>>>> GetAllAdmins()

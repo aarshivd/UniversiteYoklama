@@ -2,15 +2,8 @@ using UniversiteYoklamaAPI.Models;
 
 namespace UniversiteYoklamaAPI.Helpers
 {
-    /// <summary>
-    /// AttendanceStatus enum helper metodları
-    /// Late arrival tracking için kullanılır
-    /// </summary>
     public static class AttendanceStatusHelper
     {
-        /// <summary>
-        /// AttendanceStatus enum'ını Türkçe açıklamaya çevirir
-        /// </summary>
         public static string ToTurkishString(this AttendanceStatus status)
         {
             return status switch
@@ -25,9 +18,6 @@ namespace UniversiteYoklamaAPI.Helpers
             };
         }
 
-        /// <summary>
-        /// Detaylı açıklama döndürür (geç kalma süresi ile birlikte)
-        /// </summary>
         public static string ToDetailedString(this AttendanceStatus status, int? minutesLate = null)
         {
             return status switch
@@ -46,9 +36,6 @@ namespace UniversiteYoklamaAPI.Helpers
             };
         }
 
-        /// <summary>
-        /// Status'a göre CSS class döndürür (frontend için)
-        /// </summary>
         public static string ToCssClass(this AttendanceStatus status)
         {
             return status switch
@@ -63,9 +50,6 @@ namespace UniversiteYoklamaAPI.Helpers
             };
         }
 
-        /// <summary>
-        /// Status'ın geçerli bir katılım sayılıp sayılmadığını döndürür
-        /// </summary>
         public static bool IsValidAttendance(this AttendanceStatus status)
         {
             return status switch
@@ -73,8 +57,8 @@ namespace UniversiteYoklamaAPI.Helpers
                 AttendanceStatus.PresentOnTime => true,
                 AttendanceStatus.PresentLate => true,
                 AttendanceStatus.PresentTooLate => true,
-                AttendanceStatus.Excused => true,  // Mazeretli de geçerli sayılır
-                AttendanceStatus.PresentInvalidLocation => false,  // Konum geçersiz ise sayılmaz
+                AttendanceStatus.Excused => true,
+                AttendanceStatus.PresentInvalidLocation => false,
                 AttendanceStatus.Absent => false,
                 _ => false
             };

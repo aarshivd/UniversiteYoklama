@@ -158,7 +158,6 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
     const generatedId = useId();
     const selectId = id || generatedId;
 
-    // Calculate dropdown position relative to viewport
     const updateDropdownPosition = useCallback(() => {
       if (buttonRef.current) {
         const rect = buttonRef.current.getBoundingClientRect();
@@ -168,14 +167,12 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
         const maxHeightNum = parseInt(maxHeight, 10) || 240;
         const effectiveMaxHeight = Math.min(maxHeightNum, viewportHeight - 2 * margin);
 
-        // Aşağıya yeterli alan var mı kontrol et
         const spaceBelow = viewportHeight - rect.bottom - margin;
         const fitsBelow = spaceBelow >= Math.min(effectiveMaxHeight, 120);
 
         const direction: 'up' | 'down' = fitsBelow ? 'down' : 'up';
         setOpenDirection(direction);
 
-        // Yatay clamp
         let left = rect.left;
         left = Math.max(margin, Math.min(left, viewportWidth - rect.width - margin));
 
@@ -188,7 +185,6 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
             maxHeight: effectiveMaxHeight,
           });
         } else {
-          // Yukarı: bottom kullan → dropdown alt kenarı buton üstüne hizalanır
           setDropdownPosition({
             top: undefined,
             bottom: viewportHeight - rect.top + 4,
@@ -200,7 +196,6 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
       }
     }, [maxHeight]);
 
-    // Update position when dropdown opens or window resizes/scrolls
     useEffect(() => {
       if (isOpen) {
         updateDropdownPosition();
@@ -218,7 +213,6 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
     const hasValue = !!selectedOption;
     const shouldFloatLabel = floatingLabel && (isFocused || hasValue || isOpen);
 
-    // Filter options based on search
     const filteredOptions = useMemo(() => {
       if (!searchQuery) return options;
       return options.filter((option) =>
@@ -227,7 +221,6 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
       );
     }, [options, searchQuery]);
 
-    // Group options by group property
     const groupedOptions = useMemo(() => {
       const groups: Record<string, SelectOption[]> = {};
       filteredOptions.forEach((option) => {
@@ -266,12 +259,10 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
     const renderIcon = (icon: React.ReactNode | LucideIcon) => {
       if (!icon) return null;
 
-      // React element ise doğrudan döndür
       if (React.isValidElement(icon)) {
         return icon;
       }
 
-      // forwardRef component'i veya fonksiyon component'i için
       if (typeof icon === 'function' || (typeof icon === 'object' && icon !== null && '$$typeof' in icon)) {
         return React.createElement(icon as React.ComponentType<{ className?: string }>, {
           className: 'w-4 h-4'
@@ -315,7 +306,6 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
         <div className="relative">
           <motion.button
             ref={(node) => {
-              // Handle both refs
               buttonRef.current = node;
               if (typeof ref === 'function') {
                 ref(node);
@@ -390,7 +380,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
             </div>
           </motion.button>
 
-          {/* Focus glow effect */}
+          {}
           {(isFocused || isOpen) && !hasError && (
             <motion.div
               className="absolute inset-0 rounded-xl pointer-events-none"
@@ -405,12 +395,12 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
             />
           )}
 
-          {/* Portal for dropdown - renders outside DOM hierarchy */}
+          {}
           {typeof document !== 'undefined' && createPortal(
             <AnimatePresence>
               {isOpen && dropdownPosition && (
                 <>
-                  {/* Backdrop */}
+                  {}
                   <motion.div
                     className="fixed inset-0 z-9990"
                     initial={{ opacity: 0 }}
@@ -419,7 +409,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                     onClick={() => setIsOpen(false)}
                   />
 
-                  {/* Dropdown */}
+                  {}
                   <motion.div
                     initial={{ opacity: 0, y: openDirection === 'up' ? 8 : -8, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -441,7 +431,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                     }}
                     role="listbox"
                   >
-                    {/* Search input */}
+                    {}
                     {searchable && (
                       <div className="p-3 border-b border-mtu-gray-100 dark:border-mtu-navy-700">
                         <div className="relative">
@@ -466,7 +456,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                       </div>
                     )}
 
-                    {/* Options */}
+                    {}
                     <div className="py-1 overflow-y-auto scrollbar-hide" style={{ maxHeight: dropdownPosition.maxHeight - (searchable ? 56 : 0) }}>
                       {Object.keys(groupedOptions).length === 0 ? (
                         <div className="px-4 py-8 text-center text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
@@ -537,7 +527,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
           )}
         </div>
 
-        {/* Error message */}
+        {}
         <AnimatePresence>
           {hasError && (
             <motion.p
@@ -553,7 +543,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
           )}
         </AnimatePresence>
 
-        {/* Hint message */}
+        {}
         {!hasError && hint && (
           <motion.p
             initial={{ opacity: 0 }}
@@ -571,7 +561,6 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
 
 Select.displayName = 'Select';
 
-// MultiSelect Component
 export interface MultiSelectProps extends Omit<SelectProps, 'multiple' | 'value' | 'onChange' | 'clearable'> {
   value?: (string | number)[];
   onChange?: (value: (string | number)[]) => void;
@@ -914,3 +903,4 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
 MultiSelect.displayName = 'MultiSelect';
 
 export { selectVariants };
+

@@ -26,9 +26,6 @@ import type {
 import type { Teacher } from '@/types/user.types';
 import type { Classroom } from '@/types/classroom.types';
 
-// =========================================================================
-// SCHEMA
-// =========================================================================
 
 const createExamSchema = z
   .object({
@@ -69,9 +66,6 @@ const createExamSchema = z
 
 type CreateExamFormData = z.infer<typeof createExamSchema>;
 
-// =========================================================================
-// TYPES
-// =========================================================================
 
 interface CreateExamModalProps {
   isOpen: boolean;
@@ -86,9 +80,6 @@ interface CreateExamModalProps {
   isLoading: boolean;
 }
 
-// =========================================================================
-// COMPONENT
-// =========================================================================
 
 export default function CreateExamModal({
   isOpen,
@@ -128,9 +119,6 @@ export default function CreateExamModal({
     },
   });
 
-  // -----------------------------------------------------------------------
-  // Filter courses that don't already have this exam type
-  // -----------------------------------------------------------------------
 
   const examTypeKey = examType === 'Midterm' ? 'midtermExam' : examType === 'Final' ? 'finalExam' : 'makeupExam';
 
@@ -155,9 +143,6 @@ export default function CreateExamModal({
     label: t.fullName,
   }));
 
-  // -----------------------------------------------------------------------
-  // Auto-fill teacher when course changes
-  // -----------------------------------------------------------------------
 
   const watchedCourseId = watch('courseId');
 
@@ -174,23 +159,16 @@ export default function CreateExamModal({
     }
   }, [watchedCourseId, courseStatuses, teachers, setValue]);
 
-  // -----------------------------------------------------------------------
-  // Date constraints from examDateRange
-  // -----------------------------------------------------------------------
 
   const minDate = examDateRange.startDate ? new Date(examDateRange.startDate) : undefined;
   const maxDate = examDateRange.endDate ? new Date(examDateRange.endDate) : undefined;
 
-  // -----------------------------------------------------------------------
-  // Handlers
-  // -----------------------------------------------------------------------
 
   const handleFormSubmit = async (data: CreateExamFormData) => {
   
     const startDateTime = `${data.date}T${data.startTime}:00`;
     const endDateTime = `${data.date}T${data.endTime}:00`;
 
-    // Conflict check
     setIsCheckingConflict(true);
     setConflictMessages([]);
     try {
@@ -206,7 +184,6 @@ export default function CreateExamModal({
         return;
       }
     } catch {
-      // If conflict check fails, proceed anyway
     }
     setIsCheckingConflict(false);
 
@@ -226,7 +203,6 @@ export default function CreateExamModal({
       setConflictMessages([]);
       onClose();
     } catch {
-      // Error handled by mutation
     }
   };
 
@@ -237,9 +213,6 @@ export default function CreateExamModal({
     onClose();
   };
 
-  // -----------------------------------------------------------------------
-  // Render
-  // -----------------------------------------------------------------------
 
   return (
     <Modal
@@ -249,7 +222,7 @@ export default function CreateExamModal({
       size="xl"
     >
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
-        {/* Ders Secimi */}
+        {}
         <FormField label={t('common.course')} error={errors.courseId?.message} required>
           <Controller
             name="courseId"
@@ -266,7 +239,7 @@ export default function CreateExamModal({
           />
         </FormField>
 
-        {/* Tarih */}
+        {}
         <FormField label={t('admin.examScheduler.date')} error={errors.date?.message} required>
           <Controller
             name="date"
@@ -287,7 +260,7 @@ export default function CreateExamModal({
           />
         </FormField>
 
-        {/* Saat Araligi */}
+        {}
         <div className="grid grid-cols-2 gap-4">
           <FormField label={t('admin.examScheduler.startTime')} error={errors.startTime?.message} required>
             <Controller
@@ -324,7 +297,7 @@ export default function CreateExamModal({
           </FormField>
         </div>
 
-        {/* Derslik */}
+        {}
         <FormField label={t('admin.examScheduler.classroom')} error={errors.classroomId?.message} required>
           <Controller
             name="classroomId"
@@ -341,7 +314,7 @@ export default function CreateExamModal({
           />
         </FormField>
 
-        {/* Ogretmen */}
+        {}
         <FormField label={t('admin.examScheduler.invigilator')} required error={errors.teacherId?.message}>
           <Controller
             name="teacherId"
@@ -358,7 +331,7 @@ export default function CreateExamModal({
           />
         </FormField>
 
-        {/* Conflict Warning */}
+        {}
         {conflictMessages.length > 0 && (
           <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200/50 dark:border-red-500/20">
             <div className="flex items-start gap-2">
@@ -375,7 +348,7 @@ export default function CreateExamModal({
           </div>
         )}
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button type="button" variant="ghost" onClick={handleClose} disabled={isLoading || isCheckingConflict}>
             {t('common.cancel')}
@@ -400,3 +373,4 @@ export default function CreateExamModal({
     </Modal>
   );
 }
+

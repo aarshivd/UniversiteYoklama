@@ -100,7 +100,6 @@ const faqs: FAQItemProps[] = [
 export default function HelpPage() {
   const { user } = useAuth();
 
-  // Rol bazlı quick links
   const quickLinks = useMemo(() => {
     const userType = user?.userType;
     const dashboardPath = getDashboardPath(userType || 'Student');
@@ -162,7 +161,6 @@ export default function HelpPage() {
       ];
     }
 
-    // Admin, SuperAdmin, AlfaAdmin için
     return [
       {
         icon: <Users className="h-6 w-6 text-mtu-turquoise-500" />,
@@ -181,7 +179,7 @@ export default function HelpPage() {
       animate="visible"
       className="max-w-4xl mx-auto space-y-8"
     >
-      {/* Header */}
+      {}
       <motion.div variants={itemVariants}>
         <div className="flex items-center gap-3 mb-2">
           <HelpCircle className="h-8 w-8 text-mtu-turquoise-500" />
@@ -192,7 +190,7 @@ export default function HelpPage() {
         </p>
       </motion.div>
 
-      {/* Quick Links */}
+      {}
       <motion.div variants={itemVariants}>
         <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
           Hızlı Erişim
@@ -204,7 +202,7 @@ export default function HelpPage() {
         </div>
       </motion.div>
 
-      {/* FAQ */}
+      {}
       <motion.div variants={itemVariants}>
         <div className="bg-white dark:bg-mtu-navy-800 rounded-xl border border-mtu-gray-200 dark:border-mtu-navy-700 p-6">
           <div className="flex items-center gap-3 mb-6">
@@ -221,7 +219,7 @@ export default function HelpPage() {
         </div>
       </motion.div>
 
-      {/* Contact */}
+      {}
       <motion.div variants={itemVariants}>
         <div className="bg-gradient-to-br from-mtu-turquoise-500 to-mtu-navy-600 rounded-xl p-6 text-white">
           <div className="flex items-center gap-3 mb-4">
@@ -246,3 +244,4 @@ export default function HelpPage() {
     </motion.div>
   );
 }
+

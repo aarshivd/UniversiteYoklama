@@ -37,7 +37,6 @@ export default function GeneralSettings() {
     saveGeneralSettings(data);
   };
 
-  // Timezone seçeneklerini API'den gelen listeye göre oluştur
   const timezoneOptions = useMemo(() => {
   
     if (timezones.length > 0) {
@@ -46,13 +45,12 @@ export default function GeneralSettings() {
         label: tz.displayName,
       }));
     }
-    // Fallback
     return [{ value: 'Turkey Standard Time', label: '(UTC+03:00) Türkiye Saati' }];
   }, [timezones]);
 
   return (
     <GlassCard variant="default" padding="lg">
-      {/* Section Header */}
+      {}
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2.5 rounded-xl bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
           <Settings className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
@@ -63,7 +61,7 @@ export default function GeneralSettings() {
         </div>
       </div>
 
-      {/* Turquoise divider */}
+      {}
       <div className="h-px bg-linear-to-r from-mtu-turquoise-200 via-mtu-turquoise-100 to-transparent dark:from-mtu-turquoise-500/30 dark:via-mtu-turquoise-500/10 dark:to-transparent mb-6" />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
@@ -123,3 +121,4 @@ export default function GeneralSettings() {
     </GlassCard>
   );
 }
+

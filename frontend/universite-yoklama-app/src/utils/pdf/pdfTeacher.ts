@@ -1,7 +1,3 @@
-// ═══════════════════════════════════════════════════════════════
-// PDF TEACHER — Öğretmen düzeyinde PDF exportları
-// Oturum yoklama, öğrenci raporu, ders raporu, dashboard özet
-// ═══════════════════════════════════════════════════════════════
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -11,9 +7,6 @@ import {
   premiumTableDefaults, attendanceCellHook,
 } from './pdfCore';
 
-// ═══════════════════════════════════════════════════════════════
-// SESSION ATTENDANCE EXPORT (Oturum Yoklama)
-// ═══════════════════════════════════════════════════════════════
 
 interface SessionAttendanceData {
   sessionId: number;
@@ -189,9 +182,6 @@ export const exportSessionAttendanceToPDF = async (data: SessionAttendanceData) 
   doc.save(fileName);
 };
 
-// ═══════════════════════════════════════════════════════════════
-// STUDENT REPORT EXPORT (Öğrenci Raporu)
-// ═══════════════════════════════════════════════════════════════
 
 export interface StudentAttendanceReportDto {
   studentId: number;
@@ -280,9 +270,6 @@ export async function exportStudentReportPDF(data: StudentAttendanceReportDto): 
   doc.save(`Ogrenci_Raporu_${data.studentNumber}_${new Date().toISOString().split('T')[0]}.pdf`);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// COURSE REPORT EXPORT (Ders Raporu)
-// ═══════════════════════════════════════════════════════════════
 
 export interface CourseAttendanceReportDto {
   courseId: number;
@@ -373,9 +360,6 @@ export async function exportCourseReportPDF(data: CourseAttendanceReportDto): Pr
   doc.save(`Ders_Raporu_${data.courseCode}_${new Date().toISOString().split('T')[0]}.pdf`);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// DASHBOARD SUMMARY EXPORT (Genel Özet)
-// ═══════════════════════════════════════════════════════════════
 
 export interface DashboardSummaryDto {
   title: string;
@@ -435,3 +419,4 @@ export async function exportDashboardSummaryPDF(data: DashboardSummaryDto): Prom
   addPremiumFooter(doc);
   doc.save(`Ozet_Rapor_${new Date().toISOString().split('T')[0]}.pdf`);
 }
+

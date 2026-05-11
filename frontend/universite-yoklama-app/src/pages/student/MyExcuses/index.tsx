@@ -12,11 +12,9 @@ import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { ChartStatCard as StatCard, StatCardGrid } from '@/components/organisms/Charts';
 
-// Local components
 import ExcuseList from './components/ExcuseList';
 import ExcuseDetailModal from './components/ExcuseDetailModal';
 
-// Local hook and types
 import { useStudentExcuses } from './hooks/useStudentExcuses';
 import type { StudentExcuse, FilterStatus } from './types';
 
@@ -65,7 +63,6 @@ export default function MyExcuses() {
 
   const filterOptions = filterOptionsMeta.map(opt => ({ ...opt, label: filterLabels[opt.value] }));
 
-  // Loading state
   if (isLoading && excuses.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -79,7 +76,6 @@ export default function MyExcuses() {
     );
   }
 
-  // Error state
   if (error && excuses.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -107,7 +103,7 @@ export default function MyExcuses() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">
@@ -126,7 +122,7 @@ export default function MyExcuses() {
         </Button>
       </motion.div>
 
-      {/* Stats */}
+      {}
       <motion.div variants={itemVariants}>
         <StatCardGrid columns={4}>
           <StatCard
@@ -164,7 +160,7 @@ export default function MyExcuses() {
         </StatCardGrid>
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <div className="flex flex-wrap gap-2">
           {filterOptions.map((option) => {
@@ -203,7 +199,7 @@ export default function MyExcuses() {
         </div>
       </motion.div>
 
-      {/* Excuse List */}
+      {}
       <motion.div variants={itemVariants}>
         <ExcuseList
           excuses={excuses}
@@ -212,13 +208,13 @@ export default function MyExcuses() {
         />
       </motion.div>
 
-      {/* Detail Modal */}
+      {}
       <ExcuseDetailModal
         excuse={selectedExcuse}
         onClose={() => setSelectedExcuse(null)}
       />
 
-      {/* Loading overlay */}
+      {}
       {isLoading && excuses.length > 0 && (
         <motion.div
           initial={{ opacity: 0 }}
@@ -232,3 +228,4 @@ export default function MyExcuses() {
     </motion.div>
   );
 }
+

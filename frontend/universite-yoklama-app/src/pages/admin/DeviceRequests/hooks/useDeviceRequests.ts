@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { devicesApi } from '@/services/api';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { RequestFilters, DeviceChangeRequest } from '../types';
 
 export function useDeviceRequests(filters: RequestFilters = { search: '' }) {
+  const { t } = useTranslation();
   const { search, status, departmentId } = filters;
 
-  // Fetch device change requests
   const {
     data: requestsData,
     isLoading: loadingRequests,
@@ -17,14 +18,12 @@ export function useDeviceRequests(filters: RequestFilters = { search: '' }) {
     staleTime: 30000,
   });
 
-  // Fetch device stats
   const { data: stats, isLoading: loadingStats } = useQuery({
     queryKey: ['device-stats'],
     queryFn: () => devicesApi.admin.getStats(),
     staleTime: 60000,
   });
 
-  // Client-side filtering for search
   const allRequests = requestsData?.requests || [];
   const requests: DeviceChangeRequest[] = search
     ? allRequests.filter((r) => {
@@ -43,7 +42,8 @@ export function useDeviceRequests(filters: RequestFilters = { search: '' }) {
     totalCount: requestsData?.totalCount || 0,
     pendingCount: requestsData?.pendingCount || 0,
     isLoading: loadingRequests || loadingStats,
-    error: requestsError ? 'Talepler yüklenirken bir hata oluştu' : null,
+    error: requestsError ? t('admin.requestsLoadError') : null,
     refetch,
   };
 }
+

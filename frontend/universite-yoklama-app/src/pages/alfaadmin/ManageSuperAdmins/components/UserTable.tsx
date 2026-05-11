@@ -2,9 +2,6 @@
 
 import { useTranslation } from '@/hooks/useTranslation';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// USER TABLE — Dual-theme glassmorphism with row numbering, role-colored badges
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import {
@@ -94,9 +91,9 @@ export default function UserTable({
           <div className="p-4 rounded-full bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/20 w-16 h-16 mx-auto mb-4 flex items-center justify-center border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
             <Users className="w-8 h-8 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
           </div>
-          <h3 className="text-lg font-medium text-mtu-navy-900 dark:text-white mb-2">Kullanıcı Bulunamadı</h3>
+          <h3 className="text-lg font-medium text-mtu-navy-900 dark:text-white mb-2">{t('alfaAdmin.userManagement.noUsersTitle')}</h3>
           <p className="text-mtu-gray-600 dark:text-mtu-gray-400">
-            Arama kriterlerinize uygun kullanıcı bulunamadı.
+            {t('alfaAdmin.userManagement.noUsersDesc')}
           </p>
         </div>
       </GlassCard>
@@ -105,28 +102,28 @@ export default function UserTable({
 
   return (
     <GlassCard variant="light" padding="none" className="overflow-hidden border-l-4 border-l-mtu-navy-500">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
             <Users className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-400" />
           </div>
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Kullanıcılar</h3>
-            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{users.length} kullanıcı</p>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">{t('alfaAdmin.userManagement.tableTitle')}</h3>
+            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{t('alfaAdmin.userManagement.userCount', { count: String(users.length) })}</p>
           </div>
         </div>
       </div>
 
-      {/* Table */}
+      {}
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr className="border-b border-mtu-gray-200/50 dark:border-white/10 bg-mtu-gray-50/50 dark:bg-white/5">
               <th className="text-center py-3 px-3 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider w-12">#</th>
-              <th className="text-left py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">Kullanıcı</th>
-              <th className="text-center py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider hidden md:table-cell">Rol</th>
-              <th className="text-left py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider hidden lg:table-cell">Fakülte / Bölüm</th>
+              <th className="text-left py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">{t('alfaAdmin.userManagement.columnUser')}</th>
+              <th className="text-center py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider hidden md:table-cell">{t('alfaAdmin.userManagement.columnRole')}</th>
+              <th className="text-left py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider hidden lg:table-cell">{t('alfaAdmin.userManagement.columnFacultyDepartment')}</th>
               <th className="text-right py-3 px-4 text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-400 uppercase tracking-wider">{t('common.actions')}</th>
             </tr>
           </thead>
@@ -145,14 +142,14 @@ export default function UserTable({
                   }}
                   className="border-b border-mtu-gray-100/50 dark:border-white/5 hover:bg-mtu-navy-50/50 dark:hover:bg-white/5 transition-colors"
                 >
-                  {/* Row Number */}
+                  {}
                   <td className="py-4 px-3 text-center">
                     <span className={`w-7 h-7 rounded-full text-[10px] font-bold flex items-center justify-center mx-auto ${getRowNumberClass(user.role)}`}>
                       {index + 1}
                     </span>
                   </td>
 
-                  {/* User Info */}
+                  {}
                   <td className="py-4 px-4">
                     <div className="flex items-center gap-3">
                       <div className={`w-10 h-10 rounded-full bg-linear-to-br ${getAvatarClass(user.role)} flex items-center justify-center flex-shrink-0`}>
@@ -168,25 +165,25 @@ export default function UserTable({
                           <Mail className="w-3 h-3 flex-shrink-0" />
                           <span className="truncate">{user.email}</span>
                         </div>
-                        {/* Mobile: role + status inline */}
+                        {}
                         <div className="flex items-center gap-2 mt-1 md:hidden">
                           <Badge variant={roleConfig.variant} size="xs">
-                            {roleConfig.label}
+                            {t(roleConfig.labelKey)}
                           </Badge>
                         </div>
                       </div>
                     </div>
                   </td>
 
-                  {/* Role */}
+                  {}
                   <td className="py-4 px-4 text-center hidden md:table-cell">
                     <Badge variant={roleConfig.variant} size="sm">
                       {getRoleIcon(user.role)}
-                      {roleConfig.label}
+                      {t(roleConfig.labelKey)}
                     </Badge>
                   </td>
 
-                  {/* Faculty / Department */}
+                  {}
                   <td className="py-4 px-4 hidden lg:table-cell">
                     {user.role === 'SuperAdmin' && user.facultyName ? (
                       <div className="flex items-center gap-2">
@@ -206,75 +203,75 @@ export default function UserTable({
                         {user.courseCount !== undefined && user.courseCount > 0 && (
                           <div className="flex items-center gap-1 mt-1 text-mtu-gray-500 dark:text-mtu-gray-400 text-xs ml-7">
                             <BookOpen className="w-3 h-3" />
-                            <span>{user.courseCount} ders</span>
+                            <span>{t('alfaAdmin.userManagement.coursesShort', { count: String(user.courseCount) })}</span>
                           </div>
                         )}
                       </div>
                     ) : (
-                      <span className="text-mtu-gray-400 dark:text-mtu-gray-500 italic text-sm">Atanmamış</span>
+                      <span className="text-mtu-gray-400 dark:text-mtu-gray-500 italic text-sm">{t('alfaAdmin.userManagement.unassigned')}</span>
                     )}
                   </td>
 
-                  {/* Actions */}
+                  {}
                   <td className="py-4 px-4">
                     <div className="flex items-center justify-end gap-1.5">
                       <Button
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => onView(user)}
-                        title="Detay"
-                        aria-label={`${user.firstName} ${user.lastName} detaylarını görüntüle`}
+                        title={t('alfaAdmin.userManagement.actionViewDetail')}
+                        aria-label={t('alfaAdmin.userManagement.ariaViewDetails', { name: `${user.firstName} ${user.lastName}` })}
                         className="text-mtu-turquoise-600 dark:text-mtu-turquoise-400 hover:bg-mtu-turquoise-50 dark:hover:bg-mtu-turquoise-500/15"
                       >
                         <Eye className="w-4 h-4" />
                       </Button>
-                      {/* Teacher → Admin */}
+                      {}
                       {user.role === 'Teacher' && (
                         <Button
                           variant="ghost"
                           size="icon-sm"
                           onClick={() => onPromoteToAdmin(user)}
-                          title="Danışman Yap"
-                          aria-label={`${user.firstName} ${user.lastName} danışman olarak ata`}
+                          title={t('alfaAdmin.userManagement.actionMakeAdvisor')}
+                          aria-label={t('alfaAdmin.userManagement.ariaPromoteAdvisor', { name: `${user.firstName} ${user.lastName}` })}
                           className="text-mtu-navy-600 dark:text-mtu-navy-400 hover:bg-mtu-navy-50 dark:hover:bg-mtu-navy-500/15"
                         >
                           <UserCog className="w-4 h-4" />
                         </Button>
                       )}
-                      {/* Admin or Teacher → SuperAdmin (Dean) */}
+                      {}
                       {(user.role === 'Admin' || user.role === 'Teacher') && user.canPromoteToSuperAdmin && (
                         <Button
                           variant="ghost"
                           size="icon-sm"
                           onClick={() => onPromote(user)}
-                          title="Dekan Olarak Ata"
-                          aria-label={`${user.firstName} ${user.lastName} dekanlığa yükselt`}
+                          title={t('alfaAdmin.userManagement.actionMakeDean')}
+                          aria-label={t('alfaAdmin.userManagement.ariaPromoteDean', { name: `${user.firstName} ${user.lastName}` })}
                           className="text-mtu-gold-600 dark:text-mtu-gold-400 hover:bg-mtu-gold-50 dark:hover:bg-mtu-gold-500/15"
                         >
                           <UserPlus className="w-4 h-4" />
                         </Button>
                       )}
-                      {/* Admin → Teacher (Demote) */}
+                      {}
                       {user.role === 'Admin' && (
                         <Button
                           variant="ghost"
                           size="icon-sm"
                           onClick={() => onDemoteToTeacher(user)}
-                          title="Öğretmene Düşür"
-                          aria-label={`${user.firstName} ${user.lastName} öğretmene düşür`}
+                          title={t('alfaAdmin.userManagement.actionDemoteTeacher')}
+                          aria-label={t('alfaAdmin.userManagement.ariaDemoteTeacher', { name: `${user.firstName} ${user.lastName}` })}
                           className="text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15"
                         >
                           <UserMinus className="w-4 h-4" />
                         </Button>
                       )}
-                      {/* SuperAdmin → Remove Dean */}
+                      {}
                       {user.role === 'SuperAdmin' && (
                         <Button
                           variant="ghost"
                           size="icon-sm"
                           onClick={() => onRemoveDean(user)}
-                          title="Dekanlığı Kaldır"
-                          aria-label={`${user.firstName} ${user.lastName} dekanlığını kaldır`}
+                          title={t('alfaAdmin.userManagement.actionRemoveDean')}
+                          aria-label={t('alfaAdmin.userManagement.ariaRemoveDean', { name: `${user.firstName} ${user.lastName}` })}
                           className="text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15"
                         >
                           <UserMinus className="w-4 h-4" />
@@ -321,3 +318,4 @@ function TableSkeleton() {
     </GlassCard>
   );
 }
+

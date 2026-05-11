@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEPARTMENT LIST COMPONENT
-// Glassmorphism department cards with row numbering, colorful badges, dual-theme
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -17,7 +13,7 @@ import { CircularProgress } from '@/components/atoms/ProgressBar';
 import type { DepartmentAttendanceSummary } from '@/types/admin.types';
 import DepartmentDetailModal from './DepartmentDetailModal';
 
-/** Map attendance rate to CircularProgress color */
+
 const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
   
   if (rate >= 70) return 'success';
@@ -57,7 +53,7 @@ export default function DepartmentList({ departments, isLoading }: DepartmentLis
   return (
     <>
       <GlassCard variant="light" padding="none" className="overflow-hidden">
-        {/* Header */}
+        {}
         <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -81,7 +77,7 @@ export default function DepartmentList({ departments, isLoading }: DepartmentLis
           </div>
         </div>
 
-        {/* Department Grid */}
+        {}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4">
           {sortedDepartments.map((dept, index) => (
             <motion.div
@@ -93,12 +89,12 @@ export default function DepartmentList({ departments, isLoading }: DepartmentLis
               onClick={() => setSelectedDeptId(dept.departmentId)}
             >
               <div className="flex items-start gap-3">
-                {/* Row number */}
+                {}
                 <span className="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5 bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-700 dark:text-mtu-turquoise-300">
                   {index + 1}
                 </span>
 
-                {/* Content */}
+                {}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h4 className="text-mtu-navy-900 dark:text-white font-medium truncate">
@@ -138,7 +134,7 @@ export default function DepartmentList({ departments, isLoading }: DepartmentLis
                   </div>
                 </div>
 
-                {/* Attendance progress */}
+                {}
                 <div className="flex flex-col items-center ml-2 flex-shrink-0">
                   <CircularProgress
                     value={dept.attendanceRate}
@@ -155,7 +151,7 @@ export default function DepartmentList({ departments, isLoading }: DepartmentLis
         </div>
       </GlassCard>
 
-      {/* Department Detail Drawer */}
+      {}
       <DepartmentDetailModal
         departmentId={selectedDeptId}
         onClose={() => setSelectedDeptId(null)}
@@ -197,3 +193,4 @@ function DepartmentListSkeleton() {
     </GlassCard>
   );
 }
+

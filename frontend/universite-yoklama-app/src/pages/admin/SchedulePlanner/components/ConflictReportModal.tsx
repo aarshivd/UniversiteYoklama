@@ -68,7 +68,7 @@ export default function ConflictReportModal({
       size="lg"
     >
       <div className="space-y-5 max-h-[70vh] overflow-y-auto pr-1">
-        {/* Summary Section */}
+        {}
         <div
           className={cn(
             'p-5 rounded-xl border',
@@ -115,7 +115,7 @@ export default function ConflictReportModal({
           </div>
         </div>
 
-        {/* Filter Buttons */}
+        {}
         <div className="flex gap-2">
           <Button
             onClick={() => setFilter('all')}
@@ -142,7 +142,7 @@ export default function ConflictReportModal({
           </Button>
         </div>
 
-        {/* Conflicts List */}
+        {}
         <div className="space-y-3">
           <AnimatePresence mode="popLayout">
             {filteredConflicts.map((conflict, index) => (
@@ -163,7 +163,7 @@ export default function ConflictReportModal({
                   'hover:shadow-md transition-shadow'
                 )}
               >
-                {/* Header */}
+                {}
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <div
@@ -188,9 +188,9 @@ export default function ConflictReportModal({
                   </Badge>
                 </div>
 
-                {/* Course Details */}
+                {}
                 <div className="space-y-3">
-                  {/* Course 1 */}
+                  {}
                   <div
                     className={cn(
                       'p-3 rounded-lg',
@@ -219,7 +219,7 @@ export default function ConflictReportModal({
                     </p>
                   </div>
 
-                  {/* Separator */}
+                  {}
                   <div className="flex items-center justify-center">
                     <div
                       className={cn(
@@ -232,7 +232,7 @@ export default function ConflictReportModal({
                     </div>
                   </div>
 
-                  {/* Course 2 */}
+                  {}
                   {conflict.course2TempId ? (
                     <div
                       className={cn(
@@ -317,7 +317,7 @@ export default function ConflictReportModal({
         </div>
       </div>
 
-      {/* Footer */}
+      {}
       <div className="flex justify-end gap-3 pt-4 mt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
         <Button onClick={onClose} variant="primary">
           Düzenlemeye Dön
@@ -326,3 +326,4 @@ export default function ConflictReportModal({
     </Modal>
   );
 }
+

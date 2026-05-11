@@ -1,9 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COURSE PERFORMANCE SECTION — Top 5 / Bottom 5 with course type badges & color
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import { TrendingUp, TrendingDown, BookOpen } from 'lucide-react';
@@ -100,7 +97,7 @@ export default function CoursePerformanceSection({
             }`}
           >
             <div className="flex items-center gap-3 min-w-0 flex-1">
-              {/* Rank number */}
+              {}
               <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
                 type === 'top'
                   ? 'bg-gradient-to-br from-mtu-turquoise-400 to-mtu-turquoise-600 shadow-sm shadow-mtu-turquoise-500/30'
@@ -111,7 +108,7 @@ export default function CoursePerformanceSection({
                 </span>
               </div>
 
-              {/* Course info */}
+              {}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="text-mtu-navy-900 dark:text-white font-medium truncate">
@@ -125,7 +122,7 @@ export default function CoursePerformanceSection({
               </div>
             </div>
 
-            {/* Progress */}
+            {}
             <div className="flex-shrink-0 ml-2">
               <CircularProgress
                 value={course.attendanceRate}
@@ -144,7 +141,7 @@ export default function CoursePerformanceSection({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Top Performers */}
+      {}
       <GlassCard variant="colored" padding="md">
         <div className="flex items-center gap-3 mb-4">
           <div className="p-2 rounded-lg bg-gradient-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
@@ -158,7 +155,7 @@ export default function CoursePerformanceSection({
         {renderCourseList(topCourses, 'top')}
       </GlassCard>
 
-      {/* Bottom Performers */}
+      {}
       <GlassCard variant="default" padding="md" className="border-l-4 border-l-mtu-orange-400">
         <div className="flex items-center gap-3 mb-4">
           <div className="p-2 rounded-lg bg-gradient-to-br from-mtu-orange-100 to-mtu-orange-50 dark:from-mtu-orange-500/20 dark:to-mtu-orange-400/10 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20">
@@ -174,3 +171,4 @@ export default function CoursePerformanceSection({
     </div>
   );
 }
+

@@ -30,10 +30,8 @@ export function useQRScanner(): UseQRScannerResult {
   const [result, setResult] = useState<AttendanceResponse | null>(null);
   const [scannedCode, setScannedCode] = useState<string | null>(null);
 
-  // Only enable auto-refresh when actively scanning
   const [isAutoRefreshEnabled, setIsAutoRefreshEnabled] = useState(false);
 
-  // Use enhanced geolocation with controlled auto-refresh
   const {
     position,
     loading: locationLoading,
@@ -44,13 +42,12 @@ export function useQRScanner(): UseQRScannerResult {
     lastUpdated: locationLastUpdated,
     getCurrentPosition,
   } = useGeolocation({
-    autoRefresh: isAutoRefreshEnabled, // Only refresh when scanning
-    refreshInterval: 4000, // 4 seconds
-    minAccuracy: 100, // 100 meters (for display purposes)
-    showToasts: false, // We handle toasts ourselves
+    autoRefresh: isAutoRefreshEnabled,
+    refreshInterval: 4000,
+    minAccuracy: 100,
+    showToasts: false,
   });
 
-  // Determine if scanning can start - requires position to be available
   const canStartScanning = useMemo(() => {
     return locationHasPosition && !locationLoading;
   }, [locationHasPosition, locationLoading]);
@@ -66,14 +63,14 @@ export function useQRScanner(): UseQRScannerResult {
       return;
     }
 
-    setIsAutoRefreshEnabled(true); // Enable geo refresh during scanning
+    setIsAutoRefreshEnabled(true);
     setScanState('scanning');
     setScannedCode(null);
     setResult(null);
   }, [locationHasPosition, locationLoading]);
 
   const stopScanning = useCallback(() => {
-    setIsAutoRefreshEnabled(false); // Disable geo refresh when stopped
+    setIsAutoRefreshEnabled(false);
     setScanState('idle');
   }, []);
 
@@ -87,7 +84,6 @@ export function useQRScanner(): UseQRScannerResult {
     setTorchEnabled(prev => !prev);
   }, []);
 
-  // Use refs for optimization
   const scanStateRef = useRef(scanState);
   const scannedCodeRef = useRef(scannedCode);
 
@@ -97,18 +93,15 @@ export function useQRScanner(): UseQRScannerResult {
   }, [scanState, scannedCode]);
 
   const handleScan = useCallback(async (qrCode: string) => {
-    // Prevent duplicate scans
     if (scanStateRef.current !== 'scanning' || scannedCodeRef.current === qrCode) return;
 
     setScannedCode(qrCode);
     setScanState('processing');
 
     try {
-      // Parse QR code - supports: pipe format, JSON HMAC, legacy JSON, raw string
       let sessionId: number | undefined;
       let sessionCode = qrCode;
 
-      // Yeni kompakt format: sessionId|sessionCode|timestamp|hmac16
       const pipeParts = qrCode.split('|');
       if (pipeParts.length === 4 && !isNaN(Number(pipeParts[0]))) {
         sessionId = parseInt(pipeParts[0]!, 10);
@@ -116,11 +109,9 @@ export function useQRScanner(): UseQRScannerResult {
         console.log('[QR Debug] Compact pipe format:', { sessionId, sessionCode });
       } else {
         try {
-          // JSON formatları (geriye uyumluluk)
           const qrData = JSON.parse(qrCode);
 
           if (typeof qrData.payload === 'string' && typeof qrData.sig === 'string') {
-            // HMAC imzalı JSON format
             const innerData = JSON.parse(qrData.payload);
             const parsedSessionId = innerData.sessionId ?? innerData.SessionId;
             const parsedSessionCode = innerData.sessionCode ?? innerData.SessionCode;
@@ -130,7 +121,6 @@ export function useQRScanner(): UseQRScannerResult {
             }
             console.log('[QR Debug] HMAC JSON format:', { sessionId: parsedSessionId, sessionCode: parsedSessionCode });
           } else {
-            // Eski imzasız format
             const parsedSessionId = qrData.sessionId ?? qrData.SessionId;
             const parsedSessionCode = qrData.sessionCode ?? qrData.SessionCode;
             if (parsedSessionId && parsedSessionCode) {
@@ -140,7 +130,6 @@ export function useQRScanner(): UseQRScannerResult {
             console.log('[QR Debug] Legacy JSON format:', { sessionId: parsedSessionId, sessionCode: parsedSessionCode });
           }
         } catch {
-          // JSON değilse, düz string olarak kullan (geriye uyumluluk)
           sessionCode = qrCode;
           console.log('[QR Debug] Raw string fallback, code:', qrCode.substring(0, 50));
         }
@@ -148,9 +137,8 @@ export function useQRScanner(): UseQRScannerResult {
 
       console.log('[QR Debug] Final values -> sessionId:', sessionId, 'sessionCode:', sessionCode);
 
-      // Submit attendance with code and location
       const response = await attendanceApi.submitWithCode({
-        sessionId: sessionId || 0, // Use 0 if sessionId not available
+        sessionId: sessionId || 0,
         sessionCode: sessionCode,
         latitude: position?.latitude,
         longitude: position?.longitude,
@@ -163,7 +151,7 @@ export function useQRScanner(): UseQRScannerResult {
         isLocationValid: response.isLocationValid,
         distanceFromClassroom: response.distanceFromClassroom,
       });
-      setIsAutoRefreshEnabled(false); // Stop geo refresh after scan
+      setIsAutoRefreshEnabled(false);
       setScanState(response.success ? 'success' : 'error');
 
       if (response.success) {
@@ -172,7 +160,6 @@ export function useQRScanner(): UseQRScannerResult {
         toast.error(response.message || 'Yoklama kaydedilemedi.');
       }
     } catch (error) {
-      // Detaylı hata mesajı çıkar
       const axiosErr = error as any;
       const serverMsg = axiosErr?.response?.data?.message || axiosErr?.response?.data?.error;
       console.error('[QR Debug] API Error:', axiosErr?.response?.status, serverMsg, axiosErr?.response?.data);
@@ -188,7 +175,7 @@ export function useQRScanner(): UseQRScannerResult {
         isLocationValid: false,
         distanceFromClassroom: null,
       });
-      setIsAutoRefreshEnabled(false); // Stop geo refresh on error
+      setIsAutoRefreshEnabled(false);
       setScanState('error');
     }
   }, [position]);
@@ -196,7 +183,7 @@ export function useQRScanner(): UseQRScannerResult {
   return {
     scanState,
     torchEnabled,
-    cameraPermission: 'prompt', // Handled in component
+    cameraPermission: 'prompt',
     result,
     scannedCode,
     startScanning,
@@ -215,3 +202,4 @@ export function useQRScanner(): UseQRScannerResult {
     getCurrentPosition,
   };
 }
+

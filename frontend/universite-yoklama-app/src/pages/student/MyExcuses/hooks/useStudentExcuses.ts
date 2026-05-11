@@ -18,7 +18,6 @@ interface UseStudentExcusesResult {
 export function useStudentExcuses(studentId: number | undefined): UseStudentExcusesResult {
   const [filter, setFilter] = useState<FilterStatus>('all');
 
-  // React Query ile veri çekme
   const {
     data: rawExcuses = [],
     isLoading,
@@ -32,7 +31,6 @@ export function useStudentExcuses(studentId: number | undefined): UseStudentExcu
     refetchOnMount: 'always',
   });
 
-  // Transform and filter excuses
   const excuses = useMemo<StudentExcuse[]>(() => {
     let items = rawExcuses.map((excuse: Excuse) => ({
       id: excuse.id,
@@ -49,22 +47,19 @@ export function useStudentExcuses(studentId: number | undefined): UseStudentExcu
       status: excuse.status || 'Pending',
       submittedAt: excuse.submittedAt,
       reviewedAt: excuse.reviewedAt || null,
-      reviewedBy: excuse.reviewerName || null,  // Backend: reviewerName (string)
-      rejectionReason: excuse.adminResponse || null,  // Backend: adminResponse
+      reviewedBy: excuse.reviewerName || null,
+      rejectionReason: excuse.adminResponse || null,
     }));
 
-    // Apply filter
     if (filter !== 'all') {
       items = items.filter(item => item.status === filter);
     }
 
-    // Sort by submitted date descending
     return items.sort((a, b) =>
       new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
     );
   }, [rawExcuses, filter]);
 
-  // Calculate stats
   const stats = useMemo<ExcuseStats>(() => ({
     total: rawExcuses.length,
     pending: rawExcuses.filter((e: Excuse) => e.status === 'Pending').length,
@@ -72,7 +67,6 @@ export function useStudentExcuses(studentId: number | undefined): UseStudentExcu
     rejected: rawExcuses.filter((e: Excuse) => e.status === 'Rejected').length,
   }), [rawExcuses]);
 
-  // Error handling with handleApiError
   const error = queryError
     ? handleApiError(queryError, { showToast: false, defaultMessage: 'Mazeretler yüklenemedi' })
     : null;
@@ -87,3 +81,4 @@ export function useStudentExcuses(studentId: number | undefined): UseStudentExcu
     refetch: () => void refetch(),
   };
 }
+

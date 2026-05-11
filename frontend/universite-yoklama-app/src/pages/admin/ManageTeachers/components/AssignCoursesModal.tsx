@@ -35,10 +35,8 @@ export default function AssignCoursesModal({
   const [showAddPanel, setShowAddPanel] = useState(false);
   const queryClient = useQueryClient();
 
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
 
-  // Fetch all courses
   const { data: allCoursesPage, isLoading: loadingCourses } = useQuery({
     queryKey: ['all-courses-for-assignment', { pageSize: 1000 }],
     queryFn: () => coursesApi.getAll({ pageSize: 1000 }),
@@ -46,7 +44,6 @@ export default function AssignCoursesModal({
   });
   const allCourses = allCoursesPage?.items ?? [];
 
-  // Filter courses
   const assignedCourses = allCourses.filter((c) => c.teacherId === teacher.id);
   const availableCourses = allCourses.filter((c) => c.teacherId !== teacher.id);
 
@@ -62,14 +59,11 @@ export default function AssignCoursesModal({
       : true
   );
 
-  // Assign mutation
   const assignMutation = useMutation({
     mutationFn: async (courseId: number) => {
   
-      // Fetch full course data first
       const course = await coursesApi.getById(courseId);
 
-      // Update with full DTO (backend requirement)
       return coursesApi.update(courseId, {
         courseName: course.courseName,
         courseCode: course.courseCode,
@@ -96,7 +90,6 @@ export default function AssignCoursesModal({
     onError: () => toast.error('Ders atanamadı'),
   });
 
-  // Unassign mutation
   const unassignMutation = useMutation({
     mutationFn: (courseId: number) => coursesApi.unassignTeacher(courseId),
     onSuccess: () => {
@@ -116,7 +109,7 @@ export default function AssignCoursesModal({
       size="3xl"
     >
       <div className="space-y-4">
-        {/* Header Stats */}
+        {}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Badge variant="warning" size="md">
@@ -136,7 +129,7 @@ export default function AssignCoursesModal({
           </div>
         </div>
 
-        {/* Search */}
+        {}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400" />
           <Input
@@ -149,7 +142,7 @@ export default function AssignCoursesModal({
 
         <AnimatePresence mode="wait">
           {showAddPanel ? (
-            /* Add Courses Panel */
+
             <motion.div
               key="add"
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
@@ -204,7 +197,7 @@ export default function AssignCoursesModal({
               </GlassCard>
             </motion.div>
           ) : (
-            /* Assigned Courses List */
+
             <motion.div
               key="list"
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
@@ -285,3 +278,4 @@ export default function AssignCoursesModal({
     </Modal>
   );
 }
+

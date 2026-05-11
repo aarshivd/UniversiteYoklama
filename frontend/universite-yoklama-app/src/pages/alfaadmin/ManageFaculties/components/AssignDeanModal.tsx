@@ -2,9 +2,6 @@
 
 import { useTranslation } from '@/hooks/useTranslation';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ASSIGN DEAN MODAL — Dual-theme with MTU colors
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -67,7 +64,7 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
   return (
     <Modal isOpen={true} onClose={onClose} title={t('alfaAdmin.facultyMgmt.assignDeanTitle')} size="xl">
       <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
-        {/* Faculty Info */}
+        {}
         <div className="p-4 rounded-xl bg-mtu-turquoise-50/50 dark:bg-white/5 border border-mtu-turquoise-200/50 dark:border-white/10">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
@@ -80,7 +77,7 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
           </div>
         </div>
 
-        {/* Warning */}
+        {}
         <div className="p-4 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20">
           <div className="flex items-start gap-3">
             <UserPlus className="w-5 h-5 text-mtu-gold-600 dark:text-mtu-gold-400 flex-shrink-0 mt-0.5" />
@@ -88,7 +85,7 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
           </div>
         </div>
 
-        {/* Admin Selection */}
+        {}
         <FormField label={t('alfaAdmin.facultyMgmt.assignDeanLabel')} error={errors.superAdminId?.message} required>
           <div className="relative">
             <User className="w-4 h-4 text-mtu-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
@@ -106,7 +103,7 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
           </div>
         </FormField>
 
-        {/* No Admins Error */}
+        {}
         {promotableAdmins.length === 0 && (
           <div className="p-4 rounded-xl bg-red-50/80 dark:bg-red-500/10 border border-red-200/50 dark:border-red-500/20 text-center">
             <div className="flex items-center justify-center gap-2">
@@ -116,7 +113,7 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
           </div>
         )}
 
-        {/* Footer */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200/50 dark:border-white/10">
           <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('common.cancel')}</Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending || promotableAdmins.length === 0}>
@@ -127,3 +124,4 @@ export default function AssignDeanModal({ faculty, promotableAdmins, onClose, on
     </Modal>
   );
 }
+

@@ -29,7 +29,7 @@ export default function StatsGrid({
 
   if (isLoading || !statistics) {
     return (
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-busy="true">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-busy="true">
         {[...Array(4)].map((_, i) => (
           <Skeleton
             key={i}
@@ -49,7 +49,6 @@ export default function StatsGrid({
     return 'orange' as const;
   };
 
-  // Build trend from performance data
   const trendValue = performance
     ? performance.trendDirection === 'down'
       ? -performance.trendPercentage
@@ -92,7 +91,7 @@ export default function StatsGrid({
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       {stats.map((stat, index) => (
         <motion.div
           key={stat.title}
@@ -108,3 +107,4 @@ export default function StatsGrid({
     </div>
   );
 }
+

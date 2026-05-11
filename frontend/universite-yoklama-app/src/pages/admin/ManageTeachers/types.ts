@@ -1,12 +1,7 @@
 import { z } from 'zod';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ZOD SCHEMAS (Önce schema'lar - z.infer için gerekli)
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Öğretmen oluşturma şeması
- */
+
 export const createTeacherSchema = z.object({
   email: z
     .string()
@@ -31,9 +26,7 @@ export const createTeacherSchema = z.object({
   path: ['confirmPassword'],
 });
 
-/**
- * Öğretmen güncelleme şeması
- */
+
 export const updateTeacherSchema = z.object({
   email: z
     .string()
@@ -49,24 +42,14 @@ export const updateTeacherSchema = z.object({
     .max(50, 'Soyad en fazla 50 karakter olabilir'),
 });
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TYPE DEFINITIONS (Zod schema'lardan türetilmiş tipler)
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Öğretmen oluşturma form verisi (Zod'dan çıkarılmış - validation sonrası)
- */
+
 export type CreateTeacherFormData = z.infer<typeof createTeacherSchema>;
 
-/**
- * Öğretmen güncelleme form verisi (Zod'dan çıkarılmış)
- */
+
 export type UpdateTeacherFormData = z.infer<typeof updateTeacherSchema>;
 
-/**
- * Öğretmen oluşturma form input (form state için - validation öncesi)
- * facultyId ve departmentId optional çünkü kullanıcı henüz seçmemiş olabilir
- */
+
 export interface CreateTeacherFormInput {
   email: string;
   firstName: string;
@@ -75,13 +58,8 @@ export interface CreateTeacherFormInput {
   confirmPassword: string;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ENTITY TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Öğretmen arayüzü (genişletilmiş)
- */
+
 export interface Teacher {
   id: number;
   email: string;
@@ -98,16 +76,12 @@ export interface Teacher {
   createdDate?: string;
 }
 
-/**
- * Öğretmen filtreleri
- */
+
 export interface TeacherFilters {
   search: string;
 }
 
-/**
- * Atanmış ders
- */
+
 export interface AssignedCourse {
   id: number;
   courseCode: string;
@@ -115,4 +89,5 @@ export interface AssignedCourse {
   studentCount: number;
   sessionCount: number;
 }
+
 

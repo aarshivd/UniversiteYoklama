@@ -1,7 +1,7 @@
 import React from 'react';
 import {
-  ScrollView, KeyboardAvoidingView, Platform, View,
-  type StyleProp, type ViewStyle,
+  ScrollView, KeyboardAvoidingView, Platform,
+  type RefreshControlProps, type StyleProp, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GradientBackground } from './GradientBackground';
@@ -12,7 +12,8 @@ interface SafeScreenProps {
   style?: StyleProp<ViewStyle>;
   scrollable?: boolean;
   gradient?: boolean;
-  refreshControl?: React.ReactElement;
+  backgroundVariant?: 'animated' | 'aurora' | 'static';
+  refreshControl?: React.ReactElement<RefreshControlProps>;
   keyboardAware?: boolean;
 }
 
@@ -22,6 +23,7 @@ export function SafeScreen({
   style,
   scrollable = false,
   gradient = true,
+  backgroundVariant = 'animated',
   refreshControl,
   keyboardAware = false,
 }: SafeScreenProps) {
@@ -53,13 +55,13 @@ export function SafeScreen({
   }
 
   const inner = (
-    <SafeAreaView edges={edges} style={[{ flex: 1 }, style]}>
+    <SafeAreaView edges={edges} style={[{ flex: 1 }, style] as StyleProp<ViewStyle>}>
       {content}
     </SafeAreaView>
   );
 
   if (gradient) {
-    return <GradientBackground>{inner}</GradientBackground>;
+    return <GradientBackground variant={backgroundVariant}>{inner}</GradientBackground>;
   }
 
   return inner;

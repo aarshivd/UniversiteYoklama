@@ -1,13 +1,9 @@
-// SessionHistory Page Types
-// Import for local use in this file
 import type { AttendanceStatus } from '@/types/attendance.types';
 
-// Re-export for feature consumers
 export type { AttendanceStatus } from '@/types/attendance.types';
 
-// Session summary for list
 export interface SessionSummary {
-  id: string; // Format: "template_{id}_{date}" or "single_{id}"
+  id: string;
   courseId: number;
   courseName: string;
   courseCode: string;
@@ -24,10 +20,8 @@ export interface SessionSummary {
   status: SessionStatus;
 }
 
-// Session status
 export type SessionStatus = 'Active' | 'Completed' | 'Cancelled';
 
-// Filter types
 export interface SessionFilters {
   courseId: number | null;
   startDate: string | null;
@@ -36,7 +30,6 @@ export interface SessionFilters {
   status: 'all' | SessionStatus;
 }
 
-// Default filters
 export const defaultFilters: SessionFilters = {
   courseId: null,
   startDate: null,
@@ -45,7 +38,6 @@ export const defaultFilters: SessionFilters = {
   status: 'all',
 };
 
-// Stats summary
 export interface SessionStatsSummary {
   totalSessions: number;
   completedSessions: number;
@@ -53,12 +45,10 @@ export interface SessionStatsSummary {
   totalStudentsAttended: number;
 }
 
-// Session detail with records
 export interface SessionDetail extends SessionSummary {
   records: SessionRecord[];
 }
 
-// Individual attendance record
 export interface SessionRecord {
   studentId: number;
   studentNumber: string;
@@ -66,9 +56,13 @@ export interface SessionRecord {
   status: AttendanceStatus;
   attendanceTime?: string;
   deviceInfo?: string;
+  isLocationValid?: boolean;
+
+  markSource?: 'Qr' | 'Manual' | 'Excuse' | 'AdminOverride';
+
+  markedByName?: string | null;
 }
 
-// Status config
 export interface SessionStatusConfig {
   label: string;
   color: string;
@@ -97,7 +91,6 @@ export const sessionStatusConfig: Record<SessionStatus, SessionStatusConfig> = {
   },
 };
 
-// Session type config
 export const sessionTypeConfig = {
   Theoretical: {
     label: 'Teorik',
@@ -126,7 +119,6 @@ export const sessionTypeConfig = {
   },
 };
 
-// Attendance rate color helper
 export const getAttendanceColor = (rate: number) => ({
   text: rate >= 70 ? 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400'
       : rate >= 50 ? 'text-mtu-gold-600 dark:text-mtu-gold-400'
@@ -139,7 +131,6 @@ export const getAttendanceColor = (rate: number) => ({
         : 'border-l-mtu-orange-400',
 });
 
-// Attendance status config for individual student records
 export const attendanceStatusConfig: Record<AttendanceStatus, {
   label: string;
   color: string;
@@ -171,3 +162,4 @@ export const attendanceStatusConfig: Record<AttendanceStatus, {
     borderColor: 'border-l-mtu-navy-400',
   },
 };
+

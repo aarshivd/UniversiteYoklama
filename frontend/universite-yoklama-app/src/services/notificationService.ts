@@ -1,15 +1,7 @@
-/**
- * Notification Service
- *
- * Factory functions for creating notification objects.
- * Used with NotificationContext's addNotification method.
- */
+
 
 import type { NotificationType } from '@/contexts/NotificationContext';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 
 interface NotificationData {
   type: NotificationType;
@@ -18,18 +10,10 @@ interface NotificationData {
   href?: string;
 }
 
-// ============================================================================
-// NOTIFICATION FACTORY FUNCTIONS
-// ============================================================================
 
 export const NotificationService = {
-  // =========================================================================
-  // MAZERET (EXCUSE) BİLDİRİMLERİ
-  // =========================================================================
 
-  /**
-   * Mazeret onaylandığında gösterilecek bildirim
-   */
+  
   excuseApproved: (courseName: string, sessionDate: string): NotificationData => ({
     type: 'excuse',
     title: 'Mazeret Onaylandı',
@@ -37,9 +21,7 @@ export const NotificationService = {
     href: '/student/excuses',
   }),
 
-  /**
-   * Mazeret reddedildiğinde gösterilecek bildirim
-   */
+  
   excuseRejected: (
     courseName: string,
     sessionDate: string,
@@ -53,9 +35,7 @@ export const NotificationService = {
     href: '/student/excuses',
   }),
 
-  /**
-   * Yeni mazeret talebi alındığında (öğretmenler için)
-   */
+  
   newExcuseReceived: (studentName: string, courseName: string): NotificationData => ({
     type: 'info',
     title: 'Yeni Mazeret Talebi',
@@ -63,13 +43,8 @@ export const NotificationService = {
     href: '/teacher/excuses',
   }),
 
-  // =========================================================================
-  // DEVAMSIZLIK (ATTENDANCE) BİLDİRİMLERİ
-  // =========================================================================
 
-  /**
-   * Devamsızlık uyarısı (orta seviye)
-   */
+  
   attendanceWarning: (
     courseName: string,
     currentAbsences: number,
@@ -81,9 +56,7 @@ export const NotificationService = {
     href: '/student/attendance',
   }),
 
-  /**
-   * Kritik devamsızlık uyarısı
-   */
+  
   attendanceCritical: (courseName: string, remainingAbsences: number): NotificationData => ({
     type: 'error',
     title: 'Kritik Devamsızlık!',
@@ -91,9 +64,7 @@ export const NotificationService = {
     href: '/student/attendance',
   }),
 
-  /**
-   * Yoklama başladı bildirimi
-   */
+  
   sessionStarted: (courseName: string, classroomName: string): NotificationData => ({
     type: 'attendance',
     title: 'Yoklama Başladı',
@@ -101,9 +72,7 @@ export const NotificationService = {
     href: '/student/qr-scanner',
   }),
 
-  /**
-   * Yoklama kaydedildi bildirimi
-   */
+  
   attendanceRecorded: (courseName: string): NotificationData => ({
     type: 'success',
     title: 'Yoklama Kaydedildi',
@@ -111,31 +80,22 @@ export const NotificationService = {
     href: '/student/attendance',
   }),
 
-  // =========================================================================
-  // CİHAZ (DEVICE) BİLDİRİMLERİ
-  // =========================================================================
 
-  /**
-   * Cihaz değişiklik talebi onaylandı
-   */
+  
   deviceRequestApproved: (): NotificationData => ({
     type: 'success',
     title: 'Cihaz Talebi Onaylandı',
     message: 'Yeni cihazınız sisteme kaydedildi. Artık bu cihazdan yoklama verebilirsiniz.',
   }),
 
-  /**
-   * Cihaz değişiklik talebi reddedildi
-   */
+  
   deviceRequestRejected: (reason?: string): NotificationData => ({
     type: 'error',
     title: 'Cihaz Talebi Reddedildi',
     message: `Cihaz değişiklik talebiniz reddedildi.${reason ? ` Sebep: ${reason}` : ''}`,
   }),
 
-  /**
-   * Yeni cihaz değişiklik talebi (adminler için)
-   */
+  
   newDeviceRequest: (studentName: string): NotificationData => ({
     type: 'info',
     title: 'Yeni Cihaz Talebi',
@@ -143,13 +103,8 @@ export const NotificationService = {
     href: '/admin/device-requests',
   }),
 
-  // =========================================================================
-  // GENEL BİLDİRİMLER
-  // =========================================================================
 
-  /**
-   * Özel başarı bildirimi
-   */
+  
   success: (title: string, message: string, href?: string): NotificationData => ({
     type: 'success',
     title,
@@ -157,9 +112,7 @@ export const NotificationService = {
     href,
   }),
 
-  /**
-   * Özel hata bildirimi
-   */
+  
   error: (title: string, message: string, href?: string): NotificationData => ({
     type: 'error',
     title,
@@ -167,9 +120,7 @@ export const NotificationService = {
     href,
   }),
 
-  /**
-   * Özel uyarı bildirimi
-   */
+  
   warning: (title: string, message: string, href?: string): NotificationData => ({
     type: 'warning',
     title,
@@ -177,9 +128,7 @@ export const NotificationService = {
     href,
   }),
 
-  /**
-   * Özel bilgi bildirimi
-   */
+  
   info: (title: string, message: string, href?: string): NotificationData => ({
     type: 'info',
     title,
@@ -189,3 +138,4 @@ export const NotificationService = {
 };
 
 export default NotificationService;
+

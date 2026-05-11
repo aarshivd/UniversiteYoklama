@@ -1,13 +1,12 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// ERROR HANDLER UTILITY
-// Centralized API error handling with Turkish messages
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { toast } from '@/components/molecules/Toast';
+import { DEVICE_ERROR_CODES, type DeviceErrorCode } from '@/types/device.types';
 
-/**
- * API Error interface
- */
+// T+4.1 i18n key'leri locale dosyalarında (errors.device.*) mevcut.
+// errorHandler utility hook çağıramaz; component katmanında t() ile gösterim
+// için key'ler döndürebilir; şimdilik Türkçe fallback inline tutuluyor.
+
+
 interface ApiError {
   response?: {
     status: number;
@@ -24,23 +23,19 @@ interface ApiError {
   request?: unknown;
 }
 
-/**
- * Error handler options
- */
+
 interface ErrorHandlerOptions {
-  /** Whether to show a toast notification */
+
   showToast?: boolean;
-  /** Whether to log the error to console (only in development) */
+
   logError?: boolean;
-  /** Default message if no specific message is found */
+
   defaultMessage?: string;
-  /** Custom messages for specific status codes */
+
   customMessages?: Record<number, string>;
 }
 
-/**
- * Default Turkish messages for HTTP status codes
- */
+
 const DEFAULT_MESSAGES: Record<number, string> = {
   400: 'Geçersiz istek. Lütfen girdiğiniz bilgileri kontrol edin.',
   401: 'Oturum süreniz dolmuş. Lütfen tekrar giriş yapın.',
@@ -60,18 +55,31 @@ const DEFAULT_MESSAGES: Record<number, string> = {
   504: 'Sunucu yanıt vermedi. Lütfen tekrar deneyin.',
 };
 
-/**
- * Network error messages
- */
+
 const NETWORK_MESSAGES: Record<string, string> = {
   ECONNABORTED: 'İstek zaman aşımına uğradı.',
   ERR_NETWORK: 'Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.',
   ERR_CANCELED: 'İstek iptal edildi.',
 };
 
+
 /**
- * Handles API errors and returns a user-friendly message
+ * T+4.1 backend DEVICE_* errorCode → kullanıcı mesajı.
+ * i18n key'leri locales'te (errors.device.*) mevcut — UI component'ler t() ile lokalize edebilir.
+ * Utility hook çağıramadığı için inline Türkçe fallback'lar burada tutulur.
  */
+const DEVICE_ERROR_MESSAGES: Record<DeviceErrorCode, string> = {
+  [DEVICE_ERROR_CODES.DEVICE_REQUIRED]: 'Bu işlem için cihaz kaydı gereklidir.',
+  [DEVICE_ERROR_CODES.DEVICE_MISMATCH]: 'Bu cihaz, kayıtlı cihazınızla eşleşmiyor.',
+  [DEVICE_ERROR_CODES.NO_ACTIVE_DEVICE]: 'Aktif kayıtlı cihazınız yok. Lütfen yeniden giriş yapın.',
+  [DEVICE_ERROR_CODES.TOKEN_REVOKED]: 'Oturumunuz iptal edildi. Lütfen tekrar giriş yapın.',
+  [DEVICE_ERROR_CODES.TOKEN_VERSION_MISMATCH]: 'Oturum sürümünüz eskimiş. Lütfen tekrar giriş yapın.',
+  [DEVICE_ERROR_CODES.PENDING_REQUEST_EXISTS]: 'Zaten bekleyen bir cihaz değişiklik talebiniz var.',
+  [DEVICE_ERROR_CODES.RATE_LIMIT_EXCEEDED]: 'Çok fazla deneme yaptınız. Lütfen daha sonra tekrar deneyin.',
+  [DEVICE_ERROR_CODES.UNAUTHORIZED]: 'Bu işlem için yetkiniz yok.',
+};
+
+
 export function handleApiError(
   error: ApiError | Error | unknown,
   options: ErrorHandlerOptions = {}
@@ -83,7 +91,6 @@ export function handleApiError(
     customMessages = {},
   } = options;
 
-  // Log error in development
   if (logError) {
     console.error('[API Error]', error);
   }
@@ -91,9 +98,7 @@ export function handleApiError(
   let message = defaultMessage;
   let statusCode: number | undefined;
 
-  // Handle Axios/fetch errors
   if (isApiError(error)) {
-    // No response - network error
     if (!error.response) {
       const networkCode = error.code as string;
       message = NETWORK_MESSAGES[networkCode] || 'Sunucuya bağlanılamadı.';
@@ -101,19 +106,19 @@ export function handleApiError(
       statusCode = error.response.status;
       const data = error.response.data;
 
-      // Try to get message from response
-      if (data?.error) {
+      const errorCode = data?.errorCode as DeviceErrorCode | undefined;
+      if (errorCode && DEVICE_ERROR_MESSAGES[errorCode]) {
+        message = DEVICE_ERROR_MESSAGES[errorCode];
+      } else if (data?.error) {
         message = data.error;
       } else if (data?.message) {
         message = data.message;
       } else if (data?.title) {
         message = data.title;
       } else if (data?.errors) {
-        // Handle validation errors
         const errorMessages = Object.values(data.errors).flat();
         message = errorMessages.join('\n') || message;
       } else {
-        // Use custom message or default for status code
         message = customMessages[statusCode] || DEFAULT_MESSAGES[statusCode] || defaultMessage;
       }
     }
@@ -121,7 +126,6 @@ export function handleApiError(
     message = error.message || defaultMessage;
   }
 
-  // Show toast notification
   if (showToast) {
     const duration = statusCode && statusCode >= 500 ? 6000 : 4000;
     toast.error(message, undefined, duration);
@@ -130,9 +134,7 @@ export function handleApiError(
   return message;
 }
 
-/**
- * Type guard for API errors
- */
+
 function isApiError(error: unknown): error is ApiError {
   return (
     typeof error === 'object' &&
@@ -141,9 +143,7 @@ function isApiError(error: unknown): error is ApiError {
   );
 }
 
-/**
- * Extract validation errors from API response
- */
+
 export function extractValidationErrors(
   error: ApiError | unknown
 ): Record<string, string> | null {
@@ -155,7 +155,6 @@ export function extractValidationErrors(
   const result: Record<string, string> = {};
 
   for (const [field, messages] of Object.entries(errors)) {
-    // Convert to camelCase for React Hook Form
     const camelField = field.charAt(0).toLowerCase() + field.slice(1);
     result[camelField] = Array.isArray(messages) ? (messages[0] ?? '') : String(messages);
   }
@@ -163,30 +162,22 @@ export function extractValidationErrors(
   return result;
 }
 
-/**
- * Check if error is an authentication error
- */
+
 export function isAuthError(error: ApiError | unknown): boolean {
   return isApiError(error) && error.response?.status === 401;
 }
 
-/**
- * Check if error is a permission error
- */
+
 export function isPermissionError(error: ApiError | unknown): boolean {
   return isApiError(error) && error.response?.status === 403;
 }
 
-/**
- * Check if error is a not found error
- */
+
 export function isNotFoundError(error: ApiError | unknown): boolean {
   return isApiError(error) && error.response?.status === 404;
 }
 
-/**
- * Check if error is a validation error
- */
+
 export function isValidationError(error: ApiError | unknown): boolean {
   return (
     isApiError(error) &&
@@ -194,9 +185,7 @@ export function isValidationError(error: ApiError | unknown): boolean {
   );
 }
 
-/**
- * Check if error is a server error
- */
+
 export function isServerError(error: ApiError | unknown): boolean {
   return (
     isApiError(error) &&
@@ -205,11 +194,10 @@ export function isServerError(error: ApiError | unknown): boolean {
   );
 }
 
-/**
- * Check if error is a network error
- */
+
 export function isNetworkError(error: ApiError | unknown): boolean {
   return isApiError(error) && !error.response && !error.request;
 }
 
 export default handleApiError;
+

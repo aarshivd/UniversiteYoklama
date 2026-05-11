@@ -3,9 +3,9 @@ module.exports = function (api) {
   return {
     presets: [
       ['babel-preset-expo', { jsxImportSource: 'nativewind' }],
+      'nativewind/babel',                // ← preset olarak burada olmalı
     ],
     plugins: [
-      'nativewind/babel',
       [
         'module-resolver',
         {
@@ -26,7 +26,7 @@ module.exports = function (api) {
           },
         },
       ],
-      'react-native-reanimated/plugin', // MUTLAKA EN SON plugin olmalı
+      'react-native-reanimated/plugin',   // en sonda kalmalı
     ],
   };
 };

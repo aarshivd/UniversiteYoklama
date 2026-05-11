@@ -17,7 +17,6 @@ interface UseStudentDashboardResult {
   hasSemesters: boolean;
 }
 
-// Calculate remaining time until end of session
 const calculateRemainingTime = (endTime: string): number => {
   const now = new Date();
   const end = new Date();
@@ -28,7 +27,6 @@ const calculateRemainingTime = (endTime: string): number => {
   return Math.max(0, Math.floor((end.getTime() - now.getTime()) / 1000));
 };
 
-// QR code expiry constant (configurable)
 const QR_CODE_EXPIRY_SECONDS = 30;
 
 export function useStudentDashboard(studentId: number | undefined): UseStudentDashboardResult {
@@ -54,7 +52,6 @@ export function useStudentDashboard(studentId: number | undefined): UseStudentDa
       })
     : null;
 
-  // Transform rawData to StudentDashboardData format (nested backend → local types)
   const data = useMemo<StudentDashboardData | null>(() => {
     if (!rawData) return null;
 
@@ -89,7 +86,6 @@ export function useStudentDashboard(studentId: number | undefined): UseStudentDa
     };
   }, [rawData]);
 
-  // Extract active sessions from todaySchedule
   const activeSessions = useMemo<ActiveSession[]>(() => {
     if (!rawData?.todaySchedule) return [];
 
@@ -120,3 +116,4 @@ export function useStudentDashboard(studentId: number | undefined): UseStudentDa
     hasSemesters,
   };
 }
+

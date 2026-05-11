@@ -1,7 +1,3 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// USE MANAGE USERS HOOK (AlfaAdmin)
-// Unified data fetching: superadmins + admins + teachers + faculties
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -14,7 +10,6 @@ interface UseManageSuperAdminsOptions {
 }
 
 export function useManageSuperAdmins({ filters }: UseManageSuperAdminsOptions) {
-  // Fetch SuperAdmins
   const {
     data: superAdminsData,
     isLoading: superAdminsLoading,
@@ -25,7 +20,6 @@ export function useManageSuperAdmins({ filters }: UseManageSuperAdminsOptions) {
     staleTime: 30000,
   });
 
-  // Fetch Admins
   const {
     data: adminsData,
     isLoading: adminsLoading,
@@ -36,7 +30,6 @@ export function useManageSuperAdmins({ filters }: UseManageSuperAdminsOptions) {
     staleTime: 30000,
   });
 
-  // Fetch Teachers
   const {
     data: teachersData,
     isLoading: teachersLoading,
@@ -47,27 +40,23 @@ export function useManageSuperAdmins({ filters }: UseManageSuperAdminsOptions) {
     staleTime: 30000,
   });
 
-  // Fetch Promotable Admins (admins that can become SuperAdmin/Dean)
   const { data: promotableAdminsData } = useQuery({
     queryKey: ['alfaadmin', 'promotable-admins'],
     queryFn: () => alfaAdminApi.getPromotableAdmins(),
     staleTime: 60000,
   });
 
-  // Fetch Faculties
   const { data: facultiesData } = useQuery({
     queryKey: ['alfaadmin', 'faculties'],
     queryFn: () => alfaAdminApi.getFaculties(),
     staleTime: 60000,
   });
 
-  // Set of promotable admin IDs for quick lookup
   const promotableAdminIds = useMemo(() => {
     if (!promotableAdminsData) return new Set<number>();
     return new Set(promotableAdminsData.map((a) => a.id));
   }, [promotableAdminsData]);
 
-  // Normalize all into AlfaUnifiedUser[]
   const allUsers = useMemo<AlfaUnifiedUser[]>(() => {
     const superAdmins: AlfaUnifiedUser[] = (superAdminsData || []).map((sa: SuperAdminListItem) => ({
       id: sa.id,
@@ -113,10 +102,8 @@ export function useManageSuperAdmins({ filters }: UseManageSuperAdminsOptions) {
     return [...superAdmins, ...admins, ...teachers];
   }, [superAdminsData, adminsData, teachersData, promotableAdminIds]);
 
-  // Apply filters
   const filteredUsers = useMemo(() => {
     return allUsers.filter((user) => {
-      // Search filter
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
         const matchesSearch =
@@ -128,32 +115,25 @@ export function useManageSuperAdmins({ filters }: UseManageSuperAdminsOptions) {
         if (!matchesSearch) return false;
       }
 
-      // Role filter
       if (filters.role && user.role !== filters.role) return false;
 
-      // Faculty filter (SuperAdmins have facultyId, others match via department's faculty)
       if (filters.facultyId) {
         if (user.role === 'SuperAdmin') {
           if (user.facultyId !== filters.facultyId) return false;
         }
-        // For admins/teachers, skip faculty filter since they don't have direct facultyId
-        // in the current data model (they have departmentId)
       }
 
-      // Status filter
       if (filters.isActive !== undefined && user.isActive !== filters.isActive) return false;
 
       return true;
     });
   }, [allUsers, filters]);
 
-  // Faculties without dean
   const facultiesWithoutDean = useMemo(() => {
     if (!facultiesData) return [];
     return facultiesData.filter((f) => !f.deanId);
   }, [facultiesData]);
 
-  // Compute stats
   const stats: AlfaUserStats = useMemo(() => {
     const superAdmins = allUsers.filter((u) => u.role === 'SuperAdmin');
     const admins = allUsers.filter((u) => u.role === 'Admin');
@@ -182,3 +162,4 @@ export function useManageSuperAdmins({ filters }: UseManageSuperAdminsOptions) {
 }
 
 export default useManageSuperAdmins;
+

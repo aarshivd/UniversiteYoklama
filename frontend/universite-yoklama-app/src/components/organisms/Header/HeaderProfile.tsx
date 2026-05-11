@@ -20,7 +20,6 @@ export function HeaderProfile() {
   const handleSwitchInterface = () => {
   
     setIsOpen(false);
-    // Arayüz değiştirildiğinde otomatik tercih sıfırlanır
     localStorage.removeItem('mtu_auto_interface');
     const newMode = activeInterface === 'teacher' ? 'primary' : 'teacher';
     setActiveInterface(newMode);
@@ -35,7 +34,7 @@ export function HeaderProfile() {
 
   return (
     <div ref={containerRef} className="relative">
-      {/* Profile Button */}
+      {}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
@@ -65,7 +64,7 @@ export function HeaderProfile() {
         />
       </button>
 
-      {/* Dropdown */}
+      {}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -80,7 +79,7 @@ export function HeaderProfile() {
               'rounded-2xl shadow-[0_20px_40px_rgba(38,47,89,0.12)] dark:shadow-[0_20px_40px_rgba(0,0,0,0.3)] overflow-hidden'
             )}
           >
-            {/* User Info Header */}
+            {}
             <div className="p-4 border-b border-mtu-navy-100/50 dark:border-white/10">
               <div className="flex items-center gap-3">
                 <Avatar name={fullName} size="md" />
@@ -94,7 +93,7 @@ export function HeaderProfile() {
                 </div>
               </div>
 
-              {/* Role Badge */}
+              {}
               <div
                 className={cn(
                   'mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium',
@@ -106,7 +105,7 @@ export function HeaderProfile() {
                 {getRoleLabel(user.userType)}
               </div>
 
-              {/* Department Info */}
+              {}
               {user.departmentName && (
                 <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mt-2">
                   {user.facultyName && `${user.facultyName} / `}
@@ -115,7 +114,7 @@ export function HeaderProfile() {
               )}
             </div>
 
-            {/* Menu Items */}
+            {}
             <div className="p-2">
               <Link
                 to="/settings"
@@ -162,3 +161,4 @@ export function HeaderProfile() {
     </div>
   );
 }
+

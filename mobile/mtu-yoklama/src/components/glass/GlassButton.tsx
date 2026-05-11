@@ -8,13 +8,14 @@ import { useTheme } from '@theme/ThemeContext';
 interface GlassButtonProps {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'success';
+  variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'success' | 'accent' | 'outline';
   size?: 'sm' | 'md' | 'lg';
   loading?: boolean;
   disabled?: boolean;
   icon?: React.ReactNode;
   iconPosition?: 'left' | 'right';
   fullWidth?: boolean;
+  textColor?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -37,10 +38,11 @@ export function GlassButton({
   icon,
   iconPosition = 'left',
   fullWidth = false,
+  textColor: textColorOverride,
   style,
   testID,
 }: GlassButtonProps) {
-  const { colors, glass, getShadow, theme } = useTheme();
+  const { colors, glass, getShadow, theme, withOpacity } = useTheme();
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
   const sizeConfig = SIZE_MAP[size];
@@ -65,19 +67,30 @@ export function GlassButton({
     onPress();
   };
 
-  const isGradient = variant === 'primary' || variant === 'danger' || variant === 'success';
+  const isGradient = variant === 'primary' || variant === 'danger' || variant === 'success' || variant === 'accent';
   const gradientColors =
     variant === 'danger' ? colors.button.danger :
     variant === 'success' ? colors.button.success :
+    variant === 'accent' ? colors.button.accent :
     colors.button.primary;
 
-  const textColor =
-    isGradient || variant === 'ghost' ? '#FFFFFF' :
+  const defaultTextColor =
+    isGradient ? '#FFFFFF' :
+    variant === 'ghost' ? colors.text.tertiary :
     variant === 'secondary' ? colors.text.primary :
+    // Outline: soluk gri-altın metin — primary'den belirgin daha az dikkat çek.
+    variant === 'outline' ? colors.text.accent :
     '#FFFFFF';
 
-  const secondaryTextColor = variant === 'ghost' ? colors.text.tertiary : textColor;
-  const finalTextColor = variant === 'ghost' ? secondaryTextColor : textColor;
+  const finalTextColor = textColorOverride ?? defaultTextColor;
+
+  const primaryGlow: ViewStyle = variant === 'primary' ? {
+    shadowColor: colors.accent.goldGlow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: theme === 'dark' ? 0.45 : 0.35,
+    shadowRadius: 12,
+    elevation: 6,
+  } : {};
 
   const baseStyle: ViewStyle = {
     ...glass.button,
@@ -86,6 +99,7 @@ export function GlassButton({
     ...(fullWidth && { width: '100%' as unknown as number }),
     ...(disabled && { opacity: 0.5 }),
     ...getShadow('button', theme),
+    ...primaryGlow,
   };
 
   const secondaryStyle: ViewStyle = variant === 'secondary' ? {
@@ -98,6 +112,19 @@ export function GlassButton({
     backgroundColor: 'transparent',
     elevation: 0,
     shadowOpacity: 0,
+  } : {};
+
+  const outlineStyle: ViewStyle = variant === 'outline' ? {
+    // Outline: tamamen transparan + sadece altın kenarlık.
+    // Android'de glass.button bg + shadow kombinasyonu iç bar artifact yaratıyordu — sıfırlandı.
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: withOpacity(colors.accent.gold, 0.65),
+    shadowColor: 'transparent',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
   } : {};
 
   const renderContent = () => (
@@ -131,6 +158,7 @@ export function GlassButton({
       {isGradient ? (
         <LinearGradient
           colors={[...gradientColors]}
+          locations={variant === 'primary' ? [...colors.button.primaryLocations] : undefined}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={[baseStyle]}
@@ -138,7 +166,7 @@ export function GlassButton({
           {renderContent()}
         </LinearGradient>
       ) : (
-        <View style={[baseStyle, secondaryStyle, ghostStyle]}>
+        <View style={[baseStyle, secondaryStyle, ghostStyle, outlineStyle]}>
           {renderContent()}
         </View>
       )}

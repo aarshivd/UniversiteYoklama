@@ -45,3 +45,4 @@ export default function DeviceManagementStats({ stats, totalStudents }: Props) {
     </div>
   );
 }
+

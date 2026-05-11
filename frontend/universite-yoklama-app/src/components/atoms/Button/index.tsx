@@ -22,7 +22,6 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // MTÜ Navy - Primary (Gradient)
         primary: [
           'bg-gradient-to-r from-mtu-navy-500 to-mtu-navy-700 text-white',
           'hover:from-mtu-navy-600 hover:to-mtu-navy-800',
@@ -33,7 +32,6 @@ const buttonVariants = cva(
           'dark:shadow-mtu-navy-900/50',
         ].join(' '),
 
-        // MTÜ Turquoise - Secondary (Gradient + Glow)
         secondary: [
           'bg-gradient-to-r from-mtu-turquoise-400 to-mtu-turquoise-600 text-white',
           'hover:from-mtu-turquoise-500 hover:to-mtu-turquoise-700',
@@ -44,7 +42,6 @@ const buttonVariants = cva(
           'hover:glow-turquoise',
         ].join(' '),
 
-        // MTÜ Turquoise - Standalone CTA (Gradient + Glow)
         turquoise: [
           'bg-gradient-to-r from-mtu-turquoise-400 to-mtu-turquoise-600 text-white',
           'hover:from-mtu-turquoise-500 hover:to-mtu-turquoise-700',
@@ -55,7 +52,6 @@ const buttonVariants = cva(
           'hover:glow-turquoise',
         ].join(' '),
 
-        // MTÜ Orange - CTA/Action (Gradient + Glow)
         action: [
           'bg-gradient-to-r from-mtu-orange-400 to-mtu-orange-600 text-white',
           'hover:from-mtu-orange-500 hover:to-mtu-orange-700',
@@ -66,7 +62,6 @@ const buttonVariants = cva(
           'hover:glow-orange',
         ].join(' '),
 
-        // MTÜ Gold - Premium
         premium: [
           'bg-gradient-to-r from-mtu-gold-400 via-mtu-gold-500 to-mtu-gold-400',
           'bg-[length:200%_100%]',
@@ -78,7 +73,6 @@ const buttonVariants = cva(
           'border border-mtu-gold-600/20',
         ].join(' '),
 
-        // Glass - Dark background için
         glass: [
           'backdrop-blur-lg',
           'bg-white/10 dark:bg-white/5',
@@ -90,7 +84,6 @@ const buttonVariants = cva(
           'shadow-lg shadow-black/10',
         ].join(' '),
 
-        // Glass Light - Light background için
         'glass-light': [
           'backdrop-blur-md',
           'bg-white/80 dark:bg-mtu-navy-900/80',
@@ -101,7 +94,6 @@ const buttonVariants = cva(
           'shadow-lg shadow-mtu-navy-500/10',
         ].join(' '),
 
-        // Gradient (Turquoise → Navy, güçlendirilmiş)
         gradient: [
           'bg-gradient-to-r from-mtu-turquoise-400 via-mtu-turquoise-500 to-mtu-navy-600',
           'text-white',
@@ -111,7 +103,6 @@ const buttonVariants = cva(
           'hover:shadow-xl hover:glow-turquoise',
         ].join(' '),
 
-        // Outline - Navy (Glass efektli)
         outline: [
           'border border-mtu-navy-200 dark:border-mtu-navy-500',
           'text-mtu-navy-700 dark:text-mtu-navy-200',
@@ -123,7 +114,6 @@ const buttonVariants = cva(
           'shadow-sm hover:shadow-md',
         ].join(' '),
 
-        // Outline - Turquoise (Glass efektli)
         'outline-turquoise': [
           'border border-mtu-turquoise-300 dark:border-mtu-turquoise-600',
           'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
@@ -135,7 +125,6 @@ const buttonVariants = cva(
           'shadow-sm hover:shadow-md',
         ].join(' '),
 
-        // Ghost - Minimal (iyileştirilmiş hover)
         ghost: [
           'text-mtu-navy-600 dark:text-mtu-gray-300 bg-transparent',
           'hover:bg-mtu-navy-100/70 dark:hover:bg-white/10',
@@ -143,7 +132,6 @@ const buttonVariants = cva(
           'focus:ring-mtu-navy-500',
         ].join(' '),
 
-        // Danger (Gradient + Glow)
         danger: [
           'bg-gradient-to-r from-mtu-orange-400 to-mtu-orange-600 text-white',
           'hover:from-mtu-orange-500 hover:to-mtu-orange-700',
@@ -154,7 +142,6 @@ const buttonVariants = cva(
           'hover:glow-orange',
         ].join(' '),
 
-        // Success (Gradient + Glow)
         success: [
           'bg-gradient-to-r from-mtu-turquoise-400 to-mtu-turquoise-600 text-white',
           'hover:from-mtu-turquoise-500 hover:to-mtu-turquoise-700',
@@ -165,7 +152,6 @@ const buttonVariants = cva(
           'hover:glow-turquoise',
         ].join(' '),
 
-        // Link style
         link: [
           'text-mtu-turquoise-600 underline-offset-4',
           'hover:underline hover:text-mtu-turquoise-700',
@@ -194,7 +180,6 @@ const buttonVariants = cva(
       },
     },
     compoundVariants: [
-      // Glow effects for specific variants
       {
         variant: 'primary',
         glow: true,
@@ -241,7 +226,6 @@ export interface ButtonProps
   ripple?: boolean;
 }
 
-// Ripple Effect Component
 const RippleEffect = ({ x, y }: { x: number; y: number }) => (
   <motion.span
     className="absolute bg-white/30 rounded-full pointer-events-none"
@@ -274,7 +258,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
   
-    // Accessibility: Reduced motion support
     const reducedMotion = usePrefersReducedMotion();
     const springTransition = safeSpringTransition(reducedMotion);
 
@@ -294,7 +277,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
   
-      // Only show ripple if reduced motion is not preferred
       if (ripple && !reducedMotion && !disabled && !isLoading && buttonRef.current) {
         const rect = buttonRef.current.getBoundingClientRect();
         const x = e.clientX - rect.left;
@@ -317,7 +299,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       wide: 'gap-3',
     };
 
-    // Render icons - check if already a React element, otherwise create one
     const LeftIconComponent = leftIcon && (
       isValidElement(leftIcon)
         ? leftIcon
@@ -351,14 +332,14 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         onClick={handleClick}
         {...props}
       >
-        {/* Ripple effects */}
+        {}
         <AnimatePresence>
           {ripples.map(({ x, y, id }) => (
             <RippleEffect key={id} x={x} y={y} />
           ))}
         </AnimatePresence>
 
-        {/* Loading overlay */}
+        {}
         <AnimatePresence>
           {isLoading && (
             <motion.div
@@ -370,7 +351,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           )}
         </AnimatePresence>
 
-        {/* Button content */}
+        {}
         <span className="relative flex items-center justify-center gap-2">
           {isLoading ? (
             <>
@@ -386,7 +367,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           )}
         </span>
 
-        {/* Gradient shine effect for premium/glass variants */}
+        {}
         {(variant === 'premium' || variant === 'glass') && !isLoading && !reducedMotion && (
           <motion.div
             className="absolute inset-0 opacity-0 hover:opacity-100 pointer-events-none"
@@ -411,7 +392,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
 Button.displayName = 'Button';
 
-// IconButton component
 export interface IconButtonProps extends Omit<ButtonProps, 'children' | 'leftIcon' | 'rightIcon'> {
   icon: ReactNode | LucideIcon;
   'aria-label': string;
@@ -436,7 +416,6 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
 
 IconButton.displayName = 'IconButton';
 
-// ButtonGroup component
 export interface ButtonGroupProps {
   children: ReactNode;
   variant?: 'separate' | 'connected';
@@ -456,3 +435,4 @@ export function ButtonGroup({ children, variant = 'separate', className }: Butto
 }
 
 export { buttonVariants };
+

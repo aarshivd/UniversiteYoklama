@@ -73,7 +73,7 @@ export default function SchedulePlanner() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
@@ -90,7 +90,7 @@ export default function SchedulePlanner() {
           </p>
         </div>
 
-        {/* View Mode Toggle */}
+        {}
         <div className="flex items-center gap-1 p-1.5 rounded-xl glass-light bg-mtu-navy-50/60 dark:bg-mtu-navy-800/40 border border-mtu-navy-200/40 dark:border-mtu-navy-600/30 shadow-sm">
           <button
             onClick={() => setViewMode('list')}
@@ -119,7 +119,7 @@ export default function SchedulePlanner() {
         </div>
       </motion.div>
 
-      {/* Content based on view mode */}
+      {}
       <motion.div variants={itemVariants}>
         {viewMode === 'list' ? (
           <SchedulePlannerTab
@@ -136,3 +136,4 @@ export default function SchedulePlanner() {
     </motion.div>
   );
 }
+

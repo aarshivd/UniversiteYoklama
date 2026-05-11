@@ -5,12 +5,6 @@ using UniversiteYoklamaAPI.Services;
 
 namespace UniversiteYoklamaAPI.Jobs
 {
-    /// <summary>
-    /// Her ay 1'inde 03:00'da calisir (UTC).
-    /// KVKK orantililik ilkesi geregi:
-    /// - 2 yildan eski, IsActive=false olan kullanicilar anonimlestirilir
-    /// - 5 yildan eski AuditLogArchive kayitlari silinir
-    /// </summary>
     [DisallowConcurrentExecution]
     public class DataRetentionJob : IJob
     {
@@ -45,7 +39,6 @@ namespace UniversiteYoklamaAPI.Jobs
         {
             var cutoff = DateTime.UtcNow.AddYears(-AnonymizeAfterYears);
 
-            // IsActive=false ve 2 yildan daha once deaktive edilmis, henuz anonimlestirilmemis kullanicilar
             var userIds = await _context.Users
                 .Where(u => !u.IsActive
                     && u.UpdatedDate < cutoff

@@ -44,7 +44,7 @@ export interface UserAvatarProps extends VariantProps<typeof userAvatarVariants>
   onClick?: () => void;
 }
 
-/** Wrapper for getInitials that returns '?' for empty results */
+
 const getInitials = (name?: string): string => {
   if (!name) return '?';
   const initials = getFormatterInitials(name);
@@ -173,3 +173,4 @@ export const UserAvatar = forwardRef<HTMLDivElement, UserAvatarProps>(
 UserAvatar.displayName = 'UserAvatar';
 
 export default UserAvatar;
+

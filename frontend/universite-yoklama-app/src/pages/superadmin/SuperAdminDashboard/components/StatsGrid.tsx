@@ -2,10 +2,6 @@
 
 import { useTranslation } from '@/hooks/useTranslation';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// SUPERADMIN STATS GRID COMPONENT
-// Unified gradient container with embedded stat items
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import {
@@ -27,7 +23,6 @@ interface StatsGridProps {
   overview: FacultyAttendanceOverview | undefined;
 }
 
-// Helper: attendance rate text color for gradient background
 const getAttendanceTextClass = (rate: number): string => {
   
   if (rate >= 70) return 'text-emerald-300';
@@ -96,20 +91,20 @@ export default function StatsGrid({ overview }: StatsGridProps) {
 
   return (
     <GlassCard variant="gradient" padding="lg" shadow="lg" className="relative overflow-hidden">
-      {/* Decorative background */}
+      {}
       <div className="absolute inset-0 opacity-10" aria-hidden="true">
         <div className="absolute top-0 left-1/3 w-48 h-48 bg-mtu-turquoise-400 rounded-full blur-3xl" />
         <div className="absolute bottom-0 right-1/4 w-36 h-36 bg-mtu-gold-400 rounded-full blur-3xl" />
       </div>
 
       <div className="relative z-10">
-        {/* Section title */}
+        {}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">
             <BarChart3 className="w-5 h-5 text-mtu-turquoise-400" />
             <h2 className="text-lg font-semibold text-white">Fakülte İstatistikleri</h2>
           </div>
-          {/* Overall attendance ring */}
+          {}
           <div className="hidden sm:flex items-center gap-3">
             <div className="text-right">
               <p className="text-xs text-white/60">Genel Katılım</p>
@@ -127,7 +122,7 @@ export default function StatsGrid({ overview }: StatsGridProps) {
           </div>
         </div>
 
-        {/* Stats grid - internal items */}
+        {}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 lg:gap-6">
           {stats.map((stat, index) => (
             <motion.div
@@ -137,13 +132,13 @@ export default function StatsGrid({ overview }: StatsGridProps) {
               transition={reducedMotion ? { duration: 0 } : { delay: index * 0.06 }}
               className={`text-center group rounded-xl p-4 backdrop-blur-sm transition-transform hover:scale-105 ${stat.cardBg || ''}`}
             >
-              {/* Colorful icon container */}
+              {}
               <div className={`w-12 h-12 mx-auto mb-3 rounded-xl flex items-center justify-center ${stat.iconBg} backdrop-blur-sm transition-transform group-hover:scale-110`}>
                 <stat.icon className={`w-6 h-6 ${stat.iconColor}`} />
               </div>
-              {/* Value */}
+              {}
               <p className="text-2xl font-bold text-white">{stat.value}</p>
-              {/* Title */}
+              {}
               <p className="text-sm text-white/60 mt-1">{stat.title}</p>
             </motion.div>
           ))}
@@ -178,3 +173,4 @@ function StatsGridSkeleton() {
     </GlassCard>
   );
 }
+

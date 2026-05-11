@@ -58,13 +58,11 @@ export default function TimeAssignModal({
   const [endTime, setEndTime] = useState('10:30');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Pre-fill from drop target
   useEffect(() => {
   
     if (isOpen && session) {
       setStartTime(timeSlot || '09:00');
 
-      // Bitiş: start + 90 dakika
       const [h, m] = (timeSlot || '09:00').split(':').map(Number);
       const endMinutes = (h || 0) * 60 + (m || 0) + 90;
       const endH = Math.min(Math.floor(endMinutes / 60), 20);
@@ -78,7 +76,6 @@ export default function TimeAssignModal({
   const getDayLabel = (day: number) =>
     DND_DAYS.find((d) => d.value === day)?.label || `Gün ${day}`;
 
-  // Auto-resolve classroom from course
   const resolvedClassroom = useMemo(() => {
   
     if (!session) return null;
@@ -88,7 +85,6 @@ export default function TimeAssignModal({
     return getDefaultClassroom?.(session.courseTempId, session.sessionType) ?? null;
   }, [session, isMove, getDefaultClassroom]);
 
-  // Gerçek zamanlı çakışma kontrolü
   const previewConflicts = useMemo(() => {
   
     if (!session || !startTime || !endTime) return [];
@@ -158,7 +154,7 @@ export default function TimeAssignModal({
       size="md"
     >
       <div className="space-y-5">
-        {/* Oturum Bilgisi */}
+        {}
         <div
           className={cn(
             'p-4 rounded-xl border',
@@ -185,7 +181,7 @@ export default function TimeAssignModal({
           </div>
         </div>
 
-        {/* Zaman Ayarı */}
+        {}
         <div className="grid grid-cols-2 gap-4">
           <FormField label="Başlangıç" error={errors.startTime}>
             <TimePicker
@@ -212,7 +208,7 @@ export default function TimeAssignModal({
           </p>
         )}
 
-        {/* Derslik Bilgisi */}
+        {}
         {resolvedClassroom && resolvedClassroom.classroomId > 0 && (
           <div className="flex items-center gap-2 p-3 rounded-lg bg-mtu-navy-50/50 dark:bg-white/5 border border-mtu-navy-200/30 dark:border-white/10">
             <MapPin className="w-4 h-4 text-mtu-gray-500 shrink-0" />
@@ -222,7 +218,7 @@ export default function TimeAssignModal({
           </div>
         )}
 
-        {/* Çakışma Uyarıları */}
+        {}
         {previewConflicts.length > 0 && (
           <div className="p-3.5 rounded-xl border-l-4 border-l-red-400 bg-red-50/50 dark:bg-red-500/10 border border-red-200/50 dark:border-red-500/20">
             <div className="flex items-center gap-2 mb-2">
@@ -262,7 +258,7 @@ export default function TimeAssignModal({
         )}
       </div>
 
-      {/* Footer */}
+      {}
       <div className="flex justify-end gap-3 pt-4 mt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
         <Button variant="outline" onClick={onClose}>
           İptal
@@ -274,3 +270,4 @@ export default function TimeAssignModal({
     </Modal>
   );
 }
+

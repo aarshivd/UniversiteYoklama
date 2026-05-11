@@ -14,33 +14,24 @@ import { STORAGE_KEYS } from '@/utils/constants';
 import { getFromStorage, setToStorage } from '@/utils/helpers';
 import { usePrefersColorScheme } from '@/hooks/useMediaQuery';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 
 type Theme = 'light' | 'dark' | 'system';
 
 interface ThemeContextValue {
-  /** Kullanıcının seçtiği tema tercihi */
+
   theme: Theme;
-  /** Çözümlenmiş gerçek tema (system seçiliyse OS tercihine göre) */
+
   resolvedTheme: 'light' | 'dark';
-  /** Tema tercihini ayarla */
+
   setTheme: (theme: Theme) => void;
-  /** Light/dark arasında geçiş yap */
+
   toggleTheme: () => void;
 }
 
-// ============================================================================
-// CONTEXT
-// ============================================================================
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-/**
- * Theme context hook
- * @throws Error if used outside ThemeProvider
- */
+
 export function useTheme() {
   const context = useContext(ThemeContext);
   if (!context) {
@@ -49,40 +40,22 @@ export function useTheme() {
   return context;
 }
 
-// ============================================================================
-// PROVIDER
-// ============================================================================
 
 interface ThemeProviderProps {
   children: ReactNode;
   defaultTheme?: Theme;
 }
 
-/**
- * Theme state provider
- *
- * Features:
- * - localStorage persistence
- * - System theme detection via usePrefersColorScheme
- * - Auto-updates on OS theme change
- * - Meta theme-color updates for mobile browsers
- * - Memoized context value for performance
- */
+
 export function ThemeProvider({ children, defaultTheme = 'light' }: ThemeProviderProps) {
-  // State - getFromStorage ile SSR-safe
   const [theme, setThemeState] = useState<Theme>(() =>
     getFromStorage<Theme>(STORAGE_KEYS.THEME, defaultTheme)
   );
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
 
-  // System theme preference hook
   const systemTheme = usePrefersColorScheme();
 
-  // =========================================================================
-  // EFFECTS
-  // =========================================================================
 
-  // Resolve theme based on preference
   useEffect(() => {
   
     if (theme === 'system') {
@@ -92,7 +65,6 @@ export function ThemeProvider({ children, defaultTheme = 'light' }: ThemeProvide
     }
   }, [theme, systemTheme]);
 
-  // Apply theme to document
   useEffect(() => {
   
     const root = document.documentElement;
@@ -100,7 +72,6 @@ export function ThemeProvider({ children, defaultTheme = 'light' }: ThemeProvide
     root.classList.remove('light', 'dark');
     root.classList.add(resolvedTheme);
 
-    // Update meta theme-color for mobile browsers
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute(
@@ -110,9 +81,6 @@ export function ThemeProvider({ children, defaultTheme = 'light' }: ThemeProvide
     }
   }, [resolvedTheme]);
 
-  // =========================================================================
-  // CALLBACKS
-  // =========================================================================
 
   const setTheme = useCallback((newTheme: Theme) => {
   
@@ -125,9 +93,6 @@ export function ThemeProvider({ children, defaultTheme = 'light' }: ThemeProvide
     setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
   }, [resolvedTheme, setTheme]);
 
-  // =========================================================================
-  // MEMOIZED VALUE
-  // =========================================================================
 
   const value = useMemo(
     () => ({
@@ -145,3 +110,4 @@ export function ThemeProvider({ children, defaultTheme = 'light' }: ThemeProvide
     </ThemeContext.Provider>
   );
 }
+

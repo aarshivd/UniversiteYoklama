@@ -46,17 +46,17 @@ export default function DepartmentStats({ stats }: DepartmentStatsProps) {
     {
       name: t('admin.studentLabel'),
       value: stats.totalStudents,
-      fill: '#12A7CD', // turquoise
+      fill: '#12A7CD',
     },
     {
       name: t('admin.teacherLabel'),
       value: stats.totalTeachers,
-      fill: '#B99C71', // gold
+      fill: '#B99C71',
     },
     {
       name: t('admin.courseLabel'),
       value: stats.totalCourses,
-      fill: '#EF7F1A', // orange
+      fill: '#EF7F1A',
     },
   ];
 
@@ -105,3 +105,4 @@ export default function DepartmentStats({ stats }: DepartmentStatsProps) {
     </GlassCard>
   );
 }
+

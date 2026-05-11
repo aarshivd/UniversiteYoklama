@@ -24,7 +24,6 @@ export default function AttendanceTrendChart({
   reducedMotion = false,
 }: Readonly<AttendanceTrendChartProps>) {
   const { t } = useTranslation();
-  // Loading state
   if (isLoading) {
   
     return (
@@ -34,7 +33,6 @@ export default function AttendanceTrendChart({
     );
   }
 
-  // Empty state
   if (data.length === 0) {
   
     return (
@@ -96,3 +94,4 @@ export default function AttendanceTrendChart({
     </div>
   );
 }
+

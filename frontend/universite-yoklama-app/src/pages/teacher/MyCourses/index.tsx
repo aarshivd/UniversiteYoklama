@@ -15,17 +15,14 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { cn } from '@/utils/cn';
 
-// Components
 import CourseFilters from './components/CourseFilters';
 import TeacherCourseAccordionItem from './components/TeacherCourseAccordionItem';
 import TeacherWeeklyCalendar from './components/TeacherWeeklyCalendar';
 import TeacherCalendarSessionModal from './components/TeacherCalendarSessionModal';
 import CourseSessionsModal from './components/CourseSessionsModal';
 
-// Hooks
 import { useTeacherCourses } from './hooks/useTeacherCourses';
 
-// Types
 import type { TeacherCourse, TeacherCalendarSession, ViewMode } from './types';
 
 export default function MyCourses() {
@@ -73,7 +70,6 @@ export default function MyCourses() {
     });
   };
 
-  // Loading state
   if (isLoading && filteredCourses.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -87,7 +83,6 @@ export default function MyCourses() {
     );
   }
 
-  // Error state
   if (error && filteredCourses.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -117,23 +112,23 @@ export default function MyCourses() {
       animate={{ opacity: 1 }}
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-gradient-to-br from-mtu-turquoise-500 to-mtu-navy-600 text-white shadow-lg shadow-mtu-turquoise-500/25">
-            <BookOpen className="w-6 h-6" />
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2.5 rounded-xl bg-gradient-to-br from-mtu-turquoise-500 to-mtu-navy-600 text-white shadow-lg shadow-mtu-turquoise-500/25 shrink-0">
+            <BookOpen className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold text-mtu-navy-900 dark:text-white truncate">
               {t('teacher.myScheduleTitle')}
             </h1>
-            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
+            <p className="text-xs sm:text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
               {t('teacher.myScheduleDesc')}
             </p>
           </div>
         </div>
 
-        {/* View Toggle */}
+        {}
         <div className="flex items-center glass-inner rounded-xl p-1 self-start sm:self-auto">
           <button
             type="button"
@@ -166,7 +161,7 @@ export default function MyCourses() {
         </div>
       </div>
 
-      {/* Content - key forces remount on view change for clean animation */}
+      {}
       <motion.div
         key={viewMode}
         initial={{ opacity: 0, y: 10 }}
@@ -176,7 +171,7 @@ export default function MyCourses() {
       >
         {viewMode === 'list' ? (
           <>
-            {/* Exam Week Banner (list view) */}
+            {}
             {examWeekInfo.isExamWeek && (
               <div className="p-4 rounded-xl bg-gradient-to-r from-blue-50 to-blue-50/40 dark:from-blue-500/10 dark:to-transparent border border-blue-200/50 dark:border-blue-500/20 flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-500/20">
@@ -194,7 +189,6 @@ export default function MyCourses() {
             )}
 
             {examWeekInfo.isExamWeek ? (
-              // Exam week: show exam cards
               exams.length === 0 ? (
                 <EmptyState
                   icon={GraduationCap}
@@ -242,7 +236,7 @@ export default function MyCourses() {
               )
             ) : (
               <>
-                {/* Filters */}
+                {}
                 <GlassCard variant="light" padding="md">
                   <CourseFilters
                     filters={filters}
@@ -252,7 +246,7 @@ export default function MyCourses() {
                   />
                 </GlassCard>
 
-                {/* Accordion List */}
+                {}
                 {filteredCourses.length === 0 ? (
                   <EmptyState
                     icon={BookOpen}
@@ -288,7 +282,6 @@ export default function MyCourses() {
             )}
           </>
         ) : (
-          // Schedule View
           calendarSessions.length === 0 && examCalendarSessions.length === 0 ? (
             <EmptyState
               icon={CalendarDays}
@@ -308,7 +301,7 @@ export default function MyCourses() {
         )}
       </motion.div>
 
-      {/* Loading overlay for refetch */}
+      {}
       {isLoading && filteredCourses.length > 0 && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -320,13 +313,13 @@ export default function MyCourses() {
         </motion.div>
       )}
 
-      {/* Calendar Session Detail Modal */}
+      {}
       <TeacherCalendarSessionModal
         session={selectedCalendarSession}
         onClose={() => setSelectedCalendarSession(null)}
       />
 
-      {/* Course Sessions Modal */}
+      {}
       <CourseSessionsModal
         course={selectedCourse}
         isOpen={isModalOpen}
@@ -338,3 +331,4 @@ export default function MyCourses() {
     </motion.div>
   );
 }
+

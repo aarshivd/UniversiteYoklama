@@ -164,7 +164,6 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
     const hasError = !!error || !!localError;
     const isGlass = variant === 'glass' || variant === 'glass-light';
 
-    // Update filtered suggestions
     useEffect(() => {
       if (showSuggestions && inputValue.length > 0) {
         const filtered = suggestions.filter(suggestion =>
@@ -183,19 +182,16 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
         const trimmedTag = tag.trim();
         if (!trimmedTag) return;
 
-        // Check max tags
         if (maxTags && value.length >= maxTags) {
           setLocalError(`En fazla ${maxTags} etiket ekleyebilirsiniz`);
           return;
         }
 
-        // Check duplicates
         if (!allowDuplicates && value.includes(trimmedTag)) {
           setLocalError('Bu etiket zaten ekli');
           return;
         }
 
-        // Custom validation
         if (validateTag) {
           const result = validateTag(trimmedTag);
           if (result !== true) {
@@ -425,10 +421,10 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
             whileFocus={{ scale: 1.01 }}
             transition={{ duration: 0.2 }}
           >
-            {/* Tags */}
+            {}
             {renderTags()}
 
-            {/* Input */}
+            {}
             {(!maxTags || value.length < maxTags) && (
               <input
                 ref={(el) => {
@@ -455,7 +451,7 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
               />
             )}
 
-            {/* Add button for mobile */}
+            {}
             {inputValue.trim() && (
               <motion.button
                 type="button"
@@ -474,7 +470,7 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
             )}
           </motion.div>
 
-          {/* Suggestions Dropdown */}
+          {}
           <AnimatePresence>
             {showSuggestionList && (
               <motion.div
@@ -534,7 +530,7 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
           </AnimatePresence>
         </div>
 
-        {/* Error message */}
+        {}
         <AnimatePresence>
           {hasError && (
             <motion.p
@@ -550,7 +546,7 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
           )}
         </AnimatePresence>
 
-        {/* Hint message */}
+        {}
         {!hasError && hint && (
           <motion.p
             initial={{ opacity: 0 }}
@@ -562,7 +558,7 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
           </motion.p>
         )}
 
-        {/* Helper text */}
+        {}
         {allowDragReorder && value.length > 1 && (
           <motion.p
             initial={{ opacity: 0 }}
@@ -579,3 +575,4 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
 );
 
 TagInput.displayName = 'TagInput';
+

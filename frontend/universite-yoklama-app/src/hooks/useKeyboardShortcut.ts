@@ -1,8 +1,5 @@
 import { useEffect, useRef } from 'react';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 export interface KeyboardShortcutOptions {
   enabled?: boolean;
   preventDefault?: boolean;
@@ -12,9 +9,6 @@ export interface KeyboardShortcutOptions {
 
 export type KeyCombo = string | string[];
 
-// ============================================================================
-// HELPER FUNCTIONS
-// ============================================================================
 function isFormTag(element: HTMLElement): boolean {
   const tagName = element.tagName.toLowerCase();
   return (
@@ -57,15 +51,7 @@ function matchesKeyCombo(event: KeyboardEvent, combo: string): boolean {
   );
 }
 
-// ============================================================================
-// USE KEYBOARD SHORTCUT HOOK
-// ============================================================================
-/**
- * Register keyboard shortcuts
- * @param keys - Key combination (e.g., "ctrl+k", "shift+enter")
- * @param callback - Function to execute when shortcut is triggered
- * @param options - Configuration options
- */
+
 export function useKeyboardShortcut(
   keys: KeyCombo,
   callback: (event: KeyboardEvent) => void,
@@ -81,7 +67,6 @@ export function useKeyboardShortcut(
   const callbackRef = useRef(callback);
   const keysPressed = useRef(new Set<string>());
 
-  // Update callback ref when it changes
   useEffect(() => {
     callbackRef.current = callback;
   }, [callback]);
@@ -92,19 +77,15 @@ export function useKeyboardShortcut(
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
 
-      // Check if we should ignore form tags
       if (!enableOnFormTags && isFormTag(target)) {
         return;
       }
 
-      // Convert keys to array if it's a string
       const keyArray = Array.isArray(keys) ? keys : [keys];
 
-      // Check if any key combo matches
       const matches = keyArray.some((combo) => matchesKeyCombo(event, combo));
 
       if (matches) {
-        // Prevent repeated calls if key is held down
         if (!repeatOnHold && keysPressed.current.has(event.key)) {
           return;
         }
@@ -135,13 +116,8 @@ export function useKeyboardShortcut(
   }, [keys, enabled, preventDefault, enableOnFormTags, repeatOnHold]);
 }
 
-// ============================================================================
-// PRESET SHORTCUTS
-// ============================================================================
 
-/**
- * Listen for Escape key press
- */
+
 export function useEscapeKey(
   callback: (event: KeyboardEvent) => void,
   options?: Omit<KeyboardShortcutOptions, 'preventDefault'>
@@ -152,9 +128,7 @@ export function useEscapeKey(
   });
 }
 
-/**
- * Listen for Enter key press
- */
+
 export function useEnterKey(
   callback: (event: KeyboardEvent) => void,
   options?: KeyboardShortcutOptions
@@ -162,9 +136,7 @@ export function useEnterKey(
   useKeyboardShortcut('enter', callback, options);
 }
 
-/**
- * Listen for common search shortcut (Ctrl+K or Cmd+K)
- */
+
 export function useSearchShortcut(
   callback: (event: KeyboardEvent) => void,
   options?: Omit<KeyboardShortcutOptions, 'preventDefault'>
@@ -175,9 +147,7 @@ export function useSearchShortcut(
   });
 }
 
-/**
- * Listen for Save shortcut (Ctrl+S or Cmd+S)
- */
+
 export function useSaveShortcut(
   callback: (event: KeyboardEvent) => void,
   options?: Omit<KeyboardShortcutOptions, 'preventDefault'>
@@ -188,9 +158,7 @@ export function useSaveShortcut(
   });
 }
 
-/**
- * Listen for Copy shortcut (Ctrl+C or Cmd+C)
- */
+
 export function useCopyShortcut(
   callback: (event: KeyboardEvent) => void,
   options?: KeyboardShortcutOptions
@@ -198,9 +166,7 @@ export function useCopyShortcut(
   useKeyboardShortcut(['ctrl+c', 'meta+c'], callback, options);
 }
 
-/**
- * Listen for Paste shortcut (Ctrl+V or Cmd+V)
- */
+
 export function usePasteShortcut(
   callback: (event: KeyboardEvent) => void,
   options?: KeyboardShortcutOptions
@@ -208,9 +174,7 @@ export function usePasteShortcut(
   useKeyboardShortcut(['ctrl+v', 'meta+v'], callback, options);
 }
 
-/**
- * Listen for Undo shortcut (Ctrl+Z or Cmd+Z)
- */
+
 export function useUndoShortcut(
   callback: (event: KeyboardEvent) => void,
   options?: Omit<KeyboardShortcutOptions, 'preventDefault'>
@@ -221,9 +185,7 @@ export function useUndoShortcut(
   });
 }
 
-/**
- * Listen for Redo shortcut (Ctrl+Shift+Z or Cmd+Shift+Z)
- */
+
 export function useRedoShortcut(
   callback: (event: KeyboardEvent) => void,
   options?: Omit<KeyboardShortcutOptions, 'preventDefault'>
@@ -234,9 +196,7 @@ export function useRedoShortcut(
   });
 }
 
-/**
- * Listen for arrow keys
- */
+
 export function useArrowKeys(
   callbacks: {
     up?: (event: KeyboardEvent) => void;
@@ -254,12 +214,7 @@ export function useArrowKeys(
   useKeyboardShortcut('arrowright', right || (() => {}), { ...options, enabled: !!right });
 }
 
-// ============================================================================
-// USE HOT KEYS
-// ============================================================================
-/**
- * Register multiple keyboard shortcuts at once
- */
+
 export function useHotkeys(
   hotkeys: Record<string, (event: KeyboardEvent) => void>,
   options?: KeyboardShortcutOptions
@@ -292,3 +247,4 @@ export function useHotkeys(
     };
   }, [hotkeys, options]);
 }
+

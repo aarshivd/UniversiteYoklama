@@ -1,18 +1,9 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// USER TYPES - Kullanıcı Yönetimi Tipleri
-// Backend: FacultyDTOs.cs (UserListDto, UpdateUserDto) karşılığı
-// ═══════════════════════════════════════════════════════════════════════════════
 
-// Import UserRole from constants (single source of truth)
 import type { UserRole } from '@/utils/constants';
 
-// Re-export for external use
 export type { UserRole };
 
-/**
- * Kullanıcı listesi
- * Backend: UserListDto
- */
+
 export interface UserListItem {
   id: number;
   email: string;
@@ -29,10 +20,7 @@ export interface UserListItem {
   createdDate: string;
 }
 
-/**
- * Kullanıcı güncelleme
- * Backend: UpdateUserDto
- */
+
 export interface UpdateUserDto {
   email: string;
   firstName: string;
@@ -42,10 +30,7 @@ export interface UpdateUserDto {
   departmentId?: number;
 }
 
-/**
- * Öğretmen detay
- * Backend: TeacherDto
- */
+
 export interface Teacher {
   id: number;
   email: string;
@@ -60,10 +45,7 @@ export interface Teacher {
   isActive?: boolean;
 }
 
-/**
- * Öğrenci detay
- * Backend: StudentDto
- */
+
 export interface Student {
   id: number;
   email: string;
@@ -79,10 +61,7 @@ export interface Student {
   isActive?: boolean;
 }
 
-/**
- * Admin detay
- * Backend: AdminDto
- */
+
 export interface Admin {
   id: number;
   email: string;
@@ -96,10 +75,7 @@ export interface Admin {
   isActive?: boolean;
 }
 
-/**
- * SuperAdmin detay
- * Backend: SuperAdminDto
- */
+
 export interface SuperAdmin {
   id: number;
   email: string;
@@ -114,10 +90,7 @@ export interface SuperAdmin {
   managedDepartmentCount?: number;
 }
 
-/**
- * AlfaAdmin detay
- * Backend: AlfaAdminDto
- */
+
 export interface AlfaAdmin {
   id: number;
   email: string;
@@ -128,10 +101,7 @@ export interface AlfaAdmin {
   managedFacultyCount?: number;
 }
 
-/**
- * Kullanıcı yönetimi detay
- * Backend: UserManagementDto
- */
+
 export interface UserManagement {
   id: number;
   email: string;
@@ -152,20 +122,14 @@ export interface UserManagement {
   promotedDate?: string;
 }
 
-/**
- * Kullanıcı durumu değiştirme
- * Backend: ToggleUserStatusDto
- */
+
 export interface ToggleUserStatusDto {
   userId: number;
   isActive: boolean;
   note?: string;
 }
 
-/**
- * Kullanıcı durumu sonucu
- * Backend: UserStatusResultDto
- */
+
 export interface UserStatusResult {
   success: boolean;
   message?: string;
@@ -173,9 +137,7 @@ export interface UserStatusResult {
   newStatus: boolean;
 }
 
-/**
- * Kullanıcı filtresi
- */
+
 export interface UserFilter {
   userType?: UserRole;
   departmentId?: number;
@@ -185,3 +147,4 @@ export interface UserFilter {
   page?: number;
   pageSize?: number;
 }
+

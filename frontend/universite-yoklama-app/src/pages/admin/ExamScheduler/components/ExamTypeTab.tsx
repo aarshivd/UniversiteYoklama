@@ -4,9 +4,6 @@ import { cn } from '@/utils/cn';
 import { EXAM_TYPE_CONFIG } from '../types';
 import type { ExamType } from '../types';
 
-// =========================================================================
-// TYPES
-// =========================================================================
 
 interface ExamTypeTabProps {
   activeType: ExamType;
@@ -14,9 +11,6 @@ interface ExamTypeTabProps {
   disabled?: boolean;
 }
 
-// =========================================================================
-// CONSTANTS
-// =========================================================================
 
 const EXAM_TABS: ExamType[] = ['Midterm', 'Final', 'Makeup'];
 
@@ -32,9 +26,6 @@ const INACTIVE_HOVER: Record<ExamType, string> = {
   Makeup: 'hover:bg-mtu-gold-50/50 dark:hover:bg-mtu-gold-500/10',
 };
 
-// =========================================================================
-// COMPONENT
-// =========================================================================
 
 export default function ExamTypeTab({ activeType, onTypeChange, disabled }: ExamTypeTabProps) {
   return (
@@ -66,3 +57,4 @@ export default function ExamTypeTab({ activeType, onTypeChange, disabled }: Exam
     </div>
   );
 }
+

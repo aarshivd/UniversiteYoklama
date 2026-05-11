@@ -98,12 +98,10 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
     const renderIcon = (icon: React.ReactNode | LucideIcon) => {
       if (!icon) return null;
 
-      // Eğer zaten geçerli bir React elementi ise (JSX), direkt döndür
       if (React.isValidElement(icon)) {
         return icon;
       }
 
-      // Aksi halde, bir bileşen (function veya forwardRef) - render et
       return React.createElement(icon as React.ComponentType<{ className?: string }>, {
         className: 'w-5 h-5'
       });
@@ -364,3 +362,4 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
 
 RadioGroup.displayName = 'RadioGroup';
 export { radioVariants };
+

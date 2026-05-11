@@ -197,7 +197,7 @@ export default function CoursePerformanceTable({
 
   return (
     <GlassCard variant="strong" padding="none" className="overflow-hidden">
-      {/* Header */}
+      {}
       <div className="px-5 py-4 border-b border-mtu-navy-100/50 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
@@ -234,3 +234,4 @@ export default function CoursePerformanceTable({
     </GlassCard>
   );
 }
+

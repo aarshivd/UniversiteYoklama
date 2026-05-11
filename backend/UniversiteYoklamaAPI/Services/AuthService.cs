@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -17,7 +18,10 @@ namespace UniversiteYoklamaAPI.Services
         private readonly IEmailService _emailService;
         private readonly IDeviceService _deviceService;
         private readonly IWebAuthnService _webAuthnService;
+        private readonly IDeviceRiskScoreService? _riskScoreService;
+        private readonly IPushNotificationService? _pushService;
         private readonly ILogger<AuthService> _logger;
+        private readonly IHttpContextAccessor? _httpContextAccessor;
 
         public AuthService(
             ApplicationDbContext context,
@@ -25,7 +29,10 @@ namespace UniversiteYoklamaAPI.Services
             IEmailService emailService,
             IDeviceService deviceService,
             IWebAuthnService webAuthnService,
-            ILogger<AuthService> logger)
+            ILogger<AuthService> logger,
+            IHttpContextAccessor? httpContextAccessor = null,
+            IDeviceRiskScoreService? riskScoreService = null,
+            IPushNotificationService? pushService = null)
         {
             _context = context;
             _configuration = configuration;
@@ -33,16 +40,73 @@ namespace UniversiteYoklamaAPI.Services
             _deviceService = deviceService;
             _webAuthnService = webAuthnService;
             _logger = logger;
+            _httpContextAccessor = httpContextAccessor;
+            _riskScoreService = riskScoreService;
+            _pushService = pushService;
+        }
+
+        private static string FormatUserAgentLabel(string? userAgent)
+        {
+            if (string.IsNullOrWhiteSpace(userAgent)) return "Bilinmeyen Cihaz";
+            var lower = userAgent.ToLowerInvariant();
+            string browser;
+            if (lower.Contains("edg/") || lower.Contains("edge/")) browser = "Edge";
+            else if (lower.Contains("opr/") || lower.Contains("opera/")) browser = "Opera";
+            else if (lower.Contains("firefox/")) browser = "Firefox";
+            else if (lower.Contains("chrome/")) browser = "Chrome";
+            else if (lower.Contains("safari/")) browser = "Safari";
+            else browser = "Tarayıcı";
+
+            string os;
+            if (lower.Contains("windows")) os = "Windows";
+            else if (lower.Contains("mac") || lower.Contains("darwin")) os = "macOS";
+            else if (lower.Contains("android")) os = "Android";
+            else if (lower.Contains("iphone") || lower.Contains("ipad") || lower.Contains("ios")) os = "iOS";
+            else if (lower.Contains("linux")) os = "Linux";
+            else os = "Bilinmeyen";
+
+            return $"{browser} - {os}";
+        }
+
+        private async Task<DeviceRiskScore> ComputeRiskAsync(int userId, StudentDevice? device)
+        {
+            if (_riskScoreService == null)
+                return new DeviceRiskScore { UserId = userId, Score = 0, Action = RiskAction.Allow };
+
+            var http = _httpContextAccessor?.HttpContext;
+            var signals = new RiskSignals
+            {
+                IsHardwareBacked = device?.IsHardwareBacked,
+                SecurityLevel = device?.SecurityLevel,
+                DeviceIntegrityVerdict = http?.Items["DeviceIntegrity"] as string,
+                AppIntegrityVerdict = http?.Items["AppIntegrity"] as string,
+                AttestationVerified = device?.SecurityLevel is "strongbox" or "tee" or "secure_enclave",
+            };
+
+            if (!string.IsNullOrEmpty(device?.DeviceHash))
+            {
+                var since = DateTime.UtcNow.AddHours(-1);
+                var threatCounts = await _context.ThreatEvents
+                    .Where(t => t.DeviceFingerprintHash == device.DeviceHash && t.CreatedAt >= since)
+                    .GroupBy(t => t.Severity)
+                    .Select(g => new { Severity = g.Key, Count = g.Count() })
+                    .ToListAsync();
+                signals.RecentBlockThreats = threatCounts.FirstOrDefault(x => x.Severity == "block")?.Count ?? 0;
+                signals.RecentWarnThreats = threatCounts.FirstOrDefault(x => x.Severity == "warn")?.Count ?? 0;
+            }
+
+            var since24 = DateTime.UtcNow.AddHours(-24);
+            signals.MockLocationDetected = await _context.AuditLogs
+                .AnyAsync(a => a.UserId == userId
+                            && a.Action == AuditActions.MockLocationDetected
+                            && a.CreatedAt >= since24);
+
+            return await _riskScoreService.CalculateAsync(userId, device, signals);
         }
 
         #region WebAuthn-Zorunlu Login
 
-        /// <summary>
-        /// Zero Trust Login:
-        /// Öğrenciler → E-posta+şifre doğru ise WebAuthn assertion/registration options döner
-        /// Öğretmen/Admin → E-posta+şifre doğru ise doğrudan JWT döner
-        /// </summary>
-        public async Task<AuthResponseWithDeviceDto> LoginAsync(LoginDto loginDto, string? ipAddress, string? userAgent, string? dpopKeyThumbprint = null)
+        public async Task<AuthResponseWithDeviceDto> LoginAsync(LoginDto loginDto, string? ipAddress, string? userAgent, string? dpopKeyThumbprint = null, string? clientPlatform = null)
         {
             try
             {
@@ -51,7 +115,6 @@ namespace UniversiteYoklamaAPI.Services
                     .Include(u => u.Department)
                     .FirstOrDefaultAsync(u => u.Email.ToLower() == loginDto.Email.ToLower());
 
-                // Temel doğrulama kontrolleri
                 if (user == null || !BCrypt.Net.BCrypt.Verify(loginDto.Password, user.PasswordHash))
                 {
                     await _deviceService.LogAuditAsync(
@@ -89,13 +152,11 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // ÖĞRENCİ İÇİN WEBAUTHN ZORUNLU
                 if (user.UserType == UserRoles.Student)
                 {
-                    return await HandleStudentLoginAsync(user, ipAddress, userAgent, dpopKeyThumbprint);
+                    return await HandleStudentLoginAsync(user, ipAddress, userAgent, dpopKeyThumbprint, clientPlatform);
                 }
 
-                // DİĞER ROLLER İÇİN NORMAL LOGIN (WebAuthn yok)
                 var token = GenerateJwtToken(user, null, dpopKeyThumbprint);
 
                 await _deviceService.LogAuditAsync(
@@ -126,25 +187,212 @@ namespace UniversiteYoklamaAPI.Services
             }
         }
 
-        /// <summary>
-        /// Zero Trust öğrenci login akışı:
-        /// - Aktif WebAuthn credential VAR → assertion options döndür (doğrulama gerekli)
-        /// - Aktif WebAuthn credential YOK → registration options döndür (cihaz kaydı gerekli)
-        /// FingerprintJS YOK — sadece WebAuthn/FIDO2
-        /// </summary>
         private async Task<AuthResponseWithDeviceDto> HandleStudentLoginAsync(
             User user,
             string? ipAddress,
             string? userAgent,
-            string? dpopKeyThumbprint = null)
+            string? dpopKeyThumbprint = null,
+            string? clientPlatform = null)
         {
-            // Aktif WebAuthn credential var mı?
+            var isMobile = clientPlatform == "android" || clientPlatform == "ios";
+            if (isMobile)
+            {
+                if (string.IsNullOrEmpty(dpopKeyThumbprint))
+                {
+                    await _deviceService.LogAuditAsync(
+                        AuditActions.LoginFailed, user.Id,
+                        $"Mobil giriş engellendi — DPoP proof header'ı eksik (platform: {clientPlatform})",
+                        ipAddress, userAgent, "/api/auth/login", false,
+                        "DPoP proof header eksik");
+                    return new AuthResponseWithDeviceDto
+                    {
+                        Success = false,
+                        Message = "Cihaz güvenlik doğrulaması yapılamadı. " +
+                                  "Lütfen sırasıyla deneyin: " +
+                                  "1) Uygulamayı tamamen kapatıp yeniden açın, " +
+                                  "2) Telefonu yeniden başlatın, " +
+                                  "3) Uygulamanın güncel sürümünü yükleyin. " +
+                                  "Sorun devam ederse 'Cihaz Değişiklik Talebi' yapın.",
+                    };
+                }
+
+                var dpopConflict = await _deviceService.GetActiveDeviceByDPoPThumbprintAsync(dpopKeyThumbprint);
+                if (dpopConflict != null && dpopConflict.UserId != user.Id)
+                {
+                    await _deviceService.LogAuditAsync(
+                        AuditActions.LoginFailed, user.Id,
+                        $"Mobil giriş engellendi — DPoP thumbprint başka kullanıcıya (#{dpopConflict.UserId}) bağlı",
+                        ipAddress, userAgent, "/api/auth/login", false);
+                    return new AuthResponseWithDeviceDto
+                    {
+                        Success = false,
+                        DeviceConflict = true,
+                        Message = "Bu cihaz başka bir kullanıcıya kayıtlı. Cihaz değişiklik talebi oluşturmanız gerekiyor.",
+                        User = null,
+                    };
+                }
+
+                var hasMobileWebAuthn = await _context.WebAuthnCredentials
+                    .AnyAsync(c => c.UserId == user.Id && c.IsActive && c.Platform == DevicePlatform.Mobile);
+
+                if (hasMobileWebAuthn)
+                {
+                    var options = await _webAuthnService.GetLoginOptionsAsync(user.Email, ipAddress, userAgent);
+                    if (!options.Success)
+                    {
+                        return new AuthResponseWithDeviceDto
+                        {
+                            Success = false,
+                            Message = options.Message ?? "WebAuthn doğrulama başlatılamadı."
+                        };
+                    }
+
+                    await _deviceService.LogAuditAsync(
+                        AuditActions.LoginSuccess, user.Id,
+                        $"Mobil WebAuthn assertion gerekli (platform: {clientPlatform})",
+                        ipAddress, userAgent, "/api/auth/login", true);
+
+                    return new AuthResponseWithDeviceDto
+                    {
+                        Success = true,
+                        WebAuthnRequired = true,
+                        WebAuthnRegistered = true,
+                        Message = "Biyometrik doğrulama gerekli.",
+                        AssertionOptionsJson = options.OptionsJson,
+                        User = MapToUserDto(user)
+                    };
+                }
+
+                var legacyDevice = await _context.StudentDevices
+                    .FirstOrDefaultAsync(d => d.UserId == user.Id && d.IsActive && d.Platform == DevicePlatform.Mobile);
+
+                if (legacyDevice == null && !string.IsNullOrEmpty(dpopKeyThumbprint))
+                {
+                    var deviceByThumb = await _deviceService.GetActiveDeviceByDPoPThumbprintAsync(dpopKeyThumbprint);
+                    if (deviceByThumb?.UserId == user.Id) legacyDevice = deviceByThumb;
+                }
+
+                if (legacyDevice != null)
+                {
+                    if (!string.IsNullOrEmpty(dpopKeyThumbprint) && legacyDevice.DPoPKeyThumbprint != dpopKeyThumbprint)
+                    {
+                        legacyDevice.DPoPKeyThumbprint = dpopKeyThumbprint;
+                        legacyDevice.LastUsedAt = DateTime.UtcNow;
+                        await _context.SaveChangesAsync();
+                    }
+
+                    var risk = await ComputeRiskAsync(user.Id, legacyDevice);
+                    if (risk.Action == RiskAction.Block)
+                    {
+                        await _deviceService.LogAuditAsync(
+                            AuditActions.LoginFailed, user.Id,
+                            $"Risk skor BLOCK: {risk.Score} ({string.Join(", ", risk.Reasons)})",
+                            ipAddress, userAgent, "/api/auth/login", false);
+                        return new AuthResponseWithDeviceDto
+                        {
+                            Success = false,
+                            Message = $"Güvenlik kontrolü başarısız: {string.Join(", ", risk.Reasons)}",
+                            RiskScore = risk.Score, RiskAction = risk.ActionString, RiskReasons = risk.Reasons,
+                        };
+                    }
+
+                    var legacyToken = GenerateJwtToken(user, null, dpopKeyThumbprint);
+                    await _deviceService.LogAuditAsync(
+                        AuditActions.LoginSuccess, user.Id,
+                        $"Mobil giriş (legacy StudentDevice) — platform: {clientPlatform}",
+                        ipAddress, userAgent, "/api/auth/login", true);
+
+                    return new AuthResponseWithDeviceDto
+                    {
+                        Success = true,
+                        Token = legacyToken,
+                        User = MapToUserDto(user),
+                        ForcePasswordChange = user.ForcePasswordChange,
+                        DeviceSecurityLevel = legacyDevice.SecurityLevel
+                            ?? (legacyDevice.IsHardwareBacked ? "hardware" : "software"),
+                        RiskScore = risk.Score, RiskAction = risk.ActionString, RiskReasons = risk.Reasons,
+                        Message = "Giriş başarılı"
+                    };
+                }
+
+                var isDevelopmentEnv = string.Equals(
+                    Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"),
+                    "Development",
+                    StringComparison.OrdinalIgnoreCase);
+                var allowDevBypass = isDevelopmentEnv
+                    && _configuration.GetValue<bool>("Security:AllowMobileBindWithoutWebAuthn", false);
+                if (allowDevBypass && !string.IsNullOrEmpty(dpopKeyThumbprint))
+                {
+                    var deviceLabel = $"{clientPlatform?.ToUpperInvariant() ?? "MOBILE"} - dev";
+                    var devDevice = await _deviceService.RegisterDeviceAsync(
+                        userId: user.Id,
+                        fingerprint: dpopKeyThumbprint,
+                        deviceName: deviceLabel,
+                        userAgent: userAgent,
+                        ipAddress: ipAddress,
+                        dpopKeyThumbprint: dpopKeyThumbprint,
+                        isHardwareBacked: false,
+                        securityLevel: "software",
+                        platform: DevicePlatform.Mobile);
+
+                    var devToken = GenerateJwtToken(user, null, dpopKeyThumbprint);
+
+                    await _deviceService.LogAuditAsync(
+                        AuditActions.LoginSuccess, user.Id,
+                        $"Mobile DEV bypass — WebAuthn skip, JWT issued (platform: {clientPlatform})",
+                        ipAddress, userAgent, "/api/auth/login", true);
+
+                    _logger.LogWarning(
+                        "Mobile dev bind — WebAuthn skip, JWT döndürüldü userId={UserId}. " +
+                        "Production'da Security:AllowMobileBindWithoutWebAuthn=false olmalı.",
+                        user.Id);
+
+                    return new AuthResponseWithDeviceDto
+                    {
+                        Success = true,
+                        Token = devToken,
+                        User = MapToUserDto(user),
+                        ForcePasswordChange = user.ForcePasswordChange,
+                        DeviceSecurityLevel = "software",
+                        Message = "Giriş başarılı (geliştirme modu — WebAuthn atlandı)"
+                    };
+                }
+
+                var regOptions = await _webAuthnService.GetRegistrationOptionsForLoginAsync(
+                    user.Id, user.Email, ipAddress, userAgent, DevicePlatform.Mobile);
+
+                if (!regOptions.Success)
+                {
+                    return new AuthResponseWithDeviceDto
+                    {
+                        Success = false,
+                        Message = regOptions.Message ?? "WebAuthn kayıt başlatılamadı."
+                    };
+                }
+
+                await _deviceService.LogAuditAsync(
+                    AuditActions.LoginSuccess, user.Id,
+                    $"Mobil WebAuthn kayıt gerekli (platform: {clientPlatform})",
+                    ipAddress, userAgent, "/api/auth/login", true);
+
+                return new AuthResponseWithDeviceDto
+                {
+                    Success = true,
+                    WebAuthnRequired = true,
+                    WebAuthnRegistered = false,
+                    Message = "Cihaz kaydı gerekli. Biyometrik kimliğinizi kaydedin.",
+                    RegistrationOptionsJson = regOptions.OptionsJson,
+                    User = MapToUserDto(user)
+                };
+            }
+
+            var webPlatform = PlatformDetector.DetectPlatform(_httpContextAccessor?.HttpContext);
+
             var hasCredential = await _context.WebAuthnCredentials
-                .AnyAsync(c => c.UserId == user.Id && c.IsActive);
+                .AnyAsync(c => c.UserId == user.Id && c.IsActive && c.Platform == webPlatform);
 
             if (hasCredential)
             {
-                // SENARYO 1: Credential var → assertion options döndür
                 var options = await _webAuthnService.GetLoginOptionsAsync(
                     user.Email, ipAddress, userAgent);
 
@@ -160,7 +408,7 @@ namespace UniversiteYoklamaAPI.Services
                 await _deviceService.LogAuditAsync(
                     AuditActions.LoginSuccess,
                     user.Id,
-                    "WebAuthn assertion gerekli — credential mevcut",
+                    $"WebAuthn assertion gerekli — credential mevcut ({PlatformDetector.GetDisplayName(webPlatform)})",
                     ipAddress,
                     userAgent,
                     "/api/auth/login",
@@ -174,14 +422,12 @@ namespace UniversiteYoklamaAPI.Services
                     Message = "Biyometrik doğrulama gerekli.",
                     AssertionOptionsJson = options.OptionsJson,
                     User = MapToUserDto(user)
-                    // Token YOK — WebAuthn assertion tamamlandıktan sonra verilecek
                 };
             }
             else
             {
-                // SENARYO 2: Credential yok → registration options döndür
                 var options = await _webAuthnService.GetRegistrationOptionsForLoginAsync(
-                    user.Id, user.Email, ipAddress, userAgent);
+                    user.Id, user.Email, ipAddress, userAgent, webPlatform);
 
                 if (!options.Success)
                 {
@@ -209,7 +455,6 @@ namespace UniversiteYoklamaAPI.Services
                     Message = "Cihaz kaydı gerekli. Biyometrik kimliğinizi kaydedin.",
                     RegistrationOptionsJson = options.OptionsJson,
                     User = MapToUserDto(user)
-                    // Token YOK — WebAuthn registration tamamlandıktan sonra verilecek
                 };
             }
         }
@@ -218,11 +463,11 @@ namespace UniversiteYoklamaAPI.Services
 
         #region JWT Token Generation
 
-        /// <summary>
-        /// JWT token oluşturur
-        /// webAuthnCredentialId: Öğrenciler için WebAuthn credential DB ID'si (diğer roller için null)
-        /// dpopKeyThumbprint: DPoP public key thumbprint (sender-constrained token için)
-        /// </summary>
+        public string GenerateAccessTokenForUser(User user, string? dpopKeyThumbprint)
+        {
+            return GenerateJwtToken(user, null, dpopKeyThumbprint);
+        }
+
         internal string GenerateJwtToken(User user, int? webAuthnCredentialId, string? dpopKeyThumbprint = null)
         {
             var tokenHandler = new JwtSecurityTokenHandler();
@@ -235,7 +480,7 @@ namespace UniversiteYoklamaAPI.Services
                 new Claim(ClaimTypes.Email, user.Email),
                 new Claim(ClaimTypes.Name, $"{user.FirstName} {user.LastName}"),
                 new Claim(ClaimTypes.Role, user.UserType),
-                new Claim("tokenVersion", user.TokenVersion.ToString()) // Token revocation için
+                new Claim("tokenVersion", user.TokenVersion.ToString())
             };
 
             if (!string.IsNullOrEmpty(user.StudentNumber))
@@ -253,14 +498,12 @@ namespace UniversiteYoklamaAPI.Services
                 claims.Add(new Claim("FacultyId", user.FacultyId.Value.ToString()));
             }
 
-            // Öğrenciler için WebAuthn credential ID claim'i
             if (webAuthnCredentialId.HasValue)
             {
                 claims.Add(new Claim("webAuthnCredentialId", webAuthnCredentialId.Value.ToString()));
                 claims.Add(new Claim("authMethod", "webauthn"));
             }
 
-            // DPoP sender-constrained token: cnf.jkt claim'i ile key binding
             if (!string.IsNullOrEmpty(dpopKeyThumbprint))
             {
                 var cnfValue = System.Text.Json.JsonSerializer.Serialize(new { jkt = dpopKeyThumbprint });
@@ -284,15 +527,135 @@ namespace UniversiteYoklamaAPI.Services
             return tokenHandler.WriteToken(token);
         }
 
+        public async Task<AuthResponseDto> CompleteDeviceBindingAsync(
+            int userId, string fingerprint, string? deviceName,
+            string? userAgent, string? ipAddress, string? dpopKeyThumbprint,
+            bool? isHardwareBacked = null, string? securityLevel = null,
+            string? deviceModel = null, string? osVersion = null, string? brand = null)
+        {
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null || !user.IsActive)
+            {
+                return new AuthResponseDto { Success = false, Message = "Kullanıcı bulunamadı" };
+            }
+
+            try
+            {
+                var hasActiveMobileDevice = await _context.StudentDevices
+                    .AnyAsync(d => d.UserId == userId && d.IsActive && d.Platform == DevicePlatform.Mobile);
+
+                if (hasActiveMobileDevice)
+                {
+                    await _deviceService.LogAuditAsync(
+                        AuditActions.LoginFailed,
+                        userId,
+                        "Bind-device reddedildi — hesabın zaten aktif mobil cihazı var",
+                        ipAddress,
+                        userAgent,
+                        "/api/auth/bind-device",
+                        false);
+
+                    if (_pushService != null)
+                    {
+                        var deviceLabel = FormatUserAgentLabel(userAgent);
+                        _ = Task.Run(async () =>
+                        {
+                            try
+                            {
+                                await _pushService.SendNewDeviceLoginPromptAsync(
+                                    userId, deviceLabel, ipAddress ?? "", "");
+                            }
+                            catch (Exception ex)
+                            {
+                                _logger.LogWarning(ex, "Push notification (new device prompt) gönderilemedi userId={UserId}", userId);
+                            }
+                        });
+                    }
+
+                    return new AuthResponseDto
+                    {
+                        Success = false,
+                        RequireDeviceChange = true,
+                        Message = "Bu hesabın zaten aktif bir mobil cihazı var. Yeni cihaza geçmek için cihaz değişiklik talebi yapmalısınız."
+                    };
+                }
+
+                await _deviceService.RegisterDeviceAsync(
+                    userId, fingerprint, deviceName, userAgent, ipAddress, dpopKeyThumbprint, isHardwareBacked, securityLevel,
+                    DevicePlatform.Mobile, deviceModel, osVersion, brand);
+
+                await _deviceService.LogAuditAsync(
+                    AuditActions.LoginSuccess,
+                    userId,
+                    $"Mobil cihaz kaydı tamamlandı (hardware-backed: {isHardwareBacked == true}, level: {securityLevel ?? "unknown"})",
+                    ipAddress,
+                    userAgent,
+                    "/api/auth/bind-device",
+                    true);
+
+                var token = GenerateJwtToken(user, null, dpopKeyThumbprint);
+                return new AuthResponseDto
+                {
+                    Success = true,
+                    Token = token,
+                    User = MapToUserDto(user),
+                    DeviceSecurityLevel = securityLevel
+                        ?? (isHardwareBacked == true ? "hardware" : "software"),
+                    Message = "Cihaz başarıyla kaydedildi"
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Device binding error for user {UserId}", userId);
+                return new AuthResponseDto { Success = false, Message = "Cihaz kaydı başarısız" };
+            }
+        }
+
+        internal string GenerateTempToken(int userId, string? dpopKeyThumbprint = null)
+        {
+            if (string.IsNullOrEmpty(dpopKeyThumbprint))
+            {
+                throw new InvalidOperationException(
+                    "STRICT: TempToken üretmek için DPoP key thumbprint zorunlu. " +
+                    "Mobile login akışında DPoP proof header'ı ile gelmiş olmalı.");
+            }
+
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var key = Encoding.ASCII.GetBytes(_configuration["JwtSettings:Secret"]
+                ?? throw new InvalidOperationException("JWT Secret not found"));
+
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                new Claim("scope", "device-binding")
+            };
+
+            var cnfValue = System.Text.Json.JsonSerializer.Serialize(new { jkt = dpopKeyThumbprint });
+            claims.Add(new Claim("cnf", cnfValue, ClaimValueTypes.String));
+
+            var tokenDescriptor = new SecurityTokenDescriptor
+            {
+                Subject = new ClaimsIdentity(claims),
+                Expires = DateTime.UtcNow.AddMinutes(5),
+                SigningCredentials = new SigningCredentials(
+                    new SymmetricSecurityKey(key),
+                    SecurityAlgorithms.HmacSha256Signature),
+                Issuer = _configuration["JwtSettings:Issuer"],
+                Audience = _configuration["JwtSettings:Audience"]
+            };
+
+            var token = tokenHandler.CreateToken(tokenDescriptor);
+            return tokenHandler.WriteToken(token);
+        }
+
         #endregion
 
         #region Registration Methods
 
-        public async Task<SendCodeResponseDto> SendRegistrationCodeAsync(SendVerificationCodeDto dto)
+        public async Task<SendCodeResponseDto> CheckRegistrationAvailabilityAsync(RegisterCheckAvailabilityDto dto)
         {
             try
             {
-                // Email domain kontrolü - Sadece @ozal.edu.tr
                 if (!dto.Email.ToLower().EndsWith("@ozal.edu.tr"))
                 {
                     return new SendCodeResponseDto
@@ -302,7 +665,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Email kontrolü
                 if (await _context.Users.AnyAsync(u => u.Email.ToLower() == dto.Email.ToLower() && u.IsEmailVerified && u.IsActive))
                 {
                     return new SendCodeResponseDto
@@ -312,7 +674,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Öğrenci numarası kontrolü
                 if (dto.UserType == "Student" && !string.IsNullOrEmpty(dto.StudentNumber))
                 {
                     if (await _context.Users.AnyAsync(u => u.StudentNumber == dto.StudentNumber && u.IsEmailVerified && u.IsActive))
@@ -325,7 +686,73 @@ namespace UniversiteYoklamaAPI.Services
                     }
                 }
 
-                // Fakülte ve Bölüm kontrolü
+                if (dto.FacultyId.HasValue && dto.DepartmentId.HasValue)
+                {
+                    var department = await _context.Departments
+                        .FirstOrDefaultAsync(d => d.Id == dto.DepartmentId.Value && d.FacultyId == dto.FacultyId.Value);
+
+                    if (department == null)
+                    {
+                        return new SendCodeResponseDto
+                        {
+                            Success = false,
+                            Message = "Geçersiz fakülte veya bölüm seçimi."
+                        };
+                    }
+                }
+
+                return new SendCodeResponseDto
+                {
+                    Success = true,
+                    Message = "Email ve bilgiler kullanılabilir.",
+                    Email = dto.Email
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in CheckRegistrationAvailabilityAsync");
+                return new SendCodeResponseDto
+                {
+                    Success = false,
+                    Message = "Kontrol işleminde hata oluştu."
+                };
+            }
+        }
+
+        public async Task<SendCodeResponseDto> SendRegistrationCodeAsync(SendVerificationCodeDto dto)
+        {
+            try
+            {
+                if (!dto.Email.ToLower().EndsWith("@ozal.edu.tr"))
+                {
+                    return new SendCodeResponseDto
+                    {
+                        Success = false,
+                        Message = "Sadece @ozal.edu.tr uzantılı email adresleri ile kayıt olunabilir."
+                    };
+                }
+
+                if (await _context.Users.AnyAsync(u => u.Email.ToLower() == dto.Email.ToLower() && u.IsEmailVerified && u.IsActive))
+                {
+                    return new SendCodeResponseDto
+                    {
+                        Success = false,
+                        Message = "Bu email adresi zaten kayıtlı ve doğrulanmış."
+                    };
+                }
+
+                if (dto.UserType == "Student" && !string.IsNullOrEmpty(dto.StudentNumber))
+                {
+                    if (await _context.Users.AnyAsync(u => u.StudentNumber == dto.StudentNumber && u.IsEmailVerified && u.IsActive))
+                    {
+                        return new SendCodeResponseDto
+                        {
+                            Success = false,
+                            Message = "Bu öğrenci numarası zaten kullanımda."
+                        };
+                    }
+                }
+
                 var department = await _context.Departments
                     .Include(d => d.Faculty)
                     .FirstOrDefaultAsync(d => d.Id == dto.DepartmentId && d.FacultyId == dto.FacultyId);
@@ -339,17 +766,14 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Doğrulama kodu oluştur
                 var verificationCode = GenerateVerificationCode();
                 var expiryTime = DateTime.UtcNow.AddMinutes(3);
 
-                // Mevcut kayıtsız kullanıcıyı bul veya yeni oluştur
                 var unverifiedUser = await _context.Users
                     .FirstOrDefaultAsync(u => u.Email.ToLower() == dto.Email.ToLower() && !u.IsEmailVerified);
 
                 if (unverifiedUser != null)
                 {
-                    // Mevcut kullanıcıyı güncelle
                     unverifiedUser.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
                     unverifiedUser.FirstName = dto.FirstName;
                     unverifiedUser.LastName = dto.LastName;
@@ -363,7 +787,6 @@ namespace UniversiteYoklamaAPI.Services
                 }
                 else
                 {
-                    // Yeni kullanıcı oluştur
                     var newUser = new User
                     {
                         Email = dto.Email,
@@ -388,17 +811,20 @@ namespace UniversiteYoklamaAPI.Services
 
                 await _context.SaveChangesAsync();
 
-                // Email gönder
-                var emailSent = await _emailService.SendVerificationCodeAsync(dto.Email, verificationCode);
-
-                if (!emailSent)
+                var emailAddress = dto.Email;
+                _ = Task.Run(async () =>
                 {
-                    return new SendCodeResponseDto
+                    try
                     {
-                        Success = false,
-                        Message = "Email gönderilemedi. Lütfen tekrar deneyin."
-                    };
-                }
+                        var sent = await _emailService.SendVerificationCodeAsync(emailAddress, verificationCode);
+                        if (!sent)
+                            _logger.LogWarning("Verification email gönderilemedi (silent): {Email}", emailAddress);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Verification email gönderim hatası (background): {Email}", emailAddress);
+                    }
+                });
 
                 return new SendCodeResponseDto
                 {
@@ -437,7 +863,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Kod kontrolü
                 if (user.EmailVerificationCode != dto.VerificationCode)
                 {
                     return new AuthResponseDto
@@ -447,7 +872,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Süre kontrolü
                 if (user.EmailVerificationCodeExpiry < DateTime.UtcNow)
                 {
                     return new AuthResponseDto
@@ -457,7 +881,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Email'i doğrula
                 user.IsEmailVerified = true;
                 user.EmailVerificationCode = null;
                 user.EmailVerificationCodeExpiry = null;
@@ -465,7 +888,6 @@ namespace UniversiteYoklamaAPI.Services
 
                 await _context.SaveChangesAsync();
 
-                // Öğrenciler için token oluşturma — ilk login'de WebAuthn kaydedilecek
                 var token = GenerateJwtToken(user, null);
 
                 return new AuthResponseDto
@@ -508,7 +930,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Kullanıcı tipi kontrolü (opsiyonel — geriye uyumluluk)
                 if (!string.IsNullOrEmpty(dto.UserType) && user.UserType != dto.UserType)
                 {
                     return new SendCodeResponseDto
@@ -518,7 +939,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Öğrenci numarası kontrolü (opsiyonel — geriye uyumluluk)
                 if (!string.IsNullOrEmpty(dto.UserType) && dto.UserType == UserRoles.Student)
                 {
                     if (string.IsNullOrEmpty(dto.StudentNumber) || user.StudentNumber != dto.StudentNumber)
@@ -531,7 +951,6 @@ namespace UniversiteYoklamaAPI.Services
                     }
                 }
 
-                // Sıfırlama kodu oluştur
                 var resetCode = GenerateVerificationCode();
                 var expiryTime = DateTime.UtcNow.AddMinutes(3);
 
@@ -541,17 +960,20 @@ namespace UniversiteYoklamaAPI.Services
 
                 await _context.SaveChangesAsync();
 
-                // Email gönder
-                var emailSent = await _emailService.SendPasswordResetCodeAsync(dto.Email, resetCode);
-
-                if (!emailSent)
+                var resetEmailAddress = dto.Email;
+                _ = Task.Run(async () =>
                 {
-                    return new SendCodeResponseDto
+                    try
                     {
-                        Success = false,
-                        Message = "Email gönderilemedi. Lütfen tekrar deneyin."
-                    };
-                }
+                        var sent = await _emailService.SendPasswordResetCodeAsync(resetEmailAddress, resetCode);
+                        if (!sent)
+                            _logger.LogWarning("Password reset email gönderilemedi (silent): {Email}", resetEmailAddress);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Password reset email gönderim hatası (background): {Email}", resetEmailAddress);
+                    }
+                });
 
                 return new SendCodeResponseDto
                 {
@@ -589,7 +1011,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Kod kontrolü
                 if (user.PasswordResetToken != dto.VerificationCode)
                 {
                     return new SendCodeResponseDto
@@ -599,7 +1020,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Süre kontrolü
                 if (user.PasswordResetTokenExpiry < DateTime.UtcNow)
                 {
                     return new SendCodeResponseDto
@@ -646,7 +1066,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Kod kontrolü
                 if (user.PasswordResetToken != dto.VerificationCode)
                 {
                     return new AuthResponseDto
@@ -656,7 +1075,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Süre kontrolü
                 if (user.PasswordResetTokenExpiry < DateTime.UtcNow)
                 {
                     return new AuthResponseDto
@@ -666,18 +1084,15 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Yeni şifreyi kaydet
                 user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
                 user.PasswordResetToken = null;
                 user.PasswordResetTokenExpiry = null;
                 user.UpdatedDate = DateTime.UtcNow;
 
-                // GÜVENLİK: Şifre değiştiğinde token versiyonunu artır (eski tokenları geçersiz kıl)
                 await _deviceService.IncrementTokenVersionAsync(user.Id);
 
                 await _context.SaveChangesAsync();
 
-                // Yeni token oluştur
                 var token = GenerateJwtToken(user, null);
 
                 return new AuthResponseDto
@@ -699,10 +1114,6 @@ namespace UniversiteYoklamaAPI.Services
             }
         }
 
-        /// <summary>
-        /// Oturum açık kullanıcı için şifre değiştirme.
-        /// Mevcut şifreyi doğrular, yeni şifreyi kaydeder, ForcePasswordChange = false yapar.
-        /// </summary>
         public async Task<AuthResponseDto> ChangePasswordAsync(int userId, ChangePasswordDto dto)
         {
             try
@@ -721,7 +1132,6 @@ namespace UniversiteYoklamaAPI.Services
                 user.ForcePasswordChange = false;
                 user.UpdatedDate = DateTime.UtcNow;
 
-                // Eski tokenları geçersiz kıl
                 await _deviceService.IncrementTokenVersionAsync(userId);
                 await _context.SaveChangesAsync();
 
@@ -775,9 +1185,6 @@ namespace UniversiteYoklamaAPI.Services
 
         #region Device Change Request (Unauthenticated 3-Step Flow)
 
-        /// <summary>
-        /// Step 1: Öğrenci email'ine 6 haneli OTP kodu gönderir
-        /// </summary>
         public async Task<SendCodeResponseDto> SendDeviceChangeCodeAsync(DeviceChangeSendCodeDto dto)
         {
             try
@@ -787,7 +1194,6 @@ namespace UniversiteYoklamaAPI.Services
 
                 if (user == null || !user.IsActive)
                 {
-                    // Güvenlik: Kullanıcı bulunamasa bile başarılı gibi davran
                     return new SendCodeResponseDto
                     {
                         Success = true,
@@ -804,7 +1210,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Rate limit: Son 3 dakikada zaten kod gönderilmiş mi?
                 if (user.DeviceChangeVerificationCodeExpiry.HasValue &&
                     user.DeviceChangeVerificationCodeExpiry.Value > DateTime.UtcNow)
                 {
@@ -815,17 +1220,14 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // 6 haneli OTP üret
                 var code = GenerateVerificationCode();
                 user.DeviceChangeVerificationCode = code;
                 user.DeviceChangeVerificationCodeExpiry = DateTime.UtcNow.AddMinutes(3);
-                // Önceki verified token'ı temizle
                 user.DeviceChangeVerifiedToken = null;
                 user.DeviceChangeVerifiedTokenExpiry = null;
 
                 await _context.SaveChangesAsync();
 
-                // Email gönder
                 await _emailService.SendDeviceChangeVerificationCodeAsync(user.Email, code);
 
                 _logger.LogInformation(
@@ -849,9 +1251,6 @@ namespace UniversiteYoklamaAPI.Services
             }
         }
 
-        /// <summary>
-        /// Step 2: OTP kodunu doğrular ve tek kullanımlık verified token döner
-        /// </summary>
         public async Task<DeviceChangeVerifyResponseDto> VerifyDeviceChangeCodeAsync(DeviceChangeVerifyCodeDto dto)
         {
             try
@@ -868,7 +1267,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // OTP kontrolü
                 if (string.IsNullOrEmpty(user.DeviceChangeVerificationCode) ||
                     !user.DeviceChangeVerificationCodeExpiry.HasValue ||
                     user.DeviceChangeVerificationCodeExpiry.Value < DateTime.UtcNow)
@@ -889,7 +1287,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // OTP doğrulandı — verified token üret (64 byte, Base64)
                 using var rng = System.Security.Cryptography.RandomNumberGenerator.Create();
                 var tokenBytes = new byte[64];
                 rng.GetBytes(tokenBytes);
@@ -897,7 +1294,6 @@ namespace UniversiteYoklamaAPI.Services
 
                 user.DeviceChangeVerifiedToken = verifiedToken;
                 user.DeviceChangeVerifiedTokenExpiry = DateTime.UtcNow.AddMinutes(10);
-                // OTP kodunu temizle (tek kullanım)
                 user.DeviceChangeVerificationCode = null;
                 user.DeviceChangeVerificationCodeExpiry = null;
 
@@ -907,12 +1303,24 @@ namespace UniversiteYoklamaAPI.Services
                     "Device change code verified for {Email}. Verified token issued (10 min expiry).",
                     user.Email);
 
+                var maxRequests = _configuration.GetValue<int>("DeviceSettings:MaxChangeRequestsPerSemester", 3);
+                var requestsThisSemester = await _deviceService.GetSemesterChangeRequestCountAsync(user.Id);
+                var semester = await _deviceService.GetCurrentSemesterAsync();
+
                 return new DeviceChangeVerifyResponseDto
                 {
                     Success = true,
                     Message = "Doğrulama başarılı.",
                     VerifiedToken = verifiedToken,
-                    Email = user.Email
+                    Email = user.Email,
+                    Quota = new DeviceChangeQuotaDto
+                    {
+                        RequestsThisSemester = requestsThisSemester,
+                        MaxRequestsPerSemester = maxRequests,
+                        Remaining = Math.Max(0, maxRequests - requestsThisSemester),
+                        CanCreateRequest = requestsThisSemester < maxRequests,
+                        CurrentSemesterName = semester != null ? $"{semester.AcademicYear} {semester.Name}" : null,
+                    }
                 };
             }
             catch (Exception ex)
@@ -926,9 +1334,6 @@ namespace UniversiteYoklamaAPI.Services
             }
         }
 
-        /// <summary>
-        /// Step 3: Verified token ile cihaz değişiklik talebi oluşturur
-        /// </summary>
         public async Task<DeviceChangeSubmitResponseDto> SubmitDeviceChangeRequestAsync(
             string email, string verifiedToken, string reason, string? documentPath)
         {
@@ -946,7 +1351,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Verified token kontrolü
                 if (string.IsNullOrEmpty(user.DeviceChangeVerifiedToken) ||
                     !user.DeviceChangeVerifiedTokenExpiry.HasValue ||
                     user.DeviceChangeVerifiedTokenExpiry.Value < DateTime.UtcNow)
@@ -967,7 +1371,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Mevcut bekleyen talep var mı?
                 var hasPending = await _context.Set<DeviceChangeRequest>()
                     .AnyAsync(r => r.UserId == user.Id && r.Status == DeviceChangeStatus.Pending);
 
@@ -980,7 +1383,6 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                // Talep oluştur
                 var request = new DeviceChangeRequest
                 {
                     UserId = user.Id,
@@ -994,7 +1396,6 @@ namespace UniversiteYoklamaAPI.Services
 
                 _context.Set<DeviceChangeRequest>().Add(request);
 
-                // Token'ı temizle (tek kullanım)
                 user.DeviceChangeVerifiedToken = null;
                 user.DeviceChangeVerifiedTokenExpiry = null;
 
@@ -1032,7 +1433,7 @@ namespace UniversiteYoklamaAPI.Services
             var bytes = new byte[4];
             rng.GetBytes(bytes);
             var randomNumber = BitConverter.ToUInt32(bytes, 0);
-            var code = (randomNumber % 900000) + 100000; // 100000-999999 range
+            var code = (randomNumber % 900000) + 100000;
             return code.ToString();
         }
 
@@ -1051,6 +1452,234 @@ namespace UniversiteYoklamaAPI.Services
                 FacultyName = user.Faculty?.Name,
                 DepartmentId = user.DepartmentId,
                 DepartmentName = user.Department?.Name
+            };
+        }
+
+        #endregion
+
+        #region Backup Code Login
+
+        public async Task<AuthResponseWithDeviceDto> LoginWithBackupCodeAsync(
+            BackupCodeLoginDto dto, string? ipAddress, string? userAgent, string? dpopKeyThumbprint = null)
+        {
+            try
+            {
+                var user = await _context.Users
+                    .Include(u => u.Faculty)
+                    .Include(u => u.Department)
+                    .FirstOrDefaultAsync(u => u.Email.ToLower() == dto.Email.ToLower());
+
+                if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
+                {
+                    await _deviceService.LogAuditAsync(
+                        AuditActions.LoginFailed,
+                        null,
+                        $"Backup code login: Email/şifre hatalı — {dto.Email}",
+                        ipAddress, userAgent, "/api/auth/login-with-backup-code",
+                        false, "Email veya şifre hatalı");
+
+                    return new AuthResponseWithDeviceDto
+                    {
+                        Success = false,
+                        Message = "Email veya şifre hatalı."
+                    };
+                }
+
+                if (!user.IsEmailVerified)
+                {
+                    return new AuthResponseWithDeviceDto
+                    {
+                        Success = false,
+                        Message = "Email adresiniz henüz doğrulanmamış."
+                    };
+                }
+
+                if (!user.IsActive)
+                {
+                    return new AuthResponseWithDeviceDto
+                    {
+                        Success = false,
+                        Message = "Hesabınız aktif değil. Sistem yöneticisi ile iletişime geçin."
+                    };
+                }
+
+                if (user.UserType != UserRoles.Student)
+                {
+                    return new AuthResponseWithDeviceDto
+                    {
+                        Success = false,
+                        Message = "Yedek kod ile giriş sadece öğrenci hesapları için geçerlidir."
+                    };
+                }
+
+                if (!string.IsNullOrEmpty(dpopKeyThumbprint))
+                {
+                    var dpopConflict = await _deviceService.GetActiveDeviceByDPoPThumbprintAsync(dpopKeyThumbprint);
+                    if (dpopConflict != null && dpopConflict.UserId != user.Id)
+                    {
+                        await _deviceService.LogAuditAsync(
+                            AuditActions.LoginFailed, user.Id,
+                            $"Backup code login engellendi — DPoP cross-user conflict (dpopOwner={dpopConflict.UserId})",
+                            ipAddress, userAgent, "/api/auth/login-with-backup-code",
+                            false, "Cross-user DPoP conflict");
+
+                        return new AuthResponseWithDeviceDto
+                        {
+                            Success = false,
+                            DeviceConflict = true,
+                            Message = "Bu cihaz başka bir kullanıcıya kayıtlı. Lütfen kendi cihazınızdan tekrar deneyin veya cihaz değişiklik talebi yapın.",
+                        };
+                    }
+                }
+
+                var normalizedCode = dto.BackupCode.ToUpperInvariant().Trim();
+                var activeCodes = await _context.BackupCodes
+                    .Where(b => b.UserId == user.Id && b.UsedAt == null)
+                    .ToListAsync();
+
+                const int TargetIterations = 10;
+                const string DummyBcryptHash = "$2a$11$abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTU";
+
+                BackupCode? match = null;
+                for (int i = 0; i < TargetIterations; i++)
+                {
+                    var hashToCheck = i < activeCodes.Count ? activeCodes[i].CodeHash : DummyBcryptHash;
+                    bool isValid;
+                    try
+                    {
+                        isValid = BCrypt.Net.BCrypt.Verify(normalizedCode, hashToCheck);
+                    }
+                    catch
+                    {
+                        isValid = false;
+                    }
+
+                    if (isValid && i < activeCodes.Count && match == null)
+                    {
+                        match = activeCodes[i];
+                    }
+                }
+
+                if (match == null)
+                {
+                    await _deviceService.LogAuditAsync(
+                        AuditActions.BackupCodeInvalid,
+                        user.Id,
+                        null,
+                        ipAddress, userAgent, "/api/auth/login-with-backup-code",
+                        false, "Yedek kod eşleşmedi");
+
+                    return new AuthResponseWithDeviceDto
+                    {
+                        Success = false,
+                        Message = "Yedek kod geçersiz veya zaten kullanılmış."
+                    };
+                }
+
+                match.UsedAt = DateTime.UtcNow;
+                match.UsedFromIp = ipAddress;
+                var remaining = activeCodes.Count - 1;
+
+                var mode = string.Equals(dto.Mode, "rebind", StringComparison.OrdinalIgnoreCase) ? "rebind" : "temp";
+
+                if (mode == "temp")
+                {
+                    await _context.SaveChangesAsync();
+
+                    var tempToken = GenerateJwtToken(user, null, dpopKeyThumbprint);
+
+                    await _deviceService.LogAuditAsync(
+                        AuditActions.BackupCodeLogin,
+                        user.Id,
+                        System.Text.Json.JsonSerializer.Serialize(new { codeId = match.Id, prefix = match.CodePrefix, remaining, mode = "temp" }),
+                        ipAddress, userAgent, "/api/auth/login-with-backup-code", true);
+
+                    return new AuthResponseWithDeviceDto
+                    {
+                        Success = true,
+                        Message = "Tek seferlik giriş yapıldı. JWT 1 saat geçerli olacak.",
+                        Token = tempToken,
+                        User = MapToUserDto(user),
+                        RemainingBackupCodes = remaining,
+                        BackupCodeLowWarning = remaining <= 2
+                    };
+                }
+
+                var oldCredentials = await _context.WebAuthnCredentials
+                    .Where(c => c.UserId == user.Id && c.IsActive)
+                    .ToListAsync();
+                var revokedIds = new List<int>();
+                foreach (var cred in oldCredentials)
+                {
+                    cred.IsActive = false;
+                    revokedIds.Add(cred.Id);
+                }
+
+                user.TokenVersion += 1;
+
+                await _context.SaveChangesAsync();
+
+                if (revokedIds.Count > 0)
+                {
+                    await _deviceService.LogAuditAsync(
+                        AuditActions.WebAuthnCredentialsRevokedViaBackup,
+                        user.Id,
+                        System.Text.Json.JsonSerializer.Serialize(new { revokedCredentialIds = revokedIds }),
+                        ipAddress, userAgent, "/api/auth/login-with-backup-code", true);
+                }
+
+                var platform = ParsePlatform(dto.Platform);
+                var regOptions = await _webAuthnService.GetRegistrationOptionsForLoginAsync(
+                    user.Id, user.Email, ipAddress, userAgent, platform);
+
+                if (!regOptions.Success)
+                {
+                    return new AuthResponseWithDeviceDto
+                    {
+                        Success = false,
+                        Message = regOptions.Message ?? "Yeni cihaz kaydı başlatılamadı."
+                    };
+                }
+
+                await _deviceService.LogAuditAsync(
+                    AuditActions.BackupCodeLogin,
+                    user.Id,
+                    System.Text.Json.JsonSerializer.Serialize(new { codeId = match.Id, prefix = match.CodePrefix, remaining, mode = "rebind" }),
+                    ipAddress, userAgent, "/api/auth/login-with-backup-code", true);
+
+                return new AuthResponseWithDeviceDto
+                {
+                    Success = true,
+                    Message = "Yedek kod doğrulandı. Yeni cihazınızı kaydedin.",
+                    WebAuthnRequired = true,
+                    WebAuthnRegistered = false,
+                    RegistrationOptionsJson = regOptions.OptionsJson,
+                    User = MapToUserDto(user),
+                    RemainingBackupCodes = remaining,
+                    BackupCodeLowWarning = remaining <= 2,
+                    RequireDeviceChange = true,
+                    DeviceBindingRequired = true,
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Backup code login error for {Email}", dto.Email);
+                return new AuthResponseWithDeviceDto
+                {
+                    Success = false,
+                    Message = "Bir hata oluştu. Lütfen tekrar deneyin."
+                };
+            }
+        }
+
+        private static DevicePlatform ParsePlatform(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return DevicePlatform.Web;
+            return value.Trim().ToLowerInvariant() switch
+            {
+                "mobile" or "android" or "ios" => DevicePlatform.Mobile,
+                "mobileweb" => DevicePlatform.MobileWeb,
+                _ => DevicePlatform.Web,
             };
         }
 

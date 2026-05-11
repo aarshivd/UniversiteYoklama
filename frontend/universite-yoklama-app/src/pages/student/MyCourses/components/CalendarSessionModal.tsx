@@ -39,7 +39,6 @@ export default function CalendarSessionModal({ session, onClose }: Readonly<Cale
   const isTheoretical = !isExam && session.sessionType === 'Theoretical';
   const TypeIcon = isExam ? GraduationCap : isTheoretical ? BookOpen : Beaker;
 
-  // Header gradient — light: colored tint, dark: deeper accent
   const headerGradient = isExam
     ? 'from-red-100/80 via-red-50/30 to-transparent border-b border-red-200/60 dark:from-red-500/30 dark:via-red-400/10 dark:to-transparent dark:border-red-500/25'
     : isTheoretical
@@ -82,20 +81,20 @@ export default function CalendarSessionModal({ session, onClose }: Readonly<Cale
           onClick={(e) => e.stopPropagation()}
           className="w-full max-w-md"
         >
-          {/* Glass card — light: white, dark: navy */}
+          {}
           <div className="rounded-2xl overflow-hidden shadow-2xl ring-1 ring-mtu-navy-200/50 dark:ring-white/10 bg-white dark:bg-mtu-navy-900">
 
-            {/* Colored header band */}
+            {}
             <div className={`px-6 pt-6 pb-5 bg-gradient-to-r ${headerGradient}`}>
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  {/* Type icon circle */}
+                  {}
                   <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center shrink-0 ${iconBg}`}>
                     <TypeIcon className={`w-7 h-7 ${iconColor}`} />
                   </div>
 
                   <div className="min-w-0">
-                    {/* Badges */}
+                    {}
                     <div className="flex items-center gap-1.5 mb-2 flex-wrap">
                       <Badge
                         variant="outline"
@@ -120,14 +119,14 @@ export default function CalendarSessionModal({ session, onClose }: Readonly<Cale
                       )}
                     </div>
 
-                    {/* Course name */}
+                    {}
                     <h2 id="session-detail-title" className="text-lg font-bold text-mtu-navy-900 dark:text-white leading-snug">
                       {session.courseName}
                     </h2>
                   </div>
                 </div>
 
-                {/* Close button */}
+                {}
                 <button
                   type="button"
                   onClick={onClose}
@@ -139,9 +138,9 @@ export default function CalendarSessionModal({ session, onClose }: Readonly<Cale
               </div>
             </div>
 
-            {/* Info rows */}
+            {}
             <div className="p-6 space-y-3">
-              {/* Day & Time */}
+              {}
               <div className="flex items-center gap-3 p-3 rounded-xl bg-mtu-navy-50/60 border border-mtu-navy-100/50 dark:bg-white/5 dark:border-white/8">
                 <div className="w-9 h-9 rounded-xl bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 flex items-center justify-center shrink-0">
                   <Calendar className="w-4.5 h-4.5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
@@ -158,7 +157,7 @@ export default function CalendarSessionModal({ session, onClose }: Readonly<Cale
                 </div>
               </div>
 
-              {/* Classroom */}
+              {}
               {session.classroomName && (
                 <div className="flex items-center gap-3 p-3 rounded-xl bg-mtu-navy-50/60 border border-mtu-navy-100/50 dark:bg-white/5 dark:border-white/8">
                   <div className="w-9 h-9 rounded-xl bg-mtu-navy-100/70 dark:bg-mtu-navy-600/50 flex items-center justify-center shrink-0">
@@ -178,7 +177,7 @@ export default function CalendarSessionModal({ session, onClose }: Readonly<Cale
                 </div>
               )}
 
-              {/* Teacher */}
+              {}
               <div className="flex items-center gap-3 p-3 rounded-xl bg-mtu-navy-50/60 border border-mtu-navy-100/50 dark:bg-white/5 dark:border-white/8">
                 <div className="w-9 h-9 rounded-xl bg-mtu-gold-100 dark:bg-mtu-gold-500/20 flex items-center justify-center shrink-0">
                   <User className="w-4.5 h-4.5 text-mtu-gold-600 dark:text-mtu-gold-400" />
@@ -189,7 +188,7 @@ export default function CalendarSessionModal({ session, onClose }: Readonly<Cale
                 </div>
               </div>
 
-              {/* Notes */}
+              {}
               {session.notes && (
                 <div className="p-3 rounded-xl bg-mtu-gold-50 border border-mtu-gold-200/60 dark:bg-mtu-gold-500/10 dark:border-mtu-gold-500/20">
                   <div className="flex items-center gap-2 mb-1.5">
@@ -207,3 +206,4 @@ export default function CalendarSessionModal({ session, onClose }: Readonly<Cale
     </AnimatePresence>
   );
 }
+

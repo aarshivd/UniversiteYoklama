@@ -73,7 +73,7 @@ export function FormSection({
       'overflow-hidden',
       className
     )}>
-      {/* Header */}
+      {}
       {collapsible ? (
         <Button
           variant="ghost"
@@ -106,7 +106,7 @@ export function FormSection({
         </div>
       )}
 
-      {/* Content */}
+      {}
       <AnimatePresence initial={false}>
         {(!collapsible || isExpanded) && (
           <motion.div
@@ -129,3 +129,4 @@ export function FormSection({
 }
 
 export default FormSection;
+

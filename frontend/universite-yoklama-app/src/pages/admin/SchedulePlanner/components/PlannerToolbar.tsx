@@ -44,7 +44,7 @@ export default function PlannerToolbar({
       className="rounded-xl p-4 mb-4 glass-light bg-gradient-to-r from-mtu-navy-50/70 to-mtu-turquoise-50/30 dark:from-mtu-navy-800/50 dark:to-mtu-turquoise-900/20 border border-mtu-navy-200/40 dark:border-mtu-turquoise-500/15 shadow-sm"
     >
       <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-3 sm:gap-4">
-        {/* Conflict Check Toggle */}
+        {}
         <Button
           variant={isConflictCheckActive ? 'secondary' : 'ghost'}
           size="sm"
@@ -66,10 +66,10 @@ export default function PlannerToolbar({
           )}
         </Button>
 
-        {/* Divider */}
+        {}
         <div className="hidden sm:block h-6 w-px bg-mtu-navy-200/30 dark:bg-white/10" />
 
-        {/* Actions */}
+        {}
         <div className="flex items-center gap-2">
           <Button
             variant="secondary"
@@ -117,10 +117,10 @@ export default function PlannerToolbar({
           </Button>
         </div>
 
-        {/* Divider */}
+        {}
         <div className="hidden sm:block h-6 w-px bg-mtu-navy-200/30 dark:bg-white/10" />
 
-        {/* Stats */}
+        {}
         <div className="flex items-center gap-2 flex-wrap">
           <Badge variant="navy" size="sm">
             <BookOpen className="w-3 h-3" />
@@ -132,7 +132,7 @@ export default function PlannerToolbar({
             {totalSessions} Oturum
           </Badge>
 
-          {/* Validation Status */}
+          {}
           {isValid === true && (
             <Badge variant="success" size="sm" dot dotPulse>
               Geçerli
@@ -152,7 +152,7 @@ export default function PlannerToolbar({
             </Badge>
           )}
 
-          {/* Conflict Count */}
+          {}
           {isConflictCheckActive && conflictCount > 0 && (
             <Badge variant="warning" size="sm">
               <AlertTriangle className="w-3 h-3" />
@@ -164,3 +164,4 @@ export default function PlannerToolbar({
     </motion.div>
   );
 }
+

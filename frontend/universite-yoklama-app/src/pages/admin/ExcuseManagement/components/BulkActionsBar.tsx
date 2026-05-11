@@ -76,3 +76,4 @@ export default function BulkActionsBar({
     </motion.div>
   );
 }
+

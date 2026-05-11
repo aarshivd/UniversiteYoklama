@@ -47,9 +47,9 @@ namespace UniversiteYoklamaAPI.Middleware
             context.Response.Headers.Append("Content-Security-Policy",
                 "default-src 'self'; " +
                 "script-src 'self'; " +
-                "style-src 'self' 'unsafe-inline'; " +
+                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
                 "img-src 'self' data: blob: https:; " +
-                "font-src 'self' data:; " +
+                "font-src 'self' data: https://fonts.gstatic.com; " +
                 connectSrc +
                 "frame-ancestors 'none'; " +
                 "base-uri 'self'; " +

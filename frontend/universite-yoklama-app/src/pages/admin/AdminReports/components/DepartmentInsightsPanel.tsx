@@ -11,7 +11,6 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import type { AdminCourseOverview } from '@/types/report.types';
 
-// ─────────────────────────────────────────────────────────────────────────────
 
 interface DepartmentInsightsPanelProps {
   coursesOverview: AdminCourseOverview[];
@@ -20,24 +19,21 @@ interface DepartmentInsightsPanelProps {
   isLoading?: boolean;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 
 const getBarColor = (rate: number): string => {
   
-  if (rate >= 80) return '#16a34a';   // green
-  if (rate >= 60) return '#12A7CD';   // turquoise
-  if (rate >= 40) return '#EF7F1A';   // orange
-  return '#DC2626';                    // red
+  if (rate >= 80) return '#16a34a';
+  if (rate >= 60) return '#12A7CD';
+  if (rate >= 40) return '#EF7F1A';
+  return '#DC2626';
 };
 
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export default function DepartmentInsightsPanel({
   coursesOverview,
   isLoading,
 }: DepartmentInsightsPanelProps) {
   const { t } = useTranslation();
-  // ── Computed Values ──────────────────────────────────────────────────────
 
   const sessionStats = useMemo(() => {
 
@@ -53,7 +49,6 @@ export default function DepartmentInsightsPanel({
     return [...coursesOverview].sort((a, b) => b.attendanceRate - a.attendanceRate);
   }, [coursesOverview]);
 
-  // ── Loading State ────────────────────────────────────────────────────────
 
   if (isLoading) {
     return (
@@ -70,12 +65,11 @@ export default function DepartmentInsightsPanel({
     );
   }
 
-  // ── Render ────────────────────────────────────────────────────────────────
 
   return (
     <GlassCard variant="light" padding="md">
       <div className="space-y-5">
-        {/* Section 1: Ders Katılım Sıralaması */}
+        {}
         <div>
           <div className="flex items-center gap-2 mb-3">
             <BarChart3 className="w-4 h-4 text-mtu-turquoise-500" />
@@ -115,7 +109,7 @@ export default function DepartmentInsightsPanel({
           </div>
         </div>
 
-        {/* Section 2: Oturum Durumu */}
+        {}
         <div>
           <div className="flex items-center gap-2 mb-3">
             <Calendar className="w-4 h-4 text-mtu-turquoise-500" />
@@ -148,3 +142,4 @@ export default function DepartmentInsightsPanel({
     </GlassCard>
   );
 }
+

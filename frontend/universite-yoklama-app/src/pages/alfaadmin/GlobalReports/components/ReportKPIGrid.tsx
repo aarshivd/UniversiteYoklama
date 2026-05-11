@@ -1,8 +1,5 @@
 'use client';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// REPORT KPI GRID — 5 colorful StatCards for attendance-only metrics
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import {
   Calendar,
@@ -81,3 +78,4 @@ export default function ReportKPIGrid({ stats, isLoading }: ReportKPIGridProps) 
     </div>
   );
 }
+

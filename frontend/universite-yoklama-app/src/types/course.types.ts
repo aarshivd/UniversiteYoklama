@@ -1,22 +1,10 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// COURSE TYPES - Ders Tipleri
-// Backend: CourseDTOs.cs, SessionTemplateDTOs.cs, SingleSessionDTOs.cs karşılığı
-// ═══════════════════════════════════════════════════════════════════════════════
 
-// Re-export from constants (single source of truth)
 export type { SessionType, CourseType } from '@/utils/constants';
 
-// Import for local use within this file
 import type { SessionType, CourseType } from '@/utils/constants';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// COURSE
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Ders bilgisi
- * Backend: CourseDto
- */
+
 export interface Course {
   id: number;
   courseName: string;
@@ -25,6 +13,11 @@ export interface Course {
   teacherName: string;
   departmentId?: number;
   departmentName?: string;
+
+  semesterId: number;
+  semesterName?: string;
+
+  copiedFromCourseId?: number | null;
   courseType: CourseType;
   theoreticalAbsenceLimit?: number;
   practicalAbsenceLimit?: number;
@@ -41,16 +34,15 @@ export interface Course {
   scheduleSummary?: string;
 }
 
-/**
- * Ders listesi özet
- * Backend: CourseListItemDto
- */
+
 export interface CourseListItem {
   id: number;
   courseName: string;
   courseCode: string;
   teacherName: string;
   departmentName?: string;
+  semesterId: number;
+  semesterName?: string;
   courseType: CourseType;
   studentCount: number;
   sessionCount: number;
@@ -58,22 +50,17 @@ export interface CourseListItem {
   isActive: boolean;
 }
 
-/**
- * Ders oluşturma
- * Backend: CreateCourseDto
- */
+
 export interface CreateCourseDto {
   courseName: string;
   courseCode: string;
   teacherId: number;
+  semesterId: number;
   sessionTemplates: CreateSessionTemplateDto[];
   absenceLimits?: AbsenceLimitsDto;
 }
 
-/**
- * Ders güncelleme
- * Backend: UpdateCourseDto
- */
+
 export interface UpdateCourseDto {
   courseName: string;
   courseCode: string;
@@ -82,27 +69,30 @@ export interface UpdateCourseDto {
   absenceLimits?: AbsenceLimitsDto;
 }
 
-/**
- * Devamsızlık limitleri (sayısal veya yüzdelik)
- * Backend: AbsenceLimitsDto
- */
+
+export interface CopyCourseToSemesterRequest {
+  targetSemesterId: number;
+}
+
+
+export interface CourseSemesterPresence {
+  courseId: number;
+  semesterId: number;
+  semesterName: string;
+  semesterCode: string;
+  isActive: boolean;
+}
+
+
 export interface AbsenceLimitsDto {
-  // Sayısal limitler
   theoreticalAbsenceLimit?: number;
   practicalAbsenceLimit?: number;
-  // Yüzdelik limitler
   theoreticalAbsenceLimitPercentage?: number;
   practicalAbsenceLimitPercentage?: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SESSION TEMPLATE (Haftalık Tekrarlı Oturum)
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Oturum şablonu
- * Backend: SessionTemplateDto
- */
+
 export interface SessionTemplate {
   id: number;
   courseId: number;
@@ -111,39 +101,27 @@ export interface SessionTemplate {
   buildingName: string;
   sessionType: SessionType;
   sessionTypeName?: string;
-  dayOfWeek: number; // 0=Pazar, 1=Pazartesi, ..., 6=Cumartesi
+  dayOfWeek: number;
   dayOfWeekName?: string;
-  startTime: string; // "HH:mm"
-  endTime: string;   // "HH:mm"
+  startTime: string;
+  endTime: string;
   isActive: boolean;
 }
 
-/**
- * Oturum şablonu oluşturma
- * Backend: CreateSessionTemplateDto
- */
+
 export interface CreateSessionTemplateDto {
   sessionType: SessionType;
   dayOfWeek: number;
   classroomId: number;
-  startTime: string; // "HH:mm"
-  endTime: string;   // "HH:mm"
+  startTime: string;
+  endTime: string;
 }
 
-/**
- * Oturum şablonu güncelleme
- * Backend: UpdateSessionTemplateDto
- */
+
 export interface UpdateSessionTemplateDto extends CreateSessionTemplateDto {}
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SINGLE SESSION (Tek Seferlik Oturum)
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Tek seferlik oturum
- * Backend: SingleSessionDto
- */
+
 export interface SingleSession {
   id: number;
   courseId: number;
@@ -156,9 +134,9 @@ export interface SingleSession {
   sessionTypeName?: string;
   startDateTime: string;
   endDateTime: string;
-  date?: string;       // yyyy-MM-dd
-  startTime?: string;  // HH:mm
-  endTime?: string;    // HH:mm
+  date?: string;
+  startTime?: string;
+  endTime?: string;
   dayOfWeek?: number;
   dayOfWeekName?: string;
   teacherId?: number;
@@ -171,24 +149,18 @@ export interface SingleSession {
   isUpcoming?: boolean;
 }
 
-/**
- * Tek seferlik oturum oluşturma
- * Backend: CreateSingleSessionDto
- */
+
 export interface CreateSingleSessionDto {
   sessionType: SessionType;
-  date: string;        // "YYYY-MM-DD"
+  date: string;
   classroomId: number;
-  startTime: string;   // "HH:mm"
-  endTime: string;     // "HH:mm"
+  startTime: string;
+  endTime: string;
   notes?: string;
   teacherId?: number;
 }
 
-/**
- * Tek seferlik oturum listesi
- * Backend: SingleSessionListItemDto
- */
+
 export interface SingleSessionListItem {
   id: number;
   courseName: string;
@@ -202,32 +174,20 @@ export interface SingleSessionListItem {
   isActive: boolean;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STUDENT ASSIGNMENT
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Öğrenci derse atama
- * Backend: AssignStudentToCourseDto
- */
+
 export interface AssignStudentDto {
   studentId: number;
   courseId: number;
 }
 
-/**
- * Toplu öğrenci atama
- * Backend: BulkAssignStudentsDto
- */
+
 export interface BulkAssignStudentsDto {
   courseId: number;
   studentIds: number[];
 }
 
-/**
- * Toplu atama sonucu
- * Backend: BulkAssignResultDto
- */
+
 export interface BulkAssignResult {
   totalRows: number;
   assigned: number;
@@ -239,10 +199,7 @@ export interface BulkAssignResult {
   messages: string[];
 }
 
-/**
- * Başarısız satır
- * Backend: FailedRowDto
- */
+
 export interface FailedRow {
   row: number;
   studentNumber?: string;
@@ -252,24 +209,15 @@ export interface FailedRow {
   reason: string;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CONFLICT CHECK
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Çakışma kontrol sonucu
- * Backend: ConflictCheckResult
- */
+
 export interface ConflictCheckResult {
   hasConflict: boolean;
   conflictMessages: string[];
   conflictDetails: ConflictDetail[];
 }
 
-/**
- * Çakışma detayı
- * Backend: ConflictDetailDto
- */
+
 export interface ConflictDetail {
   conflictType: 'Teacher' | 'Classroom';
   conflictingCourseId: number;
@@ -278,10 +226,7 @@ export interface ConflictDetail {
   message: string;
 }
 
-/**
- * Oturum başlatma
- * Backend: StartSessionDto
- */
+
 export interface StartSessionDto {
   courseId: number;
   classroomId: number;
@@ -289,25 +234,20 @@ export interface StartSessionDto {
   validityDurationMinutes?: number;
 }
 
-/**
- * Tek seferlik oturum güncelleme
- * Backend: UpdateSingleSessionDto
- */
+
 export interface UpdateSingleSessionDto {
   sessionType: SessionType;
-  date: string;        // "YYYY-MM-DD"
+  date: string;
   classroomId: number;
-  startTime: string;   // "HH:mm"
-  endTime: string;     // "HH:mm"
+  startTime: string;
+  endTime: string;
   notes?: string;
   teacherId?: number;
 }
 
-/**
- * Öğrenciyi dersten çıkarma
- * Backend: RemoveStudentFromCourseDto
- */
+
 export interface RemoveStudentFromCourseDto {
   courseId: number;
   studentId: number;
 }
+

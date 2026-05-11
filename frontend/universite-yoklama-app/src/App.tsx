@@ -7,6 +7,8 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { LanguageProvider } from '@/contexts/LanguageContext';
+import { TimezoneProvider } from '@/contexts/TimezoneContext';
+import { FeatureFlagsProvider } from '@/contexts/FeatureFlagsContext';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { SidebarProvider } from '@/contexts/SidebarContext';
 import { NotificationProvider } from '@/contexts/NotificationContext';
@@ -17,7 +19,6 @@ import { AnnounceProvider } from '@/components/atoms/ScreenReaderAnnounce';
 import { queryClient } from '@/lib/queryClient';
 import { router } from '@/router';
 import type { Language } from '@/i18n';
-import { API_ENDPOINTS } from '@/utils/constants';
 
 // ═══════════════════════════════════════════════════════════════
 // APP COMPONENT
@@ -39,23 +40,17 @@ import { API_ENDPOINTS } from '@/utils/constants';
  */
 
 /** Backend'e dil tercihini senkronize et (best-effort, fire & forget) */
-function handleLanguageChange(lang: Language) {
-  const token = localStorage.getItem('mtu_token');
-  if (!token) return;
-  fetch(API_ENDPOINTS.USERS.UPDATE_LANGUAGE, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-    },
-    body: JSON.stringify({ language: lang }),
-  }).catch(() => { /* silent fail */ });
+function handleLanguageChange(_lang: Language) {
+  // Backend doesn't currently support storing user language preferences
+  // This function is kept for future use.
 }
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <LanguageProvider onLanguageChange={handleLanguageChange}>
+          <TimezoneProvider>
+          <FeatureFlagsProvider>
           <AnnounceProvider>
             {/* Skip Links - Keyboard accessibility */}
             <SkipLinks />
@@ -77,6 +72,8 @@ export default function App() {
               </SidebarProvider>
             </AuthProvider>
           </AnnounceProvider>
+          </FeatureFlagsProvider>
+          </TimezoneProvider>
         </LanguageProvider>
       </ThemeProvider>
 

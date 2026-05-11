@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// FACULTY OVERVIEW PAGE
-// Glassmorphism faculty summary for SuperAdmin, dual-theme
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
@@ -14,12 +10,10 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 
-// Components
 import FacultyStatsCard from './components/FacultyStatsCard';
 import DepartmentList from './components/DepartmentList';
 import TopCoursesTable from './components/TopCoursesTable';
 
-// Animation variants
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -34,7 +28,6 @@ const itemVariants = {
 };
 
 export default function FacultyOverview() {
-  // Fakülte genel özeti
   const {
     data: overview,
     isLoading: overviewLoading,
@@ -44,7 +37,6 @@ export default function FacultyOverview() {
     staleTime: 60000,
   });
 
-  // Ders raporları
   const {
     data: courses,
     isLoading: coursesLoading,
@@ -56,7 +48,6 @@ export default function FacultyOverview() {
 
   const isLoading = overviewLoading || coursesLoading;
 
-  // Loading state
   if (isLoading && !overview) {
   
     return (
@@ -76,7 +67,7 @@ export default function FacultyOverview() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="gradient" padding="lg" shadow="lg">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -100,12 +91,12 @@ export default function FacultyOverview() {
         </GlassCard>
       </motion.div>
 
-      {/* Faculty Stats Card */}
+      {}
       <motion.div variants={itemVariants}>
         <FacultyStatsCard overview={overview} isLoading={overviewLoading} />
       </motion.div>
 
-      {/* Department List */}
+      {}
       <motion.div variants={itemVariants}>
         <DepartmentList
           departments={overview?.departmentSummaries}
@@ -113,10 +104,11 @@ export default function FacultyOverview() {
         />
       </motion.div>
 
-      {/* Top/Bottom Courses */}
+      {}
       <motion.div variants={itemVariants}>
         <TopCoursesTable courses={courses} isLoading={coursesLoading} />
       </motion.div>
     </motion.div>
   );
 }
+

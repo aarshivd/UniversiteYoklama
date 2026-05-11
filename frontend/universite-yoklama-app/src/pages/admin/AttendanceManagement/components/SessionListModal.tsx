@@ -37,7 +37,6 @@ export default function SessionListModal({
     staleTime: 60 * 1000,
   });
 
-  // Filter out exam sessions — exams have their own section
   const regularSessions = useMemo(
     () => sessions?.filter(s => !s.examSessionId) ?? [],
     [sessions],
@@ -182,9 +181,9 @@ export default function SessionListModal({
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Stats */}
+          {}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {/* Toplam Oturum — navy */}
+            {}
             <GlassCard variant="colored" padding="sm" className="border-mtu-navy-200 dark:border-mtu-navy-600">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-mtu-navy-100/60 dark:bg-mtu-navy-500/20">
@@ -197,7 +196,7 @@ export default function SessionListModal({
               </div>
             </GlassCard>
 
-            {/* Kayıtlı Öğrenci — turquoise */}
+            {}
             <GlassCard variant="colored" padding="sm" className="border-mtu-turquoise-200 dark:border-mtu-turquoise-500/20">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-mtu-turquoise-100/60 dark:bg-mtu-turquoise-500/15">
@@ -210,7 +209,7 @@ export default function SessionListModal({
               </div>
             </GlassCard>
 
-            {/* Ort. Katılım — dynamic color */}
+            {}
             <GlassCard variant="colored" padding="sm" style={{ borderColor: `${getAttendanceColor(stats.avgAttendance)}30` }}>
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg" style={{ backgroundColor: `${getAttendanceColor(stats.avgAttendance)}15` }}>
@@ -225,7 +224,7 @@ export default function SessionListModal({
               </div>
             </GlassCard>
 
-            {/* En Düşük — orange */}
+            {}
             <GlassCard variant="colored" padding="sm" className="border-mtu-orange-200 dark:border-mtu-orange-500/20">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-mtu-orange-100/60 dark:bg-mtu-orange-500/15">
@@ -241,7 +240,7 @@ export default function SessionListModal({
             </GlassCard>
           </div>
 
-          {/* Sessions Table */}
+          {}
           <DataTable<CourseSessionSummary>
             data={regularSessions}
             columns={columns}
@@ -272,3 +271,4 @@ export default function SessionListModal({
     </Modal>
   );
 }
+

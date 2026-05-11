@@ -5,21 +5,14 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { motion } from 'framer-motion';
 import { GraduationCap, BookOpen, ArrowRight } from 'lucide-react';
 
-// Components
 import { Button } from '@/components/atoms/Button';
 
-// Hooks
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
-// Utils
 import { cn } from '@/utils/cn';
 
-// Types
 import type { StepProps, UserType } from './index';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 interface AccountTypeOption {
   value: UserType;
   icon: typeof GraduationCap;
@@ -27,14 +20,10 @@ interface AccountTypeOption {
   description: string;
 }
 
-// ============================================================================
-// COMPONENT
-// ============================================================================
 export default function AccountTypeStep({ data, onChange, onNext, errors }: StepProps) {
   const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
 
-  // Build account types with translations
   const accountTypes: AccountTypeOption[] = [
     {
       value: 'Student',
@@ -57,7 +46,7 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
 
   return (
     <div className="space-y-5">
-      {/* Account Type Options */}
+      {}
       <div className="space-y-3">
         {accountTypes.map((option) => {
   
@@ -83,7 +72,7 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
               aria-label={`${option.title}: ${option.description}`}
             >
               <div className="flex items-start gap-4">
-                {/* Icon */}
+                {}
                 <div
                   className={cn(
                     'w-12 h-12 rounded-xl flex items-center justify-center shrink-0',
@@ -96,7 +85,7 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
                   <Icon className="w-6 h-6" aria-hidden="true" />
                 </div>
 
-                {/* Content */}
+                {}
                 <div className="flex-1 min-w-0">
                   <h3
                     className={cn(
@@ -111,7 +100,7 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
                   </p>
                 </div>
 
-                {/* Selection Indicator */}
+                {}
                 <div
                   className={cn(
                     'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
@@ -137,7 +126,7 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
         })}
       </div>
 
-      {/* Error Message */}
+      {}
       {errors.userType && (
         <motion.p
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -151,7 +140,7 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
         </motion.p>
       )}
 
-      {/* Continue Button */}
+      {}
       <Button
         type="button"
         variant="secondary"
@@ -166,3 +155,4 @@ export default function AccountTypeStep({ data, onChange, onNext, errors }: Step
     </div>
   );
 }
+

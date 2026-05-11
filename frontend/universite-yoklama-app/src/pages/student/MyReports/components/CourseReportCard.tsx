@@ -72,7 +72,7 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
     >
       <GlassCard variant="default" padding="none" hover="glow" className={`border-l-4 ${statusCfg.cardBorderColor}`}>
         <div className="p-5">
-          {/* Header */}
+          {}
           <div className="flex items-start justify-between gap-3 mb-4">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -101,7 +101,7 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
               </p>
             </div>
 
-            {/* Overall Rate */}
+            {}
             <div className="text-right shrink-0">
               <div className={cn(
                 'inline-flex flex-col items-center px-3 py-1.5 rounded-xl',
@@ -121,9 +121,9 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
             </div>
           </div>
 
-          {/* Attendance Details */}
+          {}
           <div className="space-y-4">
-            {/* Theoretical */}
+            {}
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2 text-xs font-medium text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
@@ -148,7 +148,7 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
               )}
             </div>
 
-            {/* Practical */}
+            {}
             {course.totalPracticalSessions > 0 && (
               <div>
                 <div className="flex items-center justify-between mb-1.5">
@@ -176,7 +176,7 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
             )}
           </div>
 
-          {/* Status Banner */}
+          {}
           <div className="mt-4 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
             {course.status === 'Devamsız' ? (
               <div className={`flex items-start gap-2.5 p-3 rounded-xl ${statusCfg.bgColor} ${statusCfg.borderColor} border`}>
@@ -216,3 +216,4 @@ export default function CourseReportCard({ course }: Readonly<CourseReportCardPr
     </motion.div>
   );
 }
+

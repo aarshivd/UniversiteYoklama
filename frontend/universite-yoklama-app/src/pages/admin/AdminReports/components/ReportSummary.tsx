@@ -34,7 +34,6 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
-// Helper functions for variant selection
 const getAttendanceVariant = (rate: number) => {
   
   if (rate >= 80) return 'turquoise';
@@ -65,7 +64,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
   const { t } = useTranslation();
   return (
     <div className="space-y-6">
-      {/* Department Info */}
+      {}
       <motion.div variants={itemVariants} className="flex items-center gap-3">
         <div className="p-2 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
           <Building2 className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
@@ -76,7 +75,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
         </div>
       </motion.div>
 
-      {/* Stats Grid */}
+      {}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <motion.div variants={itemVariants}>
           <StatCard
@@ -115,7 +114,7 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
         </motion.div>
       </div>
 
-      {/* Attendance & Risk Stats */}
+      {}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <motion.div variants={itemVariants}>
           <StatCard
@@ -149,3 +148,4 @@ export default function ReportSummary({ summary }: ReportSummaryProps) {
     </div>
   );
 }
+

@@ -15,23 +15,19 @@ import type {
   DeviceAuditLogFilter,
   DeviceChangeQuota,
   DeviceChangeRequestStatus,
-  StudentDeviceOverviewList,
+  StudentDeviceGroupList,
+  MyDevice,
+  BackupCodeStatus,
+  BackupCodeGenerate,
+  BackupCodeVerifyResponse,
+  PushRegisterDto,
 } from '@/types/device.types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEVICES API - /api/devices & /api/admin/devices endpoints
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export const devicesApi = {
-  // ─────────────────────────────────────────────────────────────────────────────
-  // STUDENT ENDPOINTS (/api/devices)
-  // ─────────────────────────────────────────────────────────────────────────────
 
   student: {
-    /**
-     * Aktif cihaz bilgisini getir (Student)
-     * GET /api/devices/my-device
-     */
+    
     async getMyDevice(): Promise<StudentDevice | null> {
       try {
         const { data } = await apiClient.get<ApiResponse<StudentDevice>>('/devices/my-device');
@@ -41,10 +37,46 @@ export const devicesApi = {
       }
     },
 
-    /**
-     * Cihaz değişiklik talebi oluştur (Student)
-     * POST /api/devices/requests
-     */
+    
+    async getMyDevices(): Promise<MyDevice[]> {
+      const { data } = await apiClient.get<ApiResponse<MyDevice[]>>('/devices/my-devices');
+      return data.data || [];
+    },
+
+    
+    async deactivateMyDevice(source: 'student' | 'webauthn', id: number): Promise<void> {
+      await apiClient.delete(`/devices/my-devices/${source}/${id}`);
+    },
+
+    
+    async getBackupCodesStatus(): Promise<BackupCodeStatus> {
+      const { data } = await apiClient.get<ApiResponse<BackupCodeStatus>>('/backupcodes/status');
+      return data.data!;
+    },
+
+    
+    async generateBackupCodes(): Promise<BackupCodeGenerate> {
+      const { data } = await apiClient.post<ApiResponse<BackupCodeGenerate>>('/backupcodes/generate');
+      return data.data!;
+    },
+
+    
+    async verifyBackupCode(code: string): Promise<BackupCodeVerifyResponse> {
+      const { data } = await apiClient.post<ApiResponse<BackupCodeVerifyResponse>>('/backupcodes/verify', { code });
+      return data.data!;
+    },
+
+    
+    async registerPushToken(dto: PushRegisterDto): Promise<void> {
+      await apiClient.post('/pushdevices/register', dto);
+    },
+
+    
+    async unregisterPushToken(token: string): Promise<void> {
+      await apiClient.delete(`/pushdevices/${encodeURIComponent(token)}`);
+    },
+
+    
     async createChangeRequest(dto: CreateDeviceChangeRequestDto): Promise<DeviceChangeRequest> {
       const { data } = await apiClient.post<ApiResponse<DeviceChangeRequest>>(
         '/devices/requests',
@@ -53,10 +85,7 @@ export const devicesApi = {
       return data.data!;
     },
 
-    /**
-     * Bekleyen talep getir (Student)
-     * GET /api/devices/requests/pending
-     */
+    
     async getPendingRequest(): Promise<DeviceChangeRequest | null> {
       try {
         const { data } = await apiClient.get<ApiResponse<DeviceChangeRequest>>(
@@ -68,10 +97,7 @@ export const devicesApi = {
       }
     },
 
-    /**
-     * Tüm taleplerim (Student)
-     * GET /api/devices/requests/my
-     */
+    
     async getMyRequests(): Promise<DeviceChangeRequest[]> {
       const { data } = await apiClient.get<ApiResponse<DeviceChangeRequest[]>>(
         '/devices/requests/my'
@@ -79,18 +105,12 @@ export const devicesApi = {
       return data.data || [];
     },
 
-    /**
-     * Talebi iptal et (Student)
-     * POST /api/devices/requests/{id}/cancel
-     */
+    
     async cancelRequest(requestId: number): Promise<void> {
       await apiClient.post(`/devices/requests/${requestId}/cancel`);
     },
 
-    /**
-     * Aylık kota bilgisi (Student)
-     * GET /api/devices/requests/quota
-     */
+    
     async getQuota(): Promise<DeviceChangeQuota> {
       const { data } = await apiClient.get<ApiResponse<DeviceChangeQuota>>(
         '/devices/requests/quota'
@@ -99,15 +119,9 @@ export const devicesApi = {
     },
   },
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // ADMIN ENDPOINTS (/api/admin/devices)
-  // ─────────────────────────────────────────────────────────────────────────────
 
   admin: {
-    /**
-     * Cihaz değişiklik taleplerini getir (Admin)
-     * GET /api/admin/devices/requests
-     */
+    
     async getRequests(
       status?: DeviceChangeRequestStatus,
       page?: number,
@@ -126,10 +140,7 @@ export const devicesApi = {
       return data.data!;
     },
 
-    /**
-     * Talep detayı getir (Admin)
-     * GET /api/admin/devices/requests/{requestId}
-     */
+    
     async getRequestById(requestId: number): Promise<DeviceChangeRequest> {
       const { data } = await apiClient.get<ApiResponse<DeviceChangeRequest>>(
         `/admin/devices/requests/${requestId}`
@@ -137,26 +148,17 @@ export const devicesApi = {
       return data.data!;
     },
 
-    /**
-     * Talebi onayla (Admin)
-     * POST /api/admin/devices/requests/{requestId}/approve
-     */
+    
     async approveRequest(requestId: number, dto?: ApproveDeviceChangeDto): Promise<void> {
       await apiClient.post(`/admin/devices/requests/${requestId}/approve`, dto || {});
     },
 
-    /**
-     * Talebi reddet (Admin)
-     * POST /api/admin/devices/requests/{requestId}/reject
-     */
+    
     async rejectRequest(requestId: number, dto: RejectDeviceChangeDto): Promise<void> {
       await apiClient.post(`/admin/devices/requests/${requestId}/reject`, dto);
     },
 
-    /**
-     * Öğrenci cihazlarını getir (Admin)
-     * GET /api/admin/devices/students/{studentId}/devices
-     */
+    
     async getStudentDevices(studentId: number): Promise<StudentDeviceList> {
       const { data } = await apiClient.get<ApiResponse<StudentDeviceList>>(
         `/admin/devices/students/${studentId}/devices`
@@ -164,10 +166,7 @@ export const devicesApi = {
       return data.data!;
     },
 
-    /**
-     * Cihazı deaktive et (Admin)
-     * POST /api/admin/devices/students/{studentId}/devices/{deviceId}/deactivate
-     */
+    
     async deactivateDevice(
       studentId: number,
       deviceId: number,
@@ -179,19 +178,13 @@ export const devicesApi = {
       );
     },
 
-    /**
-     * Cihaz istatistikleri (Admin)
-     * GET /api/admin/devices/stats
-     */
+    
     async getStats(): Promise<DeviceStats> {
       const { data } = await apiClient.get<ApiResponse<DeviceStats>>('/admin/devices/stats');
       return data.data!;
     },
 
-    /**
-     * Bölüm bazlı cihaz istatistikleri (SuperAdmin+)
-     * GET /api/admin/devices/stats/departments
-     */
+    
     async getDepartmentStats(): Promise<DepartmentDeviceStats[]> {
       const { data } = await apiClient.get<ApiResponse<DepartmentDeviceStats[]>>(
         '/admin/devices/stats/departments'
@@ -199,17 +192,14 @@ export const devicesApi = {
       return data.data || [];
     },
 
-    /**
-     * Öğrenci cihaz özet listesi (Admin)
-     * GET /api/admin/devices/students
-     */
+    
     async getStudentsOverview(params?: {
       search?: string;
       hasDevice?: boolean;
       departmentId?: number;
       page?: number;
       pageSize?: number;
-    }): Promise<StudentDeviceOverviewList> {
+    }): Promise<StudentDeviceGroupList> {
       const urlParams = new URLSearchParams();
       if (params?.search) urlParams.append('search', params.search);
       if (params?.hasDevice !== undefined) urlParams.append('hasDevice', params.hasDevice.toString());
@@ -221,22 +211,25 @@ export const devicesApi = {
         ? `/admin/devices/students?${urlParams.toString()}`
         : '/admin/devices/students';
 
-      const { data } = await apiClient.get<ApiResponse<StudentDeviceOverviewList>>(url);
+      const { data } = await apiClient.get<ApiResponse<StudentDeviceGroupList>>(url);
       return data.data!;
     },
 
-    /**
-     * Öğrenci WebAuthn credential sıfırlama (Admin)
-     * POST /api/admin/devices/students/{studentId}/reset-credential
-     */
+    
     async resetCredential(studentId: number, reason?: string): Promise<void> {
       await apiClient.post(`/admin/devices/students/${studentId}/reset-credential`, { reason });
     },
 
-    /**
-     * Cihaz audit logları (Admin)
-     * GET /api/admin/devices/audit-logs
-     */
+    
+    async resetAllDevices(studentId: number, reason?: string): Promise<{ deactivatedCount: number }> {
+      const { data } = await apiClient.post<ApiResponse<{ deactivatedCount: number; allDevicesReset: boolean }>>(
+        `/admin/devices/students/${studentId}/reset`,
+        { reason },
+      );
+      return { deactivatedCount: data.data?.deactivatedCount ?? 0 };
+    },
+
+    
     async getAuditLogs(filter?: DeviceAuditLogFilter): Promise<DeviceAuditLog[]> {
       const params = new URLSearchParams();
       if (filter?.userId) params.append('userId', filter.userId.toString());
@@ -261,3 +254,4 @@ export const devicesApi = {
 };
 
 export default devicesApi;
+

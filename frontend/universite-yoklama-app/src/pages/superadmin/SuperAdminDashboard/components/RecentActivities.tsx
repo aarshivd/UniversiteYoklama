@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// RECENT ACTIVITIES COMPONENT
-// Shows recent sessions with course type differentiation and risk badges
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import { Activity, Clock, BookOpen, FlaskConical, AlertTriangle } from 'lucide-react';
@@ -14,7 +10,6 @@ import { formatRelativeTime } from '@/utils/formatters';
 import type { FacultyCourseAttendance } from '../types';
 import { COURSE_TYPE_COLORS } from '../types';
 
-// Text color class based on attendance rate (dual-theme)
 const getRiskTextClass = (rate: number): string => {
   
   if (rate >= 70) return 'text-emerald-600 dark:text-emerald-400';
@@ -22,7 +17,6 @@ const getRiskTextClass = (rate: number): string => {
   return 'text-red-600 dark:text-red-400';
 };
 
-// Number badge class based on attendance rate
 const getRiskNumberClass = (rate: number): string => {
   
   if (rate >= 70) return 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-500/20';
@@ -43,7 +37,6 @@ export default function RecentActivities({
     return <RecentActivitiesSkeleton />;
   }
 
-  // Show recent course activities based on lastSessionDate
   const recentCourses = [...courses]
     .filter((c) => c.lastSessionDate)
     .sort((a, b) => {
@@ -56,7 +49,7 @@ export default function RecentActivities({
 
   return (
     <GlassCard variant="light" padding="none" className="overflow-hidden border-l-4 border-l-mtu-turquoise-500">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
@@ -69,7 +62,7 @@ export default function RecentActivities({
         </div>
       </div>
 
-      {/* Activity List */}
+      {}
       {recentCourses.length === 0 ? (
         <div className="p-8 text-center">
           <Activity className="w-12 h-12 text-mtu-gray-400 dark:text-mtu-gray-500 mx-auto mb-3" />
@@ -82,7 +75,6 @@ export default function RecentActivities({
         <div className="divide-y divide-mtu-gray-100 dark:divide-white/5 max-h-[350px] overflow-y-auto">
           {recentCourses.map((course, index) => {
   
-            // Course type config
             const isTheoretical = course.courseType === 'Theoretical';
             const courseTypeConfig = isTheoretical
               ? COURSE_TYPE_COLORS.Theoretical
@@ -104,11 +96,11 @@ export default function RecentActivities({
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  {/* Row number — attendance-color-coded */}
+                  {}
                   <span className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5 ${getRiskNumberClass(course.attendanceRate)}`}>
                     {index + 1}
                   </span>
-                  {/* Course type icon — navy for theoretical, turquoise for practical */}
+                  {}
                   <div className={`p-2 rounded-lg flex-shrink-0 ${courseTypeConfig.iconBg}`}>
                     <CourseIcon className={`w-4 h-4 ${courseTypeConfig.iconColor}`} />
                   </div>
@@ -120,11 +112,11 @@ export default function RecentActivities({
                           <p className="text-mtu-navy-900 dark:text-white font-medium truncate">
                             {course.courseCode} - {course.courseName}
                           </p>
-                          {/* Course type badge */}
+                          {}
                           <Badge variant={courseTypeConfig.badge} size="xs">
                             {courseTypeConfig.label}
                           </Badge>
-                          {/* Risk student count badge */}
+                          {}
                           {course.studentsAtRisk > 0 && (
                             <Badge variant="warning" size="xs">
                               <AlertTriangle className="w-3 h-3 mr-0.5" />
@@ -195,3 +187,4 @@ function RecentActivitiesSkeleton() {
     </GlassCard>
   );
 }
+

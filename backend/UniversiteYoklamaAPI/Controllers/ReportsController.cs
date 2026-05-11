@@ -45,9 +45,6 @@ namespace UniversiteYoklamaAPI.Controllers
             return User.FindFirstValue(ClaimTypes.Role) ?? "";
         }
 
-        /// <summary>
-        /// Tarih aralığı filtresi doğrulaması — maksimum 1 yıl
-        /// </summary>
         private BadRequestObjectResult? ValidateDateRange(ReportFilterDto? filter)
         {
             if (filter?.StartDate.HasValue == true && filter?.EndDate.HasValue == true)
@@ -63,13 +60,7 @@ namespace UniversiteYoklamaAPI.Controllers
             return null;
         }
 
-        // ============================================
-        // ÖĞRENCİ RAPORLARI
-        // ============================================
 
-        /// <summary>
-        /// Öğrencinin bir dersteki detaylı yoklama raporu
-        /// </summary>
         [HttpGet("student/{studentId}/course/{courseId}")]
         [Authorize(Roles = "Student,Admin")]
         public async Task<ActionResult<ApiResponseDto<StudentAttendanceReportDto>>> GetStudentCourseReport(
@@ -86,7 +77,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (userRole == "Student" && currentUserId != studentId)
                     return Forbid();
 
-                // Admin rolü için DepartmentId filtresi ReportService içinde uygulanmalıdır.
                 var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
 
                 var report = await _reportService.GetStudentAttendanceReportAsync(studentId, courseId, filter);
@@ -103,9 +93,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğrencinin tüm dersleri raporu
-        /// </summary>
         [HttpGet("student/{studentId}/all-courses")]
         [Authorize(Roles = "Student,Admin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentAttendanceReportDto>>>> GetStudentAllCoursesReport(
@@ -122,7 +109,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (userRole == "Student" && currentUserId != studentId)
                     return Forbid();
                 
-                // Admin rolü için DepartmentId filtresi ReportService içinde uygulanmalıdır.
                 var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
 
                 var reports = await _reportService.GetStudentAllCoursesReportAsync(studentId, filter, departmentId);
@@ -135,9 +121,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğrencinin derslerinin detaylı raporu (risk analizi ile)
-        /// </summary>
         [HttpGet("student/{studentId}/courses-detailed")]
         [Authorize(Roles = "Student,Admin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentCourseDetailReportDto>>>> GetStudentCoursesDetailed(
@@ -154,7 +137,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (userRole == "Student" && currentUserId != studentId)
                     return Forbid();
                 
-                // Admin rolü için DepartmentId filtresi ReportService içinde uygulanmalıdır.
                 var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
 
                 var reports = await _reportService.GetStudentCoursesDetailedReportAsync(studentId, filter, departmentId);
@@ -167,9 +149,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğrencinin bir dersteki tüm oturumları
-        /// </summary>
         [HttpGet("student/{studentId}/course/{courseId}/sessions")]
         [Authorize(Roles = "Student,Admin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentSessionDetailDto>>>> GetCourseSessionsForStudent(
@@ -183,7 +162,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (userRole == "Student" && currentUserId != studentId)
                     return Forbid();
 
-                // Admin rolü için DepartmentId filtresi ReportService içinde uygulanmalıdır.
                 var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
 
                 var sessions = await _reportService.GetCourseSessionsForStudentAsync(studentId, courseId, departmentId);
@@ -200,13 +178,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // ÖĞRETMEN RAPORLARI
-        // ============================================
 
-        /// <summary>
-        /// Dersin yoklama raporu
-        /// </summary>
         [HttpGet("course/{courseId}")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<CourseAttendanceReportDto>>> GetCourseReport(
@@ -220,7 +192,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentUserId = GetCurrentUserId();
                 var userRole = GetCurrentUserRole();
 
-                // Admin rolü için DepartmentId filtresi ReportService içinde uygulanmalıdır.
                 var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
 
                 var report = await _reportService.GetCourseAttendanceReportAsync(courseId, filter, departmentId);
@@ -241,9 +212,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğretmenin tüm dersleri raporu
-        /// </summary>
         [HttpGet("teacher/{teacherId}/all-courses")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<CourseAttendanceReportDto>>>> GetTeacherCoursesReport(
@@ -260,7 +228,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (userRole == "Teacher" && currentUserId != teacherId)
                     return Forbid();
                 
-                // Admin rolü için DepartmentId filtresi ReportService içinde uygulanmalıdır.
                 var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
 
                 var reports = await _reportService.GetTeacherCoursesReportAsync(teacherId, filter, departmentId);
@@ -273,9 +240,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğretmenin detaylı ders raporları
-        /// </summary>
         [HttpGet("teacher/{teacherId}/detailed-courses")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<DetailedCourseReportDto>>>> GetDetailedTeacherCoursesReport(
@@ -292,7 +256,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (userRole == "Teacher" && currentUserId != teacherId)
                     return Forbid();
 
-                // Admin rolü için DepartmentId filtresi ReportService içinde uygulanmalıdır.
                 var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
                 
                 var reports = await _reportService.GetDetailedTeacherCoursesReportAsync(teacherId, filter, departmentId);
@@ -305,9 +268,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğretmenin risk özeti
-        /// </summary>
         [HttpGet("teacher/{teacherId}/risk-summary")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<TeacherRiskSummaryDto>>> GetTeacherRiskSummary(
@@ -324,7 +284,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (userRole == "Teacher" && currentUserId != teacherId)
                     return Forbid();
                 
-                // Admin rolü için DepartmentId filtresi ReportService içinde uygulanmalıdır.
                 var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
 
                 var summary = await _reportService.GetTeacherRiskSummaryAsync(teacherId, filter, departmentId);
@@ -337,13 +296,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // YÖNETİCİ (ADMIN) RAPORLARI - BÖLÜM BAZLI GÜNCELLENDİ
-        // ============================================
 
-        /// <summary>
-        /// Admin genel raporu (Tüm dersleri kapsar)
-        /// </summary>
         [HttpGet("Admin/general-report")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<AdminReportDto>>> GetAdminReports(
@@ -367,26 +320,20 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Danışman bölüm bilgisi bulunamadı."));
                 }
 
-                // Rapor servisini çağır (departmentId parametresi ile)
                 var report = await _reportService.GetAdminReportAsync(
-                    startDate, 
-                    endDate, 
-                    departmentId); // Bölüm ID'sini servise ilet
+                    startDate,
+                    endDate,
+                    departmentId);
 
                 return Ok(ApiResponseDto<AdminReportDto>.SuccessResult(report));
             }
             catch (Exception ex)
             {
-                // _logger'ı kullanmak için Controller'a ILogger'ı dahil etmelisiniz, ancak bu örnekte sadece ActionResult döndürüyorum.
-                // _logger.LogError(ex, "Error generating admin report"); 
                 return StatusCode(500, ApiResponseDto<AdminReportDto>.ErrorResult(
                     "Rapor oluşturulurken hata oluştu"));
             }
         }
 
-        /// <summary>
-        /// Admin dashboard raporu
-        /// </summary>
         [HttpGet("Admin/dashboard")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<AdminAttendanceReportDto>>> GetAdminDashboardReport(
@@ -413,9 +360,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Admin detaylı ders raporları
-        /// </summary>
         [HttpGet("Admin/detailed-courses")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<DetailedCourseReportDto>>>> GetDetailedAdminCoursesReport(
@@ -442,9 +386,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Risk altındaki öğrenciler
-        /// </summary>
         [HttpGet("Admin/students-at-risk")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentAtRiskDetailDto>>>> GetStudentsAtRisk(
@@ -468,9 +409,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Admin risk özeti
-        /// </summary>
         [HttpGet("Admin/risk-summary")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<TeacherRiskSummaryDto>>> GetAdminRiskSummary(
@@ -497,13 +435,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // OTURUM DETAYLARI
-        // ============================================
 
-        /// <summary>
-        /// Oturum temel raporu
-        /// </summary>
         [HttpGet("session/{sessionId}")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<SessionReportDto>>> GetSessionReport(int sessionId)
@@ -532,9 +464,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Detaylı oturum raporu (öğrenci listesi ile)
-        /// </summary>
         [HttpGet("session/{sessionId}/detailed")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<DetailedSessionReportDto>>> GetDetailedSessionReport(int sessionId)
@@ -563,13 +492,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // RİSK ANALİZİ
-        // ============================================
 
-        /// <summary>
-        /// Ders risk analizi
-        /// </summary>
         [HttpGet("course/{courseId}/risk-analysis")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<CourseRiskAnalysisDto>>> GetCourseRiskAnalysis(int courseId)
@@ -598,13 +521,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // YÖNETİCİ RAPOR SAYFASI ENDPOINTS
-        // ============================================
 
-        /// <summary>
-        /// Yönetici rapor sayfası için tüm derslerin özet listesi
-        /// </summary>
         [HttpGet("Admin/courses-overview")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<AdminCourseOverviewDto>>>> GetAdminCoursesOverview()
@@ -627,9 +544,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Belirli bir dersin tüm oturumlarının listesi
-        /// </summary>
         [HttpGet("Admin/course/{courseId}/sessions")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<CourseSessionSummaryDto>>>> GetCourseSessionsSummary(int courseId)
@@ -660,9 +574,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Oturum öğrenci yoklama detay listesi
-        /// </summary>
         [HttpGet("Admin/session/{sessionId}/attendance-details")]
         [Authorize(Roles = "Admin,Teacher,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<SessionAttendanceReportDto>>> GetSessionAttendanceDetails(int sessionId)
@@ -691,9 +602,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     "Oturum detayları alınırken hata oluştu."));
             }
         }
-        /// <summary>
-        /// Dönemdeki sınavların yoklama raporu
-        /// </summary>
         [HttpGet("Admin/exam-attendance")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<ExamAttendanceReportDto>>>> GetExamAttendanceReport(
@@ -717,13 +625,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // ============================================
-        // ÖĞRETİM GÖREVLİSİ RAPOR SAYFASI ENDPOINTS
-        // ============================================
 
-        /// <summary>
-        /// Öğretim görevlisi rapor sayfası için tüm derslerin özet listesi
-        /// </summary>
         [HttpGet("teacher/{teacherId}/courses-overview")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<TeacherCourseOverviewDto>>>> GetTeacherCoursesOverview(int teacherId)
@@ -733,11 +635,9 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentUserId = GetCurrentUserId();
                 var userRole = GetCurrentUserRole();
 
-                // Öğretim görevlisi sadece kendi derslerini görebilir
                 if (userRole == "Teacher" && currentUserId != teacherId)
                     return Forbid();
 
-                // Admin rolü için DepartmentId filtresi ReportService içinde uygulanmalıdır.
                 var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
 
                 var courses = await _reportService.GetTeacherCoursesOverviewAsync(teacherId, departmentId);
@@ -754,9 +654,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğretim görevlisinin belirli bir dersinin tüm oturumlarının listesi
-        /// </summary>
         [HttpGet("teacher/{teacherId}/course/{courseId}/sessions")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<TeacherSessionSummaryDto>>>> GetTeacherCourseSessionsSummary(
@@ -767,11 +664,9 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentUserId = GetCurrentUserId();
                 var userRole = GetCurrentUserRole();
 
-                // Öğretim görevlisi sadece kendi derslerini görebilir
                 if (userRole == "Teacher" && currentUserId != teacherId)
                     return Forbid();
                 
-                // Admin rolü için DepartmentId filtresi ReportService içinde uygulanmalıdır.
                 var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
 
                 var sessions = await _reportService.GetTeacherCourseSessionsSummaryAsync(teacherId, courseId, departmentId);

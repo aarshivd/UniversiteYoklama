@@ -20,13 +20,11 @@ import {
   UserCircle,
   CalendarDays,
   ClipboardCheck,
+  ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
 import { USER_ROLES, isDualRole, type UserRole } from './constants';
 
-// ============================================================================
-// NAVIGATION ITEM INTERFACE
-// ============================================================================
 export interface NavItem {
   id: string;
   label: string;
@@ -45,14 +43,8 @@ export interface NavSection {
   items: NavItem[];
 }
 
-// ============================================================================
-// Translation function type
-// ============================================================================
 type TFunction = (key: string) => string;
 
-// ============================================================================
-// STUDENT NAVIGATION
-// ============================================================================
 function getStudentNavigation(t: TFunction): NavSection[] {
   return [
     {
@@ -114,12 +106,22 @@ function getStudentNavigation(t: TFunction): NavSection[] {
         },
       ],
     },
+    {
+      id: 'security',
+      title: t('nav.sectionSecurity'),
+      items: [
+        {
+          id: 'student-security',
+          label: t('nav.security'),
+          href: '/student/security',
+          icon: ShieldCheck,
+          roles: [USER_ROLES.STUDENT],
+        },
+      ],
+    },
   ];
 }
 
-// ============================================================================
-// TEACHER NAVIGATION
-// ============================================================================
 function getTeacherNavigation(t: TFunction): NavSection[] {
   return [
     {
@@ -177,9 +179,6 @@ function getTeacherNavigation(t: TFunction): NavSection[] {
   ];
 }
 
-// ============================================================================
-// ADMIN NAVIGATION (Bölüm Danışmanı)
-// ============================================================================
 function getAdminNavigation(t: TFunction): NavSection[] {
   return [
     {
@@ -198,6 +197,13 @@ function getAdminNavigation(t: TFunction): NavSection[] {
       id: 'academic',
       title: t('nav.sectionAcademic'),
       items: [
+        {
+          id: 'admin-semesters',
+          label: t('nav.semesterManagement'),
+          href: '/admin/semesters',
+          icon: Calendar,
+          roles: [USER_ROLES.ADMIN],
+        },
         {
           id: 'admin-courses',
           label: t('nav.courseManagement'),
@@ -325,9 +331,6 @@ function getAdminNavigation(t: TFunction): NavSection[] {
   ];
 }
 
-// ============================================================================
-// SUPER ADMIN NAVIGATION (Dekan)
-// ============================================================================
 function getSuperAdminNavigation(t: TFunction): NavSection[] {
   return [
     {
@@ -345,19 +348,6 @@ function getSuperAdminNavigation(t: TFunction): NavSection[] {
           label: t('nav.facultyOverview'),
           href: '/superadmin/faculty-overview',
           icon: School,
-          roles: [USER_ROLES.SUPER_ADMIN],
-        },
-      ],
-    },
-    {
-      id: 'academic',
-      title: t('nav.sectionAcademic'),
-      items: [
-        {
-          id: 'superadmin-semesters',
-          label: t('nav.semesterManagement'),
-          href: '/superadmin/semesters',
-          icon: Calendar,
           roles: [USER_ROLES.SUPER_ADMIN],
         },
       ],
@@ -398,9 +388,6 @@ function getSuperAdminNavigation(t: TFunction): NavSection[] {
   ];
 }
 
-// ============================================================================
-// ALFA ADMIN NAVIGATION (Rektör)
-// ============================================================================
 function getAlfaAdminNavigation(t: TFunction): NavSection[] {
   return [
     {
@@ -458,9 +445,6 @@ function getAlfaAdminNavigation(t: TFunction): NavSection[] {
   ];
 }
 
-// ============================================================================
-// BOTTOM NAVIGATION (Mobile)
-// ============================================================================
 export const getMobileBottomNav = (role: UserRole, t: TFunction, activeInterface?: 'primary' | 'teacher'): NavItem[] => {
   const roleNavMap: Record<UserRole, NavItem[]> = {
     [USER_ROLES.STUDENT]: [
@@ -495,7 +479,6 @@ export const getMobileBottomNav = (role: UserRole, t: TFunction, activeInterface
     ],
   };
 
-  // Dual-role kullanıcı teacher modunda → teacher bottom nav
   if (activeInterface === 'teacher' && isDualRole(role)) {
     return roleNavMap[USER_ROLES.TEACHER] || [];
   }
@@ -503,11 +486,7 @@ export const getMobileBottomNav = (role: UserRole, t: TFunction, activeInterface
   return roleNavMap[role] || [];
 };
 
-// ============================================================================
-// GET NAVIGATION BY ROLE
-// ============================================================================
 export function getNavigationByRole(role: UserRole, t: TFunction, activeInterface?: 'primary' | 'teacher'): NavSection[] {
-  // Dual-role kullanıcı teacher modunda → teacher navigasyonu
   if (activeInterface === 'teacher' && isDualRole(role)) {
     return getTeacherNavigation(t);
   }
@@ -523,9 +502,6 @@ export function getNavigationByRole(role: UserRole, t: TFunction, activeInterfac
   return navigationMap[role] || [];
 }
 
-// ============================================================================
-// COMMON NAVIGATION (Profile, Settings)
-// ============================================================================
 export function getCommonNavigation(t: TFunction): NavItem[] {
   return [
     {
@@ -552,23 +528,14 @@ export function getCommonNavigation(t: TFunction): NavItem[] {
   ];
 }
 
-// ============================================================================
-// NAVIGATION HELPER FUNCTIONS
-// ============================================================================
 
-/**
- * Verilen path'in aktif olup olmadığını kontrol eder
- * Alt sayfa kontrolü yapar: /admin/courses/123 → /admin/courses aktif
- */
+
 export function isActivePath(currentPath: string, itemPath: string): boolean {
   if (currentPath === itemPath) return true;
   return currentPath.startsWith(itemPath + '/');
 }
 
-/**
- * Navigation section'larındaki tüm item'ları düz liste olarak döndürür
- * Children varsa onları da dahil eder
- */
+
 export function flattenNavigation(sections: NavSection[]): NavItem[] {
   return sections.flatMap((section) =>
     section.items.flatMap((item) =>
@@ -577,26 +544,18 @@ export function flattenNavigation(sections: NavSection[]): NavItem[] {
   );
 }
 
-/**
- * Verilen path'e göre NavItem bulur
- * Aktif path kontrolü ile eşleşme yapar
- */
+
 export function findNavItemByPath(path: string, role: UserRole, t: TFunction): NavItem | null {
   const sections = getNavigationByRole(role, t);
   const allItems = flattenNavigation(sections);
 
-  // Tam eşleşme öncelikli
   const exactMatch = allItems.find((item) => item.href === path);
   if (exactMatch) return exactMatch;
 
-  // Alt sayfa kontrolü
   return allItems.find((item) => isActivePath(path, item.href)) ?? null;
 }
 
-/**
- * Breadcrumb için path segmentlerini NavItem'lara dönüştürür
- * Her segment için karşılık gelen NavItem'ı bulur
- */
+
 export function getBreadcrumbs(path: string, role: UserRole, t: TFunction): NavItem[] {
   const sections = getNavigationByRole(role, t);
   const allItems = [...flattenNavigation(sections), ...getCommonNavigation(t)];
@@ -616,9 +575,7 @@ export function getBreadcrumbs(path: string, role: UserRole, t: TFunction): NavI
   return breadcrumbs;
 }
 
-/**
- * Verilen role göre ana sayfa (dashboard) path'ini döndürür
- */
+
 export function getDashboardPathByRole(role: UserRole): string {
   const dashboardPaths: Record<UserRole, string> = {
     [USER_ROLES.STUDENT]: '/student/dashboard',
@@ -630,3 +587,4 @@ export function getDashboardPathByRole(role: UserRole): string {
 
   return dashboardPaths[role] || '/';
 }
+

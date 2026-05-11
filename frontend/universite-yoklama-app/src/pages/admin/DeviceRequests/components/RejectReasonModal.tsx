@@ -7,6 +7,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Textarea } from '@/components/atoms/Textarea';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { DeviceChangeRequest } from '../types';
 
 interface RejectReasonModalProps {
@@ -27,10 +28,11 @@ export default function RejectReasonModal({
   const [reason, setReason] = useState('');
   const [adminNotes, setAdminNotes] = useState('');
   const [error, setError] = useState('');
+  const { t } = useTranslation();
 
   const handleSubmit = () => {
     if (!reason.trim()) {
-      setError('Red gerekçesi zorunludur');
+      setError(t('admin.rejectReasonRequired'));
       return;
     }
     onConfirm(reason.trim(), adminNotes.trim() || undefined);
@@ -47,11 +49,11 @@ export default function RejectReasonModal({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title="Talebi Reddet"
+      title={t('admin.rejectRequestTitle')}
       size="md"
     >
       <div className="space-y-6">
-        {/* Warning */}
+        {}
         <GlassCard
           variant="light"
           padding="md"
@@ -60,41 +62,41 @@ export default function RejectReasonModal({
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-mtu-orange-500 dark:text-mtu-orange-400 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-mtu-orange-600 dark:text-mtu-orange-400 font-medium">Dikkat</p>
+              <p className="text-mtu-orange-600 dark:text-mtu-orange-400 font-medium">{t('admin.warning')}</p>
               <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
-                Bu işlem geri alınamaz. <strong className="text-mtu-navy-900 dark:text-white">{request.studentName}</strong> adlı öğrencinin cihaz değişiklik talebi reddedilecektir.
+                {t('admin.rejectWarningDesc', { studentName: request.studentName ?? '' })}
               </p>
             </div>
           </div>
         </GlassCard>
 
-        {/* Reason */}
+        {}
         <Textarea
-          label="Red Gerekçesi *"
+          label={t('admin.rejectReasonLabel')}
           value={reason}
           onChange={(e) => {
             setReason(e.target.value);
             setError('');
           }}
-          placeholder="Talebin neden reddedildiğini açıklayın..."
+          placeholder={t('admin.rejectReasonPlaceholder')}
           error={error}
-          hint="Öğrenciye gösterilecek gerekçe"
+          hint={t('admin.rejectReasonHint')}
           variant="glass"
           rows={4}
         />
 
-        {/* Admin Notes */}
+        {}
         <Textarea
-          label="Yönetici Notu"
+          label={t('admin.adminNotesLabel')}
           value={adminNotes}
           onChange={(e) => setAdminNotes(e.target.value)}
-          placeholder="İç notlar..."
-          hint="Sadece yöneticiler görebilir (isteğe bağlı)"
+          placeholder={t('admin.adminNotesPlaceholder')}
+          hint={t('admin.adminNotesHint')}
           variant="glass"
           rows={3}
         />
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
             variant="danger"
@@ -104,12 +106,12 @@ export default function RejectReasonModal({
             {isLoading ? (
               <>
                 <Spinner size="sm" className="mr-2" />
-                Reddediliyor...
+                {t('admin.rejecting')}
               </>
             ) : (
               <>
                 <XCircle className="w-4 h-4 mr-2" />
-                Talebi Reddet
+                {t('admin.rejectRequestTitle')}
               </>
             )}
           </Button>
@@ -118,3 +120,4 @@ export default function RejectReasonModal({
     </Modal>
   );
 }
+

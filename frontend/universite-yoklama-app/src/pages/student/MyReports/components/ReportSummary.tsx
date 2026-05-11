@@ -87,3 +87,4 @@ export default function ReportSummary({ summary, isLoading }: Readonly<ReportSum
     </div>
   );
 }
+

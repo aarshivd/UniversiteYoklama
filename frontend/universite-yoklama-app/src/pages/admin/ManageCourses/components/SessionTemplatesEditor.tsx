@@ -62,7 +62,7 @@ export default function SessionTemplatesEditor({
 
   return (
     <div className="space-y-4">
-      {/* Header */}
+      {}
       <div className="flex items-center justify-between">
         <div>
           <h4 className="text-mtu-navy-800 dark:text-white font-medium">Oturum Şablonları</h4>
@@ -75,7 +75,7 @@ export default function SessionTemplatesEditor({
         </Badge>
       </div>
 
-      {/* Error message */}
+      {}
       {errors.sessionTemplates?.message && (
         <div className="flex items-center gap-2 p-3 rounded-lg bg-mtu-orange-500/10 border border-mtu-orange-500/30">
           <AlertCircle className="w-4 h-4 text-mtu-orange-400" />
@@ -83,7 +83,7 @@ export default function SessionTemplatesEditor({
         </div>
       )}
 
-      {/* Templates list */}
+      {}
       <div className="space-y-3 max-h-[400px] overflow-y-auto pr-1">
         <AnimatePresence>
           {fields.map((field, index) => (
@@ -112,7 +112,7 @@ export default function SessionTemplatesEditor({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-                {/* Session Type */}
+                {}
                 <div>
                   <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('courses.courseType')}</label>
                   <Select
@@ -127,7 +127,7 @@ export default function SessionTemplatesEditor({
                   />
                 </div>
 
-                {/* Day of Week */}
+                {}
                 <div>
                   <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Gün</label>
                   <Select
@@ -144,7 +144,7 @@ export default function SessionTemplatesEditor({
                   />
                 </div>
 
-                {/* Classroom */}
+                {}
                 <div>
                   <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('exam.classroom')}</label>
                   <Select
@@ -161,7 +161,7 @@ export default function SessionTemplatesEditor({
                   />
                 </div>
 
-                {/* Start Time */}
+                {}
                 <div>
                   <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Başlangıç</label>
                   <TimePicker
@@ -178,7 +178,7 @@ export default function SessionTemplatesEditor({
                   />
                 </div>
 
-                {/* End Time */}
+                {}
                 <div>
                   <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Bitiş</label>
                   <TimePicker
@@ -196,7 +196,7 @@ export default function SessionTemplatesEditor({
                 </div>
               </div>
 
-              {/* Field errors */}
+              {}
               {errors.sessionTemplates?.[index] && (
                 <div className="mt-2 text-xs text-mtu-orange-400">
                   {Object.values(errors.sessionTemplates[index] || {})
@@ -210,7 +210,7 @@ export default function SessionTemplatesEditor({
         </AnimatePresence>
       </div>
 
-      {/* Add button */}
+      {}
       <Button
         type="button"
         variant="outline"
@@ -223,3 +223,4 @@ export default function SessionTemplatesEditor({
     </div>
   );
 }
+

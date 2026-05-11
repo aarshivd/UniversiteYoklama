@@ -13,7 +13,6 @@ import { cn } from '@/utils/cn';
 import { getDashboardPath } from '@/utils/formatters';
 import { APP_CONFIG } from '@/utils/constants';
 
-// MTU Logo import
 import mtuLogo from '@/assets/images/mtu-logo.png';
 
 interface LocationState {
@@ -27,7 +26,6 @@ export function AuthLayout() {
   const { t, language, setLanguage } = useTranslation();
   const location = useLocation();
 
-  // Redirect authenticated users to dashboard
   if (!isLoading && isAuthenticated && user) {
   
     const state = location.state as LocationState | null;
@@ -38,15 +36,15 @@ export function AuthLayout() {
 
   return (
     <div className="min-h-screen bg-auth-gradient relative overflow-x-hidden overflow-y-auto">
-      {/* Auth Navigation Bridge */}
+      {}
       <AuthNavigationBridge />
 
-      {/* Floating decorative orbs — soft, harmonious with gradient */}
+      {}
       <div className="absolute -top-24 -left-24 w-80 h-80 bg-mtu-turquoise-200/20 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-mtu-navy-300/15 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute top-1/3 right-1/4 w-64 h-64 bg-mtu-gold-200/10 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Content */}
+      {}
       <div className="relative min-h-screen flex items-center justify-center p-4">
         <motion.div
           initial={{ opacity: 0, scale: 0.96, y: 24 }}
@@ -54,7 +52,7 @@ export function AuthLayout() {
           transition={{ duration: 0.5, ease: 'easeOut' }}
           className="w-full max-w-lg"
         >
-          {/* Logo — standalone above card */}
+          {}
           <motion.div
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -69,9 +67,9 @@ export function AuthLayout() {
             />
           </motion.div>
 
-          {/* Glass card */}
+          {}
           <div className="glass-auth overflow-hidden relative">
-            {/* Language Switcher — top left, subtle */}
+            {}
             <div className="absolute top-3 left-3 z-10">
               <ActionMenu>
                 <ActionMenuTrigger asChild>
@@ -105,10 +103,10 @@ export function AuthLayout() {
               </ActionMenu>
             </div>
 
-            {/* Accent gradient line at top */}
+            {}
             <div className="h-0.5 bg-gradient-to-r from-mtu-turquoise-400 via-mtu-gold-400 to-mtu-turquoise-400" />
 
-            {/* Branding — university name + app title */}
+            {}
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -124,7 +122,7 @@ export function AuthLayout() {
                 <div className="mt-5 h-px bg-gradient-to-r from-transparent via-mtu-turquoise-400/30 to-transparent" />
               </motion.div>
 
-              {/* Form */}
+              {}
               <motion.div
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -135,7 +133,7 @@ export function AuthLayout() {
               </motion.div>
           </div>
 
-          {/* Footer */}
+          {}
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -151,3 +149,4 @@ export function AuthLayout() {
     </div>
   );
 }
+

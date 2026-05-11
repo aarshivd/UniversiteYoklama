@@ -134,7 +134,6 @@ const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(
 
 Skeleton.displayName = 'Skeleton';
 
-// Text Skeleton - Metin satırları için optimize edilmiş
 export interface TextSkeletonProps extends Omit<SkeletonProps, 'shape' | 'size'> {
   lines?: number;
   lineHeight?: 'tight' | 'normal' | 'relaxed';
@@ -183,7 +182,6 @@ export const TextSkeleton = forwardRef<HTMLDivElement, TextSkeletonProps>(
 
 TextSkeleton.displayName = 'TextSkeleton';
 
-// Avatar Skeleton
 export interface AvatarSkeletonProps extends Omit<SkeletonProps, 'shape'> {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 }
@@ -211,7 +209,6 @@ export const AvatarSkeleton = forwardRef<HTMLDivElement, AvatarSkeletonProps>(
 
 AvatarSkeleton.displayName = 'AvatarSkeleton';
 
-// Card Skeleton - Kart yapısı için
 export interface CardSkeletonProps extends Omit<SkeletonProps, 'shape' | 'variant'> {
   showHeader?: boolean;
   showContent?: boolean;
@@ -262,7 +259,6 @@ export const CardSkeleton = forwardRef<HTMLDivElement, CardSkeletonProps>(
 
 CardSkeleton.displayName = 'CardSkeleton';
 
-// Table Skeleton - Tablo için
 export interface TableSkeletonProps extends Omit<SkeletonProps, 'shape' | 'variant'> {
   rows?: number;
   columns?: number;
@@ -318,3 +314,4 @@ export const TableSkeleton = forwardRef<HTMLDivElement, TableSkeletonProps>(
 TableSkeleton.displayName = 'TableSkeleton';
 
 export { Skeleton, skeletonVariants };
+

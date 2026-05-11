@@ -16,20 +16,14 @@ namespace UniversiteYoklamaAPI.Services
             _timeService = timeService;
         }
 
-        /// <summary>
-        /// Dönem ID'sinden tarih aralığını çözer
-        /// SemesterId varsa o dönemin tarihlerini, yoksa aktif dönemin tarihlerini döner
-        /// </summary>
         private async Task<(DateTime? StartDate, DateTime? EndDate, int? SemesterId)> ResolveSemesterDatesAsync(
             ReportFilterDto? filter)
         {
-            // Eğer StartDate ve EndDate zaten varsa, onları kullan
             if (filter?.StartDate.HasValue == true && filter?.EndDate.HasValue == true)
             {
                 return (filter.StartDate, filter.EndDate, filter.SemesterId);
             }
 
-            // SemesterId varsa o dönemi kullan
             if (filter?.SemesterId.HasValue == true)
             {
                 var semester = await _context.Semesters.FindAsync(filter.SemesterId.Value);
@@ -39,26 +33,19 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            // Varsayılan olarak aktif dönemi kullan (isteğe bağlı - null da dönebilir)
-            // Şimdilik null dönüyoruz - tüm veriler gelsin
             return (filter?.StartDate, filter?.EndDate, filter?.SemesterId);
         }
 
-        /// <summary>
-        /// Oturumları dönem bazlı filtreler
-        /// </summary>
         private IQueryable<AttendanceSession> ApplySemesterFilter(
             IQueryable<AttendanceSession> query,
             DateTime? startDate,
             DateTime? endDate,
             int? semesterId)
         {
-            // SemesterId varsa oturumları SemesterId ile filtrele
             if (semesterId.HasValue)
             {
                 query = query.Where(s => s.SemesterId == semesterId.Value);
             }
-            // Tarih aralığı varsa tarihe göre filtrele
             else if (startDate.HasValue && endDate.HasValue)
             {
                 query = query.Where(s => s.StartTime >= startDate.Value && s.StartTime <= endDate.Value);
@@ -75,9 +62,6 @@ namespace UniversiteYoklamaAPI.Services
             return query;
         }
 
-        /// <summary>
-        /// Oturumun Template'ten mi Single'dan mı geldiğini belirler
-        /// </summary>
         private string DetermineSessionSource(AttendanceSession session, Course course)
         {
             var dayOfWeek = (int)session.StartTime.DayOfWeek;
@@ -99,27 +83,20 @@ namespace UniversiteYoklamaAPI.Services
             return matchingSingle != null ? "Single" : "Unknown";
         }
 
-        /// <summary>
-        /// Devamsızlık sayısına göre risk durumunu belirler (Türkçe — geriye uyumluluk)
-        /// </summary>
         private string GetRiskStatus(int missedCount, int? absenceLimit)
         {
             if (!absenceLimit.HasValue)
                 return "Güvenli";
 
             if (missedCount > absenceLimit.Value)
-                return "Aştı";   // exceeded limit → "Kaldı"
+                return "Aştı";
             if (missedCount >= absenceLimit.Value)
-                return "Kritik"; // at limit, 0 remaining → "Riskli"
+                return "Kritik";
             if (missedCount >= absenceLimit.Value - 1)
-                return "Risk";   // 1 remaining → "Riskli"
+                return "Risk";
             return "Güvenli";
         }
 
-        /// <summary>
-        /// Sayısal veya yüzdelik limitten efektif devamsızlık limitini hesaplar
-        /// Sayısal limit önceliklidir, yoksa yüzdelik limitten hesaplanır
-        /// </summary>
         private static int? GetEffectiveLimit(int? countLimit, int? percentageLimit, int totalSessions)
         {
             if (countLimit.HasValue) return countLimit.Value;
@@ -128,9 +105,6 @@ namespace UniversiteYoklamaAPI.Services
             return null;
         }
 
-        /// <summary>
-        /// Devamsızlık sayısına göre AbsenceRiskLevel seviyesi hesaplar
-        /// </summary>
         private static string ToAbsenceRiskLevel(int missedCount, int? absenceLimit)
         {
             if (!absenceLimit.HasValue) return AbsenceRiskLevel.Safe;
@@ -140,9 +114,6 @@ namespace UniversiteYoklamaAPI.Services
             return AbsenceRiskLevel.Safe;
         }
 
-        /// <summary>
-        /// Dersin tipini belirler (Teorik/Uygulamalı/Her İkisi)
-        /// </summary>
         private string DetermineCourseType(Course course)
         {
             var hasTheoretical = course.SessionTemplates?.Any(st => st.SessionType == "Theoretical") ?? false;
@@ -158,17 +129,11 @@ namespace UniversiteYoklamaAPI.Services
                 return "Belirtilmemiş";
         }
 
-        /// <summary>
-        /// Ders risk analizi - Overload 1 (sadece courseId)
-        /// </summary>
         public Task<CourseRiskAnalysisDto> GetCourseRiskAnalysisAsync(int courseId)
         {
             return GetCourseRiskAnalysisAsync(courseId, null, null);
         }
 
-        /// <summary>
-        /// Ders risk analizi - Overload 2 (filtreli)
-        /// </summary>
         public async Task<CourseRiskAnalysisDto> GetCourseRiskAnalysisAsync(
             int courseId, int? departmentId = null, int? teacherId = null)
         {
@@ -181,11 +146,9 @@ namespace UniversiteYoklamaAPI.Services
             if (course == null)
                 throw new ArgumentException("Ders bulunamadı.");
 
-            // Departman kontrolü
             if (departmentId.HasValue && course.DepartmentId != departmentId.Value)
                 throw new UnauthorizedAccessException("Bu derse erişim yetkiniz yok.");
 
-            // Öğretmen kontrolü
             if (teacherId.HasValue && course.TeacherId != teacherId.Value)
                 throw new UnauthorizedAccessException("Bu ders size ait değil.");
 
@@ -196,6 +159,22 @@ namespace UniversiteYoklamaAPI.Services
 
             var theoreticalSessions = sessions.Where(s => s.SessionType == "Theoretical").ToList();
             var practicalSessions = sessions.Where(s => s.SessionType == "Practical").ToList();
+
+            static int? EffectiveLimit(int? numericLimit, int? percentageLimit, int totalSessions)
+            {
+                if (numericLimit.HasValue) return numericLimit;
+                if (percentageLimit.HasValue && totalSessions > 0)
+                    return (int)Math.Ceiling(totalSessions * percentageLimit.Value / 100.0);
+                return null;
+            }
+            var effectiveTheoreticalLimit = EffectiveLimit(
+                course.TheoreticalAbsenceLimit,
+                course.TheoreticalAbsenceLimitPercentage,
+                theoreticalSessions.Count);
+            var effectivePracticalLimit = EffectiveLimit(
+                course.PracticalAbsenceLimit,
+                course.PracticalAbsenceLimitPercentage,
+                practicalSessions.Count);
 
             var enrolledStudents = course.StudentCourses.Where(sc => sc.IsActive).ToList();
             var riskStudents = new List<RiskStudentDto>();
@@ -217,9 +196,8 @@ namespace UniversiteYoklamaAPI.Services
                 var missedPractical = practicalSessions.Count -
                     studentRecords.Count(ar => practicalSessions.Any(s => s.Id == ar.SessionId));
 
-                // Compute AbsenceRiskLevel directly from missed counts
-                var theoLevel = ToAbsenceRiskLevel(missedTheoretical, course.TheoreticalAbsenceLimit);
-                var pracLevel = ToAbsenceRiskLevel(missedPractical, course.PracticalAbsenceLimit);
+                var theoLevel = ToAbsenceRiskLevel(missedTheoretical, effectiveTheoreticalLimit);
+                var pracLevel = ToAbsenceRiskLevel(missedPractical, effectivePracticalLimit);
 
                 var isAtRisk = theoLevel != AbsenceRiskLevel.Safe || pracLevel != AbsenceRiskLevel.Safe;
                 var isCritical = theoLevel == AbsenceRiskLevel.Critical || theoLevel == AbsenceRiskLevel.Exceeded
@@ -230,7 +208,6 @@ namespace UniversiteYoklamaAPI.Services
                     studentsAtRisk++;
                     if (isCritical) studentsAtCriticalRisk++;
 
-                    // Overall = worst of the two
                     var overallRisk = isCritical
                         ? (theoLevel == AbsenceRiskLevel.Exceeded || pracLevel == AbsenceRiskLevel.Exceeded
                             ? AbsenceRiskLevel.Exceeded : AbsenceRiskLevel.Critical)
@@ -248,8 +225,8 @@ namespace UniversiteYoklamaAPI.Services
                         CourseName = course.CourseName,
                         TheoreticalAbsences = missedTheoretical,
                         PracticalAbsences = missedPractical,
-                        TheoreticalLimit = course.TheoreticalAbsenceLimit,
-                        PracticalLimit = course.PracticalAbsenceLimit,
+                        TheoreticalLimit = effectiveTheoreticalLimit,
+                        PracticalLimit = effectivePracticalLimit,
                         TheoreticalRiskLevel = theoLevel,
                         PracticalRiskLevel = pracLevel,
                         OverallRiskLevel = overallRisk,
@@ -275,9 +252,6 @@ namespace UniversiteYoklamaAPI.Services
             };
         }
 
-        /// <summary>
-        /// Oturum raporu (temel bilgiler)
-        /// </summary>
         public async Task<SessionReportDto> GetSessionReportAsync(
             int sessionId, int? departmentId = null, int? userId = null)
         {
@@ -293,11 +267,9 @@ namespace UniversiteYoklamaAPI.Services
             if (session == null)
                 throw new ArgumentException("Oturum bulunamadı.");
 
-            // Departman kontrolü
             if (departmentId.HasValue && session.Course?.DepartmentId != departmentId.Value)
                 throw new UnauthorizedAccessException("Bu oturuma erişim yetkiniz yok.");
 
-            // Öğretmen kontrolü
             if (userId.HasValue && session.TeacherId != userId.Value)
                 throw new UnauthorizedAccessException("Bu oturum size ait değil.");
 
@@ -335,9 +307,6 @@ namespace UniversiteYoklamaAPI.Services
             };
         }
 
-        /// <summary>
-        /// Detaylı oturum raporu (öğrenci detayları, sınıf bilgileri ile)
-        /// </summary>
         public async Task<DetailedSessionReportDto> GetDetailedSessionReportAsync(
             int sessionId, int? departmentId = null, int? userId = null)
         {
@@ -354,11 +323,9 @@ namespace UniversiteYoklamaAPI.Services
             if (session == null)
                 throw new ArgumentException("Oturum bulunamadı.");
 
-            // Departman kontrolü
             if (departmentId.HasValue && session.Course?.DepartmentId != departmentId.Value)
                 throw new UnauthorizedAccessException("Bu oturuma erişim yetkiniz yok.");
 
-            // Öğretmen kontrolü
             if (userId.HasValue && session.TeacherId != userId.Value)
                 throw new UnauthorizedAccessException("Bu oturum size ait değil.");
 
@@ -373,7 +340,6 @@ namespace UniversiteYoklamaAPI.Services
             {
                 var record = session.AttendanceRecords.FirstOrDefault(ar => ar.StudentId == student.Id);
 
-                // Öğrencinin bu dersteki toplam devamsızlığını hesapla
                 var totalAbsences = await _context.AttendanceSessions
                     .Where(s => s.CourseId == session.CourseId && s.Id != sessionId && !s.ExamSessionId.HasValue)
                     .SelectMany(s => s.AttendanceRecords)
@@ -469,9 +435,6 @@ namespace UniversiteYoklamaAPI.Services
             };
         }
 
-        /// <summary>
-        /// Yönetici rapor sayfası için tüm derslerin özet listesi
-        /// </summary>
         public async Task<List<AdminCourseOverviewDto>> GetAdminCoursesOverviewAsync(int? departmentId = null)
         {
             var coursesQuery = _context.Courses
@@ -490,12 +453,10 @@ namespace UniversiteYoklamaAPI.Services
 
             var courses = await coursesQuery.ToListAsync();
 
-            // Aktif dönemi al (planlanan oturum hesabı için)
             var currentSemester = await _context.Semesters
                 .FirstOrDefaultAsync(s => s.IsCurrent && s.IsActive);
             var semesterWeeks = currentSemester?.TotalWeeks ?? 14;
 
-            // İptal edilen override'ları batch sorgula
             var allTemplateIds = courses
                 .SelectMany(c => c.SessionTemplates.Where(st => st.IsActive).Select(st => st.Id))
                 .ToList();
@@ -507,13 +468,11 @@ namespace UniversiteYoklamaAPI.Services
                     .ToDictionaryAsync(x => x.TemplateId, x => x.Count)
                 : new Dictionary<int, int>();
 
-            // Tüm session ID'lerini topla
             var allSessionIds = courses
                 .SelectMany(c => c.AttendanceSessions)
                 .Select(s => s.Id)
                 .ToList();
 
-            // Tek sorguda tüm session'lar için katılım istatistiklerini getir
             var sessionStats = await _context.AttendanceRecords
                 .Where(ar => allSessionIds.Contains(ar.SessionId))
                 .GroupBy(ar => ar.SessionId)
@@ -526,14 +485,12 @@ namespace UniversiteYoklamaAPI.Services
 
             var statsDict = sessionStats.ToDictionary(x => x.SessionId);
 
-            // Öğrenci bazlı katılım bilgisi (risk hesabı için)
             var studentAttendance = await _context.AttendanceRecords
                 .Where(ar => allSessionIds.Contains(ar.SessionId) && ar.IsPresent)
                 .GroupBy(ar => new { ar.SessionId, ar.StudentId })
                 .Select(g => new { g.Key.SessionId, g.Key.StudentId })
                 .ToListAsync();
 
-            // SessionId -> katılan öğrenci ID'leri lookup
             var sessionStudentLookup = studentAttendance
                 .ToLookup(x => x.SessionId, x => x.StudentId);
 
@@ -543,7 +500,6 @@ namespace UniversiteYoklamaAPI.Services
                 var allSessions = course.AttendanceSessions.Where(s => !s.ExamSessionId.HasValue).ToList();
                 var courseSessionIds = allSessions.Select(s => s.Id).ToHashSet();
 
-                // Katılım oranı: TÜM oturumlar üzerinden hesapla
                 var totalPossible = allSessions.Count * enrolledCount;
                 var totalPresent = allSessions.Sum(s =>
                     statsDict.TryGetValue(s.Id, out var stat) ? stat.PresentCount : 0);
@@ -551,7 +507,6 @@ namespace UniversiteYoklamaAPI.Services
                     ? Math.Round((double)totalPresent / totalPossible * 100, 1)
                     : 0;
 
-                // Risk altındaki öğrenci sayısı
                 var studentsAtRisk = 0;
                 if (allSessions.Count > 0 && enrolledCount > 0)
                 {
@@ -569,12 +524,10 @@ namespace UniversiteYoklamaAPI.Services
                     });
                 }
 
-                // Son oturum tarihi
                 var lastSession = allSessions
                     .OrderByDescending(s => s.StartTime)
                     .FirstOrDefault();
 
-                // Planlanan toplam oturum = (haftalık şablonlar * dönem haftası) + tek seferlikler - iptaller
                 var templateCount = course.SessionTemplates.Count(st => st.IsActive);
                 var singleCount = course.SingleSessions.Count(ss => ss.IsActive);
                 var cancelledCount = course.SessionTemplates
@@ -603,9 +556,6 @@ namespace UniversiteYoklamaAPI.Services
             }).OrderBy(c => c.CourseCode).ToList();
         }
 
-        /// <summary>
-        /// Belirli bir dersin tüm oturumlarının listesi
-        /// </summary>
         public async Task<List<CourseSessionSummaryDto>> GetCourseSessionsSummaryAsync(
             int courseId, int? departmentId = null)
         {
@@ -648,9 +598,6 @@ namespace UniversiteYoklamaAPI.Services
             }).ToList();
         }
 
-        /// <summary>
-        /// Tüm risk altındaki öğrencileri getirir
-        /// </summary>
         public async Task<List<RiskStudentDto>> GetAllRiskStudentsAsync(ReportFilterDto? filter = null)
         {
             var coursesQuery = _context.Courses
@@ -685,14 +632,10 @@ namespace UniversiteYoklamaAPI.Services
                 .ToList();
         }
 
-        // =====================================================================
-        // SINAV YOKLAMA RAPORU
-        // =====================================================================
 
         public async Task<List<ExamAttendanceReportDto>> GetExamAttendanceReportAsync(
             int semesterId, int? departmentId = null)
         {
-            // 1. Dönemdeki aktif sınavları çek
             var examSessionsQuery = _context.ExamSessions
                 .Include(e => e.Course)
                     .ThenInclude(c => c!.StudentCourses)
@@ -701,7 +644,6 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(e => e.Course!.Teacher)
                 .Where(e => e.SemesterId == semesterId && e.IsActive);
 
-            // Department bazlı filtreleme
             if (departmentId.HasValue)
             {
                 examSessionsQuery = examSessionsQuery
@@ -715,7 +657,6 @@ namespace UniversiteYoklamaAPI.Services
             if (examSessions.Count == 0)
                 return new List<ExamAttendanceReportDto>();
 
-            // 2. İlgili sınavların attendance session'larını toplu çek
             var examSessionIds = examSessions.Select(e => e.Id).ToList();
 
             var attendanceSessions = await _context.AttendanceSessions
@@ -730,7 +671,6 @@ namespace UniversiteYoklamaAPI.Services
                 .GroupBy(a => a.ExamSessionId!.Value)
                 .ToDictionary(g => g.Key, g => g.First());
 
-            // 3. DTO'ları oluştur
             var result = new List<ExamAttendanceReportDto>();
 
             foreach (var exam in examSessions)

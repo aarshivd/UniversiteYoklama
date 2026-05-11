@@ -47,12 +47,10 @@ export default function MyCourses() {
     setExpandedCourseId(prev => prev === courseId ? null : courseId);
   };
 
-  // When clicking a session in the calendar, show detail modal
   const handleCalendarSessionClick = (session: StudentCalendarSession) => {
     setSelectedCalendarSession(session);
   };
 
-  // Loading state
   if (isLoading && courses.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -66,7 +64,6 @@ export default function MyCourses() {
     );
   }
 
-  // Error state
   if (error && courses.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -88,7 +85,7 @@ export default function MyCourses() {
 
   return (
     <div className="relative min-h-full">
-      {/* Soft page-level background gradient */}
+      {}
       <div className="pointer-events-none fixed inset-0 -z-10 dark:hidden" aria-hidden="true">
         <div className="absolute inset-0 bg-gradient-to-br from-mtu-navy-50/70 via-white to-mtu-turquoise-50/50" />
         <div className="absolute top-0 right-0 w-[500px] h-[350px] rounded-full bg-mtu-turquoise-100/25 blur-3xl" />
@@ -101,7 +98,7 @@ export default function MyCourses() {
         animate="visible"
         className="space-y-6"
       >
-        {/* Header Banner */}
+        {}
         <motion.div variants={itemVariants}>
           <GlassCard variant="gradient" padding="lg" shadow="lg">
             <div className="relative overflow-hidden">
@@ -123,7 +120,7 @@ export default function MyCourses() {
                   </div>
                 </div>
 
-                {/* View Toggle */}
+                {}
                 <div className="flex items-center rounded-lg p-1 bg-white/15 backdrop-blur-sm border border-white/15">
                   <button
                     type="button"
@@ -159,7 +156,7 @@ export default function MyCourses() {
           </GlassCard>
         </motion.div>
 
-        {/* Content - key forces remount on view change for clean animation */}
+        {}
         <motion.div
           key={viewMode}
           initial={{ opacity: 0, y: 10 }}
@@ -167,9 +164,8 @@ export default function MyCourses() {
           transition={{ duration: 0.2 }}
         >
           {viewMode === 'list' ? (
-            // Accordion List View
             <>
-              {/* Exam Week Banner (list view) */}
+              {}
               {examWeekInfo.isExamWeek && (
                 <div className="mb-4 p-4 rounded-xl bg-gradient-to-r from-blue-50 to-blue-50/40 dark:from-blue-500/10 dark:to-transparent border border-blue-200/50 dark:border-blue-500/20 flex items-center gap-3">
                   <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-500/20">
@@ -187,7 +183,6 @@ export default function MyCourses() {
               )}
 
               {examWeekInfo.isExamWeek ? (
-                // Exam week: show exam cards instead of course accordion
                 exams.length === 0 ? (
                   <div className="text-center py-16">
                     <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100/60 dark:bg-red-500/10 flex items-center justify-center">
@@ -240,7 +235,6 @@ export default function MyCourses() {
                   </div>
                 )
               ) : (
-                // Normal week: show course accordion
                 courses.length === 0 ? (
                   <div className="text-center py-16">
                     <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-turquoise-100/60 dark:bg-mtu-turquoise-500/10 flex items-center justify-center">
@@ -269,7 +263,6 @@ export default function MyCourses() {
               )}
             </>
           ) : (
-            // Schedule View - Weekly Calendar
             calendarSessions.length === 0 && examCalendarSessions.length === 0 ? (
               <div className="text-center py-16">
                 <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-mtu-navy-100/60 dark:bg-mtu-navy-500/10 flex items-center justify-center">
@@ -295,13 +288,13 @@ export default function MyCourses() {
           )}
         </motion.div>
 
-        {/* Calendar Session Detail Modal */}
+        {}
         <CalendarSessionModal
           session={selectedCalendarSession}
           onClose={() => setSelectedCalendarSession(null)}
         />
 
-        {/* Loading overlay for refetch */}
+        {}
         {isLoading && courses.length > 0 && (
           <motion.div
             initial={{ opacity: 0 }}
@@ -316,4 +309,5 @@ export default function MyCourses() {
     </div>
   );
 }
+
 

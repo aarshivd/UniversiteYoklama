@@ -1,13 +1,8 @@
-// =========================================================================
-// SCHEDULE PLANNER TYPES
-// =========================================================================
 
-// Re-export shared constants and types used by planner components
 export { DAYS_OF_WEEK, SESSION_TYPES } from '@/pages/admin/ManageCourses/types';
 export type { Teacher } from '@/types/user.types';
 export type { Classroom } from '@/types/classroom.types';
 
-// --- Draft (Taslak) Types ---
 export interface DraftSessionTemplate {
   tempId: string;
   sessionType: 'Theoretical' | 'Practical';
@@ -15,8 +10,8 @@ export interface DraftSessionTemplate {
   classroomId: number;
   classroomName: string;
   buildingName: string;
-  startTime: string; // "HH:mm"
-  endTime: string;   // "HH:mm"
+  startTime: string;
+  endTime: string;
   isExisting?: boolean;
   originalTemplateId?: number;
 }
@@ -46,7 +41,6 @@ export interface PlannerState {
   isDirty: boolean;
 }
 
-// --- API Response Types ---
 export interface SemesterCourseTemplates {
   semesterId: number;
   semesterName: string;
@@ -79,7 +73,6 @@ export interface SessionTemplateExport {
   endTime: string;
 }
 
-// --- Batch Validation Types ---
 export interface BatchValidationRequest {
   targetSemesterId: number;
   courses: BatchDraftCourse[];
@@ -146,11 +139,7 @@ export interface BatchApplyResult {
   errorMessage?: string | null;
 }
 
-// =========================================================================
-// DnD (SÜRÜKLE-BIRAK) TYPES
-// =========================================================================
 
-// Basitleştirilmiş ders (sürükle-bırak modu — saat/gün/derslik yok)
 export interface DnDDraftCourse {
   tempId: string;
   courseName: string;
@@ -174,7 +163,6 @@ export interface DnDDraftCourse {
   isLocked: boolean;
 }
 
-// Planlanmamış oturum (palette'de, sürüklenebilir)
 export interface UnscheduledSession {
   tempId: string;
   courseTempId: string;
@@ -188,7 +176,6 @@ export interface UnscheduledSession {
   originalTemplateId?: number;
 }
 
-// Planlanmış oturum (takvimde yerleşmiş)
 export interface ScheduledSession extends UnscheduledSession {
   dayOfWeek: number;
   startTime: string;
@@ -198,7 +185,6 @@ export interface ScheduledSession extends UnscheduledSession {
   buildingName: string;
 }
 
-// Client-side çakışma bilgisi
 export interface LocalConflict {
   type: 'teacher' | 'classroom';
   session1Id: string;
@@ -206,7 +192,6 @@ export interface LocalConflict {
   message: string;
 }
 
-// DnD planlayıcı durumu
 export interface DnDPlannerState {
   targetSemesterId: number | null;
   courses: DnDDraftCourse[];
@@ -219,12 +204,11 @@ export interface DnDPlannerState {
   isDirty: boolean;
 }
 
-// DnD grid sabitleri
 export const DND_TIME_SLOTS = Array.from({ length: 25 }, (_, i) => {
   const hour = Math.floor(i / 2) + 8;
   const minute = (i % 2) * 30;
   return `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
-}); // 08:00, 08:30, 09:00, ..., 20:00
+});
 
 export const DND_DAYS = [
   { value: 1, label: 'Pazartesi', shortLabel: 'Pzt' },
@@ -234,3 +218,4 @@ export const DND_DAYS = [
   { value: 5, label: 'Cuma', shortLabel: 'Cum' },
   { value: 6, label: 'Cumartesi', shortLabel: 'Cmt' },
 ];
+

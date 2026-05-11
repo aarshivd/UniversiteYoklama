@@ -25,7 +25,6 @@ import { useInlineSession } from '../hooks/useInlineSession';
 import { sessionTypeConfig } from '../types';
 import type { UpcomingSession } from '@/types/attendance.types';
 
-// Lazy imports for heavy components
 import FullScreenQR from '../../ActiveSession/components/FullScreenQR';
 
 interface ActiveSessionCardProps {
@@ -51,11 +50,10 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
   const isTheoretical = sessionInfo.sessionType === 'Theoretical';
   const typeConfig = sessionTypeConfig[sessionInfo.sessionType as keyof typeof sessionTypeConfig] || sessionTypeConfig.Theoretical;
 
-  // Generate QR code on canvas
   useEffect(() => {
-  
+
     const generateQR = async () => {
-  
+
       if (!canvasRef.current || !session?.qrCodeData) return;
 
       try {
@@ -64,7 +62,6 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
           width: 200,
           margin: 2,
           errorCorrectionLevel: 'H',
-          version: 10,
           color: {
             dark: '#262F59',
             light: '#ffffff',
@@ -78,13 +75,12 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
     generateQR();
   }, [session?.qrCodeData]);
 
-  // Timer countdown
   useEffect(() => {
-  
+
     if (!session?.qrCodeExpiry) return;
 
     const updateTimer = () => {
-  
+
       const now = Date.now();
       const expiry = new Date(session.qrCodeExpiry).getTime();
       setRemainingSeconds(Math.max(0, Math.floor((expiry - now) / 1000)));
@@ -96,15 +92,14 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
   }, [session?.qrCodeExpiry]);
 
   const formatTime = (seconds: number) => {
-  
+
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Print handler
   const handlePrint = async () => {
-  
+
     if (!session) return;
 
     try {
@@ -172,9 +167,8 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
     }
   };
 
-  // Copy session code
   const copySessionCode = async () => {
-  
+
     if (!session?.sessionCode) return;
     try {
       await navigator.clipboard.writeText(session.sessionCode);
@@ -190,7 +184,6 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
 
   const isTimeLow = remainingSeconds < 60;
 
-  // Loading state for the card
   if (isLoading) {
     return (
       <GlassCard variant="light" padding="lg" className="overflow-hidden">
@@ -218,14 +211,14 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
           'shadow-[0_0_24px_rgba(16,185,129,0.1)] dark:shadow-[0_0_24px_rgba(16,185,129,0.15)]'
         )}
       >
-        {/* Gradient header strip */}
+        {}
         <div className={cn(
           'h-1.5 w-full bg-gradient-to-r',
           typeConfig.gradient
         )} />
 
         <div className="p-5 sm:p-6">
-          {/* Header: Course info + Timer badge */}
+          {}
           <div className="flex items-start justify-between mb-5 gap-4">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1.5 flex-wrap">
@@ -236,7 +229,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
                   {typeConfig.label}
                 </Badge>
               </div>
-              <h3 className="text-lg font-bold text-mtu-navy-900 dark:text-white">
+              <h3 className="text-base sm:text-lg font-bold text-mtu-navy-900 dark:text-white truncate">
                 {sessionInfo.courseCode} - {sessionInfo.courseName}
               </h3>
               <div className="flex flex-wrap items-center gap-3 text-sm mt-1.5">
@@ -261,7 +254,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
               </div>
             </div>
 
-            {/* Timer badge — animated pulse when low */}
+            {}
             <motion.div
               animate={isTimeLow && !prefersReducedMotion ? { scale: [1, 1.05, 1] } : undefined}
               transition={{ repeat: Infinity, duration: 1.5 }}
@@ -285,9 +278,9 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
             </motion.div>
           </div>
 
-          {/* Main content: QR + Controls side by side */}
+          {}
           <div className="flex flex-col lg:flex-row gap-5">
-            {/* Left: QR Code */}
+            {}
             <div className="flex flex-col items-center">
               <div className={cn(
                 'p-4 bg-white rounded-2xl shadow-lg border-2',
@@ -303,7 +296,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
                   aria-label={`Yoklama QR kodu. Oturum kodu: ${session.sessionCode}`}
                 />
               </div>
-              {/* Session code */}
+              {}
               <div className="mt-3 text-center">
                 <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Oturum Kodu</p>
                 <p className="text-2xl font-mono font-bold text-mtu-navy-900 dark:text-white tracking-[0.2em]">
@@ -312,11 +305,11 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
               </div>
             </div>
 
-            {/* Right: Stats + Controls */}
+            {}
             <div className="flex-1 flex flex-col justify-between gap-4">
-              {/* Attendance stats — colorful gradient cards */}
+              {}
               <div className="grid grid-cols-3 gap-3">
-                {/* Katılan — Emerald */}
+                {}
                 <div className="p-3 rounded-xl glass-inner bg-gradient-to-br from-emerald-50 to-emerald-100/40 dark:from-emerald-500/10 dark:to-emerald-500/5 border-emerald-200/50 dark:border-emerald-500/30 text-center">
                   <div className="flex justify-center mb-1.5">
                     <div className="p-1.5 rounded-lg bg-gradient-to-br from-emerald-200 to-emerald-100 dark:from-emerald-500/20 dark:to-emerald-400/10 border border-emerald-300/50 dark:border-emerald-500/20">
@@ -327,7 +320,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
                   <p className="text-xs text-emerald-600/70 dark:text-emerald-400/70">Katılan</p>
                 </div>
 
-                {/* Katılmayan — Orange */}
+                {}
                 <div className="p-3 rounded-xl glass-inner bg-gradient-to-br from-mtu-orange-50 to-mtu-orange-100/40 dark:from-mtu-orange-500/10 dark:to-mtu-orange-500/5 border-mtu-orange-200/50 dark:border-mtu-orange-500/30 text-center">
                   <div className="flex justify-center mb-1.5">
                     <div className="p-1.5 rounded-lg bg-gradient-to-br from-mtu-orange-200 to-mtu-orange-100 dark:from-mtu-orange-500/20 dark:to-mtu-orange-400/10 border border-mtu-orange-300/50 dark:border-mtu-orange-500/20">
@@ -338,7 +331,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
                   <p className="text-xs text-mtu-orange-600/70 dark:text-mtu-orange-400/70">Katılmayan</p>
                 </div>
 
-                {/* Katılım Oranı — Turquoise */}
+                {}
                 <div className="p-3 rounded-xl glass-inner bg-gradient-to-br from-mtu-turquoise-50 to-mtu-turquoise-100/40 dark:from-mtu-turquoise-500/10 dark:to-mtu-turquoise-500/5 border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/30 text-center">
                   <div className="flex justify-center mb-1.5">
                     <div className="p-1.5 rounded-lg bg-gradient-to-br from-mtu-turquoise-200 to-mtu-turquoise-100 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-300/50 dark:border-mtu-turquoise-500/20">
@@ -350,7 +343,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
                 </div>
               </div>
 
-              {/* Compact attended students list */}
+              {}
               {(session.attendedStudents?.length ?? 0) > 0 && (
                 <div>
                   <p className="text-xs font-medium text-mtu-navy-700 dark:text-mtu-gray-400 mb-2">Son Katılanlar</p>
@@ -378,7 +371,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
                 </div>
               )}
 
-              {/* Action buttons — colorful hover per button */}
+              {}
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   variant="outline"
@@ -429,7 +422,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
                 </Button>
               </div>
 
-              {/* Navigate to full session page */}
+              {}
               <Button
                 variant="turquoise"
                 size="md"
@@ -444,7 +437,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
         </div>
       </GlassCard>
 
-      {/* FullScreen QR Modal */}
+      {}
       <FullScreenQR
         isOpen={isFullScreenQROpen}
         onClose={() => setIsFullScreenQROpen(false)}
@@ -457,7 +450,10 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
         totalStudents={stats.totalStudents}
         onRefreshQR={refreshQR}
         isRefreshing={isRefreshingQR}
+        autoRefreshEnabled={false}
+        lastRefreshAt={Date.now()}
       />
     </motion.div>
   );
 }
+

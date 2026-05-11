@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// REPORT FILTERS COMPONENT
-// Glassmorphism filter controls with gradient icon, dual-theme
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useCallback, useMemo, useRef, useEffect } from 'react';
 import { Filter, X, ArrowUpDown } from 'lucide-react';
@@ -29,7 +25,6 @@ const SORT_OPTIONS = [
   { value: 'risk-asc', label: 'Riskli Öğrenci (Düşük → Yüksek)' },
 ];
 
-// Type guards for safe parsing
 const VALID_SORT_BY = ['attendance', 'students', 'courses', 'risk'] as const;
 const VALID_SORT_ORDER = ['asc', 'desc'] as const;
 
@@ -53,7 +48,6 @@ export default function ReportFilters({
 }: ReportFiltersProps) {
   const hasFilters = filters.departmentId !== undefined;
 
-  // Use ref to maintain stable callbacks while accessing current filter values
   const filtersRef = useRef(filters);
   useEffect(() => {
   
@@ -95,7 +89,6 @@ export default function ReportFilters({
 
       const [sortByCandidate, sortOrderCandidate] = parts;
 
-      // Guard against empty strings and validate types
       if (
         sortByCandidate &&
         sortOrderCandidate &&
@@ -139,7 +132,7 @@ export default function ReportFilters({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Department */}
+        {}
         <div>
           <label htmlFor="department-filter" className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">
             Bölüm
@@ -154,7 +147,7 @@ export default function ReportFilters({
           />
         </div>
 
-        {/* Sort */}
+        {}
         <div>
           <label htmlFor="sort-filter" className="flex items-center gap-1 text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1">
             <ArrowUpDown className="w-3 h-3" />
@@ -173,3 +166,4 @@ export default function ReportFilters({
     </GlassCard>
   );
 }
+

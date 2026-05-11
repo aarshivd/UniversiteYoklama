@@ -19,19 +19,15 @@ import { toast } from '@/components/molecules/Toast';
 import { createStyledSheet } from '@/utils/excelExport';
 import * as XLSX from 'xlsx-js-style';
 
-// Components
 import StudentFilters from './components/StudentFilters';
 import StudentTable from './components/StudentTable';
 import StudentDetailDrawer from './components/StudentDetailDrawer';
 import EnrollCoursesModal from './components/EnrollCoursesModal';
 
-// Hook
 import { useManageStudents } from './hooks/useManageStudents';
 
-// Types
 import type { Student, StudentFilters as FilterType } from './types';
 
-// Animation variants
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -49,19 +45,16 @@ export default function ManageStudents() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
-  // Filters state
   const [filters, setFilters] = useState<FilterType>({
     search: '',
   });
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
-  // Modal states
   const [detailDrawerStudent, setDetailDrawerStudent] = useState<Student | null>(null);
   const [enrollCoursesStudent, setEnrollCoursesStudent] = useState<Student | null>(null);
   const [deletingStudent, setDeletingStudent] = useState<Student | null>(null);
 
-  // Fetch data
   const {
     students,
     totalCount,
@@ -71,7 +64,6 @@ export default function ManageStudents() {
     refetch,
   } = useManageStudents({ ...filters, page, pageSize });
 
-  // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: (id: number) => usersApi.delete(id),
     onSuccess: () => {
@@ -87,7 +79,6 @@ export default function ManageStudents() {
     },
   });
 
-  // Handlers
   const handleFilterChange = (newFilters: FilterType) => {
   
     setFilters(newFilters);
@@ -147,7 +138,6 @@ export default function ManageStudents() {
     }
   };
 
-  // Loading state
   if (isLoading && !students.length) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -159,7 +149,6 @@ export default function ManageStudents() {
     );
   }
 
-  // Error state
   if (error && !students.length) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -185,7 +174,7 @@ export default function ManageStudents() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
@@ -214,7 +203,7 @@ export default function ManageStudents() {
         </div>
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="default" padding="md" shadow="sm" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <StudentFilters
@@ -224,7 +213,7 @@ export default function ManageStudents() {
         </GlassCard>
       </motion.div>
 
-      {/* Table */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="colored" padding="none" className="overflow-hidden">
           <StudentTable
@@ -248,7 +237,7 @@ export default function ManageStudents() {
         </GlassCard>
       </motion.div>
 
-      {/* Detail Drawer */}
+      {}
       {detailDrawerStudent && (
         <StudentDetailDrawer
           student={detailDrawerStudent}
@@ -258,7 +247,7 @@ export default function ManageStudents() {
         />
       )}
 
-      {/* Enroll Courses Modal */}
+      {}
       {enrollCoursesStudent && (
         <EnrollCoursesModal
           student={enrollCoursesStudent}
@@ -266,7 +255,7 @@ export default function ManageStudents() {
         />
       )}
 
-      {/* Delete Confirmation */}
+      {}
       <ConfirmModal
         isOpen={!!deletingStudent}
         onClose={() => setDeletingStudent(null)}
@@ -286,3 +275,4 @@ export default function ManageStudents() {
     </motion.div>
   );
 }
+

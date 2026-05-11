@@ -1,0 +1,36 @@
+diff --git a/node_modules/freerasp-react-native/android/src/main/java/com/freeraspreactnative/FreeraspReactNativeModule.kt b/node_modules/freerasp-react-native/android/src/main/java/com/freeraspreactnative/FreeraspReactNativeModule.kt
+index ccb94cf..78bcc51 100644
+--- a/node_modules/freerasp-react-native/android/src/main/java/com/freeraspreactnative/FreeraspReactNativeModule.kt
++++ b/node_modules/freerasp-react-native/android/src/main/java/com/freeraspreactnative/FreeraspReactNativeModule.kt
+@@ -37,6 +37,8 @@ class FreeraspReactNativeModule(private val reactContext: ReactApplicationContex
+ 
+   private val lifecycleListener = object : LifecycleEventListener {
+     override fun onHostResume() {
++      // Guard: lifecycle callback can fire before init{} finishes (JS reload, context recreation).
++      if (!PluginThreatHandler.areDispatchersInitialized) return
+       PluginThreatHandler.threatDispatcher.onResume()
+       PluginThreatHandler.executionStateDispatcher.onResume()
+       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+@@ -45,6 +47,7 @@ class FreeraspReactNativeModule(private val reactContext: ReactApplicationContex
+     }
+ 
+     override fun onHostPause() {
++      if (!PluginThreatHandler.areDispatchersInitialized) return
+       PluginThreatHandler.threatDispatcher.onPause()
+       PluginThreatHandler.executionStateDispatcher.onPause()
+       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+diff --git a/node_modules/freerasp-react-native/android/src/main/java/com/freeraspreactnative/PluginThreatHandler.kt b/node_modules/freerasp-react-native/android/src/main/java/com/freeraspreactnative/PluginThreatHandler.kt
+index 46b7f9c..066121d 100644
+--- a/node_modules/freerasp-react-native/android/src/main/java/com/freeraspreactnative/PluginThreatHandler.kt
++++ b/node_modules/freerasp-react-native/android/src/main/java/com/freeraspreactnative/PluginThreatHandler.kt
+@@ -13,6 +13,10 @@ internal object PluginThreatHandler {
+   internal lateinit var threatDispatcher: ThreatDispatcher
+   internal lateinit var executionStateDispatcher: ExecutionStateDispatcher
+ 
++  // Checked from lifecycleListener to guard against onHostResume/onHostPause firing before init{} completes.
++  internal val areDispatchersInitialized: Boolean
++    get() = ::threatDispatcher.isInitialized && ::executionStateDispatcher.isInitialized
++
+   fun initializeDispatchers(listener: FreeraspReactNativeModule.PluginListener) {
+     threatDispatcher = ThreatDispatcher(listener)
+     executionStateDispatcher = ExecutionStateDispatcher(listener)

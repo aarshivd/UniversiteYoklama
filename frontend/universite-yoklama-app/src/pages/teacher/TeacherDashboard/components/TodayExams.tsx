@@ -33,7 +33,6 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
     staleTime: 30000,
   });
 
-  // Filter to today's exams for this teacher
   const todayExams = useMemo(() => {
   
     if (!allExams.length || !user?.id) return [];
@@ -48,7 +47,6 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
       .sort((a, b) => a.startDateTime.localeCompare(b.startDateTime));
   }, [allExams, user?.id]);
 
-  // Don't render if no exams today and not loading
   if (!isLoading && todayExams.length === 0) return null;
 
   if (isLoading) {
@@ -149,3 +147,4 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
     </GlassCard>
   );
 }
+

@@ -1,19 +1,10 @@
-/**
- * DPoP Key Store — IndexedDB'de ES256 CryptoKeyPair saklar/yükler.
- * Private key extractable: false olarak oluşturulur (TPM/Secure Enclave benzeri güvenlik).
- *
- * Kullanım:
- *   const keyPair = await getDPoPKeyPair();      // Mevcut key varsa yükle, yoksa oluştur
- *   const jwk = await exportPublicKeyAsJwk();     // Public key'i JWK olarak export et
- *   await clearDPoPKeyPair();                      // Logout'ta çağrılır
- */
+
 
 const DB_NAME = 'dpop-key-store';
 const DB_VERSION = 1;
 const STORE_NAME = 'keys';
 const KEY_ID = 'dpop-key-pair';
 
-// ==================== IndexedDB Helpers ====================
 
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -61,62 +52,67 @@ function dbDelete(db: IDBDatabase, key: string): Promise<void> {
   });
 }
 
-// ==================== Key Management ====================
 
-/**
- * Mevcut DPoP key pair'i yükler veya yeni bir tane oluşturur.
- * Private key extractable: false — sadece imzalama için kullanılabilir.
- */
+let cachedKeyPair: CryptoKeyPair | null = null;
+let cacheTimestamp = 0;
+const CACHE_TTL_MS = 30 * 60 * 1000;
+
+
 export async function getDPoPKeyPair(): Promise<CryptoKeyPair> {
+  if (cachedKeyPair && Date.now() - cacheTimestamp < CACHE_TTL_MS) {
+    return cachedKeyPair;
+  }
+
   try {
     const db = await openDB();
     const existing = await dbGet<CryptoKeyPair>(db, KEY_ID);
 
     if (existing) {
+      cachedKeyPair = existing;
+      cacheTimestamp = Date.now();
       return existing;
     }
 
-    // Yeni ES256 (P-256 ECDSA) key pair oluştur
     const keyPair = await crypto.subtle.generateKey(
       {
         name: 'ECDSA',
         namedCurve: 'P-256',
       },
-      false, // extractable: false — private key export edilemez
+      false,
       ['sign', 'verify']
     );
 
     await dbPut(db, KEY_ID, keyPair);
+    cachedKeyPair = keyPair;
+    cacheTimestamp = Date.now();
     return keyPair;
   } catch (error) {
-    // IndexedDB kullanılamıyorsa (private browsing vb.) in-memory fallback
     console.warn('IndexedDB kullanılamıyor, in-memory key oluşturuluyor:', error);
-    return crypto.subtle.generateKey(
+    const keyPair = await crypto.subtle.generateKey(
       { name: 'ECDSA', namedCurve: 'P-256' },
       false,
       ['sign', 'verify']
     );
+    cachedKeyPair = keyPair;
+    cacheTimestamp = Date.now();
+    return keyPair;
   }
 }
 
-/**
- * Public key'i JWK formatında export eder.
- * DPoP proof header'ına gömülür.
- */
+
 export async function exportPublicKeyAsJwk(): Promise<JsonWebKey> {
   const keyPair = await getDPoPKeyPair();
   return crypto.subtle.exportKey('jwk', keyPair.publicKey);
 }
 
-/**
- * Key pair'i siler — logout sonrası çağrılır.
- * Forward secrecy: yeni session = yeni key pair.
- */
+
 export async function clearDPoPKeyPair(): Promise<void> {
+  cachedKeyPair = null;
+  cacheTimestamp = 0;
   try {
     const db = await openDB();
     await dbDelete(db, KEY_ID);
   } catch {
-    // IndexedDB hatası — kritik değil
   }
 }
+

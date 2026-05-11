@@ -34,7 +34,6 @@ export function FormErrorSummary({
 }: FormErrorSummaryProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Auto-focus and scroll into view
   useEffect(() => {
   
     if (errors.length > 0 && autoFocus && containerRef.current) {
@@ -47,7 +46,6 @@ export function FormErrorSummary({
   
     onErrorClick?.(field);
 
-    // Try to focus the field
     const element = document.querySelector<HTMLElement>(`[name="${field}"], #${field}`);
     if (element instanceof HTMLElement) {
       element.focus();
@@ -76,7 +74,7 @@ export function FormErrorSummary({
         className
       )}
     >
-      {/* Header */}
+      {}
       <div className="flex items-start gap-3">
         <div className="shrink-0 mt-0.5">
           <AlertTriangle className="w-5 h-5 text-red-500" />
@@ -87,7 +85,7 @@ export function FormErrorSummary({
             {title}
           </h3>
 
-          {/* Error List */}
+          {}
           <ul className="space-y-1.5">
             {errors.map((error, index) => (
               <li key={`${error.field}-${index}`}>
@@ -114,7 +112,7 @@ export function FormErrorSummary({
           </ul>
         </div>
 
-        {/* Dismiss Button */}
+        {}
         {onDismiss && (
           <button
             type="button"
@@ -141,7 +139,6 @@ export function FormErrorSummary({
   return <AnimatePresence>{content}</AnimatePresence>;
 }
 
-// Helper hook to convert React Hook Form errors to FormError[]
 export function useFormErrors<T extends FieldValues>(
   errors: FieldErrors<T>,
   fieldLabels?: Record<keyof T, string>
@@ -154,3 +151,4 @@ export function useFormErrors<T extends FieldValues>(
       fieldLabel: fieldLabels?.[field as keyof T],
     }));
 }
+

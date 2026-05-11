@@ -57,7 +57,7 @@ export default function StudentFilters({
 
   return (
     <div className="space-y-4">
-      {/* Search */}
+      {}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-mtu-gray-400" />
         <Input
@@ -79,9 +79,9 @@ export default function StudentFilters({
         )}
       </div>
 
-      {/* Status filters & Sort */}
+      {}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-        {/* Status filters */}
+        {}
         <div className="flex items-center gap-2 flex-wrap">
           {statusOptions.map(option => {
             const isActive = filters.status === option.value;
@@ -128,7 +128,7 @@ export default function StudentFilters({
           )}
         </div>
 
-        {/* Sort */}
+        {}
         <div className="flex items-center gap-2">
           <span className="text-sm text-mtu-gray-400">Sırala:</span>
           <div className="w-40">
@@ -158,3 +158,4 @@ export default function StudentFilters({
     </div>
   );
 }
+

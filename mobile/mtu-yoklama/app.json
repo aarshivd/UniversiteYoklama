@@ -6,21 +6,33 @@
     "orientation": "portrait",
     "icon": "./src/assets/images/mtu-logo.png",
     "scheme": "mtuyoklama",
+    "jsEngine": "hermes",
     "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./src/assets/images/mtu-logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#262F59"
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "edu.mtu.yoklama",
       "buildNumber": "1",
+      "associatedDomains": [
+        "webcredentials:yoklama.ozal.edu.tr",
+        "applinks:yoklama.ozal.edu.tr"
+      ],
+      "entitlements": {
+        "aps-environment": "production",
+        "com.apple.developer.devicecheck.appattest-environment": "production"
+      },
       "config": {
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
+        "LSMinimumSystemVersion": "15.0",
         "NSCameraUsageDescription": "Yoklama için QR kod taramak amacıyla kameraya erişim gereklidir.",
         "NSLocationWhenInUseUsageDescription": "Yoklama sırasında konumunuzu doğrulamak için konum erişimi gereklidir.",
         "NSFaceIDUsageDescription": "Cihaz doğrulaması için biyometrik kimlik doğrulama gereklidir.",
@@ -44,6 +56,16 @@
         "INTERNET",
         "ACCESS_NETWORK_STATE",
         "VIBRATE"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "yoklama.ozal.edu.tr" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
       ]
     },
     "plugins": [
@@ -52,23 +74,31 @@
         {
           "android": {
             "minSdkVersion": 28,
-            "compileSdkVersion": 35,
-            "targetSdkVersion": 35
+            "compileSdkVersion": 36,
+            "targetSdkVersion": 35,
+            "usesCleartextTraffic": false,
+            "extraMavenRepos": [
+              "https://europe-west3-maven.pkg.dev/talsec-artifact-repository/freerasp"
+            ]
           }
         }
       ],
       "expo-location",
-      "expo-blur",
-      "expo-haptics",
-      "expo-clipboard",
       "expo-splash-screen",
+      [
+        "expo-notifications",
+        {
+          "color": "#0d9488"
+        }
+      ],
       [
         "react-native-vision-camera",
         {
           "cameraPermissionText": "Yoklama için QR kod taramak amacıyla kameraya erişim gereklidir.",
           "enableCodeScanner": true
         }
-      ]
+      ],
+      "expo-localization"
     ]
   }
 }

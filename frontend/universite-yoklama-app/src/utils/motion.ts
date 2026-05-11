@@ -1,13 +1,6 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// MOTION UTILITIES
-// Accessibility: Respect user's reduced motion preferences
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import type { Variants, Transition, TargetAndTransition } from 'framer-motion';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// TYPES
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface MotionVariants {
   initial: TargetAndTransition;
@@ -16,13 +9,8 @@ export interface MotionVariants {
   transition: Transition;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// MOTION VARIANT FUNCTIONS
-// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Creates motion variants that respect reduced motion preferences
- */
+
 export function safeMotionVariants(reducedMotion: boolean): MotionVariants {
   if (reducedMotion) {
     return {
@@ -41,9 +29,7 @@ export function safeMotionVariants(reducedMotion: boolean): MotionVariants {
   };
 }
 
-/**
- * Creates fade-only variants (no movement)
- */
+
 export function safeFadeVariants(reducedMotion: boolean): MotionVariants {
   return {
     initial: { opacity: 0 },
@@ -53,9 +39,7 @@ export function safeFadeVariants(reducedMotion: boolean): MotionVariants {
   };
 }
 
-/**
- * Creates scale variants that respect reduced motion
- */
+
 export function safeScaleVariants(reducedMotion: boolean): MotionVariants {
   if (reducedMotion) {
     return {
@@ -74,10 +58,7 @@ export function safeScaleVariants(reducedMotion: boolean): MotionVariants {
   };
 }
 
-/**
- * Creates tooltip-specific variants with subtle scale and y-offset
- * Optimized for quick appearance with smooth easing
- */
+
 export function safeTooltipVariants(reducedMotion: boolean): MotionVariants {
   if (reducedMotion) {
     return {
@@ -94,14 +75,12 @@ export function safeTooltipVariants(reducedMotion: boolean): MotionVariants {
     exit: { opacity: 0, scale: 0.96, y: -4 },
     transition: {
       duration: 0.15,
-      ease: [0.16, 1, 0.3, 1], // Custom bezier for snappy feel
+      ease: [0.16, 1, 0.3, 1],
     },
   };
 }
 
-/**
- * Creates slide-in variants from different directions
- */
+
 export function safeSlideVariants(
   reducedMotion: boolean,
   direction: 'left' | 'right' | 'up' | 'down' = 'up'
@@ -132,9 +111,7 @@ export function safeSlideVariants(
   };
 }
 
-/**
- * Creates staggered children animation variants
- */
+
 export function safeStaggerVariants(reducedMotion: boolean): Variants {
   if (reducedMotion) {
     return {
@@ -158,9 +135,7 @@ export function safeStaggerVariants(reducedMotion: boolean): Variants {
   };
 }
 
-/**
- * Creates item variants for staggered animations
- */
+
 export function safeStaggerItemVariants(reducedMotion: boolean): Variants {
   if (reducedMotion) {
     return {
@@ -179,9 +154,7 @@ export function safeStaggerItemVariants(reducedMotion: boolean): Variants {
   };
 }
 
-/**
- * Returns a safe transition based on reduced motion preference
- */
+
 export function safeTransition(reducedMotion: boolean, duration = 0.3): Transition {
   return {
     duration: reducedMotion ? 0 : duration,
@@ -189,9 +162,7 @@ export function safeTransition(reducedMotion: boolean, duration = 0.3): Transiti
   };
 }
 
-/**
- * Returns a spring transition based on reduced motion preference
- */
+
 export function safeSpringTransition(reducedMotion: boolean): Transition {
   if (reducedMotion) {
     return { duration: 0 };
@@ -203,3 +174,4 @@ export function safeSpringTransition(reducedMotion: boolean): Transition {
     damping: 30,
   };
 }
+

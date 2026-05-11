@@ -15,7 +15,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getDashboardPath } from '@/utils/formatters';
 import { handleApiError } from '@/utils/errorHandler';
 
-// Create schema inside component to use translations
 function createChangePasswordSchema(t: any) {
   return z
     .object({
@@ -132,7 +131,7 @@ export default function ForceChangePasswordPage() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-white to-primary-50/30 dark:from-mtu-navy-950 dark:via-mtu-navy-900 dark:to-mtu-navy-950 p-4">
       <div className="max-w-md w-full">
         <div className="bg-white dark:bg-mtu-navy-800 rounded-2xl shadow-xl border border-mtu-gray-200 dark:border-mtu-navy-700 p-8">
-          {/* Header */}
+          {}
           <div className="text-center mb-8">
             <div className="w-14 h-14 rounded-full bg-amber-500/20 flex items-center justify-center mx-auto mb-4">
               <ShieldAlert className="w-7 h-7 text-amber-500" />
@@ -146,7 +145,7 @@ export default function ForceChangePasswordPage() {
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            {/* API Error */}
+            {}
             <AnimatePresence>
               {apiError && (
                 <motion.div
@@ -163,7 +162,7 @@ export default function ForceChangePasswordPage() {
               )}
             </AnimatePresence>
 
-            {/* Current Password */}
+            {}
             <div>
               <label className="block text-sm font-medium text-mtu-navy-900 dark:text-white mb-2">
                 {t('auth.currentPassword')} <span className="text-red-500">*</span>
@@ -204,7 +203,7 @@ export default function ForceChangePasswordPage() {
               )}
             </div>
 
-            {/* New Password */}
+            {}
             <div>
               <label className="block text-sm font-medium text-mtu-navy-900 dark:text-white mb-2">
                 {t('auth.newPassword')} <span className="text-red-500">*</span>
@@ -250,7 +249,7 @@ export default function ForceChangePasswordPage() {
               )}
             </div>
 
-            {/* Confirm Password */}
+            {}
             <div>
               <label className="block text-sm font-medium text-mtu-navy-900 dark:text-white mb-2">
                 {t('auth.confirmPassword')} <span className="text-red-500">*</span>
@@ -291,7 +290,7 @@ export default function ForceChangePasswordPage() {
               )}
             </div>
 
-            {/* Submit */}
+            {}
             <Button type="submit" variant="primary" isLoading={isSubmitting} className="w-full">
               {t('auth.changePasswordBtn')}
             </Button>
@@ -305,3 +304,4 @@ export default function ForceChangePasswordPage() {
     </div>
   );
 }
+

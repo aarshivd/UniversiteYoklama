@@ -1,9 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// FACULTY COMPARISON CHART — Dual-theme with row numbering & attendance bars
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import { BarChart3 } from 'lucide-react';
@@ -19,7 +16,6 @@ interface FacultyComparisonChartProps {
   isLoading: boolean;
 }
 
-// Row number color-coded by attendance rate (dual-theme)
 const getRowNumberClass = (rate: number): string => {
   
   if (rate >= ATTENDANCE_THRESHOLDS.SAFE) return 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20';
@@ -44,7 +40,7 @@ export default function FacultyComparisonChart({
 
   return (
     <GlassCard variant="light" padding="none" className="overflow-hidden border-l-4 border-l-mtu-turquoise-500">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
@@ -57,7 +53,7 @@ export default function FacultyComparisonChart({
         </div>
       </div>
 
-      {/* Faculty Bars */}
+      {}
       <div className="p-4">
         <div className="space-y-3">
           {sortedFaculties.map((faculty, index) => {
@@ -75,19 +71,19 @@ export default function FacultyComparisonChart({
                 }}
                 className="p-3 rounded-xl bg-mtu-gray-50/50 dark:bg-white/5 border border-mtu-gray-200/50 dark:border-white/5"
               >
-                {/* Row info */}
+                {}
                 <div className="flex items-center gap-3 mb-2">
-                  {/* Row number */}
+                  {}
                   <span className={`w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0 ${getRowNumberClass(faculty.attendanceRate)}`}>
                     {index + 1}
                   </span>
-                  {/* Faculty name */}
+                  {}
                   <span className="text-sm text-mtu-navy-900 dark:text-white font-medium truncate flex-1 min-w-0">
                     {faculty.facultyCode
                       ? t(`alfaAdmin.faculties.${faculty.facultyCode}`, { defaultValue: faculty.facultyName || faculty.facultyCode })
                       : (faculty.facultyName || t('alfaAdmin.unnamedFaculty'))}
                   </span>
-                  {/* Student count + Attendance badge */}
+                  {}
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 hidden sm:inline">
                       {t('alfaAdmin.overview.comparison.students', { count: faculty.studentCount })}
@@ -101,7 +97,7 @@ export default function FacultyComparisonChart({
                   </div>
                 </div>
 
-                {/* Progress bar */}
+                {}
                 <div className="relative h-5 bg-mtu-gray-100 dark:bg-white/5 rounded-lg overflow-hidden">
                   <motion.div
                     className="absolute inset-y-0 left-0 rounded-lg"
@@ -156,3 +152,4 @@ function ChartSkeleton() {
     </GlassCard>
   );
 }
+

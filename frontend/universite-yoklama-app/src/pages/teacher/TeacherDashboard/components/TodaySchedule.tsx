@@ -22,7 +22,6 @@ interface TodayScheduleProps {
 
 const getSessionStatus = (startTime: string, endTime: string, hasActiveSession: boolean, status: TodayScheduleItem['status']) => {
   
-  // Time-based canStart check — 30 minutes before session start
   const computeCanStart = (statusVal: string): boolean => {
   
     if (statusVal === 'InProgress') return true;
@@ -37,7 +36,6 @@ const getSessionStatus = (startTime: string, endTime: string, hasActiveSession: 
     }
   };
 
-  // If status is provided from API, use it
   if (status && sessionStatusConfig[status]) {
     return {
       ...sessionStatusConfig[status],
@@ -45,7 +43,6 @@ const getSessionStatus = (startTime: string, endTime: string, hasActiveSession: 
     };
   }
 
-  // Fallback to time-based calculation
   const now = new Date();
   try {
     const start = parse(startTime, 'HH:mm:ss', now);
@@ -65,7 +62,6 @@ const getSessionStatus = (startTime: string, endTime: string, hasActiveSession: 
       return { ...sessionStatusConfig.Completed, canStart: false };
     }
   } catch {
-    // If parsing fails, return default
   }
 
   return { ...sessionStatusConfig.Upcoming, canStart: false };
@@ -124,7 +120,7 @@ export default function TodaySchedule({
 
               return (
                 <motion.div
-                  key={`${item.courseId}-${index}`}
+                  key={`today-schedule-${item.courseId || 'unknown'}-${index}`}
                   initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
                   animate={reducedMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
                   exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 20 }}
@@ -178,7 +174,7 @@ export default function TodaySchedule({
                       </div>
                     </div>
 
-                    {/* Action Button */}
+                    {}
                     <div className="shrink-0">
                       {item.hasActiveSession ? (
                         <Button
@@ -207,3 +203,4 @@ export default function TodaySchedule({
     </GlassCard>
   );
 }
+

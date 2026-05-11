@@ -15,9 +15,7 @@ function toDateOnly(d: Date | string): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
-/**
- * Checks if a given date falls within any exam period of the semester.
- */
+
 export function getExamWeekInfo(date: Date | string, semester: Semester | null | undefined): ExamWeekInfo {
   if (!semester) return NO_EXAM;
 
@@ -45,10 +43,7 @@ export function getExamWeekInfo(date: Date | string, semester: Semester | null |
   return NO_EXAM;
 }
 
-/**
- * Checks if any day in the given week (Mon-Sun from weekOffset) falls within an exam period.
- * Returns info for the first matching exam type found.
- */
+
 export function isWeekExamWeek(weekStart: Date, weekEnd: Date, semester: Semester | null | undefined): ExamWeekInfo {
   if (!semester) return NO_EXAM;
 
@@ -61,3 +56,4 @@ export function isWeekExamWeek(weekStart: Date, weekEnd: Date, semester: Semeste
 
   return NO_EXAM;
 }
+

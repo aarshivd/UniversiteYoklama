@@ -2,11 +2,13 @@
 using BCrypt.Net; // SeedData iÃ§in eklendi
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
+using Serilog.Sinks.ApplicationInsights.TelemetryConverters;
 using System.Text;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
@@ -24,19 +26,39 @@ using Quartz;
 ExcelPackage.License.SetNonCommercialOrganization("Malatya Turgut Ozal Universitesi");
 
 // ─── Serilog: configure before WebApplication.CreateBuilder so startup errors are also logged ───
-Log.Logger = new LoggerConfiguration()
+// T+4.7: Conditional ApplicationInsights sink — config'te connection string varsa eklenir,
+// yoksa file + console ile devam (optional sink pattern).
+var bootstrapConfig = new ConfigurationBuilder()
+    .AddJsonFile("appsettings.json", optional: false)
+    .AddJsonFile($"appsettings.{Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production"}.json", optional: true)
+    .AddEnvironmentVariables()
+    .Build();
+var appInsightsConnectionString = bootstrapConfig["ApplicationInsights:ConnectionString"];
+
+var loggerConfig = new LoggerConfiguration()
     .MinimumLevel.Information()
     .MinimumLevel.Override("Microsoft", Serilog.Events.LogEventLevel.Warning)
     .MinimumLevel.Override("Microsoft.EntityFrameworkCore", Serilog.Events.LogEventLevel.Warning)
     .Enrich.FromLogContext()
+    .Enrich.With(new UniversiteYoklamaAPI.Logging.PiiRedactionEnricher())
     .WriteTo.Console(
         outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
     .WriteTo.File(
         path: "Logs/backend-.log",
         rollingInterval: RollingInterval.Day,
         retainedFileCountLimit: 30,
-        outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}")
-    .CreateLogger();
+        outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}");
+
+if (!string.IsNullOrEmpty(appInsightsConnectionString) && !appInsightsConnectionString.Contains("TO_BE_SET"))
+{
+    var telemetryConfig = new Microsoft.ApplicationInsights.Extensibility.TelemetryConfiguration
+    {
+        ConnectionString = appInsightsConnectionString,
+    };
+    loggerConfig = loggerConfig.WriteTo.ApplicationInsights(telemetryConfig, TelemetryConverter.Traces);
+}
+
+Log.Logger = loggerConfig.CreateLogger();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,6 +74,11 @@ builder.Services.AddControllers(options =>
 {
     options.JsonSerializerOptions.Converters.Add(
         new System.Text.Json.Serialization.JsonStringEnumConverter());
+    // Tüm DateTime alanlarını UTC ("Z" suffix) olarak serialize et — EF Core'dan
+    // Kind=Unspecified olarak gelen değerleri de UTC varsayarak frontend'in
+    // local time mismatch yaşamasını önler ("3 saat önce" bug fix).
+    options.JsonSerializerOptions.Converters.Add(new UniversiteYoklamaAPI.Json.UtcDateTimeConverter());
+    options.JsonSerializerOptions.Converters.Add(new UniversiteYoklamaAPI.Json.UtcNullableDateTimeConverter());
 });
 
 // Use our ValidateModelStateFilter instead of default 400 auto-response
@@ -76,6 +103,28 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     });
     if (!builder.Environment.IsProduction())
         options.EnableSensitiveDataLogging();
+});
+
+// T+2.9: Trusted proxy whitelist — X-Real-IP / X-Forwarded-For sadece bilinen reverse proxy'lerden kabul edilir.
+// appsettings.Production.json'da `TrustedProxies` array ile reverse proxy IP'leri tanımlanır.
+// Whitelist boşsa default ASP.NET davranışı (sadece localhost trusted) korunur.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+    var trustedProxies = builder.Configuration.GetSection("TrustedProxies").Get<string[]>() ?? Array.Empty<string>();
+    if (trustedProxies.Length > 0)
+    {
+        options.KnownProxies.Clear();
+        options.KnownNetworks.Clear();
+        foreach (var ip in trustedProxies)
+        {
+            if (System.Net.IPAddress.TryParse(ip, out var parsed))
+            {
+                options.KnownProxies.Add(parsed);
+            }
+        }
+    }
 });
 
 // âœ… SECURITY FIX #7: Rate limiting configuration
@@ -108,6 +157,13 @@ builder.Services.Configure<IpRateLimitOptions>(options =>
         {
             Endpoint = "POST:/api/auth/login",
             Period = "1m",
+            Limit = 5
+        },
+        // Backup code login: brute force koruması (8-char kod, 32-char alfabe)
+        new RateLimitRule
+        {
+            Endpoint = "POST:/api/auth/login-with-backup-code",
+            Period = "15m",
             Limit = 5
         },
         new RateLimitRule
@@ -177,6 +233,19 @@ builder.Services.Configure<IpRateLimitOptions>(options =>
             Endpoint = "POST:/api/webauthn/login/complete",
             Period = "1h",
             Limit = 20
+        },
+        // H4: Threat report endpoint — per-IP spam koruma (RASP false positive yağmuru)
+        new RateLimitRule
+        {
+            Endpoint = "POST:/api/security/threat-report",
+            Period = "1m",
+            Limit = 10
+        },
+        new RateLimitRule
+        {
+            Endpoint = "POST:/api/security/threat-report",
+            Period = "1h",
+            Limit = 60
         }
     };
 });
@@ -211,25 +280,35 @@ if (string.IsNullOrEmpty(secret))
         "JWT Secret not configured. Set JWT_SECRET environment variable or configure in appsettings.json (development only)");
 }
 
-var key = Encoding.ASCII.GetBytes(secret);
+if (secret.Length < 32)
+{
+    throw new InvalidOperationException(
+        $"JWT Secret must be at least 32 characters (current: {secret.Length}). " +
+        "NIST SP 800-131A requires 256-bit minimum for HS256. " +
+        "Generate via: openssl rand -base64 64");
+}
 
-// âœ… SECURITY FIX #5: Validate email settings in production
+var key = Encoding.UTF8.GetBytes(secret);
+
+// âœ… SECURITY FIX #5: Validate email settings in production (env var öncelikli)
 if (builder.Environment.IsProduction())
 {
     var emailSettings = builder.Configuration.GetSection("EmailSettings");
-    var smtpUser = emailSettings["SmtpUser"];
-    var smtpPassword = emailSettings["SmtpPassword"];
+    var smtpUser = Environment.GetEnvironmentVariable("SMTP_USER") ?? emailSettings["SmtpUser"];
+    var smtpPassword = Environment.GetEnvironmentVariable("SMTP_PASSWORD") ?? emailSettings["SmtpPassword"];
 
-    // Check for placeholder values
-    if (string.IsNullOrEmpty(smtpUser) ||
-        smtpUser.Contains("YOUR_") ||
-        smtpUser.Contains("GMAIL_ADDRESS") ||
-        string.IsNullOrEmpty(smtpPassword) ||
-        smtpPassword.Contains("YOUR_") ||
-        smtpPassword.Contains("APP_PASSWORD"))
+    static bool IsPlaceholder(string? value) =>
+        string.IsNullOrEmpty(value) ||
+        value.Contains("YOUR_", StringComparison.OrdinalIgnoreCase) ||
+        value.Contains("GMAIL_ADDRESS", StringComparison.OrdinalIgnoreCase) ||
+        value.Contains("APP_PASSWORD", StringComparison.OrdinalIgnoreCase) ||
+        value.Contains("TO_BE_SET", StringComparison.OrdinalIgnoreCase);
+
+    if (IsPlaceholder(smtpUser) || IsPlaceholder(smtpPassword))
     {
         throw new InvalidOperationException(
-            "Email settings contain placeholder values. Configure proper SMTP credentials before deploying to production.");
+            "Email settings contain placeholder values. " +
+            "Set SMTP_USER and SMTP_PASSWORD environment variables before deploying to production.");
     }
 }
 
@@ -307,6 +386,11 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy("AllRoles", policy =>
         policy.RequireRole("AlfaAdmin", "SuperAdmin", "Admin", "Teacher", "Student"));
+
+    // Mobil device-binding için sınırlı kapsamlı tempToken policy'si
+    // tempToken JWT'sinde scope=device-binding claim'i bulunmalı
+    options.AddPolicy("DeviceBindingScope", policy =>
+        policy.RequireClaim("scope", "device-binding"));
 });
 
 
@@ -372,9 +456,20 @@ builder.Services.AddCors(options =>
 // System Time Service (Singleton - DB'den timezone okur)
 builder.Services.AddSingleton<ISystemTimeService, SystemTimeService>();
 
+// Phase 4: Hardware Attestation Service (singleton — memory cache challenge yönetir)
+builder.Services.AddSingleton<IAttestationService, AttestationService>();
+
+// Phase 9: Risk Scoring (scoped — DbContext kullanır)
+builder.Services.AddScoped<IDeviceRiskScoreService, DeviceRiskScoreService>();
+
+// HttpContextAccessor — AuthService X-Device-Fingerprint header okuması için
+builder.Services.AddHttpContextAccessor();
+
 // Services (ï¿½lk versiyondaki arayï¿½z (interface) tabanlï¿½ kayï¿½tlar korundu)
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+builder.Services.AddScoped<IThreatEventService, ThreatEventService>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
@@ -384,10 +479,12 @@ builder.Services.AddScoped<ILocationService, LocationService>();
 builder.Services.AddScoped<ReportService>(); // Concrete ReportService (ilk versiyonda vardï¿½)
 builder.Services.AddHostedService<SessionFinalizationService>(); // Hosted service (ilk versiyonda vardï¿½)
 builder.Services.AddHostedService<WebAuthnCleanupService>(); // Cleanup expired challenges & device requests
+builder.Services.AddHostedService<DPoPNonceCleanupService>(); // T+2.2: Memory replay store active cleanup (5dk interval)
 builder.Services.AddScoped<IRoleManagementService, RoleManagementService>();
 builder.Services.AddScoped<ISuperAdminService, SuperAdminService>();
 builder.Services.AddScoped<IAlfaAdminService, AlfaAdminService>();
 builder.Services.AddScoped<IDeviceService, DeviceService>();
+builder.Services.AddScoped<IDeviceChangeRequestService, DeviceChangeRequestService>();
 builder.Services.AddScoped<IAbsenceLimitService, AbsenceLimitService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<ISchedulePlannerService, SchedulePlannerService>();
@@ -434,6 +531,21 @@ builder.Services.AddQuartz(q =>
         .ForJob(retentionKey)
         .WithIdentity("DataRetentionJob-Trigger")
         .WithCronSchedule("0 0 3 1 * ?", x => x.InTimeZone(TimeZoneInfo.Utc)));
+
+    // Phase 8: AutoBlockSuspiciousDevicesJob — her saat başı, son 24sa içinde 3+ block-threat olan cihazları auto-block
+    var autoBlockKey = new JobKey("AutoBlockSuspiciousDevicesJob");
+    q.AddJob<AutoBlockSuspiciousDevicesJob>(opts => opts.WithIdentity(autoBlockKey));
+    q.AddTrigger(opts => opts
+        .ForJob(autoBlockKey)
+        .WithIdentity("AutoBlockSuspiciousDevicesJob-Trigger")
+        .WithCronSchedule("0 0 * * * ?"));
+
+    var threatArchiveKey = new JobKey("ThreatEventArchiveJob");
+    q.AddJob<ThreatEventArchiveJob>(opts => opts.WithIdentity(threatArchiveKey));
+    q.AddTrigger(opts => opts
+        .ForJob(threatArchiveKey)
+        .WithIdentity("ThreatEventArchiveJob-Trigger")
+        .WithCronSchedule("0 30 4 ? * SUN", x => x.InTimeZone(TimeZoneInfo.Utc)));
 });
 builder.Services.AddQuartzHostedService(q => q.WaitForJobsToComplete = true);
 
@@ -455,8 +567,72 @@ builder.Services.AddFido2(options =>
 });
 builder.Services.AddScoped<IWebAuthnService, WebAuthnService>();
 
-// DPoP (Demonstration of Proof-of-Possession) services
-builder.Services.AddSingleton<IDPoPReplayStore, MemoryDPoPReplayStore>();
+// ─────────────────────────────────────────────────────────────────────────────
+// DPoP (RFC 9449) — Distributed cache backed
+// ─────────────────────────────────────────────────────────────────────────────
+// Production multi-instance deployment için Redis önerilir.
+// appsettings.Production.json veya env var ile etkinleştirilir:
+//
+//   {
+//     "Redis": {
+//       "ConnectionString": "your-redis-host:6379,password=...,ssl=True"
+//     }
+//   }
+//
+// veya env var:  REDIS_CONNECTION_STRING=redis://...
+//
+// Aşağıdaki kontrol: production'da Redis varsa kullan, yoksa in-memory fallback.
+var redisConnection = Environment.GetEnvironmentVariable("REDIS_CONNECTION_STRING")
+    ?? builder.Configuration["Redis:ConnectionString"];
+
+if (!string.IsNullOrEmpty(redisConnection) && builder.Environment.IsProduction())
+{
+    builder.Services.AddStackExchangeRedisCache(options =>
+    {
+        options.Configuration = redisConnection;
+        options.InstanceName = "MtuYoklama:";
+    });
+    Log.Information("DPoP store: Redis (multi-instance ready)");
+}
+else
+{
+    builder.Services.AddDistributedMemoryCache();
+    if (builder.Environment.IsProduction())
+        Log.Warning("DPoP store: in-memory (NOT RECOMMENDED for production multi-instance — set REDIS_CONNECTION_STRING)");
+}
+
+builder.Services.AddSingleton<MemoryDPoPReplayStore>();
+builder.Services.AddSingleton<IDPoPReplayStore, DistributedDPoPReplayStore>();
+
+// ─────────────────────────────────────────────────────────────────────────────
+// M1: Push Notification Service (FCM/APNs via Firebase Admin SDK)
+// ─────────────────────────────────────────────────────────────────────────────
+// Configuration:
+//   appsettings.json "Firebase:CredentialsFile": "path/to/service-account.json"
+//   veya env var: GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json
+//
+// Service account JSON nasıl alınır:
+//   Firebase Console → Project Settings → Service accounts → Generate new private key
+//
+// Credentials yoksa service no-op modda çalışır (development friendly).
+builder.Services.AddScoped<IPushNotificationService, FcmPushNotificationService>();
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Security:StrictMode — production hardening flag
+// ─────────────────────────────────────────────────────────────────────────────
+// true → AppCheck/AttestationService cihaz integrity'sini ZORUNLU kılar
+//        (software-only DPoP key, MEETS_DEVICE_INTEGRITY ≠ true → 401)
+// false (dev default) → log warning, ama isteği geçir
+//
+// Production değer: appsettings.Production.json veya env var:
+//   { "Security": { "StrictMode": true } }
+//   ENV: SECURITY__STRICTMODE=true
+var strictMode = builder.Configuration.GetValue<bool>("Security:StrictMode", false);
+if (builder.Environment.IsProduction() && !strictMode)
+{
+    Log.Warning("GUVENLIK: Security:StrictMode=false — production'da true önerilir " +
+                "(software-only DPoP key, jailbroken cihazlar reddedilmiyor)");
+}
 
 
 // Swagger/OpenAPI (ï¿½lk versiyondaki geliï¿½miï¿½ yapï¿½ korundu)
@@ -508,6 +684,9 @@ var app = builder.Build();
 var timeService = app.Services.GetRequiredService<ISystemTimeService>();
 Semester.CurrentTimeProvider = () => timeService.GetNow();
 
+// T+2.9: Forwarded headers — reverse proxy whitelist'inden gelen X-Real-IP/X-Forwarded-For trust et.
+// Pipeline'ın EN BAŞINDA olmalı; rate limiter ve audit log gerçek client IP'sini görsün.
+app.UseForwardedHeaders();
 
 // Configure the HTTP request pipeline.
 
@@ -527,10 +706,19 @@ app.Use(async (context, next) =>
             context.Response.Headers.Append("Access-Control-Allow-Origin", origin);
             context.Response.Headers.Append("Access-Control-Allow-Methods",
                 "GET, POST, PUT, DELETE, PATCH, OPTIONS");
+
+            // Client'ın istediği header'ları yansıt (ASP.NET Core AllowAnyHeader davranışı).
+            // Yeni X-Device-* telemetri header'ları için hardcoded listeye eklemek gerekmesin diye.
+            var requestedHeaders = context.Request.Headers["Access-Control-Request-Headers"].ToString();
             context.Response.Headers.Append("Access-Control-Allow-Headers",
-                "Content-Type, Authorization, DPoP, X-Correlation-Id, X-API-Version");
+                string.IsNullOrWhiteSpace(requestedHeaders)
+                    ? "Content-Type, Authorization, DPoP, X-Correlation-Id, X-API-Version, X-Client-Platform"
+                    : requestedHeaders);
+
             context.Response.Headers.Append("Access-Control-Allow-Credentials", "true");
             context.Response.Headers.Append("Access-Control-Max-Age", "86400");
+            // Cache poisoning'i önlemek için Vary — farklı header isteyen client'lar farklı cache entry'si alır
+            context.Response.Headers.Append("Vary", "Origin, Access-Control-Request-Headers");
             return;
         }
     }
@@ -577,6 +765,10 @@ else
     app.UseCors("DefaultPolicy");
 }
 
+// Host header validation — UseCors sonrası, UseAuthentication öncesi.
+// Defense-in-depth: AllowedHosts whitelist dışı host'lar 400 reject (explicit logging).
+app.UseMiddleware<HostHeaderValidationMiddleware>();
+
 // SECURITY FIX #8: Add security headers (should be after CORS, so CORS headers can be set on OPTIONS)
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
@@ -609,6 +801,22 @@ app.UseStaticFiles(new StaticFileOptions
     ContentTypeProvider = provider
 });
 
+app.UseStaticFiles(new StaticFileOptions
+{
+    ServeUnknownFileTypes = true,
+    DefaultContentType = "application/json",
+    OnPrepareResponse = ctx =>
+    {
+        var path = ctx.Context.Request.Path.Value ?? string.Empty;
+        if (path.EndsWith("/.well-known/apple-app-site-association", StringComparison.OrdinalIgnoreCase) ||
+            path.EndsWith("/.well-known/assetlinks.json", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers["Content-Type"] = "application/json";
+            ctx.Context.Response.Headers["Cache-Control"] = "public, max-age=3600";
+        }
+    }
+});
+
 app.UseStaticFiles();
 app.UseSpaStaticFiles();
 
@@ -626,6 +834,9 @@ if (app.Environment.IsDevelopment())
 // Authentication & Authorization
 app.UseAuthentication();
 
+// Firebase App Check validation — mobile client attestation (after authentication, before DPoP)
+app.UseMiddleware<AppCheckValidationMiddleware>();
+
 // DPoP validation: Authorization: DPoP scheme doğrulaması (Bearer geriye uyumlu)
 app.UseMiddleware<DPoPValidationMiddleware>();
 
@@ -640,6 +851,7 @@ app.MapControllers();
 
 // SignalR Hub endpoint
 app.MapHub<AttendanceHub>("/hubs/attendance");
+app.MapHub<DeviceHub>("/hubs/devices");
 
 using (var scope = app.Services.CreateScope())
 {
@@ -691,6 +903,8 @@ void SeedData(ApplicationDbContext context)
     // Seed şifreleri environment variable'dan oku; production'da varsayılan kullanılırsa uyar
     var adminSeedPassword = Environment.GetEnvironmentVariable("ADMIN_SEED_PASSWORD") ?? "Admin123";
     var alfaAdminSeedPassword = Environment.GetEnvironmentVariable("ALFAADMIN_SEED_PASSWORD") ?? "Rektor123";
+    var superAdminSeedPassword = Environment.GetEnvironmentVariable("SUPERADMIN_SEED_PASSWORD") ?? "Dekan123";
+    var teacherSeedPassword = Environment.GetEnvironmentVariable("TEACHER_SEED_PASSWORD") ?? "Ogretmen123";
 
     var isProduction = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Production";
     if (isProduction)
@@ -699,6 +913,10 @@ void SeedData(ApplicationDbContext context)
             Log.Warning("GUVENLIK: ADMIN_SEED_PASSWORD env var ayarlanmamis. Varsayilan sifre kullaniliyor!");
         if (Environment.GetEnvironmentVariable("ALFAADMIN_SEED_PASSWORD") == null)
             Log.Warning("GUVENLIK: ALFAADMIN_SEED_PASSWORD env var ayarlanmamis. Varsayilan sifre kullaniliyor!");
+        if (Environment.GetEnvironmentVariable("SUPERADMIN_SEED_PASSWORD") == null)
+            Log.Warning("GUVENLIK: SUPERADMIN_SEED_PASSWORD env var ayarlanmamis. Varsayilan sifre kullaniliyor!");
+        if (Environment.GetEnvironmentVariable("TEACHER_SEED_PASSWORD") == null)
+            Log.Warning("GUVENLIK: TEACHER_SEED_PASSWORD env var ayarlanmamis. Varsayilan sifre kullaniliyor!");
     }
 
     // Ensure a default Admin user exists
@@ -748,6 +966,98 @@ void SeedData(ApplicationDbContext context)
         context.SaveChanges();
     }
 
+    // SuperAdmin (Dekan/Müdür) seed — her fakülte/yüksekokul/MYO için 1 yönetici
+    // (FacultyId, Email, FirstName, LastName, Title)
+    var superAdminSeeds = new[]
+    {
+        // Fakülteler — Dekan
+        (1,  "dekan.muhendislik@ozal.edu.tr",      "Mühendislik ve Doğa Bilimleri",     "Dekanı", "Dekan"),
+        (2,  "dekan.saglik@ozal.edu.tr",            "Sağlık Bilimleri",                   "Dekanı", "Dekan"),
+        (3,  "dekan.sanat@ozal.edu.tr",             "Sanat, Tasarım ve Mimarlık",         "Dekanı", "Dekan"),
+        (4,  "dekan.sosyal@ozal.edu.tr",            "Sosyal ve Beşeri Bilimler",          "Dekanı", "Dekan"),
+        (5,  "dekan.tip@ozal.edu.tr",               "Tıp",                                 "Dekanı", "Dekan"),
+        (6,  "dekan.ziraat@ozal.edu.tr",            "Ziraat",                              "Dekanı", "Dekan"),
+        // Yüksekokullar — Müdür
+        (7,  "mudur.yabancidiller@ozal.edu.tr",     "Yabancı Diller Yüksekokulu",         "Müdürü", "Müdür"),
+        (8,  "mudur.sivilhavacilik@ozal.edu.tr",    "Sivil Havacılık Yüksekokulu",        "Müdürü", "Müdür"),
+        // MYO — Müdür
+        (9,  "mudur.akcadag@ozal.edu.tr",           "Akçadağ MYO",                        "Müdürü", "Müdür"),
+        (10, "mudur.arapgir@ozal.edu.tr",           "Arapgir MYO",                        "Müdürü", "Müdür"),
+        (11, "mudur.battalgazi@ozal.edu.tr",        "Battalgazi MYO",                     "Müdürü", "Müdür"),
+        (12, "mudur.darende@ozal.edu.tr",           "Darende Bekir Ilıcak MYO",           "Müdürü", "Müdür"),
+        (13, "mudur.dogansehir@ozal.edu.tr",        "Doğanşehir Vahap Küçük MYO",         "Müdürü", "Müdür"),
+        (14, "mudur.hekimhan@ozal.edu.tr",          "Hekimhan Mehmet Emin Sungur MYO",    "Müdürü", "Müdür"),
+        (15, "mudur.kale@ozal.edu.tr",              "Kale Turizm ve Otel İşletmeciliği MYO", "Müdürü", "Müdür"),
+        (16, "mudur.saglikhizmetleri@ozal.edu.tr",  "Sağlık Hizmetleri MYO",              "Müdürü", "Müdür"),
+        (17, "mudur.yesilyurt@ozal.edu.tr",         "Yeşilyurt MYO",                      "Müdürü", "Müdür"),
+    };
+
+    foreach (var (facultyId, email, firstName, lastName, _) in superAdminSeeds)
+    {
+        // Idempotent — email bazlı kontrol
+        if (context.Users.Any(u => u.Email == email)) continue;
+
+        var dean = new User
+        {
+            Email = email,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(superAdminSeedPassword),
+            FirstName = firstName,
+            LastName = lastName,
+            UserType = "SuperAdmin",
+            FacultyId = facultyId,
+            DepartmentId = null,
+            IsActive = true,
+            IsEmailVerified = true,
+            ForcePasswordChange = true,
+            CreatedDate = DateTime.UtcNow,
+            UpdatedDate = DateTime.UtcNow
+        };
+
+        context.Users.Add(dean);
+        context.SaveChanges();
+
+        // Faculty.DeanId güncelle
+        var faculty = context.Faculties.FirstOrDefault(f => f.Id == facultyId);
+        if (faculty != null && faculty.DeanId != dean.Id)
+        {
+            faculty.DeanId = dean.Id;
+            context.SaveChanges();
+        }
+    }
+
+    // Teacher seed — bölüm bazlı örnek öğretmenler
+    // (Email, FirstName, LastName, FacultyId, DepartmentId)
+    var teacherSeeds = new[]
+    {
+        // Bilgisayar Mühendisliği (Department=1, Faculty=1)
+        ("murat.said@ozal.edu.tr", "Murat", "Said", 1, 1),
+    };
+
+    foreach (var (email, firstName, lastName, facultyId, departmentId) in teacherSeeds)
+    {
+        // Idempotent — email bazlı kontrol
+        if (context.Users.Any(u => u.Email == email)) continue;
+
+        var teacher = new User
+        {
+            Email = email,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(teacherSeedPassword),
+            FirstName = firstName,
+            LastName = lastName,
+            UserType = "Teacher",
+            FacultyId = facultyId,
+            DepartmentId = departmentId,
+            IsActive = true,
+            IsEmailVerified = true,
+            ForcePasswordChange = true,
+            CreatedDate = DateTime.UtcNow,
+            UpdatedDate = DateTime.UtcNow
+        };
+
+        context.Users.Add(teacher);
+        context.SaveChanges();
+    }
+
     // Migrate existing Advisor users to Admin role
     var advisorUsers = context.Users.Where(u => u.UserType == "Advisor").ToList();
     foreach (var user in advisorUsers)
@@ -756,8 +1066,8 @@ void SeedData(ApplicationDbContext context)
         // Assign default department if not set
         if (!user.DepartmentId.HasValue)
         {
-            user.DepartmentId = 1; // Default to Bilgisayar MÃ¼hendisliÄŸi
-            user.FacultyId = 1; // Default to MÃ¼hendislik FakÃ¼ltesi
+            user.DepartmentId = 1; // Default to Bilgisayar Mühendisliği
+            user.FacultyId = 1; // Default to Mühendislik Fakültesi
         }
     }
 

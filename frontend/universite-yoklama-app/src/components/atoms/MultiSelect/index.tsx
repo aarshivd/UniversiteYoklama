@@ -65,7 +65,6 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
       );
     }, [options, searchQuery]);
 
-    // Group options
     const groupedOptions = useMemo(() => {
       const groups: Record<string, MultiSelectOption[]> = {};
       filteredOptions.forEach((opt) => {
@@ -134,7 +133,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
         )}
 
         <div className="relative">
-          {/* Trigger */}
+          {}
           <button
             ref={ref}
             type="button"
@@ -151,7 +150,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
               variantClasses[variant]
             )}
           >
-            {/* Selected Chips */}
+            {}
             {showSelectedChips && selectedOptions.length > 0 ? (
               <>
                 {selectedOptions.slice(0, 3).map((opt) => (
@@ -191,7 +190,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
               <span className="text-mtu-gray-400">{placeholder}</span>
             )}
 
-            {/* Clear & Chevron */}
+            {}
             <div className="ml-auto flex items-center gap-1 shrink-0">
               {value.length > 0 && (
                 <button
@@ -211,7 +210,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
             </div>
           </button>
 
-          {/* Dropdown */}
+          {}
           <AnimatePresence>
             {isOpen && (
               <>
@@ -235,7 +234,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
                     'rounded-xl shadow-xl overflow-hidden'
                   )}
                 >
-                  {/* Search */}
+                  {}
                   <div className="p-2 border-b border-mtu-gray-200 dark:border-mtu-navy-700">
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-mtu-gray-400" />
@@ -255,7 +254,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
                     </div>
                   </div>
 
-                  {/* Options */}
+                  {}
                   <div className="max-h-60 overflow-y-auto">
                     {filteredOptions.length === 0 ? (
                       <div className="px-4 py-8 text-center text-mtu-gray-500">
@@ -292,7 +291,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
                                 )}
                               >
                                 <div className="flex items-center gap-2 flex-1">
-                                  {/* Checkbox */}
+                                  {}
                                   <div className={cn(
                                     'w-4 h-4 rounded border-2 flex items-center justify-center',
                                     isSelected
@@ -320,7 +319,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
                     )}
                   </div>
 
-                  {/* Footer */}
+                  {}
                   {value.length > 0 && (
                     <div className="p-2 border-t border-mtu-gray-200 dark:border-mtu-navy-700 flex items-center justify-between">
                       <span className="text-xs text-mtu-gray-500">
@@ -357,3 +356,4 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
 );
 
 MultiSelect.displayName = 'MultiSelect';
+

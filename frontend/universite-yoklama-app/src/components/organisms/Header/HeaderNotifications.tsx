@@ -20,9 +20,6 @@ import { useNotifications, type Notification } from '@/contexts/NotificationCont
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { formatRelativeTime } from '@/utils/formatters';
 
-// ============================================================================
-// NOTIFICATION ICONS & COLORS
-// ============================================================================
 const notificationIcons = {
   info: Info,
   success: CheckCircle,
@@ -41,9 +38,6 @@ const notificationColors = {
   excuse: 'text-purple-500 bg-purple-100 dark:bg-purple-900/30',
 };
 
-// ============================================================================
-// MAIN COMPONENT
-// ============================================================================
 export function HeaderNotifications() {
   const [isOpen, setIsOpen] = useState(false);
   const { notifications, unreadCount, markAsRead, markAllAsRead, removeNotification, clearAll } =
@@ -53,7 +47,7 @@ export function HeaderNotifications() {
 
   return (
     <div ref={containerRef} className="relative">
-      {/* Bell Button */}
+      {}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
@@ -66,7 +60,7 @@ export function HeaderNotifications() {
       >
         <Bell className="h-5 w-5 text-mtu-navy-500 dark:text-mtu-gray-300" />
 
-        {/* Unread Badge */}
+        {}
         {unreadCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 h-5 w-5 flex items-center justify-center text-[10px] font-bold text-white bg-red-500 rounded-full">
             {unreadCount > 9 ? '9+' : unreadCount}
@@ -74,7 +68,7 @@ export function HeaderNotifications() {
         )}
       </button>
 
-      {/* Dropdown */}
+      {}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -89,7 +83,7 @@ export function HeaderNotifications() {
               'rounded-2xl shadow-[0_20px_40px_rgba(38,47,89,0.12)] dark:shadow-[0_20px_40px_rgba(0,0,0,0.3)] overflow-hidden'
             )}
           >
-            {/* Header */}
+            {}
             <div className="flex items-center justify-between p-4 border-b border-mtu-navy-100/50 dark:border-white/10">
               <h3 className="font-semibold text-mtu-navy-900 dark:text-white">
                 Bildirimler
@@ -126,7 +120,7 @@ export function HeaderNotifications() {
               </div>
             </div>
 
-            {/* Notifications List */}
+            {}
             <div className="max-h-96 overflow-y-auto">
               {notifications.length === 0 ? (
                 <div className="py-12 text-center">
@@ -150,7 +144,7 @@ export function HeaderNotifications() {
               )}
             </div>
 
-            {/* Footer */}
+            {}
             {notifications.length > 0 && (
               <div className="p-3 border-t border-mtu-navy-100/50 dark:border-white/10">
                 <Link
@@ -169,9 +163,6 @@ export function HeaderNotifications() {
   );
 }
 
-// ============================================================================
-// NOTIFICATION ITEM COMPONENT
-// ============================================================================
 interface NotificationItemProps {
   readonly notification: Notification;
   readonly onMarkAsRead: () => void;
@@ -196,12 +187,12 @@ function NotificationItem({
         'hover:bg-mtu-gray-50 dark:hover:bg-white/5'
       )}
     >
-      {/* Icon */}
+      {}
       <div className={cn('p-2 rounded-lg flex-shrink-0', colorClass)}>
         <Icon className="h-4 w-4" />
       </div>
 
-      {/* Content */}
+      {}
       <div className="flex-1 min-w-0">
         <p
           className={cn(
@@ -221,7 +212,7 @@ function NotificationItem({
         </p>
       </div>
 
-      {/* Actions */}
+      {}
       <div className="flex items-start gap-1 flex-shrink-0">
         {!notification.read && (
           <button
@@ -269,3 +260,4 @@ function NotificationItem({
 
   return <li>{content}</li>;
 }
+

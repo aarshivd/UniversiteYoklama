@@ -5,10 +5,6 @@ using UniversiteYoklamaAPI.Models;
 
 namespace UniversiteYoklamaAPI.Jobs
 {
-    /// <summary>
-    /// Her gece 02:00'de çalışır.
-    /// 90 günden eski AuditLog kayıtlarını AuditLogArchive tablosuna taşır ve siler.
-    /// </summary>
     [DisallowConcurrentExecution]
     public class AuditLogArchiveJob : IJob
     {
@@ -32,7 +28,6 @@ namespace UniversiteYoklamaAPI.Jobs
 
             while (true)
             {
-                // Batch'ler halinde işle — büyük tablolarda lock süresini kısaltır
                 var batch = await _context.AuditLogs
                     .Where(a => a.CreatedAt < cutoff)
                     .OrderBy(a => a.Id)
@@ -62,10 +57,8 @@ namespace UniversiteYoklamaAPI.Jobs
                     ArchivedAt = DateTime.UtcNow,
                 }).ToList();
 
-                // INSERT INTO AuditLogsArchive
                 await _context.AuditLogArchives.AddRangeAsync(archives, context.CancellationToken);
 
-                // DELETE FROM AuditLogs
                 var ids = batch.Select(a => a.Id).ToList();
                 await _context.AuditLogs
                     .Where(a => ids.Contains(a.Id))
@@ -76,7 +69,6 @@ namespace UniversiteYoklamaAPI.Jobs
                 totalMoved += batch.Count;
                 _logger.LogInformation("AuditLogArchiveJob: {Count} kayıt arşivlendi (toplam: {Total})", batch.Count, totalMoved);
 
-                // Kısa bekleme — DB üzerindeki yükü dağıt
                 await Task.Delay(100, context.CancellationToken);
             }
 

@@ -1,9 +1,5 @@
 'use client';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// REPORT SUMMARY COMPONENT
-// Glassmorphism stats grid with colorful performer cards, dual-theme
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import {
   Building2,
@@ -46,7 +42,6 @@ export default function ReportSummary({
     return 'error';
   };
 
-  // Skeleton loading component
   const StatSkeleton = () => (
     <div className="bg-mtu-navy-100/50 dark:bg-white/5 rounded-xl p-4 animate-pulse">
       <div className="h-4 bg-mtu-navy-100/50 dark:bg-white/10 rounded w-20 mb-2" />
@@ -69,7 +64,7 @@ export default function ReportSummary({
 
   return (
     <div className="space-y-6">
-      {/* Stats Grid */}
+      {}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         {isLoading ? (
           <>
@@ -122,9 +117,9 @@ export default function ReportSummary({
         )}
       </div>
 
-      {/* Top & Bottom Performers */}
+      {}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Top Performers */}
+        {}
         <GlassCard variant="light" padding="md">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2 rounded-lg bg-linear-to-br from-emerald-100 to-emerald-50 dark:from-emerald-500/20 dark:to-emerald-400/10 border border-emerald-200/50 dark:border-emerald-500/20">
@@ -177,7 +172,7 @@ export default function ReportSummary({
           </div>
         </GlassCard>
 
-        {/* Bottom Performers */}
+        {}
         <GlassCard variant="light" padding="md">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2 rounded-lg bg-linear-to-br from-orange-100 to-orange-50 dark:from-orange-500/20 dark:to-orange-400/10 border border-orange-200/50 dark:border-orange-500/20">
@@ -233,3 +228,4 @@ export default function ReportSummary({
     </div>
   );
 }
+

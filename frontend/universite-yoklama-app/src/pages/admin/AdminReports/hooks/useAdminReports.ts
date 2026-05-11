@@ -10,9 +10,7 @@ interface UseAdminReportsOptions {
   filters: ReportFilters;
 }
 
-/**
- * Helper function to calculate date range parameters from filters
- */
+
 function getDateRangeParams(filters: ReportFilters): { startDate?: string; endDate?: string } {
   const now = new Date();
   let startDate: string | undefined;
@@ -46,20 +44,16 @@ function getDateRangeParams(filters: ReportFilters): { startDate?: string; endDa
 
 
 export function useAdminReports({ filters }: UseAdminReportsOptions) {
-  // Dönem seçimi
   const { selectedSemesterId, setSelectedSemesterId } = useSelectedSemester();
 
-  // Calculate date range params based on filters
   const dateParams = useMemo(() => getDateRangeParams(filters), [filters]);
 
-  // Build filter with semester
   const reportFilter = useMemo(() => ({
     startDate: dateParams.startDate,
     endDate: dateParams.endDate,
     semesterId: selectedSemesterId ?? undefined,
   }), [dateParams, selectedSemesterId]);
 
-  // Fetch admin general report with filter params
   const {
     data: report,
     isLoading: isReportLoading,
@@ -71,7 +65,6 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     staleTime: 2 * 60 * 1000,
   });
 
-  // Fetch admin courses overview
   const {
     data: coursesOverview,
     isLoading: isCoursesLoading,
@@ -81,7 +74,6 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     staleTime: 2 * 60 * 1000,
   });
 
-  // Fetch students at risk
   const {
     data: studentsAtRisk,
     isLoading: isRiskLoading,
@@ -91,7 +83,6 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     staleTime: 2 * 60 * 1000,
   });
 
-  // Fetch risk summary
   const {
     data: riskSummary,
     isLoading: isRiskSummaryLoading,
@@ -101,7 +92,6 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     staleTime: 2 * 60 * 1000,
   });
 
-  // Fetch courses for filter (paginated — tum dersleri al)
   const { data: coursesPage } = useQuery({
     queryKey: ['courses-list'],
     queryFn: () => coursesApi.getAll({ pageSize: 1000 }),
@@ -109,7 +99,6 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
   });
   const courses = coursesPage?.items ?? [];
 
-  // Use real daily attendance data from backend
   const trendData = useMemo<AttendanceTrendPoint[]>(() => {
     if (!report?.dailyAttendance?.length) return [];
 
@@ -122,18 +111,15 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   }, [report]);
 
-  // Filter courses by all active filters
   const filteredCourses = useMemo(() => {
     if (!coursesOverview) return [];
 
     let filtered = [...coursesOverview];
 
-    // Course ID filter
     if (filters.courseId) {
       filtered = filtered.filter(c => c.courseId === filters.courseId);
     }
 
-    // Text search filter
     if (filters.searchText) {
       const search = filters.searchText.toLowerCase();
       filtered = filtered.filter(c =>
@@ -143,12 +129,10 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
       );
     }
 
-    // Course type filter
     if (filters.courseType) {
       filtered = filtered.filter(c => c.courseType === filters.courseType);
     }
 
-    // Risk level filter
     if (filters.riskLevel) {
       filtered = filtered.filter(c => c.studentsAtRisk > 0);
     }
@@ -156,7 +140,6 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     return filtered;
   }, [coursesOverview, filters]);
 
-  // Summary stats
   const summary = useMemo(() => {
     if (!report) {
       return {
@@ -185,7 +168,6 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     };
   }, [report]);
 
-  // Risk breakdown
   const riskBreakdown = useMemo(() => {
     if (!riskSummary) {
       return {
@@ -225,3 +207,4 @@ export function useAdminReports({ filters }: UseAdminReportsOptions) {
     setSelectedSemesterId,
   };
 }
+

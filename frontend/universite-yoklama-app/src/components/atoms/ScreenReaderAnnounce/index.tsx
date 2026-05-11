@@ -1,7 +1,3 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// SCREEN READER ANNOUNCE COMPONENT
-// Accessibility: Announces dynamic content changes to screen readers
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import {
   createContext,
@@ -15,19 +11,17 @@ import type { ReactNode } from 'react';
 type Politeness = 'polite' | 'assertive';
 
 interface AnnounceContextValue {
-  /** Announce a message to screen readers */
+
   announce: (message: string, politeness?: Politeness) => void;
-  /** Announce a success message */
+
   announceSuccess: (message: string) => void;
-  /** Announce an error message (assertive) */
+
   announceError: (message: string) => void;
 }
 
 const AnnounceContext = createContext<AnnounceContextValue | null>(null);
 
-/**
- * Hook to access screen reader announcement functions
- */
+
 export function useAnnounce(): AnnounceContextValue {
   const context = useContext(AnnounceContext);
   if (!context) {
@@ -38,13 +32,11 @@ export function useAnnounce(): AnnounceContextValue {
 
 interface AnnounceProviderProps {
   children: ReactNode;
-  /** Delay before clearing announcements (ms) */
+
   clearDelay?: number;
 }
 
-/**
- * Provider component for screen reader announcements
- */
+
 export function AnnounceProvider({
   children,
   clearDelay = 1000,
@@ -53,7 +45,6 @@ export function AnnounceProvider({
   const [assertiveMessage, setAssertiveMessage] = useState<string>('');
   const [announcementId, setAnnouncementId] = useState(0);
 
-  // Clear messages after delay
   useEffect(() => {
   
     if (politeMessage || assertiveMessage) {
@@ -68,14 +59,12 @@ export function AnnounceProvider({
 
   const announce = useCallback((message: string, politeness: Politeness = 'polite') => {
   
-    // Clear first to ensure re-announcement of same message
     if (politeness === 'polite') {
       setPoliteMessage('');
     } else {
       setAssertiveMessage('');
     }
 
-    // Use requestAnimationFrame to ensure DOM update
     requestAnimationFrame(() => {
   
       if (politeness === 'polite') {
@@ -107,7 +96,7 @@ export function AnnounceProvider({
     <AnnounceContext.Provider value={contextValue}>
       {children}
 
-      {/* Polite announcements - for non-urgent updates */}
+      {}
       <div
         role="status"
         aria-live="polite"
@@ -117,7 +106,7 @@ export function AnnounceProvider({
         {politeMessage}
       </div>
 
-      {/* Assertive announcements - for urgent updates/errors */}
+      {}
       <div
         role="alert"
         aria-live="assertive"
@@ -131,3 +120,4 @@ export function AnnounceProvider({
 }
 
 export default AnnounceProvider;
+

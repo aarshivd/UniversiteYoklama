@@ -31,7 +31,6 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [submitState, setSubmitState] = useState<SubmitState>({ status: 'idle' });
 
-  // Fetch excusable sessions with React Query
   const {
     data: excusableSessions = [],
     isLoading: isLoadingSessions,
@@ -45,7 +44,6 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
     select: (data) => data.filter((session) => !session.hasExcuse),
   });
 
-  // Convert query error to string message
   const sessionsError = sessionsQueryError
     ? handleApiError(sessionsQueryError, {
         showToast: false,
@@ -53,14 +51,11 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
       })
     : null;
 
-  // Upload file with validation (appends to array, max 5)
   const uploadFile = useCallback(async (file: File) => {
-    // Check max file count
     if (uploadedFiles.length >= EXCUSE_FILE_CONFIG.maxFiles) {
       return;
     }
 
-    // Validate file type
     if (!(EXCUSE_FILE_CONFIG.allowedTypes as readonly string[]).includes(file.type)) {
       const errorEntry: UploadedFile = {
         file,
@@ -74,7 +69,6 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
       return;
     }
 
-    // Validate file size
     if (file.size > EXCUSE_FILE_CONFIG.maxSizeBytes) {
       const errorEntry: UploadedFile = {
         file,
@@ -88,7 +82,6 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
       return;
     }
 
-    // Add uploading entry to array
     const uploadingEntry: UploadedFile = {
       file,
       fileId: 0,
@@ -123,19 +116,16 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
     }
   }, [uploadedFiles]);
 
-  // Remove uploaded file by index
   const removeFile = useCallback((index: number) => {
     setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
-  // Submit excuse
   const submitExcuse = useCallback(
     async (data: CreateExcuseDto): Promise<boolean> => {
       try {
         setSubmitState({ status: 'submitting' });
         await excusesApi.create(data);
 
-        // Invalidate related queries — await ensures cache is fresh before navigate
         await queryClient.invalidateQueries({ queryKey: ['excusable-sessions'] });
         await queryClient.invalidateQueries({ queryKey: ['student-excuses'] });
 
@@ -156,18 +146,15 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
     [queryClient]
   );
 
-  // Reset submit state
   const resetSubmitState = useCallback(() => {
     setSubmitState({ status: 'idle' });
   }, []);
 
-  // Reset entire form state
   const resetForm = useCallback(() => {
     setUploadedFiles([]);
     setSubmitState({ status: 'idle' });
   }, []);
 
-  // Wrapper for refetch to match expected signature
   const refetchSessions = useCallback(async () => {
     await refetch();
   }, [refetch]);
@@ -186,3 +173,4 @@ export function useSubmitExcuse(): UseSubmitExcuseResult {
     refetchSessions,
   };
 }
+

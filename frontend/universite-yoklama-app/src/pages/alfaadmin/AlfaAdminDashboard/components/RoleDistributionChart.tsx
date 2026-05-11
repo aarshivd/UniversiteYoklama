@@ -1,9 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ROLE DISTRIBUTION CHART — Dual-theme donut chart with glassmorphism
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import { PieChart, Users } from 'lucide-react';
@@ -30,7 +27,6 @@ export default function RoleDistributionChart({
 
   const total = data.reduce((sum, item) => sum + item.value, 0);
 
-  // Calculate SVG pie chart segments
   const segments = data.reduce<{ start: number; end: number; color: string; name: string; value: number; percentage: number }[]>(
     (acc, item) => {
   
@@ -50,7 +46,6 @@ export default function RoleDistributionChart({
     []
   );
 
-  // Convert percentage to SVG arc coordinates
   const polarToCartesian = (centerX: number, centerY: number, radius: number, angleInDegrees: number) => {
   
     const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
@@ -75,7 +70,7 @@ export default function RoleDistributionChart({
 
   return (
     <GlassCard variant="light" padding="md" className="border-l-4 border-l-mtu-turquoise-500">
-      {/* Header */}
+      {}
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
           <PieChart className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
@@ -87,7 +82,7 @@ export default function RoleDistributionChart({
       </div>
 
       <div className="flex flex-col lg:flex-row items-center gap-8">
-        {/* Pie Chart */}
+        {}
         <div className="relative w-48 h-48 flex-shrink-0">
           <svg
             viewBox="0 0 100 100"
@@ -100,7 +95,6 @@ export default function RoleDistributionChart({
               const startAngle = (segment.start / 100) * 360;
               const endAngle = (segment.end / 100) * 360;
 
-              // Handle full circle case
               if (segment.percentage >= 99.9) {
                 return (
                   <circle
@@ -124,11 +118,11 @@ export default function RoleDistributionChart({
                 />
               );
             })}
-            {/* Inner circle for donut effect — theme-aware */}
+            {}
             <circle cx="50" cy="50" r="25" className="fill-white dark:fill-[#070911]" />
           </svg>
 
-          {/* Center text */}
+          {}
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="text-center">
               <Users className="w-6 h-6 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 mx-auto mb-1" />
@@ -137,7 +131,7 @@ export default function RoleDistributionChart({
           </div>
         </div>
 
-        {/* Legend */}
+        {}
         <div className="flex-1 space-y-2 w-full">
           {data.map((item, index) => (
             <motion.div
@@ -189,3 +183,4 @@ function ChartSkeleton() {
     </GlassCard>
   );
 }
+

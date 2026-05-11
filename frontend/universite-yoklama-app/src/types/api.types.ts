@@ -1,14 +1,7 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// API TYPES - Generic API Response & Request Types
-// Backend: ApiResponseDto<T> karşılığı
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import type { AxiosError } from 'axios';
 
-/**
- * Generic API Response wrapper
- * Backend ApiResponseDto<T> ile uyumlu
- */
+
 export interface ApiResponse<T> {
   success: boolean;
   message?: string;
@@ -16,9 +9,7 @@ export interface ApiResponse<T> {
   error?: string;
 }
 
-/**
- * Standard API error response from backend
- */
+
 export interface ApiErrorData {
   success: false;
   message?: string;
@@ -27,14 +18,10 @@ export interface ApiErrorData {
   deviceChangeAllowed?: boolean;
 }
 
-/**
- * Typed Axios error for our API
- */
+
 export type ApiError = AxiosError<ApiErrorData>;
 
-/**
- * Type guard for API errors
- */
+
 export function isApiError(error: unknown): error is ApiError {
   return (
     error !== null &&
@@ -44,9 +31,7 @@ export function isApiError(error: unknown): error is ApiError {
   );
 }
 
-/**
- * Extract error message from any error type
- */
+
 export function getErrorMessage(error: unknown, defaultMessage = 'Bir hata oluştu'): string {
   if (isApiError(error)) {
     return error.response?.data?.error || error.response?.data?.message || error.message || defaultMessage;
@@ -57,9 +42,7 @@ export function getErrorMessage(error: unknown, defaultMessage = 'Bir hata oluş
   return defaultMessage;
 }
 
-/**
- * Sayfalama parametreleri
- */
+
 export interface PaginationParams {
   page?: number;
   pageSize?: number;
@@ -68,9 +51,7 @@ export interface PaginationParams {
   sortOrder?: 'asc' | 'desc';
 }
 
-/**
- * Sayfalı yanıt wrapper'ı
- */
+
 export interface PaginatedResponse<T> {
   items: T[];
   totalCount: number;
@@ -79,19 +60,13 @@ export interface PaginatedResponse<T> {
   totalPages: number;
 }
 
-/**
- * Tarih aralığı filtresi
- */
+
 export interface DateRangeFilter {
-  startDate?: string; // ISO format: YYYY-MM-DD
-  endDate?: string;   // ISO format: YYYY-MM-DD
+  startDate?: string;
+  endDate?: string;
 }
 
-/**
- * Genel rapor filtresi
- * @deprecated Bu tip report.types.ts'de tanımlı. O dosyadaki ReportFilter'ı kullanın.
- * NOT: index.ts bu tipi export etmiyor, report.types.ts'deki kullanılıyor.
- */
+
 export interface ReportFilter extends DateRangeFilter {
   courseId?: number;
   studentId?: number;
@@ -103,9 +78,7 @@ export interface ReportFilter extends DateRangeFilter {
   status?: string;
 }
 
-/**
- * Audit log filtresi
- */
+
 export interface AuditLogFilter extends PaginationParams {
   userId?: number;
   departmentId?: number;
@@ -117,9 +90,7 @@ export interface AuditLogFilter extends PaginationParams {
   searchTerm?: string;
 }
 
-/**
- * Toplu işlem sonucu
- */
+
 export interface BulkOperationResult {
   totalRows: number;
   successCount: number;
@@ -127,11 +98,10 @@ export interface BulkOperationResult {
   messages: string[];
 }
 
-/**
- * Dosya yükleme yanıtı
- */
+
 export interface FileUploadResponse {
   fileId: number;
   fileName: string;
   fileSize: number;
 }
+

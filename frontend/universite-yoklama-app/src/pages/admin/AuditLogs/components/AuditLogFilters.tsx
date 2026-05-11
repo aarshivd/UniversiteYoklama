@@ -12,18 +12,12 @@ import { DatePicker } from '@/components/atoms/DatePicker';
 import type { AuditLogFilters as FilterType } from '../types';
 import { CATEGORY_OPTIONS, SUCCESS_STATUS_OPTIONS, getActionsByCategory } from '../types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// PROPS INTERFACE
-// ═══════════════════════════════════════════════════════════════════════════════
 
 interface AuditLogFiltersProps {
   filters: FilterType;
   onChange: (filters: FilterType) => void;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export default function AuditLogFilters({
   filters,
@@ -52,7 +46,6 @@ export default function AuditLogFilters({
     });
   };
 
-  // Get action options based on selected category
   const actionOptions = [
     { value: '', label: 'Tüm İşlemler' },
     ...getActionsByCategory(filters.category || '').map((a) => ({
@@ -82,7 +75,7 @@ export default function AuditLogFilters({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
-        {/* Search */}
+        {}
         <div className="lg:col-span-2">
           <label className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400 mb-1.5 block">Ara</label>
           <div className="relative">
@@ -96,7 +89,7 @@ export default function AuditLogFilters({
           </div>
         </div>
 
-        {/* Category */}
+        {}
         <div>
           <label className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400 mb-1.5 block">Kategori</label>
           <Select
@@ -109,7 +102,7 @@ export default function AuditLogFilters({
           />
         </div>
 
-        {/* Action Type */}
+        {}
         <div>
           <label className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400 mb-1.5 block">İşlem Tipi</label>
           <Select
@@ -122,7 +115,7 @@ export default function AuditLogFilters({
           />
         </div>
 
-        {/* Success Status */}
+        {}
         <div>
           <label className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400 mb-1.5 block">{t('common.status')}</label>
           <Select
@@ -138,7 +131,7 @@ export default function AuditLogFilters({
           />
         </div>
 
-        {/* Date Range */}
+        {}
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="text-xs font-medium text-mtu-gray-500 dark:text-mtu-gray-400 mb-1.5 block">Başlangıç</label>
@@ -169,3 +162,4 @@ export default function AuditLogFilters({
     </GlassCard>
   );
 }
+

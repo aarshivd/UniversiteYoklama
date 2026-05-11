@@ -5,22 +5,13 @@ import { toast } from '@/components/molecules/Toast';
 import type { CreateSemesterDto, UpdateSemesterDto } from '@/types/semester.types';
 import type { SemesterFilters } from '../types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUERY KEYS
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const QUERY_KEY = ['admin-semesters'];
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// HOOK
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export function useManageSemesters(filters: SemesterFilters) {
   const queryClient = useQueryClient();
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // FETCH DATA
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const {
     data: allSemesters = [],
@@ -33,20 +24,15 @@ export function useManageSemesters(filters: SemesterFilters) {
     staleTime: 5 * 60 * 1000,
   });
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // FILTER DATA
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const semesters = useMemo(() => {
     let filtered = [...allSemesters];
 
-    // Search filter
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
       filtered = filtered.filter((s) => s.name.toLowerCase().includes(searchLower));
     }
 
-    // Status filter
     if (filters.status && filters.status !== 'all') {
       filtered = filtered.filter((s) => s.status === filters.status);
     }
@@ -54,9 +40,6 @@ export function useManageSemesters(filters: SemesterFilters) {
     return filtered;
   }, [allSemesters, filters]);
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // MUTATIONS
-  // ─────────────────────────────────────────────────────────────────────────────
 
   const createMutation = useMutation({
     mutationFn: (dto: CreateSemesterDto) => semestersApi.create(dto),
@@ -103,27 +86,20 @@ export function useManageSemesters(filters: SemesterFilters) {
     },
   });
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // RETURN
-  // ─────────────────────────────────────────────────────────────────────────────
 
   return {
-    // Data
     semesters,
     allSemesters,
 
-    // State
     isLoading,
     error,
 
-    // Actions
     refetch,
     createSemester: createMutation.mutateAsync,
     updateSemester: updateMutation.mutateAsync,
     deleteSemester: deleteMutation.mutateAsync,
     setCurrentSemester: setCurrentMutation.mutateAsync,
 
-    // Mutation states
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
@@ -132,3 +108,4 @@ export function useManageSemesters(filters: SemesterFilters) {
 }
 
 export default useManageSemesters;
+

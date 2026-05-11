@@ -1,12 +1,6 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// ADMIN REPORTS TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import type { RiskLevel } from '@/types/report.types';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// LOCAL TYPES
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface ReportFilters {
   dateRange: 'week' | 'month' | 'semester' | 'year' | 'custom';
@@ -39,9 +33,6 @@ export interface ExportConfig {
   includeCharts: boolean;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CONSTANTS
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const DATE_RANGE_OPTIONS = [
   { value: 'week', label: 'Bu Hafta' },
@@ -91,3 +82,4 @@ export const CHART_COLORS = {
   danger: '#DC2626',
   muted: '#727271',
 };
+

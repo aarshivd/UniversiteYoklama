@@ -11,21 +11,17 @@ import { toast } from '@/components/molecules/Toast';
 import { useSemesters } from '@/hooks/useSemesters';
 import { reportsApi } from '@/services/api';
 
-// Components
 import CourseAttendanceTable from './components/CourseAttendanceTable';
 import SessionListModal from './components/SessionListModal';
 import SessionAttendanceModal from './components/SessionAttendanceModal';
 import ExamCourseAttendanceTable from './components/ExamCourseAttendanceTable';
 import ExamTypeListModal from './components/ExamTypeListModal';
 
-// Hook
 import { useAttendanceManagement } from './hooks/useAttendanceManagement';
 
-// Types
 import type { CourseInfo } from './types';
 import type { ExamAttendanceReport } from '@/types/report.types';
 
-// Animation variants
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -40,11 +36,9 @@ const itemVariants = {
 };
 
 export default function AttendanceManagement() {
-  // Detail modal states
   const [selectedCourse, setSelectedCourse] = useState<CourseInfo | null>(null);
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
 
-  // Exam modal states
   const [selectedExamCourse, setSelectedExamCourse] = useState<{
     courseCode: string;
     courseName: string;
@@ -52,7 +46,6 @@ export default function AttendanceManagement() {
   } | null>(null);
   const [selectedExamSessionId, setSelectedExamSessionId] = useState<number | null>(null);
 
-  // Fetch data
   const {
     coursesOverview,
     coursesLoading,
@@ -62,7 +55,6 @@ export default function AttendanceManagement() {
     isUpdating,
   } = useAttendanceManagement();
 
-  // Fetch exam data for the selected semester
   const { data: examData = [], isLoading: isLoadingExams } = useQuery({
     queryKey: ['admin-exam-attendance', selectedSemesterId],
     queryFn: () => reportsApi.getExamAttendanceReport(selectedSemesterId!),
@@ -70,11 +62,10 @@ export default function AttendanceManagement() {
     staleTime: 60 * 1000,
   });
 
-  // Check if selected semester is current
   const { semesters } = useSemesters();
   const isCurrentSemester = selectedSemesterId
     ? semesters.find(s => s.id === selectedSemesterId)?.isCurrent ?? false
-    : true; // default: assume current if no semester selected
+    : true;
 
   const handleCourseSelect = (courseId: number) => {
   
@@ -99,7 +90,6 @@ export default function AttendanceManagement() {
     setSelectedSessionId(null);
   };
 
-  // Loading state
   if (coursesLoading && coursesOverview.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -118,7 +108,7 @@ export default function AttendanceManagement() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
@@ -143,7 +133,7 @@ export default function AttendanceManagement() {
         </div>
       </motion.div>
 
-      {/* Course Table */}
+      {}
       <motion.div variants={itemVariants}>
         <CourseAttendanceTable
           courses={coursesOverview}
@@ -152,7 +142,7 @@ export default function AttendanceManagement() {
         />
       </motion.div>
 
-      {/* Exam Course Attendance Table */}
+      {}
       <motion.div variants={itemVariants}>
         <ExamCourseAttendanceTable
           exams={examData}
@@ -163,7 +153,7 @@ export default function AttendanceManagement() {
         />
       </motion.div>
 
-      {/* Session List Modal (Modal 1) */}
+      {}
       {selectedCourse !== null && (
         <SessionListModal
           courseId={selectedCourse.courseId}
@@ -174,7 +164,7 @@ export default function AttendanceManagement() {
         />
       )}
 
-      {/* Session Attendance Modal (Modal 2 - Editable) */}
+      {}
       {selectedSessionId !== null && (
         <SessionAttendanceModal
           sessionId={selectedSessionId}
@@ -185,7 +175,7 @@ export default function AttendanceManagement() {
         />
       )}
 
-      {/* Exam — Level 2: Exam type list modal */}
+      {}
       {selectedExamCourse !== null && (
         <ExamTypeListModal
           courseCode={selectedExamCourse.courseCode}
@@ -203,7 +193,7 @@ export default function AttendanceManagement() {
         />
       )}
 
-      {/* Exam — Level 3: Student attendance (reuse SessionAttendanceModal) */}
+      {}
       {selectedExamSessionId !== null && (
         <SessionAttendanceModal
           sessionId={selectedExamSessionId}
@@ -216,3 +206,4 @@ export default function AttendanceManagement() {
     </motion.div>
   );
 }
+

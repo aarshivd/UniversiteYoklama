@@ -3,21 +3,34 @@
 
 import { useMemo } from 'react';
 import { useDroppable, useDraggable } from '@dnd-kit/core';
-import { X, AlertTriangle, MapPin, Clock, User } from 'lucide-react';
+import { X, AlertTriangle, Calendar } from 'lucide-react';
 import { Tooltip } from '@/components/atoms/Tooltip';
+import { GlassCard } from '@/components/molecules/GlassCard';
+import ScheduleBlockCard from '@/components/molecules/ScheduleBlockCard';
 import { cn } from '@/utils/cn';
 import { useTranslation } from '@/hooks/useTranslation';
-import { EXAM_TIME_SLOTS } from '../hooks/useExamDnDSchedule';
+import {
+  SCHEDULE_BLOCK_HEIGHT_PX,
+  SCHEDULE_BLOCK_GAP_PX,
+  type ScheduleBlockType,
+} from '@/utils/scheduleBlockTheme';
 import type { ScheduledExam, ExamLocalConflict, ExamType } from '../types';
 import type { ExamDay } from '../hooks/useExamDnDSchedule';
 
-/** Slot heights — compact for empty slots, expanded for slots with placed exams */
-const DEFAULT_SLOT_PX = 36;
-const EXPANDED_SLOT_PX = 80;
+const HOUR_SLOTS = Array.from({ length: 13 }, (_, i) =>
+  `${(i + 8).toString().padStart(2, '0')}:00`
+);
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// DROPPABLE CELL
-// ═══════════════════════════════════════════════════════════════════════════════
+const DEFAULT_HOUR_PX = 72;
+const EXAM_BLOCK_PX = SCHEDULE_BLOCK_HEIGHT_PX;
+const BLOCK_GAP_PX = SCHEDULE_BLOCK_GAP_PX;
+
+function mapExamTypeToBlockType(examType: ExamType): ScheduleBlockType {
+  if (examType === 'Final') return 'exam-final';
+  if (examType === 'Makeup') return 'exam-makeup';
+  return 'exam-midterm';
+}
+
 
 function DroppableCell({
   date,
@@ -47,26 +60,22 @@ function DroppableCell({
       ref={setNodeRef}
       style={{ height: `${height}px` }}
       className={cn(
-        'border-b border-r border-mtu-navy-200/30 dark:border-white/10',
+        'border-r border-b border-mtu-navy-200/40 dark:border-white/10',
         'transition-colors duration-200',
         active
-          ? 'bg-mtu-turquoise-100/60 dark:bg-white/10 border-mtu-turquoise-400/50 shadow-inner'
+          ? 'bg-mtu-turquoise-100/60 dark:bg-white/10 shadow-inner'
           : 'hover:bg-mtu-navy-50/50 dark:hover:bg-white/5'
       )}
     />
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// PLACED EXAM BLOCK
-// ═══════════════════════════════════════════════════════════════════════════════
 
 function PlacedExamBlock({
   exam,
   hasConflict,
   conflictMessages,
   topPx,
-  heightPx,
   onUnschedule,
   isEditMode,
   examType,
@@ -75,7 +84,6 @@ function PlacedExamBlock({
   hasConflict: boolean;
   conflictMessages?: string[];
   topPx: number;
-  heightPx: number;
   onUnschedule: (id: string) => void;
   isEditMode: boolean;
   examType: ExamType;
@@ -94,48 +102,41 @@ function PlacedExamBlock({
   const style: React.CSSProperties = {
     position: 'absolute',
     top: `${topPx}px`,
-    height: `${heightPx}px`,
-    left: '2px',
-    right: '2px',
+    left: '4px',
+    right: '4px',
     zIndex: isDragging ? 50 : 10,
   };
 
   const startDate = new Date(exam.startDateTime);
   const endDate = new Date(exam.endDateTime);
   const durationMin = Math.round((endDate.getTime() - startDate.getTime()) / 60000);
-  const startTimeStr = startDate.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' });
-  const endTimeStr = endDate.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' });
-
-  const titleText = [
-    `${exam.courseCode} — ${exam.courseName}`,
-    `${startTimeStr}-${endTimeStr} (${durationMin} dk)`,
-    exam.teacherName,
-    exam.classroomName && exam.buildingName ? `${exam.classroomName} (${exam.buildingName})` : exam.classroomName,
-  ].filter(Boolean).join('\n');
+  const startTimeStr = startDate.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit', hour12: false });
+  const endTimeStr = endDate.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit', hour12: false });
+  const blockType = mapExamTypeToBlockType(examType);
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      title={titleText}
-      {...(disabled ? {} : listeners)}
-      {...(disabled ? {} : attributes)}
-      className={cn(
-        'rounded-xl overflow-hidden',
-        'select-none touch-none',
-        'transition-all duration-300 ease-out relative',
-        'px-3 py-2',
-        isEditMode ? 'cursor-grab active:cursor-grabbing hover:scale-[1.02] hover:shadow-xl' : 'cursor-default opacity-90',
-        'backdrop-blur-xl shadow-lg ring-1 ring-inset border-none',
-        examType === 'Midterm' && 'bg-gradient-to-br from-[#12a7cd] to-[#0a2357]/90 dark:from-[#12a7cd] dark:to-[#0a2357]/90 text-white ring-white/30 shadow-[#12a7cd]/40',
-        examType === 'Final' && 'bg-gradient-to-br from-mtu-navy-500 to-mtu-navy-800/90 dark:from-mtu-navy-600 dark:to-mtu-navy-900/90 text-white ring-white/30 shadow-mtu-navy-500/40',
-        examType === 'Makeup' && 'bg-gradient-to-br from-mtu-gold-500 to-mtu-gold-700/90 dark:from-mtu-gold-500 dark:to-mtu-gold-800/90 text-white ring-white/30 shadow-mtu-gold-500/40',
-        hasConflict &&
-          'ring-2 ring-red-400/60 dark:ring-red-500/50 border-red-300 dark:border-red-500/50 shadow-md shadow-red-500/20 animate-pulse',
-        isDragging && 'opacity-40 scale-95'
-      )}
+      className={cn('relative', hasConflict && 'animate-pulse', isDragging && 'z-[99]')}
     >
-      {/* Remove button */}
+      <ScheduleBlockCard
+        type={blockType}
+        courseCode={exam.courseCode}
+        courseName={exam.courseName || '—'}
+        teacherName={exam.teacherName || '—'}
+        classroom={exam.classroomName || '—'}
+        timeRange={`${startTimeStr}-${endTimeStr}`}
+        examDurationMinutes={durationMin}
+        isDragging={isDragging}
+        draggableHandleProps={disabled ? undefined : { ...listeners, ...attributes }}
+        className={cn(
+          hasConflict && 'ring-2 ring-red-400/60 shadow-[0_0_20px_rgba(239,68,68,0.4)]',
+          isDragging && 'opacity-50',
+        )}
+      />
+
+      {}
       {isEditMode && (
         <button
           onPointerDown={(e) => e.stopPropagation()}
@@ -143,13 +144,14 @@ function PlacedExamBlock({
             e.stopPropagation();
             onUnschedule(exam.tempId);
           }}
-          className="absolute top-1.5 right-1.5 p-0.5 rounded-full bg-black/20 hover:bg-red-500/80 text-white/80 hover:text-white transition-colors z-20"
+          className="absolute top-1.5 right-1.5 p-0.5 rounded-full bg-black/30 hover:bg-red-500/80 text-white/90 hover:text-white transition-colors z-20"
+          aria-label="Sınavı kaldır"
         >
-          <X className="w-4 h-4" />
+          <X className="w-3.5 h-3.5" />
         </button>
       )}
 
-      {/* Conflict indicator */}
+      {}
       {hasConflict && (
         <div className="absolute top-1.5 left-1.5 z-20 pointer-events-auto">
           <Tooltip
@@ -157,48 +159,14 @@ function PlacedExamBlock({
             content={conflictMessages?.join(' | ') || t('exam.conflictFound')}
             position="right"
           >
-            <AlertTriangle className="w-4 h-4 text-red-500 cursor-help" />
+            <AlertTriangle className="w-3.5 h-3.5 text-red-500 cursor-help drop-shadow" />
           </Tooltip>
         </div>
       )}
-
-      {/* Content */}
-      <div className="flex flex-col relative z-10 min-w-0 overflow-hidden gap-0.5 pr-6">
-        <div className="flex items-center gap-2">
-          <span className="font-bold truncate tracking-wide min-w-0 text-[13px] text-white drop-shadow-md">
-            {exam.courseCode}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1 text-[12px] font-medium text-white/90 drop-shadow-sm">
-          <Clock className="w-3.5 h-3.5 shrink-0" />
-          <span>{startTimeStr}-{endTimeStr}</span>
-          <span className="text-white/60 ml-1">({durationMin} dk)</span>
-        </div>
-
-        {/* Teacher */}
-        {exam.teacherName && (
-          <div className="flex items-center gap-1 text-[12px] text-white/85 drop-shadow-sm">
-            <User className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{exam.teacherName}</span>
-          </div>
-        )}
-
-        {/* Classroom */}
-        {exam.classroomName && (
-          <div className="flex items-center gap-1 text-[12px] text-yellow-100 font-semibold drop-shadow-sm">
-            <MapPin className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{exam.classroomName}</span>
-          </div>
-        )}
-      </div>
     </div>
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// EXAM DnD CALENDAR GRID
-// ═══════════════════════════════════════════════════════════════════════════════
 
 interface ExamDnDCalendarGridProps {
   examDays: ExamDay[];
@@ -221,7 +189,6 @@ export default function ExamDnDCalendarGrid({
 }: ExamDnDCalendarGridProps) {
   const { t } = useTranslation();
 
-  // Conflict session IDs & messages
   const conflictExamIds = useMemo(() => {
   
     const ids = new Set<string>();
@@ -244,7 +211,6 @@ export default function ExamDnDCalendarGrid({
     return map;
   }, [conflicts]);
 
-  // Group exams by date
   const examsByDate = useMemo(() => {
   
     const map = new Map<string, ScheduledExam[]>();
@@ -261,48 +227,62 @@ export default function ExamDnDCalendarGrid({
     return map;
   }, [examDays, scheduledExams]);
 
-  // Time → slot index
-  const timeToSlotIndex = (time: string): number => {
-  
-    const idx = EXAM_TIME_SLOTS.indexOf(time);
-    if (idx >= 0) return idx;
-    const parts = time.split(':').map(Number);
-    const h = parts[0] ?? 8;
-    const m = parts[1] ?? 0;
-    return (h - 8) * 2 + (m >= 30 ? 1 : 0);
-  };
-
-  const getTimeFromDateTime = (dateTimeStr: string): string => {
+  const getMinutesFromDateTime = (dateTimeStr: string): number => {
     const d = new Date(dateTimeStr);
-    return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+    return d.getHours() * 60 + d.getMinutes();
   };
 
-  // Dynamic slot heights: compact for empty slots, expanded for slots with exams
-  const slotHeights = useMemo(() => {
-    return EXAM_TIME_SLOTS.map((_slot, idx) => {
-      const hasExam = scheduledExams.some((exam) => {
-        const startIdx = timeToSlotIndex(getTimeFromDateTime(exam.startDateTime));
-        const endIdx = timeToSlotIndex(getTimeFromDateTime(exam.endDateTime));
-        return idx >= startIdx && idx < endIdx;
-      });
-      return hasExam ? EXPANDED_SLOT_PX : DEFAULT_SLOT_PX;
+  const { hourHeights, cumulativeBefore, stackIndexByExamId } = useMemo(() => {
+    const dayStackCounts = new Map<string, number[]>();
+    const stackMap = new Map<string, number>();
+
+    for (const day of examDays) {
+      dayStackCounts.set(day.date, Array(HOUR_SLOTS.length).fill(0));
+    }
+
+    const sortedExams = [...scheduledExams].sort((a, b) => {
+      const ta = new Date(a.startDateTime).getTime();
+      const tb = new Date(b.startDateTime).getTime();
+      if (ta !== tb) return ta - tb;
+      return a.tempId.localeCompare(b.tempId);
     });
-  }, [scheduledExams]);
 
-  const getCumulativeTop = (slotIndex: number): number => {
-    let top = 0;
-    for (let i = 0; i < slotIndex; i++) top += slotHeights[i];
-    return top;
-  };
+    for (const exam of sortedExams) {
+      const examDate = new Date(exam.startDateTime).toISOString().split('T')[0] ?? '';
+      const counts = dayStackCounts.get(examDate);
+      if (!counts) continue;
+      const startMinutes = getMinutesFromDateTime(exam.startDateTime);
+      const startHour = Math.floor((startMinutes - 8 * 60) / 60);
+      if (startHour < 0 || startHour >= HOUR_SLOTS.length) continue;
+      stackMap.set(exam.tempId, counts[startHour] ?? 0);
+      counts[startHour] = (counts[startHour] ?? 0) + 1;
+    }
 
-  const getSpanHeight = (startIdx: number, spanSlots: number): number => {
-    let h = 0;
-    for (let i = startIdx; i < startIdx + spanSlots && i < slotHeights.length; i++) h += slotHeights[i];
-    return h;
-  };
+    const heights = Array(HOUR_SLOTS.length).fill(DEFAULT_HOUR_PX);
+    for (const counts of dayStackCounts.values()) {
+      for (let h = 0; h < HOUR_SLOTS.length; h++) {
+        const c = counts[h] ?? 0;
+        if (c > 0) {
+          const needed = c * EXAM_BLOCK_PX + (c + 1) * BLOCK_GAP_PX;
+          if (needed > heights[h]) heights[h] = needed;
+        }
+      }
+    }
+
+    const cumulative = Array(HOUR_SLOTS.length).fill(0);
+    for (let h = 1; h < HOUR_SLOTS.length; h++) {
+      cumulative[h] = cumulative[h - 1] + heights[h - 1];
+    }
+
+    return {
+      hourHeights: heights,
+      cumulativeBefore: cumulative,
+      stackIndexByExamId: stackMap,
+    };
+  }, [examDays, scheduledExams]);
 
   const dayCount = examDays.length;
-  const gridCols = `64px repeat(${dayCount}, 1fr)`;
+  const gridCols = `80px repeat(${dayCount}, minmax(220px, 1fr))`;
 
   if (dayCount === 0) {
     return (
@@ -315,71 +295,105 @@ export default function ExamDnDCalendarGrid({
   }
 
   return (
-    <div className="rounded-2xl border border-mtu-navy-300/40 dark:border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)] overflow-hidden backdrop-blur-2xl bg-gradient-to-br from-white/80 to-mtu-navy-50/30 dark:from-mtu-navy-900/80 dark:to-[#0f172a]/90">
+    <GlassCard variant="colored" padding="none" className="overflow-hidden">
+      {}
+      <div className="p-4 border-b border-mtu-navy-100/30 dark:border-white/10 flex items-center gap-3">
+        <Calendar className="w-5 h-5 text-mtu-turquoise-400" />
+        <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">
+          {t('exam.examCalendarTitle')}
+        </h3>
+      </div>
+
+      {}
       <div className="overflow-x-auto">
-        <div style={{ minWidth: `${Math.max(800, dayCount * 120 + 64)}px` }}>
-          {/* Header Row */}
-          <div style={{ display: 'grid', gridTemplateColumns: gridCols }} className="border-b border-mtu-navy-300/40 dark:border-white/10">
-            <div className="p-3 text-center text-xs font-black tracking-widest uppercase text-mtu-navy-700 dark:text-mtu-turquoise-300 bg-gradient-to-b from-mtu-navy-100/80 to-mtu-navy-50/50 dark:from-[#0f172a]/60 dark:to-[#020617]/40">
-              {t('common.time')}
+        <div style={{ minWidth: `${Math.max(1100, dayCount * 220 + 80)}px` }}>
+          {}
+          <div
+            style={{ display: 'grid', gridTemplateColumns: gridCols }}
+            className="border-b border-mtu-navy-100/30 dark:border-white/10"
+          >
+            <div className="p-3 border-r border-mtu-navy-100/20 dark:border-white/10">
+              <span className="text-xs text-mtu-gray-500">{t('common.time')}</span>
             </div>
-            {examDays.map((day) => (
-              <div
-                key={day.date}
-                className="p-3 text-center text-xs font-black tracking-widest uppercase text-[#0a2357] dark:text-[#e8ca74] bg-gradient-to-b from-mtu-navy-100/40 to-transparent dark:from-white/5 dark:to-transparent border-l border-mtu-navy-200/40 dark:border-white/10"
-              >
-                {day.label}
-              </div>
-            ))}
+            {examDays.map((day, idx) => {
+              const parts = day.label.trim().split(/\s+/);
+              const dayAbbrev = parts[parts.length - 1] ?? '';
+              const fullDayName = FULL_DAY_NAMES[day.dayOfWeek] ?? '';
+              return (
+                <div
+                  key={day.date}
+                  className={cn(
+                    'p-3 text-center border-r border-mtu-navy-200/50 dark:border-white/15 last:border-r-0',
+                    idx % 2 === 1 && 'bg-mtu-navy-50/30 dark:bg-white/[0.02]'
+                  )}
+                >
+                  <span className="text-sm font-medium text-mtu-navy-800 dark:text-white">
+                    {dayAbbrev}
+                    <span className="ml-1 text-mtu-gray-500 dark:text-mtu-gray-400 font-normal">
+                      {day.shortLabel}
+                    </span>
+                  </span>
+                  <p className="text-xs text-mtu-gray-500 hidden sm:block">{fullDayName}</p>
+                </div>
+              );
+            })}
           </div>
 
-          {/* Time Slots Grid */}
+          {}
           <div style={{ display: 'grid', gridTemplateColumns: gridCols }}>
-            {/* Time labels column */}
+            {}
             <div>
-              {EXAM_TIME_SLOTS.map((slot, idx) => (
+              {HOUR_SLOTS.map((hour, hIdx) => (
                 <div
-                  key={slot}
-                  style={{ height: `${slotHeights[idx]}px` }}
-                  className="flex items-center justify-end pr-3 text-[11px] font-bold text-mtu-navy-600 dark:text-[#e8ca74]/80 border-b border-r border-mtu-navy-200/40 dark:border-white/10 bg-mtu-navy-50/50 dark:bg-white/5"
+                  key={hour}
+                  style={{ height: `${hourHeights[hIdx]}px` }}
+                  className="flex items-center justify-center font-mono text-xs text-mtu-gray-500 dark:text-mtu-gray-400 border-r border-b border-mtu-navy-200/50 dark:border-white/15"
                 >
-                  {slot}
+                  {hour}
                 </div>
               ))}
             </div>
 
-            {/* Day columns */}
-            {examDays.map((day) => {
-  
+            {}
+            {examDays.map((day, idx) => {
               const dayExams = examsByDate.get(day.date) || [];
 
               return (
-                <div key={day.date} className="relative border-l border-mtu-navy-200/40 dark:border-white/10">
-                  {/* Drop cells */}
-                  {EXAM_TIME_SLOTS.map((slot, slotIdx) => {
-                    const cellId = `cell-${day.date}-${slot}`;
+                <div
+                  key={day.date}
+                  className={cn(
+                    'relative border-r border-mtu-navy-200/50 dark:border-white/15 last:border-r-0',
+                    idx % 2 === 1 && 'bg-mtu-navy-50/30 dark:bg-white/[0.02]'
+                  )}
+                >
+                  {}
+                  {HOUR_SLOTS.map((hour, hIdx) => {
+                    const cellId = `cell-${day.date}-${hour}`;
                     const isHighlighted = activeOverCellId === cellId;
 
                     return (
                       <DroppableCell
-                        key={slot}
+                        key={hour}
                         date={day.date}
-                        timeSlot={slot}
+                        timeSlot={hour}
                         isOver={isHighlighted}
-                        height={slotHeights[slotIdx]}
+                        height={hourHeights[hIdx]}
                       />
                     );
                   })}
 
-                  {/* Placed exams overlay */}
+                  {}
                   {dayExams.map((exam) => {
-                    const startTime = getTimeFromDateTime(exam.startDateTime);
-                    const endTime = getTimeFromDateTime(exam.endDateTime);
-                    const topIdx = timeToSlotIndex(startTime);
-                    const bottomIdx = timeToSlotIndex(endTime);
-                    const spanSlots = Math.max(bottomIdx - topIdx, 1);
+                    const startMinutes = getMinutesFromDateTime(exam.startDateTime);
+                    const startHour = Math.floor((startMinutes - 8 * 60) / 60);
+                    if (startHour < 0 || startHour >= HOUR_SLOTS.length) return null;
 
-                    if (topIdx < 0 || topIdx >= EXAM_TIME_SLOTS.length) return null;
+                    const startMinuteInHour = (startMinutes - 8 * 60) % 60;
+                    const rowHeight = hourHeights[startHour] ?? DEFAULT_HOUR_PX;
+                    const stackIndex = stackIndexByExamId.get(exam.tempId) ?? 0;
+                    const minuteOffset = (startMinuteInHour / 60) * rowHeight;
+                    const stackOffset = stackIndex * (EXAM_BLOCK_PX + BLOCK_GAP_PX);
+                    const topPx = (cumulativeBefore[startHour] ?? 0) + BLOCK_GAP_PX + Math.max(minuteOffset, stackOffset);
 
                     return (
                       <PlacedExamBlock
@@ -387,8 +401,7 @@ export default function ExamDnDCalendarGrid({
                         exam={exam}
                         hasConflict={conflictExamIds.has(exam.tempId)}
                         conflictMessages={conflictMessagesByExamId.get(exam.tempId)}
-                        topPx={getCumulativeTop(topIdx)}
-                        heightPx={Math.max(getSpanHeight(topIdx, spanSlots) - 2, DEFAULT_SLOT_PX - 2)}
+                        topPx={topPx}
                         onUnschedule={onUnschedule}
                         isEditMode={isEditMode}
                         examType={examType}
@@ -401,6 +414,34 @@ export default function ExamDnDCalendarGrid({
           </div>
         </div>
       </div>
-    </div>
+
+      {}
+      <div className="p-4 border-t border-mtu-navy-100/30 dark:border-white/10 flex items-center gap-6 flex-wrap">
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-[#12a7cd] ring-2 ring-[#12a7cd]/20" />
+          <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">
+            {t('exam.legendMidterm')}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-mtu-navy-600 ring-2 ring-mtu-navy-300/30" />
+          <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">
+            {t('exam.legendFinal')}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-mtu-gold-500 ring-2 ring-mtu-gold-200/40" />
+          <span className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">
+            {t('exam.legendMakeup')}
+          </span>
+        </div>
+        <div className="ml-auto text-xs text-mtu-gray-500">
+          {t('exam.scheduledCount', { count: String(scheduledExams.length) })}
+        </div>
+      </div>
+    </GlassCard>
   );
 }
+
+const FULL_DAY_NAMES = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+

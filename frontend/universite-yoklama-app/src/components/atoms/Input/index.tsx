@@ -170,13 +170,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const hasError = !!error;
     const hasSuccess = showSuccessIcon && !hasError;
 
-    // Update hasValue when value changes
     useEffect(() => {
   
       setHasValue(!!(value || inputRef.current?.value));
     }, [value]);
 
-    // Render icons - check if already a React element, otherwise create one
     const LeftIconComponent = leftIcon && (
       isValidElement(leftIcon)
         ? leftIcon
@@ -280,14 +278,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             {...props}
           />
 
-          {/* Left side icon - rendered AFTER input so it appears above backdrop-blur */}
+          {}
           {LeftIconComponent && (
             <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
               {LeftIconComponent}
             </div>
           )}
 
-          {/* Right side icons */}
+          {}
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
             <AnimatePresence mode="wait">
               {hasError && (
@@ -328,7 +326,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             {!isPassword && !hasError && !hasSuccess && RightIconComponent}
           </div>
 
-          {/* Focus glow effect */}
+          {}
           {glow && (
             <motion.div
               className="absolute inset-0 rounded-xl pointer-events-none"
@@ -343,7 +341,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
 
-        {/* Error message */}
+        {}
         <AnimatePresence mode="wait">
           {hasError && (
             <motion.p
@@ -360,7 +358,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             </motion.p>
           )}
 
-          {/* Hint message */}
+          {}
           {!hasError && hint && (
             <motion.p
               initial={{ opacity: 0 }}
@@ -381,7 +379,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
 Input.displayName = 'Input';
 
-// InputGroup Component
 export interface InputGroupProps {
   children: React.ReactNode;
   className?: string;
@@ -395,7 +392,6 @@ export function InputGroup({ children, className }: InputGroupProps) {
   );
 }
 
-// InputAddon Component
 export interface InputAddonProps {
   children: React.ReactNode;
   position?: 'left' | 'right';
@@ -419,5 +415,5 @@ export function InputAddon({ children, position = 'left', className }: InputAddo
 
 export { inputVariants, labelVariants };
 
-// Add React import for types
 import type React from 'react';
+

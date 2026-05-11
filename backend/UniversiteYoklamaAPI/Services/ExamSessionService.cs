@@ -27,9 +27,6 @@ namespace UniversiteYoklamaAPI.Services
             _logger = logger;
         }
 
-        // =====================================================================
-        // GET EXAM SESSIONS (LIST)
-        // =====================================================================
 
         public async Task<List<ExamSessionDto>> GetExamSessionsAsync(
             int semesterId, string? examType, int? departmentId)
@@ -58,9 +55,37 @@ namespace UniversiteYoklamaAPI.Services
             return exams.Select(MapToDto).ToList();
         }
 
-        // =====================================================================
-        // GET EXAM SESSION BY ID
-        // =====================================================================
+
+        public async Task<List<ExamSessionDto>> GetExamSessionsForStudentAsync(
+            int studentId, int semesterId, string? examType)
+        {
+            var enrolledCourseIds = await _context.StudentCourses
+                .Where(sc => sc.StudentId == studentId && sc.IsActive)
+                .Select(sc => sc.CourseId)
+                .ToListAsync();
+
+            if (enrolledCourseIds.Count == 0)
+                return new List<ExamSessionDto>();
+
+            var query = _context.ExamSessions
+                .Where(e => e.SemesterId == semesterId
+                            && e.IsActive
+                            && enrolledCourseIds.Contains(e.CourseId))
+                .Include(e => e.Course)
+                .Include(e => e.Classroom)
+                .Include(e => e.Teacher)
+                .AsQueryable();
+
+            if (!string.IsNullOrEmpty(examType))
+                query = query.Where(e => e.ExamType == examType);
+
+            var exams = await query
+                .OrderBy(e => e.StartDateTime)
+                .ToListAsync();
+
+            return exams.Select(MapToDto).ToList();
+        }
+
 
         public async Task<ExamSessionDto?> GetExamSessionByIdAsync(int id)
         {
@@ -73,24 +98,18 @@ namespace UniversiteYoklamaAPI.Services
             return exam == null ? null : MapToDto(exam);
         }
 
-        // =====================================================================
-        // CREATE EXAM SESSION
-        // =====================================================================
 
         public async Task<ExamSessionDto> CreateExamSessionAsync(
             CreateExamSessionDto dto, int createdBy)
         {
-            // Dönem kontrolü
             var semester = await _context.Semesters
                 .FirstOrDefaultAsync(s => s.Id == dto.SemesterId && s.IsActive);
 
             if (semester == null)
                 throw new KeyNotFoundException($"Dönem bulunamadı: {dto.SemesterId}");
 
-            // Sınav türüne göre tarih aralığı doğrulama
             ValidateExamDateRange(semester, dto.ExamType, dto.StartDateTime, dto.EndDateTime);
 
-            // Aynı ders+dönem+tür için mevcut sınav kontrolü
             var duplicate = await _context.ExamSessions
                 .AnyAsync(e => e.CourseId == dto.CourseId
                     && e.SemesterId == dto.SemesterId
@@ -119,7 +138,6 @@ namespace UniversiteYoklamaAPI.Services
             _context.ExamSessions.Add(exam);
             await _context.SaveChangesAsync();
 
-            // Navigation property'leri yükle
             await _context.Entry(exam).Reference(e => e.Course).LoadAsync();
             await _context.Entry(exam).Reference(e => e.Classroom).LoadAsync();
             await _context.Entry(exam).Reference(e => e.Teacher).LoadAsync();
@@ -134,9 +152,6 @@ namespace UniversiteYoklamaAPI.Services
             return MapToDto(exam);
         }
 
-        // =====================================================================
-        // UPDATE EXAM SESSION
-        // =====================================================================
 
         public async Task<ExamSessionDto> UpdateExamSessionAsync(
             int id, UpdateExamSessionDto dto)
@@ -151,7 +166,6 @@ namespace UniversiteYoklamaAPI.Services
             if (exam == null)
                 throw new KeyNotFoundException($"Sınav oturumu bulunamadı: {id}");
 
-            // Sınav türüne göre tarih aralığı doğrulama
             ValidateExamDateRange(exam.Semester!, exam.ExamType, dto.StartDateTime, dto.EndDateTime);
 
             exam.ClassroomId = dto.ClassroomId;
@@ -162,7 +176,6 @@ namespace UniversiteYoklamaAPI.Services
 
             await _context.SaveChangesAsync();
 
-            // Navigation property'leri yeniden yükle
             await _context.Entry(exam).Reference(e => e.Classroom).LoadAsync();
             await _context.Entry(exam).Reference(e => e.Teacher).LoadAsync();
 
@@ -176,9 +189,6 @@ namespace UniversiteYoklamaAPI.Services
             return MapToDto(exam);
         }
 
-        // =====================================================================
-        // DELETE EXAM SESSION (SOFT DELETE)
-        // =====================================================================
 
         public async Task DeleteExamSessionAsync(int id)
         {
@@ -200,9 +210,6 @@ namespace UniversiteYoklamaAPI.Services
                 entityId: exam.Id);
         }
 
-        // =====================================================================
-        // CHECK EXAM CONFLICT
-        // =====================================================================
 
         public async Task<ConflictCheckResult> CheckExamConflictAsync(
             int? teacherId, int classroomId,
@@ -215,7 +222,6 @@ namespace UniversiteYoklamaAPI.Services
                 ConflictDetails = new List<ConflictDetailDto>()
             };
 
-            // Aynı zaman aralığındaki aktif sınavları getir
             var overlappingExams = await _context.ExamSessions
                 .Where(e => e.IsActive
                     && e.Id != (excludeId ?? 0)
@@ -226,7 +232,6 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(e => e.Teacher)
                 .ToListAsync();
 
-            // Derslik çakışması kontrolü
             foreach (var exam in overlappingExams.Where(e => e.ClassroomId == classroomId))
             {
                 var message = $"{exam.Classroom?.Name} dersliği {exam.StartDateTime:dd.MM.yyyy HH:mm}-{exam.EndDateTime:HH:mm} arasında " +
@@ -243,7 +248,6 @@ namespace UniversiteYoklamaAPI.Services
                 });
             }
 
-            // Öğretmen çakışması kontrolü
             if (teacherId.HasValue)
             {
                 foreach (var exam in overlappingExams.Where(e => e.TeacherId == teacherId.Value))
@@ -264,7 +268,6 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            // ── Çapraz kontrol: Ders oturumları ile öğretmen çakışması ──
             if (teacherId.HasValue)
             {
                 var teacherSessionConflict = await _conflictService
@@ -285,7 +288,6 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            // ── Çapraz kontrol: Ders oturumları ile derslik çakışması ──
             var classroomSessionConflict = await _conflictService
                 .CheckSingleSessionClassroomConflictAsync(classroomId, startDateTime, endDateTime);
 
@@ -306,9 +308,6 @@ namespace UniversiteYoklamaAPI.Services
             return result;
         }
 
-        // =====================================================================
-        // AUTO CREATE EXAMS FOR SEMESTER
-        // =====================================================================
 
         public async Task AutoCreateExamsForSemesterAsync(int semesterId, int createdBy)
         {
@@ -318,13 +317,10 @@ namespace UniversiteYoklamaAPI.Services
             if (semester == null)
                 throw new KeyNotFoundException($"Dönem bulunamadı: {semesterId}");
 
-            // Dönemdeki dersleri getir
-            var courseSemesters = await _context.CourseSemesters
-                .Where(cs => cs.SemesterId == semesterId && cs.IsActive && cs.Course.IsActive)
-                .Include(cs => cs.Course)
+            var coursesInSemester = await _context.Courses
+                .Where(c => c.SemesterId == semesterId && c.IsActive)
                 .ToListAsync();
 
-            // Mevcut sınavları kontrol etmek için toplu çek
             var existingExams = await _context.ExamSessions
                 .Where(e => e.SemesterId == semesterId && e.IsActive)
                 .Select(e => new { e.CourseId, e.ExamType })
@@ -334,7 +330,6 @@ namespace UniversiteYoklamaAPI.Services
                 .Select(e => $"{e.CourseId}_{e.ExamType}")
                 .ToHashSet();
 
-            // İlk uygun dersliği placeholder olarak bul
             var defaultClassroom = await _context.Classrooms
                 .Where(c => c.IsActive)
                 .OrderBy(c => c.Id)
@@ -355,28 +350,25 @@ namespace UniversiteYoklamaAPI.Services
 
             int created = 0;
 
-            foreach (var cs in courseSemesters)
+            foreach (var c in coursesInSemester)
             {
                 foreach (var (examType, startDate, endDate) in examTypes)
                 {
-                    // Tarih aralığı tanımlı değilse atla
                     if (!startDate.HasValue || !endDate.HasValue)
                         continue;
 
-                    // Bu ders+tür zaten varsa atla
-                    if (existingSet.Contains($"{cs.CourseId}_{examType}"))
+                    if (existingSet.Contains($"{c.Id}_{examType}"))
                         continue;
 
-                    // Placeholder olarak dönem başlangıç günü 09:00-11:00
                     var examStart = startDate.Value.Date.AddHours(9);
                     var examEnd = startDate.Value.Date.AddHours(11);
 
                     var exam = new ExamSession
                     {
-                        CourseId = cs.CourseId,
+                        CourseId = c.Id,
                         ClassroomId = defaultClassroom.Id,
                         SemesterId = semesterId,
-                        TeacherId = cs.Course.TeacherId,
+                        TeacherId = c.TeacherId,
                         ExamType = examType,
                         StartDateTime = examStart,
                         EndDateTime = examEnd,
@@ -408,29 +400,23 @@ namespace UniversiteYoklamaAPI.Services
                 created, semesterId);
         }
 
-        // =====================================================================
-        // GET COURSE EXAM STATUSES
-        // =====================================================================
 
         public async Task<List<CourseExamStatusDto>> GetCourseExamStatusesAsync(
             int semesterId, int? departmentId)
         {
-            // Dönemdeki dersleri getir
-            var query = _context.CourseSemesters
-                .Where(cs => cs.SemesterId == semesterId && cs.IsActive && cs.Course.IsActive)
-                .Include(cs => cs.Course)
-                    .ThenInclude(c => c.Teacher)
+            var query = _context.Courses
+                .Where(c => c.SemesterId == semesterId && c.IsActive)
+                .Include(c => c.Teacher)
                 .AsQueryable();
 
             if (departmentId.HasValue)
             {
-                query = query.Where(cs => cs.Course.DepartmentId == departmentId.Value);
+                query = query.Where(c => c.DepartmentId == departmentId.Value);
             }
 
-            var courseSemesters = await query.ToListAsync();
+            var coursesInSemester = await query.ToListAsync();
 
-            // Dönemdeki tüm sınavları tek sorguda getir
-            var courseIds = courseSemesters.Select(cs => cs.CourseId).ToList();
+            var courseIds = coursesInSemester.Select(c => c.Id).ToList();
             var exams = await _context.ExamSessions
                 .Where(e => e.SemesterId == semesterId
                     && e.IsActive
@@ -446,17 +432,17 @@ namespace UniversiteYoklamaAPI.Services
 
             var result = new List<CourseExamStatusDto>();
 
-            foreach (var cs in courseSemesters)
+            foreach (var c in coursesInSemester)
             {
-                var courseExams = examLookup.GetValueOrDefault(cs.CourseId, new List<ExamSession>());
+                var courseExams = examLookup.GetValueOrDefault(c.Id, new List<ExamSession>());
 
                 result.Add(new CourseExamStatusDto
                 {
-                    CourseId = cs.CourseId,
-                    CourseName = cs.Course.CourseName,
-                    CourseCode = cs.Course.CourseCode,
-                    TeacherName = cs.Course.Teacher != null
-                        ? $"{cs.Course.Teacher.FirstName} {cs.Course.Teacher.LastName}"
+                    CourseId = c.Id,
+                    CourseName = c.CourseName,
+                    CourseCode = c.CourseCode,
+                    TeacherName = c.Teacher != null
+                        ? $"{c.Teacher.FirstName} {c.Teacher.LastName}"
                         : null,
                     MidtermExam = courseExams.FirstOrDefault(e => e.ExamType == "Midterm") is { } midterm
                         ? MapToDto(midterm) : null,
@@ -470,9 +456,6 @@ namespace UniversiteYoklamaAPI.Services
             return result.OrderBy(c => c.CourseCode).ToList();
         }
 
-        // =====================================================================
-        // VALIDATE EXAM BATCH
-        // =====================================================================
 
         public async Task<ExamBatchValidationResultDto> ValidateExamBatchAsync(
             ExamBatchValidationRequestDto request, int? departmentId)
@@ -485,7 +468,6 @@ namespace UniversiteYoklamaAPI.Services
             if (semester == null)
                 throw new KeyNotFoundException($"Dönem bulunamadı: {request.SemesterId}");
 
-            // ─── Phase 1: Taslak sınavlar arası çapraz çakışma kontrolü ───
             for (int i = 0; i < request.Exams.Count; i++)
             {
                 for (int j = i + 1; j < request.Exams.Count; j++)
@@ -493,14 +475,12 @@ namespace UniversiteYoklamaAPI.Services
                     var exam1 = request.Exams[i];
                     var exam2 = request.Exams[j];
 
-                    // Zaman çakışması var mı?
                     if (exam1.StartDateTime >= exam2.EndDateTime || exam2.StartDateTime >= exam1.EndDateTime)
                         continue;
 
                     var course1Name = await GetCourseNameAsync(exam1.CourseId);
                     var course2Name = await GetCourseNameAsync(exam2.CourseId);
 
-                    // Öğretmen çakışması
                     if (exam1.TeacherId.HasValue && exam2.TeacherId.HasValue
                         && exam1.TeacherId.Value == exam2.TeacherId.Value)
                     {
@@ -518,7 +498,6 @@ namespace UniversiteYoklamaAPI.Services
                         });
                     }
 
-                    // Derslik çakışması
                     if (exam1.ClassroomId == exam2.ClassroomId)
                     {
                         var classroomName = await GetClassroomNameAsync(exam1.ClassroomId);
@@ -536,7 +515,6 @@ namespace UniversiteYoklamaAPI.Services
                     }
                 }
 
-                // Sınav tarih aralığı doğrulaması
                 var draftExam = request.Exams[i];
                 try
                 {
@@ -557,7 +535,6 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            // ─── Phase 2: Mevcut DB kayıtları ile çakışma kontrolü ───
             var excludeIds = request.ExcludeExamIds ?? new List<int>();
 
             var existingExams = await _context.ExamSessions
@@ -569,7 +546,6 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(e => e.Teacher)
                 .ToListAsync();
 
-            // Duplicate course+type kontrolü (unique constraint koruması)
             foreach (var draft in request.Exams)
             {
                 var duplicateExam = existingExams.FirstOrDefault(e =>
@@ -603,13 +579,11 @@ namespace UniversiteYoklamaAPI.Services
             {
                 foreach (var existing in existingExams)
                 {
-                    // Zaman çakışması var mı?
                     if (draft.StartDateTime >= existing.EndDateTime || existing.StartDateTime >= draft.EndDateTime)
                         continue;
 
                     var draftCourseName = await GetCourseNameAsync(draft.CourseId);
 
-                    // Öğretmen çakışması
                     if (draft.TeacherId.HasValue && existing.TeacherId.HasValue
                         && draft.TeacherId.Value == existing.TeacherId.Value)
                     {
@@ -629,7 +603,6 @@ namespace UniversiteYoklamaAPI.Services
                         });
                     }
 
-                    // Derslik çakışması
                     if (draft.ClassroomId == existing.ClassroomId)
                     {
                         var classroomName = existing.Classroom?.Name ?? "Bilinmeyen";
@@ -648,10 +621,8 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            // ─── Phase 3: Ders oturumları ile çapraz çakışma kontrolü ───
             foreach (var draft in request.Exams)
             {
-                // Öğretmen çakışması
                 if (draft.TeacherId.HasValue)
                 {
                     var teacherConflict = await _conflictService
@@ -674,7 +645,6 @@ namespace UniversiteYoklamaAPI.Services
                     }
                 }
 
-                // Derslik çakışması
                 var classroomConflict = await _conflictService
                     .CheckSingleSessionClassroomConflictAsync(
                         draft.ClassroomId, draft.StartDateTime, draft.EndDateTime);
@@ -704,14 +674,10 @@ namespace UniversiteYoklamaAPI.Services
             };
         }
 
-        // =====================================================================
-        // APPLY EXAM BATCH
-        // =====================================================================
 
         public async Task<ExamBatchApplyResultDto> ApplyExamBatchAsync(
             ExamBatchValidationRequestDto request, int createdBy, int? departmentId)
         {
-            // Önce doğrulama yap
             var validation = await ValidateExamBatchAsync(request, departmentId);
             if (!validation.IsValid)
             {
@@ -749,7 +715,6 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     if (draft.OriginalExamId.HasValue)
                     {
-                        // ─── MEVCUT SINAVI GÜNCELLE ───────────────────────────
                         var existing = await _context.ExamSessions
                             .FirstOrDefaultAsync(e => e.Id == draft.OriginalExamId.Value && e.IsActive);
 
@@ -772,7 +737,6 @@ namespace UniversiteYoklamaAPI.Services
                     }
 
                     createNew:
-                    // ─── Duplicate güvenlik kontrolü ──────────────────────
                     var existingForCourse = await _context.ExamSessions
                         .AnyAsync(e => e.CourseId == draft.CourseId
                             && e.SemesterId == request.SemesterId
@@ -787,7 +751,6 @@ namespace UniversiteYoklamaAPI.Services
                         continue;
                     }
 
-                    // ─── YENİ SINAV OLUŞTUR ───────────────────────────────
                     var exam = new ExamSession
                     {
                         CourseId = draft.CourseId,
@@ -845,13 +808,7 @@ namespace UniversiteYoklamaAPI.Services
             }
         }
 
-        // =====================================================================
-        // PRIVATE HELPERS
-        // =====================================================================
 
-        /// <summary>
-        /// Sınav tarihinin, dönemin ilgili sınav aralığında olup olmadığını doğrular
-        /// </summary>
         private static void ValidateExamDateRange(
             Semester semester, string examType,
             DateTime startDateTime, DateTime endDateTime)
@@ -875,7 +832,6 @@ namespace UniversiteYoklamaAPI.Services
                 _ => null
             };
 
-            // Tarih aralığı tanımlı değilse doğrulamayı atla
             if (!rangeStart.HasValue || !rangeEnd.HasValue)
                 return;
 
@@ -894,9 +850,6 @@ namespace UniversiteYoklamaAPI.Services
             }
         }
 
-        /// <summary>
-        /// ExamSession entity'sini ExamSessionDto'ya dönüştürür
-        /// </summary>
         private static ExamSessionDto MapToDto(ExamSession exam)
         {
             return new ExamSessionDto

@@ -1,13 +1,9 @@
-// =========================================================================
-// EXAM SCHEDULER TYPES
-// =========================================================================
 
 import type { ExamType, ExamSession, CourseExamStatus, ExamBatchValidationResult } from '@/types/exam.types';
 export type { ExamType, ExamSession, CourseExamStatus };
 export type { Teacher } from '@/types/user.types';
 export type { Classroom } from '@/types/classroom.types';
 
-// --- Draft Exam for DnD ---
 export interface DraftExam {
   tempId: string;
   courseId: number;
@@ -25,7 +21,6 @@ export interface DraftExam {
   originalExamId?: number;
 }
 
-// --- DnD Scheduled Exam (on calendar) ---
 export interface ScheduledExam extends DraftExam {
   classroomId: number;
   classroomName: string;
@@ -36,7 +31,6 @@ export interface ScheduledExam extends DraftExam {
   isLocked?: boolean;
 }
 
-// --- DnD Conflict ---
 export interface ExamLocalConflict {
   type: 'teacher' | 'classroom';
   exam1Id: string;
@@ -44,7 +38,6 @@ export interface ExamLocalConflict {
   message: string;
 }
 
-// --- Planner State ---
 export interface ExamPlannerState {
   targetSemesterId: number | null;
   activeExamType: ExamType;
@@ -58,13 +51,11 @@ export interface ExamPlannerState {
   isDirty: boolean;
 }
 
-// --- Exam Date Range from Semester ---
 export interface ExamDateRange {
   startDate: string;
   endDate: string;
 }
 
-// --- Exam Type Config ---
 export const EXAM_TYPE_CONFIG: Record<ExamType, { label: string; color: string; bgClass: string; borderClass: string; textClass: string }> = {
   Midterm: {
     label: 'Vize',
@@ -88,3 +79,4 @@ export const EXAM_TYPE_CONFIG: Record<ExamType, { label: string; color: string; 
     textClass: 'text-mtu-gold-800 dark:text-mtu-gold-300',
   },
 };
+

@@ -33,7 +33,7 @@ export default function ConflictPanel({ conflicts }: ConflictPanelProps) {
         'backdrop-blur-sm'
       )}
     >
-      {/* Header — always visible */}
+      {}
       <button
         onClick={() => setIsExpanded(!isExpanded)}
         className="w-full flex items-center gap-3 p-3 hover:bg-mtu-orange-100/30 dark:hover:bg-mtu-orange-500/5 transition-colors"
@@ -65,7 +65,7 @@ export default function ConflictPanel({ conflicts }: ConflictPanelProps) {
         </div>
       </button>
 
-      {/* Expanded details */}
+      {}
       <AnimatePresence>
         {isExpanded && (
           <motion.div
@@ -116,3 +116,4 @@ export default function ConflictPanel({ conflicts }: ConflictPanelProps) {
     </motion.div>
   );
 }
+

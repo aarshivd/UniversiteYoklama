@@ -1,0 +1,8 @@
+{
+  "applinks": {
+    "details": []
+  },
+  "webcredentials": {
+    "apps": ["REPLACE_WITH_APPLE_TEAM_ID.edu.mtu.yoklama"]
+  }
+}

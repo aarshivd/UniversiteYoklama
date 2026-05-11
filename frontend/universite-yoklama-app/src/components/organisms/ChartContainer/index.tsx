@@ -12,7 +12,6 @@ import { Skeleton } from '@/components/atoms/Skeleton';
 import { Spinner } from '@/components/atoms/Spinner';
 import { Icon } from '@/components/atoms/Icon';
 
-// Types
 export interface ChartContainerProps extends VariantProps<typeof chartContainerVariants> {
   readonly title?: string;
   readonly description?: string;
@@ -54,7 +53,6 @@ const chartContainerVariants = cva(
   }
 );
 
-// Chart Skeleton Component
 function ChartSkeleton({ minHeight }: Readonly<{ minHeight?: string }>) {
   const barHeights = [40, 70, 55, 85, 60, 45, 75] as const;
 
@@ -64,7 +62,7 @@ function ChartSkeleton({ minHeight }: Readonly<{ minHeight?: string }>) {
       style={{ minHeight: minHeight ?? '300px' }}
       aria-busy="true"
     >
-      {/* Simulated bar chart skeleton */}
+      {}
       <div className="flex items-end gap-3 h-32">
         {barHeights.map((height, index) => (
           <Skeleton
@@ -75,7 +73,7 @@ function ChartSkeleton({ minHeight }: Readonly<{ minHeight?: string }>) {
           />
         ))}
       </div>
-      {/* X-axis labels skeleton */}
+      {}
       <div className="flex gap-3">
         {Array.from({ length: 7 }, (_, index) => (
           <Skeleton key={`label-skeleton-${index}`} className="w-8 h-3" />
@@ -85,7 +83,6 @@ function ChartSkeleton({ minHeight }: Readonly<{ minHeight?: string }>) {
   );
 }
 
-// Empty State Component
 function ChartEmpty({
   title = 'Veri bulunamadı',
   description = 'Görüntülenecek grafik verisi bulunmuyor.',
@@ -118,7 +115,6 @@ function ChartEmpty({
   );
 }
 
-// Error State Component
 function ChartError({
   error,
   onRetry,
@@ -161,7 +157,6 @@ function ChartError({
   );
 }
 
-// Loading Overlay Component
 function ChartLoadingOverlay() {
   return (
     <motion.div
@@ -175,7 +170,6 @@ function ChartLoadingOverlay() {
   );
 }
 
-// Main ChartContainer Component
 export function ChartContainer({
   title,
   description,
@@ -196,7 +190,6 @@ export function ChartContainer({
   const reducedMotion = usePrefersReducedMotion();
   const hasHeader = title || description || actions || onRefresh;
 
-  // Determine content to render
   const renderContent = () => {
   
     if (error) {
@@ -233,7 +226,7 @@ export function ChartContainer({
       transition={reducedMotion ? { duration: 0 } : { duration: 0.3 }}
       className={cn(chartContainerVariants({ variant, aspectRatio }), className)}
     >
-      {/* Header */}
+      {}
       {hasHeader && (
         <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-mtu-gray-200 dark:border-mtu-navy-700">
           <div className="flex-1 min-w-0">
@@ -255,12 +248,12 @@ export function ChartContainer({
         </div>
       )}
 
-      {/* Content */}
+      {}
       <div className="p-4">
         {renderContent()}
       </div>
 
-      {/* Footer */}
+      {}
       {footer && (
         <div className="px-6 py-3 border-t border-mtu-gray-200 dark:border-mtu-navy-700 bg-mtu-gray-50 dark:bg-mtu-navy-800/50">
           {footer}
@@ -270,7 +263,6 @@ export function ChartContainer({
   );
 }
 
-// Preset: Stat Chart Container (with summary stats in footer)
 interface StatChartContainerProps extends ChartContainerProps {
   readonly stats?: ReadonlyArray<{
     readonly label: string;
@@ -320,3 +312,4 @@ export function StatChartContainer({
 }
 
 export { chartContainerVariants };
+

@@ -8,7 +8,6 @@ export default function AttendanceProgress({ stats }: AttendanceProgressProps) {
   const { totalStudents, presentCount, absentCount, attendanceRate } = stats;
   const prefersReducedMotion = useReducedMotion();
 
-  // Determine progress color based on rate
   const getProgressColor = () => {
     if (attendanceRate >= 80) return 'bg-emerald-500';
     if (attendanceRate >= 60) return 'bg-mtu-turquoise-500';
@@ -25,7 +24,7 @@ export default function AttendanceProgress({ stats }: AttendanceProgressProps) {
 
   return (
     <section className="space-y-4" aria-label="Katılım istatistikleri">
-      {/* Main progress */}
+      {}
       <div>
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
@@ -40,7 +39,7 @@ export default function AttendanceProgress({ stats }: AttendanceProgressProps) {
           </span>
         </div>
 
-        {/* Progress bar */}
+        {}
         <div
           className="h-3 bg-mtu-navy-100/50 dark:bg-white/10 rounded-full overflow-hidden"
           role="progressbar"
@@ -65,9 +64,9 @@ export default function AttendanceProgress({ stats }: AttendanceProgressProps) {
         </div>
       </div>
 
-      {/* Stats grid */}
+      {}
       <div className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Öğrenci sayıları">
-        {/* Total */}
+        {}
         <div className="p-2 sm:p-3 rounded-xl bg-mtu-navy-50/40 dark:bg-white/5 border border-mtu-navy-200/20 dark:border-white/10 text-center">
           <div className="flex items-center justify-center mb-1">
             <Users className="w-4 h-4 text-mtu-gray-500 dark:text-mtu-gray-400" aria-hidden="true" />
@@ -76,7 +75,7 @@ export default function AttendanceProgress({ stats }: AttendanceProgressProps) {
           <p className="text-xs text-mtu-gray-500">Toplam</p>
         </div>
 
-        {/* Present */}
+        {}
         <div
           className="p-2 sm:p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center"
           aria-label={`${presentCount} öğrenci katıldı`}
@@ -88,7 +87,7 @@ export default function AttendanceProgress({ stats }: AttendanceProgressProps) {
           <p className="text-xs text-emerald-400/70">Katıldı</p>
         </div>
 
-        {/* Absent */}
+        {}
         <div
           className="p-2 sm:p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-center"
           aria-label={`${absentCount} öğrenci bekleniyor`}
@@ -101,7 +100,7 @@ export default function AttendanceProgress({ stats }: AttendanceProgressProps) {
         </div>
       </div>
 
-      {/* Live indicator */}
+      {}
       <output className="flex items-center justify-center gap-2 py-2" aria-live="polite">
         <span className="relative flex h-3 w-3" aria-hidden="true">
           <span className={`${prefersReducedMotion ? '' : 'animate-ping'} absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75`}></span>
@@ -112,3 +111,4 @@ export default function AttendanceProgress({ stats }: AttendanceProgressProps) {
     </section>
   );
 }
+

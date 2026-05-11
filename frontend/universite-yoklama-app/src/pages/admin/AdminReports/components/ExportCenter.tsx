@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// EXPORT CENTER — Admin Rapor Dışa Aktarma (PDF + Excel)
-// Gerçek XLSX styled export · 5 farklı rapor türü · Renkli seçim kartları
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -38,7 +34,6 @@ import type { AdminCourseOverview, StudentAtRiskDetail, CourseSessionSummary, Te
 import type { ExportConfig } from '../types';
 import { EXPORT_FORMATS, REPORT_TYPES } from '../types';
 
-// ─────────────────────────────────────────────────────────────────────────────
 
 interface ReportSummary {
   totalCourses: number;
@@ -62,7 +57,6 @@ interface ExportCenterProps {
   semesterId?: number;
 }
 
-// ── Format & Report Type Colors ─────────────────────────────────────────────
 
 const iconMap = { FileSpreadsheet, FileText };
 
@@ -104,7 +98,6 @@ const reportTypeColors: Record<string, { selected: string; check: string }> = {
   },
 };
 
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export default function ExportCenter({
   isOpen,
@@ -124,7 +117,6 @@ export default function ExportCenter({
 
   const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
 
-  // ── Lazy Data Fetchers ──────────────────────────────────────────────────
 
   const fetchAllCourseSessions = async (): Promise<Array<{ courseName: string; courseCode: string; sessions: CourseSessionSummary[] }>> => {
   
@@ -133,7 +125,7 @@ export default function ExportCenter({
       try {
         const sessions = await reportsApi.getAdminCourseSessions(course.courseId);
         result.push({ courseName: course.courseName, courseCode: course.courseCode, sessions });
-      } catch { /* skip */ }
+      } catch {  }
     }
     return result;
   };
@@ -149,12 +141,11 @@ export default function ExportCenter({
           courseCode: course.courseCode,
           students: report.studentSummaries || [],
         });
-      } catch { /* skip */ }
+      } catch {  }
     }
     return result;
   };
 
-  // ── PDF Export ──────────────────────────────────────────────────────────
 
   const exportToPDF = async (): Promise<void> => {
   
@@ -233,7 +224,6 @@ export default function ExportCenter({
     }
   };
 
-  // ── Status Helper (same logic as PDF) ──────────────────────────────────
   const getDisplayStatus = (s: { status?: string; isAtRisk?: boolean; attendancePercentage?: number }): string => {
   
     if (s.status === 'Kaldı') return 'Kaldı';
@@ -243,7 +233,6 @@ export default function ExportCenter({
     return 'Başarılı';
   };
 
-  // ── Excel Export (styled XLSX) ──────────────────────────────────────────
 
   const exportToExcel = async (): Promise<void> => {
   
@@ -254,12 +243,10 @@ export default function ExportCenter({
     const wb = XLSX.utils.book_new();
 
     if (config.reportType === 'general') {
-      // Fetch additional data for comprehensive report
       let adminReport: AdminReport | null = null;
-      try { adminReport = await reportsApi.getAdminGeneralReport(); } catch { /* ok */ }
+      try { adminReport = await reportsApi.getAdminGeneralReport(); } catch {  }
       const courseStudentData = await fetchAllCourseStudents();
 
-      // Sheet 1: Genel Özet
       const ozetHeaders = ['İstatistik', 'Değer'];
       const ozetData: (string | number)[][] = [
         ['Bölüm', summary.departmentName || '-'],
@@ -281,7 +268,6 @@ export default function ExportCenter({
         attendanceCol: undefined,
       }), 'Özet');
 
-      // Sheet 2: Ders Performansı
       const dersHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Tip', 'Öğretmen', 'Öğrenci', 'Tamamlanan', 'Toplam Oturum', 'Katılım (%)', 'Riskli'];
       const dersRows = coursesOverview.map((c, i) => [
         i + 1, c.courseCode, c.courseName,
@@ -301,7 +287,6 @@ export default function ExportCenter({
         riskCols: [9],
       }), 'Ders Performansı');
 
-      // Sheet 3: Tüm Öğrenciler (flat list from all courses)
       const tumOgrHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Ders Kodu', 'Ders Adı', 'Toplam', 'Katıldığı', 'Teorik (%)', 'Uyg. (%)', 'Genel (%)', 'Durum'];
       const tumOgrRows: (string | number)[][] = [];
       let ogrIdx = 0;
@@ -334,7 +319,6 @@ export default function ExportCenter({
         }), 'Tüm Öğrenciler');
       }
 
-      // Sheet 4: Günlük Trend (from getAdminGeneralReport)
       if (adminReport?.dailyAttendance && adminReport.dailyAttendance.length > 0) {
         const trendHeaders = ['Tarih', 'Oturum Sayısı', 'Toplam Katılan', 'Katılım (%)'];
         const trendRows = adminReport.dailyAttendance.map(d => [
@@ -353,7 +337,6 @@ export default function ExportCenter({
         }), 'Günlük Trend');
       }
 
-      // Sheet 5: Riskli Öğrenciler
       if (studentsAtRisk.length > 0) {
         const riskHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Bölüm', 'Ders Kodu', 'Ders Adı', 'Oturum Türü', 'Toplam', 'Katıldığı', 'Kalan Hak', 'Katılım (%)', 'Risk Seviyesi'];
         const riskRows = studentsAtRisk.map((s, i) => [
@@ -398,7 +381,6 @@ export default function ExportCenter({
     } else if (config.reportType === 'students') {
       const courseStudentData = await fetchAllCourseStudents();
 
-      // Sheet 1: Özet
       const ozetHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Öğrenci Sayısı', 'Ort. Katılım (%)', 'Riskli'];
       const ozetRows = courseStudentData.map((cd, i) => {
   
@@ -418,10 +400,9 @@ export default function ExportCenter({
         riskCols: [5],
       }), 'Özet');
 
-      // Per-course sheets
       for (const cd of courseStudentData) {
         if (cd.students.length === 0) continue;
-        const sheetName = cd.courseCode.substring(0, 31); // Excel max 31 chars
+        const sheetName = cd.courseCode.substring(0, 31);
         const headers = ['#', 'Öğrenci No', 'Ad Soyad', 'Toplam', 'Katıldığı', 'Teorik (%)', 'Uygulama (%)', 'Genel (%)', 'Durum'];
         const rows = cd.students.map((s: any, i: number) => [
           i + 1, s.studentNumber || '-', s.studentName || '-',
@@ -443,17 +424,14 @@ export default function ExportCenter({
       XLSX.writeFile(wb, `Ogrenci_Raporu_${dateStr}.xlsx`);
 
     } else if (config.reportType === 'risk') {
-      // Fetch detailed risk summary from backend (theo/prac breakdown per student)
       let riskSummary: TeacherRiskSummary | null = null;
-      try { riskSummary = await reportsApi.getAdminRiskSummary(); } catch { /* ok */ }
+      try { riskSummary = await reportsApi.getAdminRiskSummary(); } catch {  }
 
-      // Öğrencileri ikiye ayır
       const riskyStudents = studentsAtRisk.filter(s => s.remainingAbsences > 0 && s.remainingAbsences <= 2);
       const failedStudents = studentsAtRisk.filter(s => s.remainingAbsences <= 0);
       const totalRiskCount = studentsAtRisk.length;
       const uniqueCourses = new Set(studentsAtRisk.map(s => s.courseCode)).size;
 
-      // Sheet 1: Risk Özeti — enhanced with criticalRiskCount, highRiskCount
       const ozetHeaders = ['Kategori', 'Sayı'];
       const ozetRows: (string | number)[][] = [
         ['Riskli Öğrenci (1-2 Hak Kalan)', riskyStudents.length],
@@ -472,7 +450,6 @@ export default function ExportCenter({
         riskCols: [1],
       }), 'Risk Özeti');
 
-      // Sheet 2: Riskli Öğrenciler (1-2 hak kalan)
       const stuHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Bölüm', 'Ders Kodu', 'Ders Adı', 'Oturum Türü', 'Toplam', 'Katıldığı', 'Kalan Hak', 'Katılım (%)', 'Risk Seviyesi'];
       if (riskyStudents.length > 0) {
         const riskyRows = riskyStudents.map((s, i) => [
@@ -492,7 +469,6 @@ export default function ExportCenter({
         }), 'Riskli Öğrenciler');
       }
 
-      // Sheet 3: Kalan Öğrenciler (devamsızlık aşıldı)
       if (failedStudents.length > 0) {
         const failedRows = failedStudents.map((s, i) => [
           i + 1, s.studentNumber, s.studentName, s.departmentName,
@@ -511,7 +487,6 @@ export default function ExportCenter({
         }), 'Kalan Öğrenciler');
       }
 
-      // Sheet 4: Teorik-Uygulamalı Analizi (from riskSummary.courseRisks[].riskStudents[])
       if (riskSummary?.courseRisks && riskSummary.courseRisks.length > 0) {
         const tuHeaders = ['#', 'Öğrenci No', 'Ad Soyad', 'Ders Kodu', 'Ders Adı', 'T.Devamsız', 'T.Limit', 'T.Durum', 'U.Devamsız', 'U.Limit', 'U.Durum', 'Genel Risk'];
         const tuRows: (string | number)[][] = [];
@@ -547,9 +522,7 @@ export default function ExportCenter({
         }
       }
 
-      // Sheet 5: Ders Risk Analizi (enriched with riskSummary data)
       if (coursesOverview.length > 0) {
-        // Per-course counts from studentsAtRisk
         const courseRiskMap = new Map<string, { risky: number; failed: number }>();
         for (const s of studentsAtRisk) {
           const key = s.courseCode;
@@ -558,7 +531,6 @@ export default function ExportCenter({
           if (s.remainingAbsences <= 0) entry.failed++;
           else if (s.remainingAbsences <= 2) entry.risky++;
         }
-        // Critical counts from riskSummary.courseRisks
         const courseCriticalMap = new Map<number, number>();
         const courseRiskPctMap = new Map<number, number>();
         for (const cr of riskSummary?.courseRisks || []) {
@@ -594,7 +566,6 @@ export default function ExportCenter({
     } else if (config.reportType === 'sessions') {
       const courseSessions = await fetchAllCourseSessions();
 
-      // Sheet 1: Genel tüm oturumlar
       const allHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Tarih', 'Saat', 'Tip', 'Sınıf', 'Bina', 'Katılan', 'Kayıtlı', 'Katılım (%)', 'Durum'];
       let rowIdx = 0;
       const allRows: (string | number)[][] = [];
@@ -624,7 +595,6 @@ export default function ExportCenter({
         attendanceCol: 10,
       }), 'Genel');
 
-      // Per-course sheets
       for (const cs of courseSessions) {
         if (cs.sessions.length === 0) continue;
         const sheetName = cs.courseCode.substring(0, 31);
@@ -661,10 +631,8 @@ export default function ExportCenter({
         return;
       }
       const rawExamData = await reportsApi.getExamAttendanceReport(semesterId);
-      // Sonuçlanmamış sınavları rapordan tamamen çıkar
       const examData = rawExamData.filter(e => e.isFinalized);
 
-      // Sheet 1: Sınav Özeti
       const ozetHeaders = ['#', 'Ders Kodu', 'Ders Adı', 'Sınav Türü', 'Tarih', 'Saat', 'Sınıf', 'Öğretmen', 'Kayıtlı', 'Katılan', 'Katılım (%)', 'Durum'];
       const ozetRows = examData.map((e, i) => [
         i + 1, e.courseCode, e.courseName, e.examTypeName,
@@ -684,7 +652,6 @@ export default function ExportCenter({
         attendanceCol: 10,
       }), 'Sınav Özeti');
 
-      // Per-exam student sheets
       for (const exam of examData) {
         if (!exam.students || exam.students.length === 0) continue;
         const sheetName = `${exam.courseCode}-${exam.examTypeName}`.substring(0, 31);
@@ -719,7 +686,6 @@ export default function ExportCenter({
     }
   };
 
-  // ── Handle Export ───────────────────────────────────────────────────────
 
   const handleExport = async () => {
   
@@ -743,7 +709,6 @@ export default function ExportCenter({
 
   if (!isOpen) return null;
 
-  // ── Render ──────────────────────────────────────────────────────────────
 
   return (
     <AnimatePresence>
@@ -762,7 +727,7 @@ export default function ExportCenter({
           onClick={(e) => e.stopPropagation()}
         >
           <GlassCard variant="strong" padding="lg">
-            {/* Header */}
+            {}
             <div className="flex items-center gap-3 mb-6">
               <div className="p-2 rounded-lg bg-gradient-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
                 <Download className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
@@ -773,7 +738,7 @@ export default function ExportCenter({
               </div>
             </div>
 
-            {/* Format Selection — Colorful */}
+            {}
             <div className="mb-6">
               <label className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300 mb-3">Format</label>
               <div className="grid grid-cols-2 gap-3">
@@ -807,7 +772,7 @@ export default function ExportCenter({
               </div>
             </div>
 
-            {/* Report Type Selection — Colorful */}
+            {}
             <div className="mb-6">
               <label className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300 mb-3">Rapor Türü</label>
               <div className="space-y-2">
@@ -842,7 +807,7 @@ export default function ExportCenter({
               </div>
             </div>
 
-            {/* Include Charts (PDF only) */}
+            {}
             {config.format === 'pdf' && (
               <div className="mb-6">
                 <Checkbox
@@ -855,7 +820,7 @@ export default function ExportCenter({
               </div>
             )}
 
-            {/* Actions */}
+            {}
             <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
               <Button variant="secondary" onClick={handleExport} disabled={isExporting}>
                 {isExporting ? (
@@ -876,3 +841,4 @@ export default function ExportCenter({
     </AnimatePresence>
   );
 }
+

@@ -9,7 +9,7 @@ import { Clock, AlertCircle, Check, X } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 export interface TimePickerProps extends VariantProps<typeof timePickerVariants> {
-  value?: string; // "HH:mm" format
+  value?: string;
   onChange?: (time: string) => void;
   onTabOut?: () => void;
   placeholder?: string;
@@ -19,7 +19,7 @@ export interface TimePickerProps extends VariantProps<typeof timePickerVariants>
   disabled?: boolean;
   minTime?: string;
   maxTime?: string;
-  step?: number; // minutes
+  step?: number;
   format?: '12h' | '24h';
   clearable?: boolean;
   floatingLabel?: boolean;
@@ -118,7 +118,6 @@ const labelVariants = cva(
   }
 );
 
-// Clock face numbers
 const HOURS_12 = Array.from({ length: 12 }, (_, i) => i + 1);
 const HOURS_24 = Array.from({ length: 24 }, (_, i) => i);
 
@@ -166,7 +165,6 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
     const hasError = !!error;
     const hasValue = !!value;
 
-    // Calculate dropdown position relative to viewport
     const updateDropdownPosition = useCallback(() => {
       if (buttonRef.current) {
         const rect = buttonRef.current.getBoundingClientRect();
@@ -176,21 +174,16 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
         const preferredHeight = 640;
         const panelWidth = Math.max(rect.width, 320);
 
-        // maxHeight: tam panel viewport'a sığıyorsa kısıtlama
         const maxHeight = Math.min(preferredHeight, viewportHeight - 2 * margin);
 
-        // Önce aşağıya yerleştir
         let top = rect.bottom + 4;
 
-        // Aşağıya sığmıyorsa yukarı dene
         if (top + maxHeight > viewportHeight - margin) {
           top = rect.top - maxHeight - 4;
         }
 
-        // Hâlâ sığmıyorsa viewport içine clamp et (butonun üstüne binebilir)
         top = Math.max(margin, Math.min(top, viewportHeight - maxHeight - margin));
 
-        // Yatay clamp: viewport içinde tut
         let left = rect.left;
         left = Math.max(margin, Math.min(left, viewportWidth - panelWidth - margin));
 
@@ -198,7 +191,6 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
       }
     }, []);
 
-    // Update position when dropdown opens or window resizes/scrolls
     useEffect(() => {
       if (isOpen) {
         updateDropdownPosition();
@@ -211,7 +203,6 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
       }
     }, [isOpen, updateDropdownPosition]);
 
-    // ESC key listener - handle ESC when dropdown is open
     useEffect(() => {
       if (!isOpen) return;
 
@@ -220,7 +211,6 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
           e.preventDefault();
           e.stopPropagation();
           setIsOpen(false);
-          // Return focus to trigger button
           buttonRef.current?.focus();
         }
       };
@@ -231,7 +221,6 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
       };
     }, [isOpen]);
 
-    // Parse current value
     useEffect(() => {
       if (value) {
         const parts = value.split(':');
@@ -254,7 +243,6 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
       }
     }, [value, format]);
 
-    // Sync local input text from selectedHour/selectedMinute when not focused
     useEffect(() => {
       if (!isHourFocused) {
         setHourInputText(selectedHour !== null ? selectedHour.toString().padStart(2, '0') : '');
@@ -267,10 +255,8 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
       }
     }, [selectedMinute, isMinuteFocused]);
 
-    // Dropdown açıldığında hour input'a otomatik focus
     useEffect(() => {
       if (isOpen) {
-        // Animasyon (200ms) + buffer (100ms) sonrası focus
         const timer = setTimeout(() => {
           hourInputRef.current?.focus();
           hourInputRef.current?.select();
@@ -279,7 +265,6 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
       }
     }, [isOpen]);
 
-    // Generate available hours
     const availableHours = useMemo(() => {
       const minHour = Number(minTime.split(':')[0]) || 0;
       const maxHour = Number(maxTime.split(':')[1]) || 23;
@@ -290,7 +275,6 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
       });
     }, [minTime, maxTime, format, isAM]);
 
-    // Generate available minutes
     const availableMinutes = useMemo(() => {
       const minutes = [];
       for (let min = 0; min < 60; min += step) {
@@ -339,7 +323,6 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
       onChange?.('');
     };
 
-    // Calculate clock hand positions
     const hourAngle = selectedHour !== null ? (selectedHour % 12) * 30 : 0;
     const minuteAngle = selectedMinute !== null ? selectedMinute * 6 : 0;
 
@@ -377,7 +360,6 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
         <div className="relative">
           <motion.button
             ref={(node) => {
-              // Assign to both refs
               (buttonRef as React.MutableRefObject<HTMLButtonElement | null>).current = node;
               if (typeof ref === 'function') ref(node);
               else if (ref) (ref as React.MutableRefObject<HTMLButtonElement | null>).current = node;
@@ -429,7 +411,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
             </div>
           </motion.button>
 
-          {/* Focus glow effect */}
+          {}
           {(isFocused || isOpen) && !hasError && (
             <motion.div
               className="absolute inset-0 rounded-xl pointer-events-none"
@@ -444,12 +426,12 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
             />
           )}
 
-          {/* Portal for dropdown - renders outside DOM hierarchy */}
+          {}
           {typeof document !== 'undefined' && createPortal(
             <AnimatePresence>
               {isOpen && dropdownPosition && (
                 <>
-                  {/* Backdrop - closes on click */}
+                  {}
                   <motion.div
                     className="fixed inset-0 z-9990"
                     initial={{ opacity: 0 }}
@@ -458,7 +440,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                     onClick={() => setIsOpen(false)}
                   />
 
-                  {/* Time Picker Panel */}
+                  {}
                   <motion.div
                     ref={dropdownRef}
                     initial={{ opacity: 0, y: -12, scale: 0.95 }}
@@ -486,7 +468,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                     aria-modal="true"
                     aria-label="Saat seçici"
                   >
-                  {/* Manual Time Input */}
+                  {}
                   <div className="text-center mb-6">
                     <div className="flex items-center justify-center gap-1 pointer-events-auto">
                       <input
@@ -506,7 +488,6 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                           const raw = e.target.value.replace(/\D/g, '');
                           if (raw.length > 2) return;
                           setHourInputText(raw);
-                          // Only commit when 2 valid digits are entered
                           if (raw.length === 2) {
                             const val = parseInt(raw, 10);
                             const maxHour = format === '24h' ? 23 : 12;
@@ -575,7 +556,6 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                           const raw = e.target.value.replace(/\D/g, '');
                           if (raw.length > 2) return;
                           setMinuteInputText(raw);
-                          // Only commit when 2 valid digits are entered
                           if (raw.length === 2) {
                             const val = parseInt(raw, 10);
                             if (!isNaN(val) && val >= 0 && val <= 59) {
@@ -632,13 +612,13 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                     </div>
                   </div>
 
-                  {/* Clock Interface */}
+                  {}
                   <div className="relative mb-6">
                     <div className="w-64 h-64 mx-auto relative">
-                      {/* Clock Face */}
+                      {}
                       <div className="w-full h-full rounded-full border-4 border-mtu-gray-200 dark:border-mtu-navy-700 relative bg-gradient-to-br from-mtu-gray-50 to-mtu-gray-100 dark:from-mtu-navy-800 dark:to-mtu-navy-900">
 
-                        {/* Hour Markers */}
+                        {}
                         {Array.from({ length: 12 }, (_, i) => (
                           <div
                             key={i}
@@ -649,15 +629,14 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                           </div>
                         ))}
 
-                        {/* Hour Numbers - Dual ring for 24h mode */}
+                        {}
                         {availableHours.map((hour) => {
-                          // For 24h: outer ring = 1-12, inner ring = 0 and 13-23
                           const isInnerRing = format === '24h' && (hour === 0 || hour > 12);
-                          const normalizedHour = hour % 12 || 12; // 0→12, 13→1, 14→2...
+                          const normalizedHour = hour % 12 || 12;
                           const angle = (normalizedHour % 12) * 30 - 90;
                           const radius = isInnerRing ? 65 : 100;
                           const isSelected = selectedHour === hour;
-                          const btnSize = isInnerRing ? 26 : 32; // px
+                          const btnSize = isInnerRing ? 26 : 32;
                           const halfBtn = btnSize / 2;
 
                           return (
@@ -688,7 +667,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                           );
                         })}
 
-                        {/* Clock Hands */}
+                        {}
                         <AnimatePresence>
                           {selectedHour !== null && (
                             <motion.div
@@ -723,12 +702,12 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                           )}
                         </AnimatePresence>
 
-                        {/* Center Dot */}
+                        {}
                         <div className="absolute top-1/2 left-1/2 w-3 h-3 bg-mtu-turquoise-500 rounded-full transform -translate-x-1/2 -translate-y-1/2 shadow-lg" />
                       </div>
                     </div>
 
-                    {/* Legend */}
+                    {}
                     <div className="flex justify-center gap-4 mt-4 text-xs">
                       <div className="flex items-center gap-1">
                         <div className="w-3 h-0.5 bg-mtu-turquoise-500 rounded-full" />
@@ -741,7 +720,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                     </div>
                   </div>
 
-                  {/* Minute Selection */}
+                  {}
                   <div className="mb-6">
                     <div className="text-center text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-200 mb-3">
                       Dakika Seçin
@@ -767,7 +746,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                     </div>
                   </div>
 
-                  {/* AM/PM Toggle for 12h format */}
+                  {}
                   {format === '12h' && (
                     <div className="flex gap-2 mb-6">
                       <motion.button
@@ -801,7 +780,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                     </div>
                   )}
 
-                  {/* Action Buttons */}
+                  {}
                   <div className="flex justify-between gap-3">
                     <motion.button
                       type="button"
@@ -842,7 +821,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
           )}
         </div>
 
-        {/* Error message */}
+        {}
         <AnimatePresence>
           {hasError && (
             <motion.p
@@ -858,7 +837,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
           )}
         </AnimatePresence>
 
-        {/* Hint message */}
+        {}
         {!hasError && hint && (
           <motion.p
             initial={{ opacity: 0 }}
@@ -875,3 +854,4 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
 );
 
 TimePicker.displayName = 'TimePicker';
+

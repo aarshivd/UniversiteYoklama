@@ -124,7 +124,6 @@ export default function EditCourseModal({
   const onSubmit = handleSubmit(async (data) => {
   
     if (data.sessionTemplates?.length && data.teacherId) {
-      // Ders-içi çakışma kontrolü (aynı dersin oturumları arası)
       const templates = data.sessionTemplates;
       for (let i = 0; i < templates.length; i++) {
         for (let j = i + 1; j < templates.length; j++) {
@@ -140,7 +139,6 @@ export default function EditCourseModal({
         }
       }
 
-      // Farklı derslerle çakışma kontrolü (API)
       try {
         for (const template of templates) {
           const result = await scheduleApi.checkTemplateConflict({
@@ -158,7 +156,6 @@ export default function EditCourseModal({
           }
         }
       } catch {
-        // API hatası durumunda backend kontrolüne bırak
       }
     }
     updateMutation.mutate(data);
@@ -177,14 +174,26 @@ export default function EditCourseModal({
       size="5xl"
     >
       <form onSubmit={onSubmit} className="space-y-6">
-        {/* Basic Info */}
+        {}
         <GlassCard variant="default" padding="lg">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 shadow-sm">
-              <BookOpen className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+          <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 shadow-sm">
+                <BookOpen className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">Temel Bilgiler</h3>
             </div>
-            <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">Temel Bilgiler</h3>
+            {}
+            {course.semesterName && (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-mtu-navy-50/60 dark:bg-mtu-navy-700/40 border border-mtu-navy-200/30 dark:border-white/10">
+                <span className="text-xs uppercase tracking-wider text-mtu-gray-500 dark:text-mtu-gray-400">{t('courses.semesterCurrent')}</span>
+                <span className="text-sm font-semibold text-mtu-navy-800 dark:text-white">{course.semesterName}</span>
+              </div>
+            )}
           </div>
+          <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-4 -mt-3">
+            {t('courses.semesterCannotChange')}
+          </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
@@ -235,17 +244,17 @@ export default function EditCourseModal({
           </FormField>
         </GlassCard>
 
-        {/* Session Templates */}
+        {}
         <GlassCard variant="colored" padding="lg" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <SessionTemplatesEditor
-            control={control}
-            errors={errors}
+            control={control as any}
+            errors={errors as any}
             classrooms={classrooms}
             setValue={setValue as any}
           />
         </GlassCard>
 
-        {/* Absence Limits */}
+        {}
         <GlassCard variant="default" padding="lg" className="border border-mtu-gold-200/30 dark:border-mtu-gold-500/20">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2 rounded-lg bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10 shadow-sm">
@@ -256,7 +265,7 @@ export default function EditCourseModal({
             </h3>
           </div>
 
-          {/* Oturum tiplerini kontrol et */}
+          {}
           {(() => {
   
             const hasTheoretical = formValues.sessionTemplates?.some(
@@ -275,7 +284,7 @@ export default function EditCourseModal({
 
             return (
               <div className="space-y-6">
-                {/* Teorik Limit - Sadece teorik oturum varsa göster */}
+                {}
                 {hasTheoretical && (
                   <AbsenceLimitInput
                     label="Teorik Devamsızlık Limiti"
@@ -287,7 +296,7 @@ export default function EditCourseModal({
                   />
                 )}
 
-                {/* Uygulama Limit - Sadece uygulama oturumu varsa göster */}
+                {}
                 {hasPractical && (
                   <AbsenceLimitInput
                     label="Uygulama Devamsızlık Limiti"
@@ -299,7 +308,7 @@ export default function EditCourseModal({
                   />
                 )}
 
-                {/* Hiç oturum yoksa uyarı */}
+                {}
                 {!hasTheoretical && !hasPractical && (
                   <div className="text-mtu-gray-400 text-center py-4">
                     Devamsızlık limiti ayarlamak için önce oturum şablonu ekleyin.
@@ -310,7 +319,7 @@ export default function EditCourseModal({
           })()}
         </GlassCard>
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
             type="button"
@@ -341,3 +350,4 @@ export default function EditCourseModal({
     </Modal>
   );
 }
+

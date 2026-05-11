@@ -60,7 +60,7 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
 
   return (
     <GlassCard variant="default" padding="none" className="overflow-hidden border border-mtu-navy-100/50 dark:border-white/10">
-      {/* Header */}
+      {}
       <div className="px-5 py-3 border-b border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10 flex items-center gap-3 bg-gradient-to-r from-mtu-turquoise-50/60 via-mtu-turquoise-50/20 to-transparent dark:from-mtu-turquoise-500/10 dark:via-transparent dark:to-transparent">
         <div className="p-1.5 rounded-lg bg-mtu-turquoise-500/15 border border-mtu-turquoise-400/20">
           <Filter className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
@@ -70,7 +70,7 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
 
       <div className="p-5 flex flex-col gap-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Course Filter */}
+          {}
           <div>
             <label htmlFor="course-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">{t('courses.title')}</label>
             <Select
@@ -82,7 +82,7 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
             />
           </div>
 
-          {/* Status Filter */}
+          {}
           <div>
             <label htmlFor="status-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">{t('common.status')}</label>
             <Select
@@ -94,7 +94,7 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
             />
           </div>
 
-          {/* Start Date */}
+          {}
           <div>
             <label htmlFor="start-date-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">{t('attendance.startDate')}</label>
             <DatePicker
@@ -106,7 +106,7 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
             />
           </div>
 
-          {/* End Date */}
+          {}
           <div>
             <label htmlFor="end-date-filter" className="block text-xs font-medium text-mtu-navy-600 dark:text-mtu-gray-400 mb-1.5">{t('attendance.endDate')}</label>
             <DatePicker
@@ -119,7 +119,7 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
           </div>
         </div>
 
-        {/* Reset Button */}
+        {}
         {hasActiveFilters && (
           <div className="flex justify-end">
             <Button variant="ghost" size="sm" onClick={handleReset}>
@@ -131,3 +131,4 @@ export default function AttendanceFilters({ filter, onChange, courses }: Readonl
     </GlassCard>
   );
 }
+

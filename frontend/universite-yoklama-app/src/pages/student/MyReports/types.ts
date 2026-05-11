@@ -1,11 +1,8 @@
-// MyReports Page Types
 
 import type { StudentCourseReport } from '@/types/report.types';
 
-// Re-export for convenience
 export type { StudentCourseReport };
 
-// Summary statistics for display
 export interface ReportSummary {
   totalCourses: number;
   overallAttendanceRate: number;
@@ -14,7 +11,6 @@ export interface ReportSummary {
   failedCourses: number;
 }
 
-// Chart data types
 export interface AttendanceChartData {
   name: string;
   value: number;
@@ -35,7 +31,6 @@ export interface MonthlyTrendData {
   absent: number;
 }
 
-// Status configuration for course report cards
 export interface StatusConfig {
   label: string;
   description: string;
@@ -85,3 +80,4 @@ export function getStatusConfig(status: string): StatusConfig {
       };
   }
 }
+

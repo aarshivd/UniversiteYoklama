@@ -1,7 +1,3 @@
-// ═══════════════════════════════════════════════════════════════
-// PDF GLOBAL — AlfaAdmin (Rektör) düzeyinde PDF exportları
-// Tam rapor, genel özet, fakülte, ders ve risk raporları
-// ═══════════════════════════════════════════════════════════════
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -14,9 +10,6 @@ import {
   drawHorizontalBarChart, safeFacultyName, translateRiskLevel, translateSessionType,
 } from './pdfCore';
 
-// ═══════════════════════════════════════════════════════════════
-// GLOBAL COMPLETE REPORT (Tam Rapor — Tüm bölümler tek PDF)
-// ═══════════════════════════════════════════════════════════════
 
 interface AttendanceSummaryStats {
   totalSessions: number;
@@ -38,9 +31,6 @@ export async function exportGlobalCompletePDF(data: {
   const logo = await loadLogo();
   const { summaryStats, faculties, coursesReport, studentsAtRisk } = data;
 
-  // ════════════════════════════════════════════════════════════
-  // BÖLÜM 1: GENEL ÖZET
-  // ════════════════════════════════════════════════════════════
 
   let y = addPremiumHeader(doc, {
     title: 'Üniversite Yoklama Tam Raporu',
@@ -119,9 +109,6 @@ export async function exportGlobalCompletePDF(data: {
     })), 'Fakülte Katılım Karşılaştırması');
   }
 
-  // ════════════════════════════════════════════════════════════
-  // BÖLÜM 2: DERS RAPORU (yeni sayfa)
-  // ════════════════════════════════════════════════════════════
 
   if (coursesReport.length > 0) {
     doc.addPage();
@@ -172,9 +159,6 @@ export async function exportGlobalCompletePDF(data: {
     });
   }
 
-  // ════════════════════════════════════════════════════════════
-  // BÖLÜM 3: DERS GRAFİKLERİ (yeni sayfa)
-  // ════════════════════════════════════════════════════════════
 
   const activeCourses = coursesReport.filter(c => c.totalSessions > 0);
   if (activeCourses.length > 0) {
@@ -199,9 +183,6 @@ export async function exportGlobalCompletePDF(data: {
     }
   }
 
-  // ════════════════════════════════════════════════════════════
-  // BÖLÜM 4: DEVAMSIZLIK DURUMU (yeni sayfa)
-  // ════════════════════════════════════════════════════════════
 
   doc.addPage();
   y = 14;
@@ -347,9 +328,6 @@ export async function exportGlobalCompletePDF(data: {
   doc.save(`MTU_Tam_Rapor_${dateStr}.pdf`);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// GENEL ÖZET PDF (AlfaAdmin — Rektör)
-// ═══════════════════════════════════════════════════════════════
 
 export async function exportGlobalGeneralPDF(data: {
   summaryStats: AttendanceSummaryStats;
@@ -489,9 +467,6 @@ export async function exportGlobalGeneralPDF(data: {
   doc.save(`Universite_Genel_Ozet_${dateStr}.pdf`);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// FAKÜLTE RAPORU PDF (AlfaAdmin — Rektör)
-// ═══════════════════════════════════════════════════════════════
 
 export async function exportGlobalFacultyPDF(data: {
   faculties: FacultyAttendanceSummary[];
@@ -582,9 +557,6 @@ export async function exportGlobalFacultyPDF(data: {
   doc.save(`Fakulte_Raporu_${dateStr}.pdf`);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// DERS RAPORU PDF (AlfaAdmin — Rektör)
-// ═══════════════════════════════════════════════════════════════
 
 export async function exportGlobalCoursePDF(data: {
   summaryStats: AttendanceSummaryStats;
@@ -684,9 +656,6 @@ export async function exportGlobalCoursePDF(data: {
   doc.save(`Ders_Raporu_${dateStr}.pdf`);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// DEVAMSIZLIK ÖZETİ PDF (AlfaAdmin — Rektör)
-// ═══════════════════════════════════════════════════════════════
 
 export async function exportGlobalRiskPDF(data: {
   faculties: FacultyAttendanceSummary[];
@@ -843,3 +812,4 @@ export async function exportGlobalRiskPDF(data: {
   const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`Fakulte_Risk_Ozeti_${dateStr}.pdf`);
 }
+

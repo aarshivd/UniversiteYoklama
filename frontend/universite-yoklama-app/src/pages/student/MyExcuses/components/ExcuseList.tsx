@@ -37,7 +37,6 @@ const skeletonColors = [
 export default function ExcuseList({ excuses, onSelect, isLoading }: Readonly<ExcuseListProps>) {
   const { t } = useTranslation();
 
-  // Skeleton loading state
   if (isLoading) {
   
     return (
@@ -91,3 +90,4 @@ export default function ExcuseList({ excuses, onSelect, isLoading }: Readonly<Ex
     </motion.div>
   );
 }
+

@@ -7,38 +7,28 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 
-// Step Components
 import AccountTypeStep from './AccountTypeStep';
 import PersonalInfoStep from './PersonalInfoStep';
 import SecurityStep from './SecurityStep';
 import VerificationStep from './VerificationStep';
 
-// Context
 import { useAuth } from '@/contexts/AuthContext';
 
-// Hooks
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
-// Utils
 import { cn } from '@/utils/cn';
 import { handleApiError } from '@/utils/errorHandler';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 export type UserType = 'Student' | 'Teacher';
 
 export interface RegisterFormState {
-  // Step 1
   userType: UserType | null;
-  // Step 2
   firstName: string;
   lastName: string;
   email: string;
   studentNumber: string;
   facultyId: number | null;
   departmentId: number | null;
-  // Step 3
   password: string;
   confirmPassword: string;
   acceptTerms: boolean;
@@ -52,14 +42,8 @@ export interface StepProps {
   errors: Partial<Record<keyof RegisterFormState, string>>;
 }
 
-// ============================================================================
-// CONSTANTS
-// ============================================================================
 const TOTAL_STEPS = 4;
 
-// ============================================================================
-// COMPONENT
-// ============================================================================
 export default function RegisterPage() {
   const { t } = useTranslation();
 
@@ -76,10 +60,8 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const { register, verifyEmail, isLoading } = useAuth();
 
-  // Accessibility: Reduced motion preference
   const reducedMotion = usePrefersReducedMotion();
 
-  // Dynamic animation variants based on reduced motion preference
   const slideVariants = {
     enter: (direction: number) => reducedMotion
       ? { opacity: 0 }
@@ -92,14 +74,12 @@ export default function RegisterPage() {
       : { x: direction < 0 ? 100 : -100, opacity: 0 },
   };
 
-  // Step state
   const [currentStep, setCurrentStep] = useState(1);
   const [direction, setDirection] = useState(0);
   const [errors, setErrors] = useState<Partial<Record<keyof RegisterFormState, string>>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
-  // Form data state
   const [formData, setFormData] = useState<RegisterFormState>({
     userType: null,
     firstName: '',
@@ -113,14 +93,12 @@ export default function RegisterPage() {
     acceptTerms: false,
   });
 
-  // Handle field change
   const handleChange = useCallback(<K extends keyof RegisterFormState>(
     key: K,
     value: RegisterFormState[K]
   ) => {
   
     setFormData((prev) => ({ ...prev, [key]: value }));
-    // Clear error for this field
     if (errors[key]) {
       setErrors((prev) => {
   
@@ -132,7 +110,6 @@ export default function RegisterPage() {
     setApiError(null);
   }, [errors]);
 
-  // Validate step 1
   const validateStep1 = (): boolean => {
 
     if (!formData.userType) {
@@ -142,7 +119,6 @@ export default function RegisterPage() {
     return true;
   };
 
-  // Validate step 2
   const validateStep2 = (): boolean => {
 
     const newErrors: Partial<Record<keyof RegisterFormState, string>> = {};
@@ -183,7 +159,6 @@ export default function RegisterPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  // Validate step 3
   const validateStep3 = (): boolean => {
 
     const newErrors: Partial<Record<keyof RegisterFormState, string>> = {};
@@ -206,12 +181,10 @@ export default function RegisterPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  // Handle next step
   const handleNext = async () => {
   
     setApiError(null);
 
-    // Validate current step
     let isValid = false;
     switch (currentStep) {
       case 1:
@@ -223,7 +196,6 @@ export default function RegisterPage() {
       case 3:
         isValid = validateStep3();
         if (isValid) {
-          // Submit registration and send verification code
           setIsSubmitting(true);
           try {
             const response = await register({
@@ -238,7 +210,6 @@ export default function RegisterPage() {
             });
 
             if (response.success) {
-              // Move to verification step
               setDirection(1);
               setCurrentStep(4);
             } else {
@@ -268,7 +239,6 @@ export default function RegisterPage() {
     }
   };
 
-  // Handle back step
   const handleBack = () => {
   
     if (currentStep > 1) {
@@ -279,7 +249,6 @@ export default function RegisterPage() {
     }
   };
 
-  // Handle verification complete
   const handleVerificationComplete = async (code: string): Promise<{ success: boolean; message?: string }> => {
   
     setIsSubmitting(true);
@@ -295,7 +264,6 @@ export default function RegisterPage() {
         return { success: false, message: response.message || t('auth.verificationFailed') };
       }
 
-      // Redirect to login page — user must login manually for WebAuthn device registration
       navigate('/login', { state: { registrationSuccess: true }, replace: true });
       return { success: true };
     } catch (error: unknown) {
@@ -309,7 +277,6 @@ export default function RegisterPage() {
     }
   };
 
-  // Handle resend code
   const handleResendCode = async (): Promise<{ success: boolean; message?: string }> => {
   
     try {
@@ -337,7 +304,6 @@ export default function RegisterPage() {
     }
   };
 
-  // Step props
   const stepProps: StepProps = {
     data: formData,
     onChange: handleChange,
@@ -346,7 +312,6 @@ export default function RegisterPage() {
     errors,
   };
 
-  // Render current step
   const renderStep = () => {
   
     switch (currentStep) {
@@ -373,9 +338,9 @@ export default function RegisterPage() {
 
   return (
     <div className="w-full">
-      {/* Header with Back Button & Progress */}
+      {}
       <div className="mb-6">
-        {/* Back / Login Link */}
+        {}
         <div className="flex items-center justify-between mb-4">
           {currentStep > 1 ? (
             <button
@@ -402,7 +367,7 @@ export default function RegisterPage() {
           </span>
         </div>
 
-        {/* Progress Indicator */}
+        {}
         <div className="mb-4">
           <progress
             value={currentStep}
@@ -435,7 +400,7 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        {/* Step Title */}
+        {}
         <div className="text-center">
           <h2 className="text-xl font-bold text-mtu-navy-800">
             {getStepTitle(currentStep).title}
@@ -446,7 +411,7 @@ export default function RegisterPage() {
         </div>
       </div>
 
-      {/* Step Content */}
+      {}
       <AnimatePresence mode="wait" custom={direction}>
         <motion.div
           key={currentStep}
@@ -467,7 +432,7 @@ export default function RegisterPage() {
         </motion.div>
       </AnimatePresence>
 
-      {/* Login Link - Only on step 1 */}
+      {}
       {currentStep === 1 && (
         <p className="text-center text-mtu-navy-400 text-sm mt-6">
           {t('auth.haveAccount')}{' '}
@@ -482,3 +447,4 @@ export default function RegisterPage() {
     </div>
   );
 }
+

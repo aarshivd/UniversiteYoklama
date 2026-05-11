@@ -7,7 +7,7 @@ import { APP_CONFIG } from '@/utils/constants';
 export function PrintLayout() {
   return (
     <div className="min-h-screen bg-white p-8 print:p-0">
-      {/* Print Header */}
+      {}
       <header className="mb-8 pb-4 border-b-2 border-mtu-navy-900 print:break-inside-avoid">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -30,12 +30,12 @@ export function PrintLayout() {
         </div>
       </header>
 
-      {/* Content */}
+      {}
       <main>
         <Outlet />
       </main>
 
-      {/* Print Footer */}
+      {}
       <footer className="mt-8 pt-4 border-t border-mtu-gray-200 print:fixed print:bottom-0 print:left-0 print:right-0 print:bg-white">
         <p className="text-center text-xs text-mtu-gray-400">
           Bu belge {APP_CONFIG.APP_NAME} tarafından oluşturulmuştur. ©{' '}
@@ -45,3 +45,4 @@ export function PrintLayout() {
     </div>
   );
 }
+

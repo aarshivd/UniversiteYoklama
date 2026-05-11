@@ -1,9 +1,5 @@
 namespace UniversiteYoklamaAPI.Services
 {
-    /// <summary>
-    /// Süresi dolmuş WebAuthn challenge'larını ve cihaz değişiklik taleplerini
-    /// periyodik olarak temizleyen background service
-    /// </summary>
     public class WebAuthnCleanupService : BackgroundService
     {
         private readonly IServiceProvider _serviceProvider;
@@ -45,14 +41,12 @@ namespace UniversiteYoklamaAPI.Services
             var webAuthnService = scope.ServiceProvider.GetRequiredService<IWebAuthnService>();
             var deviceService = scope.ServiceProvider.GetRequiredService<IDeviceService>();
 
-            // 1. Süresi dolmuş WebAuthn challenge'larını temizle
             var cleanedChallenges = await webAuthnService.CleanupExpiredChallengesAsync();
             if (cleanedChallenges > 0)
             {
                 _logger.LogInformation("Cleaned up {Count} expired WebAuthn challenges", cleanedChallenges);
             }
 
-            // 2. Süresi dolmuş cihaz değişiklik taleplerini expire et
             var expiredRequests = await deviceService.ExpireOldRequestsAsync();
             if (expiredRequests > 0)
             {

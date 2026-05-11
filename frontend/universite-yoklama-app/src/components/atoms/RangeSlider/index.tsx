@@ -135,7 +135,6 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
     const [showTooltipMax, setShowTooltipMax] = useState(false);
     const [internalValue, setInternalValue] = useState<[number, number]>(value);
 
-    // Update internal value when prop changes
     useEffect(() => {
       setInternalValue(value);
     }, [value]);
@@ -239,13 +238,13 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
         )}
 
         <div className="relative pt-6 pb-8">
-          {/* Track Background */}
+          {}
           <div
             ref={trackRef}
             className={cn(trackVariants({ variant, size }))}
           />
 
-          {/* Active Track Fill */}
+          {}
           <motion.div
             className={cn(fillVariants({ variant: variant === 'glass' ? 'glass' : 'default', size, glow: variant === 'gradient' }))}
             style={{
@@ -261,7 +260,7 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
               duration: isDragging ? 0.1 : 0.5,
             }}
           >
-            {/* Animated stripes for visual feedback */}
+            {}
             {isDragging && (
               <motion.div
                 className="absolute inset-0 opacity-20"
@@ -285,7 +284,7 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
             )}
           </motion.div>
 
-          {/* Min Thumb */}
+          {}
           <motion.div
             className={cn(thumbVariants({ size, color: 'turquoise' }))}
             style={{ left: `${minPercentage}%` }}
@@ -300,7 +299,7 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
           >
             <GripVertical className="w-3 h-3 text-white" />
 
-            {/* Drag ripple effect */}
+            {}
             {isDragging === 'min' && (
               <motion.div
                 className="absolute inset-0 rounded-full bg-mtu-turquoise-400/50"
@@ -310,7 +309,7 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
               />
             )}
 
-            {/* Tooltip */}
+            {}
             <AnimatePresence>
               {showTooltipMin && showTooltips && (
                 <motion.div
@@ -334,7 +333,7 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
             </AnimatePresence>
           </motion.div>
 
-          {/* Max Thumb */}
+          {}
           <motion.div
             className={cn(thumbVariants({ size, color: 'turquoise' }))}
             style={{ left: `${maxPercentage}%` }}
@@ -349,7 +348,7 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
           >
             <GripVertical className="w-3 h-3 text-white" />
 
-            {/* Drag ripple effect */}
+            {}
             {isDragging === 'max' && (
               <motion.div
                 className="absolute inset-0 rounded-full bg-mtu-turquoise-400/50"
@@ -359,7 +358,7 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
               />
             )}
 
-            {/* Tooltip */}
+            {}
             <AnimatePresence>
               {showTooltipMax && showTooltips && (
                 <motion.div
@@ -383,7 +382,7 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
             </AnimatePresence>
           </motion.div>
 
-          {/* Min/Max Labels */}
+          {}
           <div className="absolute -bottom-6 left-0 text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
             {formatValue(min)}
           </div>
@@ -391,7 +390,7 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
             {formatValue(max)}
           </div>
 
-          {/* Quick adjustment buttons */}
+          {}
           <div className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 flex gap-2">
             <motion.button
               type="button"
@@ -435,7 +434,7 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
           </div>
         </div>
 
-        {/* Error message */}
+        {}
         <AnimatePresence>
           {hasError && (
             <motion.p
@@ -451,7 +450,7 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
           )}
         </AnimatePresence>
 
-        {/* Hint message */}
+        {}
         {!hasError && hint && (
           <motion.p
             initial={{ opacity: 0 }}
@@ -468,3 +467,4 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
 );
 
 RangeSlider.displayName = 'RangeSlider';
+

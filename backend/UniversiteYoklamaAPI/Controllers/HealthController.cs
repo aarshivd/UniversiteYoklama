@@ -6,9 +6,6 @@ using UniversiteYoklamaAPI.Services;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
-    /// <summary>
-    /// Health check endpoint for load balancers and monitoring
-    /// </summary>
     [ApiController]
     [Route("[controller]")]
     public class HealthController : ControllerBase
@@ -24,9 +21,6 @@ namespace UniversiteYoklamaAPI.Controllers
             _timeService = timeService;
         }
 
-        /// <summary>
-        /// Basic health check - returns system status
-        /// </summary>
         [HttpGet]
         [AllowAnonymous]
         public async Task<IActionResult> Get()
@@ -40,7 +34,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
             try
             {
-                // Check database connection
                 var canConnect = await _context.Database.CanConnectAsync();
                 health.Database = canConnect ? "Connected" : "Disconnected";
 
@@ -63,9 +56,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Detailed health check - includes more system info
-        /// </summary>
         [HttpGet("detailed")]
         [Authorize(Roles = "AlfaAdmin,SuperAdmin")]
         public async Task<IActionResult> GetDetailed()
@@ -80,10 +70,8 @@ namespace UniversiteYoklamaAPI.Controllers
 
             try
             {
-                // Database check
                 health.Database = await _context.Database.CanConnectAsync() ? "Connected" : "Disconnected";
 
-                // Get some basic stats
                 health.Stats = new SystemStats
                 {
                     TotalUsers = await _context.Users.CountAsync(),
@@ -93,7 +81,6 @@ namespace UniversiteYoklamaAPI.Controllers
                         .CountAsync(r => r.Timestamp.Date == _timeService.GetNow().Date)
                 };
 
-                // Memory info
                 var process = System.Diagnostics.Process.GetCurrentProcess();
                 health.Memory = new MemoryInfo
                 {
@@ -115,7 +102,6 @@ namespace UniversiteYoklamaAPI.Controllers
         }
     }
 
-    // Response DTOs
     public class HealthResponse
     {
         public string Status { get; set; } = "Healthy";

@@ -1,9 +1,6 @@
 import type { AttendanceStatusType } from '@/types/attendance.types';
 import type { SelectOption } from '@/components/atoms/Select';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ATTENDANCE MANAGEMENT LOCAL TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface PendingChange {
   recordId: number;
@@ -18,9 +15,6 @@ export interface CourseInfo {
   courseCode: string;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ADMIN STATUS OPTIONS (3 Seçenek: Katıldı / Katılmadı / Mazeretli)
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export const ATTENDANCE_STATUS_OPTIONS: {
   value: AttendanceStatusType;
@@ -32,16 +26,13 @@ export const ATTENDANCE_STATUS_OPTIONS: {
   { value: 'Excused', label: 'Mazeretli', badgeVariant: 'info' },
 ];
 
-/** Select component uyumlu seçenekler */
+
 export const ATTENDANCE_SELECT_OPTIONS: SelectOption[] = [
   { value: 'PresentOnTime', label: 'Katıldı' },
   { value: 'Absent', label: 'Katılmadı' },
   { value: 'Excused', label: 'Mazeretli' },
 ];
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// DISPLAY STATUS MAP — Report DTO string → görüntüleme konfigürasyonu
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface DisplayStatusConfig {
   label: string;
@@ -77,7 +68,7 @@ export const DISPLAY_STATUS_MAP: Record<string, DisplayStatusConfig> = {
   },
 };
 
-/** Report DTO string → display config */
+
 export function getDisplayStatus(backendStatus: string): DisplayStatusConfig {
   return DISPLAY_STATUS_MAP[backendStatus] ?? {
     label: backendStatus || 'Bilinmiyor',
@@ -87,7 +78,7 @@ export function getDisplayStatus(backendStatus: string): DisplayStatusConfig {
   };
 }
 
-/** Report DTO string → seçilebilir enum değeri (Sınıf Dışında → PresentOnTime) */
+
 export function mapBackendStatusToEditableType(backendStatus: string): AttendanceStatusType {
   const normalized = backendStatus.toLowerCase().trim();
 
@@ -95,7 +86,6 @@ export function mapBackendStatusToEditableType(backendStatus: string): Attendanc
     return 'Excused';
   if (normalized.includes('katılmadı') || normalized.includes('devamsız'))
     return 'Absent';
-  // "Katıldı" ve "Sınıf Dışında" ikisi de admin açısından "Katıldı"
   return 'PresentOnTime';
 }
 
@@ -103,9 +93,6 @@ export function getStatusLabel(statusType: AttendanceStatusType): string {
   return ATTENDANCE_STATUS_OPTIONS.find(o => o.value === statusType)?.label ?? 'Bilinmiyor';
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ATTENDANCE COLOR HELPER
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export function getAttendanceColor(rate: number): string {
   if (rate >= 80) return '#10b981';
@@ -113,9 +100,6 @@ export function getAttendanceColor(rate: number): string {
   return '#ef4444';
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COURSE TYPE CONFIG
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export function getCourseTypeConfig(courseType: string): { label: string; badgeVariant: 'info' | 'warning' | 'error' | 'secondary'; className?: string } {
   if (courseType === 'Theoretical') return { label: 'Teorik', badgeVariant: 'info' };
@@ -125,3 +109,4 @@ export function getCourseTypeConfig(courseType: string): { label: string; badgeV
   if (courseType === 'Makeup') return { label: 'Bütünleme Sınavı', badgeVariant: 'info', className: 'bg-mtu-turquoise-50 text-mtu-turquoise-700 border-mtu-turquoise-200 dark:bg-mtu-turquoise-500/10 dark:text-mtu-turquoise-400 dark:border-mtu-turquoise-500/30' };
   return { label: 'Karma', badgeVariant: 'secondary' };
 }
+

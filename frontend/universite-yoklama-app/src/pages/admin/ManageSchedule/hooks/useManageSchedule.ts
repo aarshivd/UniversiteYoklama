@@ -16,10 +16,8 @@ const NO_EXAM_WEEK: ExamWeekInfo = { isExamWeek: false, examType: null, examType
 export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?: Date) {
   const { courseId, teacherId, classroomId, sessionType } = filters;
 
-  // Current semester for exam week detection + exam fetching
   const { currentSemester } = useCurrentSemester();
 
-  // Fetch courses for filter and form (paginated — tum dersleri al)
   const { data: coursesPage, isLoading: loadingCourses, error: coursesError, refetch: refetchCourses } = useQuery({
     queryKey: ['all-courses-schedule'],
     queryFn: () => coursesApi.getAll({ pageSize: 1000 }),
@@ -27,14 +25,12 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
   });
   const courses = coursesPage?.items ?? [];
 
-  // Fetch classrooms for filter and form
   const { data: classrooms = [], isLoading: loadingClassrooms, error: classroomsError } = useQuery({
     queryKey: ['all-classrooms-schedule'],
     queryFn: () => classroomsApi.getAll(),
     staleTime: 60000,
   });
 
-  // Fetch teachers for filter
   const { data: teachers = [], isLoading: loadingTeachers, error: teachersError } = useQuery({
     queryKey: ['all-teachers-schedule'],
     queryFn: async () => {
@@ -44,7 +40,6 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
     staleTime: 60000,
   });
 
-  // Fetch overrides for the current week
   const weekEnd = weekStartDate ? addDays(weekStartDate, 6) : undefined;
   const startDateStr = weekStartDate ? format(weekStartDate, 'yyyy-MM-dd') : undefined;
   const endDateStr = weekEnd ? format(weekEnd, 'yyyy-MM-dd') : undefined;
@@ -60,7 +55,6 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
     staleTime: 30000,
   });
 
-  // Fetch exam sessions for the current semester
   const { data: examSessions = [], isLoading: loadingExams, error: examsError } = useQuery({
     queryKey: ['schedule-exam-sessions', currentSemester?.id],
     queryFn: () => examApi.getExams(currentSemester!.id),
@@ -68,27 +62,22 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
     staleTime: 60000,
   });
 
-  // Detect exam week
   const examWeekInfo = useMemo<ExamWeekInfo>(() => {
     if (!weekStartDate) return NO_EXAM_WEEK;
     const end = addDays(weekStartDate, 6);
     return isWeekExamWeek(weekStartDate, end, currentSemester);
   }, [weekStartDate?.getTime(), currentSemester?.id]);
 
-  // Build calendar sessions from courses' session templates and single sessions
   const calendarSessions: CalendarSession[] = courses.flatMap((course: Course) => {
     const sessions: CalendarSession[] = [];
 
-    // Add template-based sessions - apply overrides if exist
     const templates: SessionTemplate[] = course.sessionTemplates || [];
     templates.forEach((t: SessionTemplate) => {
-      // Find matching override for this template in the current week
       const matchingOverride = overrides.find(
         (o: SessionOverrideListItem) => o.sessionTemplateId === t.id
       );
 
       if (matchingOverride) {
-        // Override exists for this template this week
         const overrideClassroomId = matchingOverride.overrideClassroomId ?? t.classroomId;
         const overrideClassroom = classrooms.find((c) => c.id === overrideClassroomId);
 
@@ -115,7 +104,6 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
           isCancelled: matchingOverride.isCancelled,
         });
       } else {
-        // No override - use template values
         sessions.push({
           id: `template_${t.id || Math.random()}`,
           templateId: t.id,
@@ -136,23 +124,19 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
       }
     });
 
-    // Add single sessions (one-time sessions) - filter by week if weekStartDate provided
     const singleSessions: SingleSession[] = course.singleSessions || [];
     singleSessions.forEach((s: SingleSession) => {
-      // Extract date from startDateTime (ISO string)
-      const sessionDate = s.startDateTime.split('T')[0]; // YYYY-MM-DD
-      const dayOfWeek = getDay(parseISO(s.startDateTime)); // 0=Sunday, 1=Monday, ..., 6=Saturday
+      const sessionDate = s.startDateTime.split('T')[0];
+      const dayOfWeek = getDay(parseISO(s.startDateTime));
 
-      // Filter by week range
       if (weekStartDate && weekEnd) {
         const sDate = parseISO(sessionDate ?? '');
         if (!isWithinInterval(sDate, { start: weekStartDate, end: weekEnd })) {
-          return; // Skip single sessions outside current week
+          return;
         }
       }
 
-      // Extract time from startDateTime and endDateTime
-      const startTime = s.startDateTime.split('T')[1]?.slice(0, 5) || '00:00'; // HH:mm
+      const startTime = s.startDateTime.split('T')[1]?.slice(0, 5) || '00:00';
       const endTime = s.endDateTime.split('T')[1]?.slice(0, 5) || '00:00';
 
       sessions.push({
@@ -179,7 +163,6 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
     return sessions;
   });
 
-  // Add exam sessions filtered to current week
   const examCalendarSessions: CalendarSession[] = examSessions
     .filter((exam) => {
       if (!weekStartDate || !weekEnd) return false;
@@ -206,12 +189,10 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
       examTypeName: EXAM_TYPE_LABELS[exam.examType as ExamType],
     }));
 
-  // Sınav haftasında sadece sınav oturumları, normal haftada sadece ders oturumları
   const allSessions = examWeekInfo.isExamWeek
     ? examCalendarSessions
     : calendarSessions;
 
-  // Apply filters (exam sessions bypass sessionType filter)
   const filteredSessions = allSessions.filter((session) => {
     if (courseId && session.courseId !== courseId) return false;
     if (teacherId && session.teacherId !== teacherId) return false;
@@ -220,10 +201,8 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
     return true;
   });
 
-  // Combine errors
   const error = coursesError?.message || classroomsError?.message || teachersError?.message || overridesError?.message || examsError?.message || null;
 
-  // Combined refetch function
   const refetch = async () => {
     await Promise.all([refetchCourses(), refetchOverrides()]);
   };
@@ -239,3 +218,4 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
     examWeekInfo,
   };
 }
+

@@ -5,9 +5,6 @@ import { Link, useLocation } from 'react-router-dom';
 import { Home, ChevronRight } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 export interface BreadcrumbItem {
   label: string;
   href?: string;
@@ -19,9 +16,6 @@ interface BreadcrumbProps {
   readonly className?: string;
 }
 
-// ============================================================================
-// HELPER: AUTO-GENERATE BREADCRUMBS FROM PATHNAME
-// ============================================================================
 const pathNameMap: Record<string, string> = {
   dashboard: 'Panel',
   attendance: 'Yoklama',
@@ -49,7 +43,6 @@ const pathNameMap: Record<string, string> = {
 };
 
 function generateBreadcrumbsFromPath(pathname: string): BreadcrumbItem[] {
-  // Remove leading slash and split by /
   const segments = pathname.split('/').filter(Boolean);
 
   if (segments.length === 0) {
@@ -63,12 +56,10 @@ function generateBreadcrumbsFromPath(pathname: string): BreadcrumbItem[] {
   
     currentPath += `/${segment}`;
 
-    // Get label from map or capitalize segment
     const label =
       pathNameMap[segment] ||
       segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, ' ');
 
-    // Last item should not have href (current page)
     breadcrumbs.push({
       label,
       href: index === segments.length - 1 ? undefined : currentPath,
@@ -78,16 +69,11 @@ function generateBreadcrumbsFromPath(pathname: string): BreadcrumbItem[] {
   return breadcrumbs;
 }
 
-// ============================================================================
-// MAIN COMPONENT
-// ============================================================================
 export function Breadcrumb({ items, className }: BreadcrumbProps) {
   const location = useLocation();
 
-  // Use provided items or auto-generate from pathname
   const breadcrumbItems = items || generateBreadcrumbsFromPath(location.pathname);
 
-  // Don't render if no breadcrumbs or on home page
   if (breadcrumbItems.length === 0 || location.pathname === '/') {
     return null;
   }
@@ -97,7 +83,7 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
       aria-label="Breadcrumb"
       className={cn('flex items-center gap-2 text-sm', className)}
     >
-      {/* Home Link */}
+      {}
       <Link
         to="/"
         className={cn(
@@ -113,7 +99,7 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
         <span className="hidden sm:inline">Ana Sayfa</span>
       </Link>
 
-      {/* Breadcrumb Items */}
+      {}
       {breadcrumbItems.map((item, index) => {
   
         const isLast = index === breadcrumbItems.length - 1;
@@ -121,12 +107,11 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
 
         return (
           <div key={item.href || item.label} className="flex items-center gap-2">
-            {/* Separator */}
+            {}
             <ChevronRight className="h-4 w-4 text-mtu-gray-400 dark:text-mtu-gray-600 flex-shrink-0" />
 
-            {/* Breadcrumb Item */}
+            {}
             {isLast ? (
-              // Current page (not clickable)
               <span
                 className={cn(
                   'flex items-center gap-1.5 px-2 py-1',
@@ -139,7 +124,6 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
                 {item.label}
               </span>
             ) : (
-              // Clickable link
               <Link
                 to={item.href!}
                 className={cn(
@@ -161,3 +145,4 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
     </nav>
   );
 }
+

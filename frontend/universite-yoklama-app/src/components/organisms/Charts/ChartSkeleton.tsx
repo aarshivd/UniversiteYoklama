@@ -4,11 +4,7 @@ import { motion } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import type { ChartSkeletonProps } from './types';
 
-/**
- * Chart için loading skeleton komponenti
- *
- * Farklı chart tipleri için özelleştirilmiş skeleton animasyonları sağlar.
- */
+
 export function ChartSkeleton({
   height = 300,
   type = 'line',
@@ -32,7 +28,7 @@ export function ChartSkeleton({
 function LineChartSkeleton() {
   return (
     <div className="h-full w-full flex flex-col">
-      {/* Y axis labels */}
+      {}
       <div className="flex h-full">
         <div className="w-12 flex flex-col justify-between py-2">
           {[...Array(5)].map((_, i) => (
@@ -43,9 +39,9 @@ function LineChartSkeleton() {
           ))}
         </div>
 
-        {/* Chart area */}
+        {}
         <div className="flex-1 relative">
-          {/* Grid lines */}
+          {}
           <div className="absolute inset-0 flex flex-col justify-between">
             {[...Array(5)].map((_, i) => (
               <div
@@ -55,7 +51,7 @@ function LineChartSkeleton() {
             ))}
           </div>
 
-          {/* Line path placeholder */}
+          {}
           <motion.div
             className="absolute bottom-1/4 left-0 right-0 h-px"
             initial={{ scaleX: 0 }}
@@ -75,7 +71,7 @@ function LineChartSkeleton() {
         </div>
       </div>
 
-      {/* X axis labels */}
+      {}
       <div className="flex justify-between pl-12 pt-2">
         {[...Array(6)].map((_, i) => (
           <div
@@ -91,7 +87,7 @@ function LineChartSkeleton() {
 function BarChartSkeleton() {
   return (
     <div className="h-full w-full flex flex-col">
-      {/* Y axis labels */}
+      {}
       <div className="flex h-full">
         <div className="w-12 flex flex-col justify-between py-2">
           {[...Array(5)].map((_, i) => (
@@ -102,7 +98,7 @@ function BarChartSkeleton() {
           ))}
         </div>
 
-        {/* Bars */}
+        {}
         <div className="flex-1 flex items-end justify-around gap-4 pb-2">
           {[65, 85, 45, 70, 55, 90].map((h, i) => (
             <motion.div
@@ -122,7 +118,7 @@ function BarChartSkeleton() {
         </div>
       </div>
 
-      {/* X axis labels */}
+      {}
       <div className="flex justify-around pl-12 pt-2">
         {[...Array(6)].map((_, i) => (
           <div
@@ -139,26 +135,26 @@ function PieChartSkeleton() {
   return (
     <div className="h-full w-full flex items-center justify-center">
       <div className="relative">
-        {/* Outer ring */}
+        {}
         <motion.div
           className="w-40 h-40 rounded-full border-[24px] border-gray-200 dark:border-gray-700"
           animate={{ rotate: 360 }}
           transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
         />
 
-        {/* Inner circle (for donut) */}
+        {}
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="w-20 h-20 rounded-full bg-white dark:bg-gray-900" />
         </div>
 
-        {/* Center text placeholder */}
+        {}
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <div className="h-6 w-12 rounded bg-gray-200 dark:bg-gray-700 mb-1" />
           <div className="h-3 w-16 rounded bg-gray-200 dark:bg-gray-700" />
         </div>
       </div>
 
-      {/* Legend */}
+      {}
       <div className="ml-8 space-y-3">
         {[...Array(3)].map((_, i) => (
           <div key={i} className="flex items-center gap-2">
@@ -174,7 +170,7 @@ function PieChartSkeleton() {
 function AreaChartSkeleton() {
   return (
     <div className="h-full w-full flex flex-col">
-      {/* Y axis labels */}
+      {}
       <div className="flex h-full">
         <div className="w-12 flex flex-col justify-between py-2">
           {[...Array(5)].map((_, i) => (
@@ -185,9 +181,9 @@ function AreaChartSkeleton() {
           ))}
         </div>
 
-        {/* Chart area */}
+        {}
         <div className="flex-1 relative overflow-hidden">
-          {/* Grid lines */}
+          {}
           <div className="absolute inset-0 flex flex-col justify-between">
             {[...Array(5)].map((_, i) => (
               <div
@@ -197,7 +193,7 @@ function AreaChartSkeleton() {
             ))}
           </div>
 
-          {/* Area fill */}
+          {}
           <motion.div
             className="absolute bottom-0 left-0 right-0"
             initial={{ opacity: 0.3 }}
@@ -215,7 +211,7 @@ function AreaChartSkeleton() {
         </div>
       </div>
 
-      {/* X axis labels */}
+      {}
       <div className="flex justify-between pl-12 pt-2">
         {[...Array(6)].map((_, i) => (
           <div
@@ -227,3 +223,4 @@ function AreaChartSkeleton() {
     </div>
   );
 }
+

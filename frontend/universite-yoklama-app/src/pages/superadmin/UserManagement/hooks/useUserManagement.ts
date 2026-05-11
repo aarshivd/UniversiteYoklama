@@ -1,7 +1,3 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// USE USER MANAGEMENT HOOK
-// Unified data fetching: admins + promotable teachers + departments
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -15,7 +11,6 @@ interface UseUserManagementOptions {
 }
 
 export function useUserManagement({ filters }: UseUserManagementOptions) {
-  // Fetch admins
   const {
     data: adminsData,
     isLoading: adminsLoading,
@@ -26,7 +21,6 @@ export function useUserManagement({ filters }: UseUserManagementOptions) {
     staleTime: 30000,
   });
 
-  // Fetch promotable teachers
   const {
     data: teachersData,
     isLoading: teachersLoading,
@@ -37,7 +31,6 @@ export function useUserManagement({ filters }: UseUserManagementOptions) {
     staleTime: 30000,
   });
 
-  // Fetch departments
   const {
     data: departmentsData,
     isLoading: departmentsLoading,
@@ -47,7 +40,6 @@ export function useUserManagement({ filters }: UseUserManagementOptions) {
     staleTime: 60000,
   });
 
-  // Normalize admins + teachers into UnifiedUser[]
   const allUsers = useMemo<UnifiedUser[]>(() => {
     const admins: UnifiedUser[] = (adminsData || []).map((a: UserListItem) => ({
       id: a.id,
@@ -81,10 +73,8 @@ export function useUserManagement({ filters }: UseUserManagementOptions) {
     return [...admins, ...teachers];
   }, [adminsData, teachersData]);
 
-  // Apply filters
   const filteredUsers = useMemo(() => {
     return allUsers.filter((user) => {
-      // Search filter
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
         const matchesSearch =
@@ -95,17 +85,14 @@ export function useUserManagement({ filters }: UseUserManagementOptions) {
         if (!matchesSearch) return false;
       }
 
-      // Department filter
       if (filters.departmentId && user.departmentId !== filters.departmentId) {
         return false;
       }
 
-      // Role filter
       if (filters.role && user.role !== filters.role) {
         return false;
       }
 
-      // Status filter
       if (filters.isActive !== undefined && user.isActive !== filters.isActive) {
         return false;
       }
@@ -114,7 +101,6 @@ export function useUserManagement({ filters }: UseUserManagementOptions) {
     });
   }, [allUsers, filters]);
 
-  // Compute stats
   const stats: CombinedStats = useMemo(() => {
     const admins = allUsers.filter((u) => u.role === 'Admin');
     const teachers = allUsers.filter((u) => u.role === 'Teacher');
@@ -131,7 +117,6 @@ export function useUserManagement({ filters }: UseUserManagementOptions) {
     };
   }, [allUsers, departmentsData]);
 
-  // Departments without advisor
   const availableDepartments: DepartmentOption[] = useMemo(() => {
     if (!departmentsData) return [];
     return departmentsData.map((d) => ({
@@ -158,3 +143,4 @@ export function useUserManagement({ filters }: UseUserManagementOptions) {
 }
 
 export default useUserManagement;
+

@@ -11,20 +11,13 @@ import { getNavigationByRole } from '@/utils/navigation';
 import type { UserRole } from '@/utils/constants';
 import type { NavSection, NavItem } from '@/utils/navigation';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 interface MobileNavItem {
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
 }
 
-// ============================================================================
-// HELPER: GET MOBILE NAV ITEMS
-// ============================================================================
 function getMobileNavItems(navigation: NavSection[]): MobileNavItem[] {
-  // Flatten all navigation items and take the first 5 most important ones
   const allItems: MobileNavItem[] = [];
 
   navigation.forEach((section: NavSection) => {
@@ -36,7 +29,6 @@ function getMobileNavItems(navigation: NavSection[]): MobileNavItem[] {
           icon: item.icon,
         });
       }
-      // If item has children, add the first child
       else if (item.children && item.children.length > 0) {
         const firstChild = item.children[0];
         if (firstChild) {
@@ -50,13 +42,9 @@ function getMobileNavItems(navigation: NavSection[]): MobileNavItem[] {
     });
   });
 
-  // Return first 5 items for mobile navigation
   return allItems.slice(0, 5);
 }
 
-// ============================================================================
-// MOBILE NAV ITEM COMPONENT
-// ============================================================================
 interface MobileNavItemProps {
   readonly item: MobileNavItem;
   readonly isActive: boolean;
@@ -74,7 +62,7 @@ function MobileNavItemComponent({ item, isActive }: MobileNavItemProps) {
         'min-w-0 flex-1'
       )}
     >
-      {/* Active Indicator Background */}
+      {}
       {isActive && (
         <motion.div
           layoutId="mobileActiveTab"
@@ -87,7 +75,7 @@ function MobileNavItemComponent({ item, isActive }: MobileNavItemProps) {
         />
       )}
 
-      {/* Icon */}
+      {}
       <div className="relative z-10">
         <Icon
           className={cn(
@@ -99,7 +87,7 @@ function MobileNavItemComponent({ item, isActive }: MobileNavItemProps) {
         />
       </div>
 
-      {/* Label */}
+      {}
       <span
         className={cn(
           'relative z-10 text-xs font-medium transition-colors truncate max-w-full',
@@ -114,9 +102,6 @@ function MobileNavItemComponent({ item, isActive }: MobileNavItemProps) {
   );
 }
 
-// ============================================================================
-// MAIN COMPONENT
-// ============================================================================
 export function MobileNav() {
   const { user, activeInterface } = useAuth();
   const { t } = useTranslation();
@@ -134,7 +119,7 @@ export function MobileNav() {
         'bg-white/85 dark:bg-mtu-navy-900/85',
         'backdrop-blur-2xl saturate-150 border-t border-mtu-navy-100/30 dark:border-white/10',
         'shadow-[0_-4px_24px_rgba(38,47,89,0.06)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.2)]',
-        'lg:hidden' // Hide on desktop
+        'lg:hidden'
       )}
     >
       <div className="flex items-center justify-around px-2 pb-safe">
@@ -149,3 +134,4 @@ export function MobileNav() {
     </nav>
   );
 }
+

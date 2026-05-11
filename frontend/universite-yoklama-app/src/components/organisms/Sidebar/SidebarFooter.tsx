@@ -65,7 +65,7 @@ export function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
             />
           )}
 
-          {/* Tooltip for collapsed state */}
+          {}
           {isCollapsed && (
             <div className="absolute left-full ml-2 bottom-0 px-3 py-2 bg-white border-mtu-navy-200/50 text-mtu-navy-900 dark:bg-mtu-navy-700 dark:text-white dark:border-mtu-navy-600 text-sm rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-60 shadow-lg border">
               <p className="font-medium">{fullName}</p>
@@ -74,7 +74,7 @@ export function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
           )}
         </button>
 
-        {/* Dropdown Menu */}
+        {}
         <AnimatePresence>
           {isOpen && !isCollapsed && (
             <motion.div
@@ -121,3 +121,4 @@ export function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
     </div>
   );
 }
+

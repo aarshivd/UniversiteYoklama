@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// USER MANAGEMENT PAGE
-// Glassmorphism unified admin + teacher management for SuperAdmin
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -21,18 +17,15 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { StatCard } from '@/components/molecules/StatCard';
 
-// Components
 import UserFilters from './components/UserFilters';
 import UserTable from './components/UserTable';
 import PromoteModal from './components/PromoteModal';
 import RemoveAdvisorModal from './components/RemoveAdvisorModal';
 import DepartmentWarningBanner from './components/DepartmentWarningBanner';
 
-// Hook & Types
 import { useUserManagement } from './hooks/useUserManagement';
 import { defaultFilters, type UserManagementFilters, type UnifiedUser } from './types';
 
-// Animation variants
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -47,14 +40,11 @@ const itemVariants = {
 };
 
 export default function UserManagement() {
-  // Filters state
   const [filters, setFilters] = useState<UserManagementFilters>(defaultFilters);
 
-  // Modal states
   const [promotingUser, setPromotingUser] = useState<UnifiedUser | null>(null);
   const [removingUser, setRemovingUser] = useState<UnifiedUser | null>(null);
 
-  // Fetch data
   const {
     users,
     departments,
@@ -64,7 +54,6 @@ export default function UserManagement() {
     error,
   } = useUserManagement({ filters });
 
-  // Handlers
   const handlePromote = (user: UnifiedUser) => {
   
     setPromotingUser(user);
@@ -75,7 +64,6 @@ export default function UserManagement() {
     setRemovingUser(user);
   };
 
-  // Loading state
   if (isLoading && users.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -87,7 +75,6 @@ export default function UserManagement() {
     );
   }
 
-  // Error state
   if (error) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -113,7 +100,7 @@ export default function UserManagement() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="gradient" padding="lg" shadow="lg">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -137,7 +124,7 @@ export default function UserManagement() {
         </GlassCard>
       </motion.div>
 
-      {/* Stats Grid */}
+      {}
       <motion.div variants={itemVariants}>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-4">
           <StatCard
@@ -178,14 +165,14 @@ export default function UserManagement() {
         </div>
       </motion.div>
 
-      {/* Department Warning Banner */}
+      {}
       {departmentsWithoutAdvisor.length > 0 && (
         <motion.div variants={itemVariants}>
           <DepartmentWarningBanner departments={departmentsWithoutAdvisor} />
         </motion.div>
       )}
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <UserFilters
           filters={filters}
@@ -194,7 +181,7 @@ export default function UserManagement() {
         />
       </motion.div>
 
-      {/* Unified Table */}
+      {}
       <motion.div variants={itemVariants}>
         <UserTable
           users={users}
@@ -204,14 +191,14 @@ export default function UserManagement() {
         />
       </motion.div>
 
-      {/* Promote Modal */}
+      {}
       <PromoteModal
         user={promotingUser}
         departmentsWithoutAdvisor={departmentsWithoutAdvisor}
         onClose={() => setPromotingUser(null)}
       />
 
-      {/* Remove Advisor Modal */}
+      {}
       <RemoveAdvisorModal
         user={removingUser}
         onClose={() => setRemovingUser(null)}
@@ -219,3 +206,4 @@ export default function UserManagement() {
     </motion.div>
   );
 }
+

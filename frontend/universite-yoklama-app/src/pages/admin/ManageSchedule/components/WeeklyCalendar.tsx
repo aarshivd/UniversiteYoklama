@@ -25,7 +25,6 @@ export default function WeeklyCalendar({
   weekStartDate,
 }: WeeklyCalendarProps) {
   const { t } = useTranslation();
-  // Group sessions by day and hour
   const sessionGrid = useMemo(() => {
   
     const grid: Map<string, CalendarSession[]> = new Map();
@@ -49,14 +48,9 @@ export default function WeeklyCalendar({
     return sessionGrid.get(`${dayOfWeek}-${hour}`) || [];
   };
 
-  // Calculate date for each day header
-  // weekStartDate is Monday (dayOfWeek=1)
-  // DAYS_OF_WEEK order: Pzt(1), Sal(2), ..., Cmt(6), Paz(0)
   const getDayDate = (dayValue: number): string => {
   
     if (!weekStartDate) return '';
-    // dayValue: 0=Pazar, 1=Pazartesi, ..., 6=Cumartesi
-    // weekStartDate is Monday, so offset: Pzt=0, Sal=1, Çar=2, Per=3, Cum=4, Cmt=5, Paz=6
     const offset = dayValue === 0 ? 6 : dayValue - 1;
     const date = addDays(weekStartDate, offset);
     return format(date, 'dd.MM', { locale: getCurrentDateFnsLocale() });
@@ -64,16 +58,16 @@ export default function WeeklyCalendar({
 
   return (
     <GlassCard variant="colored" padding="none" className="overflow-hidden">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-navy-100/30 dark:border-white/10 flex items-center gap-3">
         <Calendar className="w-5 h-5 text-mtu-turquoise-400" />
         <h3 className="text-lg font-semibold text-mtu-navy-800 dark:text-white">Haftalık Program</h3>
       </div>
 
-      {/* Calendar Grid */}
+      {}
       <div className="overflow-x-auto">
         <div className="min-w-[800px]">
-          {/* Days Header */}
+          {}
           <div className="grid grid-cols-8 border-b border-mtu-navy-100/30 dark:border-white/10">
             <div className="p-3 border-r border-mtu-navy-100/20 dark:border-white/10">
               <span className="text-xs text-mtu-gray-500">Saat</span>
@@ -96,15 +90,15 @@ export default function WeeklyCalendar({
             })}
           </div>
 
-          {/* Time Slots */}
+          {}
           {TIME_SLOTS.map((slot) => (
             <div key={slot.hour} className="grid grid-cols-8">
-              {/* Time Label */}
+              {}
               <div className="p-2 border-r border-b border-mtu-navy-100/20 dark:border-white/10 flex items-center justify-center">
                 <span className="text-xs text-mtu-gray-400 font-mono">{slot.label}</span>
               </div>
 
-              {/* Day Cells */}
+              {}
               {DAYS_OF_WEEK.slice(0, 7).map((day) => (
                 <div
                   key={`${day.value}-${slot.hour}`}
@@ -122,7 +116,7 @@ export default function WeeklyCalendar({
         </div>
       </div>
 
-      {/* Legend */}
+      {}
       <div className="p-4 border-t border-mtu-navy-100/30 dark:border-white/10 flex items-center gap-6 flex-wrap">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-mtu-turquoise-400 dark:bg-mtu-turquoise-500/60 ring-2 ring-mtu-turquoise-200 dark:ring-mtu-turquoise-500/20" />
@@ -155,3 +149,4 @@ export default function WeeklyCalendar({
     </GlassCard>
   );
 }
+

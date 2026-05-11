@@ -45,7 +45,7 @@ export default function WelcomeBanner({ userName, rightSlot, className }: Readon
       role="banner"
       aria-label={`${greeting.text}, ${userName}`}
     >
-      {/* Background decorations */}
+      {}
       <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-mtu-turquoise-400/20 blur-3xl" />
         <div className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-mtu-turquoise-500/15 blur-2xl" />
@@ -61,7 +61,7 @@ export default function WelcomeBanner({ userName, rightSlot, className }: Readon
       </div>
 
       <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        {/* Left: Greeting */}
+        {}
         <div className="space-y-2">
           <div className="flex items-center gap-3">
             <motion.div
@@ -93,14 +93,14 @@ export default function WelcomeBanner({ userName, rightSlot, className }: Readon
           </motion.p>
         </div>
 
-        {/* Right: Date Card + Semester Slot */}
+        {}
         <motion.div
           initial={reducedMotion ? {} : { opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={reducedMotion ? { duration: 0 } : { delay: 0.2 }}
           className="flex flex-row items-center gap-3 flex-wrap"
         >
-          {/* Date Card */}
+          {}
           <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/15 backdrop-blur-sm border border-white/15 shadow-inner">
             <Calendar className="w-5 h-5 text-mtu-gold-300 shrink-0" aria-hidden="true" />
             <div>
@@ -116,7 +116,7 @@ export default function WelcomeBanner({ userName, rightSlot, className }: Readon
             </div>
           </div>
 
-          {/* Semester Slot — rendered inside the banner, aligned with date */}
+          {}
           {rightSlot && (
             <div className="self-stretch md:self-auto">
               {rightSlot}
@@ -127,3 +127,4 @@ export default function WelcomeBanner({ userName, rightSlot, className }: Readon
     </motion.div>
   );
 }
+

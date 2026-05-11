@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// RISK STUDENTS WIDGET COMPONENT
-// Shows students at risk with session type badges and prominent absence counts
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import { AlertTriangle, User, BookOpen, AlertCircle, XCircle } from 'lucide-react';
@@ -13,7 +9,6 @@ import { Badge } from '@/components/atoms/Badge';
 import type { StudentAtRiskDetail } from '@/types/report.types';
 import { COURSE_TYPE_COLORS } from '../types';
 
-// Risk-based gradient icon container classes — 3-tier
 const getRiskIconContainerClass = (riskLevel: string): string => {
   
   if (riskLevel === 'Exceeded') {
@@ -25,7 +20,6 @@ const getRiskIconContainerClass = (riskLevel: string): string => {
   return 'bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20';
 };
 
-// Risk-based icon color — 3-tier
 const getRiskIconColor = (riskLevel: string): string => {
   
   if (riskLevel === 'Exceeded') return 'text-red-600 dark:text-red-400';
@@ -33,7 +27,6 @@ const getRiskIconColor = (riskLevel: string): string => {
   return 'text-mtu-gold-600 dark:text-mtu-gold-400';
 };
 
-// Risk-based number badge color — 3-tier
 const getRiskNumberClass = (riskLevel: string): string => {
   
   if (riskLevel === 'Exceeded') return 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200/50 dark:border-red-500/20';
@@ -41,7 +34,6 @@ const getRiskNumberClass = (riskLevel: string): string => {
   return 'bg-mtu-gold-100 dark:bg-mtu-gold-500/20 text-mtu-gold-600 dark:text-mtu-gold-400 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20';
 };
 
-// Remaining absences box styling
 const getRemainingAbsenceClass = (remaining: number): { bg: string; text: string } => {
   
   if (remaining <= 1) return {
@@ -71,12 +63,10 @@ export default function RiskStudentsWidget({
     return <RiskStudentsWidgetSkeleton />;
   }
 
-  // Group by risk level
   const exceededCount = students.filter((s) => s.riskLevel === 'Exceeded').length;
   const criticalCount = students.filter((s) => s.riskLevel === 'Critical').length;
   const warningCount = students.filter((s) => s.riskLevel === 'Warning').length;
 
-  // Get top 5 most at risk students
   const topRiskStudents = [...students]
     .sort((a, b) => {
   
@@ -90,7 +80,7 @@ export default function RiskStudentsWidget({
 
   return (
     <GlassCard variant="light" padding="none" className="overflow-hidden border-l-4 border-l-mtu-orange-500">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -130,7 +120,7 @@ export default function RiskStudentsWidget({
         </div>
       </div>
 
-      {/* Student List */}
+      {}
       {students.length === 0 ? (
         <div className="p-8 text-center">
           <AlertCircle className="w-12 h-12 text-emerald-500 mx-auto mb-3" />
@@ -164,11 +154,11 @@ export default function RiskStudentsWidget({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3 flex-1 min-w-0">
-                    {/* Row number */}
+                    {}
                     <span className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5 ${getRiskNumberClass(student.riskLevel)}`}>
                       {index + 1}
                     </span>
-                    {/* Student icon */}
+                    {}
                     <div className={`p-2 rounded-lg flex-shrink-0 ${getRiskIconContainerClass(student.riskLevel)}`}>
                       <User className={`w-4 h-4 ${getRiskIconColor(student.riskLevel)}`} />
                     </div>
@@ -182,14 +172,14 @@ export default function RiskStudentsWidget({
                             {student.courseCode} - {student.courseName}
                           </span>
                         </div>
-                        {/* Session type badge */}
+                        {}
                         <Badge variant={courseTypeConfig.badge} size="xs">
                           {courseTypeConfig.shortLabel}
                         </Badge>
                       </div>
-                      {/* Department name */}
+                      {}
                       <p className="text-xs text-mtu-gray-500 mt-0.5">{student.departmentName}</p>
-                      {/* Attendance progress bar */}
+                      {}
                       <div className="w-full h-1.5 rounded-full bg-mtu-gray-200/50 dark:bg-white/10 mt-2">
                         <div
                           className={`h-full rounded-full transition-all ${
@@ -201,7 +191,7 @@ export default function RiskStudentsWidget({
                     </div>
                   </div>
 
-                  {/* Right side: risk badge + remaining absences */}
+                  {}
                   <div className="text-right flex-shrink-0 space-y-1.5">
                     <Badge
                       variant={student.riskLevel === 'Exceeded' || student.riskLevel === 'Critical' ? 'error' : 'warning'}
@@ -209,7 +199,7 @@ export default function RiskStudentsWidget({
                     >
                       {student.riskLevel === 'Exceeded' ? 'Kaldı' : student.riskLevel === 'Critical' ? 'Kritik' : 'Uyarı'}
                     </Badge>
-                    {/* Prominent remaining absences box */}
+                    {}
                     <div className={`px-2 py-1 rounded-lg text-center ${absenceStyle.bg}`}>
                       <p className={`text-lg font-bold ${absenceStyle.text}`}>
                         {student.riskLevel === 'Exceeded' ? '!' : student.remainingAbsences}
@@ -226,7 +216,7 @@ export default function RiskStudentsWidget({
         </div>
       )}
 
-      {/* Footer */}
+      {}
       {students.length > 5 && (
         <div className="p-3 border-t border-mtu-gray-100 dark:border-white/10 text-center">
           <span className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">
@@ -270,3 +260,4 @@ function RiskStudentsWidgetSkeleton() {
     </GlassCard>
   );
 }
+

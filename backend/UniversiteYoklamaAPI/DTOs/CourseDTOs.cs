@@ -2,10 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace UniversiteYoklamaAPI.DTOs
 {
-    /// <summary>
-    /// Ders oluşturma isteği
-    /// NOT: DepartmentId otomatik olarak Admin'in bölümünden alınır
-    /// </summary>
     public class CreateCourseDto
     {
         [Required(ErrorMessage = "Ders adı gereklidir.")]
@@ -19,6 +15,9 @@ namespace UniversiteYoklamaAPI.DTOs
         [Required(ErrorMessage = "Öğretmen seçimi gereklidir.")]
         public int TeacherId { get; set; }
 
+        [Required(ErrorMessage = "Dönem seçimi zorunludur.")]
+        public int SemesterId { get; set; }
+
         [Required(ErrorMessage = "En az bir oturum şablonu gereklidir.")]
         [MinLength(1, ErrorMessage = "En az bir oturum şablonu eklemelisiniz.")]
         public List<CreateSessionTemplateDto> SessionTemplates { get; set; } = new();
@@ -26,9 +25,21 @@ namespace UniversiteYoklamaAPI.DTOs
         public AbsenceLimitsDto? AbsenceLimits { get; set; }
     }
 
-    /// <summary>
-    /// Ders güncelleme isteği
-    /// </summary>
+    public class CopyCourseToSemesterDto
+    {
+        [Required(ErrorMessage = "Hedef dönem ID'si gereklidir.")]
+        public int TargetSemesterId { get; set; }
+    }
+
+    public class CourseSemesterPresenceDto
+    {
+        public int CourseId { get; set; }
+        public int SemesterId { get; set; }
+        public string SemesterName { get; set; } = string.Empty;
+        public string SemesterCode { get; set; } = string.Empty;
+        public bool IsActive { get; set; }
+    }
+
     public class UpdateCourseDto
     {
         [Required(ErrorMessage = "Ders adı gereklidir.")]
@@ -49,52 +60,48 @@ namespace UniversiteYoklamaAPI.DTOs
         public AbsenceLimitsDto? AbsenceLimits { get; set; }
     }
 
-    /// <summary>
-    /// Ders detay bilgisi (Response)
-    /// NOT: DayOfWeek, StartTime, EndTime kaldırıldı - Bu bilgiler SessionTemplates içinde
-    /// </summary>
     public class CourseDto
     {
         public int Id { get; set; }
+        public int CourseId => Id;
         public string CourseName { get; set; } = string.Empty;
         public string CourseCode { get; set; } = string.Empty;
         
-        // Öğretmen bilgileri
         public int? TeacherId { get; set; }
         public string TeacherName { get; set; } = string.Empty;
         
-        // Bölüm bilgileri
         public int? DepartmentId { get; set; }
         public string? DepartmentName { get; set; }
-        
-        // Ders türü ve limitler
+
+        public int SemesterId { get; set; }
+        public string? SemesterName { get; set; }
+        public int? CopiedFromCourseId { get; set; }
+
         public string CourseType { get; set; } = string.Empty;
         public int? TheoreticalAbsenceLimit { get; set; }
         public int? PracticalAbsenceLimit { get; set; }
         public int? TheoreticalAbsenceLimitPercentage { get; set; }
         public int? PracticalAbsenceLimitPercentage { get; set; }
         
-        // İstatistikler
         public int StudentCount { get; set; }
         public int TotalSessionCount { get; set; }
         public int TheoreticalSessionCount { get; set; }
         public int PracticalSessionCount { get; set; }
-        
-        // Durum
+
+        public int EnrolledStudents { get; set; }
+        public int TotalSessions { get; set; }
+        public double AttendanceRate { get; set; }
+        public int AtRiskCount { get; set; }
+
         public bool IsActive { get; set; }
         public DateTime CreatedDate { get; set; }
-        
-        // Oturum bilgileri
+
         public List<SessionTemplateDto> SessionTemplates { get; set; } = new();
         public List<SingleSessionDto> SingleSessions { get; set; } = new();
-        
-        // Özet bilgiler (Frontend için kullanışlı)
-        public string ScheduleSummary { get; set; } = string.Empty; // Örn: "Pzt 09:00-10:30, Çar 14:00-15:30"
+
+        public string ScheduleSummary { get; set; } = string.Empty;
     }
 
-    /// <summary>
-    /// Ders listesi için özet DTO
-    /// </summary>
     public class CourseListItemDto
     {
         public int Id { get; set; }
@@ -102,6 +109,8 @@ namespace UniversiteYoklamaAPI.DTOs
         public string CourseCode { get; set; } = string.Empty;
         public string TeacherName { get; set; } = string.Empty;
         public string? DepartmentName { get; set; }
+        public int SemesterId { get; set; }
+        public string? SemesterName { get; set; }
         public string CourseType { get; set; } = string.Empty;
         public int StudentCount { get; set; }
         public int SessionCount { get; set; }
@@ -109,19 +118,14 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool IsActive { get; set; }
     }
 
-    /// <summary>
-    /// Devamsızlık limitleri (sayısal veya yüzdelik)
-    /// </summary>
     public class AbsenceLimitsDto
     {
-        // Sayısal limitler
         [Range(0, 500, ErrorMessage = "Teorik devamsızlık limiti 0-500 arasında olmalıdır.")]
         public int? TheoreticalAbsenceLimit { get; set; }
 
         [Range(0, 500, ErrorMessage = "Uygulama devamsızlık limiti 0-500 arasında olmalıdır.")]
         public int? PracticalAbsenceLimit { get; set; }
 
-        // Yüzdelik limitler
         [Range(0, 100, ErrorMessage = "Teorik devamsızlık yüzdesi 0-100 arasında olmalıdır.")]
         public int? TheoreticalAbsenceLimitPercentage { get; set; }
 
@@ -129,9 +133,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public int? PracticalAbsenceLimitPercentage { get; set; }
     }
 
-    /// <summary>
-    /// Öğrenci derse atama isteği
-    /// </summary>
     public class AssignStudentToCourseDto
     {
         [Required(ErrorMessage = "Öğrenci ID gereklidir.")]
@@ -141,9 +142,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public int CourseId { get; set; }
     }
 
-    /// <summary>
-    /// Toplu öğrenci atama isteği
-    /// </summary>
     public class BulkAssignStudentsDto
     {
         [Required(ErrorMessage = "Ders ID gereklidir.")]
@@ -154,9 +152,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public List<int> StudentIds { get; set; } = new();
     }
 
-    /// <summary>
-    /// Toplu atama sonucu
-    /// </summary>
     public class BulkAssignResultDto
     {
         public int TotalRows { get; set; }
@@ -169,9 +164,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public List<string> Messages { get; set; } = new();
     }
 
-    /// <summary>
-    /// Başarısız atama satırı
-    /// </summary>
     public class FailedRowDto
     {
         public int Row { get; set; }
@@ -182,9 +174,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public string Reason { get; set; } = string.Empty;
     }
 
-    /// <summary>
-    /// Öğrenciyi dersten çıkarma isteği
-    /// </summary>
     public class RemoveStudentFromCourseDto
     {
         [Required(ErrorMessage = "Ders ID gereklidir.")]

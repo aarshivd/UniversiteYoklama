@@ -13,8 +13,10 @@ import {
   Calendar,
   AlertCircle,
   FileText,
+  Layers,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useFeatureFlags } from '@/contexts/FeatureFlagsContext';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { useCurrentSemester } from '@/hooks/useSemesters';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -33,6 +35,7 @@ import { EXAM_TYPE_LABELS } from '@/types/exam.types';
 import { sessionTypeConfig } from './types';
 import DurationModal from './components/DurationModal';
 import ActiveSessionCard from './components/ActiveSessionCard';
+import BlockSelectionModal from './components/BlockSelectionModal';
 
 export default function StartSession() {
   const { t } = useTranslation();
@@ -41,15 +44,16 @@ export default function StartSession() {
   const queryClient = useQueryClient();
   const reducedMotion = usePrefersReducedMotion();
 
-  // Duration modal state
   const [durationModalSession, setDurationModalSession] = useState<UpcomingSession | null>(null);
-  // Exam duration modal state
   const [examDurationModal, setExamDurationModal] = useState<ExamSession | null>(null);
 
-  // Aktif dönem
+  const { blockAttendance: blockFeatureEnabled } = useFeatureFlags();
+  const [selectionMode, setSelectionMode] = useState<'single' | 'block'>('single');
+  const [selectedTemplateIds, setSelectedTemplateIds] = useState<Set<number>>(new Set());
+  const [blockModalOpen, setBlockModalOpen] = useState(false);
+
   const { currentSemester } = useCurrentSemester();
 
-  // Yaklaşan oturumları getir
   const {
     data: sessions = [],
     isLoading,
@@ -62,7 +66,6 @@ export default function StartSession() {
     enabled: !!user?.id,
   });
 
-  // Sınav oturumlarını getir (aktif dönem için)
   const { data: allExams = [] } = useQuery({
     queryKey: ['teacher-exams', currentSemester?.id],
     queryFn: () => examApi.getExams(currentSemester!.id),
@@ -70,7 +73,6 @@ export default function StartSession() {
     staleTime: 60000,
   });
 
-  // Bugünkü ve yaklaşan sınav oturumlarını filtrele (sadece bu öğretmenin sınavları)
   const upcomingExams = useMemo(() => {
   
     if (!allExams.length || !user?.id) return [];
@@ -80,10 +82,8 @@ export default function StartSession() {
 
     return allExams.filter((exam) => {
   
-      // Sadece bu öğretmenin sınavları (gözetmen veya ders öğretmeni)
       if (exam.teacherId !== user.id && exam.courseTeacherId !== user.id) return false;
 
-      // Bugün veya gelecekteki sınavlar
       const examDate = exam.date || exam.startDateTime?.split('T')[0];
       if (!examDate) return false;
 
@@ -91,17 +91,16 @@ export default function StartSession() {
     });
   }, [allExams, user?.id]);
 
-  // Yoklama başlatma mutation
   const startMutation = useMutation({
     mutationFn: attendanceApi.startFromTemplate,
     onSuccess: (data) => {
-  
+
       setDurationModalSession(null);
       queryClient.invalidateQueries({ queryKey: ['upcoming-sessions'] });
       navigate(`/teacher/active-session/${data.id}`);
     },
     onError: (error: any) => {
-  
+
       setDurationModalSession(null);
       if (error?.response?.status === 409) {
         toast.warning(
@@ -112,7 +111,22 @@ export default function StartSession() {
     },
   });
 
-  // Sınav yoklama başlatma mutation
+  const startBlockMutation = useMutation({
+    mutationFn: attendanceApi.startBlock,
+    onSuccess: (data) => {
+      setBlockModalOpen(false);
+      setSelectedTemplateIds(new Set());
+      setSelectionMode('single');
+      queryClient.invalidateQueries({ queryKey: ['upcoming-sessions'] });
+      toast.success(`${data.blockSize ?? 0} oturumluk blok yoklama başlatıldı.`);
+      navigate(`/teacher/active-session/${data.id}`);
+    },
+    onError: (error: any) => {
+      const msg = error?.response?.data?.message ?? 'Blok yoklama başlatılamadı.';
+      toast.error(msg);
+    },
+  });
+
   const startExamMutation = useMutation({
     mutationFn: ({ examSessionId, durationMinutes }: { examSessionId: number; durationMinutes: number }) =>
       attendanceApi.startExamSession(examSessionId, durationMinutes),
@@ -135,9 +149,8 @@ export default function StartSession() {
     },
   });
 
-  // Yoklama başlat (modal'dan onay geldiğinde)
   const handleStartConfirm = (durationMinutes: number) => {
-  
+
     if (!durationModalSession) return;
     startMutation.mutate({
       sessionTemplateId: durationModalSession.sessionTemplateId,
@@ -145,7 +158,50 @@ export default function StartSession() {
     });
   };
 
-  // Sınav yoklama başlat (modal'dan onay geldiğinde)
+  const selectedSessions = useMemo(
+    () => sessions.filter((s) => selectedTemplateIds.has(s.sessionTemplateId)),
+    [sessions, selectedTemplateIds]
+  );
+
+  const firstSelected = selectedSessions[0];
+
+  const computeDisabledReason = (s: UpcomingSession): string | null => {
+    if (s.isFinalized) return 'Tamamlandı';
+    if (s.hasActiveSession) return 'Aktif oturum var';
+    if (s.isBlockMember) return 'Blokta zaten';
+    if (!s.canStart) return 'Başlatma penceresi dışında';
+    if (firstSelected) {
+      if (s.courseId !== firstSelected.courseId) return 'Farklı ders';
+      if (s.classroomName !== firstSelected.classroomName) return 'Farklı sınıf';
+    }
+    return null;
+  };
+
+  const handleToggleSelection = (templateId: number) => {
+    setSelectedTemplateIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(templateId)) next.delete(templateId);
+      else next.add(templateId);
+      return next;
+    });
+  };
+
+  const handleStartBlockConfirm = (durationMinutes: number) => {
+    if (selectedSessions.length < 2) {
+      toast.warning('Blok için en az 2 oturum seçin.');
+      return;
+    }
+    startBlockMutation.mutate({
+      sessionTemplateIds: selectedSessions.map((s) => s.sessionTemplateId),
+      durationMinutes,
+    });
+  };
+
+  const toggleBlockMode = () => {
+    setSelectionMode((mode) => (mode === 'block' ? 'single' : 'block'));
+    setSelectedTemplateIds(new Set());
+  };
+
   const handleExamStartConfirm = (durationMinutes: number) => {
   
     if (!examDurationModal) return;
@@ -155,7 +211,6 @@ export default function StartSession() {
     });
   };
 
-  // Animation variants
   const containerVariants = reducedMotion
     ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
     : {
@@ -167,7 +222,6 @@ export default function StartSession() {
     ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
     : { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } };
 
-  // Loading state
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]" aria-live="polite">
@@ -179,7 +233,6 @@ export default function StartSession() {
     );
   }
 
-  // Error state
   if (error) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]" role="alert">
@@ -205,34 +258,34 @@ export default function StartSession() {
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="space-y-6 max-w-5xl mx-auto"
+        className="space-y-6"
       >
-        {/* Header */}
-        <motion.header variants={itemVariants} className="flex items-center gap-4">
+        {}
+        <motion.header variants={itemVariants} className="flex items-center gap-3 sm:gap-4">
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="p-2 rounded-lg hover:bg-mtu-navy-50 dark:hover:bg-white/10 transition-colors"
+            className="p-2 rounded-lg hover:bg-mtu-navy-50 dark:hover:bg-white/10 transition-colors shrink-0"
             aria-label={t('common.back')}
           >
-            <ArrowLeft className="w-6 h-6 text-mtu-navy-400 dark:text-mtu-gray-400" aria-hidden="true" />
+            <ArrowLeft className="w-5 h-5 sm:w-6 sm:h-6 text-mtu-navy-400 dark:text-mtu-gray-400" aria-hidden="true" />
           </button>
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-2xl bg-gradient-to-br from-mtu-turquoise-500 to-mtu-navy-600 shadow-lg shadow-mtu-turquoise-500/20">
-              <Play className="w-6 h-6 text-white" aria-hidden="true" />
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2.5 sm:p-3 rounded-2xl bg-gradient-to-br from-mtu-turquoise-500 to-mtu-navy-600 shadow-lg shadow-mtu-turquoise-500/20 shrink-0">
+              <Play className="w-5 h-5 sm:w-6 sm:h-6 text-white" aria-hidden="true" />
             </div>
-            <div>
-              <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-bold text-mtu-navy-900 dark:text-white truncate">
                 {t('attendance.startSessionTitle')}
               </h1>
-              <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
+              <p className="text-xs sm:text-sm text-mtu-gray-500 dark:text-mtu-gray-400 truncate">
                 {t('attendance.startSessionDesc')}
               </p>
             </div>
           </div>
         </motion.header>
 
-        {/* Oturum Listesi */}
+        {}
         <motion.div variants={itemVariants} className="space-y-4">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-3">
@@ -243,9 +296,27 @@ export default function StartSession() {
                 {t('attendance.todayCourseSessions')}
               </h2>
             </div>
-            <Badge variant="primary" size="sm" className="bg-gradient-to-r from-mtu-turquoise-500 to-mtu-turquoise-600 text-white border-0">
-              {t('attendance.sessionCount', { count: sessions.length })}
-            </Badge>
+            <div className="flex items-center gap-2">
+              {blockFeatureEnabled && (
+                <button
+                  type="button"
+                  onClick={toggleBlockMode}
+                  className={cn(
+                    'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all',
+                    selectionMode === 'block'
+                      ? 'bg-gradient-to-r from-mtu-turquoise-500 to-mtu-navy-600 text-white shadow-md shadow-mtu-turquoise-500/30'
+                      : 'bg-white/60 dark:bg-white/5 border border-mtu-navy-200 dark:border-white/10 text-mtu-navy-700 dark:text-mtu-gray-300 hover:bg-mtu-navy-50 dark:hover:bg-white/10'
+                  )}
+                  title="Aynı dersin ardışık oturumlarını birleştirip tek QR ile yoklama al"
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  {selectionMode === 'block' ? 'Blok Modu Açık' : 'Blok Yoklama'}
+                </button>
+              )}
+              <Badge variant="primary" size="sm" className="bg-gradient-to-r from-mtu-turquoise-500 to-mtu-turquoise-600 text-white border-0">
+                {t('attendance.sessionCount', { count: sessions.length })}
+              </Badge>
+            </div>
           </div>
 
           {sessions.length === 0 ? (
@@ -271,6 +342,10 @@ export default function StartSession() {
                     index={index}
                     onStart={() => setDurationModalSession(session)}
                     reducedMotion={reducedMotion}
+                    selectable={selectionMode === 'block'}
+                    selected={selectedTemplateIds.has(session.sessionTemplateId)}
+                    disabledReason={selectionMode === 'block' ? computeDisabledReason(session) : null}
+                    onToggle={() => handleToggleSelection(session.sessionTemplateId)}
                   />
                 )
               )}
@@ -278,7 +353,7 @@ export default function StartSession() {
           )}
         </motion.div>
 
-        {/* Sınav Oturumları */}
+        {}
         {upcomingExams.length > 0 && (
           <motion.div variants={itemVariants} className="space-y-4">
             <div className="flex items-center justify-between mb-2">
@@ -332,7 +407,7 @@ export default function StartSession() {
           </motion.div>
         )}
 
-        {/* Hata mesajı */}
+        {}
         {startMutation.isError && (startMutation.error as any)?.response?.status !== 409 && (
           <motion.div
             variants={itemVariants}
@@ -357,7 +432,7 @@ export default function StartSession() {
         )}
       </motion.div>
 
-      {/* Duration Modal */}
+      {}
       <DurationModal
         isOpen={durationModalSession !== null}
         onClose={() => setDurationModalSession(null)}
@@ -366,7 +441,7 @@ export default function StartSession() {
         isStarting={startMutation.isPending}
       />
 
-      {/* Exam Duration Modal - ExamSession'ı UpcomingSession formatına dönüştür */}
+      {}
       <DurationModal
         isOpen={examDurationModal !== null}
         onClose={() => setExamDurationModal(null)}
@@ -389,22 +464,66 @@ export default function StartSession() {
         } : null}
         isStarting={startExamMutation.isPending}
       />
+
+      <BlockSelectionModal
+        open={blockModalOpen}
+        selectedSessions={selectedSessions}
+        isLoading={startBlockMutation.isPending}
+        onConfirm={handleStartBlockConfirm}
+        onClose={() => setBlockModalOpen(false)}
+      />
+
+      {selectionMode === 'block' && selectedTemplateIds.size > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 20 }}
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30"
+        >
+          <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-gradient-to-br from-mtu-navy-800 to-mtu-navy-900 dark:from-mtu-navy-900 dark:to-black border border-mtu-turquoise-500/40 shadow-2xl shadow-mtu-turquoise-500/20">
+            <div className="flex items-center gap-2 text-white">
+              <Layers className="w-4 h-4 text-mtu-turquoise-400" />
+              <span className="text-sm font-semibold">
+                {selectedTemplateIds.size} oturum seçildi
+              </span>
+            </div>
+            <Button
+              variant="turquoise"
+              size="sm"
+              glow
+              disabled={selectedTemplateIds.size < 2}
+              onClick={() => setBlockModalOpen(true)}
+            >
+              {selectedTemplateIds.size < 2 ? 'En az 2 oturum seç' : 'Bloku Başlat'}
+            </Button>
+            <button
+              type="button"
+              onClick={() => setSelectedTemplateIds(new Set())}
+              className="p-1.5 rounded-lg text-mtu-gray-300 hover:text-white hover:bg-white/10 transition-colors"
+              title="Seçimi temizle"
+            >
+              <span className="text-xs">Temizle</span>
+            </button>
+          </div>
+        </motion.div>
+      )}
     </>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SESSION CARD COMPONENT (Yoklama henüz başlatılmamış oturumlar için)
-// ─────────────────────────────────────────────────────────────────────────────
 
 interface SessionCardProps {
   session: UpcomingSession;
   index: number;
   onStart: () => void;
   reducedMotion: boolean;
+  selectable?: boolean;
+  selected?: boolean;
+  disabledReason?: string | null;
+  onToggle?: () => void;
 }
 
-function SessionCard({ session, index, onStart, reducedMotion }: SessionCardProps) {
+function SessionCard({ session, index, onStart, reducedMotion, selectable, selected, disabledReason, onToggle }: SessionCardProps) {
   const minutesText =
     session.isFinalized
       ? 'Sonuçlandırıldı'
@@ -433,9 +552,9 @@ function SessionCard({ session, index, onStart, reducedMotion }: SessionCardProp
         )}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          {/* Left: Number + Info */}
+          {}
           <div className="flex items-start gap-3 flex-1 min-w-0">
-            {/* Sıra numarası - gradient backgrounds */}
+            {}
             <div className={cn(
               'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 text-sm font-bold text-white shadow-md',
               session.isFinalized
@@ -449,7 +568,7 @@ function SessionCard({ session, index, onStart, reducedMotion }: SessionCardProp
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                {/* Status badge */}
+                {}
                 {session.isFinalized ? (
                   <Badge variant="secondary" size="xs">TAMAMLANDI</Badge>
                 ) : !session.canStart && session.minutesUntilStart < 0 ? (
@@ -459,11 +578,11 @@ function SessionCard({ session, index, onStart, reducedMotion }: SessionCardProp
                 ) : (
                   <Badge variant="warning" size="xs">BEKLİYOR</Badge>
                 )}
-                {/* Course code */}
+                {}
                 <Badge variant="outline" size="xs">
                   {session.courseCode}
                 </Badge>
-                {/* Session type badge - brand colors */}
+                {}
                 <Badge variant={typeConfig.badgeVariant} size="xs">
                   {typeConfig.label}
                 </Badge>
@@ -496,8 +615,8 @@ function SessionCard({ session, index, onStart, reducedMotion }: SessionCardProp
             </div>
           </div>
 
-          {/* Right: Time + Button */}
-          <div className="flex items-center gap-3 sm:flex-shrink-0">
+          {}
+          <div className="flex items-center justify-between sm:justify-end gap-3 sm:flex-shrink-0">
             <span
               className={cn(
                 'text-sm whitespace-nowrap font-medium',
@@ -510,7 +629,32 @@ function SessionCard({ session, index, onStart, reducedMotion }: SessionCardProp
             >
               {minutesText}
             </span>
-            {session.canStart && !reducedMotion ? (
+            {selectable ? (
+              <button
+                type="button"
+                onClick={onToggle}
+                disabled={!!disabledReason}
+                title={disabledReason ?? 'Bloka ekle / çıkar'}
+                className={cn(
+                  'flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all',
+                  selected
+                    ? 'bg-gradient-to-br from-mtu-turquoise-500 to-mtu-navy-600 text-white shadow-md'
+                    : disabledReason
+                      ? 'bg-mtu-gray-100 dark:bg-mtu-navy-800/50 text-mtu-gray-400 dark:text-mtu-gray-500 cursor-not-allowed'
+                      : 'bg-white/60 dark:bg-white/5 border border-mtu-navy-200 dark:border-white/10 text-mtu-navy-700 dark:text-mtu-gray-300 hover:bg-mtu-navy-50 dark:hover:bg-white/10'
+                )}
+              >
+                <span
+                  className={cn(
+                    'w-4 h-4 rounded border flex items-center justify-center text-[10px]',
+                    selected ? 'bg-white border-white text-mtu-navy-700' : 'border-current'
+                  )}
+                >
+                  {selected ? '✓' : ''}
+                </span>
+                {disabledReason ?? (selected ? 'Seçildi' : 'Seç')}
+              </button>
+            ) : session.canStart && !reducedMotion ? (
               <motion.div
                 animate={{ scale: [1, 1.04, 1] }}
                 transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
@@ -541,9 +685,6 @@ function SessionCard({ session, index, onStart, reducedMotion }: SessionCardProp
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// EXAM SESSION CARD COMPONENT (Sınav oturumları için)
-// ─────────────────────────────────────────────────────────────────────────────
 
 interface ExamSessionCardProps {
   exam: ExamSession;
@@ -561,8 +702,6 @@ function ExamSessionCard({ exam, index, onStart, reducedMotion }: ExamSessionCar
   const isNow = examStart <= now && examEnd >= now;
   const minutesUntil = Math.round((examStart.getTime() - now.getTime()) / 60000);
 
-  // Sınav bugün, 30 dk öncesinden veya devam ederken başlatılabilir
-  // Sonuçlandırılmış sınavlarda başlatma engellenir
   const canStart = isToday && !isPast && !exam.hasFinalizedAttendance && (minutesUntil <= 30 || isNow);
 
   const examTypeLabel = EXAM_TYPE_LABELS[exam.examType] || exam.examTypeName || exam.examType;
@@ -593,9 +732,9 @@ function ExamSessionCard({ exam, index, onStart, reducedMotion }: ExamSessionCar
         )}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          {/* Left: Number + Info */}
+          {}
           <div className="flex items-start gap-3 flex-1 min-w-0">
-            {/* Sıra numarası */}
+            {}
             <div className={cn(
               'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 text-sm font-bold text-white shadow-md',
               exam.hasFinalizedAttendance
@@ -611,7 +750,7 @@ function ExamSessionCard({ exam, index, onStart, reducedMotion }: ExamSessionCar
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                {/* Exam type badge */}
+                {}
                 <Badge
                   variant="error"
                   size="xs"
@@ -619,7 +758,7 @@ function ExamSessionCard({ exam, index, onStart, reducedMotion }: ExamSessionCar
                 >
                   SINAV - {examTypeLabel}
                 </Badge>
-                {/* Status badge */}
+                {}
                 {exam.hasFinalizedAttendance ? (
                   <Badge variant="secondary" size="xs">SONUÇLANDIRILDI</Badge>
                 ) : isPast ? (
@@ -629,7 +768,7 @@ function ExamSessionCard({ exam, index, onStart, reducedMotion }: ExamSessionCar
                 ) : (
                   <Badge variant="warning" size="xs">BEKLİYOR</Badge>
                 )}
-                {/* Course code */}
+                {}
                 <Badge variant="outline" size="xs">
                   {exam.courseCode}
                 </Badge>
@@ -670,8 +809,8 @@ function ExamSessionCard({ exam, index, onStart, reducedMotion }: ExamSessionCar
             </div>
           </div>
 
-          {/* Right: Time + Button */}
-          <div className="flex items-center gap-3 sm:flex-shrink-0">
+          {}
+          <div className="flex items-center justify-between sm:justify-end gap-3 sm:flex-shrink-0">
             <span
               className={cn(
                 'text-sm whitespace-nowrap font-medium',
@@ -714,3 +853,4 @@ function ExamSessionCard({ exam, index, onStart, reducedMotion }: ExamSessionCar
     </motion.div>
   );
 }
+

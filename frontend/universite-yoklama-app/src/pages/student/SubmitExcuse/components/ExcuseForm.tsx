@@ -52,7 +52,6 @@ export default function ExcuseForm({
     },
   });
 
-  // Update fileIds when files change
   useEffect(() => {
   
     const successIds = uploadedFiles
@@ -61,7 +60,6 @@ export default function ExcuseForm({
     setValue('fileIds', successIds.length > 0 ? successIds : undefined);
   }, [uploadedFiles, setValue]);
 
-  // Collect error messages for screen reader announcement
   const errorMessages = useMemo(() => {
   
     return Object.values(errors)
@@ -93,14 +91,14 @@ export default function ExcuseForm({
       aria-label={t('excuse.formAriaLabel')}
       noValidate
     >
-      {/* Error summary for screen readers */}
+      {}
       {hasErrors && (
         <div role="alert" aria-live="assertive" className="sr-only">
           {t('excuse.formErrors')}: {errorMessages}
         </div>
       )}
 
-      {/* Session Selector */}
+      {}
       <GlassCard variant="default" padding="md">
         <Controller
           name="attendanceRecordId"
@@ -128,7 +126,7 @@ export default function ExcuseForm({
         )}
       </GlassCard>
 
-      {/* Reason Input */}
+      {}
       <GlassCard variant="default" padding="md">
         <Controller
           name="reason"
@@ -151,7 +149,7 @@ export default function ExcuseForm({
         />
       </GlassCard>
 
-      {/* File Upload */}
+      {}
       <GlassCard variant="default" padding="md">
         <FileUpload
           uploadedFiles={uploadedFiles}
@@ -161,7 +159,7 @@ export default function ExcuseForm({
         />
       </GlassCard>
 
-      {/* Submit Button */}
+      {}
       <motion.div
         initial={reducedMotion ? undefined : { opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -196,3 +194,4 @@ export default function ExcuseForm({
     </form>
   );
 }
+

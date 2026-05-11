@@ -55,7 +55,6 @@ export const FormField = forwardRef<HTMLDivElement, FormFieldProps>(
     const errorId = `${fieldId}-error`;
     const helperId = `${fieldId}-helper`;
 
-    // Clone child element with form field props
     const childWithProps = React.isValidElement(children)
       ? React.cloneElement(children, {
           id: fieldId,
@@ -147,3 +146,4 @@ export const FormField = forwardRef<HTMLDivElement, FormFieldProps>(
 FormField.displayName = 'FormField';
 
 export default FormField;
+

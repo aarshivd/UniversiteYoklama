@@ -10,7 +10,6 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
-// Components
 import WelcomeBanner from './components/WelcomeBanner';
 import StatsGrid from './components/StatsGrid';
 import TodaySchedule from './components/TodaySchedule';
@@ -18,10 +17,9 @@ import ActiveSessions from './components/ActiveSessions';
 import RecentActivity from './components/RecentActivity';
 import RiskAlert from './components/RiskAlert';
 import TodayExams from './components/TodayExams';
-// Hooks
+import SecurityPolicyBanner from './components/SecurityPolicyBanner';
 import { useStudentDashboard } from './hooks/useStudentDashboard';
 
-// Animation variants with reduced motion support
 const getContainerVariants = (reducedMotion: boolean) => ({
   hidden: { opacity: 0 },
   visible: {
@@ -53,7 +51,6 @@ export default function StudentDashboard() {
   const containerVariants = getContainerVariants(reducedMotion);
   const itemVariants = getItemVariants(reducedMotion);
 
-  // Loading state
   if (isLoading && !data) {
     return (
       <main
@@ -72,7 +69,6 @@ export default function StudentDashboard() {
     );
   }
 
-  // Error state
   if (error && !data) {
     return (
       <main
@@ -113,7 +109,7 @@ export default function StudentDashboard() {
       aria-label="Öğrenci Dashboard"
       className="relative min-h-full"
     >
-      {/* Soft page-level background gradient (light mode only) */}
+      {}
       <div
         className="pointer-events-none fixed inset-0 -z-10 dark:hidden"
         aria-hidden="true"
@@ -129,7 +125,12 @@ export default function StudentDashboard() {
         animate="visible"
         className="space-y-6"
       >
-        {/* Welcome Banner - Full Width with semester selector inside */}
+        {}
+        <motion.div variants={itemVariants}>
+          <SecurityPolicyBanner />
+        </motion.div>
+
+        {}
         <motion.header variants={itemVariants}>
           <WelcomeBanner
             userName={userName}
@@ -146,7 +147,7 @@ export default function StudentDashboard() {
           />
         </motion.header>
 
-        {/* No Semester Warning */}
+        {}
         {!isLoading && !hasSemesters && (
           <motion.div variants={itemVariants}>
             <GlassCard
@@ -171,7 +172,7 @@ export default function StudentDashboard() {
           </motion.div>
         )}
 
-        {/* Risk Alert - Only show if there are risky courses */}
+        {}
         {riskCourses.length > 0 && (
           <motion.section
             variants={itemVariants}
@@ -182,19 +183,19 @@ export default function StudentDashboard() {
           </motion.section>
         )}
 
-        {/* Today's Exams */}
+        {}
         <motion.section variants={itemVariants} aria-label="Bugünkü Sınavlar">
           <TodayExams reducedMotion={reducedMotion} />
         </motion.section>
 
-        {/* Stats Grid */}
+        {}
         {data?.statistics && (
           <motion.section variants={itemVariants} aria-label="İstatistikler">
             <StatsGrid statistics={data.statistics} />
           </motion.section>
         )}
 
-        {/* Performance Summary */}
+        {}
         {performance && (
           <motion.section variants={itemVariants} aria-label="Performans Özeti">
             <GlassCard variant="gradient" padding="md" className="border border-mtu-turquoise-400/20 dark:border-mtu-turquoise-500/20">
@@ -254,9 +255,9 @@ export default function StudentDashboard() {
           </motion.section>
         )}
 
-        {/* Main Content Grid */}
+        {}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Today's Schedule */}
+          {}
           <motion.section variants={itemVariants} aria-label="Bugünün Programı">
             <TodaySchedule
               schedule={data?.todaySchedule || []}
@@ -264,7 +265,7 @@ export default function StudentDashboard() {
             />
           </motion.section>
 
-          {/* Active Sessions */}
+          {}
           <motion.section
             variants={itemVariants}
             aria-label="Aktif Yoklama Oturumları"
@@ -278,7 +279,7 @@ export default function StudentDashboard() {
           </motion.section>
         </div>
 
-        {/* Recent Activity */}
+        {}
         <motion.section variants={itemVariants} aria-label="Son Yoklamalar">
           <RecentActivity
             activities={data?.recentAttendances || []}
@@ -286,7 +287,7 @@ export default function StudentDashboard() {
           />
         </motion.section>
 
-        {/* Refresh indicator */}
+        {}
         {isLoading && data && (
           <motion.div
             initial={reducedMotion ? { opacity: 1 } : { opacity: 0 }}
@@ -303,3 +304,4 @@ export default function StudentDashboard() {
     </main>
   );
 }
+

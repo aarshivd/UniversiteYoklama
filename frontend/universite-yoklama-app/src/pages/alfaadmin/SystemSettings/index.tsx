@@ -1,13 +1,9 @@
 'use client';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// SYSTEM SETTINGS PAGE
-// System configuration for AlfaAdmin / Admin
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings, Clock, Bell, Wrench } from 'lucide-react';
+import { Settings, Clock, Bell, Wrench, Layers } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Spinner } from '@/components/atoms/Spinner';
@@ -18,6 +14,7 @@ import GeneralSettings from './components/GeneralSettings';
 import AttendanceSettings from './components/AttendanceSettings';
 import NotificationSettings from './components/NotificationSettings';
 import SystemMaintenancePanel from './components/SystemMaintenancePanel';
+import FeatureFlagsSettings from './components/FeatureFlagsSettings';
 
 import { useSystemSettings } from './hooks/useSystemSettings';
 import type { SettingsSection } from './types';
@@ -59,18 +56,25 @@ const SECTIONS = [
     activeBg: 'bg-mtu-orange-50 dark:bg-mtu-orange-500/10 border-mtu-orange-200 dark:border-mtu-orange-500/30',
     description: 'Sistem bakımı',
   },
+  {
+    id: 'features' as const,
+    label: 'Özellikler',
+    icon: Layers,
+    color: 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400',
+    bgColor: 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20',
+    activeBg: 'bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10 border-mtu-turquoise-200 dark:border-mtu-turquoise-500/30',
+    description: 'Özellik bayrakları',
+  },
 ];
 
 export default function SystemSettings() {
   const [activeSection, setActiveSection] = useState<SettingsSection>('general');
   const { isLoading } = useSystemSettings();
 
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
   const containerVariants = safeStaggerVariants(reducedMotion);
   const itemVariants = safeStaggerItemVariants(reducedMotion);
 
-  // Show loading spinner while settings are being fetched
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -88,13 +92,14 @@ export default function SystemSettings() {
       case 'attendance': return <AttendanceSettings />;
       case 'notifications': return <NotificationSettings />;
       case 'maintenance': return <SystemMaintenancePanel />;
+      case 'features': return <FeatureFlagsSettings />;
       default: return <GeneralSettings />;
     }
   };
 
   return (
     <motion.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-6">
-      {/* Page Header */}
+      {}
       <motion.div variants={itemVariants}>
         <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
@@ -107,7 +112,7 @@ export default function SystemSettings() {
         </p>
       </motion.div>
 
-      {/* Mobile Tab Bar */}
+      {}
       <motion.div variants={itemVariants} className="lg:hidden">
         <div className="flex gap-2 overflow-x-auto pb-1">
           {SECTIONS.map((section) => {
@@ -138,9 +143,9 @@ export default function SystemSettings() {
         </div>
       </motion.div>
 
-      {/* Desktop Layout */}
+      {}
       <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Sidebar — Desktop Only */}
+        {}
         <GlassCard variant="light" padding="md" className="hidden lg:block lg:col-span-1">
           <nav className="space-y-1.5">
             {SECTIONS.map((section) => {
@@ -177,7 +182,7 @@ export default function SystemSettings() {
           </nav>
         </GlassCard>
 
-        {/* Content */}
+        {}
         <div className="lg:col-span-3">
           {renderSection()}
         </div>
@@ -185,3 +190,4 @@ export default function SystemSettings() {
     </motion.div>
   );
 }
+

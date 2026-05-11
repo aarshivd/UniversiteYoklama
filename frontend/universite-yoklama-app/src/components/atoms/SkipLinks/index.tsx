@@ -1,7 +1,3 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// SKIP LINKS COMPONENT
-// Accessibility: Allows keyboard users to skip repetitive navigation
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -81,3 +77,4 @@ export function SkipLinks({ links = defaultSkipLinks, className }: SkipLinksProp
 }
 
 export default SkipLinks;
+

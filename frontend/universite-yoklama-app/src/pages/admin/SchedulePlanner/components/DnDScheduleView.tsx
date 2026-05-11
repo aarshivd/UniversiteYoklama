@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
+import { useAuth } from '@/contexts/AuthContext';
 
 import { useState, useCallback, useMemo } from 'react';
 import { DndContext, DragOverlay, pointerWithin, type DragStartEvent, type DragEndEvent, type DragOverEvent } from '@dnd-kit/core';
@@ -26,10 +27,8 @@ import { ActionMenu, ActionMenuTrigger, ActionMenuContent, ActionMenuItem } from
 import { ConfirmModal } from '@/components/organisms/Modal';
 import { cn } from '@/utils/cn';
 
-// Hooks
 import { useDnDSchedule } from '../hooks/useDnDSchedule';
 
-// Components
 import SessionPalette from './SessionPalette';
 import DnDWeeklyGrid from './DnDWeeklyGrid';
 import TimeAssignModal from './TimeAssignModal';
@@ -39,7 +38,6 @@ import DnDCourseEditModal from './DnDCourseEditModal';
 import ConflictReportModal from './ConflictReportModal';
 import PrintableCourseSchedule from './PrintableCourseSchedule';
 
-// Types
 import type { Teacher, Classroom, DnDDraftCourse, UnscheduledSession, ScheduledSession } from '../types';
 
 interface DnDScheduleViewProps {
@@ -52,19 +50,17 @@ export default function DnDScheduleView({
   classrooms,
 }: DnDScheduleViewProps) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const dnd = useDnDSchedule();
 
-  // Modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState<'all' | 'unlocked' | null>(null);
   const [showConflictModal, setShowConflictModal] = useState(false);
   const [editingDnDCourse, setEditingDnDCourse] = useState<DnDDraftCourse | null>(null);
 
-  // DnD states
   const [activeSession, setActiveSession] = useState<UnscheduledSession | ScheduledSession | null>(null);
   const [activeOverCellId, setActiveOverCellId] = useState<string | null>(null);
 
-  // TimeAssign modal state
   const [timeAssignData, setTimeAssignData] = useState<{
     session: UnscheduledSession | ScheduledSession;
     dayOfWeek: number;
@@ -72,7 +68,6 @@ export default function DnDScheduleView({
     isMove: boolean;
   } | null>(null);
 
-  // Semester options
   const semesterOptions = useMemo(
     () => [
       { value: '0', label: 'Hedef dönem seçin...' },
@@ -89,7 +84,6 @@ export default function DnDScheduleView({
     return dnd.semesters.find((s: any) => s.id === dnd.state.targetSemesterId)?.name || '2025-2026 GÜZ DÖNEMİ';
   }, [dnd.semesters, dnd.state.targetSemesterId]);
 
-  // ─── DnD HANDLERS ───────────────────────────────────────────────────────
   const handleDragStart = useCallback((event: DragStartEvent) => {
   
     const { active } = event;
@@ -129,7 +123,6 @@ export default function DnDScheduleView({
       };
 
       if (activeData?.type === 'unscheduled-session') {
-        // Yeni yerleştirme — modal aç
         setTimeAssignData({
           session: activeData.session as UnscheduledSession,
           dayOfWeek,
@@ -137,7 +130,6 @@ export default function DnDScheduleView({
           isMove: false,
         });
       } else if (activeData?.type === 'scheduled-session') {
-        // Mevcut oturumu taşıma — modal aç
         setTimeAssignData({
           session: activeData.session as ScheduledSession,
           dayOfWeek,
@@ -155,7 +147,6 @@ export default function DnDScheduleView({
     setActiveOverCellId(null);
   }, []);
 
-  // ─── TIME ASSIGN HANDLERS ───────────────────────────────────────────────
   const handleTimeAssignConfirm = useCallback(
     (
       sessionTempId: string,
@@ -193,7 +184,6 @@ export default function DnDScheduleView({
     [timeAssignData, dnd]
   );
 
-  // ─── ACTION HANDLERS ────────────────────────────────────────────────────
   const handleValidate = async () => {
   
     const result = await dnd.validateBatch();
@@ -209,7 +199,6 @@ export default function DnDScheduleView({
 
   const isTheoretical = activeSession?.sessionType === 'Theoretical';
 
-  // Actionable courses: new or unlocked existing
   const hasActionableCourses = dnd.state.courses.some((c) => !c.isLocked);
   const existingCount = dnd.state.courses.filter((c) => c.isExisting).length;
   const draftCount = dnd.state.courses.filter((c) => !c.isExisting).length;
@@ -224,7 +213,7 @@ export default function DnDScheduleView({
       onDragCancel={handleDragCancel}
     >
       <div className="space-y-5">
-        {/* Semester Selection */}
+        {}
         <GlassCard variant="gradient" padding="md" shadow="sm">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             <div className="flex-1">
@@ -248,7 +237,7 @@ export default function DnDScheduleView({
           )}
         </GlassCard>
 
-        {/* Loading existing courses */}
+        {}
         {dnd.isLoadingExisting && (
           <div className="flex flex-col items-center justify-center py-16 gap-3">
             <Spinner size="lg" />
@@ -258,19 +247,19 @@ export default function DnDScheduleView({
           </div>
         )}
 
-        {/* Main Content — only when semester selected */}
+        {}
         {dnd.state.targetSemesterId && !dnd.isLoadingExisting && (
           <>
-            {/* Toolbar */}
+            {}
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               className="rounded-2xl p-4 shadow-[0_8px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)] backdrop-blur-2xl bg-gradient-to-r from-white/90 to-blue-50/80 dark:from-white/10 dark:to-white/5 border border-mtu-navy-300/40 dark:border-white/10"
             >
               <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-3 sm:gap-4">
-                {/* Actions */}
+                {}
                 {!dnd.isEditMode ? (
-                  /* ── VIEW MODE ── */
+
                   <div className="flex items-center gap-2">
                     <Button
                       variant="primary"
@@ -289,7 +278,7 @@ export default function DnDScheduleView({
                     </Button>
                   </div>
                 ) : (
-                  /* ── EDIT MODE ── */
+
                   <div className="flex items-center gap-2">
                     <Button
                       variant="secondary"
@@ -331,7 +320,7 @@ export default function DnDScheduleView({
                       )}
                     </Button>
 
-                    {/* Clear dropdown */}
+                    {}
                     <ActionMenu>
                       <ActionMenuTrigger asChild>
                         <Button variant="action" size="sm" disabled={dnd.totalCourses === 0}>
@@ -362,7 +351,7 @@ export default function DnDScheduleView({
 
                 <div className="hidden sm:block h-6 w-px bg-mtu-navy-200/30 dark:bg-white/10" />
 
-                {/* Stats */}
+                {}
                 <div className="flex items-center gap-2 flex-wrap">
                   <Badge variant="navy" size="sm">
                     <BookOpen className="w-3 h-3" />
@@ -423,7 +412,7 @@ export default function DnDScheduleView({
               </div>
             </motion.div>
 
-            {/* Edit Mode Banner */}
+            {}
             {dnd.isEditMode && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
@@ -441,12 +430,12 @@ export default function DnDScheduleView({
               </motion.div>
             )}
 
-            {/* Conflict Panel */}
+            {}
             <ConflictPanel conflicts={dnd.state.conflicts} />
 
-            {/* Main Layout: Palette + Calendar */}
+            {}
             <div className={cn("flex flex-col lg:flex-row gap-5", dnd.isEditMode && "ring-2 ring-mtu-turquoise-400/20 dark:ring-mtu-turquoise-500/10 rounded-2xl p-1")} style={{ minHeight: '600px' }}>
-              {/* Left: Session Palette */}
+              {}
               <GlassCard variant="light" padding="none" className="overflow-hidden">
                 <SessionPalette
                   courseGroups={dnd.courseSessionGroups}
@@ -462,7 +451,7 @@ export default function DnDScheduleView({
                 />
               </GlassCard>
 
-              {/* Right: Calendar Grid */}
+              {}
               <div className="flex-1 min-w-0">
                 {dnd.totalCourses > 0 ? (
                   <DnDWeeklyGrid
@@ -507,7 +496,7 @@ export default function DnDScheduleView({
         )}
       </div>
 
-      {/* Drag Overlay — ghost following cursor */}
+      {}
       <DragOverlay dropAnimation={null}>
         {activeSession && (
           <div
@@ -537,7 +526,7 @@ export default function DnDScheduleView({
         )}
       </DragOverlay>
 
-      {/* Modals */}
+      {}
       <SimpleCourseCreateModal
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
@@ -608,10 +597,13 @@ export default function DnDScheduleView({
         variant="warning"
       />
 
-      <PrintableCourseSchedule 
-        scheduledSessions={dnd.state.scheduledSessions} 
+      <PrintableCourseSchedule
+        scheduledSessions={dnd.state.scheduledSessions}
         semesterName={selectedSemesterName}
+        departmentName={user?.departmentName}
+        facultyName={user?.facultyName}
       />
     </DndContext>
   );
 }
+

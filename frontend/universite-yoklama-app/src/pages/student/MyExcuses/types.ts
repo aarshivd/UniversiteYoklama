@@ -1,4 +1,3 @@
-// MyExcuses Page Types
 
 export type ExcuseStatus = 'Pending' | 'Approved' | 'Rejected';
 export type FilterStatus = 'all' | 'Pending' | 'Approved' | 'Rejected';
@@ -28,3 +27,4 @@ export interface ExcuseStats {
   approved: number;
   rejected: number;
 }
+

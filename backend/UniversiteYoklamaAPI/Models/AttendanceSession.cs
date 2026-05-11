@@ -14,51 +14,48 @@ namespace UniversiteYoklamaAPI.Models
         public int TeacherId { get; set; }
         
         [Required]
-        [StringLength(500)] // QR kod için daha uzun
+        [StringLength(500)]
         public required string SessionCode { get; set; }
         
-        [StringLength(1000)] // QR kod verisi için
+        [StringLength(1000)]
         public string? QrCodeData { get; set; }
         
         public DateTime StartTime { get; set; }
         
         public DateTime EndTime { get; set; }
         
-        public int CodeValidityDuration { get; set; } // dakika
+        public int CodeValidityDuration { get; set; }
         
         [Required]
         [StringLength(20)]
-        public required string SessionType { get; set; } // "Theoretical", "Practical"
+        public required string SessionType { get; set; }
         
         public bool IsActive { get; set; } = true;
 
-        /// <summary>
-        /// Öğretmen yoklamayı doğruladı mı?
-        /// </summary>
         public bool IsFinalized { get; set; } = false;
 
-        // ✅ FIX: Use DateTime.UtcNow for timezone safety
         public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 
-        /// <summary>
-        /// Bu yoklama oturumunun ait olduğu dönem (opsiyonel, geriye dönük uyumluluk için)
-        /// </summary>
-        public int? SemesterId { get; set; }
+        [Required]
+        public int SemesterId { get; set; }
 
-        /// <summary>
-        /// Sınav yoklaması ise ilgili sınav oturumu (null = ders yoklaması)
-        /// </summary>
+        public bool AutoRefreshEnabled { get; set; } = false;
+
+        public DateTime? LastQrRefreshAt { get; set; }
+
         public int? ExamSessionId { get; set; }
 
-        /// <summary>
-        /// Sınav türü: "Midterm", "Final", "Makeup" (hızlı filtreleme, null = ders yoklaması)
-        /// </summary>
         [StringLength(20)]
         public string? ExamType { get; set; }
 
-        // Navigation Properties
+        public Guid? BlockGroupId { get; set; }
+
+        public int? BlockOwnerSessionId { get; set; }
+
+        public byte? BlockSize { get; set; }
+
         public virtual Course? Course { get; set; }
-        public virtual Classroom? Classroom { get; set; } // YENİ
+        public virtual Classroom? Classroom { get; set; }
         public virtual User? Teacher { get; set; }
         public virtual Semester? Semester { get; set; }
         public virtual ExamSession? ExamSession { get; set; }

@@ -7,22 +7,16 @@ import { motion } from 'framer-motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, AlertCircle, Fingerprint, Loader2, ShieldCheck, CheckCircle2, ShieldAlert, Lock, Info, RotateCcw } from 'lucide-react';
 
-// Components
 import { Button } from '@/components/atoms/Button';
 
-// Context & Hooks
 import { useAuth } from '@/contexts/AuthContext';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
-// API
 import { authApi } from '@/services/api/authApi';
 
-// Utils
 import { getDashboardPath } from '@/utils/formatters';
+import { isMobileBrowser } from '@/utils/platformDetection';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 interface LocationState {
   email: string;
   registrationOptionsJson: string;
@@ -35,9 +29,6 @@ interface DeviceError {
   message: string;
 }
 
-// ============================================================================
-// HELPERS — WebAuthn binary/base64url dönüşümleri
-// ============================================================================
 
 function base64UrlToBuffer(base64url: string): Uint8Array {
   let base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
@@ -68,22 +59,16 @@ function serializeAttestationResponse(credential: PublicKeyCredential): string {
   });
 }
 
-// ============================================================================
-// COMPONENT
-// ============================================================================
 export default function DeviceBindingPage() {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const { setAuthFromExternal, user: authUser } = useAuth();
 
-  // Accessibility
   const reducedMotion = usePrefersReducedMotion();
 
-  // Get state from navigation (login'den yönlendirildi)
   const state = location.state as LocationState | null;
 
-  // Redirect if no state
   useEffect(() => {
   
     if (!state?.email || !state?.registrationOptionsJson) {
@@ -91,18 +76,17 @@ export default function DeviceBindingPage() {
     }
   }, [state, navigate]);
 
-  // Component state
   const [isRegistering, setIsRegistering] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
   const [error, setError] = useState<DeviceError | null>(null);
 
-  // WebAuthn desteğini kontrol et
   const isWebAuthnSupported =
     typeof window !== 'undefined' &&
     !!window.PublicKeyCredential &&
     typeof window.PublicKeyCredential === 'function';
 
-  // Auto-redirect to dashboard when complete
+  const isMobile = isMobileBrowser();
+
   useEffect(() => {
   
     if (isComplete && authUser) {
@@ -115,7 +99,6 @@ export default function DeviceBindingPage() {
     }
   }, [isComplete, authUser, navigate]);
 
-  // Generate device name from user agent
   const getDeviceName = useCallback((): string => {
   
     const userAgent = navigator.userAgent;
@@ -126,9 +109,7 @@ export default function DeviceBindingPage() {
     return `${browser} - ${os}`;
   }, []);
 
-  /**
-   * WebAuthn registration — login yanıtındaki registrationOptionsJson kullanılır
-   */
+  
   const handleRegistration = useCallback(async () => {
   
     if (!state?.registrationOptionsJson || !state?.email) return;
@@ -137,7 +118,6 @@ export default function DeviceBindingPage() {
     setIsRegistering(true);
 
     try {
-      // 1. Options parse + binary dönüşüm
       const options = JSON.parse(state.registrationOptionsJson);
       options.challenge = base64UrlToBuffer(options.challenge);
       if (options.user?.id) {
@@ -152,7 +132,6 @@ export default function DeviceBindingPage() {
         );
       }
 
-      // 2. navigator.credentials.create() — kullanıcı biyometrik onay verir
       const credential = (await navigator.credentials.create({
         publicKey: options,
       })) as PublicKeyCredential | null;
@@ -162,7 +141,6 @@ export default function DeviceBindingPage() {
         return;
       }
 
-      // 3. Attestation'ı backend'e gönder
       const attestationJson = serializeAttestationResponse(credential);
       const deviceName = getDeviceName();
       const result = await authApi.registerDevice({
@@ -172,7 +150,6 @@ export default function DeviceBindingPage() {
       });
 
       if (result.success && result.token && result.user) {
-        // Auth state güncelle
         setAuthFromExternal(result.token, result.user);
         setIsComplete(true);
       } else {
@@ -209,9 +186,9 @@ export default function DeviceBindingPage() {
 
   return (
     <div className="w-full">
-      {/* Header */}
+      {}
       <div className="mb-6">
-        {/* Back Link */}
+        {}
         <Link
           to="/login"
           className="flex items-center gap-1 text-mtu-navy-400 hover:text-mtu-navy-700 transition-colors text-sm mb-4"
@@ -221,7 +198,7 @@ export default function DeviceBindingPage() {
           <span>{t('auth.loginButton')}</span>
         </Link>
 
-        {/* Title */}
+        {}
         <div className="text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-mtu-turquoise-100 mb-4">
             {isComplete ? (
@@ -241,7 +218,7 @@ export default function DeviceBindingPage() {
         </div>
       </div>
 
-      {/* ═══════════════ REGISTRATION STEP ═══════════════ */}
+      {}
       {!isComplete && (
         <motion.div
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
@@ -249,32 +226,54 @@ export default function DeviceBindingPage() {
           transition={{ duration: reducedMotion ? 0 : 0.3 }}
           className="space-y-4"
         >
-          {/* WebAuthn Info Card */}
+          {}
           <div className="p-4 rounded-xl bg-mtu-turquoise-50 border border-mtu-turquoise-200">
             <div className="flex items-start gap-3">
               <div className="p-2 rounded-lg bg-mtu-turquoise-100">
                 <Fingerprint className="w-5 h-5 text-mtu-turquoise-600" aria-hidden="true" />
               </div>
               <div className="flex-1">
-                <h3 className="text-mtu-navy-800 font-medium text-sm">{t('auth.biometricDeviceRegistration')}</h3>
+                <h3 className="text-mtu-navy-800 font-medium text-sm">
+                  {isMobile
+                    ? 'Mobil Cihaz Kaydı'
+                    : t('auth.biometricDeviceRegistration')}
+                </h3>
                 <p className="text-mtu-navy-400 text-xs mt-1">
-                  {t('auth.biometricDeviceRegistrationDesc')}
+                  {isMobile
+                    ? 'Telefonunuzun parmak izi veya yüz tanıma özelliğini kullanarak güvenli giriş için cihazınızı kaydedin. Bu kayıt, sadece bu mobil tarayıcı için geçerlidir; PC veya mobil uygulamada ayrı kayıt yapabilirsiniz.'
+                    : t('auth.biometricDeviceRegistrationDesc')}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Warning */}
-          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
-            <div className="flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" aria-hidden="true" />
-              <p className="text-amber-700 text-xs">
-                <strong>{t('deviceBindingPage.importantWarning')}:</strong> {t('auth.deviceOneAccountWarning')}
+          {}
+          <div className="flex items-start gap-3 p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/50 border border-amber-200/70">
+            <div className="shrink-0 w-8 h-8 rounded-full bg-amber-100 ring-1 ring-amber-200 flex items-center justify-center">
+              <ShieldCheck className="w-4 h-4 text-amber-600" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-[10px] font-semibold text-amber-600 uppercase tracking-widest mb-1">
+                {t('deviceBindingPage.importantWarning')}
               </p>
+              <p className="text-amber-800 text-xs leading-relaxed">{t('auth.deviceOneAccountWarning')}</p>
             </div>
           </div>
 
-          {/* WebAuthn not supported error */}
+          {}
+          <div className="flex items-start gap-3 p-4 rounded-2xl bg-gradient-to-br from-mtu-navy-50 to-slate-50 border border-mtu-navy-200/50">
+            <div className="shrink-0 w-8 h-8 rounded-full bg-mtu-navy-100 ring-1 ring-mtu-navy-200/50 flex items-center justify-center">
+              <Lock className="w-4 h-4 text-mtu-navy-600" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-[10px] font-semibold text-mtu-navy-500 uppercase tracking-widest mb-1">
+                {t('auth.passkeySyncWarningTitle')}
+              </p>
+              <p className="text-mtu-navy-700 text-xs leading-relaxed">{t('auth.passkeySyncWarning')}</p>
+            </div>
+          </div>
+
+          {}
           {!isWebAuthnSupported && (
             <div className="p-3 rounded-xl bg-red-50 border border-red-200" role="alert">
               <p className="text-red-600 text-sm text-center flex items-center justify-center gap-2">
@@ -284,7 +283,7 @@ export default function DeviceBindingPage() {
             </div>
           )}
 
-          {/* Error Card */}
+          {}
           {error && (
             <motion.div
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -379,7 +378,7 @@ export default function DeviceBindingPage() {
             </motion.div>
           )}
 
-          {/* Register Button */}
+          {}
           <Button
             type="button"
             variant="secondary"
@@ -396,7 +395,7 @@ export default function DeviceBindingPage() {
         </motion.div>
       )}
 
-      {/* ═══════════════ COMPLETE STEP ═══════════════ */}
+      {}
       {isComplete && (
         <motion.div
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
@@ -404,7 +403,7 @@ export default function DeviceBindingPage() {
           transition={{ duration: reducedMotion ? 0 : 0.3 }}
           className="space-y-4 text-center"
         >
-          {/* Success Icon */}
+          {}
           <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-50 border border-green-200">
             <CheckCircle2 className="w-10 h-10 text-green-600" aria-hidden="true" />
           </div>
@@ -416,7 +415,7 @@ export default function DeviceBindingPage() {
             </p>
           </div>
 
-          {/* Status badge */}
+          {}
           <div className="flex items-center gap-2 p-3 rounded-xl bg-green-50 border border-green-200">
             <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0" aria-hidden="true" />
             <span className="text-green-700 text-sm">{t('auth.biometricCompleteStatus')}</span>
@@ -430,3 +429,4 @@ export default function DeviceBindingPage() {
     </div>
   );
 }
+

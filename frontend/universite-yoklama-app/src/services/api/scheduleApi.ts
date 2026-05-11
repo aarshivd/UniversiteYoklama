@@ -8,19 +8,10 @@ import type {
 import type { ConflictCheckResult, CreateSessionTemplateDto } from '@/types/course.types';
 import type { BatchValidationRequest, BatchValidationResult, BatchApplyResult } from '@/pages/admin/SchedulePlanner/types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// SCHEDULE API - /api/schedule endpoints
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export const scheduleApi = {
-  // ─────────────────────────────────────────────────────────────────────────────
-  // EXPANDED SCHEDULE
-  // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Genişletilmiş program getir (tarih aralığı)
-   * GET /api/schedule/expanded
-   */
+  
   async getExpanded(filter: ExpandedScheduleFilter): Promise<ExpandedSession[]> {
     const params = new URLSearchParams();
     params.append('startDate', filter.startDate);
@@ -37,23 +28,14 @@ export const scheduleApi = {
     return data.data || [];
   },
 
-  /**
-   * Haftalık program getir (rol bazlı)
-   * GET /api/schedule/weekly
-   */
+  
   async getWeekly(): Promise<WeeklySchedule> {
     const { data } = await apiClient.get<ApiResponse<WeeklySchedule>>('/schedule/weekly');
     return data.data!;
   },
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // TEACHER/STUDENT SESSIONS
-  // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Öğretmenin oturumlarını getir (Teacher/Admin)
-   * GET /api/schedule/teacher/{teacherId}/sessions
-   */
+  
   async getTeacherSessions(
     teacherId: number,
     startDate?: string,
@@ -71,10 +53,7 @@ export const scheduleApi = {
     return data.data || [];
   },
 
-  /**
-   * Öğrencinin oturumlarını getir (Student/Admin)
-   * GET /api/schedule/student/{studentId}/sessions
-   */
+  
   async getStudentSessions(
     studentId: number,
     startDate?: string,
@@ -92,10 +71,7 @@ export const scheduleApi = {
     return data.data || [];
   },
 
-  /**
-   * Dersin oturumlarını getir
-   * GET /api/schedule/course/{courseId}/sessions
-   */
+  
   async getCourseSessions(courseId: number): Promise<ExpandedSession[]> {
     const { data } = await apiClient.get<ApiResponse<ExpandedSession[]>>(
       `/schedule/course/${courseId}/sessions`
@@ -103,14 +79,8 @@ export const scheduleApi = {
     return data.data || [];
   },
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // CONFLICT CHECK (Admin)
-  // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Oturum şablonu çakışma kontrolü (Admin)
-   * GET /api/schedule/check-conflict
-   */
+  
   async checkTemplateConflict(
     templateData: CreateSessionTemplateDto & { teacherId: number; courseId?: number }
   ): Promise<ConflictCheckResult> {
@@ -128,10 +98,7 @@ export const scheduleApi = {
     return data.data!;
   },
 
-  /**
-   * Tek seferlik oturum çakışma kontrolü (Admin)
-   * GET /api/schedule/check-single-session-conflict
-   */
+  
   async checkSingleSessionConflict(params: {
     date: string;
     startTime: string;
@@ -143,7 +110,6 @@ export const scheduleApi = {
     excludeSingleSessionId?: number;
   }): Promise<ConflictCheckResult> {
     const qp = new URLSearchParams();
-    // Backend DateTime formatında bekliyor
     qp.append('startDateTime', `${params.date}T${params.startTime}:00`);
     qp.append('endDateTime', `${params.date}T${params.endTime}:00`);
     qp.append('classroomId', params.classroomId.toString());
@@ -157,14 +123,8 @@ export const scheduleApi = {
     );
     return data.data!;
   },
-  // ─────────────────────────────────────────────────────────────────────────────
-  // BATCH OPERATIONS (Program Planlama)
-  // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Taslak ders programını toplu doğrula (çakışma kontrolü)
-   * POST /api/schedule/validate-batch
-   */
+  
   async validateBatch(request: BatchValidationRequest): Promise<BatchValidationResult> {
     const { data } = await apiClient.post<ApiResponse<BatchValidationResult>>(
       '/schedule/validate-batch',
@@ -173,10 +133,7 @@ export const scheduleApi = {
     return data.data!;
   },
 
-  /**
-   * Taslak ders programını toplu uygula (DB'ye kayıt)
-   * POST /api/schedule/apply-batch
-   */
+  
   async applyBatch(request: BatchValidationRequest): Promise<BatchApplyResult> {
     const { data } = await apiClient.post<ApiResponse<BatchApplyResult>>(
       '/schedule/apply-batch',
@@ -187,3 +144,4 @@ export const scheduleApi = {
 };
 
 export default scheduleApi;
+

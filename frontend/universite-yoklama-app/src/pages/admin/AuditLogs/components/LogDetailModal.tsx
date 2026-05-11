@@ -27,9 +27,6 @@ import { cn } from '@/utils/cn';
 import type { DeviceAuditLog } from '@/types/device.types';
 import { getActionConfig, getCategoryConfig, isDestructiveAction } from '../types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// PROPS INTERFACE
-// ═══════════════════════════════════════════════════════════════════════════════
 
 interface LogDetailModalProps {
   log: DeviceAuditLog | null;
@@ -37,9 +34,6 @@ interface LogDetailModalProps {
   onClose: () => void;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ICON MAP - Backend action'ları ile uyumlu
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Smartphone,
@@ -59,9 +53,6 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   QrCode: RefreshCw,
 };
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDetailModalProps>) {
   const { t } = useTranslation();
@@ -96,7 +87,7 @@ export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDet
     <Modal isOpen={isOpen} onClose={onClose} title="Kayıt Detayları" size="lg">
       <div className="space-y-4">
 
-        {/* Action Type & Status */}
+        {}
         <div className="flex items-center justify-between p-4 rounded-xl glass-inner">
           <div className="flex items-center gap-3">
             <div className={cn('p-3 rounded-xl border', actionBgClass)}>
@@ -120,7 +111,7 @@ export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDet
           </Badge>
         </div>
 
-        {/* Timestamp */}
+        {}
         <div className="p-4 rounded-xl glass-inner">
           <div className="flex items-center gap-2.5 mb-3">
             <div className="p-2 rounded-lg bg-mtu-gold-100/80 dark:bg-mtu-gold-500/20 border border-mtu-gold-200/50 dark:border-mtu-gold-500/30">
@@ -133,7 +124,7 @@ export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDet
           </p>
         </div>
 
-        {/* User Info */}
+        {}
         {(log.userName || log.userEmail || log.userId) && (
           <div className="p-4 rounded-xl glass-inner">
             <div className="flex items-center gap-2.5 mb-3">
@@ -165,7 +156,7 @@ export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDet
           </div>
         )}
 
-        {/* Device & Network Info */}
+        {}
         {(log.ipAddress || log.deviceHashSuffix || log.endpoint) && (
           <div className="p-4 rounded-xl glass-inner">
             <div className="flex items-center gap-2.5 mb-3">
@@ -206,7 +197,7 @@ export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDet
           </div>
         )}
 
-        {/* Details */}
+        {}
         {log.details && (
           <div className="p-4 rounded-xl glass-inner">
             <div className="flex items-center gap-2.5 mb-3">
@@ -219,7 +210,7 @@ export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDet
           </div>
         )}
 
-        {/* Error Message (if failed) */}
+        {}
         {!log.isSuccess && log.errorMessage && (
           <div className="p-4 rounded-xl bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10 border border-mtu-orange-200/50 dark:border-mtu-orange-500/30">
             <div className="flex items-center gap-2.5 mb-3">
@@ -236,3 +227,4 @@ export default function LogDetailModal({ log, isOpen, onClose }: Readonly<LogDet
     </Modal>
   );
 }
+

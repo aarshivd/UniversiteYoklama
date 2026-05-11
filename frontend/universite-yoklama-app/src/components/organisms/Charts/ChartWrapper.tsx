@@ -7,17 +7,7 @@ import { ChartSkeleton } from './ChartSkeleton';
 import { ChartError } from './ChartEmptyState';
 import type { ChartWrapperProps } from './types';
 
-/**
- * Glassmorphism tasarımlı chart wrapper komponenti
- *
- * Tüm chart komponentleri için ortak bir container sağlar.
- * - Backdrop blur efekti
- * - Dark mode desteği
- * - Loading skeleton
- * - Error state
- * - Export/Refresh/Fullscreen butonları
- * - Responsive tasarım
- */
+
 export function ChartWrapper({
   title,
   subtitle,
@@ -40,7 +30,6 @@ export function ChartWrapper({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
       className={cn(
-        // Glassmorphism effect
         'backdrop-blur-xl bg-white/80 dark:bg-gray-900/80',
         'border border-white/20 dark:border-gray-700/30',
         'rounded-2xl shadow-xl',
@@ -48,10 +37,10 @@ export function ChartWrapper({
         className
       )}
     >
-      {/* Header */}
+      {}
       <div className="px-6 py-4 border-b border-gray-200/50 dark:border-gray-700/50">
         <div className="flex items-center justify-between">
-          {/* Title section */}
+          {}
           <div>
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
               {title}
@@ -63,7 +52,7 @@ export function ChartWrapper({
             )}
           </div>
 
-          {/* Actions */}
+          {}
           <div className="flex items-center gap-2">
             {headerActions}
 
@@ -106,7 +95,7 @@ export function ChartWrapper({
         </div>
       </div>
 
-      {/* Content */}
+      {}
       <div className="p-6" style={{ height: heightValue }}>
         {loading ? (
           <ChartSkeleton height={height} />
@@ -117,7 +106,7 @@ export function ChartWrapper({
         )}
       </div>
 
-      {/* Footer */}
+      {}
       {footer && (
         <div className="px-6 py-3 border-t border-gray-200/50 dark:border-gray-700/50 bg-gray-50/50 dark:bg-gray-800/50">
           {footer}
@@ -126,3 +115,4 @@ export function ChartWrapper({
     </motion.div>
   );
 }
+

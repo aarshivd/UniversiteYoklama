@@ -19,7 +19,6 @@ namespace UniversiteYoklamaAPI.Controllers
         private readonly IAuditLogService _auditLogService;
         private readonly ISystemTimeService _timeService;
 
-        // Mazeret bildirme süresi (gün)
         private const int EXCUSE_DEADLINE_DAYS = 7;
 
         public ExcusesController(ApplicationDbContext context, ILogger<ExcusesController> logger, IAuditLogService auditLogService, ISystemTimeService timeService)
@@ -52,30 +51,19 @@ namespace UniversiteYoklamaAPI.Controllers
             return departmentId;
         }
 
-        /// <summary>
-        /// Mazeret bildirme son tarihini hesapla
-        /// </summary>
         private DateTime GetExcuseDeadline(DateTime sessionEndTime)
         {
             return sessionEndTime.AddDays(EXCUSE_DEADLINE_DAYS);
         }
 
-        /// <summary>
-        /// Mazeret bildirme süresi dolmuş mu?
-        /// </summary>
         private bool IsExcuseExpired(DateTime sessionEndTime)
         {
-            // ✅ FIX: Use DateTime.UtcNow for timezone safety
             return DateTime.UtcNow > GetExcuseDeadline(sessionEndTime);
         }
 
-        /// <summary>
-        /// Kalan gün sayısını hesapla
-        /// </summary>
         private int GetRemainingDays(DateTime sessionEndTime)
         {
             var deadline = GetExcuseDeadline(sessionEndTime);
-            // ✅ FIX: Use DateTime.UtcNow for timezone safety
             var remaining = (deadline - DateTime.UtcNow).Days;
             return Math.Max(0, remaining);
         }
@@ -84,10 +72,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Student Endpoints
 
-        /// <summary>
-        /// Öğrenci: Mazeret bildirilebilir oturumları getir
-        /// Yoklama süresi bitmiş ve başarısız olan oturumlar (son 30 gün, süresi dolmuşlar da gösterilir)
-        /// </summary>
         [HttpGet("excusable-sessions")]
         [Authorize(Roles = "Student")]
         public async Task<ActionResult<ApiResponseDto<List<ExcusableAttendanceDto>>>> GetExcusableAttendanceSessions()
@@ -95,13 +79,10 @@ namespace UniversiteYoklamaAPI.Controllers
             try
             {
                 var studentId = GetCurrentUserId();
-                // ✅ FIX: Use DateTime.UtcNow for timezone safety
                 var now = DateTime.UtcNow;
 
-                // Gösterilebilecek en eski tarih (30 gün öncesi - süresi dolmuş oturumlar da gösterilir)
                 var oldestVisibleDate = now.AddDays(-30);
                 
-                // Öğrencinin kayıtlı olduğu derslerin bitmiş oturumlarını al
                 var studentCourseIds = await _context.StudentCourses
                     .Where(sc => sc.StudentId == studentId && sc.IsActive)
                     .Select(sc => sc.CourseId)
@@ -113,7 +94,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     .Include(s => s.Classroom)
                     .Where(s => studentCourseIds.Contains(s.CourseId) &&
                                s.EndTime < now &&
-                               s.EndTime >= oldestVisibleDate) // Son 30 gün — IsActive kontrol edilmez çünkü SessionFinalizationService bitmiş oturumları otomatik devre dışı bırakır
+                               s.EndTime >= oldestVisibleDate)
                     .ToListAsync();
 
                 if (!finishedSessions.Any())
@@ -123,7 +104,6 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Mazeret bildirilebilir oturum bulunmuyor."));
                 }
 
-                // Tüm yoklama kayıtlarını ve mazeretleri bir seferde çek (performans için)
                 var sessionIds = finishedSessions.Select(s => s.Id).ToList();
                 
                 var existingAttendanceRecords = await _context.AttendanceRecords
@@ -136,7 +116,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     .Where(e => existingRecordIds.Contains(e.AttendanceRecordId))
                     .ToDictionaryAsync(e => e.AttendanceRecordId, e => e);
 
-                // Yoklama kaydı olmayan oturumlar için kayıt oluştur
                 var newAttendanceRecords = new List<AttendanceRecord>();
                 var sessionsNeedingRecords = new List<AttendanceSession>();
 
@@ -161,7 +140,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
                 }
 
-                // Yeni kayıtları ÖNCE veritabanına kaydet (ID'lerin oluşması için)
                 if (newAttendanceRecords.Any())
                 {
                     try
@@ -169,7 +147,6 @@ namespace UniversiteYoklamaAPI.Controllers
                         _context.AttendanceRecords.AddRange(newAttendanceRecords);
                         await _context.SaveChangesAsync();
 
-                        // Yeni oluşturulan kayıtları dictionary'e ekle
                         foreach (var newRecord in newAttendanceRecords)
                         {
                             existingAttendanceRecords[newRecord.SessionId] = newRecord;
@@ -185,20 +162,17 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
                 }
 
-                // Şimdi DTO'ları oluştur (tüm ID'ler mevcut)
                 var result = new List<ExcusableAttendanceDto>();
 
                 foreach (var session in finishedSessions)
                 {
                     if (!existingAttendanceRecords.TryGetValue(session.Id, out var attendanceRecord))
                     {
-                        continue; // Bu durumda bir hata var, skip et
+                        continue;
                     }
 
-                    // Mevcut mazeret kontrolü
                     var hasExcuse = existingExcuses.ContainsKey(attendanceRecord.Id);
                     
-                    // Başarısız yoklama durumlarını belirle
                     bool isFailedAttendance = false;
                     string failureReason = "";
                     
@@ -220,7 +194,6 @@ namespace UniversiteYoklamaAPI.Controllers
                         }
                     }
 
-                    // Başarısız yoklama, henüz mazeret bildirilmemiş ve IsExcused değilse listeye ekle
                     if (isFailedAttendance && !hasExcuse && !attendanceRecord.IsExcused)
                     {
                         var excuseDeadline = GetExcuseDeadline(session.EndTime);
@@ -233,8 +206,8 @@ namespace UniversiteYoklamaAPI.Controllers
                             SessionId = session.Id,
                             CourseName = session.Course?.CourseName ?? "Bilinmiyor",
                             CourseCode = session.Course?.CourseCode ?? "",
-                            TeacherName = session.Course?.Teacher != null 
-                                ? $"{session.Course.Teacher.FirstName} {session.Course.Teacher.LastName}" 
+                            TeacherName = session.Course?.Teacher != null
+                                ? $"{session.Course.Teacher.FirstName} {session.Course.Teacher.LastName}"
                                 : "Bilinmiyor",
                             SessionType = session.SessionType == "Theoretical" ? "Teorik" : "Uygulamalı",
                             SessionDate = _timeService.ToLocalTime(session.StartTime).Date,
@@ -259,7 +232,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
                 }
 
-                // Tarihe göre sırala (en yeni önce)
                 result = result.OrderByDescending(x => x.SessionDate).ToList();
 
                 return Ok(ApiResponseDto<List<ExcusableAttendanceDto>>.SuccessResult(result));
@@ -272,20 +244,14 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğrenci: Mazeret bildir
-        /// StudentId JWT token'dan alınır (güvenlik)
-        /// </summary>
         [HttpPost]
         [Authorize(Roles = "Student")]
         public async Task<ActionResult<ApiResponseDto<ExcuseDto>>> CreateExcuse([FromBody] CreateExcuseDto dto)
         {
             try
             {
-                // StudentId JWT'den alınıyor (güvenlik)
                 var studentId = GetCurrentUserId();
 
-                // En az metin (min 10 karakter) veya belge zorunlu
                 var hasReason = !string.IsNullOrWhiteSpace(dto.Reason) && dto.Reason.Length >= 10;
                 var hasFiles = dto.FileIds?.Count > 0;
                 if (!hasReason && !hasFiles)
@@ -294,7 +260,6 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Mazeret açıklaması (en az 10 karakter) veya en az bir belge gereklidir."));
                 }
 
-                // Yoklama kaydını kontrol et
                 var attendanceRecord = await _context.AttendanceRecords
                     .Include(ar => ar.Session)
                         .ThenInclude(s => s!.Course)
@@ -306,28 +271,23 @@ namespace UniversiteYoklamaAPI.Controllers
                     return NotFound(ApiResponseDto<ExcuseDto>.ErrorResult("Yoklama kaydı bulunamadı."));
                 }
 
-                // Öğrenciye ait mi kontrol et
                 if (attendanceRecord.StudentId != studentId)
                 {
                     return Forbid("Bu yoklama kaydı size ait değil.");
                 }
 
-                // ✅ FIX: Use DateTime.UtcNow for timezone safety
-                // Oturum süresi bitmiş mi kontrol et
                 if (attendanceRecord.Session!.EndTime >= DateTime.UtcNow)
                 {
                     return BadRequest(ApiResponseDto<ExcuseDto>.ErrorResult(
                         "Mazeret sadece süresi bitmiş oturumlar için bildirilebilir."));
                 }
 
-                // Mazeret bildirme süresi kontrolü (7 gün)
                 if (IsExcuseExpired(attendanceRecord.Session.EndTime))
                 {
                     return BadRequest(ApiResponseDto<ExcuseDto>.ErrorResult(
                         $"Mazeret bildirme süresi dolmuş. Oturum bitiminden sonra en fazla {EXCUSE_DEADLINE_DAYS} gün içinde mazeret bildirilebilir."));
                 }
 
-                // Daha önce mazeret bildirilmiş mi?
                 var existingExcuse = await _context.Excuses
                     .FirstOrDefaultAsync(e => e.AttendanceRecordId == dto.AttendanceRecordId);
 
@@ -337,14 +297,12 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Bu oturum için zaten mazeret bildirilmiş."));
                 }
                 
-                // Zaten mazeretli mi?
                 if (attendanceRecord.IsExcused)
                 {
                     return BadRequest(ApiResponseDto<ExcuseDto>.ErrorResult(
                         "Bu oturum için zaten onaylanmış bir mazeretiniz bulunmaktadır."));
                 }
 
-                // Katılamama nedenini belirle
                 string failureReason;
                 if (!attendanceRecord.IsPresent)
                 {
@@ -359,11 +317,9 @@ namespace UniversiteYoklamaAPI.Controllers
                     failureReason = "Başarısız Yoklama Girişi";
                 }
 
-                // ✅ FIX: Use DateTime.UtcNow for timezone safety
-                // Mazeret oluştur
                 var excuse = new Excuse
                 {
-                    StudentId = studentId, // JWT'den alınan ID
+                    StudentId = studentId,
                     AttendanceRecordId = dto.AttendanceRecordId,
                     Reason = dto.Reason ?? string.Empty,
                     Status = ExcuseStatus.Pending,
@@ -374,7 +330,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 _context.Excuses.Add(excuse);
                 await _context.SaveChangesAsync();
 
-                // Yüklenen dosyaları excuse'a bağla (max 5)
                 if (dto.FileIds?.Count > 0)
                 {
                     var fileIdsToLink = dto.FileIds.Take(5).ToList();
@@ -393,7 +348,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     $"{attendanceRecord.Session?.Course?.CourseCode} dersi için mazeret bildirildi",
                     HttpContext, entityType: "Excuse", entityId: excuse.Id);
 
-                // Detaylı bilgi ile dön
                 var result = await GetExcuseDtoById(excuse.Id);
                 return Ok(ApiResponseDto<ExcuseDto>.SuccessResult(result, "Mazeret başarıyla bildirildi."));
             }
@@ -405,9 +359,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğrenci: Kendi mazeretlerini getir
-        /// </summary>
         [HttpGet("my-excuses")]
         [Authorize(Roles = "Student")]
         public async Task<ActionResult<ApiResponseDto<List<ExcuseDto>>>> GetMyExcuses()
@@ -440,9 +391,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğrenci: Belirli bir mazeretin detayını getir
-        /// </summary>
         [HttpGet("{excuseId}/detail")]
         [Authorize(Roles = "Student")]
         public async Task<ActionResult<ApiResponseDto<ExcuseDto>>> GetExcuseDetail(int excuseId)
@@ -482,9 +430,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Admin Endpoints
 
-        /// <summary>
-        /// Admin: Tüm mazeretleri kendi bölümündeki dersler için getir (filtreli)
-        /// </summary>
         [HttpGet]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<ExcuseDto>>>> GetAllExcuses(
@@ -513,13 +458,11 @@ namespace UniversiteYoklamaAPI.Controllers
                     .Where(e => e.AttendanceRecord!.Session!.Course!.DepartmentId == departmentId.Value)
                     .AsQueryable();
 
-                // Filtreleme
                 if (status.HasValue)
                     query = query.Where(e => e.Status == status.Value);
 
                 if (courseId.HasValue)
                 {
-                    // CourseId filtresi ile birlikte bölüm kontrolü
                     var courseCheck = await _context.Courses
                         .AnyAsync(c => c.Id == courseId.Value && c.DepartmentId == departmentId.Value);
 
@@ -535,7 +478,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     query = query.Where(e => e.SubmittedAt >= startDate.Value);
 
                 if (endDate.HasValue)
-                    query = query.Where(e => e.SubmittedAt <= endDate.Value.AddDays(1)); // Gün sonuna kadar dahil et
+                    query = query.Where(e => e.SubmittedAt <= endDate.Value.AddDays(1));
 
                 var excuses = await query
                     .OrderByDescending(e => e.SubmittedAt)
@@ -553,9 +496,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Admin: Kendi bölümündeki bekleyen mazeretleri getir
-        /// </summary>
         [HttpGet("pending")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<ExcuseDto>>>> GetPendingExcuses()
@@ -578,7 +518,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     .Include(e => e.Files)
                     .Where(e => e.Status == ExcuseStatus.Pending)
                     .Where(e => e.AttendanceRecord!.Session!.Course!.DepartmentId == departmentId.Value)
-                    .OrderBy(e => e.SubmittedAt) // En eski bekleyen önce
+                    .OrderBy(e => e.SubmittedAt)
                     .ToListAsync();
 
                 var result = excuses.Select(e => MapToExcuseDto(e)).ToList();
@@ -592,9 +532,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Admin: Mazeret özet istatistikleri
-        /// </summary>
         [HttpGet("summary")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<ExcuseSummaryDto>>> GetExcuseSummary()
@@ -632,13 +569,10 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Admin: Mazeret değerlendir (Onayla/Reddet) ve devamsızlık durumunu güncelle
-        /// </summary>
         [HttpPut("{excuseId}/review")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<ExcuseDto>>> ReviewExcuse(
-            int excuseId, 
+            int excuseId,
             [FromBody] ReviewExcuseDto dto)
         {
             try
@@ -661,33 +595,26 @@ namespace UniversiteYoklamaAPI.Controllers
                     return NotFound(ApiResponseDto<ExcuseDto>.ErrorResult("Mazeret kaydı bulunamadı."));
                 }
                 
-                // Bölüm yetki kontrolü
                 if (excuse.AttendanceRecord?.Session?.Course?.DepartmentId != departmentId.Value)
                 {
                     return Forbid("Bu mazereti değerlendirme yetkiniz yok (Farklı bölüme ait).");
                 }
 
-                // Zaten değerlendirilmiş mi kontrol et
                 if (excuse.Status != ExcuseStatus.Pending)
                 {
                     return BadRequest(ApiResponseDto<ExcuseDto>.ErrorResult(
                         $"Bu mazeret zaten değerlendirilmiş. Mevcut durum: {excuse.Status}"));
                 }
 
-                // Admin bilgisini al
                 var adminId = GetCurrentUserId();
 
-                // ✅ FIX: Use DateTime.UtcNow for timezone safety
-                // Mazeret durumunu güncelle
                 excuse.Status = dto.IsApproved ? ExcuseStatus.Approved : ExcuseStatus.Rejected;
                 excuse.AdminResponse = dto.AdminResponse;
                 excuse.ReviewedBy = adminId;
                 excuse.ReviewedAt = DateTime.UtcNow;
 
-                // ÖNEMLİ: Mazeret onaylandıysa yoklama kaydını güncelle
                 if (dto.IsApproved && excuse.AttendanceRecord != null)
                 {
-                    // Devamsızlık durumunu mazeretli olarak işaretle
                     excuse.AttendanceRecord.IsExcused = true;
                     excuse.AttendanceRecord.IsPresent = true;
                     excuse.AttendanceRecord.IsLocationValid = true;
@@ -737,9 +664,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Admin: Toplu mazeret onaylama
-        /// </summary>
         [HttpPost("bulk-approve")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<object>>> BulkApproveExcuses(
@@ -768,21 +692,18 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 foreach (var excuse in excuses)
                 {
-                    // Bölüm yetki kontrolü
                     if (excuse.AttendanceRecord?.Session?.Course?.DepartmentId != departmentId.Value)
                     {
                         errors.Add($"Mazeret #{excuse.Id}: Farklı bölüme ait, yetkiniz yok.");
                         continue;
                     }
 
-                    // Zaten değerlendirilmiş mi
                     if (excuse.Status != ExcuseStatus.Pending)
                     {
                         errors.Add($"Mazeret #{excuse.Id}: Zaten değerlendirilmiş ({excuse.Status}).");
                         continue;
                     }
 
-                    // Onay işlemi
                     excuse.Status = ExcuseStatus.Approved;
                     excuse.ReviewedBy = adminId;
                     excuse.ReviewedAt = DateTime.UtcNow;
@@ -818,9 +739,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Admin: Toplu mazeret reddetme
-        /// </summary>
         [HttpPost("bulk-reject")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<object>>> BulkRejectExcuses(
@@ -849,21 +767,18 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 foreach (var excuse in excuses)
                 {
-                    // Bölüm yetki kontrolü
                     if (excuse.AttendanceRecord?.Session?.Course?.DepartmentId != departmentId.Value)
                     {
                         errors.Add($"Mazeret #{excuse.Id}: Farklı bölüme ait, yetkiniz yok.");
                         continue;
                     }
 
-                    // Zaten değerlendirilmiş mi
                     if (excuse.Status != ExcuseStatus.Pending)
                     {
                         errors.Add($"Mazeret #{excuse.Id}: Zaten değerlendirilmiş ({excuse.Status}).");
                         continue;
                     }
 
-                    // Red işlemi
                     excuse.Status = ExcuseStatus.Rejected;
                     excuse.AdminResponse = dto.RejectionReason;
                     excuse.ReviewedBy = adminId;
@@ -895,16 +810,12 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Mapping Helpers
 
-        /// <summary>
-        /// Helper: ExcuseDto oluştur
-        /// </summary>
         private ExcuseDto MapToExcuseDto(Excuse excuse)
         {
             var ar = excuse.AttendanceRecord!;
             var session = ar.Session!;
             var course = session.Course!;
 
-            // Yoklama durumunu belirle
             string attendanceStatus;
             if (ar.IsExcused)
             {
@@ -929,16 +840,16 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 Id = excuse.Id,
                 StudentId = excuse.StudentId,
-                StudentName = excuse.Student != null 
-                    ? $"{excuse.Student.FirstName} {excuse.Student.LastName}" 
+                StudentName = excuse.Student != null
+                    ? $"{excuse.Student.FirstName} {excuse.Student.LastName}"
                     : "Bilinmiyor",
                 StudentNumber = excuse.Student?.StudentNumber ?? "",
                 AttendanceRecordId = excuse.AttendanceRecordId,
                 SessionId = session.Id,
                 CourseName = course.CourseName,
                 CourseCode = course.CourseCode,
-                TeacherName = course.Teacher != null 
-                    ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" 
+                TeacherName = course.Teacher != null
+                    ? $"{course.Teacher.FirstName} {course.Teacher.LastName}"
                     : "Bilinmiyor",
                 SessionType = session.SessionType == "Theoretical" ? "Teorik" : "Uygulamalı",
                 SessionDate = _timeService.ToLocalTime(session.StartTime).Date,
@@ -964,13 +875,12 @@ namespace UniversiteYoklamaAPI.Controllers
                 AdminResponse = excuse.AdminResponse,
                 SubmittedAt = excuse.SubmittedAt,
                 ReviewedBy = excuse.ReviewedBy,
-                ReviewerName = excuse.Reviewer != null 
-                    ? $"{excuse.Reviewer.FirstName} {excuse.Reviewer.LastName}" 
+                ReviewerName = excuse.Reviewer != null
+                    ? $"{excuse.Reviewer.FirstName} {excuse.Reviewer.LastName}"
                     : null,
                 ReviewedAt = excuse.ReviewedAt,
                 IsExcused = ar.IsExcused,
                 ExcuseDeadline = excuseDeadline,
-                // ✅ FIX: Use DateTime.UtcNow for timezone safety
                 IsExpired = DateTime.UtcNow > excuseDeadline
             };
         }

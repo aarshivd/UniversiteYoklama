@@ -47,20 +47,18 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
   const { user } = useAuth();
   const { currentSemester } = useCurrentSemester();
 
-  // React Query - Courses
   const {
     data: rawCourses = [],
     isLoading: coursesLoading,
     error: coursesError,
     refetch: refetchCourses,
   } = useQuery({
-    queryKey: ['teacher-courses', teacherId],
-    queryFn: () => coursesApi.getByTeacher(teacherId!),
+    queryKey: ['teacher-courses', teacherId, currentSemester?.id],
+    queryFn: () => coursesApi.getByTeacher(teacherId!, currentSemester?.id),
     enabled: !!teacherId,
     staleTime: 30000,
   });
 
-  // React Query - Course Status (attendance data)
   const {
     data: courseStatuses = [],
     isLoading: statusLoading,
@@ -71,7 +69,6 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     staleTime: 30000,
   });
 
-  // React Query - Course Reports (attendance rates & risk counts)
   const {
     data: courseReports = [],
   } = useQuery({
@@ -81,7 +78,6 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     staleTime: 60000,
   });
 
-  // Transform and merge course data with status + reports data
   const courses = useMemo<TeacherCourse[]>(() => {
     return rawCourses.map((course: Course) => {
       const status = courseStatuses.find((s: TeacherCourseStatus) => s.courseId === course.id);
@@ -102,12 +98,10 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     });
   }, [rawCourses, courseStatuses, courseReports]);
 
-  // Build calendar sessions from course templates and single sessions
   const calendarSessions = useMemo<TeacherCalendarSession[]>(() => {
     const sessions: TeacherCalendarSession[] = [];
 
     courses.forEach((course) => {
-      // Weekly template sessions
       course.sessionTemplates?.forEach((item, index) => {
         sessions.push({
           id: `weekly-${course.id}-${index}`,
@@ -124,7 +118,6 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
         });
       });
 
-      // Single sessions (non-past only)
       course.singleSessions
         ?.filter((ss) => ss.isActive && !ss.isPast)
         .forEach((ss) => {
@@ -151,7 +144,6 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     return sessions;
   }, [courses]);
 
-  // React Query - Exams
   const {
     data: allExams = [],
     isLoading: examsLoading,
@@ -162,13 +154,11 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     staleTime: 30000,
   });
 
-  // Filter exams to this teacher
   const exams = useMemo(() => {
     if (!allExams.length) return [];
     return allExams.filter(exam => exam.teacherId === user?.id);
   }, [allExams, user?.id]);
 
-  // Build exam calendar sessions
   const examCalendarSessions = useMemo<TeacherCalendarSession[]>(() => {
     return exams.map(exam => {
       const examDate = new Date(exam.startDateTime);
@@ -193,16 +183,13 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     });
   }, [exams]);
 
-  // Exam week info for today
   const examWeekInfo = useMemo<ExamWeekInfo>(() => {
     return getExamWeekInfo(new Date(), currentSemester);
   }, [currentSemester]);
 
-  // Apply filters and sorting
   const filteredCourses = useMemo<TeacherCourse[]>(() => {
     let result = [...courses];
 
-    // Search filter
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
       result = result.filter(
@@ -212,19 +199,16 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
       );
     }
 
-    // Status filter
     if (filters.status === 'active') {
       result = result.filter((course) => course.isActive);
     } else if (filters.status === 'risk') {
       result = result.filter((course) => course.riskStudentsCount > 0);
     }
 
-    // Course type filter
     if (filters.courseType !== 'all') {
       result = result.filter((course) => course.courseType === filters.courseType);
     }
 
-    // Sorting
     result.sort((a, b) => {
       let comparison = 0;
 
@@ -251,7 +235,6 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     return result;
   }, [courses, filters]);
 
-  // Calculate summary
   const summary = useMemo<CourseStatsSummary>(() => {
     const activeCourses = courses.filter((c) => c.isActive);
     const totalStudents = courses.reduce((sum, c) => sum + c.studentCount, 0);
@@ -268,7 +251,6 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     };
   }, [courses]);
 
-  // Helper functions
   const setSearchQuery = useCallback((query: string) => {
     setFilters((prev) => ({ ...prev, search: query }));
   }, []);
@@ -277,7 +259,6 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     setFilters((prev) => ({ ...prev, status }));
   }, []);
 
-  // Error handling with centralized error handler
   const error = coursesError
     ? handleApiError(coursesError, {
         showToast: false,
@@ -306,3 +287,4 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     },
   };
 }
+

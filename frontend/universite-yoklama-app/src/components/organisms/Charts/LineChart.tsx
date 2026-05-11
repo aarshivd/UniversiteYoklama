@@ -20,33 +20,7 @@ import { ChartEmptyState } from './ChartEmptyState';
 import { MTU_CHART_COLORS, CHART_DEFAULTS, CHART_ANIMATION } from './constants';
 import type { LineChartProps } from './types';
 
-/**
- * Glassmorphism tasarımlı çizgi grafik komponenti
- *
- * Özellikler:
- * - Çoklu çizgi desteği
- * - Gradient fill
- * - Animated mount
- * - Custom tooltip
- * - Custom legend
- * - Reference line
- * - Dark mode
- *
- * @example
- * ```tsx
- * <LineChart
- *   title="Aylık Katılım Oranı"
- *   data={monthlyStats}
- *   lines={[
- *     { dataKey: 'attendanceRate', name: 'Katılım', color: '#12A7CD' },
- *   ]}
- *   xAxisKey="date"
- *   xAxisFormatter={dateFormatter}
- *   yAxisFormatter={percentageFormatter}
- *   referenceLine={{ y: 70, label: 'Hedef', color: '#10B981' }}
- * />
- * ```
- */
+
 export function LineChart({
   data,
   lines,
@@ -71,7 +45,6 @@ export function LineChart({
   onExport,
   className,
 }: LineChartProps) {
-  // Process line configs with default colors
   const processedLines = useMemo(() => {
   
     return lines.map((line, index) => ({
@@ -83,7 +56,6 @@ export function LineChart({
     }));
   }, [lines]);
 
-  // Check if data is empty
   const isEmpty = !data || data.length === 0;
 
   return (
@@ -105,7 +77,7 @@ export function LineChart({
             data={data}
             margin={CHART_DEFAULTS.margin}
           >
-            {/* Gradient definitions */}
+            {}
             {showGradient && (
               <defs>
                 {processedLines.map((line) => (
@@ -124,7 +96,7 @@ export function LineChart({
               </defs>
             )}
 
-            {/* Grid */}
+            {}
             <CartesianGrid
               strokeDasharray="3 3"
               stroke="currentColor"
@@ -132,7 +104,7 @@ export function LineChart({
               opacity={0.5}
             />
 
-            {/* X Axis */}
+            {}
             <XAxis
               dataKey={xAxisKey}
               type={xAxisType}
@@ -146,7 +118,7 @@ export function LineChart({
               className="text-gray-600 dark:text-gray-400"
             />
 
-            {/* Y Axis */}
+            {}
             <YAxis
               domain={yAxisDomain}
               tickFormatter={yAxisFormatter}
@@ -160,7 +132,7 @@ export function LineChart({
               className="text-gray-600 dark:text-gray-400"
             />
 
-            {/* Tooltip */}
+            {}
             <Tooltip
               content={
                 <ChartTooltip
@@ -170,7 +142,7 @@ export function LineChart({
               }
             />
 
-            {/* Legend */}
+            {}
             {showLegend && (
               <Legend
                 content={<ChartLegend />}
@@ -178,7 +150,7 @@ export function LineChart({
               />
             )}
 
-            {/* Reference line */}
+            {}
             {referenceLine && (
               <ReferenceLine
                 y={referenceLine.y}
@@ -193,7 +165,7 @@ export function LineChart({
               />
             )}
 
-            {/* Lines */}
+            {}
             {processedLines.map((line) => (
               <Line
                 key={line.dataKey}
@@ -230,3 +202,4 @@ export function LineChart({
     </ChartWrapper>
   );
 }
+

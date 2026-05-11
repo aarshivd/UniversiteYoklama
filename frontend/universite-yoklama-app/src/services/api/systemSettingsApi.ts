@@ -8,6 +8,13 @@ export interface TimezoneOption {
   offsetHours: number;
 }
 
+export interface CurrentTimezoneInfo {
+  ianaId: string;
+  windowsId: string;
+  offsetHours: number;
+  offsetString: string;
+}
+
 export const systemSettingsApi = {
   async getSettings(): Promise<Record<string, string>> {
     const { data } = await apiClient.get<ApiResponse<Record<string, string>>>(
@@ -27,10 +34,25 @@ export const systemSettingsApi = {
     await apiClient.put('/system-settings', settings);
   },
 
+  async getCurrentTimezone(): Promise<CurrentTimezoneInfo> {
+    const { data } = await apiClient.get<ApiResponse<CurrentTimezoneInfo>>(
+      '/system-settings/current-timezone'
+    );
+    return data.data!;
+  },
+
   async getTimezones(): Promise<TimezoneOption[]> {
     const { data } = await apiClient.get<ApiResponse<TimezoneOption[]>>(
       '/system-settings/timezones'
     );
     return data.data!;
   },
+
+  async getPublicFlags(): Promise<Record<string, boolean>> {
+    const { data } = await apiClient.get<ApiResponse<Record<string, boolean>>>(
+      '/system-settings/public-flags'
+    );
+    return data.data ?? {};
+  },
 };
+

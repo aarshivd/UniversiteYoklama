@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">yoklama.ozal.edu.tr</domain>
+        <pin-set expiration="2027-12-31">
+            <pin digest="SHA-256">REPLACE_WITH_CURRENT_SPKI_HASH_BASE64</pin>
+            <pin digest="SHA-256">REPLACE_WITH_BACKUP_SPKI_HASH_BASE64</pin>
+        </pin-set>
+    </domain-config>
+</network-security-config>

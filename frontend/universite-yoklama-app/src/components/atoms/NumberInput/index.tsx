@@ -153,7 +153,6 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     const hasError = !!error;
     const isGlass = variant === 'glass' || variant === 'glass-light';
 
-    // Update local value when prop changes
     useEffect(() => {
       setLocalValue(value);
     }, [value]);
@@ -174,7 +173,6 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const parseValue = useCallback((str: string): number => {
       if (format === 'currency') {
-        // Remove currency symbols and format
         const cleaned = str.replace(/[^\d.,]/g, '').replace(',', '.');
         return parseFloat(cleaned) || 0;
       } else if (format === 'percentage') {
@@ -261,7 +259,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           whileFocus={{ scale: 1.01 }}
           transition={{ duration: 0.2 }}
         >
-          {/* Decrement Button */}
+          {}
           {showButtons && (
             <motion.button
               type="button"
@@ -275,9 +273,9 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             </motion.button>
           )}
 
-          {/* Input Section */}
+          {}
           <div className="relative flex-1 flex items-center px-3">
-            {/* Icon */}
+            {}
             {(Icon || prefix) && (
               <div className="flex items-center gap-2 mr-2">
                 {IconComponent && (
@@ -299,7 +297,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
               </div>
             )}
 
-            {/* Input */}
+            {}
             <input
               ref={(el) => {
                 inputRef.current = el;
@@ -323,7 +321,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
               {...props}
             />
 
-            {/* Suffix */}
+            {}
             {suffix && (
               <span className={cn(
                 'ml-2 text-sm font-medium',
@@ -334,7 +332,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             )}
           </div>
 
-          {/* Increment Button */}
+          {}
           {showButtons && (
             <motion.button
               type="button"
@@ -349,7 +347,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           )}
         </motion.div>
 
-        {/* Progress indicator for range */}
+        {}
         {min !== -Infinity && max !== Infinity && !compact && (
           <div className="px-1">
             <div className="w-full bg-mtu-gray-200 dark:bg-mtu-navy-700 rounded-full h-1">
@@ -369,7 +367,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           </div>
         )}
 
-        {/* Error message */}
+        {}
         <AnimatePresence>
           {hasError && (
             <motion.p
@@ -385,7 +383,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           )}
         </AnimatePresence>
 
-        {/* Hint message */}
+        {}
         {!hasError && hint && (
           <motion.p
             initial={{ opacity: 0 }}
@@ -397,7 +395,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           </motion.p>
         )}
 
-        {/* Quick actions */}
+        {}
         {!compact && showButtons && (
           <motion.div
             className="flex justify-center gap-2 mt-2"
@@ -444,7 +442,6 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
 NumberInput.displayName = 'NumberInput';
 
-// Currency Input Preset
 export const CurrencyInput = forwardRef<HTMLInputElement, Omit<NumberInputProps, 'format'>>(
   (props, ref) => (
     <NumberInput
@@ -460,7 +457,6 @@ export const CurrencyInput = forwardRef<HTMLInputElement, Omit<NumberInputProps,
 
 CurrencyInput.displayName = 'CurrencyInput';
 
-// Percentage Input Preset
 export const PercentageInput = forwardRef<HTMLInputElement, Omit<NumberInputProps, 'format'>>(
   (props, ref) => (
     <NumberInput
@@ -476,3 +472,4 @@ export const PercentageInput = forwardRef<HTMLInputElement, Omit<NumberInputProp
 );
 
 PercentageInput.displayName = 'PercentageInput';
+

@@ -10,13 +10,11 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { cn } from '@/utils/cn';
 
-// Components
 import SessionStats from './components/SessionStats';
 import SessionFilters from './components/SessionFilters';
 import SessionTable from './components/SessionTable';
 import SessionDetailModal from './components/SessionDetailModal';
 
-// Hook
 import { useSessionHistory } from './hooks/useSessionHistory';
 
 export default function SessionHistory() {
@@ -44,7 +42,6 @@ export default function SessionHistory() {
     closeDetailModal,
   } = useSessionHistory(user?.id);
 
-  // Animation variants with reduced motion support
   const containerVariants = reducedMotion
     ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
     : {
@@ -56,7 +53,6 @@ export default function SessionHistory() {
     ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
     : { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } };
 
-  // Loading state
   if (isLoading && sessions.length === 0) {
     return (
       <output className="flex items-center justify-center min-h-[60vh]" aria-live="polite">
@@ -70,7 +66,6 @@ export default function SessionHistory() {
     );
   }
 
-  // Error state
   if (error && sessions.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]" role="alert">
@@ -97,28 +92,28 @@ export default function SessionHistory() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.header
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
       >
-        <div>
-          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
-            <History className="w-7 h-7 text-mtu-turquoise-400" aria-hidden="true" />
-            {t('attendance.sessionHistory')}
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-2 sm:gap-3">
+            <History className="w-6 h-6 sm:w-7 sm:h-7 text-mtu-turquoise-400 shrink-0" aria-hidden="true" />
+            <span className="truncate">{t('attendance.sessionHistory')}</span>
           </h1>
-          <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
+          <p className="text-xs sm:text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
             {t('teacher.sessionHistoryDesc')}
           </p>
         </div>
       </motion.header>
 
-      {/* Stats */}
+      {}
       <motion.div variants={itemVariants}>
         <SessionStats stats={stats} />
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="light" padding="md">
           <SessionFilters
@@ -130,7 +125,7 @@ export default function SessionHistory() {
         </GlassCard>
       </motion.div>
 
-      {/* Sessions Table */}
+      {}
       <motion.section variants={itemVariants} aria-label={t('teacher.sessionListAria')}>
         <GlassCard variant="light" padding="md">
           <SessionTable
@@ -145,7 +140,7 @@ export default function SessionHistory() {
         </GlassCard>
       </motion.section>
 
-      {/* Refresh indicator */}
+      {}
       {isLoading && sessions.length > 0 && (
         <motion.div
           initial={{ opacity: 0 }}
@@ -163,7 +158,7 @@ export default function SessionHistory() {
         </motion.div>
       )}
 
-      {/* Detail Modal */}
+      {}
       <SessionDetailModal
         isOpen={isDetailModalOpen}
         onClose={closeDetailModal}
@@ -174,3 +169,4 @@ export default function SessionHistory() {
     </motion.div>
   );
 }
+

@@ -1,9 +1,5 @@
 'use client';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEPARTMENT WARNING BANNER
-// Glassmorphism banner showing departments without advisor
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { Building2 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -39,3 +35,4 @@ export default function DepartmentWarningBanner({
     </GlassCard>
   );
 }
+

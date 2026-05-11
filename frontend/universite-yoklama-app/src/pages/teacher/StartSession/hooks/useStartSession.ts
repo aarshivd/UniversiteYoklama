@@ -15,29 +15,23 @@ import {
 } from '../types';
 
 interface UseStartSessionResult {
-  // Form
   readonly form: UseFormReturn<StartSessionFormData>;
 
-  // Data
   readonly courses: readonly CourseWithSchedule[];
   readonly classrooms: readonly Classroom[];
   readonly selectedCourse: CourseWithSchedule | null;
   readonly selectedClassroom: Classroom | null;
 
-  // Loading states
   readonly isLoadingCourses: boolean;
   readonly isLoadingClassrooms: boolean;
   readonly isSubmitting: boolean;
 
-  // Error
   readonly error: string | null;
 
-  // Actions
   readonly handleSubmit: (data: StartSessionFormData) => void;
   readonly handleCourseChange: (courseId: number) => void;
   readonly handleClassroomChange: (classroomId: number) => void;
 
-  // Modal
   readonly isConfirmModalOpen: boolean;
   readonly setIsConfirmModalOpen: (open: boolean) => void;
   readonly pendingFormData: StartSessionFormData | null;
@@ -48,13 +42,10 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  // Modal state
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [pendingFormData, setPendingFormData] = useState<StartSessionFormData | null>(null);
 
-  // Form setup
   const form = useForm<StartSessionFormData>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(startSessionSchema) as any,
     defaultValues: defaultFormValues,
   });
@@ -62,10 +53,8 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
   const watchedCourseId = form.watch('courseId');
   const watchedClassroomId = form.watch('classroomId');
 
-  // Get today's day of week (0 = Sunday, 1 = Monday, etc.)
   const today = new Date().getDay();
 
-  // React Query - Courses
   const {
     data: rawCourses = [],
     isLoading: isLoadingCourses,
@@ -77,7 +66,6 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
     staleTime: 60000,
   });
 
-  // React Query - Classrooms
   const {
     data: classrooms = [],
     isLoading: isLoadingClassrooms,
@@ -88,7 +76,6 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
     staleTime: 300000,
   });
 
-  // Mutation for starting session
   const startSessionMutation = useMutation({
     mutationFn: (dto: { courseId: number; classroomId: number; validityDurationMinutes: number }) =>
       attendanceApi.startSession(dto),
@@ -102,7 +89,6 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
     },
   });
 
-  // Enrich courses with today's schedule info
   const coursesWithSchedule = useMemo<CourseWithSchedule[]>(() => {
     return rawCourses.map(course => {
       const todaySession = course.sessionTemplates?.find(
@@ -114,14 +100,12 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
         isToday: !!todaySession,
       };
     }).sort((a, b) => {
-      // Today's courses first
       if (a.isToday && !b.isToday) return -1;
       if (!a.isToday && b.isToday) return 1;
       return a.courseName.localeCompare(b.courseName);
     });
   }, [rawCourses, today]);
 
-  // Error handling with handleApiError
   const error = useMemo(() => {
     if (coursesError) {
       return handleApiError(coursesError, { showToast: false, defaultMessage: 'Dersler yüklenemedi' });
@@ -132,17 +116,14 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
     return null;
   }, [coursesError, classroomsError]);
 
-  // Selected course
   const selectedCourse = useMemo(() => {
     return coursesWithSchedule.find(c => c.id === watchedCourseId) || null;
   }, [coursesWithSchedule, watchedCourseId]);
 
-  // Selected classroom
   const selectedClassroom = useMemo(() => {
     return classrooms.find(c => c.id === watchedClassroomId) || null;
   }, [classrooms, watchedClassroomId]);
 
-  // Handle URL params (pre-select course and classroom)
   useEffect(() => {
     const courseIdParam = searchParams.get('courseId');
     const classroomIdParam = searchParams.get('classroomId');
@@ -162,7 +143,6 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
     }
   }, [searchParams, form]);
 
-  // Auto-fill classroom when course is selected (from schedule)
   const handleCourseChange = useCallback((courseId: number) => {
     form.setValue('courseId', courseId);
 
@@ -170,25 +150,21 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
     if (course?.todaySession?.classroomId) {
       form.setValue('classroomId', course.todaySession.classroomId);
 
-      // Also set session type from schedule
       if (course.todaySession.sessionType) {
         form.setValue('sessionType', course.todaySession.sessionType as 'Theoretical' | 'Practical');
       }
     }
   }, [form, coursesWithSchedule]);
 
-  // Handle classroom change
   const handleClassroomChange = useCallback((classroomId: number) => {
     form.setValue('classroomId', classroomId);
   }, [form]);
 
-  // Handle form submission (opens confirm modal)
   const handleSubmit = useCallback((data: StartSessionFormData) => {
     setPendingFormData(data);
     setIsConfirmModalOpen(true);
   }, []);
 
-  // Confirm and actually submit using mutation
   const confirmAndSubmit = useCallback(() => {
     if (!pendingFormData) return;
 
@@ -218,3 +194,4 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
     confirmAndSubmit,
   };
 }
+

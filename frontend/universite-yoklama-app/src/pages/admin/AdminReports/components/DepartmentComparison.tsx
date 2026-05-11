@@ -34,7 +34,6 @@ export default function DepartmentComparison({
     );
   }
 
-  // Sort departments by attendance rate
   const sortedDepartments = [...departments].sort(
     (a, b) => b.attendanceRate - a.attendanceRate
   );
@@ -52,7 +51,7 @@ export default function DepartmentComparison({
 
   return (
     <GlassCard variant="light" padding="md">
-      {/* Header */}
+      {}
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/30 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20 shadow-sm">
           <Building2 className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
@@ -73,7 +72,7 @@ export default function DepartmentComparison({
               transition={{ delay: index * 0.1 }}
               className="relative"
             >
-              {/* Department Info */}
+              {}
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-mtu-gray-500 dark:text-mtu-gray-400">#{index + 1}</span>
@@ -90,7 +89,7 @@ export default function DepartmentComparison({
                 </span>
               </div>
 
-              {/* Progress Bar */}
+              {}
               <div className="h-3 bg-mtu-navy-100/50 dark:bg-white/10 rounded-full overflow-hidden">
                 <motion.div
                   className="h-full rounded-full"
@@ -101,7 +100,7 @@ export default function DepartmentComparison({
                 />
               </div>
 
-              {/* Stats Row */}
+              {}
               <div className="flex items-center gap-4 mt-2 text-xs text-mtu-gray-500">
                 <div className="flex items-center gap-1">
                   <Users className="w-3 h-3" />
@@ -128,7 +127,7 @@ export default function DepartmentComparison({
         </div>
       )}
 
-      {/* Legend */}
+      {}
       {sortedDepartments.length > 0 && (
         <div className="flex items-center justify-center gap-6 mt-6 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <div className="flex items-center gap-2">
@@ -157,3 +156,4 @@ export default function DepartmentComparison({
     </GlassCard>
   );
 }
+

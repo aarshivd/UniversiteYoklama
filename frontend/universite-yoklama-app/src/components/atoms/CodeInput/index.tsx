@@ -132,14 +132,12 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
     const [resendTimer, setResendTimer] = useState(0);
     const [copied, setCopied] = useState(false);
 
-    // Accessibility: Reduced motion support
     const reducedMotion = usePrefersReducedMotion();
     const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
     const generatedId = useId();
     const codeInputId = id || generatedId;
     const hasError = !!error;
 
-    // Handle resend cooldown
     useEffect(() => {
       if (resendTimer > 0) {
         const timer = setTimeout(() => setResendTimer(resendTimer - 1), 1000);
@@ -147,7 +145,6 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
       }
     }, [resendTimer]);
 
-    // Update code when value prop changes
     useEffect(() => {
       if (value) {
         const newCode = value.split('').slice(0, length);
@@ -160,7 +157,6 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
       }
     }, [value, length]);
 
-    // Auto-focus first input
     useEffect(() => {
       if (autoFocus && inputRefs.current[0] && !disabled) {
         inputRefs.current[0].focus();
@@ -177,7 +173,6 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
       (index: number, digit: string) => {
         if (disabled) return;
 
-        // Only allow digits
         const sanitized = digit.replace(/\D/g, '');
         if (sanitized.length > 1) return;
 
@@ -188,7 +183,6 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
         const newValue = newCode.join('');
         onChange?.(newValue);
 
-        // Auto-focus next input
         if (sanitized && index < length - 1) {
           inputRefs.current[index + 1]?.focus();
           setFocusedIndex(index + 1);
@@ -197,7 +191,6 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
           setFocusedIndex(index - 1);
         }
 
-        // Call onComplete when all digits are filled
         if (newValue.length === length && !newValue.includes('')) {
           onComplete?.(newValue);
         }
@@ -236,7 +229,6 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
           }
           case 'Enter': {
             e.preventDefault();
-            // Focus next empty input or complete
             const nextEmptyIndex = code.findIndex(digit => !digit);
             if (nextEmptyIndex !== -1) {
               inputRefs.current[nextEmptyIndex]?.focus();
@@ -274,7 +266,6 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
         const newValue = newCode.join('');
         onChange?.(newValue);
 
-        // Focus last filled input or next empty
         const lastFilledIndex = pastedData.length - 1;
         const focusIndex = Math.min(lastFilledIndex + 1, length - 1);
         inputRefs.current[focusIndex]?.focus();
@@ -344,7 +335,7 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
           </div>
         )}
 
-        {/* Progress indicator */}
+        {}
         <div className="flex items-center justify-center gap-2">
           <div className="flex-1 max-w-xs">
             <div className="w-full bg-mtu-gray-200 dark:bg-mtu-navy-700 rounded-full h-1">
@@ -417,7 +408,7 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
                 {...props}
               />
 
-              {/* Animated underline for minimal variant */}
+              {}
               {variant === 'minimal' && (
                 <motion.div
                   className="absolute bottom-0 left-0 right-0 h-0.5 bg-mtu-turquoise-500"
@@ -429,7 +420,7 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
                 />
               )}
 
-              {/* Success checkmark */}
+              {}
               <AnimatePresence>
                 {isSuccess && digit && (
                   <motion.div
@@ -446,7 +437,7 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
             </motion.div>
           ))}
 
-          {/* Mask toggle button */}
+          {}
           {maskInput && code.some(Boolean) && (
             <motion.button
               type="button"
@@ -461,7 +452,7 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
           )}
         </div>
 
-        {/* Action buttons */}
+        {}
         <div className="flex items-center justify-center gap-4">
           {showResendButton && (
             <motion.button
@@ -483,7 +474,7 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
           )}
         </div>
 
-        {/* Error message */}
+        {}
         <AnimatePresence>
           {hasError && (
             <motion.p
@@ -501,7 +492,7 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
           )}
         </AnimatePresence>
 
-        {/* Success message */}
+        {}
         <AnimatePresence>
           {isSuccess && !hasError && (
             <motion.p
@@ -519,7 +510,7 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
           )}
         </AnimatePresence>
 
-        {/* Hint message */}
+        {}
         {!hasError && !isSuccess && hint && (
           <motion.p
             initial={{ opacity: 0 }}
@@ -532,7 +523,7 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
           </motion.p>
         )}
 
-        {/* Helper text */}
+        {}
         <div className="text-xs text-center text-mtu-gray-400 dark:text-mtu-gray-500">
           {allowPaste && 'Kodu yapıştırabilirsiniz • '}
           Otomatik geçiş aktif
@@ -543,3 +534,4 @@ export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(
 );
 
 CodeInput.displayName = 'CodeInput';
+

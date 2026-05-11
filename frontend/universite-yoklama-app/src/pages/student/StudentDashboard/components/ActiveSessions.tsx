@@ -131,7 +131,7 @@ export default function ActiveSessions({
   if (isLoading) {
     return (
       <GlassCard variant="default" padding="none" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/15 overflow-hidden">
-        {/* Colored header strip */}
+        {}
         <div className="px-6 py-4 bg-gradient-to-r from-mtu-navy-500/15 via-mtu-turquoise-500/10 to-transparent dark:from-mtu-navy-600/25 dark:via-mtu-turquoise-500/15 dark:to-transparent border-b border-mtu-navy-200/20 dark:border-mtu-navy-600/20">
           <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
             {t('attendance.activeSessions')}
@@ -147,7 +147,7 @@ export default function ActiveSessions({
   if (sessions.length === 0) {
     return (
       <GlassCard variant="default" padding="none" className="border border-mtu-navy-200/30 dark:border-mtu-navy-500/20 overflow-hidden">
-        {/* Colored header strip */}
+        {}
         <div className="px-6 py-4 bg-gradient-to-r from-mtu-navy-500/15 via-mtu-turquoise-500/10 to-transparent dark:from-mtu-navy-600/25 dark:via-mtu-turquoise-500/15 dark:to-transparent border-b border-mtu-navy-200/20 dark:border-mtu-navy-600/20">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-xl bg-gradient-to-br from-mtu-navy-400/20 to-mtu-turquoise-500/15 border border-mtu-navy-300/20 dark:border-mtu-navy-600/20">
@@ -174,7 +174,7 @@ export default function ActiveSessions({
       padding="none"
       className="bg-gradient-to-br from-mtu-navy-700 via-mtu-navy-600 to-mtu-turquoise-700 border-0 shadow-xl shadow-mtu-navy-500/20 glow-turquoise overflow-hidden"
     >
-      {/* Header */}
+      {}
       <div className="px-6 py-4 border-b border-white/10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -201,7 +201,7 @@ export default function ActiveSessions({
         </div>
       </div>
 
-      {/* Sessions list */}
+      {}
       <div className="p-6">
         <div
           className="space-y-4"
@@ -270,3 +270,4 @@ export default function ActiveSessions({
     </GlassCard>
   );
 }
+

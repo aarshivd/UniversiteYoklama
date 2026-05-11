@@ -30,7 +30,6 @@ export default function WebAuthnPromptBanner() {
     localStorage.setItem(DISMISS_KEY, 'true');
   };
 
-  // Don't render if: dismissed, loading, not supported, or already has credentials
   if (dismissed || isLoading || !isSupported) return null;
   if (credentials?.credentials && credentials.credentials.length > 0) return null;
 
@@ -73,3 +72,4 @@ export default function WebAuthnPromptBanner() {
     </AnimatePresence>
   );
 }
+

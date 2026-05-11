@@ -1,9 +1,6 @@
 import type { DraftCourse, LocalConflict, ScheduledSession } from '../types';
 import { DAYS_OF_WEEK } from '../types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// SHARED CONFLICT DETECTION UTILITIES
-// ═══════════════════════════════════════════════════════════════════════════════
 
 function timeToMinutes(time: string): number {
   const [h, m] = time.split(':').map(Number);
@@ -27,10 +24,7 @@ export function getDayLabel(day: number): string {
   return DAYS_OF_WEEK.find((d) => d.value === day)?.label || `Gün ${day}`;
 }
 
-/**
- * Detect conflicts among ScheduledSession[] (used by DnD view).
- * Optionally skip conflicts between two locked courses (already in DB).
- */
+
 export function detectConflictsFromSessions(
   sessions: ScheduledSession[],
   lockedCourseIds?: Set<string>
@@ -71,9 +65,7 @@ export function detectConflictsFromSessions(
   return conflicts;
 }
 
-/**
- * Flat session representation for list-view conflict detection.
- */
+
 interface FlatSession {
   tempId: string;
   courseTempId: string;
@@ -88,11 +80,7 @@ interface FlatSession {
   sessionType: string;
 }
 
-/**
- * Detect conflicts among DraftCourse[] (used by list view).
- * Converts embedded sessionTemplates to flat array, then checks pairwise.
- * Optionally skip locked courses (already in DB).
- */
+
 export function detectConflictsFromTemplates(
   courses: DraftCourse[],
   lockedCourseIds?: Set<string>
@@ -124,7 +112,6 @@ export function detectConflictsFromTemplates(
       const a = flat[i]!;
       const b = flat[j]!;
 
-      // Skip conflicts between two locked courses
       if (lockedCourseIds?.has(a.courseTempId) && lockedCourseIds?.has(b.courseTempId))
         continue;
 
@@ -154,9 +141,7 @@ export function detectConflictsFromTemplates(
   return conflicts;
 }
 
-/**
- * Check drop conflicts for DnD preview.
- */
+
 export function checkDropConflictsUtil(
   sessions: ScheduledSession[],
   teacherId: number,
@@ -193,3 +178,4 @@ export function checkDropConflictsUtil(
 
   return conflicts;
 }
+

@@ -11,9 +11,6 @@ namespace UniversiteYoklamaAPI.Models
         [Required]
         public int UserId { get; set; }
 
-        /// <summary>
-        /// "ExcuseApproved" | "ExcuseRejected" | "SessionStarted" | "DeviceRequestApproved" | "DeviceRequestRejected"
-        /// </summary>
         [Required]
         [StringLength(50)]
         public required string Type { get; set; }
@@ -31,13 +28,9 @@ namespace UniversiteYoklamaAPI.Models
         [Required]
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        /// <summary>
-        /// Frontend URL for navigation (optional)
-        /// </summary>
         [StringLength(500)]
         public string? ActionUrl { get; set; }
 
-        // Navigation
         [ForeignKey("UserId")]
         public virtual User? User { get; set; }
     }

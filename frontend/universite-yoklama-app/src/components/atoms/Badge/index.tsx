@@ -88,7 +88,6 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
     ref
   ) => {
   
-    // Accessibility: Reduced motion support
     const reducedMotion = usePrefersReducedMotion();
     const motionConfig = safeScaleVariants(reducedMotion);
     const springTransition = safeSpringTransition(reducedMotion);
@@ -170,7 +169,6 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
 
 Badge.displayName = 'Badge';
 
-// Badge with count (for notifications, etc.)
 export interface BadgeCountProps {
   count: number;
   max?: number;
@@ -190,7 +188,6 @@ export function BadgeCount({
   animated = true,
   className,
 }: BadgeCountProps) {
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
 
   if (count === 0 && !showZero) return null;
@@ -223,7 +220,6 @@ export function BadgeCount({
   );
 }
 
-// Badge Group - Multiple badges together
 export interface BadgeGroupProps {
   children: ReactNode;
   max?: number;
@@ -231,7 +227,6 @@ export interface BadgeGroupProps {
 }
 
 export function BadgeGroup({ children, max, className }: BadgeGroupProps) {
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
 
   const badges = Array.isArray(children) ? children : [children];
@@ -267,3 +262,4 @@ export function BadgeGroup({ children, max, className }: BadgeGroupProps) {
 }
 
 export { badgeVariants };
+

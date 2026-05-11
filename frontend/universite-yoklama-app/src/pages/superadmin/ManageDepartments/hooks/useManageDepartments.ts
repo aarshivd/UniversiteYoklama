@@ -1,6 +1,3 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// MANAGE DEPARTMENTS HOOK
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -12,7 +9,6 @@ interface UseManageDepartmentsOptions {
   filters: DepartmentFilters;
 }
 
-// Return type interface using DepartmentDetail type
 interface UseManageDepartmentsReturn {
   departments: DepartmentDetail[];
   allDepartments: DepartmentDetail[];
@@ -29,7 +25,6 @@ interface UseManageDepartmentsReturn {
 }
 
 export function useManageDepartments({ filters }: UseManageDepartmentsOptions): UseManageDepartmentsReturn {
-  // Fetch departments
   const {
     data: departments,
     isLoading,
@@ -41,12 +36,10 @@ export function useManageDepartments({ filters }: UseManageDepartmentsOptions): 
     staleTime: 30000,
   });
 
-  // Client-side filtering
   const filteredDepartments = useMemo(() => {
     if (!departments) return [];
 
     return departments.filter((dept) => {
-      // Search filter
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
         const matchesSearch =
@@ -55,7 +48,6 @@ export function useManageDepartments({ filters }: UseManageDepartmentsOptions): 
         if (!matchesSearch) return false;
       }
 
-      // Active status filter
       if (filters.isActive !== undefined) {
         if (dept.isActive !== filters.isActive) return false;
       }
@@ -64,7 +56,6 @@ export function useManageDepartments({ filters }: UseManageDepartmentsOptions): 
     });
   }, [departments, filters]);
 
-  // Stats
   const stats = useMemo(() => {
     if (!departments) {
       return {
@@ -80,8 +71,8 @@ export function useManageDepartments({ filters }: UseManageDepartmentsOptions): 
       total: departments.length,
       active: departments.filter((d) => d.isActive).length,
       inactive: departments.filter((d) => !d.isActive).length,
-      withAdvisor: 0, // Would need additional field from API
-      withoutAdvisor: 0, // Would need additional field from API
+      withAdvisor: 0,
+      withoutAdvisor: 0,
     };
   }, [departments]);
 
@@ -94,3 +85,4 @@ export function useManageDepartments({ filters }: UseManageDepartmentsOptions): 
     refetch,
   };
 }
+

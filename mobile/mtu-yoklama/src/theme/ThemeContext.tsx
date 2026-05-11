@@ -1,13 +1,14 @@
 import React, { createContext, useContext, useMemo, useState, useEffect } from 'react';
 import { useColorScheme } from 'react-native';
-import { MMKV } from 'react-native-mmkv';
+import { createMMKV } from 'react-native-mmkv';
 import { getColors, type ThemeColors } from './colors';
 import { createGlassStyle } from './glassStyles';
 import { spacing, screenPadding, cardPadding, borderRadius, iconSize, hitSlop, tabBarHeight, tabBarMargin } from './spacing';
 import { fontSize, fontWeight, lineHeight } from './typography';
 import { shadows, getShadow } from './shadows';
+import { motion, withOpacity } from './motion';
 
-const storage = new MMKV({ id: 'theme-storage' });
+const storage = createMMKV({ id: 'theme-storage' });
 const THEME_KEY = 'user_theme';
 
 type ThemeMode = 'light' | 'dark';
@@ -31,6 +32,9 @@ interface ThemeContextValue {
   fontSize: typeof fontSize;
   fontWeight: typeof fontWeight;
   lineHeight: typeof lineHeight;
+  motion: typeof motion;
+  withOpacity: typeof withOpacity;
+  radius: typeof borderRadius;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -72,6 +76,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     fontSize,
     fontWeight,
     lineHeight,
+    motion,
+    withOpacity,
+    radius: borderRadius,
   }), [theme]);
 
   return (

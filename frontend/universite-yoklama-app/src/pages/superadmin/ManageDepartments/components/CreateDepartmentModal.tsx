@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CREATE DEPARTMENT MODAL COMPONENT
-// Glassmorphism modal with gradient icon and turquoise info box
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import {
  useEffect } from 'react';
@@ -50,7 +46,6 @@ export default function CreateDepartmentModal({
     },
   });
 
-  // Reset form when modal opens
   useEffect(() => {
   
     if (isOpen) {
@@ -97,14 +92,14 @@ export default function CreateDepartmentModal({
       size="xl"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {/* Icon */}
+        {}
         <div className="flex justify-center">
           <div className="p-4 rounded-2xl bg-linear-to-br from-mtu-turquoise-100 to-mtu-turquoise-50 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20 shadow-sm">
             <Building2 className="w-8 h-8 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
           </div>
         </div>
 
-        {/* Info Box */}
+        {}
         <div className="p-3 rounded-lg glass-inner bg-mtu-turquoise-50/40! dark:bg-mtu-turquoise-500/8! border-mtu-turquoise-200/40! dark:border-mtu-turquoise-500/15!">
           <div className="flex items-center gap-2">
             <Building2 className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 flex-shrink-0" />
@@ -112,7 +107,7 @@ export default function CreateDepartmentModal({
           </div>
         </div>
 
-        {/* Department Name */}
+        {}
         <FormField
           label="Bölüm Adı"
           error={errors.name?.message}
@@ -126,7 +121,7 @@ export default function CreateDepartmentModal({
           />
         </FormField>
 
-        {/* Department Code */}
+        {}
         <FormField
           label="Bölüm Kodu"
           error={errors.code?.message}
@@ -141,7 +136,7 @@ export default function CreateDepartmentModal({
           />
         </FormField>
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button
             type="button"
@@ -163,3 +158,4 @@ export default function CreateDepartmentModal({
     </Modal>
   );
 }
+

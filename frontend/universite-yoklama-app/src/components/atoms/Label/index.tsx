@@ -1,9 +1,5 @@
 'use client';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// LABEL COMPONENT
-// Form field label with accessibility features
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { forwardRef } from 'react';
 import type { LabelHTMLAttributes } from 'react';
@@ -12,19 +8,19 @@ import { cn } from '@/utils/cn';
 import { Tooltip } from '@/components/atoms/Tooltip';
 
 export interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
-  /** Mark field as required (shows asterisk) */
+
   required?: boolean;
-  /** Mark field as optional (shows text) */
+
   optional?: boolean;
-  /** Tooltip text for help icon */
+
   tooltip?: string;
-  /** Label size */
+
   size?: 'sm' | 'md' | 'lg';
-  /** Enable floating label style */
+
   floating?: boolean;
-  /** Active state for floating label */
+
   active?: boolean;
-  /** Error state */
+
   error?: boolean;
 }
 
@@ -87,3 +83,4 @@ export const Label = forwardRef<HTMLLabelElement, LabelProps>(
 );
 
 Label.displayName = 'Label';
+

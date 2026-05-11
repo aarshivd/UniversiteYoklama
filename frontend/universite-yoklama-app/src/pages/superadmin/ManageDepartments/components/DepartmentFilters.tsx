@@ -1,11 +1,7 @@
 'use client';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEPARTMENT FILTERS COMPONENT
-// Glassmorphism filter section with gradient icon and dual-theme support
-// ═══════════════════════════════════════════════════════════════════════════════
 
-import { Search, Filter, X } from 'lucide-react';
+import { Search, Filter } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Input } from '@/components/atoms/Input';
 import { Button } from '@/components/atoms/Button';
@@ -47,7 +43,7 @@ export default function DepartmentFilters({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Search */}
+        {}
         <div className="md:col-span-2">
           <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Ara</label>
           <div className="relative">
@@ -66,3 +62,4 @@ export default function DepartmentFilters({
     </GlassCard>
   );
 }
+

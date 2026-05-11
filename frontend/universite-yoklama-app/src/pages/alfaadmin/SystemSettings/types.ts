@@ -1,7 +1,3 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// SYSTEM SETTINGS TYPES
-// Types for system settings (AlfaAdmin)
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface GeneralSettings {
   universityName: string;
@@ -25,11 +21,10 @@ export interface NotificationSettings {
   notifyOnNewRegistration: boolean;
 }
 
-export type SettingsSection = 'general' | 'attendance' | 'notifications' | 'maintenance';
+export type SettingsSection = 'general' | 'attendance' | 'notifications' | 'maintenance' | 'features';
 
 import { z } from 'zod';
 
-// Validation schemas
 export const generalSettingsSchema = z.object({
   universityName: z.string().min(3, 'Üniversite adı en az 3 karakter olmalı').max(100),
   academicYear: z.string().regex(/^\d{4}-\d{4}$/, 'Format: YYYY-YYYY olmalı'),
@@ -55,3 +50,4 @@ export const notificationSettingsSchema = z.object({
 export type GeneralSettingsFormData = z.infer<typeof generalSettingsSchema>;
 export type AttendanceSettingsFormData = z.infer<typeof attendanceSettingsSchema>;
 export type NotificationSettingsFormData = z.infer<typeof notificationSettingsSchema>;
+

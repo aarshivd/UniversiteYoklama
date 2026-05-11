@@ -41,7 +41,7 @@ export const QRScanner = forwardRef<HTMLDivElement, QRScannerProps>(
         try {
           const stream = await navigator.mediaDevices.getUserMedia({
             video: {
-              facingMode: 'environment', // Use back camera on mobile
+              facingMode: 'environment',
             },
           });
 
@@ -52,7 +52,6 @@ export const QRScanner = forwardRef<HTMLDivElement, QRScannerProps>(
             setError(null);
           }
 
-          // Initialize QR code scanner
           const initScanner = async () => {
             try {
               const { BrowserQRCodeReader } = await import('@zxing/browser');
@@ -62,7 +61,6 @@ export const QRScanner = forwardRef<HTMLDivElement, QRScannerProps>(
                 if (!videoRef.current || scanned) return;
 
                 try {
-                  // Result is handled in the callback, outer value is not used
                   await codeReader.decodeFromVideoDevice(
                     undefined,
                     videoRef.current,
@@ -192,7 +190,7 @@ export const QRScanner = forwardRef<HTMLDivElement, QRScannerProps>(
             </div>
           )}
 
-          {/* Scanning overlay */}
+          {}
           {isScanning && !error && !scanned && (
             <div className="absolute inset-0 pointer-events-none">
               <div className="absolute inset-0 border-4 border-turquoise-500 rounded-lg m-8" />
@@ -224,3 +222,4 @@ export const QRScanner = forwardRef<HTMLDivElement, QRScannerProps>(
 QRScanner.displayName = 'QRScanner';
 
 export default QRScanner;
+

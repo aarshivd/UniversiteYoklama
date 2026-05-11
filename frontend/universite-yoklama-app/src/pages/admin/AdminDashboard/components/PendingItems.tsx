@@ -22,7 +22,6 @@ interface PendingItemsProps {
 
 export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
   const { t } = useTranslation();
-  // Accessibility: Reduced motion support
   const reducedMotion = usePrefersReducedMotion();
   const pendingItems = [
     {
@@ -138,3 +137,4 @@ export default function PendingItems({ items, onNavigate }: PendingItemsProps) {
     </GlassCard>
   );
 }
+

@@ -24,9 +24,6 @@ namespace UniversiteYoklamaAPI.Services
             _absenceLimitService = absenceLimitService;
         }
 
-        // ============================================
-        // ÜNİVERSİTE RAPORLARI
-        // ============================================
 
         public async Task<UniversityAttendanceOverviewDto> GetUniversityAttendanceOverviewAsync()
         {
@@ -70,7 +67,6 @@ namespace UniversiteYoklamaAPI.Services
                     facultyRate = (double)facultyRecords.Count(ar => ar.IsPresent) / facultyRecords.Count * 100;
                 }
 
-                // Risk hesaplama: Her bölüm için devamsızlık limitini aşan öğrencileri bul
                 var allRiskLimits = new List<DTOs.StudentAbsenceLimitDto>();
                 foreach (var deptId in facultyDepts)
                 {
@@ -168,14 +164,13 @@ namespace UniversiteYoklamaAPI.Services
 
                 double rate = records.Any() ? (double)records.Count(r => r.IsPresent) / records.Count * 100 : 0;
 
-                // Risk hesaplama
                 int deptRiskCount = 0;
                 try
                 {
                     var deptRiskList = await _absenceLimitService.GetAtRiskStudentsAsync(dept.Id);
                     deptRiskCount = deptRiskList.Select(r => r.StudentId).Distinct().Count();
                 }
-                catch { /* Hata durumunda 0 */ }
+                catch { }
 
                 departmentSummaries.Add(new DepartmentAttendanceSummaryDto
                 {
@@ -294,14 +289,13 @@ namespace UniversiteYoklamaAPI.Services
                 var presentRecords = c.AttendanceSessions.SelectMany(s => s.AttendanceRecords).Count(ar => ar.IsPresent);
                 var attendanceRate = totalRecords > 0 ? (double)presentRecords / totalRecords * 100 : 0;
 
-                // Gerçek risk hesaplama
                 int courseRisk = 0;
                 try
                 {
                     var courseLimits = await _absenceLimitService.GetCourseAbsenceLimitsAsync(c.Id);
                     courseRisk = courseLimits.Count(l => l.IsAtRisk);
                 }
-                catch { /* Hata durumunda 0 */}
+                catch { }
 
                 result.Add(new FacultyCourseAttendanceDto
                 {
@@ -323,9 +317,6 @@ namespace UniversiteYoklamaAPI.Services
             return result.OrderBy(c => c.DepartmentName).ThenBy(c => c.CourseName).ToList();
         }
 
-        // ============================================
-        // KULLANICI VE ROL YÖNETİMİ
-        // ============================================
 
         public async Task<UserRoleDistributionDto> GetUserRoleDistributionAsync()
         {
@@ -421,7 +412,6 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<List<UserManagementDto>> GetPromotableToSuperAdminAsync()
         {
-            // SuperAdmin'e (Dekan) terfi edilebilecek Admin ve Öğretmenler
             return await _context.Users
                 .Include(u => u.Faculty)
                 .Include(u => u.Department)
@@ -489,7 +479,6 @@ namespace UniversiteYoklamaAPI.Services
                     return new RoleChangeResultDto { Success = false, Message = "Hedef fakültede zaten bir dekan mevcut. Önce mevcut dekanı kaldırın." };
                 }
 
-                // Clear old faculty's DeanId
                 if (superAdmin.FacultyId.HasValue)
                 {
                     var oldFaculty = await _context.Faculties.FirstOrDefaultAsync(f => f.Id == superAdmin.FacultyId);
@@ -499,7 +488,6 @@ namespace UniversiteYoklamaAPI.Services
                     }
                 }
 
-                // Assign to new faculty
                 superAdmin.FacultyId = newFacultyId;
                 superAdmin.UpdatedDate = DateTime.UtcNow;
                 newFaculty.DeanId = superAdmin.Id;
@@ -553,7 +541,6 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<RoleChangeResultDto> PromoteTeacherToAdminAsync(int teacherId, int departmentId, int alfaAdminId)
         {
-            // AlfaAdmin has university-level authority — look up the department's faculty
             var department = await _context.Departments.FirstOrDefaultAsync(d => d.Id == departmentId && d.IsActive);
             if (department == null)
             {
@@ -569,7 +556,6 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<RoleChangeResultDto> DemoteAdminToTeacherAsync(int adminId, int alfaAdminId)
         {
-            // AlfaAdmin has university-level authority — look up the admin's department faculty
             var admin = await _context.Users
                 .Include(u => u.Department)
                 .FirstOrDefaultAsync(u => u.Id == adminId && u.UserType == UserRoles.Admin);
@@ -585,9 +571,6 @@ namespace UniversiteYoklamaAPI.Services
             );
         }
 
-        // ============================================
-        // FAKÜLTE YÖNETİMİ
-        // ============================================
 
         public async Task<List<FacultyDetailDto>> GetAllFacultiesAsync()
         {
@@ -739,9 +722,6 @@ namespace UniversiteYoklamaAPI.Services
             return true;
         }
 
-        // ============================================
-        // SİSTEM YÖNETİMİ
-        // ============================================
 
         public async Task<SystemStatisticsDto> GetSystemStatisticsAsync()
         {

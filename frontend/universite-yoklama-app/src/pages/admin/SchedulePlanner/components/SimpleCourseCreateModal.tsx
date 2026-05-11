@@ -7,7 +7,7 @@ import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
 import { FormField } from '@/components/molecules/FormField';
-import { BookOpen, Plus } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import type { DnDDraftCourse, Teacher, Classroom } from '../types';
 
@@ -104,7 +104,6 @@ export default function SimpleCourseCreateModal({
       newErrors.practicalSessionCount = 'Geçersiz sayı';
     }
 
-    // Absence limit validation — required when session type exists
     if (formData.theoreticalSessionCount > 0) {
       if (formData.theoreticalLimitMode === 'count') {
         if (!formData.theoreticalAbsenceLimit || parseInt(formData.theoreticalAbsenceLimit) <= 0) {
@@ -194,7 +193,6 @@ export default function SimpleCourseCreateModal({
     setFormData((prev) => ({
       ...prev,
       [`${type}LimitMode`]: mode,
-      // Clear the other mode's value
       ...(mode === 'count'
         ? { [`${type}AbsenceLimitPercentage`]: '' }
         : { [`${type}AbsenceLimit`]: '' }),
@@ -204,7 +202,7 @@ export default function SimpleCourseCreateModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Yeni Ders Ekle" size="xl">
       <div className="space-y-5">
-        {/* Bilgi Notu */}
+        {}
         <div className="flex items-start gap-3 p-3.5 rounded-xl bg-mtu-turquoise-50/50 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
           <BookOpen className="w-5 h-5 text-mtu-turquoise-500 shrink-0 mt-0.5" />
           <p className="text-sm text-mtu-navy-700 dark:text-mtu-gray-300">
@@ -213,7 +211,7 @@ export default function SimpleCourseCreateModal({
           </p>
         </div>
 
-        {/* Temel Bilgiler */}
+        {}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField label="Ders Kodu" error={errors.courseCode} required>
             <Input
@@ -249,7 +247,7 @@ export default function SimpleCourseCreateModal({
           />
         </FormField>
 
-        {/* Oturum Sayıları */}
+        {}
         <div>
           <h3 className="text-sm font-semibold text-mtu-turquoise-700 dark:text-mtu-turquoise-300 mb-3">
             Oturum Sayıları
@@ -296,7 +294,7 @@ export default function SimpleCourseCreateModal({
           )}
         </div>
 
-        {/* Derslik Seçimi */}
+        {}
         {(formData.theoreticalSessionCount > 0 || formData.practicalSessionCount > 0) && (
           <div>
             <h3 className="text-sm font-semibold text-mtu-navy-700 dark:text-mtu-navy-300 mb-3">
@@ -333,14 +331,14 @@ export default function SimpleCourseCreateModal({
           </div>
         )}
 
-        {/* Devamsızlık Limitleri */}
+        {}
         {(formData.theoreticalSessionCount > 0 || formData.practicalSessionCount > 0) && (
           <div>
             <h3 className="text-sm font-semibold text-mtu-gold-700 dark:text-mtu-gold-300 mb-3">
               Devamsızlık Limitleri
             </h3>
             <div className="space-y-4">
-              {/* Teorik Limit */}
+              {}
               {formData.theoreticalSessionCount > 0 && (
                 <AbsenceLimitRow
                   label="Teorik"
@@ -358,7 +356,7 @@ export default function SimpleCourseCreateModal({
                 />
               )}
 
-              {/* Uygulama Limit */}
+              {}
               {formData.practicalSessionCount > 0 && (
                 <AbsenceLimitRow
                   label="Uygulama"
@@ -380,7 +378,7 @@ export default function SimpleCourseCreateModal({
         )}
       </div>
 
-      {/* Footer */}
+      {}
       <div className="flex justify-end gap-3 pt-4 mt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
         <Button variant="outline" onClick={onClose}>
           İptal
@@ -393,9 +391,6 @@ export default function SimpleCourseCreateModal({
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ABSENCE LIMIT ROW (count/percentage toggle + input)
-// ═══════════════════════════════════════════════════════════════════════════════
 
 function AbsenceLimitRow({
   label,
@@ -431,7 +426,7 @@ function AbsenceLimitRow({
           {label} Devamsızlık Limiti
         </span>
 
-        {/* Toggle: Sayı / Yüzde */}
+        {}
         <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-mtu-navy-100/40 dark:bg-white/5 border border-mtu-navy-200/20 dark:border-white/10">
           <button
             type="button"
@@ -502,3 +497,4 @@ function AbsenceLimitRow({
     </div>
   );
 }
+

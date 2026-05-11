@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// EXPORT BUTTONS COMPONENT
-// Glassmorphism export options with colorful glass-inner cards, dual-theme
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { Download, FileText, Table } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -87,3 +83,4 @@ export default function ExportButtons({ onExport, isLoading }: ExportButtonsProp
     </GlassCard>
   );
 }
+

@@ -1,10 +1,154 @@
-import React from 'react';
-import { View, Text } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { View, Text, FlatList, RefreshControl } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { CheckCircle2, XCircle, Clock } from 'lucide-react-native';
+import { ListScaffold } from '@components/scaffolds/ListScaffold';
+import { GlassCard } from '@components/glass/GlassCard';
+import { FilterChipRow } from '@components/ui/FilterChipRow';
+import { useTheme } from '@theme/ThemeContext';
+import { useAuthStore } from '@store/authStore';
+import { attendanceApi } from '@services/api/attendanceApi';
+import type { StudentAttendance } from '@services/api/attendanceApi';
+
+type FilterState = 'all' | 'present' | 'absent' | 'excused';
 
 export default function AttendanceHistoryScreen() {
+  const { t } = useTranslation();
+  const { colors, fontSize: fs, fontWeight: fw, screenPadding } = useTheme();
+  const { user } = useAuthStore();
+
+  const [records, setRecords] = useState<StudentAttendance[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [filter, setFilter] = useState<FilterState>('all');
+
+  const load = useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      const data = await attendanceApi.getStudentHistory(user.id);
+      setRecords(data);
+    } catch {
+      // show empty state
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [user?.id]);
+
+  React.useEffect(() => { void load(); }, [load]);
+
+  const onRefresh = () => { setRefreshing(true); void load(); };
+
+  const filtered = records.filter((r) => {
+    if (filter === 'all') return true;
+    if (filter === 'present') return r.isPresent && !r.isExcused;
+    if (filter === 'absent') return !r.isPresent && !r.isExcused;
+    if (filter === 'excused') return r.isExcused;
+    return true;
+  });
+
+  const totalPresent = records.filter((r) => r.isPresent).length;
+  const rate = records.length > 0 ? Math.round((totalPresent / records.length) * 100) : 0;
+
+  const FILTER_OPTIONS: { value: FilterState; label: string }[] = [
+    { value: 'all', label: t('common.all') },
+    { value: 'present', label: t('attendance.attendance') },
+    { value: 'absent', label: t('attendance.attendanceFailed') },
+    { value: 'excused', label: t('excuse.excused') },
+  ];
+
+  const hero = (
+    <GlassCard style={{ flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 12 }}>
+      <View style={{ alignItems: 'center' }}>
+        <Text style={{ fontSize: fs.h2, fontWeight: fw.bold, color: colors.input.focusBorder }}>%{rate}</Text>
+        <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{t('attendance.attendanceRate')}</Text>
+      </View>
+      <View style={{ width: 1, backgroundColor: colors.input.border }} />
+      <View style={{ alignItems: 'center' }}>
+        <Text style={{ fontSize: fs.h2, fontWeight: fw.bold, color: colors.status.success.DEFAULT }}>{totalPresent}</Text>
+        <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{t('attendance.attendanceReceived')}</Text>
+      </View>
+      <View style={{ width: 1, backgroundColor: colors.input.border }} />
+      <View style={{ alignItems: 'center' }}>
+        <Text style={{ fontSize: fs.h2, fontWeight: fw.bold, color: colors.status.error.DEFAULT }}>
+          {records.filter((r) => !r.isPresent && !r.isExcused).length}
+        </Text>
+        <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{t('attendance.attendanceFailed')}</Text>
+      </View>
+    </GlassCard>
+  );
+
   return (
-    <View className="flex-1 items-center justify-center bg-primary-500">
-      <Text className="text-white text-lg">AttendanceHistoryScreen</Text>
-    </View>
+    <ListScaffold
+      title={t('courses.attendanceHistory')}
+      hero={hero}
+      filters={
+        <FilterChipRow
+          options={FILTER_OPTIONS}
+          selected={filter}
+          onChange={setFilter}
+        />
+      }
+    >
+      <FlatList
+        data={filtered}
+        keyExtractor={(item, i) => `${item.sessionId}-${i}`}
+        contentContainerStyle={{ paddingHorizontal: screenPadding, paddingBottom: 32 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.input.focusBorder} />}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <View style={{ alignItems: 'center', marginTop: 40 }}>
+            <Text style={{ color: colors.text.tertiary }}>
+              {loading ? t('common.loading') : t('common.noData')}
+            </Text>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <GlassCard style={{ marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            {item.isExcused
+              ? <Clock size={20} color={colors.status.warning.DEFAULT} />
+              : item.isPresent
+                ? <CheckCircle2 size={20} color={colors.status.success.DEFAULT} />
+                : <XCircle size={20} color={colors.status.error.DEFAULT} />}
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.text.primary, fontWeight: fw.medium }} numberOfLines={1}>
+                {item.courseCode} — {item.courseName}
+              </Text>
+              <Text style={{ color: colors.text.tertiary, fontSize: fs.small }}>
+                {new Date(item.sessionDate).toLocaleDateString('tr-TR')} · {item.sessionType}
+              </Text>
+              {item.checkinTime && (
+                <Text style={{ color: colors.text.tertiary, fontSize: fs.small }}>
+                  {new Date(item.checkinTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
+                </Text>
+              )}
+            </View>
+            <View style={{
+              paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8,
+              backgroundColor: item.isExcused
+                ? colors.status.warning.light
+                : item.isPresent
+                  ? colors.status.success.light
+                  : colors.status.error.light,
+            }}>
+              <Text style={{
+                fontSize: fs.small, fontWeight: fw.semibold,
+                color: item.isExcused
+                  ? colors.status.warning.dark
+                  : item.isPresent
+                    ? colors.status.success.dark
+                    : colors.status.error.dark,
+              }}>
+                {item.isExcused
+                  ? t('excuse.excused')
+                  : item.isPresent
+                    ? t('attendance.attendanceReceived')
+                    : t('attendance.attendanceFailed')}
+              </Text>
+            </View>
+          </GlassCard>
+        )}
+      />
+    </ListScaffold>
   );
 }

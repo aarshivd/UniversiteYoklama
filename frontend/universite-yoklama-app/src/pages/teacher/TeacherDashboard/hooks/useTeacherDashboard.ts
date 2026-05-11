@@ -37,10 +37,8 @@ interface UseTeacherDashboardResult {
 }
 
 export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDashboardResult {
-  // Semester selection
   const { selectedSemesterId, setSelectedSemesterId, hasSemesters } = useSelectedSemester();
 
-  // React Query - Dashboard data
   const {
     data: rawData,
     isLoading,
@@ -54,7 +52,6 @@ export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDa
     refetchInterval: 30000,
   });
 
-  // Error handling
   const error = useMemo(() => {
     if (queryError) {
       return handleApiError(queryError, {
@@ -65,7 +62,6 @@ export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDa
     return null;
   }, [queryError]);
 
-  // Transform rawData.statistics to TeacherStatistics
   const statistics = useMemo<TeacherStatistics | null>(() => {
     if (!rawData?.statistics) return null;
 
@@ -81,13 +77,11 @@ export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDa
     };
   }, [rawData?.statistics]);
 
-  // Extract today's schedule
   const todaySchedule = useMemo<readonly TodayScheduleItem[]>(() => {
     if (!rawData?.todaySchedule) return [];
     return rawData.todaySchedule;
   }, [rawData?.todaySchedule]);
 
-  // Extract active sessions from today's schedule
   const activeSessions = useMemo<readonly ActiveSessionItem[]>(() => {
     if (!rawData?.todaySchedule) return [];
 
@@ -109,7 +103,6 @@ export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDa
       }));
   }, [rawData?.todaySchedule]);
 
-  // Course performance from backend courses data
   const coursePerformance = useMemo<readonly CoursePerformanceItem[]>(() => {
     if (!rawData?.courses) return [];
     return rawData.courses.map(c => ({
@@ -125,27 +118,22 @@ export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDa
     }));
   }, [rawData?.courses]);
 
-  // Recent sessions from backend
   const recentSessions = useMemo<readonly RecentSession[]>(() => {
     return rawData?.recentSessions ?? [];
   }, [rawData?.recentSessions]);
 
-  // Performance from backend
   const performance = useMemo<TeacherPerformance | null>(() => {
     return rawData?.performance ?? null;
   }, [rawData?.performance]);
 
-  // Upcoming courses from backend
   const upcomingCourses = useMemo<readonly TeacherUpcomingCourse[]>(() => {
     return rawData?.upcomingCourses ?? [];
   }, [rawData?.upcomingCourses]);
 
-  // Risk students (not provided by dashboard API, empty for now)
   const riskStudents = useMemo<readonly RiskStudent[]>(() => {
     return [];
   }, []);
 
-  // Pending excuses (not provided by dashboard API, empty for now)
   const pendingExcuses = useMemo<readonly PendingExcuseItem[]>(() => {
     return [];
   }, []);
@@ -157,7 +145,6 @@ export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDa
     void refetch();
   }, [refetch]);
 
-  // Combine all data
   const data = useMemo<TeacherDashboardData | null>(() => {
     if (!statistics) return null;
 
@@ -196,3 +183,4 @@ export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDa
     hasSemesters,
   };
 }
+

@@ -41,7 +41,7 @@ export default function WelcomeBanner({
 
   return (
     <GlassCard variant="gradient" padding="lg" shadow="lg" className="relative overflow-hidden">
-      {/* Background decoration */}
+      {}
       <div className="absolute inset-0 opacity-15" aria-hidden="true">
         <div className="absolute top-0 right-0 w-64 h-64 bg-mtu-turquoise-500 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2" />
         <div className="absolute bottom-0 left-0 w-48 h-48 bg-mtu-gold-500 rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2" />
@@ -50,7 +50,7 @@ export default function WelcomeBanner({
 
       <div className="relative z-10">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          {/* Left: Greeting + Info */}
+          {}
           <div>
             <motion.div
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
@@ -84,14 +84,14 @@ export default function WelcomeBanner({
             )}
           </div>
 
-          {/* Right: Actions */}
+          {}
           <motion.div
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
             animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
             transition={reducedMotion ? { duration: 0 } : { delay: 0.2 }}
             className="flex flex-wrap items-center gap-3"
           >
-            {/* Date */}
+            {}
             <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 border border-white/15">
               <Calendar className="w-4 h-4 text-mtu-turquoise-400" aria-hidden="true" />
               <span className="text-sm text-mtu-gray-200">
@@ -99,7 +99,7 @@ export default function WelcomeBanner({
               </span>
             </div>
 
-            {/* Pending Badge */}
+            {}
             {hasPendingItems && (
               <Badge variant="warning" size="md" className="animate-pulse">
                 <AlertTriangle className="w-4 h-4 mr-1" />
@@ -107,7 +107,7 @@ export default function WelcomeBanner({
               </Badge>
             )}
 
-            {/* Semester Selector */}
+            {}
             <SemesterSelector
               value={selectedSemesterId}
               onChange={onSemesterChange}
@@ -121,3 +121,4 @@ export default function WelcomeBanner({
     </GlassCard>
   );
 }
+

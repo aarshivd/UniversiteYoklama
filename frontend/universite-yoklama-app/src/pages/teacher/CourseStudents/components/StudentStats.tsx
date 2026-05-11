@@ -10,8 +10,8 @@ interface StudentStatsProps {
 
 export default function StudentStats({ stats }: StudentStatsProps) {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
-      {/* Total */}
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+      {}
       <div className="p-3 rounded-xl bg-white/5 border border-white/10">
         <div className="flex items-center gap-2 mb-1">
           <Users className="w-4 h-4 text-mtu-turquoise-400" />
@@ -20,7 +20,7 @@ export default function StudentStats({ stats }: StudentStatsProps) {
         <p className="text-xl font-bold text-white">{stats.totalStudents}</p>
       </div>
 
-      {/* Average */}
+      {}
       <div className={`
         p-3 rounded-xl border
         ${stats.averageAttendanceRate >= 70
@@ -37,7 +37,7 @@ export default function StudentStats({ stats }: StudentStatsProps) {
         </p>
       </div>
 
-      {/* Excellent */}
+      {}
       <div className={`p-3 rounded-xl ${statusConfig.Excellent.bgColor} border ${statusConfig.Excellent.borderColor}`}>
         <div className="flex items-center gap-2 mb-1">
           <CheckCircle className={`w-4 h-4 ${statusConfig.Excellent.color}`} />
@@ -46,7 +46,7 @@ export default function StudentStats({ stats }: StudentStatsProps) {
         <p className={`text-xl font-bold ${statusConfig.Excellent.color}`}>{stats.excellent}</p>
       </div>
 
-      {/* Good */}
+      {}
       <div className={`p-3 rounded-xl ${statusConfig.Good.bgColor} border ${statusConfig.Good.borderColor}`}>
         <div className="flex items-center gap-2 mb-1">
           <CheckCircle className={`w-4 h-4 ${statusConfig.Good.color}`} />
@@ -55,7 +55,7 @@ export default function StudentStats({ stats }: StudentStatsProps) {
         <p className={`text-xl font-bold ${statusConfig.Good.color}`}>{stats.good}</p>
       </div>
 
-      {/* Warning */}
+      {}
       <div className={`p-3 rounded-xl ${statusConfig.Warning.bgColor} border ${statusConfig.Warning.borderColor}`}>
         <div className="flex items-center gap-2 mb-1">
           <AlertTriangle className={`w-4 h-4 ${statusConfig.Warning.color}`} />
@@ -64,7 +64,7 @@ export default function StudentStats({ stats }: StudentStatsProps) {
         <p className={`text-xl font-bold ${statusConfig.Warning.color}`}>{stats.warning}</p>
       </div>
 
-      {/* Critical */}
+      {}
       <div className={`p-3 rounded-xl ${statusConfig.Critical.bgColor} border ${statusConfig.Critical.borderColor}`}>
         <div className="flex items-center gap-2 mb-1">
           <XCircle className={`w-4 h-4 ${statusConfig.Critical.color}`} />
@@ -75,3 +75,4 @@ export default function StudentStats({ stats }: StudentStatsProps) {
     </div>
   );
 }
+

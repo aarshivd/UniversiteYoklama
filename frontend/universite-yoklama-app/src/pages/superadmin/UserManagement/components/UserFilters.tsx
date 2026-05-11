@@ -1,9 +1,5 @@
 'use client';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// USER FILTERS COMPONENT
-// Glassmorphism unified filters for user management
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { Search, X } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -53,7 +49,7 @@ export default function UserFilters({
   return (
     <GlassCard variant="light" padding="md" shadow="sm">
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
-        {/* Search */}
+        {}
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mtu-gray-400 dark:text-mtu-gray-500 z-10" />
           <Input
@@ -64,7 +60,7 @@ export default function UserFilters({
           />
         </div>
 
-        {/* Department */}
+        {}
         <div className="w-full sm:w-44">
           <Select
             value={filters.departmentId?.toString() || ''}
@@ -80,7 +76,7 @@ export default function UserFilters({
           />
         </div>
 
-        {/* Role */}
+        {}
         <div className="w-full sm:w-36">
           <Select
             value={filters.role || ''}
@@ -95,7 +91,7 @@ export default function UserFilters({
           />
         </div>
 
-        {/* Clear */}
+        {}
         {hasFilters && (
           <Button
             variant="ghost"
@@ -111,3 +107,4 @@ export default function UserFilters({
     </GlassCard>
   );
 }
+

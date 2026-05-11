@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// MANAGE FACULTIES PAGE
-// CRUD operations for faculties (AlfaAdmin) — Glassmorphism
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
@@ -81,7 +77,6 @@ export default function ManageFaculties() {
   const handleAssignDean = (faculty: FacultyDetail) => {
    setViewingFaculty(null); setAssigningDeanFaculty(faculty); };
 
-  // Date
   const formattedDate = format(new Date(), 'd MMMM yyyy, EEEE', { locale: getCurrentDateFnsLocale() });
 
   if (isLoading && faculties.length === 0) {
@@ -97,10 +92,10 @@ export default function ManageFaculties() {
 
   return (
     <motion.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-6">
-      {/* Header Banner */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="gradient" padding="lg" shadow="lg" className="relative overflow-hidden">
-          {/* Background decoration */}
+          {}
           <div className="absolute inset-0 opacity-15" aria-hidden="true">
             <div className="absolute top-0 right-0 w-64 h-64 bg-mtu-turquoise-500 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2" />
             <div className="absolute bottom-0 left-0 w-48 h-48 bg-mtu-gold-500 rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2" />
@@ -108,7 +103,7 @@ export default function ManageFaculties() {
 
           <div className="relative z-10">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-              {/* Left: Title + subtitle */}
+              {}
               <div className="flex items-center gap-4">
                 <div className="p-2.5 rounded-xl bg-white/10 border border-white/15">
                   <Building className="w-7 h-7 text-mtu-turquoise-400" />
@@ -123,7 +118,7 @@ export default function ManageFaculties() {
                 </div>
               </div>
 
-              {/* Right: Date pill + badge + create button */}
+              {}
               <motion.div
                 initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -147,17 +142,17 @@ export default function ManageFaculties() {
         </GlassCard>
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <FacultyFilters filters={filters} onChange={setFilters} />
       </motion.div>
 
-      {/* Faculty Table */}
+      {}
       <motion.div variants={itemVariants}>
         <FacultyTable faculties={faculties} isLoading={isLoading} onView={handleView} onEdit={handleEdit} onDelete={handleDelete} onAssignDean={handleAssignDean} />
       </motion.div>
 
-      {/* Modals & Drawer */}
+      {}
       <CreateFacultyModal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} />
       <EditFacultyModal isOpen={!!editingFaculty} onClose={() => setEditingFaculty(null)} faculty={editingFaculty} />
       <FacultyDetailDrawer faculty={viewingFaculty} onClose={() => setViewingFaculty(null)} onEdit={handleEdit} onDelete={handleDelete} onAssignDean={handleAssignDean} />
@@ -176,3 +171,4 @@ export default function ManageFaculties() {
     </motion.div>
   );
 }
+

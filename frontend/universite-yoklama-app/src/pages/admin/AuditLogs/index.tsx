@@ -5,22 +5,16 @@ import { motion } from 'framer-motion';
 import { Activity } from 'lucide-react';
 import { Spinner } from '@/components/atoms/Spinner';
 
-// Components
 import LogStats from './components/LogStats';
 import AuditLogFilters from './components/AuditLogFilters';
 import AuditLogTable from './components/AuditLogTable';
 import LogDetailModal from './components/LogDetailModal';
 
-// Hook
 import { useAuditLogs } from './hooks/useAuditLogs';
 
-// Types
 import type { DeviceAuditLog } from '@/types/device.types';
 import type { AuditLogFilters as FilterType } from './types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ANIMATION VARIANTS
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -35,12 +29,8 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export default function AuditLogs() {
-  // Filters state
   const [filters, setFilters] = useState<FilterType>({
     searchTerm: '',
     category: undefined,
@@ -53,14 +43,11 @@ export default function AuditLogs() {
     isSuccess: undefined,
   });
 
-  // Pagination state
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
-  // Detail modal state
   const [selectedLog, setSelectedLog] = useState<DeviceAuditLog | null>(null);
 
-  // Fetch data
   const {
     logs,
     summary,
@@ -68,24 +55,20 @@ export default function AuditLogs() {
     isLoading,
   } = useAuditLogs({ filters, page, pageSize });
 
-  // Handle filter changes (reset page)
   const handleFilterChange = (newFilters: FilterType) => {
     setFilters(newFilters);
     setPage(1);
   };
 
-  // Handle page change
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
   };
 
-  // Handle page size change
   const handlePageSizeChange = (newSize: number) => {
     setPageSize(newSize);
     setPage(1);
   };
 
-  // Loading state
   if (isLoading && logs.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -104,7 +87,7 @@ export default function AuditLogs() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
@@ -124,12 +107,12 @@ export default function AuditLogs() {
         </div>
       </motion.div>
 
-      {/* Stats */}
+      {}
       <motion.div variants={itemVariants}>
         <LogStats summary={summary} />
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <AuditLogFilters
           filters={filters}
@@ -137,7 +120,7 @@ export default function AuditLogs() {
         />
       </motion.div>
 
-      {/* Table */}
+      {}
       <motion.div variants={itemVariants}>
         <AuditLogTable
           logs={logs}
@@ -149,7 +132,7 @@ export default function AuditLogs() {
         />
       </motion.div>
 
-      {/* Detail Modal - Fixed: pass isOpen prop */}
+      {}
       <LogDetailModal
         log={selectedLog}
         isOpen={selectedLog !== null}
@@ -158,3 +141,4 @@ export default function AuditLogs() {
     </motion.div>
   );
 }
+

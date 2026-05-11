@@ -67,3 +67,4 @@ export default function ConflictAlert({ conflict }: ConflictAlertProps) {
     </motion.div>
   );
 }
+

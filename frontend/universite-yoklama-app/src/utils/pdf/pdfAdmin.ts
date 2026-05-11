@@ -1,7 +1,3 @@
-// ═══════════════════════════════════════════════════════════════
-// PDF ADMIN — Bölüm yöneticisi (Admin) düzeyinde PDF exportları
-// Ders, öğrenci, risk, oturum ve genel rapor
-// ═══════════════════════════════════════════════════════════════
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -12,9 +8,6 @@ import {
   drawHorizontalBarChart, drawCountBarChart,
 } from './pdfCore';
 
-// ═══════════════════════════════════════════════════════════════
-// ADMIN DERS RAPORU
-// ═══════════════════════════════════════════════════════════════
 
 export interface AdminCoursePDFData {
   departmentName: string;
@@ -126,9 +119,6 @@ export async function exportAdminCoursesPDF(data: AdminCoursePDFData): Promise<v
   doc.save(`Ders_Raporu_${dateStr}.pdf`);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ADMIN ÖĞRENCİ RAPORU
-// ═══════════════════════════════════════════════════════════════
 
 export interface AdminStudentPDFData {
   departmentName: string;
@@ -154,7 +144,6 @@ export async function exportAdminStudentsPDF(data: AdminStudentPDFData): Promise
   registerFont(doc);
   const logo = await loadLogo();
 
-  // Derive display status from attendance data
   const getDisplayStatus = (s: { status: string; isAtRisk: boolean; attendancePercentage: number }): string => {
     if (s.status === 'Kaldı') return 'Kaldı';
     if (s.status === 'Riskli' || s.isAtRisk) return 'Riskli';
@@ -280,9 +269,6 @@ export async function exportAdminStudentsPDF(data: AdminStudentPDFData): Promise
   doc.save(`Ogrenci_Raporu_${dateStr}.pdf`);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ADMIN RİSK RAPORU
-// ═══════════════════════════════════════════════════════════════
 
 export interface AdminRiskPDFData {
   departmentName: string;
@@ -321,7 +307,6 @@ export async function exportAdminRiskPDF(data: AdminRiskPDFData): Promise<void> 
     logo,
   });
 
-  // Compute risk categories directly from student data
   const riskyCount = data.students.filter(s => s.remainingAbsences > 0 && s.remainingAbsences <= 2).length;
   const failedCount = data.students.filter(s => s.remainingAbsences <= 0).length;
   const totalRiskCount = data.students.length;
@@ -504,9 +489,6 @@ export async function exportAdminRiskPDF(data: AdminRiskPDFData): Promise<void> 
   doc.save(`Risk_Raporu_${dateStr}.pdf`);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ADMIN OTURUM RAPORU
-// ═══════════════════════════════════════════════════════════════
 
 export interface AdminSessionPDFData {
   departmentName: string;
@@ -635,9 +617,6 @@ export async function exportAdminSessionsPDF(data: AdminSessionPDFData): Promise
   doc.save(`Oturum_Raporu_${dateStr}.pdf`);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ADMIN SINAV RAPORU
-// ═══════════════════════════════════════════════════════════════
 
 export interface AdminExamPDFData {
   departmentName: string;
@@ -675,7 +654,6 @@ export async function exportAdminExamsPDF(data: AdminExamPDFData): Promise<void>
   registerFont(doc);
   const logo = await loadLogo();
 
-  // Sonuçlanmamış sınavları rapordan tamamen çıkar
   const finalizedExams = data.exams.filter(e => e.isFinalized);
 
   const totalExams = finalizedExams.length;
@@ -698,7 +676,6 @@ export async function exportAdminExamsPDF(data: AdminExamPDFData): Promise<void>
     { label: 'Ort. Katılım', value: `%${safeRate(avgRate)}`, accent: attendanceColor(avgRate) },
   ]);
 
-  // Summary bar chart
   let currentY = cardsY + 4;
   if (finalizedExams.length > 0) {
     const chartItems = finalizedExams.map(e => ({
@@ -709,10 +686,8 @@ export async function exportAdminExamsPDF(data: AdminExamPDFData): Promise<void>
     currentY = drawHorizontalBarChart(doc, currentY, chartItems, 'Sınav Bazında Katılım');
   }
 
-  // Summary table
   currentY = addSectionDivider(doc, 'Sınav Listesi', currentY);
 
-  // Ders bazlı sırala (courseCode asc, examType: Midterm → Final → Makeup)
   const examTypeOrder: Record<string, number> = { Midterm: 0, Final: 1, Makeup: 2 };
   const sortedExams = [...finalizedExams].sort((a, b) => {
     const codeComp = a.courseCode.localeCompare(b.courseCode);
@@ -768,7 +743,6 @@ export async function exportAdminExamsPDF(data: AdminExamPDFData): Promise<void>
 
   currentY = (doc as any).lastAutoTable?.finalY + 8 || currentY + 40;
 
-  // Per-exam student tables (ders bazlı sıralı)
   for (const exam of sortedExams) {
     if (!exam.students || exam.students.length === 0) continue;
 
@@ -779,7 +753,6 @@ export async function exportAdminExamsPDF(data: AdminExamPDFData): Promise<void>
 
     currentY = addSectionDivider(doc, `${exam.courseCode} — ${exam.courseName} (${exam.examTypeName})`, currentY);
 
-    // Mini info
     setTextStyle(doc, 8, MTU.gray);
     doc.text(`Tarih: ${exam.examDate}  |  Saat: ${exam.timeRange}  |  Sınıf: ${exam.classroomName}  |  Katılım: ${exam.attendedCount}/${exam.enrolledCount} (%${safeRate(exam.attendanceRate)})`, 14, currentY);
     currentY += 6;
@@ -838,9 +811,6 @@ export async function exportAdminExamsPDF(data: AdminExamPDFData): Promise<void>
   doc.save(`Sinav_Yoklama_Raporu_${dateStr}.pdf`);
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ADMIN GENEL RAPOR (Master - Çok Sayfalı)
-// ═══════════════════════════════════════════════════════════════
 
 export interface AdminGeneralPDFData {
   departmentName: string;
@@ -915,7 +885,6 @@ export async function exportAdminGeneralPDF(data: AdminGeneralPDFData): Promise<
   registerFont(doc);
   const logo = await loadLogo();
 
-  // ── SAYFA 1: Bölüm Genel Özeti ──
 
   const startY = addPremiumHeader(doc, {
     title: 'Bölüm Genel Raporu',
@@ -944,7 +913,6 @@ export async function exportAdminGeneralPDF(data: AdminGeneralPDFData): Promise<
     y = drawHorizontalBarChart(doc, y, chartItems, 'Ders Bazında Katılım Karşılaştırması');
   }
 
-  // Risk dağılımı — studentsAtRisk'ten hesapla
   if (data.studentsAtRisk.length > 0) {
     const genRisky = data.studentsAtRisk.filter(s => s.remainingAbsences > 0 && s.remainingAbsences <= 2).length;
     const genFailed = data.studentsAtRisk.filter(s => s.remainingAbsences <= 0).length;
@@ -954,7 +922,6 @@ export async function exportAdminGeneralPDF(data: AdminGeneralPDFData): Promise<
     ], 'Risk Dağılımı');
   }
 
-  // ── SAYFA 2: Ders Performans Detayı ──
 
   doc.addPage();
   y = addSectionDivider(doc, 'Ders Performans Özeti', 14);
@@ -1007,7 +974,6 @@ export async function exportAdminGeneralPDF(data: AdminGeneralPDFData): Promise<
     },
   });
 
-  // ── SAYFA 3+: Öğrenci Katılım Detayı ──
 
   y = (doc as any).lastAutoTable?.finalY + 8 || 20;
 
@@ -1081,7 +1047,6 @@ export async function exportAdminGeneralPDF(data: AdminGeneralPDFData): Promise<
     y = (doc as any).lastAutoTable?.finalY + 8 || y + 40;
   }
 
-  // ── SAYFA N: Risk Analizi ──
 
   const riskyStudents = data.studentsAtRisk.filter(st => st.remainingAbsences > 0 && st.remainingAbsences <= 2);
   const failedStudents = data.studentsAtRisk.filter(st => st.remainingAbsences <= 0);
@@ -1160,7 +1125,6 @@ export async function exportAdminGeneralPDF(data: AdminGeneralPDFData): Promise<
     y = (doc as any).lastAutoTable?.finalY + 8 || y + 40;
   }
 
-  // ── SAYFA SON: Oturum Özeti ──
 
   for (const cs of data.courseSessions) {
     if (cs.sessions.length === 0) continue;
@@ -1214,3 +1178,4 @@ export async function exportAdminGeneralPDF(data: AdminGeneralPDFData): Promise<
   const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`Genel_Rapor_${dateStr}.pdf`);
 }
+

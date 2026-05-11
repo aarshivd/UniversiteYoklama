@@ -19,7 +19,6 @@ import { Spinner } from '@/components/atoms/Spinner';
 import type { LocationData } from '../types';
 import { DEFAULT_CENTER } from '../types';
 
-// Fix Leaflet default marker icon for Vite — import from package, no CDN
 const defaultIcon = L.icon({
   iconUrl: markerIconPng,
   iconRetinaUrl: markerIcon2xPng,
@@ -31,9 +30,6 @@ const defaultIcon = L.icon({
 });
 L.Marker.prototype.options.icon = defaultIcon;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// MAP CLICK HANDLER
-// ═══════════════════════════════════════════════════════════════════════════════
 
 function MapClickHandler({ onClick }: { onClick: (lat: number, lng: number) => void }) {
   useMapEvents({
@@ -44,9 +40,6 @@ function MapClickHandler({ onClick }: { onClick: (lat: number, lng: number) => v
   return null;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// MAP CENTER UPDATER
-// ═══════════════════════════════════════════════════════════════════════════════
 
 function MapCenterUpdater({ center, zoom }: { center: [number, number]; zoom: number }) {
   const map = useMap();
@@ -62,9 +55,6 @@ function MapCenterUpdater({ center, zoom }: { center: [number, number]; zoom: nu
   return null;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// LOCATION PICKER
-// ═══════════════════════════════════════════════════════════════════════════════
 
 interface LocationPickerProps {
   value: LocationData;
@@ -80,19 +70,16 @@ export default function LocationPicker({
   const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Reset to default center on mount if no valid location
   useEffect(() => {
     if (value.latitude === 0 && value.longitude === 0) {
       onChange(DEFAULT_CENTER);
     }
   }, []);
 
-  // Round coordinate to 6 decimal places (0.111m precision)
   const roundCoordinate = (coord: number): number => {
     return Math.round(coord * 1000000) / 1000000;
   };
 
-  // Get current location
   const getCurrentLocation = useCallback(() => {
     if (!navigator.geolocation) {
       setError('Tarayıcınız konum hizmetlerini desteklemiyor');
@@ -122,7 +109,6 @@ export default function LocationPicker({
     );
   }, [onChange]);
 
-  // Handle manual input
   const handleLatitudeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const lat = parseFloat(e.target.value);
     if (!isNaN(lat) && lat >= -90 && lat <= 90) {
@@ -137,7 +123,6 @@ export default function LocationPicker({
     }
   };
 
-  // Handle map click
   const handleMapClick = (lat: number, lng: number) => {
     onChange({
       latitude: roundCoordinate(lat),
@@ -145,7 +130,6 @@ export default function LocationPicker({
     });
   };
 
-  // Open in maps
   const openInMaps = () => {
     const url = `https://www.google.com/maps?q=${value.latitude},${value.longitude}`;
     window.open(url, '_blank');
@@ -155,7 +139,7 @@ export default function LocationPicker({
 
   return (
     <div className="space-y-4">
-      {/* Interactive Map */}
+      {}
       <div className="relative rounded-xl overflow-hidden border border-mtu-navy-200/30 dark:border-white/10" style={{ height: '280px' }}>
         <MapContainer
           center={mapCenter}
@@ -185,7 +169,7 @@ export default function LocationPicker({
           <MapCenterUpdater center={mapCenter} zoom={16} />
         </MapContainer>
 
-        {/* Open in Google Maps button */}
+        {}
         <div className="absolute top-3 right-3 z-[1000]">
           <Button
             variant="outline"
@@ -198,7 +182,7 @@ export default function LocationPicker({
         </div>
       </div>
 
-      {/* Location Input */}
+      {}
       <GlassCard variant="light" padding="md">
         <div className="flex items-center justify-between mb-4">
           <h4 className="text-mtu-navy-800 dark:text-white font-medium flex items-center gap-2">
@@ -237,7 +221,7 @@ export default function LocationPicker({
           </div>
         </div>
 
-        {/* Get Current Location Button */}
+        {}
         <Button
           variant="outline"
           onClick={getCurrentLocation}
@@ -256,7 +240,7 @@ export default function LocationPicker({
           )}
         </Button>
 
-        {/* Error message */}
+        {}
         {error && (
           <p className="mt-2 text-sm text-mtu-orange-400">{error}</p>
         )}
@@ -264,3 +248,4 @@ export default function LocationPicker({
     </div>
   );
 }
+

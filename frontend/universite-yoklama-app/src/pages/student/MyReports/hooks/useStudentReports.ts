@@ -18,15 +18,12 @@ interface UseStudentReportsResult {
 }
 
 export function useStudentReports(studentId: number | undefined): UseStudentReportsResult {
-  // Dönem seçimi
   const { selectedSemesterId, setSelectedSemesterId } = useSelectedSemester();
 
-  // Build filter with semester
   const reportFilter = useMemo(() => ({
     semesterId: selectedSemesterId ?? undefined,
   }), [selectedSemesterId]);
 
-  // React Query — API artık StudentCourseReport[] dönüyor (wrapper değil)
   const {
     data: courseReports = [],
     isLoading,
@@ -39,7 +36,6 @@ export function useStudentReports(studentId: number | undefined): UseStudentRepo
     staleTime: 30000,
   });
 
-  // Özet istatistikleri diziden hesapla
   const summary = useMemo<ReportSummary>(() => {
     const totalCourses = courseReports.length;
     if (totalCourses === 0) {
@@ -63,7 +59,6 @@ export function useStudentReports(studentId: number | undefined): UseStudentRepo
     };
   }, [courseReports]);
 
-  // Grafik karşılaştırma verisi
   const comparisonData = useMemo<CourseComparisonData[]>(() => {
     return courseReports.map(course => ({
       courseCode: course.courseCode,
@@ -73,7 +68,6 @@ export function useStudentReports(studentId: number | undefined): UseStudentRepo
     }));
   }, [courseReports]);
 
-  // Error handling with handleApiError
   const error = queryError
     ? handleApiError(queryError, { showToast: false, defaultMessage: 'Raporlar yüklenemedi' })
     : null;
@@ -89,3 +83,4 @@ export function useStudentReports(studentId: number | undefined): UseStudentRepo
     refetch: () => void refetch(),
   };
 }
+

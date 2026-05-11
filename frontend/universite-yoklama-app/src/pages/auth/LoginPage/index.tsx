@@ -7,28 +7,22 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Mail, Lock, LogIn, AlertCircle, Fingerprint, Loader2, Smartphone, ArrowRight, CheckCircle2 } from 'lucide-react';
 
-// Mevcut Atom Components
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { Checkbox } from '@/components/atoms/Checkbox';
 
-// Context & Hooks
 import { useAuth } from '@/contexts/AuthContext';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { useToastActions } from '@/components/molecules/Toast';
 
-// API
 import { authApi } from '@/services/api/authApi';
 
-// Utils
 import { loginSchema, type LoginFormData } from '@/utils/validators';
 import { handleApiError } from '@/utils/errorHandler';
 import { isDualRole } from '@/utils/constants';
 import { getDashboardPath } from '@/utils/formatters';
 import { useTranslation } from '@/hooks/useTranslation';
 
-// ============================================================================
-// HELPERS — WebAuthn binary/base64url dönüşümleri
-// ============================================================================
 
 function base64UrlToBuffer(base64url: string): Uint8Array {
   let base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
@@ -61,9 +55,6 @@ function serializeAssertionResponse(credential: PublicKeyCredential): string {
   });
 }
 
-// ============================================================================
-// COMPONENT
-// ============================================================================
 
 interface LoginLocationState {
   registrationSuccess?: boolean;
@@ -75,11 +66,10 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login, setAuthFromExternal, isLoading: authLoading } = useAuth();
+  const { warning: toastWarning } = useToastActions();
 
-  // Accessibility
   const reducedMotion = usePrefersReducedMotion();
 
-  // Success message from registration or password reset redirect
   const locationState = location.state as LoginLocationState | null;
   const [successMessage, setSuccessMessage] = useState<string | null>(() => {
     if (locationState?.registrationSuccess) return t('auth.registerSuccessDevice');
@@ -87,14 +77,12 @@ export default function LoginPage() {
     return null;
   });
 
-  // Clear location state so message doesn't reappear on refresh
   useEffect(() => {
     if (locationState?.registrationSuccess || locationState?.passwordResetSuccess) {
       window.history.replaceState({}, '');
     }
   }, [locationState]);
 
-  // Form
   const {
     register,
     handleSubmit,
@@ -110,7 +98,6 @@ export default function LoginPage() {
     mode: 'onSubmit',
   });
 
-  // Local state
   const [rootError, setRootError] = useState<string | null>(null);
   const [webAuthnStep, setWebAuthnStep] = useState(false);
   const [webAuthnLoading, setWebAuthnLoading] = useState(false);
@@ -118,16 +105,13 @@ export default function LoginPage() {
 
   const rememberMe = watch('rememberMe');
 
-  /**
-   * WebAuthn assertion ile giriş — login yanıtındaki assertionOptionsJson kullanılır
-   */
+  
   const handleWebAuthnAssertion = useCallback(
     async (email: string, assertionOptionsJson: string) => {
       setRootError(null);
       setWebAuthnLoading(true);
 
       try {
-        // 1. Options parse + binary dönüşüm
         const options = JSON.parse(assertionOptionsJson);
         options.challenge = base64UrlToBuffer(options.challenge);
         if (options.allowCredentials) {
@@ -139,7 +123,6 @@ export default function LoginPage() {
           );
         }
 
-        // 2. navigator.credentials.get() — kullanıcı biyometrik onay verir
         const credential = (await navigator.credentials.get({
           publicKey: options,
         })) as PublicKeyCredential | null;
@@ -149,12 +132,10 @@ export default function LoginPage() {
           return;
         }
 
-        // 3. Assertion'ı backend'e gönder
         const assertionJson = serializeAssertionResponse(credential);
         const result = await authApi.verifyWebAuthn({ email, assertionResponseJson: assertionJson });
 
         if (result.success && result.token && result.user) {
-          // Auth state güncelle ve yönlendir
           setAuthFromExternal(result.token, result.user);
           if (isDualRole(result.user.userType)) {
             const autoInterface = localStorage.getItem('mtu_auto_interface') as 'primary' | 'teacher' | null;
@@ -191,7 +172,6 @@ export default function LoginPage() {
     [navigate, setAuthFromExternal]
   );
 
-  // Form submit handler
   const onSubmit = async (data: LoginFormData) => {
     setRootError(null);
     setSuccessMessage(null);
@@ -203,16 +183,24 @@ export default function LoginPage() {
         password: data.password,
       });
 
-      // WebAuthn doğrulama gerekiyor (öğrenciler)
+      if (response.riskAction === 'block') {
+        setRootError(response.message ?? t('auth.securityCheckFailedBody'));
+        return;
+      }
+      if (response.riskAction === 'warn' || response.riskAction === 'stepUp') {
+        toastWarning(
+          t('auth.securityWarningTitle'),
+          (response.riskReasons ?? []).slice(0, 2).join(', ') || undefined
+        );
+      }
+
       if (response.webAuthnRequired) {
         setWebAuthnEmail(data.email);
         setWebAuthnStep(true);
 
         if (response.webAuthnRegistered && response.assertionOptionsJson) {
-          // Kayıtlı cihaz var → assertion başlat
           handleWebAuthnAssertion(data.email, response.assertionOptionsJson);
         } else if (!response.webAuthnRegistered && response.registrationOptionsJson) {
-          // Kayıtlı cihaz yok → cihaz kayıt sayfasına yönlendir
           navigate('/device-binding', {
             state: {
               email: data.email,
@@ -226,7 +214,6 @@ export default function LoginPage() {
       if (!response.success) {
         setRootError(response.message || t('auth.loginFailedCheck'));
       }
-      // Success case → AuthContext handles redirect
     } catch (error) {
       const errorMessage = handleApiError(error, {
         showToast: false,
@@ -244,7 +231,7 @@ export default function LoginPage() {
       className="space-y-5"
       aria-label={t('auth.loginForm')}
     >
-      {/* Success Message (from registration or password reset) */}
+      {}
       {successMessage && (
         <motion.div
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -261,7 +248,7 @@ export default function LoginPage() {
         </motion.div>
       )}
 
-      {/* WebAuthn Step Indicator */}
+      {}
       {webAuthnStep && (
         <motion.div
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -287,7 +274,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* WebAuthn retry / cancel buttons */}
+          {}
           {!webAuthnLoading && (
             <div className="flex gap-2 mt-3">
               <Button
@@ -296,7 +283,6 @@ export default function LoginPage() {
                 size="sm"
                 fullWidth
                 onClick={() => {
-                  // Yeniden login yaparak yeni assertion options al
                   setWebAuthnStep(false);
                   setRootError(null);
                 }}
@@ -321,7 +307,7 @@ export default function LoginPage() {
         </motion.div>
       )}
 
-      {/* Root Error */}
+      {}
       {displayError && (
         <motion.div
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -338,7 +324,7 @@ export default function LoginPage() {
         </motion.div>
       )}
 
-      {/* Email Input */}
+      {}
       <Input
         variant="glass-light"
         label={t('auth.email')}
@@ -350,7 +336,7 @@ export default function LoginPage() {
         {...register('email')}
       />
 
-      {/* Password Input */}
+      {}
       <Input
         variant="glass-light"
         label={t('auth.password')}
@@ -362,7 +348,7 @@ export default function LoginPage() {
         {...register('password')}
       />
 
-      {/* Remember Me & Forgot Password */}
+      {}
       <div className="flex items-center justify-between">
         <Checkbox
           variant="glass-light"
@@ -379,7 +365,7 @@ export default function LoginPage() {
         </Link>
       </div>
 
-      {/* Submit Button */}
+      {}
       <Button
         type="submit"
         variant="secondary"
@@ -393,7 +379,7 @@ export default function LoginPage() {
         {t('auth.login')}
       </Button>
 
-      {/* Register Link */}
+      {}
       <p className="text-center text-mtu-navy-400 text-sm">
         {t('auth.noAccount')}{' '}
         <Link
@@ -404,7 +390,17 @@ export default function LoginPage() {
         </Link>
       </p>
 
-      {/* Device Change Link */}
+      {}
+      <div className="text-center">
+        <Link
+          to="/backup-code-login"
+          className="text-sm text-mtu-navy-500 hover:text-mtu-turquoise-600 hover:underline transition-colors"
+        >
+          {t('auth.useBackupCode')}
+        </Link>
+      </div>
+
+      {}
       <div className="mt-4">
         <Link
           to="/device-change-request"
@@ -420,3 +416,4 @@ export default function LoginPage() {
     </form>
   );
 }
+

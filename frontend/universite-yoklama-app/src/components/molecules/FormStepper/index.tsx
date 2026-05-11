@@ -63,7 +63,7 @@ export function FormStepper({
             !current && !complete && 'opacity-60'
           )}
         >
-          {/* Step Number/Icon */}
+          {}
           <div className="relative">
             <motion.div
               initial={false}
@@ -104,7 +104,7 @@ export function FormStepper({
             )}
           </div>
 
-          {/* Step Label */}
+          {}
           {variant === 'default' && (
             <div className={cn(
               'text-left',
@@ -129,7 +129,7 @@ export function FormStepper({
           )}
         </button>
 
-        {/* Connector Line */}
+        {}
         {index < steps.length - 1 && (
           <div
             className={cn(
@@ -168,7 +168,6 @@ export function FormStepper({
   );
 }
 
-// Helper component for step content wrapper
 export interface FormStepContentProps {
   children: React.ReactNode;
   className?: string;
@@ -187,3 +186,4 @@ export function FormStepContent({ children, className }: FormStepContentProps) {
     </motion.div>
   );
 }
+

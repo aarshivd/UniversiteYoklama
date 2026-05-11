@@ -43,7 +43,7 @@ export default function RejectReasonModal({
       size="md"
     >
       <div className="space-y-4">
-        {/* Warning */}
+        {}
         <GlassCard
           variant="light"
           padding="md"
@@ -64,7 +64,7 @@ export default function RejectReasonModal({
           </div>
         </GlassCard>
 
-        {/* Reason Input */}
+        {}
         <div>
           <label className="block text-sm font-medium text-mtu-navy-900 dark:text-white mb-2">
             Ret Gerekçesi <span className="text-red-600 dark:text-red-400">*</span>
@@ -81,7 +81,7 @@ export default function RejectReasonModal({
           </p>
         </div>
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200 dark:border-white/10">
           <Button
             variant="outline"
@@ -114,3 +114,4 @@ export default function RejectReasonModal({
     </Modal>
   );
 }
+

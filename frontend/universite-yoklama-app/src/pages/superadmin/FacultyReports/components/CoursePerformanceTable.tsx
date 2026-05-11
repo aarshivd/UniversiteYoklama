@@ -1,10 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COURSE PERFORMANCE TABLE COMPONENT
-// Glassmorphism table with row numbering, colorful badges, dual-theme
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { motion } from 'framer-motion';
 import { BookOpen, User, Users, AlertTriangle, Calendar } from 'lucide-react';
@@ -23,7 +19,6 @@ export default function CoursePerformanceTable({
   courses,
   isLoading,
 }: CoursePerformanceTableProps) {
-  // Get badge variant based on attendance rate thresholds
   const getAttendanceBadgeVariant = (rate: number): 'success' | 'warning' | 'error' => {
   
     if (rate >= 85) return 'success';
@@ -31,7 +26,6 @@ export default function CoursePerformanceTable({
     return 'error';
   };
 
-  // Map rate to progress color based on risk thresholds
   const getProgressColorFromRisk = (rate: number): 'success' | 'warning' | 'error' => {
   
     if (rate >= RISK_THRESHOLDS.SAFE) return 'success';
@@ -39,7 +33,6 @@ export default function CoursePerformanceTable({
     return 'error';
   };
 
-  // Format date for display
   const formatDate = (dateString?: string) => {
   
     if (!dateString) return '-';
@@ -97,7 +90,7 @@ export default function CoursePerformanceTable({
 
   return (
     <GlassCard variant="light" padding="none" className="overflow-hidden">
-      {/* Header */}
+      {}
       <div className="p-4 border-b border-mtu-gray-100 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-linear-to-br from-mtu-navy-100 to-mtu-navy-50 dark:from-mtu-navy-500/20 dark:to-mtu-navy-400/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
@@ -110,7 +103,7 @@ export default function CoursePerformanceTable({
         </div>
       </div>
 
-      {/* Table */}
+      {}
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
@@ -153,14 +146,14 @@ export default function CoursePerformanceTable({
                 transition={{ delay: index * 0.02 }}
                 className="border-b border-mtu-gray-100/50 dark:border-white/5 hover:bg-mtu-turquoise-50/30 dark:hover:bg-white/5 transition-colors"
               >
-                {/* Row Number */}
+                {}
                 <td className="py-4 px-3 text-center">
                   <span className="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center mx-auto bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-700 dark:text-mtu-turquoise-300">
                     {index + 1}
                   </span>
                 </td>
 
-                {/* Course Info */}
+                {}
                 <td className="py-4 px-4">
                   <div>
                     <p className="text-mtu-navy-900 dark:text-white font-medium">{course.courseName}</p>
@@ -178,7 +171,7 @@ export default function CoursePerformanceTable({
                   </div>
                 </td>
 
-                {/* Teacher */}
+                {}
                 <td className="py-4 px-4">
                   <div className="flex items-center gap-2">
                     <User className="w-4 h-4 text-mtu-gray-400 dark:text-mtu-gray-500" />
@@ -186,12 +179,12 @@ export default function CoursePerformanceTable({
                   </div>
                 </td>
 
-                {/* Department */}
+                {}
                 <td className="py-4 px-4">
                   <span className="text-mtu-gray-600 dark:text-mtu-gray-300">{course.departmentName}</span>
                 </td>
 
-                {/* Student Count */}
+                {}
                 <td className="py-4 px-4 text-center">
                   <div className="flex items-center justify-center gap-1">
                     <Users className="w-4 h-4 text-mtu-gray-400 dark:text-mtu-gray-500" />
@@ -199,7 +192,7 @@ export default function CoursePerformanceTable({
                   </div>
                 </td>
 
-                {/* Session Count */}
+                {}
                 <td className="py-4 px-4 text-center">
                   <div className="flex items-center justify-center gap-1">
                     <Calendar className="w-4 h-4 text-mtu-gray-400 dark:text-mtu-gray-500" />
@@ -207,7 +200,7 @@ export default function CoursePerformanceTable({
                   </div>
                 </td>
 
-                {/* Students at Risk */}
+                {}
                 <td className="py-4 px-4 text-center">
                   {course.studentsAtRisk > 0 ? (
                     <div className="flex items-center justify-center gap-1">
@@ -221,7 +214,7 @@ export default function CoursePerformanceTable({
                   )}
                 </td>
 
-                {/* Last Session Date */}
+                {}
                 <td className="py-4 px-4 text-center">
                   <div className="flex items-center justify-center gap-1">
                     <Calendar className="w-3 h-3 text-mtu-gray-400 dark:text-mtu-gray-500" />
@@ -231,7 +224,7 @@ export default function CoursePerformanceTable({
                   </div>
                 </td>
 
-                {/* Attendance Rate */}
+                {}
                 <td className="py-4 px-4">
                   <div className="flex flex-col items-center gap-1 min-w-[60px]">
                     <div className="flex-shrink-0">
@@ -260,3 +253,4 @@ export default function CoursePerformanceTable({
     </GlassCard>
   );
 }
+

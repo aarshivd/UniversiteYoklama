@@ -35,7 +35,6 @@ export default function DurationModal({
   const [presetDuration, setPresetDuration] = useState<number>(15);
   const [customDuration, setCustomDuration] = useState<string>('15');
 
-  // Reset state when modal opens
   useEffect(() => {
   
     if (isOpen && session) {
@@ -53,7 +52,6 @@ export default function DurationModal({
   const typeConfig = sessionTypeConfig[session.sessionType as keyof typeof sessionTypeConfig] || sessionTypeConfig.Theoretical;
   const customDurationNum = parseInt(customDuration, 10) || 0;
 
-  // Ders bitiş saatine kalan süreyi hesapla
   const parseTimeToMinutes = (time: string) => {
   
     const [h, m] = time.split(':').map(Number);
@@ -68,7 +66,6 @@ export default function DurationModal({
     durationType === 'preset' ? presetDuration :
     customDurationNum;
 
-  // Seçilen süreyi ders bitiş saatine göre sınırla
   const effectiveDuration = Math.min(rawDuration, remainingSessionMinutes);
   const isDurationCapped = effectiveDuration < rawDuration;
 
@@ -98,7 +95,7 @@ export default function DurationModal({
       size="lg"
       footer={
         <div className="flex items-center justify-between w-full">
-          {/* Duration indicator pill */}
+          {}
           <div className={cn(
             'flex items-center gap-2 px-3 py-1.5 rounded-lg border',
             isValid
@@ -150,7 +147,7 @@ export default function DurationModal({
       }
     >
       <div className="space-y-5">
-        {/* Session Info Banner - colored border per type */}
+        {}
         <div className={cn(
           'flex items-center gap-3 p-3.5 rounded-xl glass-inner border-l-4',
           isTheoretical
@@ -187,7 +184,7 @@ export default function DurationModal({
           </div>
         </div>
 
-        {/* Duration Type Tabs - pill style with gradient active */}
+        {}
         <div className="flex gap-1.5 p-1 rounded-xl bg-mtu-navy-100/50 dark:bg-white/5 border border-mtu-navy-200/30 dark:border-white/10">
           {tabs.map((tab) => {
   
@@ -214,9 +211,9 @@ export default function DurationModal({
           })}
         </div>
 
-        {/* Tab Content with animation */}
+        {}
         <AnimatePresence mode="wait">
-          {/* Lesson Duration */}
+          {}
           {durationType === 'lesson' && (
             <motion.div
               key="lesson"
@@ -241,7 +238,7 @@ export default function DurationModal({
             </motion.div>
           )}
 
-          {/* Preset Durations */}
+          {}
           {durationType === 'preset' && (
             <motion.div
               key="preset"
@@ -271,7 +268,7 @@ export default function DurationModal({
             </motion.div>
           )}
 
-          {/* Custom Duration */}
+          {}
           {durationType === 'custom' && (
             <motion.div
               key="custom"
@@ -323,7 +320,7 @@ export default function DurationModal({
                   </button>
                 </div>
               </div>
-              {/* Visual progress bar */}
+              {}
               <div className="w-full max-w-xs mx-auto mt-4">
                 <div className="h-2 rounded-full bg-mtu-navy-100 dark:bg-white/10 overflow-hidden">
                   <div
@@ -340,7 +337,7 @@ export default function DurationModal({
           )}
         </AnimatePresence>
 
-        {/* Süre kısıtlama uyarısı */}
+        {}
         {isDurationCapped && (
           <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20">
             <Clock className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />
@@ -353,3 +350,4 @@ export default function DurationModal({
     </Modal>
   );
 }
+

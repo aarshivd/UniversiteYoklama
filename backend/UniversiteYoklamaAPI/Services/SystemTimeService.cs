@@ -3,15 +3,13 @@ using UniversiteYoklamaAPI.Data;
 
 namespace UniversiteYoklamaAPI.Services
 {
-    /// <summary>
-    /// Singleton servis: DB'deki "timezone" ayarını okur ve tüm zaman dönüşümlerini yapar.
-    /// </summary>
     public class SystemTimeService : ISystemTimeService
     {
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<SystemTimeService> _logger;
         private TimeZoneInfo _timeZone;
         private string _timeZoneId;
+        private string _ianaTimeZoneId = "Europe/Istanbul";
         private readonly object _lock = new();
         private const string DefaultTimeZoneId = "Turkey Standard Time";
 
@@ -22,7 +20,6 @@ namespace UniversiteYoklamaAPI.Services
             _timeZoneId = DefaultTimeZoneId;
             _timeZone = TimeZoneInfo.FindSystemTimeZoneById(DefaultTimeZoneId);
 
-            // Startup'ta DB'den yükle (fire-and-forget, hata olursa default kalır)
             Task.Run(async () =>
             {
                 try { await ReloadTimeZoneAsync(); }
@@ -65,6 +62,11 @@ namespace UniversiteYoklamaAPI.Services
             return _timeZoneId;
         }
 
+        public string GetIanaTimeZoneId()
+        {
+            lock (_lock) { return _ianaTimeZoneId; }
+        }
+
         public async Task ReloadTimeZoneAsync()
         {
             using var scope = _scopeFactory.CreateScope();
@@ -82,6 +84,9 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     _timeZoneId = newId;
                     _timeZone = newTz;
+                    _ianaTimeZoneId = TimeZoneInfo.TryConvertWindowsIdToIanaId(newId, out var ianaId)
+                        ? ianaId
+                        : newId;
                 }
                 _logger.LogInformation("Sistem zaman dilimi güncellendi: {TimeZone}", newId);
             }
@@ -92,6 +97,7 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     _timeZoneId = DefaultTimeZoneId;
                     _timeZone = TimeZoneInfo.FindSystemTimeZoneById(DefaultTimeZoneId);
+                    _ianaTimeZoneId = "Europe/Istanbul";
                 }
             }
         }

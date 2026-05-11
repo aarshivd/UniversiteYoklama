@@ -22,7 +22,6 @@ import { examApi } from '@/services/api/examApi';
 import { toast } from '@/components/molecules/Toast';
 import { useCurrentSemester } from '@/hooks/useSemesters';
 
-// Components
 import ScheduleFilters from './components/ScheduleFilters';
 import WeeklyCalendar from './components/WeeklyCalendar';
 import SessionDetailModal from './components/SessionDetailModal';
@@ -32,14 +31,11 @@ import CreateExamModal from '@/pages/admin/ExamScheduler/components/CreateExamMo
 import type { CreateExamSessionDto } from '@/types/exam.types';
 import type { ExamDateRange } from '@/pages/admin/ExamScheduler/types';
 
-// Hook
 import { useManageSchedule } from './hooks/useManageSchedule';
 
-// Types
 import type { CalendarSession, ScheduleFilters as FilterType } from './types';
 import { getCurrentDateFnsLocale } from '@/utils/date';
 
-// Animation variants
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -57,7 +53,6 @@ export default function ManageSchedule() {
   const queryClient = useQueryClient();
   const { currentSemester } = useCurrentSemester();
 
-  // Filters state
   const [filters, setFilters] = useState<FilterType>({
     courseId: undefined,
     teacherId: undefined,
@@ -65,7 +60,6 @@ export default function ManageSchedule() {
     sessionType: undefined,
   });
 
-  // Week navigation state (Monday start)
   const [currentWeekStart, setCurrentWeekStart] = useState<Date>(
     startOfWeek(new Date(), { weekStartsOn: 1 })
   );
@@ -83,7 +77,6 @@ export default function ManageSchedule() {
     return `${startStr} - ${endStr}`;
   }, [currentWeekStart]);
 
-  // Modal states
   const [showSingleSessionModal, setShowSingleSessionModal] = useState(false);
   const [showExamModal, setShowExamModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -91,7 +84,6 @@ export default function ManageSchedule() {
   const [selectedSession, setSelectedSession] = useState<CalendarSession | null>(null);
   const [deletingSession, setDeletingSession] = useState<CalendarSession | null>(null);
 
-  // Fetch data
   const {
     sessions,
     courses,
@@ -103,7 +95,6 @@ export default function ManageSchedule() {
     examWeekInfo,
   } = useManageSchedule(filters, currentWeekStart);
 
-  // Exam modal data — only fetch when exam week
   const { data: courseExamStatuses = [] } = useQuery({
     queryKey: ['course-exam-statuses', currentSemester?.id],
     queryFn: () => examApi.getCourseExamStatuses(currentSemester!.id),
@@ -144,7 +135,6 @@ export default function ManageSchedule() {
     },
   });
 
-  // Handlers
   const handleSessionClick = (session: CalendarSession) => {
   
     setSelectedSession(session);
@@ -171,12 +161,10 @@ export default function ManageSchedule() {
     setSelectedSession(null);
   };
 
-  // Week navigation handlers
   const goToPrevWeek = () => setCurrentWeekStart((prev) => subWeeks(prev, 1));
   const goToNextWeek = () => setCurrentWeekStart((prev) => addWeeks(prev, 1));
   const goToCurrentWeek = () => setCurrentWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }));
 
-  // Delete mutation - her iki oturum tipi için
   const deleteMutation = useMutation({
     mutationFn: (session: CalendarSession) => {
   
@@ -208,13 +196,11 @@ export default function ManageSchedule() {
     }
   };
 
-  // Cancel mutation - template oturumunu bu hafta iptal et
   const cancelMutation = useMutation({
     mutationFn: async (session: CalendarSession) => {
   
       if (!session.templateId) throw new Error('Şablon bilgisi bulunamadı');
 
-      // Zaten override varsa → güncelle (isCancelled: true)
       if (session.hasOverride && session.overrideId) {
         return sessionOverridesApi.update(session.overrideId, {
           isCancelled: true,
@@ -222,7 +208,6 @@ export default function ManageSchedule() {
         });
       }
 
-      // Override yoksa → yeni oluştur
       const dayOffset = session.dayOfWeek === 0 ? 6 : session.dayOfWeek - 1;
       const overrideDate = format(addDays(currentWeekStart, dayOffset), 'yyyy-MM-dd');
 
@@ -247,7 +232,6 @@ export default function ManageSchedule() {
     },
   });
 
-  // Undo cancel - override'ı sil (soft delete)
   const undoCancelMutation = useMutation({
     mutationFn: async (session: CalendarSession) => {
   
@@ -282,7 +266,6 @@ export default function ManageSchedule() {
     }
   };
 
-  // Loading state
   if (isLoading && sessions.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -294,7 +277,6 @@ export default function ManageSchedule() {
     );
   }
 
-  // Error state
   if (error && sessions.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -320,7 +302,7 @@ export default function ManageSchedule() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
@@ -358,7 +340,7 @@ export default function ManageSchedule() {
         </div>
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="default" shadow="sm" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <ScheduleFilters
@@ -371,7 +353,7 @@ export default function ManageSchedule() {
         </GlassCard>
       </motion.div>
 
-      {/* Week Navigation */}
+      {}
       <motion.div variants={itemVariants}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -391,7 +373,7 @@ export default function ManageSchedule() {
         </div>
       </motion.div>
 
-      {/* Exam Week Banner — AnimatePresence ensures proper re-mount animation */}
+      {}
       <AnimatePresence>
         {examWeekInfo.isExamWeek && (
           <motion.div
@@ -416,7 +398,7 @@ export default function ManageSchedule() {
         )}
       </AnimatePresence>
 
-      {/* Calendar */}
+      {}
       <motion.div variants={itemVariants}>
         <WeeklyCalendar
           sessions={sessions}
@@ -425,7 +407,7 @@ export default function ManageSchedule() {
         />
       </motion.div>
 
-      {/* Session Detail Modal */}
+      {}
       {selectedSession && (
         <SessionDetailModal
           session={selectedSession}
@@ -437,7 +419,7 @@ export default function ManageSchedule() {
         />
       )}
 
-      {/* Single Session Modal */}
+      {}
       <CreateSingleSessionModal
         isOpen={showSingleSessionModal}
         onClose={() => setShowSingleSessionModal(false)}
@@ -447,7 +429,7 @@ export default function ManageSchedule() {
         teachers={teachers}
       />
 
-      {/* Edit Session Modal (Override) */}
+      {}
       {editingSession && (
         <EditSessionModal
           isOpen={showEditModal}
@@ -461,7 +443,7 @@ export default function ManageSchedule() {
         />
       )}
 
-      {/* Create Exam Modal */}
+      {}
       {examWeekInfo.isExamWeek && examWeekInfo.examType && examDateRange && currentSemester && (
         <CreateExamModal
           isOpen={showExamModal}
@@ -477,7 +459,7 @@ export default function ManageSchedule() {
         />
       )}
 
-      {/* Delete Confirmation */}
+      {}
       <ConfirmModal
         isOpen={!!deletingSession}
         onClose={() => setDeletingSession(null)}
@@ -496,3 +478,4 @@ export default function ManageSchedule() {
     </motion.div>
   );
 }
+

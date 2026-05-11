@@ -4,22 +4,16 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/utils/cn';
 
-// ============================================================================
-// DEVICE MISMATCH MODAL COMPONENT
-// ============================================================================
-/**
- * Cihaz uyuşmazlığı hatası için modal
- * Öğrenci farklı bir cihazdan giriş yaptığında gösterilir
- */
+
 
 interface DeviceMismatchModalProps {
-  /** Modal açık mı */
+
   isOpen: boolean;
-  /** Modal kapama fonksiyonu */
+
   onClose: () => void;
-  /** Cihaz değişiklik talebi gönderebilir mi */
+
   deviceChangeAllowed: boolean;
-  /** Kullanıcının email'i (step 1 pre-fill için) */
+
   email?: string;
 }
 
@@ -32,9 +26,7 @@ export function DeviceMismatchModal({
   const { t } = useTranslation();
   const navigate = useNavigate();
 
-  /**
-   * Cihaz değişiklik talebi sayfasına yönlendir (email ile)
-   */
+  
   const handleRequestChange = () => {
     onClose();
     navigate('/device-change-request', { state: { email } });
@@ -44,7 +36,7 @@ export function DeviceMismatchModal({
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
+          {}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -55,7 +47,7 @@ export function DeviceMismatchModal({
             aria-hidden="true"
           />
 
-          {/* Modal */}
+          {}
           <div className="fixed inset-0 flex items-center justify-center z-50 p-4 pointer-events-none">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -68,9 +60,9 @@ export function DeviceMismatchModal({
               aria-labelledby="device-mismatch-title"
               aria-describedby="device-mismatch-description"
             >
-              {/* Glass Card */}
+              {}
               <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-2xl p-6 shadow-2xl">
-                {/* Close button */}
+                {}
                 <button
                   onClick={onClose}
                   className="absolute top-4 right-4 text-white/40 hover:text-white/60 transition-colors focus:outline-none focus:ring-2 focus:ring-white/20 rounded-lg p-1"
@@ -79,7 +71,7 @@ export function DeviceMismatchModal({
                   <X className="w-5 h-5" />
                 </button>
 
-                {/* Icon */}
+                {}
                 <div className="flex justify-center mb-4">
                   <motion.div
                     className="w-16 h-16 rounded-full bg-amber-500/20 flex items-center justify-center backdrop-blur-sm"
@@ -91,7 +83,7 @@ export function DeviceMismatchModal({
                   </motion.div>
                 </div>
 
-                {/* Content */}
+                {}
                 <div className="text-center mb-6">
                   <h3
                     id="device-mismatch-title"
@@ -107,7 +99,7 @@ export function DeviceMismatchModal({
                   </p>
                 </div>
 
-                {/* Actions */}
+                {}
                 <div className="space-y-3">
                   {deviceChangeAllowed && (
                     <motion.button
@@ -144,7 +136,7 @@ export function DeviceMismatchModal({
                   </motion.button>
                 </div>
 
-                {/* Warning message if request already exists */}
+                {}
                 {!deviceChangeAllowed && (
                   <motion.p
                     initial={{ opacity: 0, y: 10 }}
@@ -167,3 +159,4 @@ export function DeviceMismatchModal({
 }
 
 export default DeviceMismatchModal;
+

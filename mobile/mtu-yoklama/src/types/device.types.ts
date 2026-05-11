@@ -5,25 +5,30 @@ export const DEVICE_ERROR_CODES = {
   DEVICE_CHANGE_PENDING: 'DEVICE_CHANGE_PENDING',
 } as const;
 
-export type DeviceChangeRequestStatus = 'Pending' | 'Approved' | 'Rejected';
+export type DeviceChangeRequestStatus = 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
 
 export interface StudentDevice {
-  deviceHashSuffix: string;
-  deviceName: string;
+  id: number;
+  userId: number;
+  deviceHashSuffix?: string;
+  deviceName?: string;
   registeredAt: string;
   lastUsedAt: string;
   isActive: boolean;
+  deactivatedAt?: string;
+  deactivationReason?: string;
 }
 
 export interface DeviceChangeRequest {
   id: number;
-  studentId: number;
-  studentName: string;
-  studentNumber: string;
-  oldDeviceHash?: string;
-  newDeviceFingerprint: string;
-  reason: string;
-  evidenceUrl?: string;
+  userId: number;
+  studentName?: string;
+  studentNumber?: string;
+  studentEmail?: string;
+  oldDeviceHashSuffix?: string;
+  newDeviceHashSuffix?: string;
+  newDeviceName?: string;
+  reason?: string;
   status: DeviceChangeRequestStatus;
   requestedAt: string;
   processedAt?: string;
@@ -31,10 +36,24 @@ export interface DeviceChangeRequest {
   adminNotes?: string;
 }
 
+/**
+ * Backend cihaz değişiklik kotası — dönem (semester) bazlı.
+ * İş kuralı: dönem başına 2 self-service kaldırma + 3 admin onaylı talep.
+ */
 export interface DeviceChangeQuota {
-  used: number;
-  remaining: number;
-  maxPerSemester: number;
+  // Self-service kaldırma kotası
+  selfServiceCount: number;
+  selfServiceLimit: number;
+  selfServiceRemaining: number;
+  canDeactivateSelfService: boolean;
+
+  // Admin onaylı değişiklik talebi kotası
+  changeRequestCount: number;
+  changeRequestLimit: number;
+  changeRequestRemaining: number;
+  canCreateRequest: boolean;
+
+  currentSemesterName: string | null;
 }
 
 export interface DeviceStatus {

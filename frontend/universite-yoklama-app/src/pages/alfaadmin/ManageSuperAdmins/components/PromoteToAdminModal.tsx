@@ -1,9 +1,6 @@
 'use client';
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// PROMOTE TO ADMIN MODAL — Teacher → Admin (Department Advisor)
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,6 +14,7 @@ import { Badge } from '@/components/atoms/Badge';
 import { alfaAdminApi, departmentsApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import { getInitials } from '@/utils/formatters';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { AlfaUnifiedUser } from '../types';
 import { promoteToAdminSchema, type PromoteToAdminFormData } from '../types';
 
@@ -26,6 +24,7 @@ interface PromoteToAdminModalProps {
 }
 
 export default function PromoteToAdminModal({ user, onClose }: PromoteToAdminModalProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const { setValue, watch, handleSubmit, formState: { errors } } = useForm<PromoteToAdminFormData>({
@@ -34,7 +33,6 @@ export default function PromoteToAdminModal({ user, onClose }: PromoteToAdminMod
 
   const selectedDepartmentId = watch('departmentId');
 
-  // Fetch all departments (AlfaAdmin can assign to any department)
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
     queryFn: () => departmentsApi.getAll(),
@@ -50,19 +48,19 @@ export default function PromoteToAdminModal({ user, onClose }: PromoteToAdminMod
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'admins'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'teachers'] });
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'promotable-admins'] });
-      toast.success(`${user!.firstName} ${user!.lastName} başarıyla Danışman (Admin) yapıldı.`);
+      toast.success(t('alfaAdmin.userManagement.toastPromoteAdminSuccess', { name: `${user!.firstName} ${user!.lastName}` }));
       onClose();
     },
     onError: (error: any) => {
 
-      toast.error(error?.response?.data?.message || 'Terfi işlemi başarısız');
+      toast.error(error?.response?.data?.message || t('alfaAdmin.userManagement.toastPromoteAdminError'));
     },
   });
 
   if (!user) return null;
 
   const departmentOptions = [
-    { value: '', label: 'Bölüm seçiniz...' },
+    { value: '', label: t('alfaAdmin.userManagement.departmentPlaceholder') },
     ...departments.map((d) => ({
       value: d.id.toString(),
       label: `${d.name}${d.facultyName ? ` (${d.facultyName})` : ''}`,
@@ -70,9 +68,9 @@ export default function PromoteToAdminModal({ user, onClose }: PromoteToAdminMod
   ];
 
   return (
-    <Modal isOpen={true} onClose={onClose} title="Danışman Olarak Ata" size="md">
+    <Modal isOpen={true} onClose={onClose} title={t('alfaAdmin.userManagement.modalPromoteAdminTitle')} size="md">
       <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
-        {/* Teacher Info Card */}
+        {}
         <div className="p-4 rounded-xl bg-mtu-turquoise-50/50 dark:bg-mtu-turquoise-500/10 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-full bg-linear-to-br from-mtu-turquoise-500 to-mtu-turquoise-700 flex items-center justify-center flex-shrink-0">
@@ -89,32 +87,31 @@ export default function PromoteToAdminModal({ user, onClose }: PromoteToAdminMod
               <div className="flex items-center gap-2 mt-2">
                 <Badge variant="secondary" size="sm">
                   <BookOpen className="w-3 h-3 mr-1" />
-                  Öğretmen
+                  {t('alfaAdmin.userManagement.roleTeacher')}
                 </Badge>
                 {user.departmentName && (
                   <Badge variant="info" size="sm">{user.departmentName}</Badge>
                 )}
                 {user.courseCount !== undefined && user.courseCount > 0 && (
-                  <Badge variant="warning" size="sm">{user.courseCount} ders</Badge>
+                  <Badge variant="warning" size="sm">{t('alfaAdmin.userManagement.coursesShort', { count: String(user.courseCount) })}</Badge>
                 )}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Info Banner */}
+        {}
         <div className="p-4 rounded-xl bg-mtu-navy-50/80 dark:bg-mtu-navy-500/10 border border-mtu-navy-200/50 dark:border-mtu-navy-500/20">
           <div className="flex items-start gap-3">
             <UserCog className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-400 flex-shrink-0 mt-0.5" />
             <p className="text-mtu-gray-600 dark:text-mtu-gray-300 text-sm">
-              Bu öğretmen seçilen bölümde <strong className="text-mtu-navy-900 dark:text-white">Danışman (Admin)</strong> olarak atanacaktır.
-              Bölüm danışmanı, bölümdeki öğretmen ve öğrencileri yönetme yetkisine sahip olacaktır.
+              {t('alfaAdmin.userManagement.modalPromoteAdminBanner1')} <strong className="text-mtu-navy-900 dark:text-white">{t('alfaAdmin.userManagement.modalPromoteAdminBannerEmphasis')}</strong> {t('alfaAdmin.userManagement.modalPromoteAdminBanner2')}
             </p>
           </div>
         </div>
 
-        {/* Department Selection */}
-        <FormField label="Hedef Bölüm" error={errors.departmentId?.message} required>
+        {}
+        <FormField label={t('alfaAdmin.userManagement.targetDepartment')} error={errors.departmentId?.message} required>
           <div className="relative">
             <Building2 className="w-4 h-4 text-mtu-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
             <Select
@@ -131,16 +128,17 @@ export default function PromoteToAdminModal({ user, onClose }: PromoteToAdminMod
           </div>
         </FormField>
 
-        {/* Footer */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-gray-200/50 dark:border-white/10">
           <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>
-            İptal
+            {t('common.cancel')}
           </Button>
           <Button type="submit" variant="primary" disabled={mutation.isPending || departments.length === 0}>
-            {mutation.isPending ? 'Atanıyor...' : 'Danışman Olarak Ata'}
+            {mutation.isPending ? t('alfaAdmin.userManagement.assigning') : t('alfaAdmin.userManagement.assignAdvisorBtn')}
           </Button>
         </div>
       </form>
     </Modal>
   );
 }
+

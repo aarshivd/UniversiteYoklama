@@ -5,9 +5,6 @@ import { cn } from '@/utils/cn';
 import { Textarea } from '@/components/atoms/Textarea';
 import type { TextareaProps } from '@/components/atoms/Textarea';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export interface FormTextareaProps extends Omit<TextareaProps, 'id'> {
   label?: string;
@@ -20,9 +17,6 @@ export interface FormTextareaProps extends Omit<TextareaProps, 'id'> {
   id?: string;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export const FormTextarea = forwardRef<HTMLTextAreaElement, FormTextareaProps>(
   (
@@ -50,7 +44,7 @@ export const FormTextarea = forwardRef<HTMLTextAreaElement, FormTextareaProps>(
 
     return (
       <div className={cn('w-full space-y-1.5', className)}>
-        {/* Label with optional tooltip and required indicator */}
+        {}
         {label && (
           <div className="flex items-center justify-between">
             <label
@@ -65,7 +59,7 @@ export const FormTextarea = forwardRef<HTMLTextAreaElement, FormTextareaProps>(
               )}
             </label>
 
-            {/* Tooltip */}
+            {}
             {tooltip && (
               <div className="relative">
                 <button
@@ -106,7 +100,7 @@ export const FormTextarea = forwardRef<HTMLTextAreaElement, FormTextareaProps>(
           </div>
         )}
 
-        {/* Textarea Field */}
+        {}
         <Textarea
           ref={ref}
           id={fieldId}
@@ -116,7 +110,7 @@ export const FormTextarea = forwardRef<HTMLTextAreaElement, FormTextareaProps>(
           {...textareaProps}
         />
 
-        {/* Character Count, Error and Hint Messages */}
+        {}
         <div className="flex items-start justify-between gap-2">
           <AnimatePresence mode="wait">
             {hasError && (
@@ -148,7 +142,7 @@ export const FormTextarea = forwardRef<HTMLTextAreaElement, FormTextareaProps>(
             )}
           </AnimatePresence>
 
-          {/* Character Counter */}
+          {}
           {showCharCount && maxLength && (
             <motion.span
               initial={{ opacity: 0 }}
@@ -170,3 +164,4 @@ export const FormTextarea = forwardRef<HTMLTextAreaElement, FormTextareaProps>(
 );
 
 FormTextarea.displayName = 'FormTextarea';
+

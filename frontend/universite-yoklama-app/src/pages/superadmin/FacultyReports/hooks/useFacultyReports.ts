@@ -1,7 +1,3 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// USE FACULTY REPORTS HOOK
-// Data fetching and state management for faculty reports
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -14,7 +10,6 @@ interface UseFacultyReportsOptions {
   filters: ReportFilters;
 }
 
-// Return type interface for useFacultyReports hook
 interface UseFacultyReportsReturn {
   overview: ReturnType<typeof superAdminApi.getOverviewReport> extends Promise<infer T> ? T | undefined : never;
   departments: DepartmentAttendanceSummary[];
@@ -37,7 +32,6 @@ interface UseFacultyReportsReturn {
 }
 
 export function useFacultyReports({ filters }: UseFacultyReportsOptions): UseFacultyReportsReturn {
-  // Fetch overview report
   const {
     data: overview,
     isLoading: overviewLoading,
@@ -49,7 +43,6 @@ export function useFacultyReports({ filters }: UseFacultyReportsOptions): UseFac
     staleTime: 60000,
   });
 
-  // Fetch courses report
   const {
     data: coursesData,
     isLoading: coursesLoading,
@@ -60,7 +53,6 @@ export function useFacultyReports({ filters }: UseFacultyReportsOptions): UseFac
     staleTime: 60000,
   });
 
-  // Fetch students at risk
   const {
     data: studentsAtRisk,
     isLoading: riskLoading,
@@ -71,33 +63,27 @@ export function useFacultyReports({ filters }: UseFacultyReportsOptions): UseFac
     staleTime: 60000,
   });
 
-  // Filter students at risk by department (client-side)
   const filteredStudentsAtRisk = useMemo(() => {
     if (!studentsAtRisk) return [];
     if (!filters.departmentId || !overview?.departmentSummaries) return studentsAtRisk;
 
-    // Find department name from departmentId
     const selectedDepartment = overview.departmentSummaries.find(
       (d) => d.departmentId === filters.departmentId
     );
     if (!selectedDepartment) return studentsAtRisk;
 
-    // Filter by department name (StudentAtRiskDetail uses departmentName, not departmentId)
     return studentsAtRisk.filter((s) => s.departmentName === selectedDepartment.departmentName);
   }, [studentsAtRisk, filters.departmentId, overview?.departmentSummaries]);
 
-  // Filter and sort departments
   const departments = useMemo(() => {
     if (!overview?.departmentSummaries) return [];
 
     let filtered = [...overview.departmentSummaries];
 
-    // Filter by department
     if (filters.departmentId) {
       filtered = filtered.filter((d) => d.departmentId === filters.departmentId);
     }
 
-    // Sort
     const sortKey = filters.sortBy || 'attendance';
     const sortOrder = filters.sortOrder || 'desc';
 
@@ -132,24 +118,20 @@ export function useFacultyReports({ filters }: UseFacultyReportsOptions): UseFac
     return filtered;
   }, [overview?.departmentSummaries, filters]);
 
-  // Filter courses
   const courses = useMemo(() => {
     if (!coursesData) return [];
 
     let filtered = [...coursesData];
 
-    // Filter by department
     if (filters.departmentId) {
       filtered = filtered.filter((c) => c.departmentId === filters.departmentId);
     }
 
-    // Sort by attendance rate descending
     filtered.sort((a, b) => b.attendanceRate - a.attendanceRate);
 
     return filtered;
   }, [coursesData, filters]);
 
-  // Prepare chart data
   const departmentChartData: DepartmentChartData[] = useMemo(() => {
     return departments.map((d, index) => ({
       name: d.departmentName.length > 15
@@ -163,7 +145,6 @@ export function useFacultyReports({ filters }: UseFacultyReportsOptions): UseFac
     }));
   }, [departments]);
 
-  // Summary stats
   const summaryStats = useMemo(() => {
     if (!overview) {
       return {
@@ -186,7 +167,6 @@ export function useFacultyReports({ filters }: UseFacultyReportsOptions): UseFac
     };
   }, [overview, filteredStudentsAtRisk]);
 
-  // Top and bottom performers
   const topPerformers = useMemo(() => {
     return [...departments].sort((a, b) => b.attendanceRate - a.attendanceRate).slice(0, 3);
   }, [departments]);
@@ -219,3 +199,4 @@ export function useFacultyReports({ filters }: UseFacultyReportsOptions): UseFac
 }
 
 export default useFacultyReports;
+

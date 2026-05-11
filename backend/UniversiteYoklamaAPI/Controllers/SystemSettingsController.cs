@@ -26,9 +26,6 @@ namespace UniversiteYoklamaAPI.Controllers
             _cache = cache;
         }
 
-        /// <summary>
-        /// Tüm sistem ayarlarını getirir
-        /// </summary>
         [HttpGet]
         public async Task<ActionResult<ApiResponseDto<Dictionary<string, string>>>> GetAll()
         {
@@ -46,9 +43,6 @@ namespace UniversiteYoklamaAPI.Controllers
             });
         }
 
-        /// <summary>
-        /// Tek bir ayarı getirir
-        /// </summary>
         [HttpGet("{key}")]
         public async Task<ActionResult<ApiResponseDto<string>>> GetByKey(string key)
         {
@@ -66,9 +60,6 @@ namespace UniversiteYoklamaAPI.Controllers
             return Ok(new ApiResponseDto<string> { Success = true, Data = value });
         }
 
-        /// <summary>
-        /// Birden fazla ayarı günceller
-        /// </summary>
         [HttpPut]
         public async Task<ActionResult<ApiResponseDto<object>>> UpdateSettings([FromBody] Dictionary<string, string> settings)
         {
@@ -105,14 +96,13 @@ namespace UniversiteYoklamaAPI.Controllers
 
             await _context.SaveChangesAsync();
 
-            // Clear caches after update
             _cache.Remove("SystemSettings_All");
+            _cache.Remove("SystemSettings_PublicFlags");
             foreach (var key in settings.Keys)
             {
                 _cache.Remove($"SystemSettings_{key}");
             }
 
-            // Timezone değiştiyse service'i güncelle
             if (timezoneChanged)
             {
                 await _timeService.ReloadTimeZoneAsync();
@@ -121,9 +111,80 @@ namespace UniversiteYoklamaAPI.Controllers
             return Ok(new ApiResponseDto<object> { Success = true, Message = "Ayarlar güncellendi" });
         }
 
+        [HttpGet("current-timezone")]
+        [AllowAnonymous]
+        public ActionResult<ApiResponseDto<object>> GetCurrentTimezone()
+        {
+            var offset = _timeService.GetUtcOffset();
+            var h = Math.Abs((int)offset.TotalHours);
+            var m = Math.Abs(offset.Minutes);
+            var sign = offset.TotalHours >= 0 ? "+" : "-";
+            var offsetString = $"{sign}{h:D2}:{m:D2}";
+
+            return Ok(new ApiResponseDto<object>
+            {
+                Success = true,
+                Data = new
+                {
+                    ianaId = _timeService.GetIanaTimeZoneId(),
+                    windowsId = _timeService.GetTimeZoneId(),
+                    offsetHours = offset.TotalHours,
+                    offsetString
+                }
+            });
+        }
+
+        [HttpGet("public-flags")]
+        [AllowAnonymous]
+        public async Task<ActionResult<ApiResponseDto<Dictionary<string, bool>>>> GetPublicFlags()
+        {
+            var flags = await _cache.GetOrCreateAsync("SystemSettings_PublicFlags", async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(2);
+                var dict = new Dictionary<string, bool>();
+                var publicKeys = new[] { "feature.blockAttendance.enabled" };
+                var rows = await _context.SystemSettings
+                    .Where(s => publicKeys.Contains(s.SettingKey))
+                    .ToListAsync();
+                foreach (var key in publicKeys)
+                {
+                    var row = rows.FirstOrDefault(r => r.SettingKey == key);
+                    dict[key] = row != null && string.Equals(row.SettingValue, "true", StringComparison.OrdinalIgnoreCase);
+                }
+                return dict;
+            });
+
+            return Ok(new ApiResponseDto<Dictionary<string, bool>>
+            {
+                Success = true,
+                Data = flags
+            });
+        }
+
         /// <summary>
-        /// Mevcut sistem zaman dilimlerini listeler
+        /// T+4.14: Mobile uygulamalar için minimum desteklenen build version'ı.
+        /// Eski client'lar bu endpoint'i okuyup kendilerini block edebilir (force-update).
+        /// Değerler appsettings'ten okunur (Mobile:MinSupportedAndroidBuild, Mobile:MinSupportedIosBuild).
+        /// Yoksa 0 döner — gate disabled anlamına gelir.
         /// </summary>
+        [HttpGet("min-supported-version")]
+        [AllowAnonymous]
+        public ActionResult<ApiResponseDto<object>> GetMinSupportedVersion(
+            [FromServices] IConfiguration configuration)
+        {
+            var minAndroid = configuration.GetValue<int>("Mobile:MinSupportedAndroidBuild", 0);
+            var minIos = configuration.GetValue<int>("Mobile:MinSupportedIosBuild", 0);
+            return Ok(new ApiResponseDto<object>
+            {
+                Success = true,
+                Data = new
+                {
+                    minSupportedAndroidBuild = minAndroid,
+                    minSupportedIosBuild = minIos,
+                },
+            });
+        }
+
         [HttpGet("timezones")]
         [AllowAnonymous]
         public ActionResult<ApiResponseDto<List<object>>> GetTimezones()

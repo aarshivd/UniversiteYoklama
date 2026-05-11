@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace UniversiteYoklamaAPI.DTOs
 {
-    // Response DTO
     public class ExamSessionDto
     {
         public int Id { get; set; }
@@ -15,7 +14,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public int SemesterId { get; set; }
         public int? TeacherId { get; set; }
         public string? TeacherName { get; set; }
-        public string ExamType { get; set; } = string.Empty; // "Midterm", "Final", "Makeup"
+        public string ExamType { get; set; } = string.Empty;
         public string ExamTypeName => ExamType switch { "Midterm" => "Vize", "Final" => "Final", "Makeup" => "Bütünleme", _ => ExamType };
         public DateTime StartDateTime { get; set; }
         public DateTime EndDateTime { get; set; }
@@ -27,7 +26,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool IsActive { get; set; }
     }
 
-    // List summary DTO
     public class ExamSessionListItemDto
     {
         public int Id { get; set; }
@@ -44,7 +42,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool IsActive { get; set; }
     }
 
-    // Create request
     public class CreateExamSessionDto
     {
         [Required] public int CourseId { get; set; }
@@ -57,7 +54,6 @@ namespace UniversiteYoklamaAPI.DTOs
         [StringLength(500)] public string? Notes { get; set; }
     }
 
-    // Update request
     public class UpdateExamSessionDto
     {
         [Required] public int ClassroomId { get; set; }
@@ -67,7 +63,6 @@ namespace UniversiteYoklamaAPI.DTOs
         [StringLength(500)] public string? Notes { get; set; }
     }
 
-    // Batch validation request (for DnD planner)
     public class ExamBatchValidationRequestDto
     {
         [Required] public int SemesterId { get; set; }
@@ -76,7 +71,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public List<int>? ExcludeExamIds { get; set; }
     }
 
-    // Single exam draft in batch
     public class ExamBatchDraftDto
     {
         [Required] public string TempId { get; set; } = string.Empty;
@@ -89,7 +83,6 @@ namespace UniversiteYoklamaAPI.DTOs
         [StringLength(500)] public string? Notes { get; set; }
     }
 
-    // Batch validation result
     public class ExamBatchValidationResultDto
     {
         public bool IsValid { get; set; }
@@ -100,7 +93,7 @@ namespace UniversiteYoklamaAPI.DTOs
 
     public class ExamBatchConflictDto
     {
-        public string ConflictType { get; set; } = string.Empty; // "TeacherOverlap", "ClassroomOverlap"
+        public string ConflictType { get; set; } = string.Empty;
         public string Severity { get; set; } = "Error";
         public string Message { get; set; } = string.Empty;
         public string Exam1TempId { get; set; } = string.Empty;
@@ -110,7 +103,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public string ResourceName { get; set; } = string.Empty;
     }
 
-    // Batch apply result
     public class ExamBatchApplyResultDto
     {
         public bool Success { get; set; }
@@ -119,7 +111,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? ErrorMessage { get; set; }
     }
 
-    // Course exam status (for semester overview)
     public class CourseExamStatusDto
     {
         public int CourseId { get; set; }
@@ -131,7 +122,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public ExamSessionDto? MakeupExam { get; set; }
     }
 
-    // Start exam attendance request
     public class StartExamAttendanceDto
     {
         [Required] public int ExamSessionId { get; set; }

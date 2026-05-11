@@ -60,11 +60,9 @@ export default function DraftCourseTable({
   const getDayLabel = (day: number) =>
     DAYS_OF_WEEK.find((d) => d.value === day)?.label || `Gün ${day}`;
 
-  // Check if a course has any conflicting sessions
   const courseHasConflict = (course: DraftCourse) =>
     course.sessionTemplates.some((st) => conflictSessionIds.has(st.tempId));
 
-  // Get conflict messages for a specific session template
   const getSessionConflictMessages = (sessionTempId: string): string[] => {
     return conflicts
       .filter((c) => c.session1Id === sessionTempId || c.session2Id === sessionTempId)
@@ -84,7 +82,7 @@ export default function DraftCourseTable({
 
   return (
     <div className="space-y-2">
-      {/* Header */}
+      {}
       <div className="hidden lg:grid lg:grid-cols-[1fr_1fr_1fr_auto_auto] gap-4 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider rounded-t-xl bg-gradient-to-r from-mtu-navy-100/60 to-mtu-turquoise-50/40 dark:from-mtu-navy-800/60 dark:to-mtu-turquoise-900/20 border-b border-mtu-navy-200/30 dark:border-white/10">
         <span className="text-mtu-navy-700 dark:text-mtu-turquoise-300">Ders Kodu</span>
         <span className="text-mtu-navy-600 dark:text-mtu-gray-300">Ders Adı</span>
@@ -93,7 +91,7 @@ export default function DraftCourseTable({
         <span className="text-mtu-navy-600 dark:text-mtu-gray-300">{t('common.actions')}</span>
       </div>
 
-      {/* Rows */}
+      {}
       {courses.map((course) => {
         const isExpanded = expandedIds.has(course.tempId);
         const isLocked = course.isLocked;
@@ -114,7 +112,7 @@ export default function DraftCourseTable({
                   : 'border-l-mtu-turquoise-400 dark:border-l-mtu-turquoise-500/60 border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10 bg-mtu-turquoise-50/15 dark:bg-mtu-turquoise-900/10 hover:border-mtu-turquoise-300/50 dark:hover:border-mtu-turquoise-500/25'
             )}
           >
-            {/* Main Row */}
+            {}
             <div
               className="grid grid-cols-1 lg:grid-cols-[1fr_1fr_1fr_auto_auto] gap-2 lg:gap-4 p-4 items-center cursor-pointer"
               onClick={() => toggleExpand(course.tempId)}
@@ -168,7 +166,7 @@ export default function DraftCourseTable({
                 )}
               </div>
               <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                {/* Lock/Unlock for existing courses */}
+                {}
                 {isExisting && onToggleLock && (
                   <Button
                     variant="ghost"
@@ -210,7 +208,7 @@ export default function DraftCourseTable({
               </div>
             </div>
 
-            {/* Expanded Detail */}
+            {}
             <AnimatePresence>
               {isExpanded && (
                 <motion.div
@@ -285,3 +283,4 @@ export default function DraftCourseTable({
     </div>
   );
 }
+

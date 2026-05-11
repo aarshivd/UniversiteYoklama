@@ -13,7 +13,6 @@ import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 
-// Components
 import ReportSummary from './components/ReportSummary';
 import ReportFilters from './components/ReportFilters';
 import AttendanceTrendChart from './components/AttendanceTrendChart';
@@ -27,17 +26,13 @@ import ExamDetailModal from './components/ExamDetailModal';
 import SessionDetailModal from './components/SessionDetailModal';
 import ExportCenter from './components/ExportCenter';
 
-// Hook
 import { useAdminReports } from './hooks/useAdminReports';
 
-// API
 import { reportsApi } from '@/services/api';
 
-// Types
 import type { ReportFilters as FilterType } from './types';
 import type { ExamAttendanceReport } from '@/types/report.types';
 
-// Animation variants
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -53,7 +48,6 @@ const itemVariants = {
 
 export default function AdminReports() {
   const { t } = useTranslation();
-  // Filters state
   const [filters, setFilters] = useState<FilterType>({
     dateRange: 'month',
     startDate: undefined,
@@ -64,16 +58,13 @@ export default function AdminReports() {
     courseType: undefined,
   });
 
-  // Export modal state
   const [showExport, setShowExport] = useState(false);
 
-  // Detail modal states
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
   const [selectedExamCourse, setSelectedExamCourse] = useState<ExamCourseSummary | null>(null);
   const [selectedExam, setSelectedExam] = useState<ExamAttendanceReport | null>(null);
 
-  // Fetch data
   const {
     coursesOverview,
     studentsAtRisk,
@@ -86,7 +77,6 @@ export default function AdminReports() {
     setSelectedSemesterId,
   } = useAdminReports({ filters });
 
-  // Fetch exam data for the selected semester
   const { data: examData = [], isLoading: isLoadingExams } = useQuery({
     queryKey: ['admin-exam-attendance', selectedSemesterId],
     queryFn: () => reportsApi.getExamAttendanceReport(selectedSemesterId!),
@@ -94,7 +84,6 @@ export default function AdminReports() {
     staleTime: 60 * 1000,
   });
 
-  // Loading state
   if (isLoading && coursesOverview.length === 0) {
 
     return (
@@ -114,7 +103,7 @@ export default function AdminReports() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
+      {}
       <motion.div
         variants={itemVariants}
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
@@ -145,7 +134,7 @@ export default function AdminReports() {
         </div>
       </motion.div>
 
-      {/* Filters */}
+      {}
       <motion.div variants={itemVariants}>
         <ReportFilters
           filters={filters}
@@ -154,14 +143,14 @@ export default function AdminReports() {
         />
       </motion.div>
 
-      {/* Summary Stats */}
+      {}
       <motion.div variants={itemVariants}>
         <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <ReportSummary summary={{ ...summary, facultyName: summary.facultyName ?? '' }} />
         </GlassCard>
       </motion.div>
 
-      {/* Charts — Full Width Stacked */}
+      {}
       <motion.div variants={itemVariants}>
         <AttendanceTrendChart data={trendData} isLoading={isLoading} dateRange={filters.dateRange} />
       </motion.div>
@@ -175,7 +164,7 @@ export default function AdminReports() {
         />
       </motion.div>
 
-      {/* Course Performance Table */}
+      {}
       <motion.div variants={itemVariants}>
         <CoursePerformanceTable
           courses={coursesOverview}
@@ -184,7 +173,7 @@ export default function AdminReports() {
         />
       </motion.div>
 
-      {/* Exam Overview Table */}
+      {}
       <motion.div variants={itemVariants}>
         <ExamOverviewTable
           exams={examData}
@@ -193,7 +182,7 @@ export default function AdminReports() {
         />
       </motion.div>
 
-      {/* Export Modal */}
+      {}
       <ExportCenter
         isOpen={showExport}
         onClose={() => setShowExport(false)}
@@ -204,7 +193,7 @@ export default function AdminReports() {
         semesterId={selectedSemesterId ?? undefined}
       />
 
-      {/* Course Detail Modal */}
+      {}
       {selectedCourseId !== null && (
         <CourseDetailModal
           courseId={selectedCourseId}
@@ -215,7 +204,7 @@ export default function AdminReports() {
         />
       )}
 
-      {/* Session Detail Modal */}
+      {}
       {selectedSessionId !== null && (
         <SessionDetailModal
           sessionId={selectedSessionId}
@@ -223,7 +212,7 @@ export default function AdminReports() {
         />
       )}
 
-      {/* Exam Course Detail Modal (Seviye 2) */}
+      {}
       {selectedExamCourse !== null && (
         <ExamCourseDetailModal
           courseCode={selectedExamCourse.courseCode}
@@ -234,7 +223,7 @@ export default function AdminReports() {
         />
       )}
 
-      {/* Exam Student Detail Modal (Seviye 3) */}
+      {}
       {selectedExam !== null && (
         <ExamDetailModal
           exam={selectedExam}
@@ -244,3 +233,4 @@ export default function AdminReports() {
     </motion.div>
   );
 }
+

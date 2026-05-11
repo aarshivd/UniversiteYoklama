@@ -14,9 +14,6 @@ import { authApi } from '@/services/api/authApi';
 import { handleApiError } from '@/utils/errorHandler';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 
-// ════════════════════════════════════════════════════════════════════════════
-// VALIDATION SCHEMA
-// ════════════════════════════════════════════════════════════════════════════
 
 const changePasswordSchema = z
   .object({
@@ -42,9 +39,6 @@ const changePasswordSchema = z
 
 type ChangePasswordFormData = z.infer<typeof changePasswordSchema>;
 
-// ════════════════════════════════════════════════════════════════════════════
-// COMPONENT
-// ════════════════════════════════════════════════════════════════════════════
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -112,7 +106,6 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
     }
   };
 
-  // Success state
   if (isSuccess) {
     return (
       <Modal isOpen={isOpen} onClose={handleClose} size="sm">
@@ -148,7 +141,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
       size="md"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        {/* API Error */}
+        {}
         <AnimatePresence>
           {apiError && (
             <motion.div
@@ -165,7 +158,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
           )}
         </AnimatePresence>
 
-        {/* Current Password */}
+        {}
         <div>
           <label className="block text-sm font-medium text-mtu-navy-900 dark:text-white mb-2">
             Mevcut Şifre <span className="text-red-500">*</span>
@@ -206,7 +199,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
           )}
         </div>
 
-        {/* New Password */}
+        {}
         <div>
           <label className="block text-sm font-medium text-mtu-navy-900 dark:text-white mb-2">
             Yeni Şifre <span className="text-red-500">*</span>
@@ -245,7 +238,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
               {errors.newPassword.message}
             </p>
           )}
-          {/* Password Strength Indicator */}
+          {}
           {newPassword && (
             <div className="mt-2">
               <PasswordStrength password={newPassword} />
@@ -253,7 +246,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
           )}
         </div>
 
-        {/* Confirm Password */}
+        {}
         <div>
           <label className="block text-sm font-medium text-mtu-navy-900 dark:text-white mb-2">
             Yeni Şifre Tekrar <span className="text-red-500">*</span>
@@ -294,7 +287,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
           )}
         </div>
 
-        {/* Actions */}
+        {}
         <div className="flex items-center justify-end gap-3 pt-4">
           <Button type="button" variant="ghost" onClick={handleClose} disabled={isSubmitting}>
             İptal
@@ -309,3 +302,4 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
 }
 
 export default ChangePasswordModal;
+

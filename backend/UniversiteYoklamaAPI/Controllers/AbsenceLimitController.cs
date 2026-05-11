@@ -6,9 +6,6 @@ using System.Security.Claims;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
-    /// <summary>
-    /// ✅ Task 3: Devamsızlık limiti yönetimi ve sorgulama endpoint'leri
-    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
@@ -25,9 +22,6 @@ namespace UniversiteYoklamaAPI.Controllers
             _logger = logger;
         }
 
-        /// <summary>
-        /// Öğrencinin bir dersteki devamsızlık durumunu getirir
-        /// </summary>
         [HttpGet("student/{studentId}/course/{courseId}")]
         [Authorize(Roles = "Student,Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<StudentAbsenceLimitDto>>> GetStudentCourseAbsenceLimit(
@@ -39,7 +33,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 _ = int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int currentUserId);
                 var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
 
-                // Öğrenciler sadece kendi bilgilerini görebilir
                 if (userRole == "Student" && currentUserId != studentId)
                 {
                     return StatusCode(403, new ApiResponseDto<StudentAbsenceLimitDto>
@@ -71,9 +64,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğrencinin tüm derslerindeki devamsızlık durumunu getirir
-        /// </summary>
         [HttpGet("student/{studentId}")]
         [Authorize(Roles = "Student,Admin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentAbsenceLimitDto>>>> GetStudentAllAbsenceLimits(int studentId)
@@ -83,7 +73,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 _ = int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int currentUserId);
                 var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
 
-                // Öğrenciler sadece kendi bilgilerini görebilir
                 if (userRole == "Student" && currentUserId != studentId)
                 {
                     return StatusCode(403, new ApiResponseDto<List<StudentAbsenceLimitDto>>
@@ -114,9 +103,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Bir dersteki tüm öğrencilerin devamsızlık durumunu getirir
-        /// </summary>
         [HttpGet("course/{courseId}")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentAbsenceLimitDto>>>> GetCourseAbsenceLimits(int courseId)
@@ -144,9 +130,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Risk altındaki öğrencileri getirir (opsiyonel departman filtresi ile)
-        /// </summary>
         [HttpGet("at-risk")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentAbsenceLimitDto>>>> GetAtRiskStudents(
@@ -175,9 +158,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Öğrencinin kendi devamsızlık bilgilerini getiren kolaylık endpoint'i
-        /// </summary>
         [HttpGet("my-absences")]
         [Authorize(Roles = "Student")]
         public async Task<ActionResult<ApiResponseDto<List<StudentAbsenceLimitDto>>>> GetMyAbsenceLimits()

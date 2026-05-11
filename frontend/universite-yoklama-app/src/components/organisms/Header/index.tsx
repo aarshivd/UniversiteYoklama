@@ -20,8 +20,6 @@ export function Header() {
   const isMobile = useIsMobile();
   const isDesktop = useIsDesktop();
 
-  // Show mobile menu on all non-desktop screens (< 1024px)
-  // This aligns with sidebar's lg:hidden breakpoint
   const showMobileMenu = !isDesktop;
 
   return (
@@ -32,14 +30,13 @@ export function Header() {
         'backdrop-blur-2xl saturate-150 border-b border-mtu-gold-200/25 dark:border-white/10',
         'shadow-[0_2px_16px_rgba(38,47,89,0.08)] dark:shadow-[0_2px_16px_rgba(0,0,0,0.2)]',
         'transition-all duration-300',
-        // Dynamic left margin based on sidebar state (use showMobileMenu for lg breakpoint alignment)
         showMobileMenu ? 'left-0' : isCollapsed ? 'left-20' : 'left-[280px]'
       )}
     >
       <div className="h-full px-4 md:px-6 flex items-center justify-between gap-4">
-        {/* Left Section */}
+        {}
         <div className="flex items-center gap-4 flex-1 min-w-0">
-          {/* Mobile Menu Button - Show on all non-desktop screens (< 1024px) */}
+          {}
           {showMobileMenu && (
             <button
               type="button"
@@ -56,20 +53,19 @@ export function Header() {
             </button>
           )}
 
-          {/* Search - Hidden on mobile */}
+          {}
           <div className="hidden sm:block flex-1 max-w-md">
             <HeaderSearch />
           </div>
         </div>
 
-        {/* Right Section */}
+        {}
         <div className="flex items-center gap-2">
-          {/* Mobile Search Button - Visible only on mobile */}
+          {}
           {isMobile && (
             <button
               type="button"
               onClick={() => {
-                // TODO: Open mobile search modal
                 console.log('Open mobile search');
               }}
               className={cn(
@@ -96,7 +92,7 @@ export function Header() {
             </button>
           )}
 
-          {/* Modern Theme Switch Toggle (BTK Akademi style) */}
+          {}
           <button
             type="button"
             onClick={toggleTheme}
@@ -104,14 +100,14 @@ export function Header() {
               'relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-500',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mtu-turquoise-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-mtu-navy-900',
               'shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)]',
-              resolvedTheme === 'dark' 
-                ? 'bg-mtu-navy-800 border-[1px] border-mtu-navy-700' 
+              resolvedTheme === 'dark'
+                ? 'bg-mtu-navy-800 border-[1px] border-mtu-navy-700'
                 : 'bg-gradient-to-r from-sky-100 to-blue-50 border-[1px] border-blue-200 shadow-blue-100/50'
             )}
             aria-label={resolvedTheme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
             title={resolvedTheme === 'dark' ? 'Açık Tema' : 'Koyu Tema'}
           >
-            {/* Background Track Icons */}
+            {}
             <span className="absolute left-2 flex h-full items-center justify-center pointer-events-none">
               <Sun className={cn("h-4 w-4 transition-all duration-300", resolvedTheme === 'dark' ? 'text-mtu-navy-400/70 scale-100 opacity-100' : 'scale-75 opacity-0 text-transparent')} />
             </span>
@@ -119,12 +115,12 @@ export function Header() {
               <Moon className={cn("h-4 w-4 transition-all duration-300", resolvedTheme === 'dark' ? 'scale-75 opacity-0 text-transparent' : 'text-blue-400/70 scale-100 opacity-100')} />
             </span>
 
-            {/* Thumb Tracker Base */}
+            {}
             <span
               className={cn(
                 'absolute top-[3px] left-1 inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white shadow-md transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]',
-                resolvedTheme === 'dark' 
-                  ? 'translate-x-[32px] bg-mtu-navy-950 shadow-[0px_2px_4px_rgba(0,0,0,0.5)] border border-mtu-navy-700' 
+                resolvedTheme === 'dark'
+                  ? 'translate-x-[32px] bg-mtu-navy-950 shadow-[0px_2px_4px_rgba(0,0,0,0.5)] border border-mtu-navy-700'
                   : 'translate-x-0 border border-amber-200'
               )}
             >
@@ -154,7 +150,7 @@ export function Header() {
             </span>
           </button>
 
-          {/* Language Switcher Dropdown */}
+          {}
           <ActionMenu>
             <ActionMenuTrigger asChild>
               <button
@@ -186,10 +182,10 @@ export function Header() {
             </ActionMenuContent>
           </ActionMenu>
 
-          {/* Notifications */}
+          {}
           <HeaderNotifications />
 
-          {/* Profile */}
+          {}
           <HeaderProfile />
         </div>
       </div>
@@ -197,7 +193,7 @@ export function Header() {
   );
 }
 
-// Export sub-components for flexibility
 export { HeaderSearch } from './HeaderSearch';
 export { HeaderNotifications } from './HeaderNotifications';
 export { HeaderProfile } from './HeaderProfile';
+

@@ -13,9 +13,6 @@ import {
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -33,9 +30,6 @@ interface ToastContextValue {
   removeToast: (id: string) => void;
 }
 
-// ============================================================================
-// CONTEXT
-// ============================================================================
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
@@ -47,7 +41,6 @@ export function useToast() {
   return context;
 }
 
-// Helper hook for convenience
 export function useToastActions() {
   const { addToast } = useToast();
 
@@ -63,9 +56,6 @@ export function useToastActions() {
   };
 }
 
-// ============================================================================
-// STYLING
-// ============================================================================
 
 const toastIcons = {
   success: CheckCircle2,
@@ -105,9 +95,6 @@ const toastStyles = {
   },
 };
 
-// ============================================================================
-// TOAST ITEM COMPONENT
-// ============================================================================
 
 interface ToastItemProps {
   toast: Toast;
@@ -119,7 +106,6 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
   const styles = toastStyles[toast.type];
   const duration = toast.duration || 5000;
 
-  // Auto-dismiss progress bar
   useEffect(() => {
   
     const timer = setTimeout(onRemove, duration);
@@ -147,7 +133,7 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
     >
       <div className="p-4">
         <div className="flex items-start gap-3">
-          {/* Icon */}
+          {}
           <motion.div
             initial={{ scale: 0, rotate: -180 }}
             animate={{ scale: 1, rotate: 0 }}
@@ -156,7 +142,7 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
             <Icon className={cn('w-5 h-5 shrink-0 mt-0.5', styles.icon)} />
           </motion.div>
 
-          {/* Content */}
+          {}
           <div className="flex-1 min-w-0">
             <p className={cn('text-sm font-semibold', styles.title)}>
               {toast.title}
@@ -168,7 +154,7 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
             )}
           </div>
 
-          {/* Close Button */}
+          {}
           <motion.button
             type="button"
             onClick={onRemove}
@@ -186,7 +172,7 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
         </div>
       </div>
 
-      {/* Progress Bar */}
+      {}
       <motion.div
         initial={{ scaleX: 1 }}
         animate={{ scaleX: 0 }}
@@ -198,9 +184,6 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
   );
 }
 
-// ============================================================================
-// TOAST PROVIDER
-// ============================================================================
 
 interface ToastProviderProps {
   children: ReactNode;
@@ -233,7 +216,6 @@ export function ToastProvider({
       setToasts((prev) => {
   
         const updated = [...prev, newToast];
-        // Limit max toasts
         if (updated.length > maxToasts) {
           return updated.slice(-maxToasts);
         }
@@ -252,7 +234,7 @@ export function ToastProvider({
     <ToastContext.Provider value={{ toasts, addToast, removeToast }}>
       {children}
 
-      {/* Toast Container */}
+      {}
       <div
         className={cn(
           'fixed z-[100] flex flex-col gap-2 pointer-events-none',
@@ -276,9 +258,6 @@ export function ToastProvider({
   );
 }
 
-// ============================================================================
-// STANDALONE TOAST FUNCTIONS (for use outside React components)
-// ============================================================================
 
 let toastFn: ((toast: Omit<Toast, 'id'>) => void) | null = null;
 
@@ -305,9 +284,6 @@ export const toast = {
   },
 };
 
-// ============================================================================
-// TOAST CONNECTOR (to connect standalone toast to provider)
-// ============================================================================
 
 export function ToastConnector() {
   const { addToast } = useToast();
@@ -321,3 +297,4 @@ export function ToastConnector() {
 
   return null;
 }
+

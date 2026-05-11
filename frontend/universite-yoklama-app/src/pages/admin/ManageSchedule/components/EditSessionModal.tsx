@@ -21,9 +21,6 @@ import { format, parse, addDays } from 'date-fns';
 import type { CalendarSession } from '../types';
 import { DAYS_OF_WEEK } from '../types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TYPES & SCHEMA
-// ═══════════════════════════════════════════════════════════════════════════════
 
 const editSessionSchema = z.object({
   startTime: z.string().regex(/^\d{2}:\d{2}$/, 'Geçerli bir saat giriniz'),
@@ -63,9 +60,6 @@ interface EditSessionModalProps {
   weekStartDate?: Date;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════════
 
 export default function EditSessionModal({
   isOpen,
@@ -99,7 +93,6 @@ export default function EditSessionModal({
     },
   });
 
-  // Reset form when session changes
   useEffect(() => {
   
     if (session) {
@@ -113,18 +106,16 @@ export default function EditSessionModal({
     }
   }, [session, reset]);
 
-  // Get teacherId from courses
   const getTeacherId = (): number => {
   
     const course = courses.find((c) => c.id === session.courseId);
     return course?.teacherId || 0;
   };
 
-  // ── Conflict check helper ─────────────────────────────────────────────────
   const checkConflict = async (data: EditSessionFormData): Promise<boolean> => {
   
     const teacherId = data.teacherId || getTeacherId();
-    if (!teacherId) return true; // skip if no teacher found
+    if (!teacherId) return true;
 
     const date = isOneTime
       ? (data.date || session.date || '')
@@ -156,14 +147,12 @@ export default function EditSessionModal({
       }
       return true;
     } catch {
-      // If conflict check fails, let the backend catch it
       return true;
     } finally {
       setIsCheckingConflict(false);
     }
   };
 
-  // ── Override mutation (haftalık şablon oturumları için) ────────────────────
   const overrideMutation = useMutation({
     mutationFn: async (data: EditSessionFormData) => {
   
@@ -171,7 +160,6 @@ export default function EditSessionModal({
         throw new Error('Bu oturum düzenlenemez (şablon bulunamadı)');
       }
 
-      // Conflict check
       const isOk = await checkConflict(data);
       if (!isOk) throw new Error('Çakışma nedeniyle işlem iptal edildi');
 
@@ -203,7 +191,6 @@ export default function EditSessionModal({
     },
   });
 
-  // ── Single session mutation (tek seferlik oturumlar için) ─────────────────
   const singleSessionMutation = useMutation({
     mutationFn: async (data: EditSessionFormData) => {
   
@@ -211,7 +198,6 @@ export default function EditSessionModal({
         throw new Error('Bu oturum düzenlenemez (tek seferlik oturum bulunamadı)');
       }
 
-      // Conflict check
       const isOk = await checkConflict(data);
       if (!isOk) throw new Error('Çakışma nedeniyle işlem iptal edildi');
 
@@ -256,7 +242,6 @@ export default function EditSessionModal({
     onClose();
   };
 
-  // Classroom options (sadece sınıf adı)
   const classroomOptions = classrooms.map((cl) => ({
     value: cl.id,
     label: cl.name,
@@ -272,7 +257,7 @@ export default function EditSessionModal({
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Oturum Düzenle" size="lg">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {/* Session Info */}
+        {}
         <div className="p-3 rounded-lg bg-mtu-turquoise-50/30 dark:bg-mtu-turquoise-500/5 border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <p className="font-semibold text-mtu-navy-800 dark:text-white">{session.courseName}</p>
           <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
@@ -282,7 +267,7 @@ export default function EditSessionModal({
           </p>
         </div>
 
-        {/* Date */}
+        {}
         <FormField label={isOneTime ? 'Tarih' : 'Override Tarihi'} error={errors.date?.message}>
           <Controller
             name="date"
@@ -302,7 +287,7 @@ export default function EditSessionModal({
           />
         </FormField>
 
-        {/* Time Pickers */}
+        {}
         <div className="grid grid-cols-2 gap-4">
           <FormField label="Başlangıç Saati" error={errors.startTime?.message} required>
             <Controller
@@ -335,7 +320,7 @@ export default function EditSessionModal({
           </FormField>
         </div>
 
-        {/* Classroom */}
+        {}
         <FormField label="Derslik" error={errors.classroomId?.message} required>
           <Controller
             name="classroomId"
@@ -351,7 +336,7 @@ export default function EditSessionModal({
           />
         </FormField>
 
-        {/* Öğretmen */}
+        {}
         <FormField label="Öğretmen">
           <Controller
             name="teacherId"
@@ -367,7 +352,7 @@ export default function EditSessionModal({
           />
         </FormField>
 
-        {/* Actions */}
+        {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
           <Button type="button" variant="ghost" onClick={handleClose} disabled={isLoading}>
             İptal
@@ -390,25 +375,14 @@ export default function EditSessionModal({
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// HELPERS
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Görüntülenen haftanın ilgili gününün tarihini hesapla
- * weekStartDate: Pazartesi (haftanın başlangıcı)
- * dayOfWeek: 0=Pazar, 1=Pazartesi, ..., 6=Cumartesi
- * Returns: "YYYY-MM-DD" formatında tarih
- */
+
 function getWeekDayDate(dayOfWeek: number, weekStartDate?: Date): string {
   if (weekStartDate) {
-    // weekStartDate is Monday (dayOfWeek=1)
-    // offset: Pzt=0, Sal=1, ..., Cmt=5, Paz=6
     const offset = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
     return format(addDays(weekStartDate, offset), 'yyyy-MM-dd');
   }
 
-  // Fallback: en yakın oluşumu hesapla
   const today = new Date();
   const currentDay = today.getDay();
   let daysToAdd = dayOfWeek - currentDay;
@@ -418,3 +392,4 @@ function getWeekDayDate(dayOfWeek: number, weekStartDate?: Date): string {
   targetDate.setDate(today.getDate() + daysToAdd);
   return format(targetDate, 'yyyy-MM-dd');
 }
+

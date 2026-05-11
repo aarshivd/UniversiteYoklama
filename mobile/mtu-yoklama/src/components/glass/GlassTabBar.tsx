@@ -12,36 +12,65 @@ const AnimatedView = Animated.View;
 
 export function GlassTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const { glass, colors, tabBarHeight, tabBarMargin } = useTheme();
+  const { glass, colors, tabBarHeight, tabBarMargin, theme } = useTheme();
   const isAndroid = Platform.OS === 'android';
+  const isDark = theme === 'dark';
   const middleIndex = Math.floor(state.routes.length / 2);
 
-  const containerStyle = {
+  // Outer wrapper — overflow:visible olmalı ki aktif gösterge çubuğu tab bar'ın
+  // ÜSTÜNE taşsın (modern Material Design 3 / iOS 17 pattern). Glass blur + gradient
+  // ise iç içe ayrı bir container'da overflow:hidden ile clip edilir.
+  const outerStyle = {
     position: 'absolute' as const,
     bottom: tabBarMargin + insets.bottom,
     left: tabBarMargin,
     right: tabBarMargin,
     height: tabBarHeight,
-    borderRadius: 24,
+    overflow: 'visible' as const,
+  };
+
+  const innerGlassStyle = {
+    position: 'absolute' as const,
+    top: 0, left: 0, right: 0, bottom: 0,
+    borderRadius: 28,
     overflow: 'hidden' as const,
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
     ...(isAndroid ? glass.androidFallbackNav : glass.nav),
+    backgroundColor: isDark ? 'rgba(15,18,30,0.78)' : (glass as any).nav?.backgroundColor,
     borderTopWidth: 0,
     borderWidth: 1,
-    borderColor: colors.glass.border,
+    borderColor: isDark ? 'rgba(255,255,255,0.08)' : colors.glass.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: isDark ? 12 : 6 },
+    shadowOpacity: isDark ? 0.45 : 0.18,
+    shadowRadius: isDark ? 24 : 14,
+    elevation: 10,
   };
 
   return (
-    <View style={containerStyle} accessibilityRole="tabBar">
-      {!isAndroid && (
-        <BlurView
-          intensity={glass.blurIntensity}
-          tint={glass.blurTint}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-        />
-      )}
+    <View style={outerStyle} accessibilityRole="tablist">
+      {/* Glass background — clipped */}
+      <View style={innerGlassStyle}>
+        {!isAndroid && (
+          <BlurView
+            intensity={isDark ? 60 : glass.blurIntensity}
+            tint={isDark ? 'dark' : glass.blurTint}
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+          />
+        )}
+        {/* Dark mode'da hafif degrade üst-vurgu */}
+        {isDark && (
+          <LinearGradient
+            colors={['rgba(46,196,209,0.10)', 'rgba(15,18,30,0)']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 24 }}
+            pointerEvents="none"
+          />
+        )}
+      </View>
 
+      {/* Tabs row — overflow:visible parent içinde, indicator dışarı taşar */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', height: tabBarHeight }}>
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key]!;
         const label = typeof options.tabBarLabel === 'string'
@@ -73,6 +102,7 @@ export function GlassTabBar({ state, descriptors, navigation }: BottomTabBarProp
           />
         );
       })}
+      </View>
     </View>
   );
 }
@@ -105,7 +135,7 @@ function TabItem({ label, isFocused, isMiddle, onPress, iconColor, options, rout
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Pressable
           onPress={onPress}
-          style={{ alignItems: 'center', marginTop: -16 }}
+          style={{ alignItems: 'center', marginTop: -10 }}
           accessibilityRole="tab"
           accessibilityState={{ selected: isFocused }}
           accessibilityLabel={label}
@@ -113,7 +143,7 @@ function TabItem({ label, isFocused, isMiddle, onPress, iconColor, options, rout
           <LinearGradient
             colors={[universityColors.turquoise, universityColors.turquoiseLight]}
             style={{
-              width: 56, height: 56, borderRadius: 28,
+              width: 48, height: 48, borderRadius: 24,
               alignItems: 'center', justifyContent: 'center',
               shadowColor: universityColors.turquoise,
               shadowOffset: { width: 0, height: 4 },
@@ -122,9 +152,18 @@ function TabItem({ label, isFocused, isMiddle, onPress, iconColor, options, rout
               elevation: 8,
             }}
           >
-            {tabBarIcon?.({ color: '#FFFFFF', size: 26 })}
+            {tabBarIcon?.({ color: '#FFFFFF', size: 22 })}
           </LinearGradient>
-          <Text style={{ fontSize: 10, marginTop: 2, color: textColor, fontWeight: isFocused ? '600' : '400' }}>
+          <Text
+            numberOfLines={1}
+            style={{
+              fontSize: 10,
+              lineHeight: 12,
+              marginTop: 4,
+              color: textColor,
+              fontWeight: isFocused ? '600' : '400',
+            }}
+          >
             {label}
           </Text>
         </Pressable>
@@ -135,22 +174,34 @@ function TabItem({ label, isFocused, isMiddle, onPress, iconColor, options, rout
   return (
     <Pressable
       onPress={onPress}
-      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 }}
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 10 }}
       accessibilityRole="tab"
       accessibilityState={{ selected: isFocused }}
       accessibilityLabel={label}
     >
+      {/* Aktif gösterge — tab bar'ın ÜSTÜNE taşar (overflow:visible parent ile çalışır).
+          Modern Material Design 3 / iOS 17 pattern: ince yatay pill çubuk. */}
+      <AnimatedView
+        style={[{
+          position: 'absolute',
+          top: -3,
+          width: 28,
+          height: 3,
+          borderRadius: 2,
+          backgroundColor: universityColors.turquoise,
+          shadowColor: universityColors.turquoise,
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.5,
+          shadowRadius: 4,
+          elevation: 4,
+        }, dotStyle]}
+      />
       <AnimatedView style={scaleStyle}>
         {tabBarIcon?.({ color: iconColor, size: 24 })}
       </AnimatedView>
-      <Text style={{ fontSize: 10, marginTop: 2, color: textColor, fontWeight: isFocused ? '600' : '400' }}>
+      <Text style={{ fontSize: 10, marginTop: 4, color: textColor, fontWeight: isFocused ? '600' : '400' }}>
         {label}
       </Text>
-      <AnimatedView style={[{
-        width: 4, height: 4, borderRadius: 2,
-        backgroundColor: universityColors.turquoise,
-        marginTop: 2,
-      }, dotStyle]} />
     </Pressable>
   );
 }

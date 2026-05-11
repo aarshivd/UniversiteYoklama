@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -6,20 +7,19 @@ using System.Text;
 using System.Text.Json;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
+using UniversiteYoklamaAPI.Hubs;
 using UniversiteYoklamaAPI.Models;
 
 namespace UniversiteYoklamaAPI.Services
 {
-    /// <summary>
-    /// Cihaz yönetimi servisi implementasyonu
-    /// GÜVENLİK KRİTİK: Ham fingerprint asla saklanmaz veya loglanmaz!
-    /// </summary>
     public class DeviceService : IDeviceService
     {
         private readonly ApplicationDbContext _context;
         private readonly IConfiguration _configuration;
         private readonly ILogger<DeviceService> _logger;
         private readonly IEmailService _emailService;
+        private readonly IPushNotificationService? _pushService;
+        private readonly IHubContext<DeviceHub>? _deviceHub;
         private readonly string _deviceHashSalt;
 
         public DeviceService(
@@ -27,17 +27,19 @@ namespace UniversiteYoklamaAPI.Services
             IConfiguration configuration,
             ILogger<DeviceService> logger,
             IEmailService emailService,
-            IWebHostEnvironment environment)
+            IWebHostEnvironment environment,
+            IPushNotificationService? pushService = null,
+            IHubContext<DeviceHub>? deviceHub = null)
         {
             _context = context;
             _configuration = configuration;
             _logger = logger;
             _emailService = emailService;
+            _pushService = pushService;
+            _deviceHub = deviceHub;
 
-            // ✅ SECURITY FIX #10: Read device hash salt from environment variable
             _deviceHashSalt = Environment.GetEnvironmentVariable("DEVICE_HASH_SALT") ?? "";
 
-            // Fallback to config only in development
             if (string.IsNullOrEmpty(_deviceHashSalt))
             {
                 if (environment.IsDevelopment())
@@ -56,7 +58,6 @@ namespace UniversiteYoklamaAPI.Services
                     "Device hash salt not configured. Set DEVICE_HASH_SALT environment variable or configure in appsettings.json (development only)");
             }
 
-            // Validate salt length (minimum 32 characters for security)
             if (_deviceHashSalt.Length < 32)
             {
                 throw new InvalidOperationException(
@@ -66,10 +67,6 @@ namespace UniversiteYoklamaAPI.Services
 
         #region Device Hashing & Validation
 
-        /// <summary>
-        /// Fingerprint'i güvenli şekilde hash'ler
-        /// Format: BASE64(SHA256(salt + ":" + fingerprint))
-        /// </summary>
         public string HashFingerprint(string fingerprint)
         {
             if (string.IsNullOrWhiteSpace(fingerprint))
@@ -81,10 +78,6 @@ namespace UniversiteYoklamaAPI.Services
             return Convert.ToBase64String(hashBytes);
         }
 
-        /// <summary>
-        /// Fingerprint'in saklanan hash ile eşleşip eşleşmediğini kontrol eder
-        /// Constant-time comparison kullanır (timing attack koruması)
-        /// </summary>
         public bool VerifyDeviceHash(string fingerprint, string storedHash)
         {
             if (string.IsNullOrWhiteSpace(fingerprint) || string.IsNullOrWhiteSpace(storedHash))
@@ -100,10 +93,24 @@ namespace UniversiteYoklamaAPI.Services
 
         #region Device Registration & Lookup
 
-        public async Task<StudentDevice?> GetActiveDeviceAsync(int userId)
+        public async Task<StudentDevice?> GetActiveDeviceAsync(int userId, DevicePlatform? platform = null)
         {
+            var query = _context.StudentDevices
+                .Where(d => d.UserId == userId && d.IsActive);
+
+            if (platform.HasValue)
+            {
+                query = query.Where(d => d.Platform == platform.Value);
+            }
+
+            return await query.FirstOrDefaultAsync();
+        }
+
+        public async Task<StudentDevice?> GetActiveDeviceByDPoPThumbprintAsync(string dpopKeyThumbprint)
+        {
+            if (string.IsNullOrEmpty(dpopKeyThumbprint)) return null;
             return await _context.StudentDevices
-                .FirstOrDefaultAsync(d => d.UserId == userId && d.IsActive);
+                .FirstOrDefaultAsync(d => d.IsActive && d.DPoPKeyThumbprint == dpopKeyThumbprint);
         }
 
         public async Task<List<StudentDevice>> GetUserDevicesAsync(int userId)
@@ -116,46 +123,79 @@ namespace UniversiteYoklamaAPI.Services
         }
 
         public async Task<StudentDevice> RegisterDeviceAsync(
-            int userId, 
-            string fingerprint, 
-            string? deviceName, 
-            string? userAgent, 
-            string? ipAddress)
+            int userId,
+            string fingerprint,
+            string? deviceName,
+            string? userAgent,
+            string? ipAddress,
+            string? dpopKeyThumbprint = null,
+            bool? isHardwareBacked = null,
+            string? securityLevel = null,
+            DevicePlatform platform = DevicePlatform.Web,
+            string? deviceModel = null,
+            string? osVersion = null,
+            string? brand = null)
         {
+            if (platform == DevicePlatform.Mobile && string.IsNullOrEmpty(dpopKeyThumbprint))
+            {
+                throw new InvalidOperationException(
+                    "DEVICE_REQUIRED: Mobile platform requires DPoP key thumbprint. " +
+                    "Client must send DPoP header with bind-device request.");
+            }
+
             var deviceHash = HashFingerprint(fingerprint);
 
-            // Önce mevcut aktif cihazları pasifleştir (olmamalı ama güvenlik için)
             var existingDevices = await _context.StudentDevices
-                .Where(d => d.UserId == userId && d.IsActive)
+                .Where(d => d.UserId == userId && d.IsActive && d.Platform == platform)
                 .ToListAsync();
 
             foreach (var device in existingDevices)
             {
                 device.IsActive = false;
                 device.DeactivatedAt = DateTime.UtcNow;
-                device.DeactivationReason = "Yeni cihaz kaydı yapıldı";
+                device.DeactivationReason = $"Yeni cihaz kaydı yapıldı ({PlatformDetector.GetDisplayName(platform)})";
+            }
+
+            if (!string.IsNullOrEmpty(dpopKeyThumbprint))
+            {
+                var conflict = await _context.StudentDevices
+                    .FirstOrDefaultAsync(d => d.IsActive
+                        && d.DPoPKeyThumbprint == dpopKeyThumbprint
+                        && d.UserId != userId);
+                if (conflict != null)
+                {
+                    throw new InvalidOperationException(
+                        "DEVICE_CONFLICT_CROSS_USER: Bu cihaz başka bir kullanıcıya kayıtlı. " +
+                        "Lütfen kendi cihazınızdan tekrar deneyin.");
+                }
             }
 
             var newDevice = new StudentDevice
             {
                 UserId = userId,
                 DeviceHash = deviceHash,
+                DPoPKeyThumbprint = dpopKeyThumbprint,
+                IsHardwareBacked = isHardwareBacked == true,
+                SecurityLevel = securityLevel,
                 DeviceName = deviceName,
                 UserAgent = userAgent,
                 RegisteredFromIp = ipAddress,
                 RegisteredAt = DateTime.UtcNow,
                 LastUsedAt = DateTime.UtcNow,
-                IsActive = true
+                IsActive = true,
+                Platform = platform,
+                DeviceModel = deviceModel,
+                OsVersion = osVersion,
+                Brand = brand
             };
 
             _context.StudentDevices.Add(newDevice);
             await _context.SaveChangesAsync();
 
-            // Audit log
             await LogAuditAsync(
                 AuditActions.DeviceRegistered,
                 userId,
-                JsonSerializer.Serialize(new { deviceName, hasUserAgent = !string.IsNullOrEmpty(userAgent) }),
+                JsonSerializer.Serialize(new { deviceName, platform = platform.ToString(), hardwareBacked = isHardwareBacked == true, hasUserAgent = !string.IsNullOrEmpty(userAgent) }),
                 ipAddress,
                 userAgent,
                 "/api/auth/login",
@@ -163,7 +203,9 @@ namespace UniversiteYoklamaAPI.Services
                 null,
                 deviceHash);
 
-            _logger.LogInformation("Device registered for user {UserId}", userId);
+            _logger.LogInformation(
+                "Device registered for user {UserId} on platform {Platform} (hardware-backed: {IsHardwareBacked}, level: {SecurityLevel})",
+                userId, platform, isHardwareBacked == true, securityLevel ?? "unknown");
             return newDevice;
         }
 
@@ -182,34 +224,31 @@ namespace UniversiteYoklamaAPI.Services
         #region Device Change Requests
 
         public async Task<DeviceChangeRequest> CreateChangeRequestAsync(
-            int userId, 
-            string? newFingerprint, 
-            string? newDeviceName, 
+            int userId,
+            string? newFingerprint,
+            string? newDeviceName,
             string reason,
             string? ipAddress,
-            string? userAgent)
+            string? userAgent,
+            List<int>? fileIds = null)
         {
-            // WebAuthn mimarisinde fingerprint opsiyoneldir:
-            // Yeni cihaz, onay sonrası biyometrik kayıt ile kaydedilir
-            var newDeviceHash = !string.IsNullOrWhiteSpace(newFingerprint) 
-                ? HashFingerprint(newFingerprint) 
+            var newDeviceHash = !string.IsNullOrWhiteSpace(newFingerprint)
+                ? HashFingerprint(newFingerprint)
                 : null;
             var activeDevice = await GetActiveDeviceAsync(userId);
 
             if (activeDevice == null)
                 throw new InvalidOperationException("Aktif cihaz bulunamadı");
 
-            // Mevcut bekleyen talep var mı kontrol et
             var existingPending = await GetPendingChangeRequestAsync(userId);
             if (existingPending != null)
                 throw new InvalidOperationException("Zaten bekleyen bir cihaz değişiklik talebiniz var");
 
-            // Rate limit kontrolü
-            var maxPerMonth = _configuration.GetValue<int>("DeviceSettings:MaxChangeRequestsPerMonth", 2);
-            if (!await CanCreateChangeRequestAsync(userId, maxPerMonth))
-                throw new InvalidOperationException($"Aylık cihaz değişiklik talep limitinizi ({maxPerMonth}) aştınız");
+            var maxSemester = _configuration.GetValue<int>("DeviceSettings:MaxChangeRequestsPerSemester", 3);
+            var semesterCount = await GetSemesterChangeRequestCountAsync(userId);
+            if (semesterCount >= maxSemester)
+                throw new InvalidOperationException($"Bu dönem cihaz değişiklik talep hakkınız ({maxSemester}) doldu. Bir sonraki dönemi bekleyin.");
 
-            // Approval token oluştur
             var approvalToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
             var tokenExpiryMinutes = _configuration.GetValue<int>("DeviceSettings:ApprovalTokenExpiryMinutes", 10);
 
@@ -231,11 +270,27 @@ namespace UniversiteYoklamaAPI.Services
             _context.DeviceChangeRequests.Add(request);
             await _context.SaveChangesAsync();
 
-            // Audit log
+            if (fileIds != null && fileIds.Count > 0)
+            {
+                var orphanFiles = await _context.DeviceChangeRequestFiles
+                    .Where(f => fileIds.Contains(f.Id) && f.DeviceChangeRequestId == null)
+                    .ToListAsync();
+
+                foreach (var file in orphanFiles)
+                {
+                    file.DeviceChangeRequestId = request.Id;
+                }
+
+                if (orphanFiles.Count > 0)
+                {
+                    await _context.SaveChangesAsync();
+                }
+            }
+
             await LogAuditAsync(
                 AuditActions.DeviceChangeRequested,
                 userId,
-                JsonSerializer.Serialize(new { requestId = request.Id, reason }),
+                JsonSerializer.Serialize(new { requestId = request.Id, reason, fileCount = fileIds?.Count ?? 0 }),
                 ipAddress,
                 userAgent,
                 "/api/devices/requests",
@@ -243,7 +298,6 @@ namespace UniversiteYoklamaAPI.Services
                 null,
                 newDeviceHash);
 
-            // Öğrenciye email gönder
             var user = await _context.Users.FindAsync(userId);
             if (user != null)
             {
@@ -284,7 +338,7 @@ namespace UniversiteYoklamaAPI.Services
                     NewDeviceName = r.NewDeviceName,
                     Reason = r.Reason,
                     RequestedAt = r.RequestedAt,
-                    Status = r.Status,
+                    Status = r.Status.ToString(),
                     ProcessedAt = r.ProcessedAt,
                     ProcessedByName = r.Processor != null ? $"{r.Processor.FirstName} {r.Processor.LastName}" : null,
                     AdminNotes = r.AdminNotes,
@@ -310,7 +364,6 @@ namespace UniversiteYoklamaAPI.Services
                 if (request == null || request.Status != DeviceChangeStatus.Pending)
                     return false;
 
-                // WebAuthn credential'ı deaktive et (yeni cihaz, giriş sırasında kaydedilir)
                 var activeCredential = await _context.WebAuthnCredentials
                     .FirstOrDefaultAsync(c => c.UserId == request.UserId && c.IsActive);
 
@@ -322,7 +375,6 @@ namespace UniversiteYoklamaAPI.Services
                         request.UserId, request.Id);
                 }
 
-                // Eski StudentDevice'ı da pasifleştir (varsa, geriye uyumluluk)
                 var oldDevice = await _context.StudentDevices
                     .FirstOrDefaultAsync(d => d.UserId == request.UserId && d.IsActive);
 
@@ -334,18 +386,15 @@ namespace UniversiteYoklamaAPI.Services
                     oldDevice.DeactivationReason = $"Cihaz değişiklik talebi onaylandı (Talep #{request.Id})";
                 }
 
-                // Talebi güncelle
                 request.Status = DeviceChangeStatus.Approved;
                 request.ProcessedAt = DateTime.UtcNow;
                 request.ProcessedBy = adminId;
                 request.AdminNotes = adminNotes;
 
-                // Token versiyonunu artır (tüm eski tokenları geçersiz kıl)
                 await IncrementTokenVersionAsync(request.UserId);
 
                 await _context.SaveChangesAsync();
 
-                // Audit log
                 await LogAuditAsync(
                     AuditActions.DeviceChangeApproved,
                     adminId,
@@ -357,11 +406,19 @@ namespace UniversiteYoklamaAPI.Services
                     null,
                     request.NewDeviceHash);
 
-                // Öğrenciye email gönder
                 if (request.User != null)
                 {
                     await SendDeviceChangeApprovedEmailAsync(request.User.Email, request.User.FirstName);
                 }
+
+                FireAndForgetPush(request.UserId, approved: true, adminNotes);
+
+                FireAndForgetHubBroadcast(request.UserId, DeviceHubEvents.DeviceApproved, new
+                {
+                    requestId,
+                    approvedAt = DateTime.UtcNow,
+                    adminNotes,
+                });
 
                 _logger.LogInformation("Device change request approved: {RequestId} by admin {AdminId}", requestId, adminId);
                 return true;
@@ -371,6 +428,44 @@ namespace UniversiteYoklamaAPI.Services
                 _logger.LogError(ex, "Error approving device change request {RequestId}", requestId);
                 throw;
             }
+        }
+
+        private void FireAndForgetHubBroadcast(int userId, string eventName, object payload)
+        {
+            if (_deviceHub == null) return;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await _deviceHub.Clients.Group(DeviceHub.GroupForUser(userId))
+                        .SendAsync(eventName, payload);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex,
+                        "DeviceHub broadcast başarısız (event={Event}, userId={UserId})",
+                        eventName, userId);
+                }
+            });
+        }
+
+        private void FireAndForgetPush(int userId, bool approved, string? adminNotes)
+        {
+            if (_pushService == null) return;
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await _pushService.SendDeviceChangeRequestStatusAsync(userId, approved, adminNotes);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex,
+                        "Push notification gönderilemedi (device-change {Status}, userId={UserId})",
+                        approved ? "approved" : "rejected", userId);
+                }
+            });
         }
 
         public async Task<bool> RejectChangeRequestAsync(int requestId, int adminId, string reason, string? adminNotes = null, string? ipAddress = null, string? userAgent = null)
@@ -389,7 +484,6 @@ namespace UniversiteYoklamaAPI.Services
 
             await _context.SaveChangesAsync();
 
-            // Audit log
             await LogAuditAsync(
                 AuditActions.DeviceChangeRejected,
                 adminId,
@@ -399,11 +493,20 @@ namespace UniversiteYoklamaAPI.Services
                 $"/api/admin/devices/requests/{requestId}/reject",
                 true);
 
-            // Öğrenciye email gönder
             if (request.User != null)
             {
                 await SendDeviceChangeRejectedEmailAsync(request.User.Email, request.User.FirstName, reason);
             }
+
+            FireAndForgetPush(request.UserId, approved: false, reason);
+
+            FireAndForgetHubBroadcast(request.UserId, DeviceHubEvents.DeviceRejected, new
+            {
+                requestId,
+                rejectedAt = DateTime.UtcNow,
+                reason,
+                adminNotes,
+            });
 
             _logger.LogInformation("Device change request rejected: {RequestId} by admin {AdminId}", requestId, adminId);
             return true;
@@ -423,7 +526,6 @@ namespace UniversiteYoklamaAPI.Services
 
             await _context.SaveChangesAsync();
 
-            // Audit log
             await LogAuditAsync(
                 AuditActions.DeviceChangeCancelled,
                 userId,
@@ -440,8 +542,8 @@ namespace UniversiteYoklamaAPI.Services
         public async Task<int> ExpireOldRequestsAsync()
         {
             var expiredRequests = await _context.DeviceChangeRequests
-                .Where(r => r.Status == DeviceChangeStatus.Pending && 
-                           r.ApprovalTokenExpiry != null && 
+                .Where(r => r.Status == DeviceChangeStatus.Pending &&
+                           r.ApprovalTokenExpiry != null &&
                            r.ApprovalTokenExpiry < DateTime.UtcNow)
                 .ToListAsync();
 
@@ -473,8 +575,8 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(r => r.User)
                     .ThenInclude(u => u!.Faculty)
                 .Include(r => r.Processor)
-                .Where(r => r.Status == DeviceChangeStatus.Pending && 
-                           r.User != null && 
+                .Where(r => r.Status == DeviceChangeStatus.Pending &&
+                           r.User != null &&
                            r.User.DepartmentId == departmentId);
 
             return await GetRequestListAsync(query, page, pageSize);
@@ -488,8 +590,8 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(r => r.User)
                     .ThenInclude(u => u!.Faculty)
                 .Include(r => r.Processor)
-                .Where(r => r.Status == DeviceChangeStatus.Pending && 
-                           r.User != null && 
+                .Where(r => r.Status == DeviceChangeStatus.Pending &&
+                           r.User != null &&
                            r.User.FacultyId == facultyId);
 
             return await GetRequestListAsync(query, page, pageSize);
@@ -508,51 +610,115 @@ namespace UniversiteYoklamaAPI.Services
             return await GetRequestListAsync(query, page, pageSize);
         }
 
+        public async Task<DeviceChangeRequestListDto> GetRequestsAsync(
+            string? status,
+            int? departmentId,
+            int? facultyId,
+            int page,
+            int pageSize)
+        {
+            var query = _context.DeviceChangeRequests
+                .Include(r => r.User)
+                    .ThenInclude(u => u!.Department)
+                .Include(r => r.User)
+                    .ThenInclude(u => u!.Faculty)
+                .Include(r => r.Processor)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<DeviceChangeStatus>(status, ignoreCase: true, out var statusEnum))
+                query = query.Where(r => r.Status == statusEnum);
+
+            if (departmentId.HasValue)
+                query = query.Where(r => r.User != null && r.User.DepartmentId == departmentId.Value);
+
+            if (facultyId.HasValue)
+                query = query.Where(r => r.User != null && r.User.FacultyId == facultyId.Value);
+
+            return await GetRequestListAsync(query, page, pageSize);
+        }
+
         private async Task<DeviceChangeRequestListDto> GetRequestListAsync(IQueryable<DeviceChangeRequest> query, int page, int pageSize)
         {
             var totalCount = await query.CountAsync();
-            
-            var requests = await query
+
+            var entities = await query
                 .OrderByDescending(r => r.RequestedAt)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(r => new DeviceChangeRequestDto
-                {
-                    Id = r.Id,
-                    UserId = r.UserId,
-                    StudentName = r.User != null ? $"{r.User.FirstName} {r.User.LastName}" : null,
-                    StudentNumber = r.User != null ? r.User.StudentNumber : null,
-                    StudentEmail = r.User != null ? r.User.Email : null,
-                    DepartmentId = r.User != null ? r.User.DepartmentId : null,
-                    DepartmentName = r.User != null && r.User.Department != null ? r.User.Department.Name : null,
-                    FacultyId = r.User != null ? r.User.FacultyId : null,
-                    FacultyName = r.User != null && r.User.Faculty != null ? r.User.Faculty.Name : null,
-                    StudentDepartmentId = r.User != null ? r.User.DepartmentId : null,
-                    StudentFacultyId = r.User != null ? r.User.FacultyId : null,
-                    OldDeviceHashSuffix = r.OldDeviceHash.Length > 8 ? r.OldDeviceHash.Substring(r.OldDeviceHash.Length - 8) : r.OldDeviceHash,
-                    NewDeviceHashSuffix = r.NewDeviceHash.Length > 8 ? r.NewDeviceHash.Substring(r.NewDeviceHash.Length - 8) : r.NewDeviceHash,
-                    NewDeviceName = r.NewDeviceName,
-                    Reason = r.Reason,
-                    RequestedAt = r.RequestedAt,
-                    Status = r.Status,
-                    ProcessedAt = r.ProcessedAt,
-                    ProcessedByName = r.Processor != null ? $"{r.Processor.FirstName} {r.Processor.LastName}" : null,
-                    AdminNotes = r.AdminNotes,
-                    RequestedFromIp = r.RequestedFromIp
-                })
                 .ToListAsync();
+
+            var requests = entities.Select(r => new DeviceChangeRequestDto
+            {
+                Id = r.Id,
+                UserId = r.UserId,
+                StudentName = r.User != null ? $"{r.User.FirstName} {r.User.LastName}" : null,
+                StudentNumber = r.User != null ? r.User.StudentNumber : null,
+                StudentEmail = r.User != null ? r.User.Email : null,
+                DepartmentId = r.User != null ? r.User.DepartmentId : null,
+                DepartmentName = r.User != null ? r.User.Department?.Name : null,
+                FacultyId = r.User != null ? r.User.FacultyId : null,
+                FacultyName = r.User != null ? r.User.Faculty?.Name : null,
+                StudentDepartmentId = r.User != null ? r.User.DepartmentId : null,
+                StudentFacultyId = r.User != null ? r.User.FacultyId : null,
+                OldDeviceHashSuffix = r.OldDeviceHash != null && r.OldDeviceHash.Length > 8
+                    ? r.OldDeviceHash[^8..]
+                    : r.OldDeviceHash,
+                NewDeviceHashSuffix = r.NewDeviceHash != null && r.NewDeviceHash.Length > 8
+                    ? r.NewDeviceHash[^8..]
+                    : r.NewDeviceHash,
+                NewDeviceName = r.NewDeviceName,
+                Reason = r.Reason,
+                RequestedAt = r.RequestedAt,
+                Status = r.Status.ToString(),
+                ProcessedAt = r.ProcessedAt,
+                ProcessedByName = r.Processor != null ? $"{r.Processor.FirstName} {r.Processor.LastName}" : null,
+                AdminNotes = r.AdminNotes,
+                RequestedFromIp = r.RequestedFromIp,
+                OldDevicePlatform = r.OldDevicePlatform?.ToString(),
+                NewDevicePlatform = r.NewDevicePlatform?.ToString(),
+            }).ToList();
+
+            var userIds = requests.Select(r => r.UserId).Distinct().ToList();
+            if (userIds.Any())
+            {
+                var studentDevices = await _context.StudentDevices
+                    .Where(d => userIds.Contains(d.UserId) && d.IsActive)
+                    .Select(d => new { d.UserId, d.DeviceName, d.LastUsedAt, d.UserAgent })
+                    .ToListAsync();
+
+                var webAuthnDevices = await _context.WebAuthnCredentials
+                    .Where(c => userIds.Contains(c.UserId) && c.IsActive)
+                    .Select(c => new { c.UserId, c.DeviceName, c.LastUsedAt, c.UserAgent })
+                    .ToListAsync();
+
+                var combinedDevices = studentDevices.Concat(webAuthnDevices)
+                    .GroupBy(d => d.UserId)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => g.OrderByDescending(d => d.LastUsedAt).First()
+                    );
+
+                foreach (var req in requests)
+                {
+                    if (combinedDevices.TryGetValue(req.UserId, out var device))
+                    {
+                        req.OldDeviceName = FormatDeviceLabel(device.DeviceName, device.UserAgent);
+                        req.OldDeviceLastSeenAt = device.LastUsedAt;
+                    }
+                }
+            }
 
             return new DeviceChangeRequestListDto
             {
                 Requests = requests,
                 TotalCount = totalCount,
-                PendingCount = totalCount // Zaten pending filtrelenmiş
+                PendingCount = totalCount
             };
         }
 
         public async Task<DeviceChangeRequestDto?> GetChangeRequestByIdAsync(int requestId)
         {
-            return await _context.DeviceChangeRequests
+            var dto = await _context.DeviceChangeRequests
                 .Include(r => r.User)
                     .ThenInclude(u => u!.Department)
                 .Include(r => r.User)
@@ -572,18 +738,85 @@ namespace UniversiteYoklamaAPI.Services
                     FacultyName = r.User != null && r.User.Faculty != null ? r.User.Faculty.Name : null,
                     StudentDepartmentId = r.User != null ? r.User.DepartmentId : null,
                     StudentFacultyId = r.User != null ? r.User.FacultyId : null,
-                    OldDeviceHashSuffix = r.OldDeviceHash.Length > 8 ? r.OldDeviceHash.Substring(r.OldDeviceHash.Length - 8) : r.OldDeviceHash,
-                    NewDeviceHashSuffix = r.NewDeviceHash.Length > 8 ? r.NewDeviceHash.Substring(r.NewDeviceHash.Length - 8) : r.NewDeviceHash,
+                    OldDeviceHashSuffix = r.OldDeviceHash != null && r.OldDeviceHash.Length > 8
+                        ? r.OldDeviceHash.Substring(r.OldDeviceHash.Length - 8)
+                        : r.OldDeviceHash,
+                    NewDeviceHashSuffix = r.NewDeviceHash != null && r.NewDeviceHash.Length > 8
+                        ? r.NewDeviceHash.Substring(r.NewDeviceHash.Length - 8)
+                        : r.NewDeviceHash,
                     NewDeviceName = r.NewDeviceName,
                     Reason = r.Reason,
                     RequestedAt = r.RequestedAt,
-                    Status = r.Status,
+                    Status = r.Status.ToString(),
                     ProcessedAt = r.ProcessedAt,
                     ProcessedByName = r.Processor != null ? $"{r.Processor.FirstName} {r.Processor.LastName}" : null,
                     AdminNotes = r.AdminNotes,
-                    RequestedFromIp = r.RequestedFromIp
+                    RequestedFromIp = r.RequestedFromIp,
+                    OldDevicePlatform = r.OldDevicePlatform.HasValue ? r.OldDevicePlatform.Value.ToString() : null,
+                    NewDevicePlatform = r.NewDevicePlatform.HasValue ? r.NewDevicePlatform.Value.ToString() : null,
                 })
                 .FirstOrDefaultAsync();
+
+            if (dto == null) return null;
+
+            var studentDevice = await _context.StudentDevices
+                .Where(d => d.UserId == dto.UserId && d.IsActive)
+                .OrderByDescending(d => d.LastUsedAt)
+                .Select(d => new { d.DeviceName, d.LastUsedAt, d.UserAgent })
+                .FirstOrDefaultAsync();
+
+            var webAuthnDevice = await _context.WebAuthnCredentials
+                .Where(c => c.UserId == dto.UserId && c.IsActive)
+                .OrderByDescending(c => c.LastUsedAt)
+                .Select(c => new { c.DeviceName, c.LastUsedAt, c.UserAgent })
+                .FirstOrDefaultAsync();
+
+            var pickStudentDevice = studentDevice != null && (webAuthnDevice == null || studentDevice.LastUsedAt >= webAuthnDevice.LastUsedAt);
+            var device = pickStudentDevice ? studentDevice : webAuthnDevice;
+
+            if (device != null)
+            {
+                dto.OldDeviceName = FormatDeviceLabel(device.DeviceName, device.UserAgent);
+                dto.OldDeviceLastSeenAt = device.LastUsedAt;
+            }
+            else
+            {
+                var inactiveStudent = await _context.StudentDevices
+                    .Where(d => d.UserId == dto.UserId)
+                    .OrderByDescending(d => d.LastUsedAt)
+                    .Select(d => new { d.DeviceName, d.LastUsedAt, d.UserAgent })
+                    .FirstOrDefaultAsync();
+
+                var inactiveWebAuthn = await _context.WebAuthnCredentials
+                    .Where(c => c.UserId == dto.UserId)
+                    .OrderByDescending(c => c.LastUsedAt)
+                    .Select(c => new { c.DeviceName, c.LastUsedAt, c.UserAgent })
+                    .FirstOrDefaultAsync();
+
+                var pickInactiveStudent = inactiveStudent != null && (inactiveWebAuthn == null || inactiveStudent.LastUsedAt >= inactiveWebAuthn.LastUsedAt);
+                var anyDevice = pickInactiveStudent ? inactiveStudent : inactiveWebAuthn;
+
+                if (anyDevice != null)
+                {
+                    dto.OldDeviceName = FormatDeviceLabel(anyDevice.DeviceName, anyDevice.UserAgent);
+                    dto.OldDeviceLastSeenAt = anyDevice.LastUsedAt;
+                }
+            }
+
+            dto.Files = await _context.DeviceChangeRequestFiles
+                .Where(f => f.DeviceChangeRequestId == requestId)
+                .OrderBy(f => f.UploadedAt)
+                .Select(f => new DeviceChangeRequestFileDto
+                {
+                    Id = f.Id,
+                    OriginalFileName = f.OriginalFileName,
+                    ContentType = f.ContentType,
+                    FileSize = f.FileSize,
+                    UploadedAt = f.UploadedAt,
+                })
+                .ToListAsync();
+
+            return dto;
         }
 
         public async Task<StudentDeviceListDto?> GetStudentDevicesForAdminAsync(int studentId, int adminId)
@@ -611,7 +844,13 @@ namespace UniversiteYoklamaAPI.Services
                     IsActive = d.IsActive,
                     DeactivatedAt = d.DeactivatedAt,
                     DeactivatedByName = d.Deactivator != null ? $"{d.Deactivator.FirstName} {d.Deactivator.LastName}" : null,
-                    DeactivationReason = d.DeactivationReason
+                    DeactivationReason = d.DeactivationReason,
+                    Platform = d.Platform.ToString(),
+                    IsHardwareBacked = d.IsHardwareBacked,
+                    SecurityLevel = d.SecurityLevel,
+                    DeviceModel = d.DeviceModel,
+                    OsVersion = d.OsVersion,
+                    Brand = d.Brand
                 })
                 .ToListAsync();
 
@@ -647,7 +886,13 @@ namespace UniversiteYoklamaAPI.Services
                     IsActive = d.IsActive,
                     DeactivatedAt = d.DeactivatedAt,
                     DeactivatedByName = d.Deactivator != null ? $"{d.Deactivator.FirstName} {d.Deactivator.LastName}" : null,
-                    DeactivationReason = d.DeactivationReason
+                    DeactivationReason = d.DeactivationReason,
+                    Platform = d.Platform.ToString(),
+                    IsHardwareBacked = d.IsHardwareBacked,
+                    SecurityLevel = d.SecurityLevel,
+                    DeviceModel = d.DeviceModel,
+                    OsVersion = d.OsVersion,
+                    Brand = d.Brand
                 })
                 .ToListAsync();
 
@@ -671,54 +916,140 @@ namespace UniversiteYoklamaAPI.Services
             if (student == null)
                 return false;
 
-            // AlfaAdmin tüm öğrencilere erişebilir
             if (role == UserRoles.AlfaAdmin)
                 return true;
 
-            // SuperAdmin kendi fakültesindeki öğrencilere erişebilir
             if (role == UserRoles.SuperAdmin && facultyId.HasValue)
                 return student.FacultyId == facultyId.Value;
 
-            // Admin kendi bölümündeki öğrencilere erişebilir
             if (role == UserRoles.Admin && departmentId.HasValue)
                 return student.DepartmentId == departmentId.Value;
 
             return false;
         }
 
-        public async Task<bool> DeactivateDeviceByAdminAsync(int deviceId, int studentId, int adminId, string reason, string? ipAddress = null, string? userAgent = null)
+        public async Task<bool> DeactivateDeviceByAdminAsync(int deviceId, int studentId, int adminId, string reason, string? ipAddress = null, string? userAgent = null, string source = "student_device")
         {
-            var device = await _context.StudentDevices
-                .FirstOrDefaultAsync(d => d.Id == deviceId && d.UserId == studentId);
+            var normalizedSource = string.IsNullOrWhiteSpace(source) ? "student_device" : source.Trim().ToLowerInvariant();
+            var now = DateTime.UtcNow;
+            string? deviceHashForAudit = null;
 
-            if (device == null || !device.IsActive)
-                return false;
+            if (normalizedSource == "webauthn")
+            {
+                var credential = await _context.WebAuthnCredentials
+                    .FirstOrDefaultAsync(c => c.Id == deviceId && c.UserId == studentId);
 
-            device.IsActive = false;
-            device.DeactivatedAt = DateTime.UtcNow;
-            device.DeactivatedBy = adminId;
-            device.DeactivationReason = reason;
+                if (credential == null || !credential.IsActive)
+                    return false;
 
-            // Token versiyonunu artır
-            await IncrementTokenVersionAsync(device.UserId);
+                credential.IsActive = false;
+            }
+            else
+            {
+                var device = await _context.StudentDevices
+                    .FirstOrDefaultAsync(d => d.Id == deviceId && d.UserId == studentId);
+
+                if (device == null || !device.IsActive)
+                    return false;
+
+                device.IsActive = false;
+                device.DeactivatedAt = now;
+                device.DeactivatedBy = adminId;
+                device.DeactivationReason = reason;
+                deviceHashForAudit = device.DeviceHash;
+            }
+
+            await IncrementTokenVersionAsync(studentId);
 
             await _context.SaveChangesAsync();
 
-            // Audit log
             await LogAuditAsync(
                 AuditActions.DeviceDeactivated,
                 adminId,
-                JsonSerializer.Serialize(new { deviceId, studentId, reason }),
+                JsonSerializer.Serialize(new { deviceId, studentId, reason, source = normalizedSource }),
                 ipAddress,
                 userAgent,
                 $"/api/admin/devices/students/{studentId}/devices/{deviceId}/deactivate",
                 true,
                 null,
-                device.DeviceHash);
+                deviceHashForAudit);
 
-            _logger.LogInformation("Device {DeviceId} for student {StudentId} deactivated by admin {AdminId}",
-                deviceId, studentId, adminId);
+            FireAndForgetHubBroadcast(studentId, DeviceHubEvents.DeviceDeactivated, new
+            {
+                deviceId,
+                source = normalizedSource,
+                reason,
+                deactivatedAt = now,
+            });
+
+            _logger.LogInformation(
+                "Device {DeviceId} (source={Source}) for student {StudentId} deactivated by admin {AdminId}",
+                deviceId, normalizedSource, studentId, adminId);
             return true;
+        }
+
+        public async Task<int> ResetAllDevicesAsync(int studentId, int adminId, string? reason, string? ipAddress = null, string? userAgent = null)
+        {
+            var trimmedReason = string.IsNullOrWhiteSpace(reason) ? "Admin tarafından tüm cihazlar sıfırlandı" : reason.Trim();
+
+            var activeDevices = await _context.StudentDevices
+                .Where(d => d.UserId == studentId && d.IsActive)
+                .ToListAsync();
+
+            var activeCredentials = await _context.WebAuthnCredentials
+                .Where(c => c.UserId == studentId && c.IsActive)
+                .ToListAsync();
+
+            if (activeDevices.Count == 0 && activeCredentials.Count == 0)
+            {
+                _logger.LogInformation(
+                    "ResetAllDevices: student {StudentId} için deaktive edilecek aktif cihaz/credential yok (admin {AdminId})",
+                    studentId, adminId);
+                return 0;
+            }
+
+            var now = DateTime.UtcNow;
+
+            foreach (var d in activeDevices)
+            {
+                d.IsActive = false;
+                d.DeactivatedAt = now;
+                d.DeactivatedBy = adminId;
+                d.DeactivationReason = trimmedReason;
+            }
+
+            foreach (var c in activeCredentials)
+            {
+                c.IsActive = false;
+            }
+
+            await IncrementTokenVersionAsync(studentId);
+
+            await _context.SaveChangesAsync();
+
+            await LogAuditAsync(
+                AuditActions.DeviceDeactivated,
+                adminId,
+                JsonSerializer.Serialize(new
+                {
+                    studentId,
+                    reason = trimmedReason,
+                    deactivatedDevices = activeDevices.Count,
+                    deactivatedCredentials = activeCredentials.Count,
+                    scope = "reset_all"
+                }),
+                ipAddress,
+                userAgent,
+                $"/api/admin/devices/students/{studentId}/reset",
+                true,
+                null,
+                null);
+
+            _logger.LogInformation(
+                "ResetAllDevices: student {StudentId} için {DeviceCount} cihaz + {CredCount} credential admin {AdminId} tarafından sıfırlandı",
+                studentId, activeDevices.Count, activeCredentials.Count, adminId);
+
+            return activeDevices.Count + activeCredentials.Count;
         }
 
         public async Task<bool> DeactivateDeviceAsync(int deviceId, int adminId, string reason)
@@ -732,12 +1063,10 @@ namespace UniversiteYoklamaAPI.Services
             device.DeactivatedBy = adminId;
             device.DeactivationReason = reason;
 
-            // Token versiyonunu artır
             await IncrementTokenVersionAsync(device.UserId);
 
             await _context.SaveChangesAsync();
 
-            // Audit log
             await LogAuditAsync(
                 AuditActions.DeviceDeactivated,
                 adminId,
@@ -749,8 +1078,64 @@ namespace UniversiteYoklamaAPI.Services
                 null,
                 device.DeviceHash);
 
+            FireAndForgetHubBroadcast(device.UserId, DeviceHubEvents.DeviceDeactivated, new
+            {
+                deviceId,
+                reason,
+                deactivatedAt = DateTime.UtcNow,
+            });
+
             _logger.LogInformation("Device {DeviceId} deactivated by admin {AdminId}", deviceId, adminId);
             return true;
+        }
+
+        public async Task<int> DeactivateByDPoPThumbprintAsync(int userId, string dpopThumbprint, string reason)
+        {
+            if (string.IsNullOrWhiteSpace(dpopThumbprint)) return 0;
+
+            var now = DateTime.UtcNow;
+            int deactivated = 0;
+
+            var devices = await _context.StudentDevices
+                .Where(d => d.UserId == userId && d.IsActive && d.DPoPKeyThumbprint == dpopThumbprint)
+                .ToListAsync();
+
+            foreach (var d in devices)
+            {
+                d.IsActive = false;
+                d.DeactivatedAt = now;
+                d.DeactivatedBy = userId;
+                d.DeactivationReason = reason;
+                deactivated++;
+            }
+
+            var creds = await _context.WebAuthnCredentials
+                .Where(c => c.UserId == userId && c.IsActive && c.DPoPKeyThumbprint == dpopThumbprint)
+                .ToListAsync();
+
+            foreach (var c in creds)
+            {
+                c.IsActive = false;
+                deactivated++;
+            }
+
+            if (deactivated > 0)
+            {
+                await _context.SaveChangesAsync();
+
+                await LogAuditAsync(
+                    AuditActions.DeviceDeactivated,
+                    userId,
+                    JsonSerializer.Serialize(new { reason, dpopThumbprintSuffix = dpopThumbprint[^Math.Min(8, dpopThumbprint.Length)..], devicesCount = devices.Count, credentialsCount = creds.Count }),
+                    null,
+                    null,
+                    "/api/auth/logout?mode=forget",
+                    true);
+
+                _logger.LogInformation("Deactivated {Count} devices/credentials for user {UserId} via DPoP thumbprint (reason: {Reason})", deactivated, userId, reason);
+            }
+
+            return deactivated;
         }
 
         public async Task<int> PurgeOldInactiveDevicesAsync(int monthsOld = 6)
@@ -766,7 +1151,7 @@ namespace UniversiteYoklamaAPI.Services
                 _context.StudentDevices.RemoveRange(oldDevices);
                 await _context.SaveChangesAsync();
                 
-                _logger.LogInformation("Purged {Count} old inactive devices older than {Months} months", 
+                _logger.LogInformation("Purged {Count} old inactive devices older than {Months} months",
                     oldDevices.Count, monthsOld);
             }
 
@@ -795,7 +1180,7 @@ namespace UniversiteYoklamaAPI.Services
                     null,
                     true);
 
-                _logger.LogInformation("Token version incremented for user {UserId} to {Version}", 
+                _logger.LogInformation("Token version incremented for user {UserId} to {Version}",
                     userId, user.TokenVersion);
             }
         }
@@ -811,20 +1196,37 @@ namespace UniversiteYoklamaAPI.Services
 
         #endregion
 
-        #region Rate Limiting
+        #region Rate Limiting (Per-Semester)
 
-        public async Task<int> GetMonthlyChangeRequestCountAsync(int userId)
+
+        public async Task<Semester?> GetCurrentSemesterAsync()
+            => await _context.Semesters.FirstOrDefaultAsync(s => s.IsCurrent && s.IsActive);
+
+        public async Task<int> GetSemesterSelfServiceCountAsync(int userId)
         {
-            var startOfMonth = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
-            
-            return await _context.DeviceChangeRequests
-                .CountAsync(r => r.UserId == userId && r.RequestedAt >= startOfMonth);
+            var sem = await GetCurrentSemesterAsync();
+            if (sem == null) return 0;
+
+            const string marker = "self-service";
+            return await _context.StudentDevices.CountAsync(d =>
+                d.UserId == userId &&
+                d.DeactivatedAt != null &&
+                d.DeactivatedAt >= sem.StartDate &&
+                d.DeactivatedAt <= sem.EndDate &&
+                d.DeactivationReason != null &&
+                d.DeactivationReason.Contains(marker));
         }
 
-        public async Task<bool> CanCreateChangeRequestAsync(int userId, int maxPerMonth = 2)
+        public async Task<int> GetSemesterChangeRequestCountAsync(int userId)
         {
-            var count = await GetMonthlyChangeRequestCountAsync(userId);
-            return count < maxPerMonth;
+            var sem = await GetCurrentSemesterAsync();
+            if (sem == null) return 0;
+
+            return await _context.DeviceChangeRequests.CountAsync(r =>
+                r.UserId == userId &&
+                r.RequestedAt >= sem.StartDate &&
+                r.RequestedAt <= sem.EndDate &&
+                r.Status != DeviceChangeStatus.Cancelled);
         }
 
         #endregion
@@ -945,15 +1347,16 @@ namespace UniversiteYoklamaAPI.Services
         #region Audit Logging
 
         public async Task LogAuditAsync(
-            string action, 
-            int? userId, 
-            string? details, 
-            string? ipAddress, 
-            string? userAgent, 
-            string? endpoint, 
-            bool isSuccess, 
+            string action,
+            int? userId,
+            string? details,
+            string? ipAddress,
+            string? userAgent,
+            string? endpoint,
+            bool isSuccess,
             string? errorMessage = null,
-            string? deviceHash = null)
+            string? deviceHash = null,
+            string? errorCode = null)
         {
             try
             {
@@ -967,6 +1370,7 @@ namespace UniversiteYoklamaAPI.Services
                     Endpoint = endpoint,
                     IsSuccess = isSuccess,
                     ErrorMessage = errorMessage,
+                    ErrorCode = errorCode,
                     CreatedAt = DateTime.UtcNow,
                     DeviceHash = deviceHash
                 };
@@ -976,7 +1380,6 @@ namespace UniversiteYoklamaAPI.Services
             }
             catch (Exception ex)
             {
-                // Audit log hatası ana işlemi engellemeyecek
                 _logger.LogError(ex, "Failed to create audit log for action {Action}", action);
             }
         }
@@ -1019,8 +1422,8 @@ namespace UniversiteYoklamaAPI.Services
                     IsSuccess = a.IsSuccess,
                     ErrorMessage = a.ErrorMessage,
                     CreatedAt = a.CreatedAt,
-                    DeviceHashSuffix = a.DeviceHash != null && a.DeviceHash.Length > 8 
-                        ? a.DeviceHash.Substring(a.DeviceHash.Length - 8) 
+                    DeviceHashSuffix = a.DeviceHash != null && a.DeviceHash.Length > 8
+                        ? a.DeviceHash.Substring(a.DeviceHash.Length - 8)
                         : a.DeviceHash
                 })
                 .ToListAsync();
@@ -1035,34 +1438,27 @@ namespace UniversiteYoklamaAPI.Services
                     .ThenInclude(u => u.Faculty)
                 .AsQueryable();
 
-            // User ID filter
             if (filter.UserId.HasValue)
                 query = query.Where(a => a.UserId == filter.UserId);
 
-            // Department filter
             if (filter.DepartmentId.HasValue)
                 query = query.Where(a => a.User != null && a.User.DepartmentId == filter.DepartmentId);
 
-            // Faculty filter
             if (filter.FacultyId.HasValue)
                 query = query.Where(a => a.User != null && a.User.FacultyId == filter.FacultyId);
 
-            // Action filter
             if (!string.IsNullOrEmpty(filter.Action))
                 query = query.Where(a => a.Action == filter.Action);
 
-            // Date range filter
             if (filter.StartDate.HasValue)
                 query = query.Where(a => a.CreatedAt >= filter.StartDate);
 
             if (filter.EndDate.HasValue)
                 query = query.Where(a => a.CreatedAt <= filter.EndDate);
 
-            // Success filter
             if (filter.IsSuccess.HasValue)
                 query = query.Where(a => a.IsSuccess == filter.IsSuccess);
 
-            // Search term filter (email, name, details)
             if (!string.IsNullOrEmpty(filter.SearchTerm))
             {
                 var searchLower = filter.SearchTerm.ToLower();
@@ -1212,16 +1608,14 @@ namespace UniversiteYoklamaAPI.Services
 
         #region Student Device Overview
 
-        public async Task<StudentDeviceOverviewListDto> GetStudentsWithDeviceOverviewAsync(
+        public async Task<StudentDeviceGroupListDto> GetStudentsWithDeviceGroupsAsync(
             string? search, bool? hasDevice, int? departmentId, int? facultyId,
             string role, int page, int pageSize)
         {
-            // Öğrencileri sorgula
             var query = _context.Users
                 .AsNoTracking()
                 .Where(u => u.UserType == UserRoles.Student && u.IsActive);
 
-            // Role-bazlı filtreleme
             if (role == UserRoles.Admin && departmentId.HasValue)
             {
                 query = query.Where(u => u.DepartmentId == departmentId.Value);
@@ -1230,15 +1624,12 @@ namespace UniversiteYoklamaAPI.Services
             {
                 query = query.Where(u => u.FacultyId == facultyId.Value);
             }
-            // AlfaAdmin: filtreleme yok (tüm sistem)
 
-            // Bölüm filtresi (ek)
-            if (departmentId.HasValue && role != UserRoles.Admin) // Admin zaten bölüme kısıtlı
+            if (departmentId.HasValue && role != UserRoles.Admin)
             {
                 query = query.Where(u => u.DepartmentId == departmentId.Value);
             }
 
-            // Arama
             if (!string.IsNullOrWhiteSpace(search))
             {
                 var searchLower = search.ToLower();
@@ -1248,69 +1639,394 @@ namespace UniversiteYoklamaAPI.Services
                     u.Email.ToLower().Contains(searchLower));
             }
 
-            // LEFT JOIN ile WebAuthn credential bilgisi
-            var joinedQuery = query
-                .GroupJoin(
-                    _context.WebAuthnCredentials.Where(c => c.IsActive),
-                    u => u.Id,
-                    c => c.UserId,
-                    (u, credentials) => new { User = u, Credentials = credentials })
-                .SelectMany(
-                    x => x.Credentials.DefaultIfEmpty(),
-                    (x, credential) => new { x.User, Credential = credential });
-
-            // Cihaz durumu filtresi
             if (hasDevice == true)
             {
-                joinedQuery = joinedQuery.Where(x => x.Credential != null);
+                query = query.Where(u =>
+                    _context.WebAuthnCredentials.Any(c => c.IsActive && c.UserId == u.Id) ||
+                    _context.StudentDevices.Any(d => d.IsActive && d.Platform == DevicePlatform.Mobile && d.UserId == u.Id));
             }
             else if (hasDevice == false)
             {
-                joinedQuery = joinedQuery.Where(x => x.Credential == null);
+                query = query.Where(u =>
+                    !_context.WebAuthnCredentials.Any(c => c.IsActive && c.UserId == u.Id) &&
+                    !_context.StudentDevices.Any(d => d.IsActive && d.Platform == DevicePlatform.Mobile && d.UserId == u.Id));
             }
 
-            // Toplam sayı
-            var totalCount = await joinedQuery.CountAsync();
+            var totalCount = await query.CountAsync();
 
-            // Sayfalama ve projeksiyon
-            var students = await joinedQuery
-                .OrderBy(x => x.User.FirstName)
-                .ThenBy(x => x.User.LastName)
+            var pagedStudents = await query
+                .OrderBy(u => u.FirstName).ThenBy(u => u.LastName)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(x => new StudentDeviceOverviewDto
+                .Select(u => new
                 {
-                    UserId = x.User.Id,
-                    FullName = x.User.FirstName + " " + x.User.LastName,
-                    StudentNumber = x.User.StudentNumber,
-                    Email = x.User.Email,
-                    DepartmentId = x.User.DepartmentId,
-                    DepartmentName = x.User.Department != null ? x.User.Department.Name : null,
-                    HasActiveCredential = x.Credential != null,
-                    CredentialId = x.Credential != null ? x.Credential.Id : (int?)null,
-                    DeviceName = x.Credential != null ? x.Credential.DeviceName : null,
-                    RegisteredAt = x.Credential != null ? x.Credential.RegisteredAt : (DateTime?)null,
-                    LastUsedAt = x.Credential != null ? x.Credential.LastUsedAt : (DateTime?)null,
-                    AaGuid = x.Credential != null ? x.Credential.AaGuid : (Guid?)null,
-                    BackupEligible = x.Credential != null ? x.Credential.BackupEligible : (bool?)null,
-                    BackupState = x.Credential != null ? x.Credential.BackupState : (bool?)null,
-                    DPoPThumbprintSuffix = x.Credential != null && x.Credential.DPoPKeyThumbprint != null
-                        ? (x.Credential.DPoPKeyThumbprint.Length > 8
-                            ? x.Credential.DPoPKeyThumbprint.Substring(x.Credential.DPoPKeyThumbprint.Length - 8)
-                            : x.Credential.DPoPKeyThumbprint)
-                        : null,
-                    RegisteredFromIp = x.Credential != null ? x.Credential.RegisteredFromIp : null,
-                    UserAgent = x.Credential != null ? x.Credential.UserAgent : null,
+                    u.Id,
+                    u.FirstName,
+                    u.LastName,
+                    u.StudentNumber,
+                    u.Email,
+                    u.DepartmentId,
+                    DepartmentName = u.Department != null ? u.Department.Name : null
                 })
                 .ToListAsync();
 
-            return new StudentDeviceOverviewListDto
+            var pagedIds = pagedStudents.Select(s => s.Id).ToList();
+
+            var webAuthnCreds = await _context.WebAuthnCredentials
+                .AsNoTracking()
+                .Where(c => c.IsActive && pagedIds.Contains(c.UserId))
+                .Select(c => new
+                {
+                    c.UserId, c.Id, c.DeviceName, c.RegisteredAt, c.LastUsedAt,
+                    c.AaGuid, c.BackupEligible, c.BackupState, c.Transports, c.SignCount,
+                    c.DPoPKeyThumbprint, c.RegisteredFromIp, c.UserAgent, c.Platform,
+                    c.DeviceModel, c.OsVersion, c.Brand,
+                    c.IsHardwareBacked, c.SecurityLevel, c.AttestationFormat
+                })
+                .ToListAsync();
+
+            var nativeDevices = await _context.StudentDevices
+                .AsNoTracking()
+                .Where(d => d.IsActive && d.Platform == DevicePlatform.Mobile && pagedIds.Contains(d.UserId))
+                .Select(d => new
+                {
+                    d.UserId, d.Id, d.DeviceName, d.RegisteredAt, d.LastUsedAt,
+                    d.DPoPKeyThumbprint, d.RegisteredFromIp, d.UserAgent, d.Platform,
+                    d.IsHardwareBacked, d.SecurityLevel, d.DeviceHash,
+                    d.DeviceModel, d.OsVersion, d.Brand
+                })
+                .ToListAsync();
+
+            string? Suffix(string? s) => string.IsNullOrEmpty(s)
+                ? null
+                : (s.Length > 8 ? s.Substring(s.Length - 8) : s);
+
+            var groups = new List<StudentDeviceGroupDto>();
+
+            foreach (var s in pagedStudents)
             {
-                Students = students,
+                var creds = webAuthnCreds.Where(c => c.UserId == s.Id).ToList();
+                var devs = nativeDevices.Where(d => d.UserId == s.Id).ToList();
+
+                var devices = new List<StudentDeviceItemDto>();
+
+                foreach (var c in creds)
+                {
+                    devices.Add(new StudentDeviceItemDto
+                    {
+                        CredentialId = c.Id,
+                        Source = "webauthn",
+                        DeviceName = c.DeviceName,
+                        Platform = c.Platform.ToString(),
+                        RegisteredAt = c.RegisteredAt,
+                        LastUsedAt = c.LastUsedAt,
+                        RegisteredFromIp = c.RegisteredFromIp,
+                        UserAgent = c.UserAgent,
+                        DpopThumbprintSuffix = Suffix(c.DPoPKeyThumbprint),
+                        AaGuid = c.AaGuid,
+                        BackupEligible = c.BackupEligible,
+                        BackupState = c.BackupState,
+                        Transports = c.Transports,
+                        SignCount = c.SignCount,
+                        AttestationFormat = c.AttestationFormat,
+                        DeviceModel = c.DeviceModel,
+                        OsVersion = c.OsVersion,
+                        Brand = c.Brand,
+                        IsHardwareBacked = c.IsHardwareBacked,
+                        SecurityLevel = c.SecurityLevel,
+                    });
+                }
+
+                foreach (var d in devs)
+                {
+                    devices.Add(new StudentDeviceItemDto
+                    {
+                        CredentialId = d.Id,
+                        Source = "student_device",
+                        DeviceName = d.DeviceName,
+                        Platform = d.Platform.ToString(),
+                        RegisteredAt = d.RegisteredAt,
+                        LastUsedAt = d.LastUsedAt,
+                        RegisteredFromIp = d.RegisteredFromIp,
+                        UserAgent = d.UserAgent,
+                        DpopThumbprintSuffix = Suffix(d.DPoPKeyThumbprint),
+                        DeviceHashSuffix = Suffix(d.DeviceHash),
+                        IsHardwareBacked = d.IsHardwareBacked,
+                        SecurityLevel = d.SecurityLevel,
+                        DeviceModel = d.DeviceModel,
+                        OsVersion = d.OsVersion,
+                        Brand = d.Brand,
+                    });
+                }
+
+                devices = devices
+                    .OrderByDescending(x => x.LastUsedAt ?? DateTime.MinValue)
+                    .ToList();
+
+                groups.Add(new StudentDeviceGroupDto
+                {
+                    UserId = s.Id,
+                    FullName = s.FirstName + " " + s.LastName,
+                    StudentNumber = s.StudentNumber,
+                    Email = s.Email,
+                    DepartmentId = s.DepartmentId,
+                    DepartmentName = s.DepartmentName,
+                    HasActiveCredential = devices.Count > 0,
+                    Devices = devices,
+                });
+            }
+
+            return new StudentDeviceGroupListDto
+            {
+                Students = groups,
                 TotalCount = totalCount,
                 Page = page,
                 PageSize = pageSize,
             };
+        }
+
+        public async Task<StudentDeviceOverviewListDto> GetStudentsWithDeviceOverviewAsync(
+            string? search, bool? hasDevice, int? departmentId, int? facultyId,
+            string role, int page, int pageSize)
+        {
+            var query = _context.Users
+                .AsNoTracking()
+                .Where(u => u.UserType == UserRoles.Student && u.IsActive);
+
+            if (role == UserRoles.Admin && departmentId.HasValue)
+            {
+                query = query.Where(u => u.DepartmentId == departmentId.Value);
+            }
+            else if (role == UserRoles.SuperAdmin && facultyId.HasValue)
+            {
+                query = query.Where(u => u.FacultyId == facultyId.Value);
+            }
+
+            if (departmentId.HasValue && role != UserRoles.Admin)
+            {
+                query = query.Where(u => u.DepartmentId == departmentId.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var searchLower = search.ToLower();
+                query = query.Where(u =>
+                    (u.FirstName + " " + u.LastName).ToLower().Contains(searchLower) ||
+                    (u.StudentNumber != null && u.StudentNumber.ToLower().Contains(searchLower)) ||
+                    u.Email.ToLower().Contains(searchLower));
+            }
+
+            var filteredStudents = await query
+                .Select(u => new
+                {
+                    u.Id,
+                    u.FirstName,
+                    u.LastName,
+                    u.StudentNumber,
+                    u.Email,
+                    u.DepartmentId,
+                    DepartmentName = u.Department != null ? u.Department.Name : null
+                })
+                .ToListAsync();
+
+            var studentIds = filteredStudents.Select(s => s.Id).ToList();
+
+            var webAuthnCredentials = await _context.WebAuthnCredentials
+                .AsNoTracking()
+                .Where(c => c.IsActive && studentIds.Contains(c.UserId))
+                .Select(c => new
+                {
+                    c.UserId,
+                    c.Id,
+                    c.DeviceName,
+                    c.RegisteredAt,
+                    c.LastUsedAt,
+                    c.AaGuid,
+                    c.BackupEligible,
+                    c.BackupState,
+                    c.DPoPKeyThumbprint,
+                    c.RegisteredFromIp,
+                    c.UserAgent,
+                    c.Platform,
+                    c.DeviceModel,
+                    c.OsVersion,
+                    c.Brand,
+                    c.IsHardwareBacked,
+                    c.SecurityLevel,
+                })
+                .ToListAsync();
+
+            var mobileDevices = await _context.StudentDevices
+                .AsNoTracking()
+                .Where(d => d.IsActive && d.Platform == DevicePlatform.Mobile && studentIds.Contains(d.UserId))
+                .Select(d => new
+                {
+                    d.UserId,
+                    d.Id,
+                    d.DeviceName,
+                    d.RegisteredAt,
+                    d.LastUsedAt,
+                    d.DPoPKeyThumbprint,
+                    d.RegisteredFromIp,
+                    d.UserAgent,
+                    d.Platform,
+                    d.IsHardwareBacked,
+                    d.SecurityLevel,
+                    d.DeviceModel,
+                    d.OsVersion,
+                    d.Brand,
+                })
+                .ToListAsync();
+
+            var rows = new List<StudentDeviceOverviewDto>();
+
+            foreach (var s in filteredStudents)
+            {
+                var creds = webAuthnCredentials.Where(c => c.UserId == s.Id).ToList();
+                var devs = mobileDevices.Where(d => d.UserId == s.Id).ToList();
+
+                foreach (var c in creds)
+                {
+                    rows.Add(new StudentDeviceOverviewDto
+                    {
+                        UserId = s.Id,
+                        FullName = s.FirstName + " " + s.LastName,
+                        StudentNumber = s.StudentNumber,
+                        Email = s.Email,
+                        DepartmentId = s.DepartmentId,
+                        DepartmentName = s.DepartmentName,
+                        HasActiveCredential = true,
+                        CredentialId = c.Id,
+                        DeviceName = c.DeviceName,
+                        RegisteredAt = c.RegisteredAt,
+                        LastUsedAt = c.LastUsedAt,
+                        AaGuid = c.AaGuid,
+                        BackupEligible = c.BackupEligible,
+                        BackupState = c.BackupState,
+                        DPoPThumbprintSuffix = c.DPoPKeyThumbprint != null
+                            ? (c.DPoPKeyThumbprint.Length > 8
+                                ? c.DPoPKeyThumbprint.Substring(c.DPoPKeyThumbprint.Length - 8)
+                                : c.DPoPKeyThumbprint)
+                            : null,
+                        RegisteredFromIp = c.RegisteredFromIp,
+                        UserAgent = c.UserAgent,
+                        Platform = c.Platform.ToString(),
+                        IsHardwareBacked = c.IsHardwareBacked,
+                        SecurityLevel = c.SecurityLevel,
+                        DeviceModel = c.DeviceModel,
+                        OsVersion = c.OsVersion,
+                        Brand = c.Brand,
+                    });
+                }
+
+                foreach (var d in devs)
+                {
+                    rows.Add(new StudentDeviceOverviewDto
+                    {
+                        UserId = s.Id,
+                        FullName = s.FirstName + " " + s.LastName,
+                        StudentNumber = s.StudentNumber,
+                        Email = s.Email,
+                        DepartmentId = s.DepartmentId,
+                        DepartmentName = s.DepartmentName,
+                        HasActiveCredential = true,
+                        CredentialId = d.Id,
+                        DeviceName = d.DeviceName,
+                        RegisteredAt = d.RegisteredAt,
+                        LastUsedAt = d.LastUsedAt,
+                        AaGuid = null,
+                        BackupEligible = null,
+                        BackupState = null,
+                        DPoPThumbprintSuffix = d.DPoPKeyThumbprint != null
+                            ? (d.DPoPKeyThumbprint.Length > 8
+                                ? d.DPoPKeyThumbprint.Substring(d.DPoPKeyThumbprint.Length - 8)
+                                : d.DPoPKeyThumbprint)
+                            : null,
+                        RegisteredFromIp = d.RegisteredFromIp,
+                        UserAgent = d.UserAgent,
+                        Platform = d.Platform.ToString(),
+                        IsHardwareBacked = d.IsHardwareBacked,
+                        SecurityLevel = d.SecurityLevel,
+                        DeviceModel = d.DeviceModel,
+                        OsVersion = d.OsVersion,
+                        Brand = d.Brand,
+                    });
+                }
+
+                if (creds.Count == 0 && devs.Count == 0)
+                {
+                    rows.Add(new StudentDeviceOverviewDto
+                    {
+                        UserId = s.Id,
+                        FullName = s.FirstName + " " + s.LastName,
+                        StudentNumber = s.StudentNumber,
+                        Email = s.Email,
+                        DepartmentId = s.DepartmentId,
+                        DepartmentName = s.DepartmentName,
+                        HasActiveCredential = false,
+                    });
+                }
+            }
+
+            if (hasDevice == true)
+            {
+                rows = rows.Where(r => r.HasActiveCredential).ToList();
+            }
+            else if (hasDevice == false)
+            {
+                rows = rows.Where(r => !r.HasActiveCredential).ToList();
+            }
+
+            rows = rows
+                .OrderBy(r => r.FullName)
+                .ThenByDescending(r => r.LastUsedAt ?? DateTime.MinValue)
+                .ToList();
+
+            var totalCount = rows.Count;
+
+            var pagedRows = rows
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            return new StudentDeviceOverviewListDto
+            {
+                Students = pagedRows,
+                TotalCount = totalCount,
+                Page = page,
+                PageSize = pageSize,
+            };
+        }
+
+        #endregion
+
+        #region Device Label Helper
+
+        private static string? FormatDeviceLabel(string? deviceName, string? userAgent)
+        {
+            if (!string.IsNullOrWhiteSpace(deviceName))
+                return deviceName;
+
+            if (string.IsNullOrWhiteSpace(userAgent))
+                return null;
+
+            string browser;
+            if (userAgent.Contains("Edg/") || userAgent.Contains("Edge/")) browser = "Edge";
+            else if (userAgent.Contains("OPR/") || userAgent.Contains("Opera/")) browser = "Opera";
+            else if (userAgent.Contains("Firefox/")) browser = "Firefox";
+            else if (userAgent.Contains("Chrome/")) browser = "Chrome";
+            else if (userAgent.Contains("Safari/")) browser = "Safari";
+            else browser = "Tarayıcı";
+
+            string os;
+            if (userAgent.Contains("Windows")) os = "Windows";
+            else if (userAgent.Contains("Mac OS") || userAgent.Contains("Macintosh")) os = "macOS";
+            else if (userAgent.Contains("Android")) os = "Android";
+            else if (userAgent.Contains("iPhone") || userAgent.Contains("iPad") || userAgent.Contains("iOS")) os = "iOS";
+            else if (userAgent.Contains("Linux")) os = "Linux";
+            else os = "Bilinmeyen";
+
+            return $"{browser} - {os}";
         }
 
         #endregion

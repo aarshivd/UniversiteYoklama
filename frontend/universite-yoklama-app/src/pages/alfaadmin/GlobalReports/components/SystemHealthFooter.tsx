@@ -1,8 +1,5 @@
 'use client';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// SYSTEM HEALTH FOOTER — 3 colorful attendance metrics with last updated time
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import {
   ClipboardList,
@@ -109,3 +106,4 @@ export default function SystemHealthFooter({ statistics, isLoading }: SystemHeal
     </GlassCard>
   );
 }
+

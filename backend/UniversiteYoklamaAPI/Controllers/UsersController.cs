@@ -59,31 +59,24 @@ namespace UniversiteYoklamaAPI.Controllers
             return facultyId;
         }
 
-        /// <summary>
-        /// Admin tarafından kullanıcı oluşturur (Student veya Teacher).
-        /// Fakülte ve bölüm bilgileri admin'in JWT claim'lerinden alınır.
-        /// </summary>
         [HttpPost("create")]
         [Authorize(Roles = "Admin,SuperAdmin")]
         public async Task<ActionResult<ApiResponseDto<UserDto>>> CreateUser([FromBody] AdminCreateUserDto dto)
         {
             try
             {
-                // Geçerli kullanıcı tipi kontrolü
                 if (dto.UserType != "Student" && dto.UserType != "Teacher")
                 {
                     return BadRequest(ApiResponseDto<UserDto>.ErrorResult(
                         "Kullanıcı tipi 'Student' veya 'Teacher' olmalıdır."));
                 }
 
-                // Student için öğrenci numarası zorunlu
                 if (dto.UserType == "Student" && string.IsNullOrWhiteSpace(dto.StudentNumber))
                 {
                     return BadRequest(ApiResponseDto<UserDto>.ErrorResult(
                         "Öğrenci tipi için öğrenci numarası zorunludur."));
                 }
 
-                // Admin'in fakülte ve bölüm bilgilerini JWT'den al
                 var facultyId = GetCurrentUserFacultyId();
                 var departmentId = GetCurrentUserDepartmentId();
 
@@ -93,7 +86,6 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Fakülte veya bölüm bilgisi bulunamadı. Lütfen yöneticinize başvurun."));
                 }
 
-                // Email benzersizlik kontrolü
                 var existingEmail = await _context.Users
                     .AnyAsync(u => u.Email == dto.Email);
                 if (existingEmail)
@@ -102,7 +94,6 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Bu e-posta adresi zaten kullanımda."));
                 }
 
-                // Öğrenci numarası benzersizlik kontrolü
                 if (!string.IsNullOrWhiteSpace(dto.StudentNumber))
                 {
                     var existingStudentNumber = await _context.Users
@@ -124,7 +115,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     StudentNumber = dto.UserType == "Student" ? dto.StudentNumber : null,
                     FacultyId = facultyId.Value,
                     DepartmentId = departmentId.Value,
-                    IsEmailVerified = true, // Admin oluşturduğu için email doğrulama gerekmez
+                    IsEmailVerified = true,
                     IsActive = true,
                     CreatedDate = DateTime.UtcNow,
                     UpdatedDate = DateTime.UtcNow
@@ -133,7 +124,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 _context.Users.Add(user);
                 await _context.SaveChangesAsync();
 
-                // Fakülte ve bölüm bilgilerini yükle
                 await _context.Entry(user).Reference(u => u.Faculty).LoadAsync();
                 await _context.Entry(user).Reference(u => u.Department).LoadAsync();
 
@@ -164,7 +154,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Tüm kullanıcıları getir - Admin için kendi bölümü, diğerleri için sadece kendisi
         [HttpGet]
         public async Task<ActionResult<ApiResponseDto<List<UserListDto>>>> GetUsers()
         {
@@ -179,12 +168,10 @@ namespace UniversiteYoklamaAPI.Controllers
                     .Include(u => u.Department)
                     .Where(u => u.IsActive);
 
-                // Admin sadece kendi bölümündeki kullanıcıları görebilir
                 if (currentUserRole == "Admin" && currentUserDepartmentId.HasValue)
                 {
                     query = query.Where(u => u.DepartmentId == currentUserDepartmentId.Value);
                 }
-                // Teacher ve Student sadece kendilerini görebilir
                 else if (currentUserRole == "Teacher" || currentUserRole == "Student")
                 {
                     query = query.Where(u => u.Id == currentUserId);
@@ -219,7 +206,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Öğretim görevlilerini getir
         [HttpGet("teachers")]
         public async Task<ActionResult<ApiResponseDto<PaginatedResponseDto<TeacherDto>>>> GetTeachers(
             [FromQuery] int page = 1,
@@ -234,7 +220,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentUserRole = GetCurrentUserRole();
                 var currentUserDepartmentId = GetCurrentUserDepartmentId();
 
-                // Sadece Admin ve Teacher rolü öğretmenleri görebilir
                 if (currentUserRole != "Admin" && currentUserRole != "Teacher")
                 {
                     return Forbid();
@@ -244,7 +229,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     .AsNoTracking()
                     .Where(u => u.UserType == "Teacher" && u.IsActive && u.IsEmailVerified);
 
-                // Admin sadece kendi bölümündeki öğretmenleri görebilir
                 if (currentUserRole == "Admin" && currentUserDepartmentId.HasValue)
                 {
                     query = query.Where(u => u.DepartmentId == currentUserDepartmentId.Value);
@@ -297,7 +281,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Öğrencileri getir
         [HttpGet("students")]
         public async Task<ActionResult<ApiResponseDto<PaginatedResponseDto<StudentDto>>>> GetStudents(
             [FromQuery] int page = 1,
@@ -312,7 +295,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentUserRole = GetCurrentUserRole();
                 var currentUserDepartmentId = GetCurrentUserDepartmentId();
 
-                // Admin ve Teacher öğrencileri görebilir
                 if (currentUserRole != "Admin" && currentUserRole != "Teacher")
                 {
                     return Forbid();
@@ -322,7 +304,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     .AsNoTracking()
                     .Where(u => u.UserType == "Student" && u.IsActive && u.IsEmailVerified);
 
-                // Kullanıcı kendi bölümündeki öğrencileri görebilir
                 if (currentUserDepartmentId.HasValue)
                 {
                     query = query.Where(u => u.DepartmentId == currentUserDepartmentId.Value);
@@ -377,7 +358,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Danışman öğretmenleri getir
         [HttpGet("admins")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<AdminDto>>>> GetAdmins()
@@ -412,7 +392,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Bölüme göre kullanıcıları getir
         [HttpGet("department/{departmentId}")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<DepartmentUsersDto>>> GetUsersByDepartment(int departmentId)
@@ -421,7 +400,6 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var currentUserDepartmentId = GetCurrentUserDepartmentId();
                 
-                // Admin sadece kendi bölümünü görebilir
                 if (currentUserDepartmentId.HasValue && currentUserDepartmentId.Value != departmentId)
                 {
                     return Forbid();
@@ -481,7 +459,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Kullanıcı güncelle
         [HttpPut("{id}")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<UserDto>>> UpdateUser(int id, [FromBody] UpdateUserDto updateDto)
@@ -500,22 +477,19 @@ namespace UniversiteYoklamaAPI.Controllers
                     return NotFound(ApiResponseDto<UserDto>.ErrorResult("Kullanıcı bulunamadı."));
                 }
 
-                // Admin sadece kendi bölümündeki kullanıcıları güncelleyebilir
                 if (currentUserDepartmentId.HasValue && user.DepartmentId != currentUserDepartmentId.Value)
                 {
                     return Forbid();
                 }
 
-                // Güncelleme işlemleri
                 user.FirstName = updateDto.FirstName;
                 user.LastName = updateDto.LastName;
                 user.Email = updateDto.Email;
                 
                 if (updateDto.FacultyId.HasValue && updateDto.DepartmentId.HasValue)
                 {
-                    // Fakülte-Bölüm uyumu kontrolü
                     var department = await _context.Departments
-                        .FirstOrDefaultAsync(d => d.Id == updateDto.DepartmentId.Value && 
+                        .FirstOrDefaultAsync(d => d.Id == updateDto.DepartmentId.Value &&
                                                   d.FacultyId == updateDto.FacultyId.Value);
                     
                     if (department == null)
@@ -529,7 +503,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (user.UserType == "Student" && !string.IsNullOrEmpty(updateDto.StudentNumber))
                 {
-                    // Öğrenci numarası benzersizlik kontrolü
                     var existingStudent = await _context.Users
                         .FirstOrDefaultAsync(u => u.StudentNumber == updateDto.StudentNumber && u.Id != id);
                     
@@ -541,7 +514,6 @@ namespace UniversiteYoklamaAPI.Controllers
                     user.StudentNumber = updateDto.StudentNumber;
                 }
 
-                // ✅ FIX: Use DateTime.UtcNow for timezone safety
                 user.UpdatedDate = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
 
@@ -571,7 +543,6 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Kullanıcı sil (soft delete)
         [HttpDelete("{id}")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<object>>> DeleteUser(int id)
@@ -594,20 +565,34 @@ namespace UniversiteYoklamaAPI.Controllers
                     return NotFound(ApiResponseDto<object>.ErrorResult("Kullanıcı bulunamadı."));
                 }
 
-                // Admin sadece kendi bölümündeki kullanıcıları silebilir
                 if (currentUserDepartmentId.HasValue && user.DepartmentId != currentUserDepartmentId.Value)
                 {
                     return Forbid();
                 }
 
-                // ✅ FIX: Use DateTime.UtcNow for timezone safety
-                // Soft delete
                 user.IsActive = false;
                 user.UpdatedDate = DateTime.UtcNow;
+
+                await _context.AuditLogs
+                    .Where(a => a.UserId == id)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(a => a.IpAddress, (string?)null)
+                        .SetProperty(a => a.UserAgent, (string?)null)
+                        .SetProperty(a => a.DeviceHash, (string?)null)
+                        .SetProperty(a => a.IsAnonymized, true));
+
+                await _context.AuditLogArchives
+                    .Where(a => a.UserId == id)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(a => a.IpAddress, (string?)null)
+                        .SetProperty(a => a.UserAgent, (string?)null)
+                        .SetProperty(a => a.DeviceHash, (string?)null)
+                        .SetProperty(a => a.IsAnonymized, true));
+
                 await _context.SaveChangesAsync();
 
                 await _auditLogService.LogAsync(AuditActions.UserDeleted, currentUserId,
-                    $"Kullanıcı silindi: {user.FirstName} {user.LastName} ({user.UserType})",
+                    $"Kullanıcı silindi ve PII anonimleştirildi: ID={id} ({user.UserType})",
                     HttpContext, entityType: "User", entityId: user.Id);
 
                 return Ok(ApiResponseDto<object>.SuccessResult(null, "Kullanıcı başarıyla silindi."));

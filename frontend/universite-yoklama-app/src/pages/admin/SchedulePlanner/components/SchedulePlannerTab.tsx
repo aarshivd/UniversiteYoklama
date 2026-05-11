@@ -11,10 +11,8 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { ConfirmModal } from '@/components/organisms/Modal';
 import { cn } from '@/utils/cn';
 
-// Hooks
 import { useSchedulePlanner } from '../hooks/useSchedulePlanner';
 
-// Components
 import PlannerToolbar from './PlannerToolbar';
 import ImportSemesterModal from './ImportSemesterModal';
 import DraftCourseTable from './DraftCourseTable';
@@ -22,7 +20,6 @@ import DraftCourseEditModal from './DraftCourseEditModal';
 import ConflictReportModal from './ConflictReportModal';
 import ConflictPanel from './ConflictPanel';
 
-// Types
 import type { DraftCourse, Teacher, Classroom } from '../types';
 
 interface SchedulePlannerTabProps {
@@ -36,7 +33,6 @@ export default function SchedulePlannerTab({
 }: SchedulePlannerTabProps) {
   const planner = useSchedulePlanner();
 
-  // Modal states
   const [showImportModal, setShowImportModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showConflictModal, setShowConflictModal] = useState(false);
@@ -44,7 +40,6 @@ export default function SchedulePlannerTab({
   const [editingCourse, setEditingCourse] = useState<DraftCourse | null>(null);
   const [isNewCourse, setIsNewCourse] = useState(false);
 
-  // Semester options
   const semesterOptions = [
     { value: '0', label: 'Hedef dönem seçin...' },
     ...planner.semesters.map((s) => ({
@@ -53,7 +48,6 @@ export default function SchedulePlannerTab({
     })),
   ];
 
-  // Handlers
   const handleSemesterChange = (value: string | number) => {
   
     const id = parseInt(String(value));
@@ -95,7 +89,6 @@ export default function SchedulePlannerTab({
   
     const success = await planner.applyBatch();
     if (success) {
-      // State cleared by hook
     }
   };
 
@@ -112,7 +105,7 @@ export default function SchedulePlannerTab({
 
   return (
     <div className="space-y-5">
-      {/* Semester Selection */}
+      {}
       <GlassCard variant="gradient" padding="md" shadow="sm">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="flex-1">
@@ -155,7 +148,7 @@ export default function SchedulePlannerTab({
         )}
       </GlassCard>
 
-      {/* Loading existing courses */}
+      {}
       {planner.isLoadingExisting && (
         <div className="flex flex-col items-center justify-center py-16 gap-3">
           <Spinner size="lg" />
@@ -165,10 +158,10 @@ export default function SchedulePlannerTab({
         </div>
       )}
 
-      {/* Toolbar + Content - only show when semester selected */}
+      {}
       {planner.state.targetSemesterId && !planner.isLoadingExisting && (
         <>
-          {/* Edit Mode Banner */}
+          {}
           {planner.isEditMode && (
             <motion.div
               initial={{ opacity: 0, y: -5 }}
@@ -185,7 +178,7 @@ export default function SchedulePlannerTab({
             </motion.div>
           )}
 
-          {/* Toolbar */}
+          {}
           {planner.isEditMode && (
             <PlannerToolbar
               onValidate={handleValidate}
@@ -204,12 +197,12 @@ export default function SchedulePlannerTab({
             />
           )}
 
-          {/* Local Conflict Panel */}
+          {}
           {planner.isConflictCheckActive && planner.localConflicts.length > 0 && (
             <ConflictPanel conflicts={planner.localConflicts} />
           )}
 
-          {/* Draft Course Table */}
+          {}
           {planner.state.courses.length > 0 ? (
             <GlassCard
               variant="colored"
@@ -271,7 +264,7 @@ export default function SchedulePlannerTab({
         </>
       )}
 
-      {/* Import Modal */}
+      {}
       <ImportSemesterModal
         isOpen={showImportModal}
         onClose={() => setShowImportModal(false)}
@@ -280,7 +273,7 @@ export default function SchedulePlannerTab({
         isImporting={planner.isImporting}
       />
 
-      {/* Edit / Create Modal */}
+      {}
       <DraftCourseEditModal
         isOpen={showEditModal}
         onClose={() => {
@@ -295,7 +288,7 @@ export default function SchedulePlannerTab({
         isNew={isNewCourse}
       />
 
-      {/* Conflict Report Modal */}
+      {}
       {planner.state.validationResult && !planner.state.validationResult.isValid && (
         <ConflictReportModal
           isOpen={showConflictModal}
@@ -304,7 +297,7 @@ export default function SchedulePlannerTab({
         />
       )}
 
-      {/* Clear Confirmation */}
+      {}
       <ConfirmModal
         isOpen={showClearConfirm}
         onClose={() => setShowClearConfirm(false)}
@@ -317,3 +310,4 @@ export default function SchedulePlannerTab({
     </div>
   );
 }
+

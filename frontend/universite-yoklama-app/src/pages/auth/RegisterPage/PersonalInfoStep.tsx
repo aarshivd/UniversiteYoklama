@@ -5,27 +5,18 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useState, useEffect } from 'react';
 import { User, Mail, Hash, ArrowRight } from 'lucide-react';
 
-// Components
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { Select, type SelectOption } from '@/components/atoms/Select';
 
-// Services
 import { authApi } from '@/services/api/authApi';
 
-// Types
 import type { StepProps } from './index';
 
-// ============================================================================
-// TYPES
-// ============================================================================
 interface PersonalInfoStepProps extends StepProps {
   isLoading?: boolean;
 }
 
-// ============================================================================
-// COMPONENT
-// ============================================================================
 export default function PersonalInfoStep({
   data,
   onChange,
@@ -34,13 +25,11 @@ export default function PersonalInfoStep({
   isLoading = false,
 }: PersonalInfoStepProps) {
   const { t } = useTranslation();
-  // State for faculties and departments
   const [faculties, setFaculties] = useState<SelectOption[]>([]);
   const [departments, setDepartments] = useState<SelectOption[]>([]);
   const [loadingFaculties, setLoadingFaculties] = useState(true);
   const [loadingDepartments, setLoadingDepartments] = useState(false);
 
-  // Load faculties on mount
   useEffect(() => {
   
     const loadFaculties = async () => {
@@ -64,7 +53,6 @@ export default function PersonalInfoStep({
     loadFaculties();
   }, []);
 
-  // Load departments when faculty changes
   useEffect(() => {
   
     if (data.facultyId) {
@@ -92,7 +80,6 @@ export default function PersonalInfoStep({
     }
   }, [data.facultyId]);
 
-  // Handle faculty change - clear department when faculty changes
   const handleFacultyChange = (value: string | number) => {
   
     onChange('facultyId', value as number);
@@ -101,7 +88,7 @@ export default function PersonalInfoStep({
 
   return (
     <div className="space-y-4">
-      {/* First Name */}
+      {}
       <Input
         variant="glass-light"
         label={t('auth.firstName')}
@@ -112,7 +99,7 @@ export default function PersonalInfoStep({
         error={errors.firstName}
       />
 
-      {/* Last Name */}
+      {}
       <Input
         variant="glass-light"
         label={t('auth.lastName')}
@@ -123,7 +110,7 @@ export default function PersonalInfoStep({
         error={errors.lastName}
       />
 
-      {/* Email */}
+      {}
       <Input
         variant="glass-light"
         label={t('auth.email')}
@@ -135,7 +122,7 @@ export default function PersonalInfoStep({
         error={errors.email}
       />
 
-      {/* Student Number - Only for Students */}
+      {}
       {data.userType === 'Student' && (
         <Input
           variant="glass-light"
@@ -148,7 +135,7 @@ export default function PersonalInfoStep({
         />
       )}
 
-      {/* Faculty Select */}
+      {}
       <Select
         variant="glass-light"
         label={t('auth.faculty')}
@@ -162,7 +149,7 @@ export default function PersonalInfoStep({
         aria-label={t('auth.faculty')}
       />
 
-      {/* Department Select */}
+      {}
       <Select
         variant="glass-light"
         label={t('auth.department')}
@@ -182,7 +169,7 @@ export default function PersonalInfoStep({
         aria-label={t('auth.department')}
       />
 
-      {/* Continue Button */}
+      {}
       <Button
         type="button"
         variant="secondary"
@@ -198,3 +185,4 @@ export default function PersonalInfoStep({
     </div>
   );
 }
+

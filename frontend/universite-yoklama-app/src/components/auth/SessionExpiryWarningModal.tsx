@@ -6,20 +6,13 @@ import { cn } from '@/utils/cn';
 import { useEffect, useState } from 'react';
 import { TOKEN_CONFIG } from '@/utils/constants';
 
-// ============================================================================
-// SESSION EXPIRY WARNING MODAL COMPONENT
-// ============================================================================
-/**
- * Oturum sona erme uyarisi modali
- * Token suresi dolmadan 2 dakika once gosterilir
- */
+
 
 export function SessionExpiryWarningModal() {
   const { t } = useTranslation();
   const { sessionExpiryWarning, dismissSessionWarning, extendSession, tokens } = useAuth();
   const [countdown, setCountdown] = useState<number>(0);
 
-  // Geri sayim hesapla
   useEffect(() => {
   
     if (!sessionExpiryWarning || !tokens?.expiresAt) return;
@@ -35,7 +28,6 @@ export function SessionExpiryWarningModal() {
     return () => clearInterval(interval);
   }, [sessionExpiryWarning, tokens?.expiresAt]);
 
-  // Geri sayim formatla
   const formatCountdown = (seconds: number): string => {
   
     const mins = Math.floor(seconds / 60);
@@ -43,7 +35,6 @@ export function SessionExpiryWarningModal() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Uyari suresi (2 dakika = 120 saniye)
   const warningSeconds = TOKEN_CONFIG.WARNING_BEFORE_EXPIRY_MS / 1000;
   const progress = Math.min(100, ((warningSeconds - countdown) / warningSeconds) * 100);
 
@@ -51,7 +42,7 @@ export function SessionExpiryWarningModal() {
     <AnimatePresence>
       {sessionExpiryWarning && (
         <>
-          {/* Backdrop */}
+          {}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -61,7 +52,7 @@ export function SessionExpiryWarningModal() {
             aria-hidden="true"
           />
 
-          {/* Modal */}
+          {}
           <div className="fixed inset-0 flex items-center justify-center z-50 p-4 pointer-events-none">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -74,9 +65,9 @@ export function SessionExpiryWarningModal() {
               aria-labelledby="session-expiry-title"
               aria-describedby="session-expiry-description"
             >
-              {/* Glass Card */}
+              {}
               <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-2xl p-6 shadow-2xl">
-                {/* Close button */}
+                {}
                 <button
                   onClick={dismissSessionWarning}
                   className="absolute top-4 right-4 text-white/40 hover:text-white/60 transition-colors focus:outline-none focus:ring-2 focus:ring-white/20 rounded-lg p-1"
@@ -85,7 +76,7 @@ export function SessionExpiryWarningModal() {
                   <X className="w-5 h-5" />
                 </button>
 
-                {/* Icon */}
+                {}
                 <div className="flex justify-center mb-4">
                   <motion.div
                     className="relative w-16 h-16 rounded-full bg-amber-500/20 flex items-center justify-center backdrop-blur-sm"
@@ -94,7 +85,7 @@ export function SessionExpiryWarningModal() {
                     transition={{ delay: 0.1, type: 'spring', stiffness: 200, damping: 15 }}
                   >
                     <Clock className="w-8 h-8 text-amber-500" />
-                    {/* Progress ring */}
+                    {}
                     <svg
                       className="absolute inset-0 w-full h-full -rotate-90"
                       viewBox="0 0 64 64"
@@ -124,7 +115,7 @@ export function SessionExpiryWarningModal() {
                   </motion.div>
                 </div>
 
-                {/* Content */}
+                {}
                 <div className="text-center mb-6">
                   <h3
                     id="session-expiry-title"
@@ -139,7 +130,7 @@ export function SessionExpiryWarningModal() {
                     {t('components.sessionExpiryWarning.description')}
                   </p>
 
-                  {/* Countdown */}
+                  {}
                   <motion.div
                     className="text-4xl font-mono font-bold text-amber-400"
                     key={countdown}
@@ -152,7 +143,7 @@ export function SessionExpiryWarningModal() {
                   <p className="text-white/40 text-xs mt-1">{t('misc.timeRemaining')}</p>
                 </div>
 
-                {/* Actions */}
+                {}
                 <div className="space-y-3">
                   <motion.button
                     onClick={extendSession}
@@ -186,7 +177,7 @@ export function SessionExpiryWarningModal() {
                   </motion.button>
                 </div>
 
-                {/* Warning */}
+                {}
                 <motion.p
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -207,3 +198,4 @@ export function SessionExpiryWarningModal() {
 }
 
 export default SessionExpiryWarningModal;
+

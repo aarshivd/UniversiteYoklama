@@ -4,18 +4,7 @@ import { motion } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import type { ChartLegendProps } from './types';
 
-/**
- * Custom chart legend komponenti
- *
- * Recharts ile kullanılmak üzere tasarlanmış özel legend.
- *
- * @example
- * ```tsx
- * <LineChart>
- *   <Legend content={<ChartLegend />} />
- * </LineChart>
- * ```
- */
+
 export function ChartLegend({ payload, className }: ChartLegendProps) {
   if (!payload?.length) return null;
 
@@ -34,7 +23,7 @@ export function ChartLegend({ payload, className }: ChartLegendProps) {
           transition={{ duration: 0.2, delay: index * 0.05 }}
           className="flex items-center gap-2"
         >
-          {/* Color indicator */}
+          {}
           <span
             className={cn(
               'w-3 h-3 rounded-full flex-shrink-0',
@@ -42,7 +31,7 @@ export function ChartLegend({ payload, className }: ChartLegendProps) {
             )}
             style={{ backgroundColor: entry.color }}
           />
-          {/* Label */}
+          {}
           <span className="text-sm text-gray-600 dark:text-gray-400">
             {entry.value}
           </span>
@@ -52,9 +41,7 @@ export function ChartLegend({ payload, className }: ChartLegendProps) {
   );
 }
 
-/**
- * Vertical legend layout
- */
+
 export function ChartLegendVertical({ payload, className }: ChartLegendProps) {
   if (!payload?.length) return null;
 
@@ -68,12 +55,12 @@ export function ChartLegendVertical({ payload, className }: ChartLegendProps) {
           transition={{ duration: 0.2, delay: index * 0.05 }}
           className="flex items-center gap-2"
         >
-          {/* Color indicator */}
+          {}
           <span
             className="w-3 h-3 rounded-full flex-shrink-0"
             style={{ backgroundColor: entry.color }}
           />
-          {/* Label */}
+          {}
           <span className="text-sm text-gray-600 dark:text-gray-400">
             {entry.value}
           </span>
@@ -83,13 +70,11 @@ export function ChartLegendVertical({ payload, className }: ChartLegendProps) {
   );
 }
 
-/**
- * Interactive legend with click support
- */
+
 interface InteractiveLegendProps extends ChartLegendProps {
-  /** Currently hidden items */
+
   hiddenItems?: string[];
-  /** Toggle visibility callback */
+
   onToggle?: (dataKey: string) => void;
 }
 
@@ -125,7 +110,7 @@ export function ChartLegendInteractive({
               isHidden && 'opacity-50'
             )}
           >
-            {/* Color indicator */}
+            {}
             <span
               className={cn(
                 'w-3 h-3 rounded-full flex-shrink-0 transition-colors',
@@ -135,7 +120,7 @@ export function ChartLegendInteractive({
                 backgroundColor: isHidden ? undefined : entry.color,
               }}
             />
-            {/* Label */}
+            {}
             <span
               className={cn(
                 'text-sm transition-colors',
@@ -152,3 +137,4 @@ export function ChartLegendInteractive({
     </div>
   );
 }
+

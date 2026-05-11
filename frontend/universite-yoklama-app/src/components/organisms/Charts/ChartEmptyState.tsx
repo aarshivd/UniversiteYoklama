@@ -6,11 +6,7 @@ import { cn } from '@/utils/cn';
 import { Button } from '@/components/atoms/Button';
 import type { ChartEmptyStateProps, ChartErrorProps } from './types';
 
-/**
- * Chart için boş veri durumu komponenti
- *
- * Veri olmadığında kullanıcıya bilgilendirici bir mesaj gösterir.
- */
+
 export function ChartEmptyState({
   title = 'Veri Bulunamadı',
   description = 'Görüntülenecek veri bulunmuyor. Lütfen farklı filtreler deneyin.',
@@ -28,7 +24,7 @@ export function ChartEmptyState({
         className
       )}
     >
-      {/* Icon */}
+      {}
       <motion.div
         initial={{ scale: 0.8 }}
         animate={{ scale: 1 }}
@@ -40,7 +36,7 @@ export function ChartEmptyState({
         </div>
       </motion.div>
 
-      {/* Title */}
+      {}
       <motion.h4
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -50,7 +46,7 @@ export function ChartEmptyState({
         {title}
       </motion.h4>
 
-      {/* Description */}
+      {}
       <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -60,7 +56,7 @@ export function ChartEmptyState({
         {description}
       </motion.p>
 
-      {/* Action button */}
+      {}
       {action && (
         <motion.div
           initial={{ opacity: 0 }}
@@ -81,11 +77,7 @@ export function ChartEmptyState({
   );
 }
 
-/**
- * Chart için hata durumu komponenti
- *
- * Veri yüklenirken bir hata oluştuğunda kullanıcıya bilgi verir.
- */
+
 export function ChartError({
   message,
   onRetry,
@@ -101,7 +93,7 @@ export function ChartError({
         className
       )}
     >
-      {/* Icon */}
+      {}
       <motion.div
         initial={{ scale: 0.8 }}
         animate={{ scale: 1 }}
@@ -113,7 +105,7 @@ export function ChartError({
         </div>
       </motion.div>
 
-      {/* Title */}
+      {}
       <motion.h4
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -123,7 +115,7 @@ export function ChartError({
         Bir Hata Oluştu
       </motion.h4>
 
-      {/* Error message */}
+      {}
       <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -133,7 +125,7 @@ export function ChartError({
         {message}
       </motion.p>
 
-      {/* Retry button */}
+      {}
       {onRetry && (
         <motion.div
           initial={{ opacity: 0 }}
@@ -153,3 +145,4 @@ export function ChartError({
     </motion.div>
   );
 }
+

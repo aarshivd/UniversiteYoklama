@@ -1,66 +1,36 @@
-// ═══════════════════════════════════════════════════════════════
-// ERROR BOUNDARY COMPONENT
-// MTÜ Yoklama Sistemi - Global Error Handling
-// ═══════════════════════════════════════════════════════════════
 
 import { Component, type ReactNode, type ErrorInfo } from 'react';
 import * as Sentry from '@sentry/react';
 
-// ═══════════════════════════════════════════════════════════════
-// TYPES
-// ═══════════════════════════════════════════════════════════════
 
 interface Props {
-  /** Alt komponentler */
+
   children: ReactNode;
-  /** Özel hata UI'ı (opsiyonel) */
+
   fallback?: ReactNode;
 }
 
 interface State {
-  /** Hata durumu */
+
   hasError: boolean;
-  /** Yakalanan hata */
+
   error: Error | null;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ERROR BOUNDARY CLASS COMPONENT
-// ═══════════════════════════════════════════════════════════════
 
-/**
- * ErrorBoundary - React uygulamasında yakalanmayan hataları yakalar
- *
- * Kullanım:
- * ```tsx
- * <ErrorBoundary>
- *   <App />
- * </ErrorBoundary>
- *
- * // Veya özel fallback ile:
- * <ErrorBoundary fallback={<CustomErrorPage />}>
- *   <App />
- * </ErrorBoundary>
- * ```
- */
+
 export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
     this.state = { hasError: false, error: null };
   }
 
-  /**
-   * Hata oluştuğunda state'i günceller
-   * React lifecycle metodu
-   */
+  
   static getDerivedStateFromError(error: Error): State {
     return { hasError: true, error };
   }
 
-  /**
-   * Hata detaylarını loglar
-   * Production'da analytics/error tracking servisine gönderilebilir
-   */
+  
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error('[ErrorBoundary] Uygulama hatası:', {
       error: error.message,
@@ -68,38 +38,31 @@ export class ErrorBoundary extends Component<Props, State> {
       componentStack: errorInfo.componentStack,
     });
 
-    // Production'da Sentry'e gönder
     if (import.meta.env.PROD) {
       Sentry.captureException(error, { extra: { componentStack: errorInfo.componentStack } });
     }
   }
 
-  /**
-   * Sayfayı yeniden yükler
-   */
+  
   private handleReload = (): void => {
     window.location.reload();
   };
 
-  /**
-   * Hata durumunu sıfırlar ve tekrar dener
-   */
+  
   private handleRetry = (): void => {
     this.setState({ hasError: false, error: null });
   };
 
   render(): ReactNode {
     if (this.state.hasError) {
-      // Özel fallback varsa onu kullan
       if (this.props.fallback) {
         return this.props.fallback;
       }
 
-      // Varsayılan hata UI'ı
       return (
         <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">
           <div className="max-w-md w-full text-center">
-            {/* Hata İkonu */}
+            {}
             <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-red-100 dark:bg-red-900/20 flex items-center justify-center">
               <svg
                 className="w-8 h-8 text-red-600 dark:text-red-400"
@@ -117,17 +80,17 @@ export class ErrorBoundary extends Component<Props, State> {
               </svg>
             </div>
 
-            {/* Başlık */}
+            {}
             <h1 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
               Bir Hata Oluştu
             </h1>
 
-            {/* Açıklama */}
+            {}
             <p className="text-gray-600 dark:text-gray-400 mb-6">
               Üzgünüz, beklenmeyen bir hata oluştu. Lütfen sayfayı yenileyin veya tekrar deneyin.
             </p>
 
-            {/* Butonlar */}
+            {}
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button
                 onClick={this.handleRetry}
@@ -143,7 +106,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </button>
             </div>
 
-            {/* Development modunda hata detayları */}
+            {}
             {import.meta.env.DEV && this.state.error && (
               <details className="mt-6 text-left">
                 <summary className="cursor-pointer text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">
@@ -160,7 +123,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </details>
             )}
 
-            {/* MTÜ Footer */}
+            {}
             <p className="mt-8 text-xs text-gray-400 dark:text-gray-500">
               MTÜ Yoklama Sistemi
             </p>
@@ -174,3 +137,4 @@ export class ErrorBoundary extends Component<Props, State> {
 }
 
 export default ErrorBoundary;
+

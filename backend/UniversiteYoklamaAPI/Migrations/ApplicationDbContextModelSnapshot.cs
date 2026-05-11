@@ -89,11 +89,17 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<bool>("IsExcused")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsLocationMocked")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsLocationValid")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsPresent")
                         .HasColumnType("bit");
+
+                    b.Property<double?>("LocationAccuracy")
+                        .HasColumnType("float");
 
                     b.Property<decimal?>("LocationLatitude")
                         .HasPrecision(10, 8)
@@ -102,6 +108,14 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<decimal?>("LocationLongitude")
                         .HasPrecision(11, 8)
                         .HasColumnType("decimal(11,8)");
+
+                    b.Property<int>("MarkSource")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<int?>("MarkedByUserId")
+                        .HasColumnType("int");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -123,6 +137,8 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("MarkedByUserId");
+
                     b.HasIndex("StudentId");
 
                     b.HasIndex("SessionId", "StudentId")
@@ -143,6 +159,20 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AutoRefreshEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid?>("BlockGroupId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("BlockOwnerSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<byte?>("BlockSize")
+                        .HasColumnType("tinyint");
 
                     b.Property<int>("ClassroomId")
                         .HasColumnType("int");
@@ -172,11 +202,14 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<bool>("IsFinalized")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("LastQrRefreshAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("QrCodeData")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
-                    b.Property<int?>("SemesterId")
+                    b.Property<int>("SemesterId")
                         .HasColumnType("int");
 
                     b.Property<string>("SessionCode")
@@ -196,6 +229,14 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BlockGroupId")
+                        .HasDatabaseName("IX_AttendanceSessions_BlockGroupId")
+                        .HasFilter("[BlockGroupId] IS NOT NULL");
+
+                    b.HasIndex("BlockOwnerSessionId")
+                        .HasDatabaseName("IX_AttendanceSessions_BlockOwnerSessionId")
+                        .HasFilter("[BlockOwnerSessionId] IS NOT NULL");
 
                     b.HasIndex("ClassroomId");
 
@@ -366,6 +407,44 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.ToTable("AuditLogArchives", (string)null);
                 });
 
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.BackupCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("CodePrefix")
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UsedFromIp")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "UsedAt")
+                        .HasDatabaseName("IX_BackupCodes_UserId_UsedAt");
+
+                    b.ToTable("BackupCodes");
+                });
+
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.Classroom", b =>
                 {
                     b.Property<int>("Id")
@@ -430,6 +509,9 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<int?>("ClassroomId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("CopiedFromCourseId")
+                        .HasColumnType("int");
+
                     b.Property<string>("CourseCode")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -465,6 +547,9 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<int?>("PracticalAbsenceLimitPercentage")
                         .HasColumnType("int");
 
+                    b.Property<int>("SemesterId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("TeacherId")
                         .HasColumnType("int");
 
@@ -478,51 +563,24 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.HasIndex("ClassroomId");
 
-                    b.HasIndex("CourseCode")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Courses_CourseCode")
-                        .HasFilter("[IsActive] = 1");
+                    b.HasIndex("CopiedFromCourseId");
 
                     b.HasIndex("CreatedBy");
 
                     b.HasIndex("TeacherId");
 
+                    b.HasIndex("CourseCode", "SemesterId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Courses_CourseCode_Semester")
+                        .HasFilter("[IsActive] = 1");
+
                     b.HasIndex("DepartmentId", "IsActive")
                         .HasDatabaseName("IX_Courses_Department_Active");
 
+                    b.HasIndex("SemesterId", "IsActive")
+                        .HasDatabaseName("IX_Courses_Semester_Active");
+
                     b.ToTable("Courses", (string)null);
-                });
-
-            modelBuilder.Entity("UniversiteYoklamaAPI.Models.CourseSemester", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("AssignedDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("CourseId")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("SemesterId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("SemesterId");
-
-                    b.HasIndex("CourseId", "SemesterId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_CourseSemesters_Course_Semester")
-                        .HasFilter("[IsActive] = 1");
-
-                    b.ToTable("CourseSemesters", (string)null);
                 });
 
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.Department", b =>
@@ -563,7 +621,7 @@ namespace UniversiteYoklamaAPI.Migrations
                         new
                         {
                             Id = 1,
-                            Code = "BM",
+                            Code = "BMÜH",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             FacultyId = 1,
                             IsActive = true,
@@ -572,7 +630,7 @@ namespace UniversiteYoklamaAPI.Migrations
                         new
                         {
                             Id = 2,
-                            Code = "YM",
+                            Code = "BYM",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             FacultyId = 1,
                             IsActive = true,
@@ -585,12 +643,12 @@ namespace UniversiteYoklamaAPI.Migrations
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             FacultyId = 1,
                             IsActive = true,
-                            Name = "Elektrik-Elektronik Mühendisliği"
+                            Name = "Elektrik Elektronik Mühendisliği"
                         },
                         new
                         {
                             Id = 4,
-                            Code = "EM",
+                            Code = "INM",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             FacultyId = 1,
                             IsActive = true,
@@ -599,7 +657,7 @@ namespace UniversiteYoklamaAPI.Migrations
                         new
                         {
                             Id = 5,
-                            Code = "MM",
+                            Code = "MTB",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             FacultyId = 1,
                             IsActive = true,
@@ -608,7 +666,7 @@ namespace UniversiteYoklamaAPI.Migrations
                         new
                         {
                             Id = 6,
-                            Code = "İM",
+                            Code = "YZM",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             FacultyId = 1,
                             IsActive = true,
@@ -616,30 +674,813 @@ namespace UniversiteYoklamaAPI.Migrations
                         },
                         new
                         {
-                            Id = 8,
-                            Code = "İŞL",
+                            Id = 7,
+                            Code = "AYAY",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             FacultyId = 2,
                             IsActive = true,
-                            Name = "İşletme"
+                            Name = "Acil Yardım ve Afet Yönetimi"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Code = "BSD",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 2,
+                            IsActive = true,
+                            Name = "Beslenme ve Diyetetik"
                         },
                         new
                         {
                             Id = 9,
-                            Code = "İKT",
+                            Code = "EBE",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             FacultyId = 2,
                             IsActive = true,
-                            Name = "İktisat"
+                            Name = "Ebelik"
                         },
                         new
                         {
                             Id = 10,
-                            Code = "UTF",
+                            Code = "ESB",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             FacultyId = 2,
                             IsActive = true,
+                            Name = "Egzersiz ve Spor Bilimleri"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Code = "GER",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 2,
+                            IsActive = true,
+                            Name = "Gerontoloji"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Code = "HEM",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 2,
+                            IsActive = true,
+                            Name = "Hemşirelik"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Code = "SOH",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 2,
+                            IsActive = true,
+                            Name = "Sosyal Hizmet"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Code = "GIT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 3,
+                            IsActive = true,
+                            Name = "Görsel İletişim Tasarımı"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Code = "SHS",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 3,
+                            IsActive = true,
+                            Name = "Sahne Sanatları"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Code = "MUZ",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 3,
+                            IsActive = true,
+                            Name = "Müzik"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Code = "RES",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 3,
+                            IsActive = true,
+                            Name = "Resim"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Code = "RTS",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 3,
+                            IsActive = true,
+                            Name = "Radyo, Televizyon ve Sinema"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Code = "ICM",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 3,
+                            IsActive = true,
+                            Name = "İç Mimarlık"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Code = "ENT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 3,
+                            IsActive = true,
+                            Name = "Endüstriyel Tasarım"
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Code = "IMT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 4,
+                            IsActive = true,
+                            Name = "İngilizce Mütercim Tercümanlık"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Code = "KVKO",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 4,
+                            IsActive = true,
+                            Name = "Kültür Varlıklarını Koruma ve Onarım"
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Code = "MFY",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 4,
+                            IsActive = true,
+                            Name = "Muhasebe ve Finans Yönetimi"
+                        },
+                        new
+                        {
+                            Id = 24,
+                            Code = "PSI",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 4,
+                            IsActive = true,
+                            Name = "Psikoloji"
+                        },
+                        new
+                        {
+                            Id = 25,
+                            Code = "SBKY",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 4,
+                            IsActive = true,
+                            Name = "Siyaset Bilimi ve Kamu Yönetimi"
+                        },
+                        new
+                        {
+                            Id = 26,
+                            Code = "SOS",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 4,
+                            IsActive = true,
+                            Name = "Sosyoloji"
+                        },
+                        new
+                        {
+                            Id = 27,
+                            Code = "TAR",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 4,
+                            IsActive = true,
+                            Name = "Tarih"
+                        },
+                        new
+                        {
+                            Id = 28,
+                            Code = "TIS",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 4,
+                            IsActive = true,
+                            Name = "Turizm İşletmeciliği"
+                        },
+                        new
+                        {
+                            Id = 29,
+                            Code = "TDE",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 4,
+                            IsActive = true,
+                            Name = "Türk Dili ve Edebiyatı"
+                        },
+                        new
+                        {
+                            Id = 30,
+                            Code = "UIY",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 4,
+                            IsActive = true,
+                            Name = "Uluslararası İşletme Yönetimi"
+                        },
+                        new
+                        {
+                            Id = 31,
+                            Code = "UTF",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 4,
+                            IsActive = true,
                             Name = "Uluslararası Ticaret ve Finansman"
+                        },
+                        new
+                        {
+                            Id = 32,
+                            Code = "YMI",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 4,
+                            IsActive = true,
+                            Name = "Yeni Medya ve İletişim"
+                        },
+                        new
+                        {
+                            Id = 33,
+                            Code = "YBS",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 4,
+                            IsActive = true,
+                            Name = "Yönetim Bilişim Sistemleri"
+                        },
+                        new
+                        {
+                            Id = 34,
+                            Code = "DTB",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 5,
+                            IsActive = true,
+                            Name = "Dahili Tıp Bilimleri"
+                        },
+                        new
+                        {
+                            Id = 35,
+                            Code = "CTB",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 5,
+                            IsActive = true,
+                            Name = "Cerrahi Tıp Bilimleri"
+                        },
+                        new
+                        {
+                            Id = 36,
+                            Code = "TTB",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 5,
+                            IsActive = true,
+                            Name = "Temel Tıp Bilimleri"
+                        },
+                        new
+                        {
+                            Id = 37,
+                            Code = "BB",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 6,
+                            IsActive = true,
+                            Name = "Bahçe Bitkileri"
+                        },
+                        new
+                        {
+                            Id = 38,
+                            Code = "BK",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 6,
+                            IsActive = true,
+                            Name = "Bitki Koruma"
+                        },
+                        new
+                        {
+                            Id = 39,
+                            Code = "BSM",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 6,
+                            IsActive = true,
+                            Name = "Biyosistem Mühendisliği"
+                        },
+                        new
+                        {
+                            Id = 40,
+                            Code = "SUM",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 6,
+                            IsActive = true,
+                            Name = "Su Ürünleri Mühendisliği"
+                        },
+                        new
+                        {
+                            Id = 41,
+                            Code = "TE",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 6,
+                            IsActive = true,
+                            Name = "Tarım Ekonomisi"
+                        },
+                        new
+                        {
+                            Id = 42,
+                            Code = "TB",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 6,
+                            IsActive = true,
+                            Name = "Tarla Bitkileri"
+                        },
+                        new
+                        {
+                            Id = 43,
+                            Code = "TBBB",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 6,
+                            IsActive = true,
+                            Name = "Toprak Bilimi ve Bitki Besleme"
+                        },
+                        new
+                        {
+                            Id = 44,
+                            Code = "ZOO",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 6,
+                            IsActive = true,
+                            Name = "Zootekni"
+                        },
+                        new
+                        {
+                            Id = 45,
+                            Code = "YD",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 7,
+                            IsActive = true,
+                            Name = "Yabancı Diller"
+                        },
+                        new
+                        {
+                            Id = 46,
+                            Code = "HVY",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 8,
+                            IsActive = true,
+                            Name = "Havacılık Yönetimi"
+                        },
+                        new
+                        {
+                            Id = 47,
+                            Code = "AK-BP",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 9,
+                            IsActive = true,
+                            Name = "Bilgisayar Programcılığı"
+                        },
+                        new
+                        {
+                            Id = 48,
+                            Code = "AK-SHU",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 9,
+                            IsActive = true,
+                            Name = "Sivil Hava Ulaştırma İşletmeciliği"
+                        },
+                        new
+                        {
+                            Id = 49,
+                            Code = "AK-LVS",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 9,
+                            IsActive = true,
+                            Name = "Laborant ve Veteriner Sağlık"
+                        },
+                        new
+                        {
+                            Id = 50,
+                            Code = "AK-IY",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 9,
+                            IsActive = true,
+                            Name = "İşletme Yönetimi"
+                        },
+                        new
+                        {
+                            Id = 51,
+                            Code = "AR-BP",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 10,
+                            IsActive = true,
+                            Name = "Bilgisayar Programcılığı"
+                        },
+                        new
+                        {
+                            Id = 52,
+                            Code = "AR-BYA",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 10,
+                            IsActive = true,
+                            Name = "Büro Yönetimi ve Yönetici Asistanlığı"
+                        },
+                        new
+                        {
+                            Id = 53,
+                            Code = "AR-EL",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 10,
+                            IsActive = true,
+                            Name = "Elektrik"
+                        },
+                        new
+                        {
+                            Id = 54,
+                            Code = "AR-MK",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 10,
+                            IsActive = true,
+                            Name = "Mekatronik"
+                        },
+                        new
+                        {
+                            Id = 55,
+                            Code = "AR-BS",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 10,
+                            IsActive = true,
+                            Name = "Bankacılık ve Sigortacılık"
+                        },
+                        new
+                        {
+                            Id = 56,
+                            Code = "AR-MR",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 10,
+                            IsActive = true,
+                            Name = "Mimari Restorasyon"
+                        },
+                        new
+                        {
+                            Id = 57,
+                            Code = "AR-MVU",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 10,
+                            IsActive = true,
+                            Name = "Muhasebe ve Vergi Uygulamaları"
+                        },
+                        new
+                        {
+                            Id = 58,
+                            Code = "AR-IMO",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 10,
+                            IsActive = true,
+                            Name = "İş Makineleri Operatörlüğü"
+                        },
+                        new
+                        {
+                            Id = 59,
+                            Code = "AR-OT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 10,
+                            IsActive = true,
+                            Name = "Otomotiv Teknolojisi"
+                        },
+                        new
+                        {
+                            Id = 60,
+                            Code = "AR-SCT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 10,
+                            IsActive = true,
+                            Name = "Seramik ve Cam Tasarımı"
+                        },
+                        new
+                        {
+                            Id = 61,
+                            Code = "BT-AST",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 11,
+                            IsActive = true,
+                            Name = "Akıllı Sera Teknolojileri"
+                        },
+                        new
+                        {
+                            Id = 62,
+                            Code = "BT-AT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 11,
+                            IsActive = true,
+                            Name = "Atçılık ve Antrenörlüğü"
+                        },
+                        new
+                        {
+                            Id = 63,
+                            Code = "BT-BT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 11,
+                            IsActive = true,
+                            Name = "Bahçe Tarımı"
+                        },
+                        new
+                        {
+                            Id = 64,
+                            Code = "BT-BYT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 11,
+                            IsActive = true,
+                            Name = "Basım ve Yayım Teknolojileri"
+                        },
+                        new
+                        {
+                            Id = 65,
+                            Code = "BT-DTT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 11,
+                            IsActive = true,
+                            Name = "Dijital Tarım Teknolojileri"
+                        },
+                        new
+                        {
+                            Id = 66,
+                            Code = "BT-PSB",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 11,
+                            IsActive = true,
+                            Name = "Peyzaj ve Süs Bitkileri Yetiştiriciliği"
+                        },
+                        new
+                        {
+                            Id = 67,
+                            Code = "BT-TAB",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 11,
+                            IsActive = true,
+                            Name = "Tıbbi ve Aromatik Bitkiler"
+                        },
+                        new
+                        {
+                            Id = 68,
+                            Code = "BT-YY",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 11,
+                            IsActive = true,
+                            Name = "Yerel Yönetimler"
+                        },
+                        new
+                        {
+                            Id = 69,
+                            Code = "DR-GT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 12,
+                            IsActive = true,
+                            Name = "Gıda Teknolojisi"
+                        },
+                        new
+                        {
+                            Id = 70,
+                            Code = "DR-INT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 12,
+                            IsActive = true,
+                            Name = "İnşaat Teknolojisi"
+                        },
+                        new
+                        {
+                            Id = 71,
+                            Code = "DR-YEB",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 12,
+                            IsActive = true,
+                            Name = "Yeşil ve Ekolojik Bina Teknikerliği"
+                        },
+                        new
+                        {
+                            Id = 72,
+                            Code = "DR-HK",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 12,
+                            IsActive = true,
+                            Name = "Harita ve Kadastro"
+                        },
+                        new
+                        {
+                            Id = 73,
+                            Code = "DR-OP",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 12,
+                            IsActive = true,
+                            Name = "Optisyenlik"
+                        },
+                        new
+                        {
+                            Id = 74,
+                            Code = "DG-BP",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 13,
+                            IsActive = true,
+                            Name = "Bilgisayar Programcılığı"
+                        },
+                        new
+                        {
+                            Id = 75,
+                            Code = "DG-CMH",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 13,
+                            IsActive = true,
+                            Name = "Çağrı Merkezi Hizmetleri"
+                        },
+                        new
+                        {
+                            Id = 76,
+                            Code = "DG-DT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 13,
+                            IsActive = true,
+                            Name = "Dış Ticaret"
+                        },
+                        new
+                        {
+                            Id = 77,
+                            Code = "DG-SSI",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 13,
+                            IsActive = true,
+                            Name = "Sivil Savunma ve İtfaiyecilik"
+                        },
+                        new
+                        {
+                            Id = 78,
+                            Code = "HK-YD",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 14,
+                            IsActive = true,
+                            Name = "Yapı Denetimi"
+                        },
+                        new
+                        {
+                            Id = 79,
+                            Code = "HK-MT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 14,
+                            IsActive = true,
+                            Name = "Madencilik Teknolojisi"
+                        },
+                        new
+                        {
+                            Id = 80,
+                            Code = "HK-ST",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 14,
+                            IsActive = true,
+                            Name = "Sondaj Teknolojisi"
+                        },
+                        new
+                        {
+                            Id = 81,
+                            Code = "HK-ISG",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 14,
+                            IsActive = true,
+                            Name = "İş Sağlığı ve Güvenliği"
+                        },
+                        new
+                        {
+                            Id = 82,
+                            Code = "HK-IMT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 14,
+                            IsActive = true,
+                            Name = "İç Mekan Tasarımı"
+                        },
+                        new
+                        {
+                            Id = 83,
+                            Code = "KL-AS",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 15,
+                            IsActive = true,
+                            Name = "Aşçılık"
+                        },
+                        new
+                        {
+                            Id = 84,
+                            Code = "KL-TOI",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 15,
+                            IsActive = true,
+                            Name = "Turizm ve Otel İşletmeciliği"
+                        },
+                        new
+                        {
+                            Id = 85,
+                            Code = "KL-TR",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 15,
+                            IsActive = true,
+                            Name = "Turist Rehberliği"
+                        },
+                        new
+                        {
+                            Id = 86,
+                            Code = "SH-CG",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 16,
+                            IsActive = true,
+                            Name = "Çocuk Gelişimi"
+                        },
+                        new
+                        {
+                            Id = 87,
+                            Code = "SH-TVI",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 16,
+                            IsActive = true,
+                            Name = "Tıbbi Veri İşleme Teknikerliği"
+                        },
+                        new
+                        {
+                            Id = 88,
+                            Code = "SH-TLT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 16,
+                            IsActive = true,
+                            Name = "Tıbbi Laboratuvar Teknikleri"
+                        },
+                        new
+                        {
+                            Id = 89,
+                            Code = "YS-YET",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 17,
+                            IsActive = true,
+                            Name = "Yenilenebilir Enerji Teknikerliği"
+                        },
+                        new
+                        {
+                            Id = 90,
+                            Code = "YS-BCT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 17,
+                            IsActive = true,
+                            Name = "Biyomedikal Cihaz Teknolojisi"
+                        },
+                        new
+                        {
+                            Id = 91,
+                            Code = "YS-IHA",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 17,
+                            IsActive = true,
+                            Name = "İnsansız Hava Aracı Teknolojisi ve Operatörlüğü"
+                        },
+                        new
+                        {
+                            Id = 92,
+                            Code = "YS-ECS",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 17,
+                            IsActive = true,
+                            Name = "Endüstriyel Cam ve Seramik"
+                        },
+                        new
+                        {
+                            Id = 93,
+                            Code = "YS-OT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 17,
+                            IsActive = true,
+                            Name = "Otomotiv Teknolojisi"
+                        },
+                        new
+                        {
+                            Id = 94,
+                            Code = "YS-RSM",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 17,
+                            IsActive = true,
+                            Name = "Raylı Sistemler Makine Teknolojisi"
+                        },
+                        new
+                        {
+                            Id = 95,
+                            Code = "YS-GUT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 17,
+                            IsActive = true,
+                            Name = "Giyim Üretim Teknolojisi"
+                        },
+                        new
+                        {
+                            Id = 96,
+                            Code = "YS-MT",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FacultyId = 17,
+                            IsActive = true,
+                            Name = "Moda Tasarım"
                         });
                 });
 
@@ -677,9 +1518,15 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<int?>("NewDevicePlatform")
+                        .HasColumnType("int");
+
                     b.Property<string>("OldDeviceHash")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<int?>("OldDevicePlatform")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("ProcessedAt")
                         .HasColumnType("datetime2");
@@ -721,6 +1568,45 @@ namespace UniversiteYoklamaAPI.Migrations
                         {
                             t.HasCheckConstraint("CK_DeviceChangeRequests_Status", "[Status] IN ('Pending','Approved','Rejected')");
                         });
+                });
+
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.DeviceChangeRequestFile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("DeviceChangeRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("FileContent")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceChangeRequestId")
+                        .HasDatabaseName("IX_DeviceChangeRequestFiles_RequestId");
+
+                    b.ToTable("DeviceChangeRequestFiles");
                 });
 
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.ExamSession", b =>
@@ -945,7 +1831,7 @@ namespace UniversiteYoklamaAPI.Migrations
                         },
                         new
                         {
-                            Id = 4,
+                            Id = 3,
                             Code = "STMF",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
@@ -953,7 +1839,7 @@ namespace UniversiteYoklamaAPI.Migrations
                         },
                         new
                         {
-                            Id = 5,
+                            Id = 4,
                             Code = "SBBF",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
@@ -961,7 +1847,7 @@ namespace UniversiteYoklamaAPI.Migrations
                         },
                         new
                         {
-                            Id = 6,
+                            Id = 5,
                             Code = "TF",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
@@ -969,7 +1855,7 @@ namespace UniversiteYoklamaAPI.Migrations
                         },
                         new
                         {
-                            Id = 7,
+                            Id = 6,
                             Code = "ZF",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
@@ -977,11 +1863,91 @@ namespace UniversiteYoklamaAPI.Migrations
                         },
                         new
                         {
-                            Id = 8,
-                            Code = "İF",
+                            Id = 7,
+                            Code = "YDYO",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = ""
+                            Name = "Yabancı Diller Yüksekokulu"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Code = "SHYO",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Sivil Havacılık Yüksekokulu"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Code = "AKCMYO",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Akçadağ Meslek Yüksekokulu"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Code = "ARPMYO",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Arapgir Meslek Yüksekokulu"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Code = "BTGMYO",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Battalgazi Meslek Yüksekokulu"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Code = "DBIMYO",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Darende Bekir Ilıcak Meslek Yüksekokulu"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Code = "DVKMYO",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Doğanşehir Vahap Küçük Meslek Yüksekokulu"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Code = "HMSMYO",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Hekimhan Mehmet Emin Sungur Meslek Yüksekokulu"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Code = "KTOMYO",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Kale Turizm ve Otel İşletmeciliği Meslek Yüksekokulu"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Code = "SHMYO",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Sağlık Hizmetleri Meslek Yüksekokulu"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Code = "YYMYO",
+                            CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Yeşilyurt Meslek Yüksekokulu"
                         });
                 });
 
@@ -1032,6 +1998,125 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.ToTable("Notifications", (string)null);
                 });
 
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.PushDevice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DeviceName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Locale")
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<DateTime>("RegisteredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Token")
+                        .HasDatabaseName("IX_PushDevices_Token");
+
+                    b.HasIndex("UserId", "IsActive")
+                        .HasDatabaseName("IX_PushDevices_UserId_IsActive");
+
+                    b.ToTable("PushDevices");
+                });
+
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.RefreshToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedFromIp")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
+                    b.Property<string>("DPoPThumbprint")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("ReplacedByTokenId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("ReuseDetected")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RevokedReason")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("IX_RefreshTokens_ExpiresAt");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("IX_RefreshTokens_TokenHash");
+
+                    b.HasIndex("UserId", "FamilyId")
+                        .HasDatabaseName("IX_RefreshTokens_UserId_FamilyId");
+
+                    b.ToTable("RefreshTokens", (string)null);
+                });
+
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.Semester", b =>
                 {
                     b.Property<int>("Id")
@@ -1047,6 +2132,9 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("DepartmentId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("datetime2");
@@ -1090,12 +2178,14 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("IsCurrent")
-                        .HasDatabaseName("IX_Semesters_IsCurrent");
-
-                    b.HasIndex("SemesterCode")
+                    b.HasIndex("DepartmentId", "IsCurrent")
                         .IsUnique()
-                        .HasDatabaseName("IX_Semesters_SemesterCode")
+                        .HasDatabaseName("IX_Semesters_Department_IsCurrent")
+                        .HasFilter("[IsCurrent] = 1 AND [IsActive] = 1");
+
+                    b.HasIndex("DepartmentId", "SemesterCode")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Semesters_Department_SemesterCode")
                         .HasFilter("[IsActive] = 1");
 
                     b.ToTable("Semesters", null, t =>
@@ -1296,7 +2386,7 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
-                    b.Property<int?>("SemesterId")
+                    b.Property<int>("SemesterId")
                         .HasColumnType("int");
 
                     b.Property<int>("StudentId")
@@ -1326,6 +2416,14 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Brand")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("DPoPKeyThumbprint")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
                     b.Property<DateTime?>("DeactivatedAt")
                         .HasColumnType("datetime2");
 
@@ -1341,6 +2439,10 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<string>("DeviceModel")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("DeviceName")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -1348,8 +2450,18 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsHardwareBacked")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime>("LastUsedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("OsVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Platform")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("RegisteredAt")
                         .HasColumnType("datetime2");
@@ -1357,6 +2469,10 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<string>("RegisteredFromIp")
                         .HasMaxLength(45)
                         .HasColumnType("nvarchar(45)");
+
+                    b.Property<string>("SecurityLevel")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<string>("UserAgent")
                         .HasMaxLength(500)
@@ -1367,10 +2483,20 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DPoPKeyThumbprint")
+                        .IsUnique()
+                        .HasDatabaseName("UX_StudentDevices_DPoPKeyThumbprint_Active")
+                        .HasFilter("[IsActive] = 1 AND [DPoPKeyThumbprint] IS NOT NULL");
+
                     b.HasIndex("DeactivatedBy");
 
-                    b.HasIndex("UserId", "IsActive")
-                        .HasDatabaseName("IX_StudentDevices_UserId_IsActive");
+                    b.HasIndex("UserId", "Platform")
+                        .IsUnique()
+                        .HasDatabaseName("UX_StudentDevices_UserId_Platform_Active")
+                        .HasFilter("[IsActive] = 1");
+
+                    b.HasIndex("UserId", "Platform", "IsActive")
+                        .HasDatabaseName("IX_StudentDevices_UserId_Platform_IsActive");
 
                     b.ToTable("StudentDevices");
                 });
@@ -1386,11 +2512,19 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<Guid>("AaGuid")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AttestationFormat")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<bool>("BackupEligible")
                         .HasColumnType("bit");
 
                     b.Property<bool>("BackupState")
                         .HasColumnType("bit");
+
+                    b.Property<string>("Brand")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<byte[]>("CredentialId")
                         .IsRequired()
@@ -1405,6 +2539,10 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
+                    b.Property<string>("DeviceModel")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("DeviceName")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -1412,8 +2550,21 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool?>("IsHardwareBacked")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime>("LastUsedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("OsVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Platform")
+                        .HasColumnType("int");
 
                     b.Property<byte[]>("PublicKey")
                         .IsRequired()
@@ -1425,6 +2576,10 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<string>("RegisteredFromIp")
                         .HasMaxLength(45)
                         .HasColumnType("nvarchar(45)");
+
+                    b.Property<string>("SecurityLevel")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<long>("SignCount")
                         .HasColumnType("bigint");
@@ -1446,13 +2601,12 @@ namespace UniversiteYoklamaAPI.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_WebAuthnCredentials_CredentialId");
 
-                    b.HasIndex("UserId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_WebAuthnCredentials_UserId_SingleActive")
-                        .HasFilter("[IsActive] = 1");
-
                     b.HasIndex("UserId", "IsActive")
                         .HasDatabaseName("IX_WebAuthnCredentials_User_Active");
+
+                    b.HasIndex("UserId", "Platform")
+                        .HasDatabaseName("IX_WebAuthnCredentials_UserId_Platform_Active")
+                        .HasFilter("[IsActive] = 1");
 
                     b.ToTable("WebAuthnCredentials", (string)null);
                 });
@@ -1493,6 +2647,57 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.HasIndex("UpdatedBy");
 
                     b.ToTable("SystemSettings");
+                });
+
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.ThreatEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeviceFingerprintHash")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
+                    b.Property<string>("Platform")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Severity")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("ThreatType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_ThreatEvents_UserId");
+
+                    b.HasIndex("DeviceFingerprintHash", "CreatedAt")
+                        .HasDatabaseName("IX_ThreatEvents_FingerprintHash_CreatedAt");
+
+                    b.ToTable("ThreatEvents", (string)null);
                 });
 
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.User", b =>
@@ -1671,6 +2876,11 @@ namespace UniversiteYoklamaAPI.Migrations
 
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.AttendanceRecord", b =>
                 {
+                    b.HasOne("UniversiteYoklamaAPI.Models.User", "MarkedBy")
+                        .WithMany()
+                        .HasForeignKey("MarkedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("UniversiteYoklamaAPI.Models.AttendanceSession", "Session")
                         .WithMany("AttendanceRecords")
                         .HasForeignKey("SessionId")
@@ -1683,6 +2893,8 @@ namespace UniversiteYoklamaAPI.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("MarkedBy");
+
                     b.Navigation("Session");
 
                     b.Navigation("Student");
@@ -1690,6 +2902,11 @@ namespace UniversiteYoklamaAPI.Migrations
 
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.AttendanceSession", b =>
                 {
+                    b.HasOne("UniversiteYoklamaAPI.Models.AttendanceSession", null)
+                        .WithMany()
+                        .HasForeignKey("BlockOwnerSessionId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("UniversiteYoklamaAPI.Models.Classroom", "Classroom")
                         .WithMany()
                         .HasForeignKey("ClassroomId")
@@ -1710,7 +2927,8 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.HasOne("UniversiteYoklamaAPI.Models.Semester", "Semester")
                         .WithMany("AttendanceSessions")
                         .HasForeignKey("SemesterId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.HasOne("UniversiteYoklamaAPI.Models.User", "Teacher")
                         .WithMany("AttendanceSessions")
@@ -1734,6 +2952,17 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.HasOne("UniversiteYoklamaAPI.Models.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.BackupCode", b =>
+                {
+                    b.HasOne("UniversiteYoklamaAPI.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });
@@ -1763,6 +2992,11 @@ namespace UniversiteYoklamaAPI.Migrations
                         .WithMany("Courses")
                         .HasForeignKey("ClassroomId");
 
+                    b.HasOne("UniversiteYoklamaAPI.Models.Course", "CopiedFromCourse")
+                        .WithMany()
+                        .HasForeignKey("CopiedFromCourseId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("UniversiteYoklamaAPI.Models.User", "Creator")
                         .WithMany()
                         .HasForeignKey("CreatedBy")
@@ -1774,35 +3008,26 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("UniversiteYoklamaAPI.Models.Semester", "Semester")
+                        .WithMany("Courses")
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("UniversiteYoklamaAPI.Models.User", "Teacher")
                         .WithMany("TeacherCourses")
                         .HasForeignKey("TeacherId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.Navigation("CopiedFromCourse");
+
                     b.Navigation("Creator");
 
                     b.Navigation("Department");
 
-                    b.Navigation("Teacher");
-                });
-
-            modelBuilder.Entity("UniversiteYoklamaAPI.Models.CourseSemester", b =>
-                {
-                    b.HasOne("UniversiteYoklamaAPI.Models.Course", "Course")
-                        .WithMany("CourseSemesters")
-                        .HasForeignKey("CourseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("UniversiteYoklamaAPI.Models.Semester", "Semester")
-                        .WithMany("CourseSemesters")
-                        .HasForeignKey("SemesterId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Course");
-
                     b.Navigation("Semester");
+
+                    b.Navigation("Teacher");
                 });
 
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.Department", b =>
@@ -1832,6 +3057,16 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Navigation("Processor");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.DeviceChangeRequestFile", b =>
+                {
+                    b.HasOne("UniversiteYoklamaAPI.Models.DeviceChangeRequest", "DeviceChangeRequest")
+                        .WithMany("Files")
+                        .HasForeignKey("DeviceChangeRequestId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("DeviceChangeRequest");
                 });
 
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.ExamSession", b =>
@@ -1931,6 +3166,39 @@ namespace UniversiteYoklamaAPI.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.PushDevice", b =>
+                {
+                    b.HasOne("UniversiteYoklamaAPI.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.RefreshToken", b =>
+                {
+                    b.HasOne("UniversiteYoklamaAPI.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.Semester", b =>
+                {
+                    b.HasOne("UniversiteYoklamaAPI.Models.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Department");
                 });
 
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.SessionTemplate", b =>
@@ -2035,7 +3303,8 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.HasOne("UniversiteYoklamaAPI.Models.Semester", "Semester")
                         .WithMany("StudentCourses")
                         .HasForeignKey("SemesterId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.HasOne("UniversiteYoklamaAPI.Models.User", "Student")
                         .WithMany("StudentCourses")
@@ -2087,6 +3356,16 @@ namespace UniversiteYoklamaAPI.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Updater");
+                });
+
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.ThreatEvent", b =>
+                {
+                    b.HasOne("UniversiteYoklamaAPI.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.User", b =>
@@ -2143,8 +3422,6 @@ namespace UniversiteYoklamaAPI.Migrations
                 {
                     b.Navigation("AttendanceSessions");
 
-                    b.Navigation("CourseSemesters");
-
                     b.Navigation("ExamSessions");
 
                     b.Navigation("SessionTemplates");
@@ -2163,6 +3440,11 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Navigation("Users");
                 });
 
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.DeviceChangeRequest", b =>
+                {
+                    b.Navigation("Files");
+                });
+
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.Excuse", b =>
                 {
                     b.Navigation("Files");
@@ -2179,7 +3461,7 @@ namespace UniversiteYoklamaAPI.Migrations
                 {
                     b.Navigation("AttendanceSessions");
 
-                    b.Navigation("CourseSemesters");
+                    b.Navigation("Courses");
 
                     b.Navigation("ExamSessions");
 

@@ -38,8 +38,8 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
     error: coursesError,
     refetch: refetchCourses,
   } = useQuery({
-    queryKey: ['student-courses', studentId],
-    queryFn: () => coursesApi.getByStudent(studentId!),
+    queryKey: ['student-courses', studentId, currentSemester?.id],
+    queryFn: () => coursesApi.getByStudent(studentId!, currentSemester?.id),
     enabled: !!studentId,
     staleTime: 30000,
   });
@@ -58,7 +58,6 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
     const mapped = rawCourses.map(course => {
       const templates = course.sessionTemplates || [];
 
-      // Build schedule summary (unique days, sorted Mon-Sat-Sun)
       const daySet = new Set(templates.map(t => t.dayOfWeek));
       const sortedDays = [...daySet].sort((a, b) => {
         const aOrder = a === 0 ? 7 : a;
@@ -90,7 +89,6 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
       };
     });
 
-    // Sort chronologically by earliest schedule day/time
     mapped.sort((a, b) => {
       const aFirst = a.schedule?.[0];
       const bFirst = b.schedule?.[0];
@@ -105,18 +103,15 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
     return mapped;
   }, [rawCourses]);
 
-  // Filter exams to student's enrolled courses
   const exams = useMemo(() => {
     if (!allExams.length || !courses.length) return [];
     const courseIds = new Set(courses.map(c => c.courseId));
     return allExams.filter(exam => courseIds.has(exam.courseId));
   }, [allExams, courses]);
 
-  // Build calendar sessions from courses
   const calendarSessions = useMemo<StudentCalendarSession[]>(() => {
     const sessions: StudentCalendarSession[] = [];
     courses.forEach(course => {
-      // Weekly template sessions
       course.schedule?.forEach((item, index) => {
         sessions.push({
           id: `weekly-${course.courseId}-${index}`,
@@ -132,7 +127,6 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
           sessionType: item.sessionType,
         });
       });
-      // Single sessions (non-past only)
       course.singleSessions?.filter(ss => ss.isActive && !ss.isPast).forEach(ss => {
         const dayOfWeek = ss.dayOfWeek ?? new Date(ss.startDateTime).getDay();
         sessions.push({
@@ -156,7 +150,6 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
     return sessions;
   }, [courses]);
 
-  // Build exam calendar sessions
   const examCalendarSessions = useMemo<StudentCalendarSession[]>(() => {
     return exams.map(exam => {
       const examDate = new Date(exam.startDateTime);
@@ -181,7 +174,6 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
     });
   }, [exams]);
 
-  // Exam week info for today
   const examWeekInfo = useMemo<ExamWeekInfo>(() => {
     return getExamWeekInfo(new Date(), currentSemester);
   }, [currentSemester]);
@@ -201,3 +193,4 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
     refetch: () => { refetchCourses(); },
   };
 }
+

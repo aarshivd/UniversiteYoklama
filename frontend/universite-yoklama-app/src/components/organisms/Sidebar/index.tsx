@@ -21,19 +21,16 @@ export function Sidebar() {
     useSidebar();
   const isDesktop = useIsDesktop();
 
-  // Show mobile drawer on all non-desktop screens (< 1024px)
-  // This aligns with Header's hamburger menu visibility
   const showMobileDrawer = !isDesktop;
 
   if (!user) return null;
 
   const navigation = getNavigationByRole(user.userType as UserRole, t, activeInterface);
 
-  // Mobile/Tablet Sidebar (Drawer) - Shows on all screens < 1024px
   if (showMobileDrawer) {
     return (
       <>
-        {/* Backdrop */}
+        {}
         <AnimatePresence>
           {isMobileOpen && (
             <motion.div
@@ -47,7 +44,7 @@ export function Sidebar() {
           )}
         </AnimatePresence>
 
-        {/* Drawer */}
+        {}
         <motion.aside
           initial={{ x: '-100%' }}
           animate={{ x: isMobileOpen ? 0 : '-100%' }}
@@ -61,7 +58,7 @@ export function Sidebar() {
             'flex flex-col lg:hidden'
           )}
         >
-          {/* Close Button */}
+          {}
           <button
             onClick={() => setMobileOpen(false)}
             className="absolute top-4 right-4 p-2 rounded-lg bg-mtu-navy-100/60 text-mtu-navy-500 hover:bg-mtu-navy-200/60 dark:bg-mtu-gray-500/20 dark:text-mtu-gray-200 dark:hover:bg-mtu-gray-500/30 dark:hover:text-white transition-colors"
@@ -77,7 +74,6 @@ export function Sidebar() {
     );
   }
 
-  // Desktop Sidebar
   return (
     <motion.aside
       initial={false}
@@ -98,7 +94,7 @@ export function Sidebar() {
       <SidebarHeader isCollapsed={isCollapsed} />
       <SidebarNav sections={navigation} isCollapsed={isCollapsed} />
 
-      {/* Toggle Button */}
+      {}
       <button
         onClick={toggleCollapsed}
         className={cn(
@@ -121,6 +117,6 @@ export function Sidebar() {
   );
 }
 
-// Export individual components for flexibility
 export { SidebarHeader } from './SidebarHeader';
 export { SidebarNav } from './SidebarNav';
+

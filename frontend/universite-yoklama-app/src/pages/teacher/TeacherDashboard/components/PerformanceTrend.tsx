@@ -90,7 +90,7 @@ export default function PerformanceTrend({
       </div>
 
       <div className="flex items-center gap-6">
-        {/* Attendance Ring */}
+        {}
         <motion.div
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
           animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
@@ -105,9 +105,9 @@ export default function PerformanceTrend({
           />
         </motion.div>
 
-        {/* Details */}
+        {}
         <div className="flex-1 space-y-3">
-          {/* Trend */}
+          {}
           <div className="flex items-center gap-2">
             <div className={`w-8 h-8 rounded-lg ${trendBg} flex items-center justify-center`}>
               <TrendIcon className={`w-4 h-4 ${trendColor}`} aria-hidden="true" />
@@ -121,12 +121,12 @@ export default function PerformanceTrend({
             </div>
           </div>
 
-          {/* Last month comparison */}
+          {}
           <div className="p-2 rounded-lg glass-inner bg-mtu-navy-50/50 dark:bg-mtu-navy-800/30 text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
             Geçen ay: <span className="text-mtu-navy-900 dark:text-white font-semibold">%{performance.lastMonthAttendanceRate.toFixed(1)}</span>
           </div>
 
-          {/* Best & Worst courses */}
+          {}
           <div className="space-y-1.5">
             {performance.mostAttendedCourseName && (
               <div className="flex items-center gap-1.5 text-xs">
@@ -148,3 +148,4 @@ export default function PerformanceTrend({
     </GlassCard>
   );
 }
+

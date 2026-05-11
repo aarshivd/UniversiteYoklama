@@ -161,7 +161,6 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
     const hasError = !!error;
     const tooltipRef = useRef<HTMLDivElement>(null);
 
-    // Update internal value when prop changes
     useEffect(() => {
       setInternalValue(value);
     }, [value]);
@@ -237,12 +236,12 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
         </div>
 
         <div className="relative pt-6 pb-6">
-          {/* Track Background */}
+          {}
           <div
             className={cn(trackVariants({ variant: variant === 'glass' ? 'glass' : 'default', size }))}
           />
 
-          {/* Active Track Fill */}
+          {}
           <motion.div
             className={cn(fillVariants({ color: 'turquoise', size, glow: variant === 'glass' }))}
             initial={{ width: 0 }}
@@ -254,7 +253,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
               duration: isDragging ? 0.1 : 0.5,
             }}
           >
-            {/* Animated stripes for visual feedback */}
+            {}
             <motion.div
               className="absolute inset-0 opacity-20"
               style={{
@@ -276,7 +275,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
             />
           </motion.div>
 
-          {/* Slider Input */}
+          {}
           <input
             ref={ref}
             id={sliderId}
@@ -300,7 +299,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
             }}
           />
 
-          {/* Thumb */}
+          {}
           <motion.div
             className={cn(thumbVariants({ size, color: 'turquoise' }))}
             style={{
@@ -314,10 +313,10 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
           >
-            {/* Thumb Icon */}
+            {}
             <GripVertical className="w-3 h-3 text-white" />
 
-            {/* Drag ripple effect */}
+            {}
             {isDragging && (
               <motion.div
                 className="absolute inset-0 rounded-full bg-mtu-turquoise-400/50"
@@ -327,7 +326,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
               />
             )}
 
-            {/* Tooltip */}
+            {}
             <AnimatePresence>
               {showTooltipValue && (
                 <motion.div
@@ -352,7 +351,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
             </AnimatePresence>
           </motion.div>
 
-          {/* Min/Max Labels */}
+          {}
           <div className="absolute -bottom-6 left-0 text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
             {min}
           </div>
@@ -360,7 +359,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
             {max}
           </div>
 
-          {/* Marks */}
+          {}
           {showMarks && marks && (
             <div className="absolute w-full -bottom-8">
               {marks.map((mark) => {
@@ -391,7 +390,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           )}
         </div>
 
-        {/* Error message */}
+        {}
         <AnimatePresence>
           {hasError && (
             <motion.p
@@ -407,7 +406,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           )}
         </AnimatePresence>
 
-        {/* Hint message */}
+        {}
         {!hasError && hint && (
           <motion.p
             initial={{ opacity: 0 }}
@@ -424,3 +423,4 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
 );
 
 Slider.displayName = 'Slider';
+

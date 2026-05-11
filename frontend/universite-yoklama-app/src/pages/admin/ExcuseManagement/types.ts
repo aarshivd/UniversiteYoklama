@@ -1,15 +1,9 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// EXCUSE MANAGEMENT TYPES
-// ═══════════════════════════════════════════════════════════════════════════════
 
 import type { Excuse, ExcuseStatus, ExcuseSummary } from '@/types/excuse.types';
 
-// Re-export for convenience
 export type { Excuse, ExcuseStatus, ExcuseSummary };
 
-/**
- * Mazeret filtreleri
- */
+
 export interface ExcuseFilters {
   search: string;
   status?: ExcuseStatus;
@@ -18,13 +12,8 @@ export interface ExcuseFilters {
   endDate?: string;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CONSTANTS
-// ═══════════════════════════════════════════════════════════════════════════════
 
-/**
- * Durum seçenekleri
- */
+
 export const STATUS_OPTIONS = [
   { value: '', label: 'Tüm Durumlar' },
   { value: 'Pending', label: 'Beklemede' },
@@ -32,9 +21,7 @@ export const STATUS_OPTIONS = [
   { value: 'Rejected', label: 'Reddedildi' },
 ];
 
-/**
- * Durum renkleri
- */
+
 export const STATUS_COLORS = {
   Pending: {
     bg: 'bg-yellow-500/20',
@@ -53,11 +40,10 @@ export const STATUS_COLORS = {
   },
 };
 
-/**
- * Durum etiketleri
- */
+
 export const STATUS_LABELS = {
   Pending: 'Beklemede',
   Approved: 'Onaylandı',
   Rejected: 'Reddedildi',
 };
+
