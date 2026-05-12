@@ -82,9 +82,17 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("DeviceHash")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<decimal?>("DistanceFromClassroom")
                         .HasPrecision(8, 2)
                         .HasColumnType("decimal(8,2)");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
 
                     b.Property<bool>("IsExcused")
                         .HasColumnType("bit");
@@ -135,6 +143,10 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<DateTime>("Timestamp")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("MarkedByUserId");
@@ -147,6 +159,10 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.HasIndex("Timestamp")
                         .HasDatabaseName("IX_AttendanceRecords_Timestamp");
+
+                    b.HasIndex("SessionId", "IpAddress")
+                        .HasDatabaseName("IX_AttendanceRecords_SessionId_IpAddress")
+                        .HasFilter("[IpAddress] IS NOT NULL");
 
                     b.HasIndex("SessionId", "StudentId")
                         .IsUnique();

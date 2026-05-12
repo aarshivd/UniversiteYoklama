@@ -185,6 +185,9 @@ export interface StudentAttendanceStatus {
   statusText: string;
   isExcused: boolean;
   verifiedByTeacher: boolean;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  deviceHash?: string | null;
 }
 
 export interface LiveSessionData {
@@ -388,6 +391,9 @@ export interface SessionDetailRecord {
   checkinTime?: string;
   distanceFromClassroom?: number;
   excuseReason?: string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  deviceHash?: string | null;
 }
 
 export interface SessionDetail {
@@ -480,6 +486,9 @@ export interface SessionStudentAttendanceItem {
   notAttendedReason?: string;
   isAtRiskInCourse: boolean;
   totalAbsencesInCourse: number;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  deviceHash?: string | null;
 }
 
 export interface SessionReport {

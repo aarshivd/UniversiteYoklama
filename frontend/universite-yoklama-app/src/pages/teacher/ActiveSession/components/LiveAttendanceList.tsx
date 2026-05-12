@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo, useId, useRef } from 'react';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { User, Clock, Check, X, Search, CheckCircle, CheckSquare, MapPin, Users, AlertTriangle, QrCode } from 'lucide-react';
+import { User, Clock, Check, X, Search, CheckCircle, CheckSquare, MapPin, Users, AlertTriangle, QrCode, Network } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Checkbox } from '@/components/atoms/Checkbox';
@@ -14,6 +14,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { LiveAttendanceListProps, AttendanceTab, AttendedStudent, NotAttendedStudent } from '../types';
 import { attendanceStatusConfig } from '../types';
+import { buildDuplicateIpMap, buildDuplicateStudentSet } from '../utils/duplicateIp';
 
 const getStatusVariant = (status: string): 'success' | 'error' | 'warning' | 'info' => {
 
@@ -58,6 +59,7 @@ interface ClassStudentItemProps {
   studentNumber: string;
   attended?: AttendedStudent;
   isVerified: boolean;
+  isDuplicateIp: boolean;
   onToggle: () => void;
   prefersReducedMotion: boolean | null;
 }
@@ -68,6 +70,7 @@ function ClassStudentItem({
   studentNumber,
   attended,
   isVerified,
+  isDuplicateIp,
   onToggle,
   prefersReducedMotion,
 }: Readonly<ClassStudentItemProps>) {
@@ -76,7 +79,9 @@ function ClassStudentItem({
   const noQrScan = attended == null;
 
   let bgColor = 'bg-mtu-navy-50/40 dark:bg-white/5 border-mtu-navy-200/20 dark:border-white/10';
-  if (isVerified && isInsideClass) {
+  if (isDuplicateIp) {
+    bgColor = 'bg-mtu-gold-500/15 border-mtu-gold-500/60 dark:bg-mtu-gold-500/20 dark:border-mtu-gold-500/60';
+  } else if (isVerified && isInsideClass) {
     bgColor = 'bg-emerald-500/5 border-emerald-500/30 dark:bg-emerald-500/10 dark:border-emerald-500/30';
   } else if (isVerified && (isOutsideClass || noQrScan)) {
     bgColor = 'bg-mtu-gold-500/10 border-mtu-gold-500/40 dark:bg-mtu-gold-500/15 dark:border-mtu-gold-500/40';
@@ -103,9 +108,24 @@ function ClassStudentItem({
       <div className="flex-1 min-w-0">
         <p className="font-medium text-mtu-navy-900 dark:text-white truncate">{fullName}</p>
         <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">{studentNumber}</p>
+        {attended?.ipAddress && (
+          <span
+            className="flex items-center gap-1 text-[10px] text-mtu-gray-500 dark:text-mtu-gray-400 mt-0.5 font-mono"
+            title={attended.userAgent ?? undefined}
+          >
+            <Network className="w-2.5 h-2.5" aria-hidden="true" />
+            {attended.ipAddress}
+          </span>
+        )}
       </div>
 
       <div className="flex flex-col items-end gap-1 shrink-0">
+        {isDuplicateIp && (
+          <Badge variant="warning" size="xs" className="border-mtu-gold-500/60">
+            <AlertTriangle className="w-3 h-3 mr-1" aria-hidden="true" />
+            Şüpheli IP
+          </Badge>
+        )}
         {isInsideClass && (
           <Badge variant="success" size="xs">
             <QrCode className="w-3 h-3 mr-1" />
@@ -143,6 +163,7 @@ interface AttendedStudentItemProps {
   student: AttendedStudent;
   isNew: boolean;
   isVerified: boolean;
+  isDuplicateIp: boolean;
   onToggle: () => void;
   itemVariants: Variants;
   prefersReducedMotion: boolean | null;
@@ -155,6 +176,7 @@ function AttendedStudentItem({
   student,
   isNew,
   isVerified,
+  isDuplicateIp,
   onToggle,
   itemVariants,
   prefersReducedMotion,
@@ -163,6 +185,17 @@ function AttendedStudentItem({
   newLabel,
 }: AttendedStudentItemProps) {
   const statusConfig = attendanceStatusConfig[student.status];
+
+  let rowClass: string;
+  if (isDuplicateIp) {
+    rowClass = `bg-mtu-gold-500/15 border-mtu-gold-500/60 hover:bg-mtu-gold-500/20 ${prefersReducedMotion ? '' : 'animate-pulse'}`;
+  } else if (isNew) {
+    rowClass = `bg-emerald-500/20 border-emerald-500/50 ${prefersReducedMotion ? '' : 'animate-pulse'}`;
+  } else if (isVerified) {
+    rowClass = 'bg-emerald-500/5 border-emerald-500/20 hover:bg-emerald-500/10';
+  } else {
+    rowClass = 'bg-red-500/5 border-red-500/20 hover:bg-red-500/10';
+  }
 
   return (
     <motion.div
@@ -174,16 +207,7 @@ function AttendedStudentItem({
         duration: prefersReducedMotion ? 0 : 0.3,
         delay: isNew && !prefersReducedMotion ? Math.min(index * 0.02, 0.3) : 0,
       }}
-      className={`
-        flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer
-        ${
-          isNew
-            ? `bg-emerald-500/20 border-emerald-500/50 ${prefersReducedMotion ? '' : 'animate-pulse'}`
-            : isVerified
-              ? 'bg-emerald-500/5 border-emerald-500/20 hover:bg-emerald-500/10'
-              : 'bg-red-500/5 border-red-500/20 hover:bg-red-500/10'
-        }
-      `}
+      className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer ${rowClass}`}
       onClick={onToggle}
     >
       <Checkbox
@@ -194,11 +218,26 @@ function AttendedStudentItem({
       />
 
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <p className="font-medium text-mtu-navy-900 dark:text-white truncate">{student.fullName}</p>
           {isNew && <Badge variant="success" size="xs">{newLabel}</Badge>}
+          {isDuplicateIp && (
+            <Badge variant="warning" size="xs" className="border-mtu-gold-500/60">
+              <AlertTriangle className="w-3 h-3 mr-1" aria-hidden="true" />
+              Şüpheli IP
+            </Badge>
+          )}
         </div>
         <p className="text-xs text-mtu-gray-600 dark:text-mtu-gray-400">{student.studentNumber}</p>
+        {student.ipAddress && (
+          <span
+            className="flex items-center gap-1 text-[10px] text-mtu-gray-500 dark:text-mtu-gray-400 mt-0.5 font-mono"
+            title={student.userAgent ?? undefined}
+          >
+            <Network className="w-2.5 h-2.5" aria-hidden="true" />
+            {student.ipAddress}
+          </span>
+        )}
       </div>
 
       <div className="text-right shrink-0">
@@ -319,19 +358,44 @@ export default function LiveAttendanceList({
   }, [newAttendeeIds, onClearNewAttendees]);
 
   const lc = debouncedSearch.toLowerCase();
+  const duplicateIpMap = useMemo(
+    () => buildDuplicateIpMap(attendedStudents),
+    [attendedStudents]
+  );
+
+  const duplicateStudentIds = useMemo(
+    () => buildDuplicateStudentSet(duplicateIpMap),
+    [duplicateIpMap]
+  );
+
+  const duplicateIpGroupCount = duplicateIpMap.size;
+
   const filteredAll = useMemo(
-    () => allStudents.filter(s => s.fullName.toLowerCase().includes(lc) || s.studentNumber.includes(debouncedSearch)),
-    [allStudents, lc, debouncedSearch]
+    () => {
+      const filtered = allStudents.filter(s => s.fullName.toLowerCase().includes(lc) || s.studentNumber.includes(debouncedSearch));
+      return [...filtered].sort((a, b) => {
+        const aDup = duplicateStudentIds.has(a.studentId) ? 0 : 1;
+        const bDup = duplicateStudentIds.has(b.studentId) ? 0 : 1;
+        return aDup - bDup;
+      });
+    },
+    [allStudents, lc, debouncedSearch, duplicateStudentIds]
   );
 
   const filteredAttended = useMemo(
-    () =>
-      attendedStudents.filter(
+    () => {
+      const filtered = attendedStudents.filter(
         (s) =>
           s.fullName.toLowerCase().includes(lc) ||
           s.studentNumber.includes(debouncedSearch)
-      ),
-    [attendedStudents, lc, debouncedSearch]
+      );
+      return [...filtered].sort((a, b) => {
+        const aDup = duplicateStudentIds.has(a.studentId) ? 0 : 1;
+        const bDup = duplicateStudentIds.has(b.studentId) ? 0 : 1;
+        return aDup - bDup;
+      });
+    },
+    [attendedStudents, lc, debouncedSearch, duplicateStudentIds]
   );
 
   const filteredNotAttended = useMemo(
@@ -507,6 +571,23 @@ export default function LiveAttendanceList({
         </div>
       )}
 
+      {duplicateIpGroupCount > 0 && (
+        <div
+          className="mb-3 p-3 rounded-xl bg-mtu-gold-500/10 border border-mtu-gold-500/40 text-xs flex items-start gap-2"
+          role="alert"
+        >
+          <AlertTriangle className="w-4 h-4 text-mtu-gold-600 dark:text-mtu-gold-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-mtu-gold-700 dark:text-mtu-gold-300">
+              Şüpheli IP tespit edildi
+            </p>
+            <p className="text-mtu-gold-700/80 dark:text-mtu-gold-300/80 mt-0.5">
+              {duplicateStudentIds.size} öğrenci, {duplicateIpGroupCount} farklı IP'de gruplandı. Aynı cihazdan giriş yapan öğrenciler listenin en üstüne sabitlendi.
+            </p>
+          </div>
+        </div>
+      )}
+
       {}
       <div className="relative mb-4">
         <Search
@@ -569,6 +650,7 @@ export default function LiveAttendanceList({
                       studentNumber={s.studentNumber}
                       attended={s.attended}
                       isVerified={verifiedIds.has(s.studentId)}
+                      isDuplicateIp={duplicateStudentIds.has(s.studentId)}
                       onToggle={() => onToggleStudent(s.studentId)}
                       prefersReducedMotion={prefersReducedMotion}
                     />
@@ -610,6 +692,7 @@ export default function LiveAttendanceList({
                       student={student}
                       isNew={newAttendeeIds.includes(student.studentId)}
                       isVerified={verifiedIds.has(student.studentId)}
+                      isDuplicateIp={duplicateStudentIds.has(student.studentId)}
                       onToggle={() => onToggleStudent(student.studentId)}
                       itemVariants={itemVariants}
                       prefersReducedMotion={prefersReducedMotion}

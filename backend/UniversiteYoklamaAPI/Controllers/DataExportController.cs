@@ -63,7 +63,10 @@ namespace UniversiteYoklamaAPI.Controllers
                         ar.IsExcused,
                         ar.Timestamp,
                         ar.LocationLatitude,
-                        ar.LocationLongitude
+                        ar.LocationLongitude,
+                        ar.IpAddress,
+                        ar.UserAgent,
+                        ar.DeviceHash,
                     })
                     .ToListAsync();
 

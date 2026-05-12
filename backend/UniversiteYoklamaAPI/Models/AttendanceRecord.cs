@@ -82,6 +82,15 @@ namespace UniversiteYoklamaAPI.Models
         [ForeignKey("MarkedByUserId")]
         public virtual User? MarkedBy { get; set; }
 
+        [StringLength(45)]
+        public string? IpAddress { get; set; }
+
+        [StringLength(500)]
+        public string? UserAgent { get; set; }
+
+        [StringLength(256)]
+        public string? DeviceHash { get; set; }
+
         [Timestamp]
         public byte[] RowVersion { get; set; } = Array.Empty<byte>();
     }

@@ -141,7 +141,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 _logger.LogInformation($"[SubmitAttendance] StudentId: {studentId}, QRData length: {submitDto.QrCodeData?.Length ?? 0}");
 
-                var result = await _attendanceService.SubmitAttendanceAsync(submitDto, studentId);
+                var result = await _attendanceService.SubmitAttendanceAsync(submitDto, studentId, HttpContext);
 
                 _logger.LogInformation($"[SubmitAttendance] Başarılı - RecordId: {result.Id}");
 
@@ -271,6 +271,8 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 var attendanceStatus = isLocationValid ? AttendanceStatus.PresentOnTime : AttendanceStatus.PresentInvalidLocation;
 
+                var (clientIp, clientUa, clientDeviceHash) = Services.AttendanceService.ExtractClientContext(HttpContext);
+
                 if (existingRecord != null)
                 {
                     existingRecord.Timestamp = now;
@@ -280,6 +282,9 @@ namespace UniversiteYoklamaAPI.Controllers
                     existingRecord.LocationLongitude = dto.Longitude;
                     existingRecord.DistanceFromClassroom = distanceFromClassroom;
                     existingRecord.IsLocationValid = isLocationValid;
+                    existingRecord.IpAddress = clientIp;
+                    existingRecord.UserAgent = clientUa;
+                    existingRecord.DeviceHash = clientDeviceHash;
 
                     _context.AttendanceRecords.Update(existingRecord);
                 }
@@ -296,7 +301,10 @@ namespace UniversiteYoklamaAPI.Controllers
                         LocationLongitude = dto.Longitude,
                         DistanceFromClassroom = distanceFromClassroom,
                         IsLocationValid = isLocationValid,
-                        IsExcused = false
+                        IsExcused = false,
+                        IpAddress = clientIp,
+                        UserAgent = clientUa,
+                        DeviceHash = clientDeviceHash,
                     };
 
                     _context.AttendanceRecords.Add(attendanceRecord);
@@ -385,6 +393,8 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 var attendanceStatus = isLocationValid ? AttendanceStatus.PresentOnTime : AttendanceStatus.PresentInvalidLocation;
 
+                var (markClientIp, markClientUa, markClientDeviceHash) = Services.AttendanceService.ExtractClientContext(HttpContext);
+
                 if (existingRecord != null)
                 {
                     existingRecord.Timestamp = now;
@@ -394,6 +404,9 @@ namespace UniversiteYoklamaAPI.Controllers
                     existingRecord.LocationLongitude = dto.Longitude;
                     existingRecord.DistanceFromClassroom = distanceFromClassroom;
                     existingRecord.IsLocationValid = isLocationValid;
+                    existingRecord.IpAddress = markClientIp;
+                    existingRecord.UserAgent = markClientUa;
+                    existingRecord.DeviceHash = markClientDeviceHash;
 
                     _context.AttendanceRecords.Update(existingRecord);
                 }
@@ -410,7 +423,10 @@ namespace UniversiteYoklamaAPI.Controllers
                         LocationLongitude = dto.Longitude,
                         DistanceFromClassroom = distanceFromClassroom,
                         IsLocationValid = isLocationValid,
-                        IsExcused = false
+                        IsExcused = false,
+                        IpAddress = markClientIp,
+                        UserAgent = markClientUa,
+                        DeviceHash = markClientDeviceHash,
                     };
 
                     _context.AttendanceRecords.Add(attendanceRecord);
@@ -564,7 +580,10 @@ namespace UniversiteYoklamaAPI.Controllers
                         DistanceFromClassroom = ar.DistanceFromClassroom,
                         Timestamp = ar.Timestamp,
                         IsExcused = ar.IsExcused,
-                        AttendanceStatus = ar.IsExcused ? "Excused" : ar.IsPresent ? "Present" : "Absent"
+                        AttendanceStatus = ar.IsExcused ? "Excused" : ar.IsPresent ? "Present" : "Absent",
+                        IpAddress = ar.IpAddress,
+                        UserAgent = ar.UserAgent,
+                        DeviceHash = ar.DeviceHash,
                     })
                     .ToListAsync();
 
@@ -1205,6 +1224,9 @@ namespace UniversiteYoklamaAPI.Controllers
                             MarkedByName = rec.MarkedBy != null
                                 ? $"{rec.MarkedBy.FirstName} {rec.MarkedBy.LastName}".Trim()
                                 : null,
+                            IpAddress = rec.IpAddress,
+                            UserAgent = rec.UserAgent,
+                            DeviceHash = rec.DeviceHash,
                         };
                     }
                     return new SessionDetailRecordDto

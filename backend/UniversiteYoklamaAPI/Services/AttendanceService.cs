@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -74,6 +75,23 @@ namespace UniversiteYoklamaAPI.Services
         }
 
         private DateTime GetLocalNow() => _timeService.GetNow();
+
+        internal static (string? Ip, string? Ua, string? DeviceHash) ExtractClientContext(HttpContext? ctx)
+        {
+            if (ctx == null) return (null, null, null);
+            var ip = ctx.Connection.RemoteIpAddress?.ToString();
+            if (!string.IsNullOrEmpty(ip) && ip.StartsWith("::ffff:", StringComparison.Ordinal))
+                ip = ip[7..];
+            var ua = ctx.Request.Headers.UserAgent.ToString();
+            if (ua.Length > 500) ua = ua[..500];
+            var deviceHash = ctx.Items.TryGetValue("DeviceHash", out var dh) ? dh?.ToString() : null;
+            if (string.IsNullOrEmpty(deviceHash))
+                deviceHash = ctx.Items.TryGetValue("DPoP:Jkt", out var jkt) ? jkt?.ToString() : null;
+            if (deviceHash != null && deviceHash.Length > 256) deviceHash = deviceHash[..256];
+            return (string.IsNullOrEmpty(ip) ? null : ip,
+                    string.IsNullOrEmpty(ua) ? null : ua,
+                    string.IsNullOrEmpty(deviceHash) ? null : deviceHash);
+        }
 
         public async Task<AttendanceSessionDto> StartAttendanceSessionAsync(
     int courseId, int teacherId, int classroomId, int validityDurationMinutes)
@@ -465,7 +483,7 @@ namespace UniversiteYoklamaAPI.Services
             return legacyData ?? throw new ArgumentException("QR veri parse edilemedi.");
         }
 
-        public async Task<AttendanceRecordDto> SubmitAttendanceAsync(SubmitAttendanceDto submitDto, int studentId)
+        public async Task<AttendanceRecordDto> SubmitAttendanceAsync(SubmitAttendanceDto submitDto, int studentId, HttpContext? httpContext = null)
         {
             QrCodeDataDto? qrData;
             try
@@ -579,6 +597,8 @@ namespace UniversiteYoklamaAPI.Services
                     studentId, session.Id);
             }
 
+            var (clientIp, clientUa, clientDeviceHash) = ExtractClientContext(httpContext);
+
             var attendanceRecord = new AttendanceRecord
             {
                 SessionId = session.Id,
@@ -592,6 +612,9 @@ namespace UniversiteYoklamaAPI.Services
                 IsLocationValid = isValidLocation,
                 IsPresent = false,
                 Status = AttendanceStatus.Pending,
+                IpAddress = clientIp,
+                UserAgent = clientUa,
+                DeviceHash = clientDeviceHash,
             };
 
             _context.AttendanceRecords.Add(attendanceRecord);
@@ -732,7 +755,10 @@ namespace UniversiteYoklamaAPI.Services
                 DistanceFromClassroom = ar.DistanceFromClassroom,
                 Timestamp = ar.Timestamp,
                 IsExcused = ar.IsExcused,
-                AttendanceStatus = ar.IsPresent ? (ar.IsLocationValid ? "Geçerli" : "Konum Geçersiz") : "Devamsız"
+                AttendanceStatus = ar.IsPresent ? (ar.IsLocationValid ? "Geçerli" : "Konum Geçersiz") : "Devamsız",
+                IpAddress = ar.IpAddress,
+                UserAgent = ar.UserAgent,
+                DeviceHash = ar.DeviceHash,
             }).ToList();
         }
 
@@ -966,7 +992,10 @@ namespace UniversiteYoklamaAPI.Services
                     IsLocationValid = ar.IsLocationValid,
                     IsPresent = ar.IsPresent,
                     CourseName = ar.Session.Course.CourseName,
-                    SessionDate = ar.Session.StartTime
+                    SessionDate = ar.Session.StartTime,
+                    IpAddress = ar.IpAddress,
+                    UserAgent = ar.UserAgent,
+                    DeviceHash = ar.DeviceHash,
                 })
                 .ToListAsync();
 
@@ -1723,7 +1752,10 @@ namespace UniversiteYoklamaAPI.Services
                 IsExcused = or.IsExcused,
                 Status = or.Status,
                 MarkSource = or.MarkSource,
-                MarkedByUserId = or.MarkedByUserId
+                MarkedByUserId = or.MarkedByUserId,
+                IpAddress = or.IpAddress,
+                UserAgent = or.UserAgent,
+                DeviceHash = or.DeviceHash
             })).ToList();
 
             _context.AttendanceRecords.AddRange(clones);
@@ -1785,6 +1817,9 @@ namespace UniversiteYoklamaAPI.Services
                         ar.DistanceFromClassroom,
                         ar.Status,
                         ar.MarkSource,
+                        ar.IpAddress,
+                        ar.UserAgent,
+                        ar.DeviceHash,
                         StudentNumber = ar.Student.StudentNumber,
                         StudentFirstName = ar.Student.FirstName,
                         StudentLastName = ar.Student.LastName,
@@ -1829,6 +1864,9 @@ namespace UniversiteYoklamaAPI.Services
                 MarkedByName = ar.MarkedByFirstName != null
                     ? $"{ar.MarkedByFirstName} {ar.MarkedByLastName}".Trim()
                     : null,
+                IpAddress = ar.IpAddress,
+                UserAgent = ar.UserAgent,
+                DeviceHash = ar.DeviceHash,
             }).ToList();
 
             var notAttendedStudents = enrolledStudents
@@ -1869,6 +1907,9 @@ namespace UniversiteYoklamaAPI.Services
                         MarkedByName = rec.MarkedByFirstName != null
                             ? $"{rec.MarkedByFirstName} {rec.MarkedByLastName}".Trim()
                             : null,
+                        IpAddress = rec.IpAddress,
+                        UserAgent = rec.UserAgent,
+                        DeviceHash = rec.DeviceHash,
                     };
                 }
                 return new StudentAttendanceStatusDto

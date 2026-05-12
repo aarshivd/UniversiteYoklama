@@ -875,6 +875,9 @@ namespace UniversiteYoklamaAPI.Services
                     MarkedByName = attendanceRecord?.MarkedBy != null
                         ? $"{attendanceRecord.MarkedBy.FirstName} {attendanceRecord.MarkedBy.LastName}".Trim()
                         : null,
+                    IpAddress = attendanceRecord?.IpAddress,
+                    UserAgent = attendanceRecord?.UserAgent,
+                    DeviceHash = attendanceRecord?.DeviceHash,
                 });
             }
 

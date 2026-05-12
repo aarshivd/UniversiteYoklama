@@ -347,6 +347,10 @@ export interface SessionStudentAttendanceItem {
 
   markSource?: 'Qr' | 'Manual' | 'Excuse' | 'AdminOverride';
   markedByName?: string | null;
+
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  deviceHash?: string | null;
 }
 
 
@@ -387,6 +391,10 @@ export interface SessionStudentAttendance {
   notAttendedReason?: string;
   isAtRiskInCourse: boolean;
   totalAbsencesInCourse: number;
+
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  deviceHash?: string | null;
 }
 
 

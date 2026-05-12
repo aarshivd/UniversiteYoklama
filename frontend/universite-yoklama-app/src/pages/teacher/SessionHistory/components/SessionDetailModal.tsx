@@ -280,6 +280,14 @@ export default function SessionDetailModal({
                     <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
                       {record.studentNumber}
                     </p>
+                    {record.ipAddress && (
+                      <p
+                        className="text-[10px] text-mtu-gray-500 dark:text-mtu-gray-400 mt-0.5 font-mono"
+                        title={record.userAgent ?? undefined}
+                      >
+                        IP: {record.ipAddress}
+                      </p>
+                    )}
                   </div>
                   <div className="text-right flex flex-col items-end gap-1">
                     <div className="flex items-center gap-1.5 flex-wrap justify-end">

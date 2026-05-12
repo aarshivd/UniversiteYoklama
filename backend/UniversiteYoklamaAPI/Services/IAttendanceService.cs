@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using UniversiteYoklamaAPI.DTOs;
 
 namespace UniversiteYoklamaAPI.Services
@@ -5,7 +6,7 @@ namespace UniversiteYoklamaAPI.Services
     public interface IAttendanceService
     {
         Task<AttendanceSessionDto> StartAttendanceSessionAsync(int courseId, int teacherId, int classroomId, int validityDurationMinutes);
-        Task<AttendanceRecordDto> SubmitAttendanceAsync(SubmitAttendanceDto submitDto, int studentId);
+        Task<AttendanceRecordDto> SubmitAttendanceAsync(SubmitAttendanceDto submitDto, int studentId, HttpContext? httpContext = null);
         Task<List<AttendanceSessionDto>> GetTeacherActiveSessionsAsync(int teacherId);
         Task<List<StudentAttendanceDto>> GetStudentAttendanceHistoryAsync(int studentId, int courseId);
         Task<List<AttendanceSessionDto>> GetTeacherCoursesWithStatusAsync(int teacherId);

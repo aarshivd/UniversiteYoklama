@@ -2,7 +2,7 @@
 
 
 import { motion } from 'framer-motion';
-import { CheckCircle, XCircle, FileText, MapPin, BookOpen, Beaker } from 'lucide-react';
+import { CheckCircle, XCircle, FileText, MapPin, BookOpen, Beaker, Network } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { EmptyState } from '@/components/molecules/EmptyState';
@@ -155,6 +155,15 @@ export default function AttendanceTable({ records }: Readonly<AttendanceTablePro
                           <div className="hidden sm:flex items-center gap-1 text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
                             <MapPin className="w-3 h-3" />
                             <span>{record.distanceFromClassroom.toFixed(0)}m</span>
+                          </div>
+                        )}
+                        {record.ipAddress && (
+                          <div
+                            className="hidden md:flex items-center gap-1 text-xs text-mtu-gray-500 dark:text-mtu-gray-400 font-mono"
+                            title={record.userAgent ?? undefined}
+                          >
+                            <Network className="w-3 h-3" />
+                            <span>{record.ipAddress}</span>
                           </div>
                         )}
                         <Badge variant={config.variant} size="sm">

@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, FlatList, RefreshControl } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, XCircle, Clock } from 'lucide-react-native';
+import { CheckCircle2, XCircle, Clock, Network } from 'lucide-react-native';
 import { ListScaffold } from '@components/scaffolds/ListScaffold';
 import { GlassCard } from '@components/glass/GlassCard';
 import { FilterChipRow } from '@components/ui/FilterChipRow';
@@ -121,6 +121,14 @@ export default function AttendanceHistoryScreen() {
                 <Text style={{ color: colors.text.tertiary, fontSize: fs.small }}>
                   {new Date(item.checkinTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
                 </Text>
+              )}
+              {item.ipAddress && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                  <Network size={10} color={colors.text.tertiary} />
+                  <Text style={{ color: colors.text.tertiary, fontSize: 10, fontFamily: 'monospace' }} numberOfLines={1}>
+                    {item.ipAddress}
+                  </Text>
+                </View>
               )}
             </View>
             <View style={{

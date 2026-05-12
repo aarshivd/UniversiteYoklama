@@ -49,6 +49,10 @@ namespace UniversiteYoklamaAPI.DTOs
 
         public string MarkSource { get; set; } = "Qr";
         public string? MarkedByName { get; set; }
+
+        public string? IpAddress { get; set; }
+        public string? UserAgent { get; set; }
+        public string? DeviceHash { get; set; }
     }
 
     public class SessionDetailDto

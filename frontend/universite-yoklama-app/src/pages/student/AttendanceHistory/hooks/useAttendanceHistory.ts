@@ -78,6 +78,8 @@ export function useAttendanceHistory(
       timestamp: record.timestamp,
       distanceFromClassroom: record.distanceFromClassroom,
       isLocationValid: record.isLocationValid,
+      ipAddress: record.ipAddress,
+      userAgent: record.userAgent,
     }));
 
     if (filter.courseCode) {

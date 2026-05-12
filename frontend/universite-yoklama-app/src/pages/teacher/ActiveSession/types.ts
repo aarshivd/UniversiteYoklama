@@ -43,6 +43,9 @@ export interface AttendedStudent {
   isLocationValid?: boolean;
   markSource?: AttendanceMarkSource;
   markedByName?: string | null;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  deviceHash?: string | null;
 }
 
 export interface NotAttendedStudent {

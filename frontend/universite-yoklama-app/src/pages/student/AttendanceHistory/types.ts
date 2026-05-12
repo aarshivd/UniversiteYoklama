@@ -27,5 +27,8 @@ export interface MappedAttendanceRecord {
   timestamp?: string;
   distanceFromClassroom?: number;
   isLocationValid: boolean;
+
+  ipAddress?: string | null;
+  userAgent?: string | null;
 }
 

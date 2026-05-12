@@ -138,6 +138,11 @@ export default function SessionDetailScreen({ route }: Props) {
                     ? ` · ${new Date(record.checkinTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`
                     : ''}
                 </Text>
+                {record.ipAddress && (
+                  <Text style={{ fontSize: 10, color: colors.text.tertiary, fontFamily: 'monospace', marginTop: 1 }} numberOfLines={1}>
+                    IP: {record.ipAddress}
+                  </Text>
+                )}
               </View>
               <Badge text={label} variant={variant} size="sm" />
             </View>

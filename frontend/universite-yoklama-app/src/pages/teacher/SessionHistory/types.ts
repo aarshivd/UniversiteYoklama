@@ -61,6 +61,10 @@ export interface SessionRecord {
   markSource?: 'Qr' | 'Manual' | 'Excuse' | 'AdminOverride';
 
   markedByName?: string | null;
+
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  deviceHash?: string | null;
 }
 
 export interface SessionStatusConfig {

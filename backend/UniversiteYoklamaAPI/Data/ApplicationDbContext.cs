@@ -366,6 +366,10 @@ namespace UniversiteYoklamaAPI.Data
                 entity.HasIndex(e => e.StudentId).HasDatabaseName("IX_AttendanceRecords_StudentId");
                 entity.HasIndex(e => e.Timestamp).HasDatabaseName("IX_AttendanceRecords_Timestamp");
 
+                entity.HasIndex(e => new { e.SessionId, e.IpAddress })
+                    .HasFilter("[IpAddress] IS NOT NULL")
+                    .HasDatabaseName("IX_AttendanceRecords_SessionId_IpAddress");
+
                 entity.HasOne(ar => ar.Session)
                     .WithMany(ats => ats.AttendanceRecords)
                     .HasForeignKey(ar => ar.SessionId)

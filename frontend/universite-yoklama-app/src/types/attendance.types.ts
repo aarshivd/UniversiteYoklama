@@ -202,6 +202,9 @@ export interface AttendanceRecord {
   blockGroupId?: string;
   blockSize?: number;
   blockTimeRanges?: BlockTimeRange[];
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  deviceHash?: string | null;
 }
 
 
@@ -222,6 +225,9 @@ export interface StudentAttendance {
   attendanceStatus: string;
   statusCode?: number;
   minutesLate?: number;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  deviceHash?: string | null;
 }
 
 
@@ -245,6 +251,9 @@ export interface AttendanceAttempt {
   isLocationValid: boolean;
   isSuccessful: boolean;
   failureReason?: string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  deviceHash?: string | null;
 }
 
 

@@ -118,7 +118,10 @@ namespace UniversiteYoklamaAPI.Services
                     DistanceFromClassroom = record?.DistanceFromClassroom.HasValue == true
                         ? (double?)record.DistanceFromClassroom.Value
                         : null,
-                    Status = status
+                    Status = status,
+                    IpAddress = record?.IpAddress,
+                    UserAgent = record?.UserAgent,
+                    DeviceHash = record?.DeviceHash,
                 });
             }
 
@@ -389,7 +392,10 @@ namespace UniversiteYoklamaAPI.Services
                     DistanceFromClassroom = record?.DistanceFromClassroom.HasValue == true
                         ? (double?)record.DistanceFromClassroom.Value
                         : null,
-                    Status = status
+                    Status = status,
+                    IpAddress = record?.IpAddress,
+                    UserAgent = record?.UserAgent,
+                    DeviceHash = record?.DeviceHash,
                 });
             }
 

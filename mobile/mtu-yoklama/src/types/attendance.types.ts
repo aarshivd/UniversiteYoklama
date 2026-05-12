@@ -76,10 +76,14 @@ export interface LiveSessionStudent {
   studentNumber: string;
   firstName: string;
   lastName: string;
+  fullName?: string;
   attendanceTime?: string;
   isPresent: boolean;
   distanceFromClassroom?: number;
   isLocationValid?: boolean;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  deviceHash?: string | null;
 }
 
 export interface AttendanceRecord {
@@ -93,6 +97,9 @@ export interface AttendanceRecord {
   distanceFromClassroom?: number;
   isLocationValid: boolean;
   isExcused: boolean;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  deviceHash?: string | null;
 }
 
 export interface FinalizeAttendanceRequest {

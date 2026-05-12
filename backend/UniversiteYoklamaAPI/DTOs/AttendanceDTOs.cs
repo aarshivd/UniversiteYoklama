@@ -207,6 +207,10 @@ namespace UniversiteYoklamaAPI.DTOs
         public Guid? BlockGroupId { get; set; }
         public byte? BlockSize { get; set; }
         public List<BlockTimeRangeDto>? BlockTimeRanges { get; set; }
+
+        public string? IpAddress { get; set; }
+        public string? UserAgent { get; set; }
+        public string? DeviceHash { get; set; }
     }
 
     public class StudentAttendanceDto
@@ -230,6 +234,10 @@ namespace UniversiteYoklamaAPI.DTOs
         public int? StatusCode { get; set; }
 
         public int? MinutesLate { get; set; }
+
+        public string? IpAddress { get; set; }
+        public string? UserAgent { get; set; }
+        public string? DeviceHash { get; set; }
     }
 
     public class SessionInfoDto
@@ -251,6 +259,10 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool IsLocationValid { get; set; }
         public bool IsSuccessful { get; set; }
         public string? FailureReason { get; set; }
+
+        public string? IpAddress { get; set; }
+        public string? UserAgent { get; set; }
+        public string? DeviceHash { get; set; }
     }
 
     public class AttendanceReportDto
@@ -323,6 +335,10 @@ namespace UniversiteYoklamaAPI.DTOs
 
         public string MarkSource { get; set; } = "Qr";
         public string? MarkedByName { get; set; }
+
+        public string? IpAddress { get; set; }
+        public string? UserAgent { get; set; }
+        public string? DeviceHash { get; set; }
     }
 
     public class AttendedStudentDto
@@ -338,6 +354,10 @@ namespace UniversiteYoklamaAPI.DTOs
 
         public string MarkSource { get; set; } = "Qr";
         public string? MarkedByName { get; set; }
+
+        public string? IpAddress { get; set; }
+        public string? UserAgent { get; set; }
+        public string? DeviceHash { get; set; }
     }
 
     public class NotAttendedStudentDto

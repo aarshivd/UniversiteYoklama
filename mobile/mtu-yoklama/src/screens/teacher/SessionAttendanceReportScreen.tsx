@@ -264,6 +264,11 @@ function StudentRow({
               )}
             </View>
           )}
+          {student.ipAddress && (
+            <Text style={{ fontSize: 10, color: colors.text.tertiary, fontFamily: 'monospace', marginTop: 2 }} numberOfLines={1}>
+              IP: {student.ipAddress}
+            </Text>
+          )}
         </View>
         <Badge text={badgeText} variant={badgeVariant} size="sm" />
       </View>

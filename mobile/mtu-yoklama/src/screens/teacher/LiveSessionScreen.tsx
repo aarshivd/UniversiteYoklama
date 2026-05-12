@@ -220,6 +220,29 @@ export default function LiveSessionScreen({ route }: Props) {
     }
   }, [isExpired, liveData?.isFinalized, t]);
 
+  const duplicateIpMap = useMemo<Map<string, number[]>>(() => {
+    const map = new Map<string, number[]>();
+    const all = liveData?.students ?? [];
+    for (const s of all) {
+      if (!s.ipAddress) continue;
+      const arr = map.get(s.ipAddress) ?? [];
+      arr.push(s.studentId);
+      map.set(s.ipAddress, arr);
+    }
+    for (const [ip, ids] of map) {
+      if (ids.length < 2) map.delete(ip);
+    }
+    return map;
+  }, [liveData?.students]);
+
+  const duplicateStudentIds = useMemo<Set<number>>(() => {
+    const set = new Set<number>();
+    for (const ids of duplicateIpMap.values()) {
+      for (const id of ids) set.add(id);
+    }
+    return set;
+  }, [duplicateIpMap]);
+
   // Scan eden = checkinTime dolu olan. (Backend `isPresent` finalize'a kadar false.)
   const filteredStudents: StudentAttendanceStatus[] = useMemo(() => {
     const all = (liveData?.students ?? []);
@@ -236,8 +259,11 @@ export default function LiveSessionScreen({ route }: Props) {
       : base.filter((s) =>
           s.fullName.toLowerCase().includes(q) || s.studentNumber.includes(q),
         );
-    // Sıralama: önce onaylı + scan eden, sonra onaylı (manuel), sonra diğerleri.
+    // Sıralama: ÖNCE şüpheli IP (sticky-top), sonra onaylı+scan, onaylı manuel, diğer.
     return [...filtered].sort((a, b) => {
+      const aDup = duplicateStudentIds.has(a.studentId);
+      const bDup = duplicateStudentIds.has(b.studentId);
+      if (aDup !== bDup) return aDup ? -1 : 1;
       const aApproved = approvedIds.has(a.studentId);
       const bApproved = approvedIds.has(b.studentId);
       if (aApproved !== bApproved) return aApproved ? -1 : 1;
@@ -246,7 +272,7 @@ export default function LiveSessionScreen({ route }: Props) {
       if (aScan !== bScan) return aScan - bScan;
       return a.fullName.localeCompare(b.fullName, 'tr');
     });
-  }, [liveData?.students, activeTab, searchQuery, approvedIds]);
+  }, [liveData?.students, activeTab, searchQuery, approvedIds, duplicateStudentIds]);
 
   // QR boyutu: kullanılabilir genişliğe göre ortalanır.
   // Daha küçük tutuyoruz ki sol/sağ eşit boşluk kalsın.
@@ -493,6 +519,32 @@ export default function LiveSessionScreen({ route }: Props) {
           </View>
         </GlassCard>
 
+        {duplicateIpMap.size > 0 && (
+          <View
+            style={{
+              marginBottom: 10,
+              padding: 12,
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: withOpacity(colors.status.warning.DEFAULT, 0.5),
+              backgroundColor: withOpacity(colors.status.warning.DEFAULT, 0.12),
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              gap: 8,
+            }}
+          >
+            <Text style={{ fontSize: 16 }}>⚠️</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: fs.small, fontWeight: fw.bold, color: colors.status.warning.DEFAULT }}>
+                Şüpheli IP tespit edildi
+              </Text>
+              <Text style={{ fontSize: fs.micro, color: colors.text.secondary, marginTop: 2 }}>
+                {duplicateStudentIds.size} öğrenci, {duplicateIpMap.size} farklı IP'de gruplandı. Aynı cihazdan giriş yapanlar listenin tepesine sabitlendi.
+              </Text>
+            </View>
+          </View>
+        )}
+
         <View style={{ marginBottom: 12 }}>
           <SegmentedControl
             segments={[
@@ -559,6 +611,7 @@ export default function LiveSessionScreen({ route }: Props) {
             key={student.studentId}
             student={student}
             approved={approvedIds.has(student.studentId)}
+            isDuplicateIp={duplicateStudentIds.has(student.studentId)}
             onToggle={() => toggleApprove(student.studentId)}
             colors={colors}
             fs={fs}
@@ -681,10 +734,11 @@ function StatRow({
 }
 
 function StudentRow({
-  student, approved, onToggle, colors, fs, fw, withOpacity, t,
+  student, approved, isDuplicateIp, onToggle, colors, fs, fw, withOpacity, t,
 }: {
   student: StudentAttendanceStatus;
   approved: boolean;
+  isDuplicateIp: boolean;
   onToggle: () => void;
   colors: ReturnType<typeof useTheme>['colors'];
   fs: ReturnType<typeof useTheme>['fontSize'];
@@ -696,6 +750,7 @@ function StudentRow({
   // checkinTime sadece arka planda "scan etti mi" göstergesi (ek alt-yazı için kullanılır).
   const scanned = !!student.checkinTime;
   const statusColor = approved ? colors.status.success.DEFAULT : colors.status.error.DEFAULT;
+  const warningColor = colors.status.warning.DEFAULT;
 
   return (
     <Pressable onPress={onToggle}>
@@ -703,12 +758,16 @@ function StudentRow({
         style={{
           marginBottom: 8,
           borderWidth: 1,
-          borderColor: approved
-            ? withOpacity(colors.status.success.DEFAULT, 0.4)
-            : 'transparent',
-          backgroundColor: approved
-            ? withOpacity(colors.status.success.DEFAULT, 0.08)
-            : undefined,
+          borderColor: isDuplicateIp
+            ? withOpacity(warningColor, 0.6)
+            : approved
+              ? withOpacity(colors.status.success.DEFAULT, 0.4)
+              : 'transparent',
+          backgroundColor: isDuplicateIp
+            ? withOpacity(warningColor, 0.12)
+            : approved
+              ? withOpacity(colors.status.success.DEFAULT, 0.08)
+              : undefined,
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -722,7 +781,7 @@ function StudentRow({
               : <XCircle size={18} color={statusColor} />}
           </View>
           <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <Text style={{ fontWeight: fw.medium, color: colors.text.primary }} numberOfLines={1}>
                 {student.fullName}
               </Text>
@@ -736,11 +795,27 @@ function StudentRow({
                   </Text>
                 </View>
               )}
+              {isDuplicateIp && (
+                <View style={{
+                  paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4,
+                  backgroundColor: withOpacity(warningColor, 0.2),
+                  flexDirection: 'row', alignItems: 'center', gap: 3,
+                }}>
+                  <Text style={{ fontSize: 10, color: warningColor, fontWeight: fw.bold }}>
+                    ⚠ Şüpheli IP
+                  </Text>
+                </View>
+              )}
             </View>
             <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>
               {student.studentNumber}
               {student.checkinTime ? ` · ${new Date(student.checkinTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}
             </Text>
+            {student.ipAddress && (
+              <Text style={{ fontSize: 10, color: colors.text.tertiary, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', marginTop: 1 }} numberOfLines={1}>
+                IP: {student.ipAddress}
+              </Text>
+            )}
           </View>
           <Pressable
             onPress={onToggle}

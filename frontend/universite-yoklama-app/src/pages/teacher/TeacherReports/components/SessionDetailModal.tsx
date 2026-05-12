@@ -162,7 +162,7 @@ export default function SessionDetailModal({
       accessor: 'notAttendedReason',
       width: '180px',
       cell: (_val, row) => {
-  
+
         if (!row.notAttendedReason) return <span className="text-mtu-gray-400">-</span>;
         return (
           <span
@@ -170,6 +170,23 @@ export default function SessionDetailModal({
             className="text-sm text-mtu-navy-700 dark:text-mtu-gray-300 line-clamp-2 leading-snug"
           >
             {row.notAttendedReason}
+          </span>
+        );
+      },
+    },
+    {
+      id: 'ipAddress',
+      header: 'IP Adresi',
+      accessor: 'ipAddress',
+      width: '130px',
+      cell: (_val, row) => {
+        if (!row.ipAddress) return <span className="text-mtu-gray-400">-</span>;
+        return (
+          <span
+            className="text-xs font-mono text-mtu-gray-700 dark:text-mtu-gray-300"
+            title={row.userAgent ?? undefined}
+          >
+            {row.ipAddress}
           </span>
         );
       },
@@ -184,7 +201,7 @@ export default function SessionDetailModal({
       NotAttended: 'Katılmadı',
       Excused: 'Mazeretli',
     };
-    const headers = ['Öğrenci No', 'Ad Soyad', 'Durum', 'Saat', 'Konum Geçerli', 'Mesafe (m)', 'Devamsızlık Sayısı', 'Risk Durumu', 'Neden'];
+    const headers = ['Öğrenci No', 'Ad Soyad', 'Durum', 'Saat', 'Konum Geçerli', 'Mesafe (m)', 'Devamsızlık Sayısı', 'Risk Durumu', 'Neden', 'IP Adresi', 'Tarayıcı (User-Agent)'];
     const data = report.studentsAttendance.map((s: any) => [
       s.studentNumber || '-',
       s.studentName || s.fullName || '-',
@@ -195,6 +212,8 @@ export default function SessionDetailModal({
       (s.totalAbsencesInCourse ?? 0).toString(),
       s.isAtRiskInCourse ? 'Riskli' : 'Normal',
       s.notAttendedReason ?? '-',
+      s.ipAddress ?? '-',
+      s.userAgent ?? '-',
     ]);
     const wb = XLSX.utils.book_new();
     const ws = createStyledSheet({

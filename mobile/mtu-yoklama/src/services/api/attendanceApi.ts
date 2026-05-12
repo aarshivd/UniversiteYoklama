@@ -152,6 +152,9 @@ export interface StudentAttendance {
   isLocationValid?: boolean;
   distanceFromClassroom?: number;
   status: string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  deviceHash?: string | null;
 }
 
 export interface AttendanceAttempt {
