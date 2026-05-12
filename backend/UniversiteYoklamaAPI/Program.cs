@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using Serilog.Sinks.ApplicationInsights.TelemetryConverters;
+using System.Diagnostics;
 using System.Text;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
@@ -931,174 +932,209 @@ app.Run();
 // SeedData metodu
 void SeedData(ApplicationDbContext context)
 {
-    // Seed şifreleri environment variable'dan oku; production'da varsayılan kullanılırsa uyar
-    var adminSeedPassword = Environment.GetEnvironmentVariable("ADMIN_SEED_PASSWORD") ?? "Admin123";
-    var alfaAdminSeedPassword = Environment.GetEnvironmentVariable("ALFAADMIN_SEED_PASSWORD") ?? "Rektor123";
-    var superAdminSeedPassword = Environment.GetEnvironmentVariable("SUPERADMIN_SEED_PASSWORD") ?? "Dekan123";
-    var teacherSeedPassword = Environment.GetEnvironmentVariable("TEACHER_SEED_PASSWORD") ?? "Ogretmen123";
+    var sw = Stopwatch.StartNew();
 
-    var isProduction = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Production";
-    if (isProduction)
-    {
-        if (Environment.GetEnvironmentVariable("ADMIN_SEED_PASSWORD") == null)
-            Log.Warning("GUVENLIK: ADMIN_SEED_PASSWORD env var ayarlanmamis. Varsayilan sifre kullaniliyor!");
-        if (Environment.GetEnvironmentVariable("ALFAADMIN_SEED_PASSWORD") == null)
-            Log.Warning("GUVENLIK: ALFAADMIN_SEED_PASSWORD env var ayarlanmamis. Varsayilan sifre kullaniliyor!");
-        if (Environment.GetEnvironmentVariable("SUPERADMIN_SEED_PASSWORD") == null)
-            Log.Warning("GUVENLIK: SUPERADMIN_SEED_PASSWORD env var ayarlanmamis. Varsayilan sifre kullaniliyor!");
-        if (Environment.GetEnvironmentVariable("TEACHER_SEED_PASSWORD") == null)
-            Log.Warning("GUVENLIK: TEACHER_SEED_PASSWORD env var ayarlanmamis. Varsayilan sifre kullaniliyor!");
-    }
+    var adminAlreadySeeded = context.Users
+        .AsNoTracking()
+        .Any(u => u.Email == "admin@ozal.edu.tr");
 
-    // Ensure a default Admin user exists
-    if (!context.Users.Any(u => u.UserType == "Admin"))
+    if (!adminAlreadySeeded)
     {
-        // Create default admin user (UserType set to Admin)
-        var admin = new User
+        var adminSeedPassword = Environment.GetEnvironmentVariable("ADMIN_SEED_PASSWORD") ?? "Admin123";
+        var alfaAdminSeedPassword = Environment.GetEnvironmentVariable("ALFAADMIN_SEED_PASSWORD") ?? "Rektor123";
+        var superAdminSeedPassword = Environment.GetEnvironmentVariable("SUPERADMIN_SEED_PASSWORD") ?? "Dekan123";
+        var teacherSeedPassword = Environment.GetEnvironmentVariable("TEACHER_SEED_PASSWORD") ?? "Ogretmen123";
+
+        var isProduction = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Production";
+        if (isProduction)
         {
-            Email = "admin@ozal.edu.tr",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminSeedPassword),
-            FirstName = "Admin",
-            LastName = "Danisman",
-            UserType = "Admin",
-            FacultyId = 1,
-            DepartmentId = 1,
-            IsActive = true,
-            IsEmailVerified = true,
-            ForcePasswordChange = true, // İlk girişte şifre değişimi zorunlu
-            CreatedDate = DateTime.UtcNow,
-            UpdatedDate = DateTime.UtcNow
+            if (Environment.GetEnvironmentVariable("ADMIN_SEED_PASSWORD") == null)
+                Log.Warning("GUVENLIK: ADMIN_SEED_PASSWORD env var ayarlanmamis. Varsayilan sifre kullaniliyor!");
+            if (Environment.GetEnvironmentVariable("ALFAADMIN_SEED_PASSWORD") == null)
+                Log.Warning("GUVENLIK: ALFAADMIN_SEED_PASSWORD env var ayarlanmamis. Varsayilan sifre kullaniliyor!");
+            if (Environment.GetEnvironmentVariable("SUPERADMIN_SEED_PASSWORD") == null)
+                Log.Warning("GUVENLIK: SUPERADMIN_SEED_PASSWORD env var ayarlanmamis. Varsayilan sifre kullaniliyor!");
+            if (Environment.GetEnvironmentVariable("TEACHER_SEED_PASSWORD") == null)
+                Log.Warning("GUVENLIK: TEACHER_SEED_PASSWORD env var ayarlanmamis. Varsayilan sifre kullaniliyor!");
+        }
+
+        var superAdminSeeds = new[]
+        {
+            (1,  "dekan.muhendislik@ozal.edu.tr",      "Mühendislik ve Doğa Bilimleri",     "Dekanı", "Dekan"),
+            (2,  "dekan.saglik@ozal.edu.tr",            "Sağlık Bilimleri",                   "Dekanı", "Dekan"),
+            (3,  "dekan.sanat@ozal.edu.tr",             "Sanat, Tasarım ve Mimarlık",         "Dekanı", "Dekan"),
+            (4,  "dekan.sosyal@ozal.edu.tr",            "Sosyal ve Beşeri Bilimler",          "Dekanı", "Dekan"),
+            (5,  "dekan.tip@ozal.edu.tr",               "Tıp",                                 "Dekanı", "Dekan"),
+            (6,  "dekan.ziraat@ozal.edu.tr",            "Ziraat",                              "Dekanı", "Dekan"),
+            (7,  "mudur.yabancidiller@ozal.edu.tr",     "Yabancı Diller Yüksekokulu",         "Müdürü", "Müdür"),
+            (8,  "mudur.sivilhavacilik@ozal.edu.tr",    "Sivil Havacılık Yüksekokulu",        "Müdürü", "Müdür"),
+            (9,  "mudur.akcadag@ozal.edu.tr",           "Akçadağ MYO",                        "Müdürü", "Müdür"),
+            (10, "mudur.arapgir@ozal.edu.tr",           "Arapgir MYO",                        "Müdürü", "Müdür"),
+            (11, "mudur.battalgazi@ozal.edu.tr",        "Battalgazi MYO",                     "Müdürü", "Müdür"),
+            (12, "mudur.darende@ozal.edu.tr",           "Darende Bekir Ilıcak MYO",           "Müdürü", "Müdür"),
+            (13, "mudur.dogansehir@ozal.edu.tr",        "Doğanşehir Vahap Küçük MYO",         "Müdürü", "Müdür"),
+            (14, "mudur.hekimhan@ozal.edu.tr",          "Hekimhan Mehmet Emin Sungur MYO",    "Müdürü", "Müdür"),
+            (15, "mudur.kale@ozal.edu.tr",              "Kale Turizm ve Otel İşletmeciliği MYO", "Müdürü", "Müdür"),
+            (16, "mudur.saglikhizmetleri@ozal.edu.tr",  "Sağlık Hizmetleri MYO",              "Müdürü", "Müdür"),
+            (17, "mudur.yesilyurt@ozal.edu.tr",         "Yeşilyurt MYO",                      "Müdürü", "Müdür"),
         };
 
-        context.Users.Add(admin);
-        context.SaveChanges();
-    }
-
-    // Ensure a default AlfaAdmin user exists
-    if (!context.Users.Any(u => u.UserType == "AlfaAdmin"))
-    {
-        var alfaAdmin = new User
+        var teacherSeeds = new[]
         {
-            Email = "rektor@ozal.edu.tr",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(alfaAdminSeedPassword),
-            FirstName = "Sistem",
-            LastName = "Rektör",
-            UserType = "AlfaAdmin",
-            FacultyId = null,
-            DepartmentId = null,
-            IsActive = true,
-            IsEmailVerified = true,
-            ForcePasswordChange = true, // İlk girişte şifre değişimi zorunlu
-            CreatedDate = DateTime.UtcNow,
-            UpdatedDate = DateTime.UtcNow
+            ("murat.said@ozal.edu.tr", "Murat", "Said", 1, 1),
         };
 
-        context.Users.Add(alfaAdmin);
-        context.SaveChanges();
-    }
+        var adminHashTask = Task.Run(() => BCrypt.Net.BCrypt.HashPassword(adminSeedPassword));
+        var alfaHashTask = Task.Run(() => BCrypt.Net.BCrypt.HashPassword(alfaAdminSeedPassword));
+        var superHashTask = Task.Run(() => BCrypt.Net.BCrypt.HashPassword(superAdminSeedPassword));
+        var teacherHashTask = Task.Run(() => BCrypt.Net.BCrypt.HashPassword(teacherSeedPassword));
 
-    // SuperAdmin (Dekan/Müdür) seed — her fakülte/yüksekokul/MYO için 1 yönetici
-    // (FacultyId, Email, FirstName, LastName, Title)
-    var superAdminSeeds = new[]
-    {
-        // Fakülteler — Dekan
-        (1,  "dekan.muhendislik@ozal.edu.tr",      "Mühendislik ve Doğa Bilimleri",     "Dekanı", "Dekan"),
-        (2,  "dekan.saglik@ozal.edu.tr",            "Sağlık Bilimleri",                   "Dekanı", "Dekan"),
-        (3,  "dekan.sanat@ozal.edu.tr",             "Sanat, Tasarım ve Mimarlık",         "Dekanı", "Dekan"),
-        (4,  "dekan.sosyal@ozal.edu.tr",            "Sosyal ve Beşeri Bilimler",          "Dekanı", "Dekan"),
-        (5,  "dekan.tip@ozal.edu.tr",               "Tıp",                                 "Dekanı", "Dekan"),
-        (6,  "dekan.ziraat@ozal.edu.tr",            "Ziraat",                              "Dekanı", "Dekan"),
-        // Yüksekokullar — Müdür
-        (7,  "mudur.yabancidiller@ozal.edu.tr",     "Yabancı Diller Yüksekokulu",         "Müdürü", "Müdür"),
-        (8,  "mudur.sivilhavacilik@ozal.edu.tr",    "Sivil Havacılık Yüksekokulu",        "Müdürü", "Müdür"),
-        // MYO — Müdür
-        (9,  "mudur.akcadag@ozal.edu.tr",           "Akçadağ MYO",                        "Müdürü", "Müdür"),
-        (10, "mudur.arapgir@ozal.edu.tr",           "Arapgir MYO",                        "Müdürü", "Müdür"),
-        (11, "mudur.battalgazi@ozal.edu.tr",        "Battalgazi MYO",                     "Müdürü", "Müdür"),
-        (12, "mudur.darende@ozal.edu.tr",           "Darende Bekir Ilıcak MYO",           "Müdürü", "Müdür"),
-        (13, "mudur.dogansehir@ozal.edu.tr",        "Doğanşehir Vahap Küçük MYO",         "Müdürü", "Müdür"),
-        (14, "mudur.hekimhan@ozal.edu.tr",          "Hekimhan Mehmet Emin Sungur MYO",    "Müdürü", "Müdür"),
-        (15, "mudur.kale@ozal.edu.tr",              "Kale Turizm ve Otel İşletmeciliği MYO", "Müdürü", "Müdür"),
-        (16, "mudur.saglikhizmetleri@ozal.edu.tr",  "Sağlık Hizmetleri MYO",              "Müdürü", "Müdür"),
-        (17, "mudur.yesilyurt@ozal.edu.tr",         "Yeşilyurt MYO",                      "Müdürü", "Müdür"),
-    };
+        Task.WaitAll(adminHashTask, alfaHashTask, superHashTask, teacherHashTask);
 
-    foreach (var (facultyId, email, firstName, lastName, _) in superAdminSeeds)
-    {
-        // Idempotent — email bazlı kontrol
-        if (context.Users.Any(u => u.Email == email)) continue;
+        var adminHash = adminHashTask.Result;
+        var alfaAdminHash = alfaHashTask.Result;
+        var superAdminHash = superHashTask.Result;
+        var teacherHash = teacherHashTask.Result;
 
-        var dean = new User
+        var existingEmails = context.Users
+            .AsNoTracking()
+            .Where(u => u.UserType == "Admin" || u.UserType == "AlfaAdmin" || u.UserType == "SuperAdmin" || u.UserType == "Teacher")
+            .Select(u => u.Email)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var nowUtc = DateTime.UtcNow;
+        var pendingUsers = new List<User>();
+
+        if (!existingEmails.Contains("admin@ozal.edu.tr"))
         {
-            Email = email,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(superAdminSeedPassword),
-            FirstName = firstName,
-            LastName = lastName,
-            UserType = "SuperAdmin",
-            FacultyId = facultyId,
-            DepartmentId = null,
-            IsActive = true,
-            IsEmailVerified = true,
-            ForcePasswordChange = true,
-            CreatedDate = DateTime.UtcNow,
-            UpdatedDate = DateTime.UtcNow
-        };
+            pendingUsers.Add(new User
+            {
+                Email = "admin@ozal.edu.tr",
+                PasswordHash = adminHash,
+                FirstName = "Admin",
+                LastName = "Danisman",
+                UserType = "Admin",
+                FacultyId = 1,
+                DepartmentId = 1,
+                IsActive = true,
+                IsEmailVerified = true,
+                ForcePasswordChange = true,
+                CreatedDate = nowUtc,
+                UpdatedDate = nowUtc
+            });
+        }
 
-        context.Users.Add(dean);
-        context.SaveChanges();
-
-        // Faculty.DeanId güncelle
-        var faculty = context.Faculties.FirstOrDefault(f => f.Id == facultyId);
-        if (faculty != null && faculty.DeanId != dean.Id)
+        if (!existingEmails.Contains("rektor@ozal.edu.tr"))
         {
-            faculty.DeanId = dean.Id;
+            pendingUsers.Add(new User
+            {
+                Email = "rektor@ozal.edu.tr",
+                PasswordHash = alfaAdminHash,
+                FirstName = "Sistem",
+                LastName = "Rektör",
+                UserType = "AlfaAdmin",
+                FacultyId = null,
+                DepartmentId = null,
+                IsActive = true,
+                IsEmailVerified = true,
+                ForcePasswordChange = true,
+                CreatedDate = nowUtc,
+                UpdatedDate = nowUtc
+            });
+        }
+
+        var newSuperAdmins = new List<(int FacultyId, User User)>();
+        foreach (var (facultyId, email, firstName, lastName, _) in superAdminSeeds)
+        {
+            if (existingEmails.Contains(email)) continue;
+
+            var dean = new User
+            {
+                Email = email,
+                PasswordHash = superAdminHash,
+                FirstName = firstName,
+                LastName = lastName,
+                UserType = "SuperAdmin",
+                FacultyId = facultyId,
+                DepartmentId = null,
+                IsActive = true,
+                IsEmailVerified = true,
+                ForcePasswordChange = true,
+                CreatedDate = nowUtc,
+                UpdatedDate = nowUtc
+            };
+            pendingUsers.Add(dean);
+            newSuperAdmins.Add((facultyId, dean));
+        }
+
+        foreach (var (email, firstName, lastName, facultyId, departmentId) in teacherSeeds)
+        {
+            if (existingEmails.Contains(email)) continue;
+
+            pendingUsers.Add(new User
+            {
+                Email = email,
+                PasswordHash = teacherHash,
+                FirstName = firstName,
+                LastName = lastName,
+                UserType = "Teacher",
+                FacultyId = facultyId,
+                DepartmentId = departmentId,
+                IsActive = true,
+                IsEmailVerified = true,
+                ForcePasswordChange = true,
+                CreatedDate = nowUtc,
+                UpdatedDate = nowUtc
+            });
+        }
+
+        if (pendingUsers.Count > 0)
+        {
+            context.Users.AddRange(pendingUsers);
             context.SaveChanges();
         }
-    }
 
-    // Teacher seed — bölüm bazlı örnek öğretmenler
-    // (Email, FirstName, LastName, FacultyId, DepartmentId)
-    var teacherSeeds = new[]
-    {
-        // Bilgisayar Mühendisliği (Department=1, Faculty=1)
-        ("murat.said@ozal.edu.tr", "Murat", "Said", 1, 1),
-    };
-
-    foreach (var (email, firstName, lastName, facultyId, departmentId) in teacherSeeds)
-    {
-        // Idempotent — email bazlı kontrol
-        if (context.Users.Any(u => u.Email == email)) continue;
-
-        var teacher = new User
+        if (newSuperAdmins.Count > 0)
         {
-            Email = email,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(teacherSeedPassword),
-            FirstName = firstName,
-            LastName = lastName,
-            UserType = "Teacher",
-            FacultyId = facultyId,
-            DepartmentId = departmentId,
-            IsActive = true,
-            IsEmailVerified = true,
-            ForcePasswordChange = true,
-            CreatedDate = DateTime.UtcNow,
-            UpdatedDate = DateTime.UtcNow
-        };
+            var facultyIds = newSuperAdmins.Select(s => s.FacultyId).ToList();
+            var faculties = context.Faculties
+                .Where(f => facultyIds.Contains(f.Id))
+                .ToList();
 
-        context.Users.Add(teacher);
-        context.SaveChanges();
+            var deanByFaculty = newSuperAdmins.ToDictionary(s => s.FacultyId, s => s.User);
+
+            foreach (var faculty in faculties)
+            {
+                if (deanByFaculty.TryGetValue(faculty.Id, out var dean) && faculty.DeanId != dean.Id)
+                {
+                    faculty.DeanId = dean.Id;
+                }
+            }
+
+            if (context.ChangeTracker.HasChanges())
+            {
+                context.SaveChanges();
+            }
+        }
+
+        sw.Stop();
+        Log.Information("SEED: {Count} kullanici {Ms}ms'de seed edildi (BCrypt parallel + batched SaveChanges)",
+            pendingUsers.Count, sw.ElapsedMilliseconds);
+    }
+    else
+    {
+        sw.Stop();
+        Log.Information("SEED: Admin user mevcut — user seed iptal (idempotent skip, {Ms}ms)", sw.ElapsedMilliseconds);
     }
 
-    // Migrate existing Advisor users to Admin role
     var advisorUsers = context.Users.Where(u => u.UserType == "Advisor").ToList();
     foreach (var user in advisorUsers)
     {
         user.UserType = "Admin";
-        // Assign default department if not set
         if (!user.DepartmentId.HasValue)
         {
-            user.DepartmentId = 1; // Default to Bilgisayar Mühendisliği
-            user.FacultyId = 1; // Default to Mühendislik Fakültesi
+            user.DepartmentId = 1;
+            user.FacultyId = 1;
         }
     }
 
@@ -1107,7 +1143,6 @@ void SeedData(ApplicationDbContext context)
         context.SaveChanges();
     }
 
-    // Ensure default system settings exist (timezone)
     if (!context.SystemSettings.Any(s => s.SettingKey == "timezone"))
     {
         context.SystemSettings.Add(new SystemSetting
