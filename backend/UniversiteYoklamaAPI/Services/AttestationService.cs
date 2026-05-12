@@ -28,7 +28,7 @@ namespace UniversiteYoklamaAPI.Services
 
         private readonly IMemoryCache _cache;
         private readonly ILogger<AttestationService> _logger;
-        private readonly X509Certificate2? _googleRootCert;
+        private readonly IReadOnlyList<X509Certificate2> _googleRootCerts;
         private readonly X509Certificate2? _appleRootCert;
         private readonly string _appleTeamId;
         private readonly string _appleBundleId;
@@ -38,7 +38,7 @@ namespace UniversiteYoklamaAPI.Services
         {
             _cache = cache;
             _logger = logger;
-            _googleRootCert = LoadCertOrNull("google_hw_attestation_root.pem", logger);
+            _googleRootCerts = LoadCertBundle("google_hw_attestation_root.pem", logger);
             _appleRootCert = LoadCertOrNull("apple_appattest_root.pem", logger);
             _appleTeamId = config["AppAttest:TeamId"] ?? "";
             _appleBundleId = config["AppAttest:BundleId"] ?? "";
@@ -76,7 +76,7 @@ namespace UniversiteYoklamaAPI.Services
 
                 var leaf = chain[0];
 
-                if (_googleRootCert != null)
+                if (_googleRootCerts.Count > 0)
                 {
                     using var x509Chain = new X509Chain
                     {
@@ -86,7 +86,8 @@ namespace UniversiteYoklamaAPI.Services
                             TrustMode = X509ChainTrustMode.CustomRootTrust,
                         },
                     };
-                    x509Chain.ChainPolicy.CustomTrustStore.Add(_googleRootCert);
+                    foreach (var root in _googleRootCerts)
+                        x509Chain.ChainPolicy.CustomTrustStore.Add(root);
                     foreach (var c in chain.Skip(1))
                         x509Chain.ChainPolicy.ExtraStore.Add(c);
 
@@ -339,6 +340,46 @@ namespace UniversiteYoklamaAPI.Services
             {
                 logger.LogWarning(ex, "Cert {File} yükleme hatası — chain doğrulaması SKIP", fileName);
                 return null;
+            }
+        }
+
+        private static IReadOnlyList<X509Certificate2> LoadCertBundle(string fileName, ILogger logger)
+        {
+            try
+            {
+                var resourcePath = Path.Combine(AppContext.BaseDirectory, "Resources", fileName);
+                if (!File.Exists(resourcePath))
+                {
+                    var srcPath = Path.Combine(Directory.GetCurrentDirectory(), "Resources", fileName);
+                    if (File.Exists(srcPath))
+                        resourcePath = srcPath;
+                    else
+                    {
+                        logger.LogWarning(
+                            "Cert bundle {File} bulunamadı — chain doğrulaması SKIP.", fileName);
+                        return [];
+                    }
+                }
+                var pem = File.ReadAllText(resourcePath);
+                var certs = new List<X509Certificate2>();
+                var remaining = pem.AsSpan();
+                while (true)
+                {
+                    var start = remaining.IndexOf("-----BEGIN CERTIFICATE-----", StringComparison.Ordinal);
+                    if (start < 0) break;
+                    var end = remaining[start..].IndexOf("-----END CERTIFICATE-----", StringComparison.Ordinal);
+                    if (end < 0) break;
+                    var block = remaining[start..(start + end + "-----END CERTIFICATE-----".Length)].ToString();
+                    certs.Add(X509Certificate2.CreateFromPem(block));
+                    remaining = remaining[(start + end + "-----END CERTIFICATE-----".Length)..];
+                }
+                logger.LogInformation("Cert bundle {File}: {Count} sertifika yüklendi.", fileName, certs.Count);
+                return certs;
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Cert bundle {File} yükleme hatası — chain doğrulaması SKIP", fileName);
+                return [];
             }
         }
 
