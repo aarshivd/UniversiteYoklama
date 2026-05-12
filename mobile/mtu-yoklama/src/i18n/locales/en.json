@@ -549,7 +549,12 @@
     "rate": "Rate",
     "escToClose": "Press ESC to close",
     "mockLocationError": "Mock location detected. Please use your real location.",
-    "noCameraDevice": "No camera device found"
+    "noCameraDevice": "No camera device found",
+    "ipAddress": "IP Address",
+    "userAgent": "Browser",
+    "duplicateIpWarning": "Suspicious IP",
+    "duplicateIpBannerTitle": "Suspicious IP detected",
+    "duplicateIpBannerBody": "{count} students grouped in {groups} shared IPs. Duplicates pinned to top."
   },
   "excuse": {
     "title": "Excuses",

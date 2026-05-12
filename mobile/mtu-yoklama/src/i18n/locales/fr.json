@@ -549,7 +549,12 @@
     "rate": "Taux",
     "escToClose": "Appuyez sur ESC pour fermer",
     "mockLocationError": "Emplacement simulé détecté. Utilisez votre position réelle.",
-    "noCameraDevice": "Aucun appareil photo trouvé"
+    "noCameraDevice": "Aucun appareil photo trouvé",
+    "ipAddress": "Adresse IP",
+    "userAgent": "Navigateur",
+    "duplicateIpWarning": "IP Suspecte",
+    "duplicateIpBannerTitle": "IP suspecte détectée",
+    "duplicateIpBannerBody": "{count} étudiants groupés dans {groups} IP partagées. Les doublons sont épinglés en haut."
   },
   "excuse": {
     "title": "Excuses",

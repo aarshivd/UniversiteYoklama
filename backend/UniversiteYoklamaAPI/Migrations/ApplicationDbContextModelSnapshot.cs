@@ -33,6 +33,10 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<DateTime>("AttemptTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DeviceHash")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<decimal?>("DistanceFromClassroom")
                         .HasPrecision(8, 2)
                         .HasColumnType("decimal(8,2)");
@@ -40,6 +44,10 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<string>("FailureReason")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
 
                     b.Property<bool>("IsLocationValid")
                         .HasColumnType("bit");
@@ -60,6 +68,10 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.Property<int>("StudentId")
                         .HasColumnType("int");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.HasKey("Id");
 

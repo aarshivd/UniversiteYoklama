@@ -158,6 +158,20 @@ export default function SessionDetailModal({
         );
       },
     },
+    {
+      id: 'ipAddress',
+      header: t('attendance.ipAddress'),
+      accessor: 'ipAddress',
+      width: '130px',
+      cell: (_val, row) => (
+        <span
+          className="font-mono text-[10px] text-mtu-gray-500"
+          title={row.userAgent ?? undefined}
+        >
+          {row.ipAddress ?? '-'}
+        </span>
+      ),
+    },
   ];
 
   const handleExportExcel = () => {
@@ -165,7 +179,7 @@ export default function SessionDetailModal({
     if (!report) return;
     const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
     const sessionDateStr = new Date(report.sessionDate).toLocaleDateString('tr-TR').replace(/\./g, '-');
-    const headers = ['#', t('admin.studentNumber'), t('admin.studentName'), t('common.status'), t('admin.attendanceTime'), t('admin.location'), t('admin.distanceInMeters'), t('admin.excused'), t('admin.excuseReason')];
+    const headers = ['#', t('admin.studentNumber'), t('admin.studentName'), t('common.status'), t('admin.attendanceTime'), t('admin.location'), t('admin.distanceInMeters'), t('admin.excused'), t('admin.excuseReason'), t('attendance.ipAddress'), t('attendance.userAgent')];
     const data = report.studentAttendances.map((s, i) => [
       i + 1,
       s.studentNumber,
@@ -180,6 +194,8 @@ export default function SessionDetailModal({
       s.distanceFromClassroom != null ? Math.round(s.distanceFromClassroom) : '-',
       s.isExcused ? t('common.yes') : t('common.no'),
       s.excuseReason ?? '-',
+      s.ipAddress ?? '-',
+      s.userAgent ?? '-',
     ] as (string | number)[]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, createStyledSheet({

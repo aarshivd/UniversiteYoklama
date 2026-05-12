@@ -32,5 +32,14 @@ namespace UniversiteYoklamaAPI.Models
         
         [StringLength(500)]
         public string? FailureReason { get; set; }
+
+        [StringLength(45)]
+        public string? IpAddress { get; set; }
+
+        [StringLength(500)]
+        public string? UserAgent { get; set; }
+
+        [StringLength(256)]
+        public string? DeviceHash { get; set; }
     }
 }

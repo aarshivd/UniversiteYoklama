@@ -556,6 +556,7 @@ namespace UniversiteYoklamaAPI.Services
             var isValidLocation = distance <= session.Classroom.Tolerance;
 
             var now = DateTime.UtcNow;
+            var (clientIp, clientUa, clientDeviceHash) = ExtractClientContext(httpContext);
             var attemptLog = new AttendanceAttempt
             {
                 SessionId = session.Id,
@@ -566,7 +567,10 @@ namespace UniversiteYoklamaAPI.Services
                 DistanceFromClassroom = distance,
                 IsLocationValid = isValidLocation,
                 IsSuccessful = isValidLocation,
-                FailureReason = isValidLocation ? null : $"Konum geçersiz: {distance:F0}m uzakta (tolerans: {session.Classroom.Tolerance}m)"
+                FailureReason = isValidLocation ? null : $"Konum geçersiz: {distance:F0}m uzakta (tolerans: {session.Classroom.Tolerance}m)",
+                IpAddress = clientIp,
+                UserAgent = clientUa,
+                DeviceHash = clientDeviceHash
             };
 
             _context.AttendanceAttempts.Add(attemptLog);
@@ -596,8 +600,6 @@ namespace UniversiteYoklamaAPI.Services
                     "Mock GPS detected for student {StudentId} session {SessionId}",
                     studentId, session.Id);
             }
-
-            var (clientIp, clientUa, clientDeviceHash) = ExtractClientContext(httpContext);
 
             var attendanceRecord = new AttendanceRecord
             {

@@ -549,7 +549,12 @@
     "rate": "النسبة",
     "escToClose": "اضغط ESC للإغلاق",
     "mockLocationError": "تم اكتشاف موقع وهمي. استخدم موقعك الحقيقي.",
-    "noCameraDevice": "لم يتم العثور على كاميرا"
+    "noCameraDevice": "لم يتم العثور على كاميرا",
+    "ipAddress": "عنوان IP",
+    "userAgent": "المتصفح",
+    "duplicateIpWarning": "IP مشبوه",
+    "duplicateIpBannerTitle": "تم اكتشاف IP مشبوه",
+    "duplicateIpBannerBody": "{count} طلاب مجمعون في {groups} مجموعات IP مشتركة. تم تثبيت المكررين في الأعلى."
   },
   "excuse": {
     "title": "الأعذار",

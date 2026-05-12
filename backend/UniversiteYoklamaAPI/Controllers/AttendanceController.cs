@@ -214,7 +214,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (session.SessionCode != dto.SessionCode)
                 {
                     await CreateAttendanceAttempt(dto.SessionId, studentId, dto.Latitude, dto.Longitude,
-                        false, "Hatalı oturum kodu", null);
+                        false, "Hatalı oturum kodu", null, HttpContext);
 
                     return BadRequest(ApiResponseDto<AttendanceResponseDto>.ErrorResult("Hatalı oturum kodu."));
                 }
@@ -223,7 +223,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (now < session.StartTime || now > session.EndTime)
                 {
                     await CreateAttendanceAttempt(dto.SessionId, studentId, dto.Latitude, dto.Longitude,
-                        false, "Yoklama süresi dışında", null);
+                        false, "Yoklama süresi dışında", null, HttpContext);
                     
                     return BadRequest(ApiResponseDto<AttendanceResponseDto>.ErrorResult("Yoklama süresi dışındasınız."));
                 }
@@ -311,7 +311,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 await CreateAttendanceAttempt(session.Id, studentId, dto.Latitude, dto.Longitude,
-                    isLocationValid, failureReason, distanceFromClassroom);
+                    isLocationValid, failureReason, distanceFromClassroom, HttpContext);
 
                 await _context.SaveChangesAsync();
 
@@ -432,6 +432,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     _context.AttendanceRecords.Add(attendanceRecord);
                 }
 
+                var (markIp, markUa, markDeviceHash) = Services.AttendanceService.ExtractClientContext(HttpContext);
                 var attemptRecord = new AttendanceAttempt
                 {
                     SessionId = dto.SessionId,
@@ -443,7 +444,10 @@ namespace UniversiteYoklamaAPI.Controllers
                     IsLocationValid = isLocationValid,
                     IsSuccessful = isLocationValid,
                     FailureReason = !isLocationValid ?
-                        $"Sınıf dışında - {distanceFromClassroom:F0}m uzaklıkta" : null
+                        $"Sınıf dışında - {distanceFromClassroom:F0}m uzaklıkta" : null,
+                    IpAddress = markIp,
+                    UserAgent = markUa,
+                    DeviceHash = markDeviceHash
                 };
 
                 _context.AttendanceAttempts.Add(attemptRecord);
@@ -1438,7 +1442,10 @@ namespace UniversiteYoklamaAPI.Controllers
                         DistanceFromClassroom = aa.DistanceFromClassroom,
                         IsLocationValid = aa.IsLocationValid,
                         IsSuccessful = aa.IsSuccessful,
-                        FailureReason = aa.FailureReason
+                        FailureReason = aa.FailureReason,
+                        IpAddress = aa.IpAddress,
+                        UserAgent = aa.UserAgent,
+                        DeviceHash = aa.DeviceHash
                     })
                     .ToListAsync();
 
@@ -1457,8 +1464,9 @@ namespace UniversiteYoklamaAPI.Controllers
 
         private async Task CreateAttendanceAttempt(int sessionId, int studentId,
             decimal? latitude, decimal? longitude, bool isSuccessful,
-            string failureReason, decimal? distance)
+            string failureReason, decimal? distance, HttpContext? httpContext = null)
         {
+            var (ip, ua, deviceHash) = Services.AttendanceService.ExtractClientContext(httpContext);
             var attempt = new AttendanceAttempt
             {
                 SessionId = sessionId,
@@ -1469,7 +1477,10 @@ namespace UniversiteYoklamaAPI.Controllers
                 DistanceFromClassroom = distance,
                 IsLocationValid = isSuccessful,
                 IsSuccessful = isSuccessful,
-                FailureReason = failureReason
+                FailureReason = failureReason,
+                IpAddress = ip,
+                UserAgent = ua,
+                DeviceHash = deviceHash
             };
 
             _context.AttendanceAttempts.Add(attempt);
