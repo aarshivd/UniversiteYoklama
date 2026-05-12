@@ -35,7 +35,7 @@ namespace UniversiteYoklamaAPI.Migrations
 
             migrationBuilder.AddColumn<byte[]>(
                 name: "RowVersion",
-                table: "StudentWebAuthnCredentials",
+                table: "WebAuthnCredentials",
                 type: "rowversion",
                 rowVersion: true,
                 nullable: true);
@@ -91,7 +91,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_AuditLogs_UserId_Creat
             migrationBuilder.Sql("IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_DeviceChangeRequests_Status_RequestedAt') DROP INDEX [IX_DeviceChangeRequests_Status_RequestedAt] ON [DeviceChangeRequests];");
 
             // Columns
-            migrationBuilder.DropColumn(name: "RowVersion", table: "StudentWebAuthnCredentials");
+            migrationBuilder.DropColumn(name: "RowVersion", table: "WebAuthnCredentials");
             migrationBuilder.DropColumn(name: "RowVersion", table: "DeviceChangeRequests");
             migrationBuilder.DropColumn(name: "RowVersion", table: "StudentDevices");
             migrationBuilder.DropColumn(name: "ErrorCode", table: "AuditLogs");
