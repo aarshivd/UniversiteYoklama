@@ -4,8 +4,6 @@ import { handleApiError } from '@/utils/errorHandler';
 import { useSelectedSemester } from '@/hooks/useSemesters';
 import type { AdminDepartmentDashboard } from '../types';
 
-const AUTO_REFRESH_INTERVAL = 60000;
-
 export function useAdminDashboard() {
   const [data, setData] = useState<AdminDepartmentDashboard | null>(null);
   const [pendingDeviceRequestsCount, setPendingDeviceRequestsCount] = useState(0);
@@ -38,8 +36,6 @@ export function useAdminDashboard() {
 
   useEffect(() => {
     fetchData();
-    const interval = setInterval(fetchData, AUTO_REFRESH_INTERVAL);
-    return () => clearInterval(interval);
   }, [fetchData]);
 
   const statistics = useMemo(() => data?.statistics, [data]);

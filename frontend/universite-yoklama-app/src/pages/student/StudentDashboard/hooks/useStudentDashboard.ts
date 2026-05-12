@@ -41,8 +41,8 @@ export function useStudentDashboard(studentId: number | undefined): UseStudentDa
     queryKey: ['student-dashboard', studentId, selectedSemesterId],
     queryFn: () => dashboardApi.getStudentDashboard(studentId!, selectedSemesterId),
     enabled: !!studentId && selectedSemesterId !== null,
-    staleTime: 15000,
-    refetchInterval: 15000,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
   });
 
   const error = queryError

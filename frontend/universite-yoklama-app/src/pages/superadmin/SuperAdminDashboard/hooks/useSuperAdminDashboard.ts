@@ -9,8 +9,6 @@ import type {
 import type { StudentAtRiskDetail } from '@/types/report.types';
 import type { Department } from '@/types/faculty.types';
 
-const AUTO_REFRESH_INTERVAL = 60000;
-
 interface UseSuperAdminDashboardReturn {
   overview: FacultyAttendanceOverview | undefined;
   departments: Department[] | undefined;
@@ -28,26 +26,29 @@ export function useSuperAdminDashboard(): UseSuperAdminDashboardReturn {
   const overviewQuery = useQuery({
     queryKey: ['superadmin', 'overview'],
     queryFn: () => superAdminApi.getOverviewReport(),
-    staleTime: 60000,
-    refetchInterval: AUTO_REFRESH_INTERVAL,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
   });
 
   const departmentsQuery = useQuery({
     queryKey: ['superadmin', 'departments'],
     queryFn: () => superAdminApi.getDepartments(),
-    staleTime: 30000,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
   });
 
   const studentsAtRiskQuery = useQuery({
     queryKey: ['superadmin', 'students-at-risk'],
     queryFn: () => superAdminApi.getStudentsAtRisk(),
-    staleTime: 60000,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
   });
 
   const coursesReportQuery = useQuery({
     queryKey: ['superadmin', 'courses-report'],
     queryFn: () => superAdminApi.getCoursesReport(),
-    staleTime: 60000,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
   });
 
   const generateTrendData = (

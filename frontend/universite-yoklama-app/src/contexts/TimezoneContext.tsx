@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { systemSettingsApi, type CurrentTimezoneInfo } from '@/services/api/systemSettingsApi';
 
 const FALLBACK: CurrentTimezoneInfo = {
@@ -35,15 +35,23 @@ export function TimezoneProvider({ children }: { children: ReactNode }) {
     void refreshTimezone();
   }, [refreshTimezone]);
 
-  function parseApiDate(dateStr: string): Date {
-    if (dateStr && !dateStr.endsWith('Z') && !/[+-]\d{2}:?\d{2}$/.test(dateStr)) {
-      return new Date(dateStr + tz.offsetString);
-    }
-    return new Date(dateStr);
-  }
+  const parseApiDate = useCallback(
+    (dateStr: string): Date => {
+      if (dateStr && !dateStr.endsWith('Z') && !/[+-]\d{2}:?\d{2}$/.test(dateStr)) {
+        return new Date(dateStr + tz.offsetString);
+      }
+      return new Date(dateStr);
+    },
+    [tz.offsetString]
+  );
+
+  const value = useMemo<TimezoneContextValue>(
+    () => ({ ...tz, parseApiDate, refreshTimezone }),
+    [tz, parseApiDate, refreshTimezone]
+  );
 
   return (
-    <TimezoneContext.Provider value={{ ...tz, parseApiDate, refreshTimezone }}>
+    <TimezoneContext.Provider value={value}>
       {children}
     </TimezoneContext.Provider>
   );

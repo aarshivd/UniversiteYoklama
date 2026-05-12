@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { systemSettingsApi } from '@/services/api/systemSettingsApi';
 
 interface FeatureFlags {
@@ -36,8 +36,13 @@ export function FeatureFlagsProvider({ children }: { children: ReactNode }) {
     void refreshFlags();
   }, [refreshFlags]);
 
+  const value = useMemo<FeatureFlagsContextValue>(
+    () => ({ ...flags, refreshFlags }),
+    [flags, refreshFlags]
+  );
+
   return (
-    <FeatureFlagsContext.Provider value={{ ...flags, refreshFlags }}>
+    <FeatureFlagsContext.Provider value={value}>
       {children}
     </FeatureFlagsContext.Provider>
   );

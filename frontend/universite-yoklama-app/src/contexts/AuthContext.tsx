@@ -285,46 +285,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
+    const { user, tokens } = loadFromStorage();
 
-    (async () => {
-      const { user, tokens } = loadFromStorage();
+    if (user && tokens) {
+      dispatch({ type: 'AUTH_SUCCESS', payload: { user, tokens } });
+      return;
+    }
 
-      if (user && tokens) {
-        dispatch({
-          type: 'AUTH_SUCCESS',
-          payload: { user, tokens },
-        });
-        return;
-      }
+    if (localStorage.getItem(STORAGE_KEYS.USER)) {
+      localStorage.removeItem(STORAGE_KEYS.USER);
+    }
 
-      const userStr = localStorage.getItem(STORAGE_KEYS.USER);
-      if (userStr) {
-        try {
-          const { refreshSession } = await import('@/services/api/apiClient');
-          const ok = await refreshSession();
-          if (cancelled) return;
-
-          if (ok) {
-            const { user: u, tokens: t } = loadFromStorage();
-            if (u && t) {
-              dispatch({ type: 'AUTH_SUCCESS', payload: { user: u, tokens: t } });
-              return;
-            }
-          }
-
-          localStorage.removeItem(STORAGE_KEYS.USER);
-        } catch {
-
-        }
-      }
-
-      if (!cancelled) dispatch({ type: 'LOGOUT' });
-    })();
-
-    return () => {
-      cancelled = true;
-    };
+    dispatch({ type: 'LOGOUT' });
   }, []);
 
   useEffect(() => {

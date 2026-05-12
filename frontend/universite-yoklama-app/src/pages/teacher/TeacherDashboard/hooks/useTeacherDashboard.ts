@@ -48,8 +48,8 @@ export function useTeacherDashboard(teacherId: number | undefined): UseTeacherDa
     queryKey: ['teacher-dashboard', teacherId, selectedSemesterId],
     queryFn: () => dashboardApi.getTeacherDashboard(teacherId!, selectedSemesterId),
     enabled: !!teacherId,
-    staleTime: 30000,
-    refetchInterval: 30000,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
   });
 
   const error = useMemo(() => {
