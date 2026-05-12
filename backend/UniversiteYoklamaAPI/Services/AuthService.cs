@@ -110,10 +110,18 @@ namespace UniversiteYoklamaAPI.Services
         {
             try
             {
-                var user = await _context.Users
+                var isMobileClient = clientPlatform == "android" || clientPlatform == "ios";
+                var emailLower = loginDto.Email.ToLower();
+
+                var userQuery = _context.Users
                     .Include(u => u.Faculty)
-                    .Include(u => u.Department)
-                    .FirstOrDefaultAsync(u => u.Email.ToLower() == loginDto.Email.ToLower());
+                    .Include(u => u.Department);
+
+                var user = isMobileClient
+                    ? await userQuery
+                        .Include(u => u.StudentDevices.Where(d => d.IsActive))
+                        .FirstOrDefaultAsync(u => u.Email.ToLower() == emailLower)
+                    : await userQuery.FirstOrDefaultAsync(u => u.Email.ToLower() == emailLower);
 
                 if (user == null || !BCrypt.Net.BCrypt.Verify(loginDto.Password, user.PasswordHash))
                 {
@@ -263,13 +271,12 @@ namespace UniversiteYoklamaAPI.Services
                     };
                 }
 
-                var legacyDevice = await _context.StudentDevices
-                    .FirstOrDefaultAsync(d => d.UserId == user.Id && d.IsActive && d.Platform == DevicePlatform.Mobile);
+                var activeDevices = user.StudentDevices;
+                var legacyDevice = activeDevices.FirstOrDefault(d => d.Platform == DevicePlatform.Mobile);
 
                 if (legacyDevice == null && !string.IsNullOrEmpty(dpopKeyThumbprint))
                 {
-                    var deviceByThumb = await _deviceService.GetActiveDeviceByDPoPThumbprintAsync(dpopKeyThumbprint);
-                    if (deviceByThumb?.UserId == user.Id) legacyDevice = deviceByThumb;
+                    legacyDevice = activeDevices.FirstOrDefault(d => d.DPoPKeyThumbprint == dpopKeyThumbprint);
                 }
 
                 if (legacyDevice != null)
