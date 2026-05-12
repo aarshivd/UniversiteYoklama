@@ -70,20 +70,13 @@ apiClient.interceptors.request.use(
     }
 
     if (config.headers && DPOP_ENABLED) {
-      try {
-        const method = config.method?.toUpperCase() || 'GET';
-        const fullUrl = `${config.baseURL || ''}${config.url || ''}`;
-        const proof = await generateDPoPProof(method, fullUrl, token || undefined);
+      const method = config.method?.toUpperCase() || 'GET';
+      const fullUrl = `${config.baseURL || ''}${config.url || ''}`;
+      const proof = await generateDPoPProof(method, fullUrl, token || undefined);
 
-        config.headers['DPoP'] = proof;
-        if (token) {
-          config.headers.Authorization = `DPoP ${token}`;
-        }
-      } catch (err) {
-        if (token) {
-          console.warn('[DPoP] Proof oluşturulamadı, Bearer kullanılıyor:', err);
-          config.headers.Authorization = `Bearer ${token}`;
-        }
+      config.headers['DPoP'] = proof;
+      if (token) {
+        config.headers.Authorization = `DPoP ${token}`;
       }
     } else if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
