@@ -2,8 +2,7 @@ import type { Config } from 'jest';
 
 const config: Config = {
   preset: 'jest-expo',
-  setupFilesAfterEach: ['@testing-library/react-native/cleanup-after-each'],
-  transformIgnorePatterns: [
+transformIgnorePatterns: [
     'node_modules/(?!(jest-)?react-native|@react-native|expo|@expo|@react-navigation|@sentry/.+|react-clone-referenced-element)',
   ],
   testMatch: ['**/__tests__/**/*.test.(ts|tsx)'],

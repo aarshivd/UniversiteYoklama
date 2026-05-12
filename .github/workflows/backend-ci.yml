@@ -35,5 +35,5 @@ jobs:
           ConnectionStrings__DefaultConnection: 'Server=(localdb)\\mssqllocaldb;Database=CI_Validate;Trusted_Connection=True;'
 
       - name: Test
-        run: dotnet test --no-build --configuration Release --verbosity normal
+        run: dotnet test ../UniversiteYoklamaAPI.Tests/UniversiteYoklamaAPI.Tests.csproj --no-build --configuration Release --verbosity normal
         continue-on-error: true

@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion';
 import { Eye, RotateCcw, ShieldOff, ChevronLeft, ChevronRight, Monitor, Smartphone, AppWindow } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
-import { Spinner } from '@/components/atoms/Spinner';
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { getInitials } from '@/utils/formatters';

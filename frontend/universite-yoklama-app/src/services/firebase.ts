@@ -38,7 +38,7 @@ function getOrInitApp(): FirebaseApp | null {
   if (cachedApp) return cachedApp;
 
   const existing = getApps();
-  cachedApp = existing.length > 0 ? existing[0] : initializeApp(firebaseConfig);
+  cachedApp = existing.length > 0 ? existing[0]! : initializeApp(firebaseConfig);
   return cachedApp;
 }
 

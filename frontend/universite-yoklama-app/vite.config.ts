@@ -66,7 +66,7 @@ export default defineConfig({
           'vendor-utils': ['date-fns', 'clsx', 'tailwind-merge', 'class-variance-authority'],
           'vendor-pdf': ['jspdf', 'jspdf-autotable'],
           'vendor-scanner': ['@yudiel/react-qr-scanner', 'qrcode'],
-          'vendor-misc': ['@fingerprintjs/fingerprintjs', 'react-hot-toast', 'react-to-print'],
+          'vendor-misc': ['@thumbmarkjs/thumbmarkjs', 'react-hot-toast', 'react-to-print'],
         },
       },
     },

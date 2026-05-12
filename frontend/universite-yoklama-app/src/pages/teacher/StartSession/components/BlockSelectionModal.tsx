@@ -42,7 +42,7 @@ export default function BlockSelectionModal({
 
   const hasGap = useMemo(() => {
     for (let i = 0; i < sorted.length - 1; i++) {
-      if (sorted[i].endTime !== sorted[i + 1].startTime) return true;
+      if (sorted[i]!.endTime !== sorted[i + 1]!.startTime) return true;
     }
     return false;
   }, [sorted]);

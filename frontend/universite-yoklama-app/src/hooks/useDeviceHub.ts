@@ -59,7 +59,7 @@ export function useDeviceHub() {
       .configureLogging(signalR.LogLevel.Warning)
       .build();
 
-    connection.on('DeviceApproved', (payload: DeviceApprovedPayload) => {
+    connection.on('DeviceApproved', (_payload: DeviceApprovedPayload) => {
       queryClient.invalidateQueries({ queryKey: ['device-status'] });
       queryClient.invalidateQueries({ queryKey: ['my-devices'] });
       queryClient.invalidateQueries({ queryKey: ['device-quota'] });
@@ -72,7 +72,7 @@ export function useDeviceHub() {
       toast.error(`Cihaz değişikliği reddedildi${payload.reason ? `: ${payload.reason}` : '.'}`);
     });
 
-    connection.on('DeviceDeactivated', (payload: DeviceDeactivatedPayload) => {
+    connection.on('DeviceDeactivated', (_payload: DeviceDeactivatedPayload) => {
       queryClient.invalidateQueries({ queryKey: ['my-devices'] });
       toast.warning('Bu cihaz devre dışı bırakıldı. Yeniden giriş gerekiyor.');
       setTimeout(() => {

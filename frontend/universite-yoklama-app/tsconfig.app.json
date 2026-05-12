@@ -46,5 +46,5 @@
     "types": ["vite/client"]
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist", "build"]
+  "exclude": ["node_modules", "dist", "build", "src/__tests__", "src/**/*.test.ts", "src/**/*.test.tsx"]
 }

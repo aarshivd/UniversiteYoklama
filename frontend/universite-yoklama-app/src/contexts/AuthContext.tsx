@@ -665,6 +665,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setAuthFromExternal,
       setNavigate,
       setActiveInterface,
+      tokenVersionMismatch,
     }),
     [
       state,
@@ -682,6 +683,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setAuthFromExternal,
       setNavigate,
       setActiveInterface,
+      tokenVersionMismatch,
     ]
   );
 

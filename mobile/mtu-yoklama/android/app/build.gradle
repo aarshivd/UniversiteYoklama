@@ -105,15 +105,26 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        release {
+            def releaseStorePath = System.getenv("ANDROID_KEYSTORE_PATH") ?: project.findProperty("MTU_RELEASE_STORE_FILE") ?: "release.keystore"
+            def releaseStoreFile = file(releaseStorePath)
+            if (releaseStoreFile.exists()) {
+                storeFile releaseStoreFile
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: project.findProperty("MTU_RELEASE_STORE_PASSWORD") ?: ""
+                keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: project.findProperty("MTU_RELEASE_KEY_ALIAS") ?: "mtu-yoklama"
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD") ?: project.findProperty("MTU_RELEASE_KEY_PASSWORD") ?: ""
+            } else {
+                logger.warn("[mtu-yoklama] release.keystore not found at ${releaseStorePath} — release builds will fall back to debug signing. Generate with: keytool -genkey -v -keystore release.keystore -alias mtu-yoklama -keyalg RSA -keysize 4096 -validity 10000")
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            def releaseStorePath = System.getenv("ANDROID_KEYSTORE_PATH") ?: project.findProperty("MTU_RELEASE_STORE_FILE") ?: "release.keystore"
+            signingConfig file(releaseStorePath).exists() ? signingConfigs.release : signingConfigs.debug
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds
