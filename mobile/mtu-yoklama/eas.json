@@ -44,9 +44,9 @@
         "track": "internal"
       },
       "ios": {
-        "appleId": "TO_BE_SET_VIA_APPLE_ID_ENV_VAR",
-        "ascAppId": "TO_BE_SET_VIA_ASC_APP_ID_ENV_VAR",
-        "appleTeamId": "TO_BE_SET_VIA_APPLE_TEAM_ID_ENV_VAR"
+        "appleId": "$EAS_APPLE_ID",
+        "ascAppId": "$EAS_ASC_APP_ID",
+        "appleTeamId": "$EAS_APPLE_TEAM_ID"
       }
     }
   }
