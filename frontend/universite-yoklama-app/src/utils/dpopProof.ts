@@ -12,9 +12,11 @@ interface NonceRecord {
 const NONCE_DEFAULT_TTL_MS = 4 * 60_000;
 const JTI_TTL_MS = 5 * 60_000;
 const JTI_CACHE_MAX_SIZE = 5000;
+const ATH_CACHE_MAX_SIZE = 8;
 
 let currentNonce: NonceRecord | null = null;
 const jtiCache = new Map<string, number>();
+const athCache = new Map<string, string>();
 
 export function setDPoPNonce(nonce: string | undefined, ttlMs: number = NONCE_DEFAULT_TTL_MS): void {
   if (!nonce) {
@@ -63,6 +65,7 @@ function recordJti(jti: string): boolean {
 export function _testResetDPoPState(): void {
   currentNonce = null;
   jtiCache.clear();
+  athCache.clear();
 }
 
 
@@ -76,6 +79,19 @@ async function sha256Base64Url(data: string): Promise<string> {
     binary += String.fromCharCode(byte);
   });
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+
+async function getOrComputeAth(accessToken: string): Promise<string> {
+  const cached = athCache.get(accessToken);
+  if (cached) return cached;
+  const hash = await sha256Base64Url(accessToken);
+  if (athCache.size >= ATH_CACHE_MAX_SIZE) {
+    const firstKey = athCache.keys().next().value;
+    if (firstKey) athCache.delete(firstKey);
+  }
+  athCache.set(accessToken, hash);
+  return hash;
 }
 
 
@@ -108,7 +124,7 @@ export async function generateDPoPProof(
   };
 
   if (accessToken) {
-    payload.ath = await sha256Base64Url(accessToken);
+    payload.ath = await getOrComputeAth(accessToken);
   }
 
   const nonceValue = getDPoPNonce();

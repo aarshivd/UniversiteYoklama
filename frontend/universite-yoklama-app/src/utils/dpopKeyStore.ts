@@ -54,6 +54,7 @@ function dbDelete(db: IDBDatabase, key: string): Promise<void> {
 
 
 let cachedKeyPair: CryptoKeyPair | null = null;
+let cachedPublicJwk: JsonWebKey | null = null;
 let cacheTimestamp = 0;
 const CACHE_TTL_MS = 30 * 60 * 1000;
 
@@ -68,6 +69,7 @@ export async function getDPoPKeyPair(): Promise<CryptoKeyPair> {
     const existing = await dbGet<CryptoKeyPair>(db, KEY_ID);
 
     if (existing) {
+      if (cachedKeyPair !== existing) cachedPublicJwk = null;
       cachedKeyPair = existing;
       cacheTimestamp = Date.now();
       return existing;
@@ -84,6 +86,7 @@ export async function getDPoPKeyPair(): Promise<CryptoKeyPair> {
 
     await dbPut(db, KEY_ID, keyPair);
     cachedKeyPair = keyPair;
+    cachedPublicJwk = null;
     cacheTimestamp = Date.now();
     return keyPair;
   } catch (error) {
@@ -94,6 +97,7 @@ export async function getDPoPKeyPair(): Promise<CryptoKeyPair> {
       ['sign', 'verify']
     );
     cachedKeyPair = keyPair;
+    cachedPublicJwk = null;
     cacheTimestamp = Date.now();
     return keyPair;
   }
@@ -101,13 +105,19 @@ export async function getDPoPKeyPair(): Promise<CryptoKeyPair> {
 
 
 export async function exportPublicKeyAsJwk(): Promise<JsonWebKey> {
+  if (cachedPublicJwk && Date.now() - cacheTimestamp < CACHE_TTL_MS) {
+    return cachedPublicJwk;
+  }
   const keyPair = await getDPoPKeyPair();
-  return crypto.subtle.exportKey('jwk', keyPair.publicKey);
+  const jwk = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
+  cachedPublicJwk = jwk;
+  return jwk;
 }
 
 
 export async function clearDPoPKeyPair(): Promise<void> {
   cachedKeyPair = null;
+  cachedPublicJwk = null;
   cacheTimestamp = 0;
   try {
     const db = await openDB();

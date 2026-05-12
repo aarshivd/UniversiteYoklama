@@ -66,7 +66,8 @@ export async function generateDPoPProof(
   };
 
   if (accessToken) payload.ath = sha256Base64Url(accessToken);
-  if (currentNonce) payload.nonce = currentNonce;
+  const nonceValue = getDPoPNonce();
+  if (nonceValue) payload.nonce = nonceValue;
 
   const headerB64 = base64UrlEncode(JSON.stringify(header));
   const payloadB64 = base64UrlEncode(JSON.stringify(payload));
