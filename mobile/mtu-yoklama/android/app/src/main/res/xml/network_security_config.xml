@@ -1,4 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Cert pinning DISABLED for initial launch.
+    To re-enable (recommended once production cert is stable):
+      1. Compute SPKI hash:
+         echo | openssl s_client -connect yoklama.ozal.edu.tr:443 \
+             -servername yoklama.ozal.edu.tr 2>/dev/null \
+           | openssl x509 -noout -pubkey \
+           | openssl pkey -pubin -outform DER \
+           | openssl dgst -sha256 -binary \
+           | openssl base64
+      2. Repeat for backup cert (rotation safety, MANDATORY).
+      3. Restore <pin-set> block inside <domain-config>:
+           <pin-set expiration="2027-12-31">
+             <pin digest="SHA-256">CURRENT_HASH=</pin>
+             <pin digest="SHA-256">BACKUP_HASH=</pin>
+           </pin-set>
+    Without pinning: standard system CA validation still applies
+    (cleartextTrafficPermitted=false), so MITM requires a compromised
+    root CA — not a per-cert pin bypass.
+-->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
@@ -7,9 +27,5 @@
     </base-config>
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">yoklama.ozal.edu.tr</domain>
-        <pin-set expiration="2027-12-31">
-            <pin digest="SHA-256">REPLACE_WITH_CURRENT_SPKI_HASH_BASE64</pin>
-            <pin digest="SHA-256">REPLACE_WITH_BACKUP_SPKI_HASH_BASE64</pin>
-        </pin-set>
     </domain-config>
 </network-security-config>
