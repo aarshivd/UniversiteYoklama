@@ -169,13 +169,13 @@ export default function QRScannerPage() {
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <motion.div
           className="absolute -top-1/4 -right-1/4 w-[60%] h-[60%] rounded-full bg-mtu-turquoise-500/12 dark:bg-mtu-turquoise-500/6 blur-[80px]"
-          animate={{ x: [0, 30, 0], y: [0, -20, 0] }}
-          transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
+          animate={{ x: 0, y: 0 }}
+          transition={{ duration: 0 }}
         />
         <motion.div
           className="absolute -bottom-1/4 -left-1/4 w-[55%] h-[55%] rounded-full bg-mtu-gold-500/10 dark:bg-mtu-gold-500/5 blur-[80px]"
-          animate={{ x: [0, -20, 0], y: [0, 25, 0] }}
-          transition={{ duration: 25, repeat: Infinity, ease: 'easeInOut' }}
+          animate={{ x: 0, y: 0 }}
+          transition={{ duration: 0 }}
         />
         <div className="absolute top-1/3 left-1/4 w-[30%] h-[30%] rounded-full bg-mtu-navy-400/8 dark:bg-mtu-navy-400/4 blur-[60px]" />
         {}
@@ -324,7 +324,7 @@ export default function QRScannerPage() {
                             '0 0 0 0 rgba(18, 167, 205, 0)',
                           ],
                         } : {}}
-                        transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
+                        transition={{ duration: 2.5, repeat: 3, ease: 'easeInOut' }}
                       >
                         <QrCode
                           className={cn(
@@ -456,7 +456,7 @@ export default function QRScannerPage() {
                     <motion.div
                       className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
                       animate={{ x: ['-100%', '200%'] }}
-                      transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut', repeatDelay: 2 }}
+                      transition={{ duration: 3, repeat: 0, ease: 'easeInOut' }}
                     />
                   )}
                   <span className="relative z-10 flex items-center justify-center gap-2">
@@ -494,13 +494,7 @@ export default function QRScannerPage() {
                     <span className="text-sm font-semibold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
                       {t('attendance.activeScan')}
                     </span>
-                    <motion.div
-                      className="flex gap-0.5"
-                      animate={{ opacity: [1, 0.4, 1] }}
-                      transition={{ duration: 1.5, repeat: Infinity }}
-                    >
-                      <Wifi className="w-3.5 h-3.5 text-mtu-turquoise-500/60" />
-                    </motion.div>
+                    <Wifi className="w-3.5 h-3.5 text-mtu-turquoise-500/60" />
                   </div>
                   <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 text-center mb-4">
                     {t('attendance.alignQR')}

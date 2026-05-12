@@ -11,6 +11,12 @@ import type { QRCodeDisplayProps } from '../types';
 
 const AUTO_REFRESH_INTERVAL_MS = 5000;
 
+let _qrcodeLib: typeof import('qrcode') | null = null;
+async function getQRLib() {
+  if (!_qrcodeLib) _qrcodeLib = await import('qrcode');
+  return _qrcodeLib;
+}
+
 export default function QRCodeDisplay({
   qrCodeData,
   sessionCode,
@@ -35,9 +41,9 @@ export default function QRCodeDisplay({
       if (!canvasRef.current || !qrCodeData) return;
 
       try {
-        const QRCode = (await import('qrcode')).default;
+        const QRCode = (await getQRLib()).default;
         await QRCode.toCanvas(canvasRef.current, qrCodeData, {
-          width: 480,
+          width: 320,
           margin: 1,
           errorCorrectionLevel: 'H',
           color: {
@@ -80,7 +86,7 @@ export default function QRCodeDisplay({
       setNextRefreshIn(remaining);
     };
     updateCountdown();
-    const id = setInterval(updateCountdown, 250);
+    const id = setInterval(updateCountdown, 1000);
     return () => clearInterval(id);
   }, [autoRefreshEnabled, lastRefreshAt]);
 

@@ -39,7 +39,7 @@ interface UseActiveSessionResult {
 }
 
 const POLLING_INTERVAL = 30000;
-const SIGNALR_POLLING_INTERVAL = 5000;
+const SIGNALR_POLLING_INTERVAL = 10000;
 const MAX_CONSECUTIVE_FAILURES = 3;
 
 export function useActiveSession(sessionId: number | undefined): UseActiveSessionResult {
@@ -135,7 +135,9 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
 
     const connection = new signalR.HubConnectionBuilder()
       .withUrl('/hubs/attendance', {
-        accessTokenFactory: () => localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN) ?? '',
+        accessTokenFactory: () =>
+          sessionStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN) ||
+          localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN) || '',
         transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.LongPolling,
       })
       .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
@@ -316,7 +318,7 @@ export function useActiveSession(sessionId: number | undefined): UseActiveSessio
     if (!session?.autoRefreshEnabled || !session.isActive || isPollingPaused) return;
     const id = setInterval(() => {
       refreshQR(true);
-    }, 5000);
+    }, 10000);
     return () => clearInterval(id);
   }, [session?.autoRefreshEnabled, session?.isActive, isPollingPaused, refreshQR]);
 

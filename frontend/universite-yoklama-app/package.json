@@ -28,6 +28,7 @@
     "@simplewebauthn/browser": "^11.0.0",
     "@tailwindcss/vite": "^4.1.17",
     "@tanstack/react-query": "^5.90.18",
+    "@tanstack/react-virtual": "^3.13.24",
     "@thumbmarkjs/thumbmarkjs": "^0.18.0",
     "@types/leaflet": "^1.9.21",
     "@yudiel/react-qr-scanner": "^2.4.1",

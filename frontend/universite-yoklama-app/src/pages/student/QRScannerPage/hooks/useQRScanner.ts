@@ -43,7 +43,7 @@ export function useQRScanner(): UseQRScannerResult {
     getCurrentPosition,
   } = useGeolocation({
     autoRefresh: isAutoRefreshEnabled,
-    refreshInterval: 4000,
+    refreshInterval: 15000,
     minAccuracy: 100,
     showToasts: false,
   });

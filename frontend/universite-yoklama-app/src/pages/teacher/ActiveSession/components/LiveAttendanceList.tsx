@@ -1,8 +1,9 @@
 'use client';
 
 
-import { useState, useEffect, useMemo, useId } from 'react';
-import { motion, AnimatePresence, useReducedMotion, type Variants } from 'framer-motion';
+import { useState, useEffect, useMemo, useId, useRef } from 'react';
+import { motion, useReducedMotion, type Variants } from 'framer-motion';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { User, Clock, Check, X, Search, CheckCircle, CheckSquare, MapPin, Users, AlertTriangle, QrCode } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
@@ -84,11 +85,10 @@ function ClassStudentItem({
   }
 
   return (
-    <motion.li
+    <motion.div
       key={studentId}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
       transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
       onClick={onToggle}
       className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer hover:brightness-110 ${bgColor}`}
@@ -135,7 +135,7 @@ function ClassStudentItem({
           </span>
         )}
       </div>
-    </motion.li>
+    </motion.div>
   );
 }
 
@@ -165,15 +165,14 @@ function AttendedStudentItem({
   const statusConfig = attendanceStatusConfig[student.status];
 
   return (
-    <motion.li
+    <motion.div
       key={student.studentId}
       variants={itemVariants}
       initial={isNew ? "initial" : false}
       animate="animate"
-      exit="exit"
       transition={{
         duration: prefersReducedMotion ? 0 : 0.3,
-        delay: isNew && !prefersReducedMotion ? index * 0.1 : 0,
+        delay: isNew && !prefersReducedMotion ? Math.min(index * 0.02, 0.3) : 0,
       }}
       className={`
         flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer
@@ -219,7 +218,7 @@ function AttendedStudentItem({
           <time dateTime={student.attendanceTime}>{formatTime(student.attendanceTime)}</time>
         </div>
       </div>
-    </motion.li>
+    </motion.div>
   );
 }
 
@@ -231,11 +230,10 @@ interface NotAttendedStudentItemProps {
 
 function NotAttendedStudentItem({ student, prefersReducedMotion, pendingLabel }: NotAttendedStudentItemProps) {
   return (
-    <motion.li
+    <motion.div
       key={student.studentId}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
       transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
       className="flex items-center gap-3 p-3 rounded-xl bg-mtu-navy-50/40 dark:bg-white/5 border border-mtu-navy-200/20 dark:border-white/10"
     >
@@ -251,7 +249,7 @@ function NotAttendedStudentItem({ student, prefersReducedMotion, pendingLabel }:
       <Badge variant="error" size="xs">
         {pendingLabel}
       </Badge>
-    </motion.li>
+    </motion.div>
   );
 }
 
@@ -345,6 +343,33 @@ export default function LiveAttendanceList({
       ),
     [notAttendedStudents, lc, debouncedSearch]
   );
+
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const allVirtualizer = useVirtualizer({
+    count: filteredAll.length,
+    getScrollElement: () => listRef.current,
+    estimateSize: () => 72,
+    overscan: 5,
+  });
+
+  const attendedVirtualizer = useVirtualizer({
+    count: filteredAttended.length,
+    getScrollElement: () => listRef.current,
+    estimateSize: () => 84,
+    overscan: 5,
+  });
+
+  const absentVirtualizer = useVirtualizer({
+    count: filteredNotAttended.length,
+    getScrollElement: () => listRef.current,
+    estimateSize: () => 72,
+    overscan: 5,
+  });
+
+  useEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = 0;
+  }, [activeTab]);
 
   const formatTime = (timeString: string) => {
 
@@ -504,77 +529,139 @@ export default function LiveAttendanceList({
 
       {}
       <div
+        ref={listRef}
         role="tabpanel"
         id={activePanelId}
         aria-labelledby={`tab-${activeTab}-${tabListId}`}
         className="flex-1 overflow-y-auto min-h-0"
       >
-        <AnimatePresence mode="popLayout">
-          {activeTab === 'class' && (
-            filteredAll.length === 0 ? (
-              <div className="text-center py-8 text-mtu-gray-500" role="status">
-                {searchQuery ? t('attendance.noSearchResults') : 'Bu derse kayıtlı öğrenci yok'}
-              </div>
-            ) : (
-              <ul className="space-y-2 list-none">
-                {filteredAll.map((s) => (
-                  <ClassStudentItem
-                    key={s.studentId}
-                    studentId={s.studentId}
-                    fullName={s.fullName}
-                    studentNumber={s.studentNumber}
-                    attended={s.attended}
-                    isVerified={verifiedIds.has(s.studentId)}
-                    onToggle={() => onToggleStudent(s.studentId)}
-                    prefersReducedMotion={prefersReducedMotion}
-                  />
-                ))}
-              </ul>
-            )
-          )}
-          {activeTab === 'present' && (
-            filteredAttended.length === 0 ? (
-              <div className="text-center py-8 text-mtu-gray-500" role="status">
-                {searchQuery ? t('attendance.noSearchResults') : t('attendance.noAttendances')}
-              </div>
-            ) : (
-              <ul className="space-y-2 list-none">
-                {filteredAttended.map((student, index) => (
-                  <AttendedStudentItem
-                    key={student.studentId}
-                    student={student}
-                    isNew={newAttendeeIds.includes(student.studentId)}
-                    isVerified={verifiedIds.has(student.studentId)}
-                    onToggle={() => onToggleStudent(student.studentId)}
-                    itemVariants={itemVariants}
-                    prefersReducedMotion={prefersReducedMotion}
-                    index={index}
-                    formatTime={formatTime}
-                    newLabel={t('common.new')}
-                  />
-                ))}
-              </ul>
-            )
-          )}
-          {activeTab === 'absent' && (
-            filteredNotAttended.length === 0 ? (
-              <div className="text-center py-8 text-mtu-gray-500" role="status">
-                {searchQuery ? t('attendance.noSearchResults') : t('attendance.allAttended')}
-              </div>
-            ) : (
-              <ul className="space-y-2 list-none">
-                {filteredNotAttended.map((student) => (
-                  <NotAttendedStudentItem
-                    key={student.studentId}
-                    student={student}
-                    prefersReducedMotion={prefersReducedMotion}
-                    pendingLabel={t('attendance.statusPending')}
-                  />
-                ))}
-              </ul>
-            )
-          )}
-        </AnimatePresence>
+        {activeTab === 'class' && (
+          filteredAll.length === 0 ? (
+            <div className="text-center py-8 text-mtu-gray-500" role="status">
+              {searchQuery ? t('attendance.noSearchResults') : 'Bu derse kayıtlı öğrenci yok'}
+            </div>
+          ) : (
+            <div
+              style={{ height: `${allVirtualizer.getTotalSize()}px`, position: 'relative' }}
+              role="list"
+              aria-label="Sınıf öğrencileri"
+            >
+              {allVirtualizer.getVirtualItems().map((virtualRow) => {
+                const s = filteredAll[virtualRow.index]!;
+                return (
+                  <div
+                    key={virtualRow.key}
+                    data-index={virtualRow.index}
+                    ref={allVirtualizer.measureElement}
+                    role="listitem"
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      transform: `translateY(${virtualRow.start}px)`,
+                      paddingBottom: '8px',
+                    }}
+                  >
+                    <ClassStudentItem
+                      studentId={s.studentId}
+                      fullName={s.fullName}
+                      studentNumber={s.studentNumber}
+                      attended={s.attended}
+                      isVerified={verifiedIds.has(s.studentId)}
+                      onToggle={() => onToggleStudent(s.studentId)}
+                      prefersReducedMotion={prefersReducedMotion}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )
+        )}
+        {activeTab === 'present' && (
+          filteredAttended.length === 0 ? (
+            <div className="text-center py-8 text-mtu-gray-500" role="status">
+              {searchQuery ? t('attendance.noSearchResults') : t('attendance.noAttendances')}
+            </div>
+          ) : (
+            <div
+              style={{ height: `${attendedVirtualizer.getTotalSize()}px`, position: 'relative' }}
+              role="list"
+              aria-label="Katılan öğrenciler"
+            >
+              {attendedVirtualizer.getVirtualItems().map((virtualRow) => {
+                const student = filteredAttended[virtualRow.index]!;
+                return (
+                  <div
+                    key={virtualRow.key}
+                    data-index={virtualRow.index}
+                    ref={attendedVirtualizer.measureElement}
+                    role="listitem"
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      transform: `translateY(${virtualRow.start}px)`,
+                      paddingBottom: '8px',
+                    }}
+                  >
+                    <AttendedStudentItem
+                      student={student}
+                      isNew={newAttendeeIds.includes(student.studentId)}
+                      isVerified={verifiedIds.has(student.studentId)}
+                      onToggle={() => onToggleStudent(student.studentId)}
+                      itemVariants={itemVariants}
+                      prefersReducedMotion={prefersReducedMotion}
+                      index={virtualRow.index}
+                      formatTime={formatTime}
+                      newLabel={t('common.new')}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )
+        )}
+        {activeTab === 'absent' && (
+          filteredNotAttended.length === 0 ? (
+            <div className="text-center py-8 text-mtu-gray-500" role="status">
+              {searchQuery ? t('attendance.noSearchResults') : t('attendance.allAttended')}
+            </div>
+          ) : (
+            <div
+              style={{ height: `${absentVirtualizer.getTotalSize()}px`, position: 'relative' }}
+              role="list"
+              aria-label="Katılmayan öğrenciler"
+            >
+              {absentVirtualizer.getVirtualItems().map((virtualRow) => {
+                const student = filteredNotAttended[virtualRow.index]!;
+                return (
+                  <div
+                    key={virtualRow.key}
+                    data-index={virtualRow.index}
+                    ref={absentVirtualizer.measureElement}
+                    role="listitem"
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      transform: `translateY(${virtualRow.start}px)`,
+                      paddingBottom: '8px',
+                    }}
+                  >
+                    <NotAttendedStudentItem
+                      student={student}
+                      prefersReducedMotion={prefersReducedMotion}
+                      pendingLabel={t('attendance.statusPending')}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )
+        )}
       </div>
 
       {}

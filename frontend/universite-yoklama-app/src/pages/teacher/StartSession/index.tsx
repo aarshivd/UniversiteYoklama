@@ -62,15 +62,15 @@ export default function StartSession() {
   } = useQuery({
     queryKey: ['upcoming-sessions'],
     queryFn: () => attendanceApi.getUpcomingSessions(),
-    refetchInterval: 30000,
     enabled: !!user?.id,
+    staleTime: 5 * 60_000,
   });
 
   const { data: allExams = [] } = useQuery({
     queryKey: ['teacher-exams', currentSemester?.id],
     queryFn: () => examApi.getExams(currentSemester!.id),
     enabled: !!currentSemester?.id && !!user?.id,
-    staleTime: 60000,
+    staleTime: 5 * 60_000,
   });
 
   const upcomingExams = useMemo(() => {
@@ -657,7 +657,7 @@ function SessionCard({ session, index, onStart, reducedMotion, selectable, selec
             ) : session.canStart && !reducedMotion ? (
               <motion.div
                 animate={{ scale: [1, 1.04, 1] }}
-                transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
+                transition={{ repeat: 0, duration: 2, ease: 'easeInOut' }}
               >
                 <Button
                   variant="turquoise"
@@ -826,7 +826,7 @@ function ExamSessionCard({ exam, index, onStart, reducedMotion }: ExamSessionCar
             {canStart && !reducedMotion ? (
               <motion.div
                 animate={{ scale: [1, 1.04, 1] }}
-                transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
+                transition={{ repeat: 0, duration: 2, ease: 'easeInOut' }}
               >
                 <Button
                   variant="turquoise"

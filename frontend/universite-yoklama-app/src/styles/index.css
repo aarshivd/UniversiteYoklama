@@ -268,7 +268,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bg-auth-gradient { animation: none !important; }
+  .bg-auth-gradient,
+  .bg-mtu-gradient { animation: none !important; }
+  .mtu-shapes::before,
+  .mtu-shapes::after { animation: none !important; }
 }
 
 @supports not (backdrop-filter: blur(1px)) {
@@ -291,7 +294,7 @@
     #161b35 100%
   );
   background-size: 400% 400%;
-  animation: mtu-gradient 20s ease infinite;
+  animation: mtu-gradient 10s ease infinite;
 }
 
 @keyframes mtu-gradient {
@@ -313,7 +316,7 @@
   border-radius: 50%;
   filter: blur(80px);
   opacity: 0.5;
-  animation: mtu-float 25s ease-in-out infinite;
+  animation: mtu-float 12s ease-in-out infinite;
   pointer-events: none;
 }
 
