@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using UniversiteYoklamaAPI.Data;
@@ -463,6 +464,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("teacher-courses-status/{teacherId}")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<AttendanceSessionDto>>>> GetTeacherCoursesWithStatus(int teacherId)
@@ -488,6 +490,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("student-history/{studentId}/{courseId}")]
         [Authorize(Roles = "Student,Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentAttendanceDto>>>> GetStudentAttendanceHistory(int studentId, int courseId)
@@ -517,9 +520,13 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("student/{studentId}")]
         [Authorize]
-        public async Task<IActionResult> GetStudentAllAttendanceHistory(int studentId)
+        public async Task<IActionResult> GetStudentAllAttendanceHistory(
+            int studentId,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 50)
         {
             try
             {
@@ -527,38 +534,41 @@ namespace UniversiteYoklamaAPI.Controllers
                 var userRole = User.FindFirstValue(ClaimTypes.Role);
 
                 if (userRole == "Student" && currentUserId != studentId)
-                {
                     return Forbid();
-                }
 
-                var rawRecords = await _context.AttendanceRecords
-                    .Include(ar => ar.Session)
-                        .ThenInclude(s => s!.Course)
-                    .Include(ar => ar.Session)
-                        .ThenInclude(s => s!.Classroom)
-                    .Where(ar => ar.StudentId == studentId)
+                if (page < 1) page = 1;
+                if (pageSize < 1 || pageSize > 200) pageSize = 50;
+
+                var baseQuery = _context.AttendanceRecords
+                    .AsNoTracking()
+                    .Where(ar => ar.StudentId == studentId);
+
+                var totalCount = await baseQuery.CountAsync();
+
+                var records = await baseQuery
                     .OrderByDescending(ar => ar.Session != null ? ar.Session.StartTime : DateTime.MinValue)
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
+                    .Select(ar => new StudentAttendanceDto
+                    {
+                        Id = ar.Id,
+                        SessionId = ar.SessionId,
+                        CourseName = ar.Session != null && ar.Session.Course != null ? ar.Session.Course.CourseName : string.Empty,
+                        CourseCode = ar.Session != null && ar.Session.Course != null ? ar.Session.Course.CourseCode : string.Empty,
+                        SessionDate = ar.Session != null ? ar.Session.StartTime.Date : DateTime.MinValue,
+                        SessionType = ar.Session != null ? ar.Session.SessionType ?? string.Empty : string.Empty,
+                        ClassroomName = ar.Session != null && ar.Session.Classroom != null ? ar.Session.Classroom.Name : string.Empty,
+                        BuildingName = ar.Session != null && ar.Session.Classroom != null ? ar.Session.Classroom.BuildingName : string.Empty,
+                        IsPresent = ar.IsPresent,
+                        IsLocationValid = ar.IsLocationValid,
+                        DistanceFromClassroom = ar.DistanceFromClassroom,
+                        Timestamp = ar.Timestamp,
+                        IsExcused = ar.IsExcused,
+                        AttendanceStatus = ar.IsExcused ? "Excused" : ar.IsPresent ? "Present" : "Absent"
+                    })
                     .ToListAsync();
 
-                var records = rawRecords.Select(ar => new StudentAttendanceDto
-                {
-                    Id = ar.Id,
-                    SessionId = ar.SessionId,
-                    CourseName = ar.Session?.Course?.CourseName ?? string.Empty,
-                    CourseCode = ar.Session?.Course?.CourseCode ?? string.Empty,
-                    SessionDate = ar.Session?.StartTime.Date ?? DateTime.MinValue,
-                    SessionType = ar.Session?.SessionType ?? string.Empty,
-                    ClassroomName = ar.Session?.Classroom?.Name ?? string.Empty,
-                    BuildingName = ar.Session?.Classroom?.BuildingName ?? string.Empty,
-                    IsPresent = ar.IsPresent,
-                    IsLocationValid = ar.IsLocationValid,
-                    DistanceFromClassroom = ar.DistanceFromClassroom,
-                    Timestamp = ar.Timestamp,
-                    IsExcused = ar.IsExcused,
-                    AttendanceStatus = DetermineAttendanceStatus(ar)
-                }).ToList();
-
-                return Ok(new { success = true, data = records });
+                return Ok(new { success = true, data = records, totalCount, page, pageSize });
             }
             catch (Exception ex)
             {
@@ -573,6 +583,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("student/{studentId}/pending-attendance")]
         [Authorize(Roles = "Student,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<IActionResult> GetStudentPendingAttendance(int studentId)
@@ -703,6 +714,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("upcoming-sessions")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<UpcomingSessionDto>>>> GetUpcomingSessions()
@@ -722,6 +734,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("upcoming-exams")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<UpcomingExamSessionDto>>>> GetUpcomingExams()
@@ -877,6 +890,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("session/{sessionId}/block-members")]
         [Authorize]
         public async Task<ActionResult<ApiResponseDto<List<BlockMemberDto>>>> GetBlockMembers(int sessionId)
@@ -1013,6 +1027,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("teacher/{teacherId}/sessions")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<PaginatedResponseDto<TeacherSessionHistoryItemDto>>>> GetTeacherSessions(
@@ -1036,9 +1051,6 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 var q = _context.AttendanceSessions
                     .AsNoTracking()
-                    .Include(s => s.Course)
-                    .Include(s => s.Classroom)
-                    .Include(s => s.AttendanceRecords)
                     .Where(s => s.TeacherId == teacherId);
 
                 if (courseId.HasValue)
@@ -1067,32 +1079,49 @@ namespace UniversiteYoklamaAPI.Controllers
                     .Select(g => new { CourseId = g.Key, Count = g.Count() })
                     .ToDictionaryAsync(x => x.CourseId, x => x.Count);
 
-                var rows = await q.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+                var rows = await q
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
+                    .Select(s => new
+                    {
+                        s.Id,
+                        s.CourseId,
+                        s.StartTime,
+                        s.EndTime,
+                        s.SessionType,
+                        s.IsActive,
+                        s.IsFinalized,
+                        s.ExamType,
+                        CourseCode = s.Course != null ? s.Course.CourseCode : string.Empty,
+                        CourseName = s.Course != null ? s.Course.CourseName : string.Empty,
+                        ClassroomName = s.Classroom != null ? s.Classroom.Name : string.Empty,
+                        PresentCount = s.AttendanceRecords.Count(r => r.IsPresent),
+                        ExcusedCount = s.AttendanceRecords.Count(r => r.IsExcused)
+                    })
+                    .ToListAsync();
 
                 var items = rows.Select(s =>
                 {
-                    var present = s.AttendanceRecords.Count(r => r.IsPresent);
-                    var excused = s.AttendanceRecords.Count(r => r.IsExcused);
                     var totalEnrolled = enrollments.TryGetValue(s.CourseId, out var e) ? e : 0;
-                    var absent = Math.Max(0, totalEnrolled - present);
+                    var absent = Math.Max(0, totalEnrolled - s.PresentCount);
                     var rate = totalEnrolled > 0
-                        ? Math.Round((double)present / totalEnrolled * 100.0, 1)
+                        ? Math.Round((double)s.PresentCount / totalEnrolled * 100.0, 1)
                         : 0.0;
                     return new TeacherSessionHistoryItemDto
                     {
                         SessionId = s.Id,
                         CourseId = s.CourseId,
-                        CourseCode = s.Course?.CourseCode ?? string.Empty,
-                        CourseName = s.Course?.CourseName ?? string.Empty,
-                        ClassroomName = s.Classroom?.Name ?? string.Empty,
+                        CourseCode = s.CourseCode,
+                        CourseName = s.CourseName,
+                        ClassroomName = s.ClassroomName,
                         SessionDate = _timeService.ToLocalTime(s.StartTime),
                         StartTime = _timeService.ToLocalTime(s.StartTime).ToString("HH:mm"),
                         EndTime = _timeService.ToLocalTime(s.EndTime).ToString("HH:mm"),
                         SessionType = s.SessionType ?? string.Empty,
                         TotalEnrolled = totalEnrolled,
-                        PresentCount = present,
+                        PresentCount = s.PresentCount,
                         AbsentCount = absent,
-                        ExcusedCount = excused,
+                        ExcusedCount = s.ExcusedCount,
                         AttendanceRate = rate,
                         IsActive = s.IsActive,
                         IsFinalized = s.IsFinalized,
@@ -1117,6 +1146,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("session/{sessionId}/detail")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<SessionDetailDto>>> GetSessionDetail(int sessionId)
@@ -1333,6 +1363,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("student/{studentId}/unexcused")]
         [Authorize(Roles = "Student,Admin")]
         public async Task<ActionResult<ApiResponseDto<List<AttendanceRecordDto>>>> GetStudentUnexcusedRecords(int studentId)
@@ -1358,6 +1389,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("attempts/{sessionId}/{studentId}")]
         [Authorize]
         public async Task<IActionResult> GetAttendanceAttempts(int sessionId, int studentId)

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using System.Security.Claims;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
@@ -49,6 +50,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region CRUD Endpoints
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet]
         [Authorize]
         public async Task<ActionResult<ApiResponseDto<List<ExamSessionDto>>>> GetExams(
@@ -79,6 +81,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("{id}")]
         [Authorize(Policy = "TeacherOrAbove")]
         public async Task<ActionResult<ApiResponseDto<ExamSessionDto>>> GetExamById(int id)
@@ -152,6 +155,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Conflict Check
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("check-conflict")]
         [Authorize(Policy = "AdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<ConflictCheckResult>>> CheckConflict(
@@ -235,6 +239,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #region Semester Exam Statuses
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("semester/{semesterId}/courses")]
         [Authorize(Policy = "TeacherOrAbove")]
         public async Task<ActionResult<ApiResponseDto<List<CourseExamStatusDto>>>> GetCourseExamStatuses(int semesterId)

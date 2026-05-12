@@ -139,7 +139,14 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.HasIndex("MarkedByUserId");
 
-                    b.HasIndex("StudentId");
+                    b.HasIndex("SessionId")
+                        .HasDatabaseName("IX_AttendanceRecords_SessionId");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("IX_AttendanceRecords_StudentId");
+
+                    b.HasIndex("Timestamp")
+                        .HasDatabaseName("IX_AttendanceRecords_Timestamp");
 
                     b.HasIndex("SessionId", "StudentId")
                         .IsUnique();
@@ -295,6 +302,10 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("ErrorMessage")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
@@ -306,6 +317,9 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<string>("IpAddress")
                         .HasMaxLength(45)
                         .HasColumnType("nvarchar(45)");
+
+                    b.Property<bool>("IsAnonymized")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsSuccess")
                         .HasColumnType("bit");
@@ -382,6 +396,9 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<string>("IpAddress")
                         .HasMaxLength(45)
                         .HasColumnType("nvarchar(45)");
+
+                    b.Property<bool>("IsAnonymized")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsSuccess")
                         .HasColumnType("bit");
@@ -1549,6 +1566,11 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1561,12 +1583,19 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.HasIndex("ProcessedBy");
 
+                    b.HasIndex("Status", "RequestedAt")
+                        .HasDatabaseName("IX_DeviceChangeRequests_Status_RequestedAt")
+                        .HasFilter("[Status] = 'Pending'");
+
+                    b.HasIndex("UserId", "RequestedAt")
+                        .HasDatabaseName("IX_DeviceChangeRequests_UserId_RequestedAt");
+
                     b.HasIndex("UserId", "Status")
                         .HasDatabaseName("IX_DeviceChangeRequests_UserId_Status");
 
                     b.ToTable("DeviceChangeRequests", t =>
                         {
-                            t.HasCheckConstraint("CK_DeviceChangeRequests_Status", "[Status] IN ('Pending','Approved','Rejected')");
+                            t.HasCheckConstraint("CK_DeviceChangeRequests_Status", "[Status] IN ('Pending','Approved','Rejected','Expired','Cancelled')");
                         });
                 });
 
@@ -1663,6 +1692,9 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.HasIndex("SemesterId", "ExamType")
                         .HasDatabaseName("IX_ExamSessions_Semester_Type");
+
+                    b.HasIndex("StartDateTime", "IsActive")
+                        .HasDatabaseName("IX_ExamSessions_StartDateTime_IsActive");
 
                     b.HasIndex("CourseId", "SemesterId", "ExamType")
                         .IsUnique()
@@ -2470,6 +2502,11 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasMaxLength(45)
                         .HasColumnType("nvarchar(45)");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<string>("SecurityLevel")
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
@@ -2576,6 +2613,11 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<string>("RegisteredFromIp")
                         .HasMaxLength(45)
                         .HasColumnType("nvarchar(45)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<string>("SecurityLevel")
                         .HasMaxLength(32)
@@ -2698,6 +2740,60 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasDatabaseName("IX_ThreatEvents_FingerprintHash_CreatedAt");
 
                     b.ToTable("ThreatEvents", (string)null);
+                });
+
+            modelBuilder.Entity("UniversiteYoklamaAPI.Models.ThreatEventArchive", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ArchivedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeviceFingerprintHash")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
+                    b.Property<string>("Platform")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Severity")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("ThreatType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArchivedAt")
+                        .HasDatabaseName("IX_ThreatEventsArchive_ArchivedAt");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_ThreatEventsArchive_CreatedAt");
+
+                    b.ToTable("ThreatEventsArchive", (string)null);
                 });
 
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.User", b =>

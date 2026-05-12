@@ -753,10 +753,21 @@ namespace UniversiteYoklamaAPI.Services
                 .ToListAsync();
 
             var todayActiveSessions = await _context.AttendanceSessions
-                .Include(s => s.AttendanceRecords)
-                .Where(s => s.IsActive &&
-                           s.StartTime.Date == today &&
-                           s.EndTime > now)
+                .AsNoTracking()
+                .Where(s => s.IsActive && s.StartTime.Date == today && s.EndTime > now)
+                .Select(s => new
+                {
+                    s.Id,
+                    s.CourseId,
+                    s.ClassroomId,
+                    s.TeacherId,
+                    s.StartTime,
+                    s.EndTime,
+                    s.SessionCode,
+                    s.QrCodeData,
+                    s.CodeValidityDuration,
+                    AttendeeCount = s.AttendanceRecords.Count()
+                })
                 .ToListAsync();
 
             foreach (var course in courses)
@@ -813,7 +824,7 @@ namespace UniversiteYoklamaAPI.Services
                             EndTime = _timeService.ToLocalTime(activeSession.EndTime),
                             ValidityDuration = activeSession.CodeValidityDuration,
                             IsActive = true,
-                            AttendeeCount = activeSession.AttendanceRecords.Count,
+                            AttendeeCount = activeSession.AttendeeCount,
                             TeacherName = $"{course.Teacher.FirstName} {course.Teacher.LastName}",
                             SessionType = template.SessionType,
                             CanStartAttendance = false
@@ -886,7 +897,7 @@ namespace UniversiteYoklamaAPI.Services
                             EndTime = _timeService.ToLocalTime(activeSession.EndTime),
                             ValidityDuration = activeSession.CodeValidityDuration,
                             IsActive = true,
-                            AttendeeCount = activeSession.AttendanceRecords.Count,
+                            AttendeeCount = activeSession.AttendeeCount,
                             TeacherName = $"{course.Teacher.FirstName} {course.Teacher.LastName}",
                             SessionType = single.SessionType,
                             CanStartAttendance = false
@@ -1686,43 +1697,45 @@ namespace UniversiteYoklamaAPI.Services
                 .Where(s => s.BlockGroupId == blockGroupId && s.Id != ownerId)
                 .ToListAsync();
 
+            if (members.Count == 0) return;
+
+            var memberIds = members.Select(m => m.Id).ToList();
+
+            var existingRecords = await _context.AttendanceRecords
+                .Where(r => memberIds.Contains(r.SessionId))
+                .ToListAsync();
+
+            if (existingRecords.Count > 0)
+                _context.AttendanceRecords.RemoveRange(existingRecords);
+
+            var clones = members.SelectMany(member => ownerRecords.Select(or => new AttendanceRecord
+            {
+                SessionId = member.Id,
+                StudentId = or.StudentId,
+                Timestamp = now,
+                IsPresent = or.IsPresent,
+                LocationLatitude = or.LocationLatitude,
+                LocationLongitude = or.LocationLongitude,
+                DistanceFromClassroom = or.DistanceFromClassroom,
+                IsLocationValid = or.IsLocationValid,
+                IsLocationMocked = or.IsLocationMocked,
+                LocationAccuracy = or.LocationAccuracy,
+                IsExcused = or.IsExcused,
+                Status = or.Status,
+                MarkSource = or.MarkSource,
+                MarkedByUserId = or.MarkedByUserId
+            })).ToList();
+
+            _context.AttendanceRecords.AddRange(clones);
+
             foreach (var member in members)
             {
-                var existing = await _context.AttendanceRecords
-                    .Where(r => r.SessionId == member.Id)
-                    .ToListAsync();
-                if (existing.Count > 0)
-                {
-                    _context.AttendanceRecords.RemoveRange(existing);
-                    await _context.SaveChangesAsync();
-                }
-
-                var clones = ownerRecords.Select(or => new AttendanceRecord
-                {
-                    SessionId = member.Id,
-                    StudentId = or.StudentId,
-                    Timestamp = now,
-                    IsPresent = or.IsPresent,
-                    LocationLatitude = or.LocationLatitude,
-                    LocationLongitude = or.LocationLongitude,
-                    DistanceFromClassroom = or.DistanceFromClassroom,
-                    IsLocationValid = or.IsLocationValid,
-                    IsLocationMocked = or.IsLocationMocked,
-                    LocationAccuracy = or.LocationAccuracy,
-                    IsExcused = or.IsExcused,
-                    Status = or.Status,
-                    MarkSource = or.MarkSource,
-                    MarkedByUserId = or.MarkedByUserId
-                }).ToList();
-
-                _context.AttendanceRecords.AddRange(clones);
-
                 member.IsActive = false;
                 member.IsFinalized = true;
                 member.EndTime = now;
-
-                await _context.SaveChangesAsync();
             }
+
+            await _context.SaveChangesAsync();
 
             try
             {
@@ -1741,36 +1754,67 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<LiveSessionDto> GetSessionLiveAsync(int sessionId, int teacherId)
         {
-            var session = await _context.AttendanceSessions
-                .Include(s => s.Course)
-                .Include(s => s.Classroom)
-                .Include(s => s.AttendanceRecords)
-                    .ThenInclude(ar => ar.Student)
-                .Include(s => s.AttendanceRecords)
-                    .ThenInclude(ar => ar.MarkedBy)
-                .FirstOrDefaultAsync(s => s.Id == sessionId);
+            var sessionProj = await _context.AttendanceSessions
+                .AsNoTracking()
+                .Where(s => s.Id == sessionId)
+                .Select(s => new
+                {
+                    s.Id,
+                    s.TeacherId,
+                    s.CourseId,
+                    s.ClassroomId,
+                    s.IsActive,
+                    s.IsFinalized,
+                    s.StartTime,
+                    s.EndTime,
+                    s.QrCodeData,
+                    s.AutoRefreshEnabled,
+                    s.SessionCode,
+                    s.SessionType,
+                    s.CodeValidityDuration,
+                    CourseName = s.Course != null ? s.Course.CourseName : "",
+                    CourseCode = s.Course != null ? s.Course.CourseCode : "",
+                    ClassroomName = s.Classroom != null ? s.Classroom.Name : "",
+                    Records = s.AttendanceRecords.Select(ar => new
+                    {
+                        ar.StudentId,
+                        ar.IsPresent,
+                        ar.IsExcused,
+                        ar.IsLocationValid,
+                        ar.Timestamp,
+                        ar.DistanceFromClassroom,
+                        ar.Status,
+                        ar.MarkSource,
+                        StudentNumber = ar.Student.StudentNumber,
+                        StudentFirstName = ar.Student.FirstName,
+                        StudentLastName = ar.Student.LastName,
+                        MarkedByFirstName = ar.MarkedBy != null ? ar.MarkedBy.FirstName : null,
+                        MarkedByLastName = ar.MarkedBy != null ? ar.MarkedBy.LastName : null,
+                    }).ToList()
+                })
+                .FirstOrDefaultAsync();
 
-            if (session == null)
+            if (sessionProj == null)
                 throw new ArgumentException("Oturum bulunamadı.");
 
-            if (session.TeacherId != teacherId)
+            if (sessionProj.TeacherId != teacherId)
                 throw new UnauthorizedAccessException("Bu oturuma erişim yetkiniz yok.");
 
             var enrolledStudents = await _context.StudentCourses
-                .Include(sc => sc.Student)
-                .Where(sc => sc.CourseId == session.CourseId && sc.IsActive)
+                .AsNoTracking()
+                .Where(sc => sc.CourseId == sessionProj.CourseId && sc.IsActive)
                 .Select(sc => new { sc.Student!.Id, sc.Student.StudentNumber, sc.Student.FirstName, sc.Student.LastName })
                 .ToListAsync();
 
-            var attendedRecords = session.AttendanceRecords.ToList();
+            var attendedRecords = sessionProj.Records;
 
             var attendedStudentIds = new HashSet<int>(attendedRecords.Select(ar => ar.StudentId));
 
             var attendedStudents = attendedRecords.Select(ar => new AttendedStudentDto
             {
                 StudentId = ar.StudentId,
-                StudentNumber = ar.Student?.StudentNumber ?? "",
-                FullName = $"{ar.Student?.FirstName} {ar.Student?.LastName}".Trim(),
+                StudentNumber = ar.StudentNumber ?? "",
+                FullName = $"{ar.StudentFirstName} {ar.StudentLastName}".Trim(),
                 AttendanceTime = _timeService.ToLocalTime(ar.Timestamp),
                 Status = ar.Status switch
                 {
@@ -1782,7 +1826,9 @@ namespace UniversiteYoklamaAPI.Services
                 DistanceFromClassroom = ar.DistanceFromClassroom,
                 IsLocationValid = ar.IsLocationValid,
                 MarkSource = ar.MarkSource.ToString(),
-                MarkedByName = ar.MarkedBy != null ? $"{ar.MarkedBy.FirstName} {ar.MarkedBy.LastName}".Trim() : null,
+                MarkedByName = ar.MarkedByFirstName != null
+                    ? $"{ar.MarkedByFirstName} {ar.MarkedByLastName}".Trim()
+                    : null,
             }).ToList();
 
             var notAttendedStudents = enrolledStudents
@@ -1820,7 +1866,9 @@ namespace UniversiteYoklamaAPI.Services
                         IsExcused = rec.IsExcused,
                         VerifiedByTeacher = rec.Status != AttendanceStatus.Pending && rec.IsPresent,
                         MarkSource = rec.MarkSource.ToString(),
-                        MarkedByName = rec.MarkedBy != null ? $"{rec.MarkedBy.FirstName} {rec.MarkedBy.LastName}".Trim() : null,
+                        MarkedByName = rec.MarkedByFirstName != null
+                            ? $"{rec.MarkedByFirstName} {rec.MarkedByLastName}".Trim()
+                            : null,
                     };
                 }
                 return new StudentAttendanceStatusDto
@@ -1843,25 +1891,25 @@ namespace UniversiteYoklamaAPI.Services
 
             return new LiveSessionDto
             {
-                Id = session.Id,
-                SessionId = session.Id,
-                CourseId = session.CourseId,
-                CourseName = session.Course?.CourseName ?? "",
-                CourseCode = session.Course?.CourseCode ?? "",
-                ClassroomId = session.ClassroomId,
-                ClassroomName = session.Classroom?.Name ?? "",
-                SessionType = session.SessionType ?? "",
-                StartTime = DateTime.SpecifyKind(session.StartTime, DateTimeKind.Utc),
-                EndTime = DateTime.SpecifyKind(session.EndTime, DateTimeKind.Utc),
-                IsActive = session.IsActive,
-                IsFinalized = session.IsFinalized,
-                QrCodeData = session.QrCodeData ?? "",
-                SessionCode = session.SessionCode ?? "",
-                QrCodeExpiry = DateTime.SpecifyKind(session.EndTime, DateTimeKind.Utc),
-                ValidityDurationMinutes = session.CodeValidityDuration,
+                Id = sessionProj.Id,
+                SessionId = sessionProj.Id,
+                CourseId = sessionProj.CourseId,
+                CourseName = sessionProj.CourseName,
+                CourseCode = sessionProj.CourseCode,
+                ClassroomId = sessionProj.ClassroomId,
+                ClassroomName = sessionProj.ClassroomName,
+                SessionType = sessionProj.SessionType ?? "",
+                StartTime = DateTime.SpecifyKind(sessionProj.StartTime, DateTimeKind.Utc),
+                EndTime = DateTime.SpecifyKind(sessionProj.EndTime, DateTimeKind.Utc),
+                IsActive = sessionProj.IsActive,
+                IsFinalized = sessionProj.IsFinalized,
+                QrCodeData = sessionProj.QrCodeData ?? "",
+                SessionCode = sessionProj.SessionCode ?? "",
+                QrCodeExpiry = DateTime.SpecifyKind(sessionProj.EndTime, DateTimeKind.Utc),
+                ValidityDurationMinutes = sessionProj.CodeValidityDuration,
                 TotalStudents = totalStudents,
                 TotalEnrolled = totalStudents,
-                AutoRefreshEnabled = session.AutoRefreshEnabled,
+                AutoRefreshEnabled = sessionProj.AutoRefreshEnabled,
                 PresentCount = presentCount,
                 AbsentCount = absentCount,
                 AttendanceRate = attendanceRate,

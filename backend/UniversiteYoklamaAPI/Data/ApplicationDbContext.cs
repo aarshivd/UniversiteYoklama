@@ -362,6 +362,9 @@ namespace UniversiteYoklamaAPI.Data
                 });
 
                 entity.HasIndex(e => new { e.SessionId, e.StudentId }).IsUnique();
+                entity.HasIndex(e => e.SessionId).HasDatabaseName("IX_AttendanceRecords_SessionId");
+                entity.HasIndex(e => e.StudentId).HasDatabaseName("IX_AttendanceRecords_StudentId");
+                entity.HasIndex(e => e.Timestamp).HasDatabaseName("IX_AttendanceRecords_Timestamp");
 
                 entity.HasOne(ar => ar.Session)
                     .WithMany(ats => ats.AttendanceRecords)
@@ -745,6 +748,9 @@ namespace UniversiteYoklamaAPI.Data
 
                 entity.HasIndex(e => new { e.SemesterId, e.ExamType })
                     .HasDatabaseName("IX_ExamSessions_Semester_Type");
+
+                entity.HasIndex(e => new { e.StartDateTime, e.IsActive })
+                    .HasDatabaseName("IX_ExamSessions_StartDateTime_IsActive");
 
                 entity.Property(e => e.ExamType)
                     .HasMaxLength(20)
