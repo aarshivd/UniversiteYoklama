@@ -31,7 +31,6 @@ jobs:
 
       - name: Run Jest tests
         run: npx jest --passWithNoTests --forceExit
-        continue-on-error: true
 
   eas-preview-build:
     needs: type-check-and-test

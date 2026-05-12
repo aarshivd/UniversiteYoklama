@@ -1,6 +1,14 @@
 {
   "applinks": {
-    "details": []
+    "details": [
+      {
+        "appIDs": ["REPLACE_WITH_APPLE_TEAM_ID.edu.mtu.yoklama"],
+        "components": [
+          { "/": "/passkey/*" },
+          { "/": "/auth/*" }
+        ]
+      }
+    ]
   },
   "webcredentials": {
     "apps": ["REPLACE_WITH_APPLE_TEAM_ID.edu.mtu.yoklama"]

@@ -36,4 +36,3 @@ jobs:
 
       - name: Test
         run: dotnet test ../UniversiteYoklamaAPI.Tests/UniversiteYoklamaAPI.Tests.csproj --no-build --configuration Release --verbosity normal
-        continue-on-error: true
