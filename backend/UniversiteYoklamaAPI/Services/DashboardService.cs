@@ -65,34 +65,42 @@ namespace UniversiteYoklamaAPI.Services
                 LastUpdated = DateTime.UtcNow
             };
 
-            var allSessions = await _context.AttendanceSessions
-                .Include(s => s.Course)
-                    .ThenInclude(c => c!.StudentCourses)
-                .Include(s => s.AttendanceRecords)
-                .Include(s => s.Course)
-                    .ThenInclude(c => c!.Teacher)
-                .Include(s => s.Classroom)
+            var sessionData = await _context.AttendanceSessions
+                .AsNoTracking()
                 .Where(s => s.StartTime >= last30Days)
+                .Select(s => new
+                {
+                    s.Id,
+                    s.StartTime,
+                    s.EndTime,
+                    s.IsActive,
+                    CourseCode = s.Course.CourseCode,
+                    CourseName = s.Course.CourseName,
+                    TeacherFirstName = s.Course.Teacher != null ? s.Course.Teacher.FirstName : "",
+                    TeacherLastName = s.Course.Teacher != null ? s.Course.Teacher.LastName : "",
+                    ClassroomName = s.Classroom != null ? s.Classroom.Name : null,
+                    ActiveStudentCount = s.Course.StudentCourses.Count(sc => sc.IsActive),
+                    ValidAttendanceCount = s.AttendanceRecords.Count(ar => ar.IsLocationValid)
+                })
                 .ToListAsync();
 
-            var activeSessions = allSessions.Where(s => s.IsActive && s.EndTime > DateTime.UtcNow).ToList();
+            var activeSessions = sessionData.Where(s => s.IsActive && s.EndTime > DateTime.UtcNow).ToList();
 
-            var recentSessions = allSessions
+            var recentSessions = sessionData
                 .OrderByDescending(s => s.StartTime)
                 .Take(10)
                 .Select(s => new RecentSessionDto
                 {
                     SessionId = s.Id,
-                    CourseCode = s.Course.CourseCode,
-                    CourseName = s.Course.CourseName,
-                    TeacherName = $"{s.Course.Teacher.FirstName} {s.Course.Teacher.LastName}",
+                    CourseCode = s.CourseCode,
+                    CourseName = s.CourseName,
+                    TeacherName = $"{s.TeacherFirstName} {s.TeacherLastName}",
                     StartTime = _timeService.ToLocalTime(s.StartTime),
                     EndTime = _timeService.ToLocalTime(s.EndTime),
-                    TotalStudents = s.Course.StudentCourses.Count(sc => sc.IsActive),
-                    AttendedStudents = s.AttendanceRecords.Count(ar => ar.IsLocationValid),
-                    AttendanceRate = s.Course.StudentCourses.Count(sc => sc.IsActive) > 0
-                        ? Math.Round((double)s.AttendanceRecords.Count(ar => ar.IsLocationValid) /
-                                   s.Course.StudentCourses.Count(sc => sc.IsActive) * 100, 2)
+                    TotalStudents = s.ActiveStudentCount,
+                    AttendedStudents = s.ValidAttendanceCount,
+                    AttendanceRate = s.ActiveStudentCount > 0
+                        ? Math.Round((double)s.ValidAttendanceCount / s.ActiveStudentCount * 100, 2)
                         : 0,
                     IsActive = s.IsActive
                 })
@@ -196,17 +204,16 @@ namespace UniversiteYoklamaAPI.Services
             var activeSessionsList = activeSessions.Select(s => new ActiveSessionDto
             {
                 SessionId = s.Id,
-                CourseCode = s.Course.CourseCode,
-                CourseName = s.Course.CourseName,
-                TeacherName = $"{s.Course.Teacher.FirstName} {s.Course.Teacher.LastName}",
-                ClassroomName = s.Classroom?.Name ?? "Belirtilmemiş",
+                CourseCode = s.CourseCode,
+                CourseName = s.CourseName,
+                TeacherName = $"{s.TeacherFirstName} {s.TeacherLastName}",
+                ClassroomName = s.ClassroomName ?? "Belirtilmemiş",
                 StartTime = _timeService.ToLocalTime(s.StartTime),
                 EndTime = _timeService.ToLocalTime(s.EndTime),
-                AttendedStudents = s.AttendanceRecords.Count(ar => ar.IsLocationValid),
-                TotalStudents = s.Course.StudentCourses.Count(sc => sc.IsActive),
-                CurrentAttendanceRate = s.Course.StudentCourses.Count(sc => sc.IsActive) > 0
-                    ? Math.Round((double)s.AttendanceRecords.Count(ar => ar.IsLocationValid) /
-                               s.Course.StudentCourses.Count(sc => sc.IsActive) * 100, 2)
+                AttendedStudents = s.ValidAttendanceCount,
+                TotalStudents = s.ActiveStudentCount,
+                CurrentAttendanceRate = s.ActiveStudentCount > 0
+                    ? Math.Round((double)s.ValidAttendanceCount / s.ActiveStudentCount * 100, 2)
                     : 0
             }).ToList();
 

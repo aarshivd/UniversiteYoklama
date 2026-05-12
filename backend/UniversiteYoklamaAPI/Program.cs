@@ -3,6 +3,7 @@ using BCrypt.Net; // SeedData iÃ§in eklendi
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -635,6 +636,32 @@ if (builder.Environment.IsProduction() && !strictMode)
 }
 
 
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[]
+    {
+        "application/json",
+        "application/javascript",
+        "text/css",
+        "text/html",
+        "image/svg+xml",
+    });
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(o => o.Level = System.IO.Compression.CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = System.IO.Compression.CompressionLevel.Fastest);
+
+builder.Services.AddOutputCache(options =>
+{
+    options.AddBasePolicy(b => b.Expire(TimeSpan.FromSeconds(30)));
+    options.AddPolicy("AuthScoped30s", b => b
+        .Expire(TimeSpan.FromSeconds(30))
+        .SetVaryByHeader("Authorization", "X-Client-Platform")
+        .Tag("auth-scoped"));
+});
+
 // Swagger/OpenAPI (ï¿½lk versiyondaki geliï¿½miï¿½ yapï¿½ korundu)
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -765,6 +792,8 @@ else
     app.UseCors("DefaultPolicy");
 }
 
+app.UseResponseCompression();
+
 // Host header validation — UseCors sonrası, UseAuthentication öncesi.
 // Defense-in-depth: AllowedHosts whitelist dışı host'lar 400 reject (explicit logging).
 app.UseMiddleware<HostHeaderValidationMiddleware>();
@@ -845,6 +874,8 @@ app.UseMiddleware<DPoPValidationMiddleware>();
 app.UseMiddleware<TokenVersionValidationMiddleware>();
 
 app.UseAuthorization();
+
+app.UseOutputCache();
 
 // Controllers
 app.MapControllers();

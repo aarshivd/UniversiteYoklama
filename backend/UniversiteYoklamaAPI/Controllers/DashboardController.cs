@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using UniversiteYoklamaAPI.Data;
@@ -57,6 +58,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [HttpGet("admin")]
         [Authorize(Roles = "Admin")]
+        [OutputCache(PolicyName = "AuthScoped30s")]
         public async Task<ActionResult<ApiResponseDto<AdminDepartmentDashboardDto>>> GetAdminDepartmentDashboard([FromQuery] int? semesterId = null)
         {
             try
@@ -81,6 +83,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [HttpGet("admin/today-sessions")]
         [Authorize(Roles = "Admin")]
+        [OutputCache(PolicyName = "AuthScoped30s")]
         public async Task<ActionResult<ApiResponseDto<List<TodaySessionDto>>>> GetTodayAdminSessions()
         {
             try
@@ -105,6 +108,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [HttpGet("teacher/{teacherId}")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
+        [OutputCache(PolicyName = "AuthScoped30s")]
         public async Task<ActionResult<ApiResponseDto<TeacherDashboardDto>>> GetTeacherDashboard(int teacherId, [FromQuery] int? semesterId = null)
         {
             try
@@ -141,6 +145,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [HttpGet("student/{studentId}")]
         [Authorize(Roles = "Student,Teacher,Admin,SuperAdmin,AlfaAdmin")]
+        [OutputCache(PolicyName = "AuthScoped30s")]
         public async Task<ActionResult<ApiResponseDto<StudentDashboardDto>>> GetStudentDashboard(int studentId, [FromQuery] int? semesterId = null)
         {
             try
@@ -177,6 +182,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [HttpGet("department-stats/{departmentId?}")]
         [Authorize]
+        [OutputCache(PolicyName = "AuthScoped30s")]
         public async Task<ActionResult<ApiResponseDto<DepartmentStatsDto>>> GetDepartmentStats(int? departmentId = null)
         {
             try
@@ -217,6 +223,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [HttpGet("attendance-stats")]
         [Authorize]
+        [OutputCache(PolicyName = "AuthScoped30s")]
         public async Task<ActionResult<ApiResponseDto<AttendanceStatsDto>>> GetAttendanceStats(
             [FromQuery] DateTime? startDate,
             [FromQuery] DateTime? endDate,
@@ -250,6 +257,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [HttpGet("recent-activities")]
         [Authorize]
+        [OutputCache(PolicyName = "AuthScoped30s")]
         public async Task<ActionResult<ApiResponseDto<List<ActivityLogDto>>>> GetRecentActivities(
             [FromQuery] int limit = 10)
         {
