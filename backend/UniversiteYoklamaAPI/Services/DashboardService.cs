@@ -327,19 +327,22 @@ namespace UniversiteYoklamaAPI.Services
 
         private async Task<double> CalculateAttendanceRateAsync(int departmentId, DateTime startDate, DateTime endDate)
         {
-            var sessions = await _context.AttendanceSessions
-                .Include(s => s.Course)
-                    .ThenInclude(c => c.StudentCourses)
-                .Include(s => s.AttendanceRecords)
+            var stats = await _context.AttendanceSessions
+                .AsNoTracking()
                 .Where(s => s.Course.DepartmentId == departmentId &&
                            s.StartTime.Date >= startDate &&
                            s.StartTime.Date <= endDate)
+                .Select(s => new
+                {
+                    ActiveStudents = s.Course.StudentCourses.Count(sc => sc.IsActive),
+                    ValidAttendances = s.AttendanceRecords.Count(ar => ar.IsLocationValid)
+                })
                 .ToListAsync();
 
-            if (!sessions.Any()) return 0;
+            if (stats.Count == 0) return 0;
 
-            var totalPossible = sessions.Sum(s => s.Course.StudentCourses.Count(sc => sc.IsActive));
-            var totalActual = sessions.Sum(s => s.AttendanceRecords.Count(ar => ar.IsLocationValid));
+            var totalPossible = stats.Sum(s => s.ActiveStudents);
+            var totalActual = stats.Sum(s => s.ValidAttendances);
 
             return totalPossible > 0 ? (double)totalActual / totalPossible * 100 : 0;
         }
@@ -370,6 +373,7 @@ namespace UniversiteYoklamaAPI.Services
             }
 
             var courses = await _context.Courses
+                .AsSplitQuery()
                 .Include(c => c.Teacher)
                 .Include(c => c.StudentCourses.Where(sc => sc.IsActive))
                 .Include(c => c.AttendanceSessions)

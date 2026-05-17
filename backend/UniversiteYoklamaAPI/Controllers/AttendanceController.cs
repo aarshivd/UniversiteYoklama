@@ -1026,7 +1026,8 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [HttpGet("session/{sessionId}/live")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
-        public async Task<ActionResult<ApiResponseDto<LiveSessionDto>>> GetSessionLive(int sessionId)
+        [OutputCache(PolicyName = "LiveSession5s")]
+        public async Task<ActionResult<ApiResponseDto<LiveSessionDto>>> GetSessionLive(int sessionId, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -1060,7 +1061,8 @@ namespace UniversiteYoklamaAPI.Controllers
             [FromQuery] DateTime? endDate = null,
             [FromQuery] string? status = null,
             [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 20)
+            [FromQuery] int pageSize = 20,
+            CancellationToken cancellationToken = default)
         {
             try
             {
@@ -1094,7 +1096,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 q = q.OrderByDescending(s => s.StartTime);
-                var totalCount = await q.CountAsync();
+                var totalCount = await q.CountAsync(cancellationToken);
 
                 var enrollments = await _context.StudentCourses
                     .Where(sc => sc.IsActive)

@@ -64,7 +64,7 @@ namespace UniversiteYoklamaAPI.Controllers
         [HttpGet("student/{studentId}/course/{courseId}")]
         [Authorize(Roles = "Student,Admin")]
         public async Task<ActionResult<ApiResponseDto<StudentAttendanceReportDto>>> GetStudentCourseReport(
-            int studentId, int courseId, [FromQuery] ReportFilterDto? filter = null)
+            int studentId, int courseId, [FromQuery] ReportFilterDto? filter = null, CancellationToken cancellationToken = default)
         {
             var dateError = ValidateDateRange(filter);
             if (dateError != null) return dateError;
@@ -96,7 +96,7 @@ namespace UniversiteYoklamaAPI.Controllers
         [HttpGet("student/{studentId}/all-courses")]
         [Authorize(Roles = "Student,Admin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentAttendanceReportDto>>>> GetStudentAllCoursesReport(
-            int studentId, [FromQuery] ReportFilterDto? filter = null)
+            int studentId, [FromQuery] ReportFilterDto? filter = null, CancellationToken cancellationToken = default)
         {
             var dateError = ValidateDateRange(filter);
             if (dateError != null) return dateError;
@@ -182,7 +182,7 @@ namespace UniversiteYoklamaAPI.Controllers
         [HttpGet("course/{courseId}")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<CourseAttendanceReportDto>>> GetCourseReport(
-            int courseId, [FromQuery] ReportFilterDto? filter = null)
+            int courseId, [FromQuery] ReportFilterDto? filter = null, CancellationToken cancellationToken = default)
         {
             var dateError = ValidateDateRange(filter);
             if (dateError != null) return dateError;

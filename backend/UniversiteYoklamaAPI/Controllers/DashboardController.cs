@@ -59,7 +59,7 @@ namespace UniversiteYoklamaAPI.Controllers
         [HttpGet("admin")]
         [Authorize(Roles = "Admin")]
         [OutputCache(PolicyName = "AuthScoped30s")]
-        public async Task<ActionResult<ApiResponseDto<AdminDepartmentDashboardDto>>> GetAdminDepartmentDashboard([FromQuery] int? semesterId = null)
+        public async Task<ActionResult<ApiResponseDto<AdminDepartmentDashboardDto>>> GetAdminDepartmentDashboard([FromQuery] int? semesterId = null, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -109,7 +109,7 @@ namespace UniversiteYoklamaAPI.Controllers
         [HttpGet("teacher/{teacherId}")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         [OutputCache(PolicyName = "AuthScoped30s")]
-        public async Task<ActionResult<ApiResponseDto<TeacherDashboardDto>>> GetTeacherDashboard(int teacherId, [FromQuery] int? semesterId = null)
+        public async Task<ActionResult<ApiResponseDto<TeacherDashboardDto>>> GetTeacherDashboard(int teacherId, [FromQuery] int? semesterId = null, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -146,7 +146,7 @@ namespace UniversiteYoklamaAPI.Controllers
         [HttpGet("student/{studentId}")]
         [Authorize(Roles = "Student,Teacher,Admin,SuperAdmin,AlfaAdmin")]
         [OutputCache(PolicyName = "AuthScoped30s")]
-        public async Task<ActionResult<ApiResponseDto<StudentDashboardDto>>> GetStudentDashboard(int studentId, [FromQuery] int? semesterId = null)
+        public async Task<ActionResult<ApiResponseDto<StudentDashboardDto>>> GetStudentDashboard(int studentId, [FromQuery] int? semesterId = null, CancellationToken cancellationToken = default)
         {
             try
             {

@@ -22,7 +22,7 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<ApiResponseDto<object>>> GetLogs([FromQuery] AuditLogFilterDto filter)
+        public async Task<ActionResult<ApiResponseDto<object>>> GetLogs([FromQuery] AuditLogFilterDto filter, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -44,7 +44,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [HttpGet("summary")]
         public async Task<ActionResult<ApiResponseDto<AuditLogSummaryDto>>> GetSummary(
-            [FromQuery] DateTime? startDate, [FromQuery] DateTime? endDate)
+            [FromQuery] DateTime? startDate, [FromQuery] DateTime? endDate, CancellationToken cancellationToken = default)
         {
             try
             {

@@ -10,6 +10,7 @@ namespace UniversiteYoklamaAPI.Services
         private readonly ApplicationDbContext _context;
         private readonly ILogger<AuditLogService> _logger;
         private readonly ISystemTimeService _timeService;
+        private readonly AuditLogBatchProcessor? _batchProcessor;
 
         private static readonly Dictionary<string, string[]> CategoryPrefixes = new()
         {
@@ -27,11 +28,16 @@ namespace UniversiteYoklamaAPI.Services
             ["absence"] = ["ABSENCE_"]
         };
 
-        public AuditLogService(ApplicationDbContext context, ILogger<AuditLogService> logger, ISystemTimeService timeService)
+        public AuditLogService(
+            ApplicationDbContext context,
+            ILogger<AuditLogService> logger,
+            ISystemTimeService timeService,
+            AuditLogBatchProcessor? batchProcessor = null)
         {
             _context = context;
             _logger = logger;
             _timeService = timeService;
+            _batchProcessor = batchProcessor;
         }
 
         public async Task LogAsync(
@@ -78,6 +84,11 @@ namespace UniversiteYoklamaAPI.Services
                     DeviceHash = deviceHash,
                     Metadata = metadata
                 };
+
+                if (_batchProcessor != null && _batchProcessor.TryEnqueue(auditLog))
+                {
+                    return;
+                }
 
                 _context.AuditLogs.Add(auditLog);
                 await _context.SaveChangesAsync();

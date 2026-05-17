@@ -113,6 +113,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [HttpGet("current-timezone")]
         [AllowAnonymous]
+        [Microsoft.AspNetCore.OutputCaching.OutputCache(PolicyName = "Public1Hour")]
         public ActionResult<ApiResponseDto<object>> GetCurrentTimezone()
         {
             var offset = _timeService.GetUtcOffset();
@@ -136,6 +137,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [HttpGet("public-flags")]
         [AllowAnonymous]
+        [Microsoft.AspNetCore.OutputCaching.OutputCache(PolicyName = "Public5Min")]
         public async Task<ActionResult<ApiResponseDto<Dictionary<string, bool>>>> GetPublicFlags()
         {
             var flags = await _cache.GetOrCreateAsync("SystemSettings_PublicFlags", async entry =>
