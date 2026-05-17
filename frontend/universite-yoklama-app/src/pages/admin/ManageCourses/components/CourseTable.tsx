@@ -1,7 +1,5 @@
 'use client';
 
-
-import { motion } from 'framer-motion';
 import {
   BookOpen,
   User,
@@ -110,16 +108,13 @@ export default function CourseTable({
           </tr>
         </thead>
         <tbody>
-          {courses.map((course, index) => {
-  
+          {courses.map((course) => {
+
             const typeInfo = getCourseTypeLabel(course.courseType);
             return (
-              <motion.tr
+              <tr
                 key={course.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.03 }}
-                className="border-b border-mtu-navy-100/20 dark:border-white/5 hover:bg-mtu-navy-50/40 dark:hover:bg-white/8 transition-all duration-200"
+                className="border-b border-mtu-navy-100/20 dark:border-white/5 hover:bg-mtu-navy-50/40 dark:hover:bg-white/8 transition-all duration-200 animate-in fade-in"
               >
                 {}
                 <td className="py-4 px-4">
@@ -214,7 +209,7 @@ export default function CourseTable({
                     </Button>
                   </div>
                 </td>
-              </motion.tr>
+              </tr>
             );
           })}
         </tbody>

@@ -51,11 +51,24 @@ const initialState: AuthState = {
   user: null,
   tokens: null,
   isAuthenticated: false,
-  isLoading: true,
+  isLoading: false,
   error: null,
   sessionExpiryWarning: false,
   activeInterface: (sessionStorage.getItem('mtu_active_interface') as 'primary' | 'teacher') ?? 'primary',
 };
+
+function computeInitialAuthState(): AuthState {
+  const { user, tokens } = loadFromStorage();
+  if (user && tokens) {
+    return {
+      ...initialState,
+      user,
+      tokens,
+      isAuthenticated: true,
+    };
+  }
+  return initialState;
+}
 
 function authReducer(state: AuthState, action: AuthAction): AuthState {
   switch (action.type) {
@@ -262,7 +275,7 @@ interface AuthProviderProps {
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [state, dispatch] = useReducer(authReducer, initialState);
+  const [state, dispatch] = useReducer(authReducer, undefined, computeInitialAuthState);
   const [tokenVersionMismatch, setTokenVersionMismatch] = useState(false);
   const tokenVersionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -285,19 +298,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   useEffect(() => {
-    const { user, tokens } = loadFromStorage();
-
-    if (user && tokens) {
-      dispatch({ type: 'AUTH_SUCCESS', payload: { user, tokens } });
-      return;
-    }
-
-    if (localStorage.getItem(STORAGE_KEYS.USER)) {
+    if (!state.isAuthenticated && localStorage.getItem(STORAGE_KEYS.USER)) {
       localStorage.removeItem(STORAGE_KEYS.USER);
     }
-
-    dispatch({ type: 'LOGOUT' });
-  }, []);
+  }, [state.isAuthenticated]);
 
   useEffect(() => {
   

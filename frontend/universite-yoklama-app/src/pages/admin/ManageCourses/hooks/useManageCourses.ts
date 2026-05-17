@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { coursesApi, usersApi, classroomsApi } from '@/services/api';
 import { useCurrentSemester } from '@/hooks/useSemesters';
 import type { Course, Teacher, Classroom, CourseFiltersState } from '../types';
@@ -13,8 +13,9 @@ export function useManageCourses(semesterIdOverride?: number | null) {
   const [page, setPage] = useState(1);
   const pageSize = 20;
 
-  const { currentSemester } = useCurrentSemester();
+  const { currentSemester, isLoading: isLoadingCurrentSemester } = useCurrentSemester();
   const effectiveSemesterId = semesterIdOverride ?? currentSemester?.id;
+  const semesterReady = semesterIdOverride !== undefined || !isLoadingCurrentSemester;
 
   const {
     data: coursesPage,
@@ -29,8 +30,9 @@ export function useManageCourses(semesterIdOverride?: number | null) {
       search: filters.search || undefined,
       semesterId: effectiveSemesterId ?? undefined,
     }),
+    enabled: semesterReady,
     staleTime: 30000,
-    placeholderData: (prev) => prev,
+    placeholderData: keepPreviousData,
   });
 
   const { data: teachersPage } = useQuery({
@@ -75,7 +77,7 @@ export function useManageCourses(semesterIdOverride?: number | null) {
     pageSize,
     totalCount,
     totalPages,
-    isLoading: isLoadingCourses,
+    isLoading: isLoadingCourses || (!semesterReady),
     error: coursesError ? 'Dersler yüklenemedi' : null,
     refetch,
   };

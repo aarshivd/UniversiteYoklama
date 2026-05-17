@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { usersApi } from '@/services/api';
 import type { StudentFilters, Student } from '../types';
 
@@ -19,7 +19,7 @@ export function useManageStudents(options: UseManageStudentsOptions = { search: 
     queryKey: ['admin-students', { search, page, pageSize }],
     queryFn: () => usersApi.getStudents({ page, pageSize, search: search || undefined }),
     staleTime: 30000,
-    placeholderData: (prev) => prev,
+    placeholderData: keepPreviousData,
   });
 
   const students: Student[] = data?.items ?? [];
