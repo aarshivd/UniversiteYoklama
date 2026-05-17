@@ -1,12 +1,10 @@
 import { Platform } from 'react-native';
-import { talsecStart, setThreatListeners } from 'freerasp-react-native';
 import type { TalsecConfig, ThreatEventActions } from 'freerasp-react-native';
 import Toast from 'react-native-toast-message';
 
 let initialized = false;
 
 async function reportThreatToBackend(reason: string, severity: 'block' | 'warn'): Promise<void> {
-  // Best-effort backend audit. Network kopuksa sessiz geç — RASP kararı her durumda yerel.
   try {
     const { default: apiClient } = await import('@services/api/apiClient');
     const { deviceInfoService } = await import('@services/security/deviceInfo');
@@ -67,7 +65,6 @@ export async function initializeFreeRASP(
   initialized = true;
 
   const certHash = process.env.EXPO_PUBLIC_ANDROID_CERT_HASH;
-  // Production build'de signing cert hash zorunlu — yoksa repackage koruması devre dışı kalır.
   if (!__DEV__ && Platform.OS === 'android' && !certHash) {
     throw new Error(
       'Production build: EXPO_PUBLIC_ANDROID_CERT_HASH zorunlu. ' +
@@ -78,7 +75,6 @@ export async function initializeFreeRASP(
   const config: TalsecConfig = {
     androidConfig: {
       packageName: androidPackageName,
-      // Prod APK signing cert SHA-256 hash(es) — set EXPO_PUBLIC_ANDROID_CERT_HASH in eas.json production env
       certificateHashes: certHash ? [certHash] : [],
       supportedAlternativeStores: [],
     },
@@ -91,6 +87,7 @@ export async function initializeFreeRASP(
   };
 
   try {
+    const { talsecStart, setThreatListeners } = await import('freerasp-react-native');
     await setThreatListeners(threats);
     await talsecStart(config);
   } catch (err) {

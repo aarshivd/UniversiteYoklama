@@ -4,6 +4,7 @@ import axios, {
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from 'axios';
+import PQueue from 'p-queue';
 import { Config } from '@constants/config';
 import { generateDPoPProof, setDPoPNonce } from '@services/security/dpopProof';
 import {
@@ -103,7 +104,11 @@ function flattenHeaders(headers: unknown): Record<string, string> {
   return out;
 }
 
-const pinnedAdapter: AxiosAdapter = async (config) => {
+const requestQueue = new PQueue({ concurrency: 12, intervalCap: 30, interval: 1000 });
+
+const pinnedAdapter: AxiosAdapter = (config) => requestQueue.add(() => _pinnedAdapterImpl(config)) as Promise<AxiosResponse>;
+
+const _pinnedAdapterImpl: AxiosAdapter = async (config) => {
   const baseURL = config.baseURL ?? '';
   const path = config.url ?? '';
   const url = path.startsWith('http') ? path : `${baseURL}${path}`;
@@ -194,8 +199,14 @@ export function isSslPinningActive(): boolean {
   return isPinningEnabled();
 }
 
+const requestTimings = new Map<string, number>();
+
 apiClient.interceptors.request.use(
   async (config) => {
+    const reqId = `${config.method ?? 'GET'}-${config.url ?? ''}-${Date.now()}`;
+    (config as typeof config & { _reqId?: string })._reqId = reqId;
+    requestTimings.set(reqId, Date.now());
+
     config.headers[PLATFORM_HEADER] = PLATFORM_VALUE;
 
     try {
@@ -273,6 +284,26 @@ apiClient.interceptors.response.use(
   (response) => {
     const nonce = response.headers['dpop-nonce'];
     if (nonce) setDPoPNonce(nonce);
+
+    if (!__DEV__) {
+      try {
+        const reqId = (response.config as typeof response.config & { _reqId?: string })._reqId;
+        const start = reqId ? requestTimings.get(reqId) : undefined;
+        if (start) {
+          requestTimings.delete(reqId!);
+          const duration = Date.now() - start;
+          const endpoint = response.config.url ?? 'unknown';
+          import('@sentry/react-native').then(({ metrics }) => {
+            metrics?.distribution('api.request.duration', duration, {
+              unit: 'millisecond',
+              tags: { endpoint, method: response.config.method?.toUpperCase() ?? 'GET', status: String(response.status) },
+            });
+          }).catch(() => {});
+        }
+      } catch {
+      }
+    }
+
     return response;
   },
   async (error: AxiosError<{ error?: string; message?: string }>) => {

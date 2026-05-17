@@ -6,8 +6,11 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
 import Toast from 'react-native-toast-message';
 import * as Sentry from '@sentry/react-native';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 const isRealSentryDsn = Boolean(sentryDsn) && sentryDsn!.startsWith('https://') && !sentryDsn!.includes('__SET');
@@ -39,6 +42,7 @@ import { useFeatureFlagsStore } from './src/store/featureFlagsStore';
 import { getCurrentTimezone, getPublicFlags } from './src/services/api/systemSettingsApi';
 import { initializeFreeRASP } from './src/services/security/raspService';
 import { registerForPushNotifications } from './src/services/security/pushService';
+import { registerBackgroundFlush } from './src/services/offline/backgroundFlush';
 
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
 
@@ -70,11 +74,17 @@ function SessionTimeoutWatcher() {
 function PushRegister() {
   const { isAuthenticated, isHydrating } = useAuthStore();
   useEffect(() => {
-    // Authenticated kullanıcı için FCM/APNs token al + backend'e kaydet
     if (isAuthenticated && !isHydrating) {
       void registerForPushNotifications();
     }
   }, [isAuthenticated, isHydrating]);
+  return null;
+}
+
+function BackgroundFlushInit() {
+  useEffect(() => {
+    void registerBackgroundFlush();
+  }, []);
   return null;
 }
 
@@ -117,6 +127,10 @@ function FreeRASPInit() {
 }
 
 export default function App() {
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => {});
+  }, []);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
@@ -127,6 +141,7 @@ export default function App() {
             <FeatureFlagsInit />
             <FreeRASPInit />
             <PushRegister />
+            <BackgroundFlushInit />
             <SessionTimeoutWatcher />
             <RootNavigator />
             <Toast config={toastConfig} />

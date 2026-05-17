@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, FlatList, RefreshControl } from 'react-native';
+import { View, Text, RefreshControl } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, XCircle, Clock, Network } from 'lucide-react-native';
 import { ListScaffold } from '@components/scaffolds/ListScaffold';
@@ -90,9 +91,10 @@ export default function AttendanceHistoryScreen() {
         />
       }
     >
-      <FlatList
+      <FlashList
         data={filtered}
         keyExtractor={(item, i) => `${item.sessionId}-${i}`}
+        estimatedItemSize={80}
         contentContainerStyle={{ paddingHorizontal: screenPadding, paddingBottom: 32 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.input.focusBorder} />}
         showsVerticalScrollIndicator={false}

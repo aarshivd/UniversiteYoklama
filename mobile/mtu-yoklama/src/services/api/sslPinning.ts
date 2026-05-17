@@ -1,7 +1,30 @@
-import { fetch as pinnedFetch } from 'react-native-ssl-pinning';
+import { initializeSslPinning, isSslPinningAvailable } from 'react-native-ssl-public-key-pinning';
 
-const PROD_CERTS = ['api-prod', 'api-prod-backup'];
+const PROD_HOST = process.env.EXPO_PUBLIC_PINNING_HOST ?? 'api.yoklama.mtu.edu.tr';
+
+function parseHashList(raw: string | undefined): string[] {
+  if (!raw) return [];
+  return raw
+    .split(/[,\s]+/)
+    .map((h) => h.trim())
+    .filter((h) => h.length > 0);
+}
+
+const PROD_PUBLIC_KEY_HASHES: string[] = [
+  ...parseHashList(process.env.EXPO_PUBLIC_SSL_PIN_HASHES_PRIMARY),
+  ...parseHashList(process.env.EXPO_PUBLIC_SSL_PIN_HASHES_BACKUP),
+  ...parseHashList(process.env.EXPO_PUBLIC_SSL_PIN_HASHES),
+].filter((h, i, arr) => arr.indexOf(h) === i);
+
 const isProd = !__DEV__;
+
+if (isProd && PROD_PUBLIC_KEY_HASHES.length < 2) {
+  throw new Error(
+    '[Security] Production build requires at least 2 SPKI SHA-256 hashes (primary + backup) in ' +
+      'EXPO_PUBLIC_SSL_PIN_HASHES_PRIMARY and EXPO_PUBLIC_SSL_PIN_HASHES_BACKUP EAS secrets. ' +
+      'iOS pinning library requires min 2 pins for rotation safety.',
+  );
+}
 
 export type PinnedHttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
@@ -26,13 +49,36 @@ export class SslPinningError extends Error {
   }
 }
 
-function normalizeHeaders(input: unknown): Record<string, string> {
-  if (!input || typeof input !== 'object') return {};
-  const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
-    if (value == null) continue;
-    out[key.toLowerCase()] = Array.isArray(value) ? value.join(', ') : String(value);
+let _pinningInitialized = false;
+let _pinningInitPromise: Promise<void> | null = null;
+
+async function ensurePinningInitialized(): Promise<void> {
+  if (_pinningInitialized || !isProd) return;
+  if (_pinningInitPromise) return _pinningInitPromise;
+
+  if (!isSslPinningAvailable()) {
+    console.warn('[sslPinning] Native module not available — pinning disabled for this session.');
+    _pinningInitialized = true;
+    return;
   }
+
+  _pinningInitPromise = initializeSslPinning({
+    [PROD_HOST]: {
+      includeSubdomains: true,
+      publicKeyHashes: PROD_PUBLIC_KEY_HASHES,
+    },
+  }).then(() => {
+    _pinningInitialized = true;
+  });
+
+  return _pinningInitPromise;
+}
+
+function normalizeHeaders(input: Headers): Record<string, string> {
+  const out: Record<string, string> = {};
+  input.forEach((value, key) => {
+    out[key.toLowerCase()] = value;
+  });
   return out;
 }
 
@@ -49,55 +95,40 @@ export async function pinnedRequest(
   url: string,
   options: PinnedRequestOptions,
 ): Promise<PinnedResponse> {
-  if (!isProd) {
+  await ensurePinningInitialized();
+
+  const controller = new AbortController();
+  const timeoutMs = (options.timeoutInterval ?? 30) * 1000;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
     const res = await fetch(url, {
       method: options.method,
       headers: options.headers,
       body: options.body,
+      signal: controller.signal,
     });
     const text = await res.text();
-    const headers: Record<string, string> = {};
-    res.headers.forEach((value, key) => {
-      headers[key.toLowerCase()] = value;
-    });
     return {
       status: res.status,
-      headers,
+      headers: normalizeHeaders(res.headers),
       bodyString: text,
       data: tryParseJson(text),
     };
-  }
-
-  try {
-    const result = await pinnedFetch(url, {
-      method: options.method,
-      headers: options.headers ?? {},
-      body: options.body,
-      timeoutInterval: options.timeoutInterval ?? 30,
-      sslPinning: { certs: PROD_CERTS },
-    });
-
-    const bodyString = (result as { bodyString?: string }).bodyString ?? '';
-    return {
-      status: result.status,
-      headers: normalizeHeaders((result as { headers?: unknown }).headers),
-      bodyString,
-      data: tryParseJson(bodyString),
-    };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (
-      /SSL|certificate|pin|trust/i.test(message)
-    ) {
+    if (/SSL|certificate|pin|trust|public key/i.test(message)) {
       throw new SslPinningError(
         `SSL pin doğrulaması başarısız: ${message}. MITM saldırısı şüphesi veya geçersiz sertifika.`,
         err,
       );
     }
     throw err;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
 export function isPinningEnabled(): boolean {
-  return isProd;
+  return isProd && PROD_PUBLIC_KEY_HASHES.length > 0;
 }

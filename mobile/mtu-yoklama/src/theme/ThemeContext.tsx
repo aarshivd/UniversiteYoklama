@@ -8,7 +8,11 @@ import { fontSize, fontWeight, lineHeight } from './typography';
 import { shadows, getShadow } from './shadows';
 import { motion, withOpacity } from './motion';
 
-const storage = createMMKV({ id: 'theme-storage' });
+let _themeStorage: ReturnType<typeof createMMKV> | null = null;
+function getThemeStorage() {
+  if (!_themeStorage) _themeStorage = createMMKV({ id: 'theme-storage' });
+  return _themeStorage;
+}
 const THEME_KEY = 'user_theme';
 
 type ThemeMode = 'light' | 'dark';
@@ -40,7 +44,7 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function getInitialTheme(systemScheme: ReturnType<typeof useColorScheme>): ThemeMode {
-  const stored = storage.getString(THEME_KEY);
+  const stored = getThemeStorage().getString(THEME_KEY);
   if (stored === 'light' || stored === 'dark') return stored;
   return systemScheme === 'dark' ? 'dark' : 'light';
 }
@@ -52,7 +56,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const toggleTheme = () => {
     setTheme((prev) => {
       const next = prev === 'light' ? 'dark' : 'light';
-      storage.set(THEME_KEY, next);
+      getThemeStorage().set(THEME_KEY, next);
       return next;
     });
   };

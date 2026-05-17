@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
+import { View, ActivityIndicator } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
@@ -8,14 +9,31 @@ import MyCoursesScreen from '@screens/student/MyCoursesScreen';
 import QRScannerScreen from '@screens/student/QRScannerScreen';
 import AttendanceHistoryScreen from '@screens/student/AttendanceHistoryScreen';
 import StudentProfileScreen from '@screens/student/StudentProfileScreen';
-import MyExcusesScreen from '@screens/student/MyExcusesScreen';
-import SubmitExcuseScreen from '@screens/student/SubmitExcuseScreen';
-import MyReportsScreen from '@screens/student/MyReportsScreen';
-import NotificationsScreen from '@screens/student/NotificationsScreen';
-import SettingsScreen from '@screens/student/SettingsScreen';
-import DeviceChangeRequestScreen from '@screens/auth/DeviceChangeRequestScreen';
-import MyDevicesScreen from '@screens/student/MyDevicesScreen';
-import BackupCodesScreen from '@screens/student/BackupCodesScreen';
+
+const MyExcusesScreen = lazy(() => import('@screens/student/MyExcusesScreen'));
+const SubmitExcuseScreen = lazy(() => import('@screens/student/SubmitExcuseScreen'));
+const MyReportsScreen = lazy(() => import('@screens/student/MyReportsScreen'));
+const NotificationsScreen = lazy(() => import('@screens/student/NotificationsScreen'));
+const SettingsScreen = lazy(() => import('@screens/student/SettingsScreen'));
+const DeviceChangeRequestScreen = lazy(() => import('@screens/auth/DeviceChangeRequestScreen'));
+const MyDevicesScreen = lazy(() => import('@screens/student/MyDevicesScreen'));
+const BackupCodesScreen = lazy(() => import('@screens/student/BackupCodesScreen'));
+
+function ScreenLoader() {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <ActivityIndicator size="large" />
+    </View>
+  );
+}
+
+function withSuspense<P extends object>(Component: React.ComponentType<P>) {
+  return (props: P) => (
+    <Suspense fallback={<ScreenLoader />}>
+      <Component {...props} />
+    </Suspense>
+  );
+}
 import { useTheme } from '@theme/ThemeContext';
 import { GlassTabBar } from '@components/glass/GlassTabBar';
 import { usePushNotificationDeepLink } from '@hooks/usePushNotificationDeepLink';
@@ -71,14 +89,14 @@ export function StudentNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="StudentTabs" component={StudentTabs} />
-      <Stack.Screen name="MyExcuses" component={MyExcusesScreen} />
-      <Stack.Screen name="SubmitExcuse" component={SubmitExcuseScreen} />
-      <Stack.Screen name="MyReports" component={MyReportsScreen} />
-      <Stack.Screen name="Notifications" component={NotificationsScreen} />
-      <Stack.Screen name="Settings" component={SettingsScreen} />
-      <Stack.Screen name="MyDevices" component={MyDevicesScreen} />
-      <Stack.Screen name="BackupCodes" component={BackupCodesScreen} />
-      <Stack.Screen name="DeviceChangeRequest" component={DeviceChangeRequestScreen} />
+      <Stack.Screen name="MyExcuses" component={withSuspense(MyExcusesScreen)} />
+      <Stack.Screen name="SubmitExcuse" component={withSuspense(SubmitExcuseScreen)} />
+      <Stack.Screen name="MyReports" component={withSuspense(MyReportsScreen)} />
+      <Stack.Screen name="Notifications" component={withSuspense(NotificationsScreen)} />
+      <Stack.Screen name="Settings" component={withSuspense(SettingsScreen)} />
+      <Stack.Screen name="MyDevices" component={withSuspense(MyDevicesScreen)} />
+      <Stack.Screen name="BackupCodes" component={withSuspense(BackupCodesScreen)} />
+      <Stack.Screen name="DeviceChangeRequest" component={withSuspense(DeviceChangeRequestScreen)} />
     </Stack.Navigator>
   );
 }

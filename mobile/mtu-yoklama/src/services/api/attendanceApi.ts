@@ -1,7 +1,24 @@
 import NetInfo from '@react-native-community/netinfo';
+import { AxiosError } from 'axios';
 import apiClient from './apiClient';
 import { enqueueRequest } from '@services/offline/offlineQueue';
 import type { ApiResponse } from '@/types/api.types';
+
+function isNetworkOrTimeoutError(err: unknown): boolean {
+  if (err instanceof AxiosError) {
+    return (
+      err.code === 'ECONNABORTED' ||
+      err.code === 'ERR_NETWORK' ||
+      err.code === 'ERR_SSL_PINNING' ||
+      !err.response
+    );
+  }
+  if (err instanceof Error) {
+    const msg = err.message.toLowerCase();
+    return msg.includes('network') || msg.includes('timeout') || msg.includes('econnrefused');
+  }
+  return false;
+}
 
 function generateIdempotencyKey(): string {
   if (typeof (globalThis as { crypto?: { randomUUID?: () => string } }).crypto?.randomUUID === 'function') {
@@ -204,12 +221,30 @@ export const attendanceApi = {
         message: 'Yoklama çevrimdışı kuyruğa alındı, bağlantı sağlandığında gönderilecek.',
       };
     }
-    const { data } = await apiClient.post<ApiResponse<AttendanceRecord>>(
-      '/attendance/submit',
-      dto,
-      { headers: { 'Idempotency-Key': idempotencyKey } }
-    );
-    return data.data!;
+    try {
+      const { data } = await apiClient.post<ApiResponse<AttendanceRecord>>(
+        '/attendance/submit',
+        dto,
+        { headers: { 'Idempotency-Key': idempotencyKey }, timeout: 15000 }
+      );
+      return data.data!;
+    } catch (err) {
+      if (isNetworkOrTimeoutError(err)) {
+        enqueueRequest({
+          id: idempotencyKey,
+          endpoint: '/attendance/submit',
+          method: 'POST',
+          body: dto,
+          idempotencyKey,
+        });
+        return {
+          queued: true,
+          queueId: idempotencyKey,
+          message: 'Ağ hatası — yoklama kuyruğa alındı, bağlantı sağlandığında gönderilecek.',
+        };
+      }
+      throw err;
+    }
   },
 
   async submitWithCode(dto: AttendanceSubmitWithCodeDto): Promise<AttendanceResponse | OfflineQueuedResult> {
@@ -230,12 +265,30 @@ export const attendanceApi = {
         message: 'Yoklama çevrimdışı kuyruğa alındı, bağlantı sağlandığında gönderilecek.',
       };
     }
-    const { data } = await apiClient.post<ApiResponse<AttendanceResponse>>(
-      '/attendance/submit-with-code',
-      dto,
-      { headers: { 'Idempotency-Key': idempotencyKey } }
-    );
-    return data.data!;
+    try {
+      const { data } = await apiClient.post<ApiResponse<AttendanceResponse>>(
+        '/attendance/submit-with-code',
+        dto,
+        { headers: { 'Idempotency-Key': idempotencyKey }, timeout: 15000 }
+      );
+      return data.data!;
+    } catch (err) {
+      if (isNetworkOrTimeoutError(err)) {
+        enqueueRequest({
+          id: idempotencyKey,
+          endpoint: '/attendance/submit-with-code',
+          method: 'POST',
+          body: dto,
+          idempotencyKey,
+        });
+        return {
+          queued: true,
+          queueId: idempotencyKey,
+          message: 'Ağ hatası — yoklama kuyruğa alındı, bağlantı sağlandığında gönderilecek.',
+        };
+      }
+      throw err;
+    }
   },
 
   async getStudentHistory(studentId: number): Promise<StudentAttendance[]> {
