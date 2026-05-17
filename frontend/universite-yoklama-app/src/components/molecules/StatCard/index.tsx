@@ -95,24 +95,24 @@ export function StatCard({
       whileHover={reducedMotion ? undefined : { y: -4, scale: 1.01 }}
       transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 300, damping: 20 }}
       className={cn(
-        'p-6 rounded-2xl shadow-lg h-full',
+        'p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg h-full',
         styles.card,
         className
       )}
     >
-      <div className="flex items-start justify-between">
-        <div className="flex-1 space-y-3">
-          <p className={cn('text-sm font-medium uppercase tracking-wide', styles.title)}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0 space-y-3">
+          <p className={cn('text-xs sm:text-sm font-medium uppercase tracking-wide truncate', styles.title)}>
             {title}
           </p>
 
-          <div className="space-y-1">
-            <p className={cn('text-3xl font-bold tracking-tight', styles.value)}>
+          <div className="space-y-1 min-w-0">
+            <p className={cn('text-2xl sm:text-3xl font-bold tracking-tight truncate', styles.value)}>
               {value}
             </p>
 
             {subtitle && (
-              <p className={cn('text-sm', styles.subtitle)}>
+              <p className={cn('text-xs sm:text-sm truncate', styles.subtitle)}>
                 {subtitle}
               </p>
             )}
@@ -121,9 +121,9 @@ export function StatCard({
           {trend && (
             <div className="flex items-center gap-1.5 pt-1">
               {isPositive ? (
-                <TrendingUp className="h-4 w-4 text-mtu-turquoise-600" />
+                <TrendingUp className="h-4 w-4 text-mtu-turquoise-600 flex-shrink-0" />
               ) : (
-                <TrendingDown className="h-4 w-4 text-mtu-orange-600" />
+                <TrendingDown className="h-4 w-4 text-mtu-orange-600 flex-shrink-0" />
               )}
               <span
                 className={cn(
@@ -134,7 +134,7 @@ export function StatCard({
                 {isPositive ? '+' : ''}{trend.value}%
               </span>
               {trend.label && (
-                <span className={cn('text-sm', styles.subtitle)}>
+                <span className={cn('text-sm truncate', styles.subtitle)}>
                   {trend.label}
                 </span>
               )}
@@ -142,8 +142,8 @@ export function StatCard({
           )}
         </div>
 
-        <div className={cn('p-3 rounded-xl', styles.icon)}>
-          <Icon className="h-6 w-6" />
+        <div className={cn('p-2 sm:p-3 rounded-xl flex-shrink-0', styles.icon)}>
+          <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
         </div>
       </div>
     </motion.div>
