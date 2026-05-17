@@ -8,6 +8,9 @@ using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using Serilog;
 using Serilog.Sinks.ApplicationInsights.TelemetryConverters;
 using System.Diagnostics;
@@ -21,6 +24,7 @@ using UniversiteYoklamaAPI.Logging;
 using UniversiteYoklamaAPI.Middleware;
 using UniversiteYoklamaAPI.Models; // SeedData iÃ§in eklendi
 using UniversiteYoklamaAPI.Services;
+using UniversiteYoklamaAPI.Telemetry;
 using OfficeOpenXml;
 using Fido2NetLib;
 using Quartz;
@@ -93,7 +97,7 @@ builder.Services.Configure<Microsoft.AspNetCore.Mvc.ApiBehaviorOptions>(options 
 var dbConnectionString = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING")
     ?? builder.Configuration.GetConnectionString("DefaultConnection")!;
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+builder.Services.AddDbContextPool<ApplicationDbContext>(options =>
 {
     options.UseSqlServer(dbConnectionString, sqlOptions =>
     {
@@ -105,7 +109,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     });
     if (!builder.Environment.IsProduction())
         options.EnableSensitiveDataLogging();
-});
+}, poolSize: 1024);
 
 // T+2.9: Trusted proxy whitelist — X-Real-IP / X-Forwarded-For sadece bilinen reverse proxy'lerden kabul edilir.
 // appsettings.Production.json'da `TrustedProxies` array ile reverse proxy IP'leri tanımlanır.
@@ -482,6 +486,10 @@ builder.Services.AddScoped<ReportService>(); // Concrete ReportService (ilk vers
 builder.Services.AddHostedService<SessionFinalizationService>(); // Hosted service (ilk versiyonda vardï¿½)
 builder.Services.AddHostedService<WebAuthnCleanupService>(); // Cleanup expired challenges & device requests
 builder.Services.AddHostedService<DPoPNonceCleanupService>(); // T+2.2: Memory replay store active cleanup (5dk interval)
+builder.Services.AddSingleton<AuditLogBatchProcessor>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<AuditLogBatchProcessor>());
+builder.Services.AddSingleton<AttendanceAttemptBatchProcessor>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<AttendanceAttemptBatchProcessor>());
 builder.Services.AddScoped<IRoleManagementService, RoleManagementService>();
 builder.Services.AddScoped<ISuperAdminService, SuperAdminService>();
 builder.Services.AddScoped<IAlfaAdminService, AlfaAdminService>();
@@ -587,20 +595,29 @@ builder.Services.AddScoped<IWebAuthnService, WebAuthnService>();
 var redisConnection = Environment.GetEnvironmentVariable("REDIS_CONNECTION_STRING")
     ?? builder.Configuration["Redis:ConnectionString"];
 
-if (!string.IsNullOrEmpty(redisConnection) && builder.Environment.IsProduction())
+if (builder.Environment.IsProduction() && string.IsNullOrWhiteSpace(redisConnection))
+{
+    throw new InvalidOperationException(
+        "[Security/Scale] REDIS_CONNECTION_STRING is REQUIRED in Production. " +
+        "Multi-instance backend without Redis causes: cross-instance DPoP nonce replay, " +
+        "rate-limit bypass via round-robin, and OutputCache misses. " +
+        "Set the REDIS_CONNECTION_STRING env var or Redis:ConnectionString config.");
+}
+
+if (!string.IsNullOrEmpty(redisConnection))
 {
     builder.Services.AddStackExchangeRedisCache(options =>
     {
         options.Configuration = redisConnection;
         options.InstanceName = "MtuYoklama:";
     });
-    Log.Information("DPoP store: Redis (multi-instance ready)");
+    Log.Information("DPoP store: Redis (multi-instance ready) — {Endpoint}",
+        redisConnection.Split(',')[0]);
 }
 else
 {
     builder.Services.AddDistributedMemoryCache();
-    if (builder.Environment.IsProduction())
-        Log.Warning("DPoP store: in-memory (NOT RECOMMENDED for production multi-instance — set REDIS_CONNECTION_STRING)");
+    Log.Information("DPoP store: in-memory (single-instance dev/test only)");
 }
 
 builder.Services.AddSingleton<MemoryDPoPReplayStore>();
@@ -661,6 +678,17 @@ builder.Services.AddOutputCache(options =>
         .Expire(TimeSpan.FromSeconds(30))
         .SetVaryByHeader("Authorization", "X-Client-Platform")
         .Tag("auth-scoped"));
+    options.AddPolicy("Public5Min", b => b
+        .Expire(TimeSpan.FromMinutes(5))
+        .Tag("public-static"));
+    options.AddPolicy("Public1Hour", b => b
+        .Expire(TimeSpan.FromHours(1))
+        .Tag("public-static", "schedule"));
+    options.AddPolicy("LiveSession5s", b => b
+        .Expire(TimeSpan.FromSeconds(5))
+        .SetVaryByHeader("Authorization")
+        .SetVaryByRouteValue("sessionId")
+        .Tag("live-session"));
 });
 
 // Swagger/OpenAPI (ï¿½lk versiyondaki geliï¿½miï¿½ yapï¿½ korundu)
@@ -705,6 +733,43 @@ builder.Services.AddSpaStaticFiles(configuration =>
 {
     configuration.RootPath = "ClientApp/build"; // React build klasï¿½rï¿½
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// OpenTelemetry — Traces + Metrics (B4.1)
+// ─────────────────────────────────────────────────────────────────────────────
+builder.Services.AddSingleton<AppMetrics>();
+
+var otelResourceBuilder = ResourceBuilder.CreateDefault()
+    .AddService(
+        serviceName: "MtuYoklama.Api",
+        serviceVersion: "1.0.0",
+        serviceInstanceId: Environment.MachineName);
+
+builder.Services.AddOpenTelemetry()
+    .WithTracing(tracing => tracing
+        .SetResourceBuilder(otelResourceBuilder)
+        .AddSource(AppMetrics.ActivitySourceName)
+        .AddAspNetCoreInstrumentation(opts =>
+        {
+            opts.RecordException = true;
+            opts.Filter = ctx =>
+                !ctx.Request.Path.StartsWithSegments("/metrics") &&
+                !ctx.Request.Path.StartsWithSegments("/health") &&
+                !ctx.Request.Path.StartsWithSegments("/hubs");
+        })
+        .AddHttpClientInstrumentation(opts => opts.RecordException = true)
+        .AddEntityFrameworkCoreInstrumentation(opts =>
+        {
+            opts.SetDbStatementForText = !builder.Environment.IsProduction();
+            opts.SetDbStatementForStoredProcedure = true;
+        }))
+    .WithMetrics(metrics => metrics
+        .SetResourceBuilder(otelResourceBuilder)
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddRuntimeInstrumentation()
+        .AddMeter(AppMetrics.MeterName)
+        .AddPrometheusExporter());
 
 var app = builder.Build();
 
@@ -880,6 +945,9 @@ app.UseOutputCache();
 
 // Controllers
 app.MapControllers();
+
+// Prometheus metrics scrape endpoint — /metrics (auth-free, firewall-protected in prod)
+app.MapPrometheusScrapingEndpoint("/metrics");
 
 // SignalR Hub endpoint
 app.MapHub<AttendanceHub>("/hubs/attendance");

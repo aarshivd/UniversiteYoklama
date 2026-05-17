@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -9,6 +10,7 @@ using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Hubs;
 using UniversiteYoklamaAPI.Models;
+using UniversiteYoklamaAPI.Telemetry;
 
 namespace UniversiteYoklamaAPI.Services
 {
@@ -23,6 +25,8 @@ namespace UniversiteYoklamaAPI.Services
         private readonly INotificationService _notificationService;
         private readonly IDeviceService _deviceService;
         private readonly byte[] _qrHmacKey;
+        private readonly AttendanceAttemptBatchProcessor? _attemptBatchProcessor;
+        private readonly AppMetrics? _metrics;
 
         public AttendanceService(
             ApplicationDbContext context,
@@ -33,7 +37,9 @@ namespace UniversiteYoklamaAPI.Services
             IHubContext<AttendanceHub> hubContext,
             INotificationService notificationService,
             IDeviceService deviceService,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            AttendanceAttemptBatchProcessor? attemptBatchProcessor = null,
+            AppMetrics? metrics = null)
         {
             _context = context;
             _logger = logger;
@@ -43,6 +49,8 @@ namespace UniversiteYoklamaAPI.Services
             _hubContext = hubContext;
             _notificationService = notificationService;
             _deviceService = deviceService;
+            _attemptBatchProcessor = attemptBatchProcessor;
+            _metrics = metrics;
 
             var hmacSecret = Environment.GetEnvironmentVariable("QR_HMAC_SECRET");
             if (string.IsNullOrEmpty(hmacSecret))
@@ -97,6 +105,7 @@ namespace UniversiteYoklamaAPI.Services
     int courseId, int teacherId, int classroomId, int validityDurationMinutes)
         {
             var course = await _context.Courses
+                .AsSplitQuery()
                 .Include(c => c.Teacher)
                 .Include(c => c.SessionTemplates.Where(st => st.IsActive))
                     .ThenInclude(st => st.Classroom)
@@ -485,6 +494,24 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<AttendanceRecordDto> SubmitAttendanceAsync(SubmitAttendanceDto submitDto, int studentId, HttpContext? httpContext = null)
         {
+            var sw = _metrics != null ? Stopwatch.StartNew() : null;
+            try
+            {
+            return await SubmitAttendanceInternalAsync(submitDto, studentId, httpContext);
+            }
+            finally
+            {
+                if (sw != null)
+                {
+                    sw.Stop();
+                    _metrics!.AttendanceSubmitDuration.Record(sw.Elapsed.TotalMilliseconds);
+                    _metrics.AttendanceSubmitTotal.Add(1);
+                }
+            }
+        }
+
+        private async Task<AttendanceRecordDto> SubmitAttendanceInternalAsync(SubmitAttendanceDto submitDto, int studentId, HttpContext? httpContext = null)
+        {
             QrCodeDataDto? qrData;
             try
             {
@@ -573,8 +600,11 @@ namespace UniversiteYoklamaAPI.Services
                 DeviceHash = clientDeviceHash
             };
 
-            _context.AttendanceAttempts.Add(attemptLog);
-            await _context.SaveChangesAsync();
+            if (_attemptBatchProcessor == null || !_attemptBatchProcessor.TryEnqueue(attemptLog))
+            {
+                _context.AttendanceAttempts.Add(attemptLog);
+                await _context.SaveChangesAsync();
+            }
 
             if (!isValidLocation)
             {

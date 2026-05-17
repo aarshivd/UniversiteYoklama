@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -8,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using UniversiteYoklamaAPI.Constants;
 using UniversiteYoklamaAPI.Models;
 using UniversiteYoklamaAPI.Services;
+using UniversiteYoklamaAPI.Telemetry;
 
 namespace UniversiteYoklamaAPI.Middleware
 {
@@ -27,6 +29,7 @@ namespace UniversiteYoklamaAPI.Middleware
         private readonly ILogger<DPoPValidationMiddleware> _logger;
         private readonly IDPoPReplayStore _replayStore;
         private readonly IDistributedCache _cache;
+        private readonly AppMetrics? _metrics;
 
         // DPoP proof freshness window: ±60 saniye
         private static readonly TimeSpan FreshnessWindow = TimeSpan.FromSeconds(60);
@@ -49,12 +52,14 @@ namespace UniversiteYoklamaAPI.Middleware
             RequestDelegate next,
             ILogger<DPoPValidationMiddleware> logger,
             IDPoPReplayStore replayStore,
-            IDistributedCache cache)
+            IDistributedCache cache,
+            AppMetrics? metrics = null)
         {
             _next = next;
             _logger = logger;
             _replayStore = replayStore;
             _cache = cache;
+            _metrics = metrics;
         }
 
         public async Task InvokeAsync(HttpContext context)
@@ -66,8 +71,10 @@ namespace UniversiteYoklamaAPI.Middleware
                 return;
             }
 
+            var sw = _metrics != null ? Stopwatch.StartNew() : null;
             var authHeader = context.Request.Headers.Authorization.ToString();
             var path = context.Request.Path.Value ?? "";
+            var isDPoP = authHeader.StartsWith("DPoP ", StringComparison.OrdinalIgnoreCase);
             var isDPoPRequired = _dpopRequiredPaths.Contains(path);
 
             // Step 1: Bearer ise → DPoP-required endpoint'lerde 401, diğerlerinde skip (geriye uyumluluk)
@@ -151,6 +158,13 @@ namespace UniversiteYoklamaAPI.Middleware
                 "1",
                 new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = NonceLifetime });
             context.Response.Headers["DPoP-Nonce"] = nonce;
+
+            if (sw != null && isDPoP)
+            {
+                sw.Stop();
+                _metrics!.DPoPValidationDuration.Record(sw.Elapsed.TotalMilliseconds,
+                    new KeyValuePair<string, object?>("path", path));
+            }
 
             await _next(context);
         }
