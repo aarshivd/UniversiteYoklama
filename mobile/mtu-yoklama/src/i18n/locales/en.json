@@ -950,6 +950,12 @@
     "absenceLimit": "Limit"
   },
   "exam": {
+    "examSchedule": "Exam Schedule",
+    "totalExams": "Total",
+    "upcoming": "Upcoming",
+    "semester": "Semester",
+    "minutes": "min",
+    "noExams": "No exams scheduled yet",
     "examCalendarTitle": "Exam Calendar",
     "legendMidterm": "Midterm",
     "legendFinal": "Final",

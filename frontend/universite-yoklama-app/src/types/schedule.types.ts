@@ -61,7 +61,12 @@ export interface ExpandedSession {
   isOneTime: boolean;
   templateId?: number;
   singleSessionId?: number;
+  examSessionId?: number;
+  examType?: 'Midterm' | 'Final' | 'Makeup' | string;
+  examTypeName?: string;
   notes?: string;
+  hasOverride?: boolean;
+  overrideId?: number;
   isPast?: boolean;
   isCurrentlyActive?: boolean;
   isUpcoming?: boolean;

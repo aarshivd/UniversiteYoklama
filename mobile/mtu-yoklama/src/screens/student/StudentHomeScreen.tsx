@@ -28,6 +28,7 @@ type StudentStackParamList = {
   MyReports: undefined;
   Settings: undefined;
   DeviceChangeRequest: undefined;
+  ExamSchedule: undefined;
 };
 
 type StudentTabList = {

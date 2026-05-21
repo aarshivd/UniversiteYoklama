@@ -18,6 +18,7 @@ const SettingsScreen = lazy(() => import('@screens/student/SettingsScreen'));
 const DeviceChangeRequestScreen = lazy(() => import('@screens/auth/DeviceChangeRequestScreen'));
 const MyDevicesScreen = lazy(() => import('@screens/student/MyDevicesScreen'));
 const BackupCodesScreen = lazy(() => import('@screens/student/BackupCodesScreen'));
+const ExamScheduleScreen = lazy(() => import('@screens/student/ExamScheduleScreen'));
 
 function ScreenLoader() {
   return (
@@ -97,6 +98,7 @@ export function StudentNavigator() {
       <Stack.Screen name="MyDevices" component={withSuspense(MyDevicesScreen)} />
       <Stack.Screen name="BackupCodes" component={withSuspense(BackupCodesScreen)} />
       <Stack.Screen name="DeviceChangeRequest" component={withSuspense(DeviceChangeRequestScreen)} />
+      <Stack.Screen name="ExamSchedule" component={withSuspense(ExamScheduleScreen)} />
     </Stack.Navigator>
   );
 }

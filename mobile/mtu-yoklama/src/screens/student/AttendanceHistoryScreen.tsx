@@ -8,6 +8,7 @@ import { GlassCard } from '@components/glass/GlassCard';
 import { FilterChipRow } from '@components/ui/FilterChipRow';
 import { useTheme } from '@theme/ThemeContext';
 import { useAuthStore } from '@store/authStore';
+import { useCurrentSemester } from '@hooks/useCurrentSemester';
 import { attendanceApi } from '@services/api/attendanceApi';
 import type { StudentAttendance } from '@services/api/attendanceApi';
 
@@ -17,6 +18,7 @@ export default function AttendanceHistoryScreen() {
   const { t } = useTranslation();
   const { colors, fontSize: fs, fontWeight: fw, screenPadding } = useTheme();
   const { user } = useAuthStore();
+  const { currentSemester } = useCurrentSemester();
 
   const [records, setRecords] = useState<StudentAttendance[]>([]);
   const [loading, setLoading] = useState(true);
@@ -26,7 +28,7 @@ export default function AttendanceHistoryScreen() {
   const load = useCallback(async () => {
     if (!user?.id) return;
     try {
-      const data = await attendanceApi.getStudentHistory(user.id);
+      const data = await attendanceApi.getStudentHistory(user.id, currentSemester?.id ?? null);
       setRecords(data);
     } catch {
       // show empty state
@@ -34,7 +36,7 @@ export default function AttendanceHistoryScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [user?.id]);
+  }, [user?.id, currentSemester?.id]);
 
   React.useEffect(() => { void load(); }, [load]);
 
@@ -94,7 +96,6 @@ export default function AttendanceHistoryScreen() {
       <FlashList
         data={filtered}
         keyExtractor={(item, i) => `${item.sessionId}-${i}`}
-        estimatedItemSize={80}
         contentContainerStyle={{ paddingHorizontal: screenPadding, paddingBottom: 32 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.input.focusBorder} />}
         showsVerticalScrollIndicator={false}

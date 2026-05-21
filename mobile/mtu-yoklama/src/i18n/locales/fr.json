@@ -928,6 +928,12 @@
     "filters": "Filtres"
   },
   "exam": {
+    "examSchedule": "Calendrier des examens",
+    "totalExams": "Total",
+    "upcoming": "À venir",
+    "semester": "Semestre",
+    "minutes": "min",
+    "noExams": "Aucun examen planifié",
     "examCalendarTitle": "Calendrier des examens",
     "legendMidterm": "Partiel",
     "legendFinal": "Final",

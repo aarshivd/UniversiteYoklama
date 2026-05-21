@@ -546,7 +546,8 @@ namespace UniversiteYoklamaAPI.Controllers
         public async Task<IActionResult> GetStudentAllAttendanceHistory(
             int studentId,
             [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 50)
+            [FromQuery] int pageSize = 50,
+            [FromQuery] int? semesterId = null)
         {
             try
             {
@@ -562,6 +563,11 @@ namespace UniversiteYoklamaAPI.Controllers
                 var baseQuery = _context.AttendanceRecords
                     .AsNoTracking()
                     .Where(ar => ar.StudentId == studentId);
+
+                if (semesterId.HasValue)
+                {
+                    baseQuery = baseQuery.Where(ar => ar.Session != null && ar.Session.SemesterId == semesterId.Value);
+                }
 
                 var totalCount = await baseQuery.CountAsync();
 

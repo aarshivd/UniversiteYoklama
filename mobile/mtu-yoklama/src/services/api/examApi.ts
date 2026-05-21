@@ -1,7 +1,7 @@
 import apiClient from './apiClient';
 import type { ApiResponse } from '@/types/api.types';
 
-export type ExamType = 'Midterm' | 'Final' | 'MakeUp' | 'Other';
+export type ExamType = 'Midterm' | 'Final' | 'Makeup';
 
 export interface ExamSession {
   id: number;

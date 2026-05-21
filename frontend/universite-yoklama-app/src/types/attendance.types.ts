@@ -128,6 +128,8 @@ export interface SubmitAttendanceDto {
   qrCodeData: string;
   locationLatitude: number;
   locationLongitude: number;
+  locationMocked?: boolean;
+  locationAccuracy?: number;
 }
 
 

@@ -928,6 +928,12 @@
     "filters": "عوامل التصفية"
   },
   "exam": {
+    "examSchedule": "جدول الامتحانات",
+    "totalExams": "الإجمالي",
+    "upcoming": "قادم",
+    "semester": "الفصل",
+    "minutes": "دقيقة",
+    "noExams": "لم تتم جدولة أي امتحانات بعد",
     "examCalendarTitle": "تقويم الامتحانات",
     "legendMidterm": "نصفي",
     "legendFinal": "نهائي",

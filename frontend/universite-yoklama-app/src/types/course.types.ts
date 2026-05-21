@@ -9,9 +9,9 @@ export interface Course {
   id: number;
   courseName: string;
   courseCode: string;
-  teacherId: number;
+  teacherId?: number | null;
   teacherName: string;
-  departmentId?: number;
+  departmentId?: number | null;
   departmentName?: string;
 
   semesterId: number;
@@ -27,6 +27,10 @@ export interface Course {
   totalSessionCount: number;
   theoreticalSessionCount: number;
   practicalSessionCount: number;
+  enrolledStudents?: number;
+  totalSessions?: number;
+  attendanceRate?: number;
+  atRiskCount?: number;
   isActive: boolean;
   createdDate: string;
   sessionTemplates: SessionTemplate[];

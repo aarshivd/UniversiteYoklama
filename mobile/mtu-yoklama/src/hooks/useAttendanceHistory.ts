@@ -2,17 +2,20 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@store/authStore';
 import { attendanceApi } from '@services/api/attendanceApi';
 import type { StudentAttendance } from '@services/api/attendanceApi';
+import { useCurrentSemester } from './useCurrentSemester';
 
-export function useAttendanceHistory(courseId?: number) {
+export function useAttendanceHistory(courseId?: number, semesterIdOverride?: number | null) {
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
+  const { currentSemester } = useCurrentSemester();
+  const semesterId = semesterIdOverride ?? currentSemester?.id ?? null;
 
   const query = useQuery({
-    queryKey: ['attendance-history', user?.id, courseId],
+    queryKey: ['attendance-history', user?.id, courseId, semesterId],
     queryFn: () =>
       courseId
         ? attendanceApi.getStudentCourseHistory(user!.id, courseId)
-        : attendanceApi.getStudentHistory(user!.id),
+        : attendanceApi.getStudentHistory(user!.id, semesterId),
     enabled: !!user?.id,
     staleTime: 60_000,
   });

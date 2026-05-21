@@ -22,9 +22,13 @@ export interface Course {
   teacherName: string;
   departmentId?: number;
   departmentName?: string;
+  semesterId?: number;
+  semesterName?: string;
   courseType: string;
   theoreticalAbsenceLimit?: number;
   practicalAbsenceLimit?: number;
+  theoreticalAbsenceLimitPercentage?: number;
+  practicalAbsenceLimitPercentage?: number;
   studentCount: number;
   totalSessionCount: number;
   theoreticalSessionCount: number;
@@ -35,8 +39,11 @@ export interface Course {
 }
 
 export const coursesApi = {
-  async getByStudent(studentId: number): Promise<Course[]> {
-    const { data } = await apiClient.get<ApiResponse<Course[]>>(`/courses/student/${studentId}`);
+  async getByStudent(studentId: number, semesterId?: number | null): Promise<Course[]> {
+    const url = semesterId
+      ? `/courses/student/${studentId}?semesterId=${semesterId}`
+      : `/courses/student/${studentId}`;
+    const { data } = await apiClient.get<ApiResponse<Course[]>>(url);
     return data.data || [];
   },
 

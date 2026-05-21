@@ -966,6 +966,12 @@
     "absenceLimit": "Limit"
   },
   "exam": {
+    "examSchedule": "Sınav Takvimi",
+    "totalExams": "Toplam",
+    "upcoming": "Yaklaşan",
+    "semester": "Dönem",
+    "minutes": "dk",
+    "noExams": "Henüz sınav yerleştirilmedi",
     "examCalendarTitle": "Sınav Takvimi",
     "legendMidterm": "Vize",
     "legendFinal": "Final",

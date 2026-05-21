@@ -291,10 +291,12 @@ export const attendanceApi = {
     }
   },
 
-  async getStudentHistory(studentId: number): Promise<StudentAttendance[]> {
-    const { data } = await apiClient.get<ApiResponse<StudentAttendance[]>>(
-      `/attendance/student/${studentId}`
-    );
+  async getStudentHistory(studentId: number, semesterId?: number | null): Promise<StudentAttendance[]> {
+    const params = new URLSearchParams();
+    if (semesterId) params.append('semesterId', semesterId.toString());
+    const qs = params.toString();
+    const url = qs ? `/attendance/student/${studentId}?${qs}` : `/attendance/student/${studentId}`;
+    const { data } = await apiClient.get<ApiResponse<StudentAttendance[]>>(url);
     return data.data || [];
   },
 
