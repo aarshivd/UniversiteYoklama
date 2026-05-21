@@ -2342,5 +2342,12 @@
     "theoretical": "Theory",
     "practical": "Practical",
     "summary": "{{absences}}/{{limit}} absences"
+  },
+  "classroom": {
+    "overridden": "Classroom changed",
+    "distanceOk": "{{distance}}m away · Tolerance {{tolerance}}m",
+    "distanceFar": "{{distance}}m away — get closer to classroom",
+    "locationCheck": "Checking location…",
+    "noUpcomingSession": "No upcoming session"
   }
 }

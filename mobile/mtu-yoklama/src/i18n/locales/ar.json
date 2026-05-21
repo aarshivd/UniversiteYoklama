@@ -2223,5 +2223,12 @@
     "theoretical": "نظري",
     "practical": "عملي",
     "summary": "غياب {{absences}}/{{limit}}"
+  },
+  "classroom": {
+    "overridden": "تم تغيير الفصل",
+    "distanceOk": "تبعد {{distance}} متر · التسامح {{tolerance}} متر",
+    "distanceFar": "تبعد {{distance}} متر — اقترب من الفصل",
+    "locationCheck": "جاري التحقق من الموقع…",
+    "noUpcomingSession": "لا توجد جلسة قادمة"
   }
 }

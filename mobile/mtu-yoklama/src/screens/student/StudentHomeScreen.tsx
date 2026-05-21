@@ -338,8 +338,16 @@ function ScheduleItem({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
           <Clock size={12} color={colors.text.tertiary} />
           <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{item.startTime} – {item.endTime}</Text>
-          <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>· {item.classroomName}</Text>
+          <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>· {item.classroomName}{item.buildingName ? ` · ${item.buildingName}` : ''}</Text>
         </View>
+        {item.hasOverride && item.overrideClassroomName && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
+            <AlertTriangle size={11} color={colors.status.warning.DEFAULT} />
+            <Text style={{ fontSize: 11, fontWeight: fw.medium, color: colors.status.warning.DEFAULT }} numberOfLines={1}>
+              {t('classroom.overridden')}: {item.classroomName} → {item.overrideClassroomName}
+            </Text>
+          </View>
+        )}
         {item.blockSize && item.blockSize > 1 && (
           <Text style={{ fontSize: 11, color: colors.text.tertiary, marginTop: 2, fontStyle: 'italic' }}>
             Tek QR ile {item.blockSize} oturum sayılacak

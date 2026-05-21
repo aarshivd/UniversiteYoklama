@@ -141,6 +141,12 @@ namespace UniversiteYoklamaAPI.DTOs
         public Guid? BlockGroupId { get; set; }
         public byte? BlockSize { get; set; }
         public List<BlockTimeRangeDto>? BlockTimeRanges { get; set; }
+
+        public bool HasOverride { get; set; }
+        public string? OverrideClassroomName { get; set; }
+        public string? OverrideBuildingName { get; set; }
+        public TimeSpan? OverrideStartTime { get; set; }
+        public TimeSpan? OverrideEndTime { get; set; }
     }
 
     public class AdminDepartmentDashboardDto

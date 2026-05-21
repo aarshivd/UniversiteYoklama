@@ -48,6 +48,11 @@ export interface TodayStudentSchedule {
   blockGroupId?: string;
   blockSize?: number;
   blockTimeRanges?: { startTime: string; endTime: string }[];
+  hasOverride?: boolean;
+  overrideClassroomName?: string | null;
+  overrideBuildingName?: string | null;
+  overrideStartTime?: string | null;
+  overrideEndTime?: string | null;
 }
 
 export interface RecentAttendance {

@@ -22,6 +22,8 @@ namespace UniversiteYoklamaAPI.DTOs
         public string CourseCode { get; set; } = string.Empty;
         public string? ClassroomName { get; set; }
         public string? BuildingName { get; set; }
+        public decimal? Latitude { get; set; }
+        public decimal? Longitude { get; set; }
         public string SessionType { get; set; } = string.Empty;
         public string StartTime { get; set; } = string.Empty;
         public string EndTime { get; set; } = string.Empty;

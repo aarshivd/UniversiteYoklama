@@ -988,6 +988,23 @@ namespace UniversiteYoklamaAPI.Services
 
             var utcOffset = _timeService.GetUtcOffset();
 
+            var todayTemplateIds = courses
+                .SelectMany(c => c.SessionTemplates)
+                .Where(st => st.IsActive && st.DayOfWeek == todayDayOfWeek)
+                .Select(st => st.Id)
+                .ToList();
+
+            var todayOverridesMap = todayTemplateIds.Count == 0
+                ? new Dictionary<int, Models.SessionTemplateOverride>()
+                : (await _context.SessionTemplateOverrides
+                    .AsNoTracking()
+                    .Include(o => o.OverrideClassroom)
+                    .Where(o => o.IsActive
+                                && o.OverrideDate.Date == today
+                                && todayTemplateIds.Contains(o.SessionTemplateId))
+                    .ToListAsync())
+                    .ToDictionary(o => o.SessionTemplateId);
+
             foreach (var course in courses)
             {
                 var todayTemplates = course.SessionTemplates
@@ -1031,6 +1048,8 @@ namespace UniversiteYoklamaAPI.Services
                             .ToList();
                     }
 
+                    todayOverridesMap.TryGetValue(template.Id, out var todayOverride);
+
                     todaySchedule.Add(new TodayStudentScheduleDto
                     {
                         CourseId = course.Id,
@@ -1048,7 +1067,12 @@ namespace UniversiteYoklamaAPI.Services
                         Status = templateStatus,
                         BlockGroupId = activeSession?.BlockGroupId,
                         BlockSize = activeSession?.BlockSize,
-                        BlockTimeRanges = blockRanges
+                        BlockTimeRanges = blockRanges,
+                        HasOverride = todayOverride != null,
+                        OverrideClassroomName = todayOverride?.OverrideClassroom?.Name,
+                        OverrideBuildingName = todayOverride?.OverrideClassroom?.BuildingName,
+                        OverrideStartTime = todayOverride?.OverrideStartTime,
+                        OverrideEndTime = todayOverride?.OverrideEndTime
                     });
                 }
 

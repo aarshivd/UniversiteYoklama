@@ -7,7 +7,7 @@ import {
   useCameraFormat,
   useCodeScanner,
 } from 'react-native-vision-camera';
-import { CheckCircle2, XCircle, Loader, Flashlight, ScanLine, ZapOff } from 'lucide-react-native';
+import { CheckCircle2, XCircle, Loader, Flashlight, ScanLine, ZapOff, MapPin, AlertTriangle } from 'lucide-react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -27,6 +27,8 @@ import { useTheme } from '@theme/ThemeContext';
 import { attendanceApi } from '@services/api/attendanceApi';
 import { locationService } from '@services/location/locationService';
 import { isMockLocation } from '@services/security/mockDetector';
+import { useNextUpcomingSession } from '@hooks/useNextUpcomingSession';
+import { haversineDistance } from '@/utils/haversine';
 
 type ScanState = 'idle' | 'processing' | 'success' | 'error';
 
@@ -44,6 +46,36 @@ export default function QRScannerScreen() {
   const [zoomLevel, setZoomLevel] = useState<number>(1);
   const lastScannedAt = useRef<number>(0);
   const cameraRef = useRef<Camera>(null);
+
+  const { nextSession } = useNextUpcomingSession();
+  const [studentLocation, setStudentLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    locationService
+      .getCurrentLocation()
+      .then((loc) => {
+        if (mounted) setStudentLocation({ latitude: loc.latitude, longitude: loc.longitude });
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const distanceInfo = useMemo(() => {
+    if (!studentLocation || !nextSession?.latitude || !nextSession?.longitude) return null;
+    const distance = Math.round(
+      haversineDistance(
+        studentLocation.latitude,
+        studentLocation.longitude,
+        Number(nextSession.latitude),
+        Number(nextSession.longitude),
+      ),
+    );
+    const tolerance = nextSession.tolerance ?? 50;
+    return { distance, tolerance, isInRange: distance <= tolerance };
+  }, [studentLocation, nextSession?.latitude, nextSession?.longitude, nextSession?.tolerance]);
 
   const device = useCameraDevice('back');
 
@@ -302,6 +334,59 @@ export default function QRScannerScreen() {
           <View style={styles.maskRow}>
             <View style={styles.maskFill} />
           </View>
+
+          {/* Mesafe preview (sadece idle + nextSession + koordinatlar varken) */}
+          {scanState === 'idle' && distanceInfo && nextSession && (
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 24,
+                left: 16,
+                right: 16,
+                alignItems: 'center',
+                zIndex: 10,
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderRadius: 12,
+                  backgroundColor: distanceInfo.isInRange
+                    ? 'rgba(16,185,129,0.18)'
+                    : 'rgba(245,158,11,0.20)',
+                  borderWidth: 1,
+                  borderColor: distanceInfo.isInRange
+                    ? 'rgba(16,185,129,0.55)'
+                    : 'rgba(245,158,11,0.65)',
+                }}
+              >
+                {distanceInfo.isInRange ? (
+                  <MapPin size={14} color="#10b981" />
+                ) : (
+                  <AlertTriangle size={14} color="#f59e0b" />
+                )}
+                <View>
+                  <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '700' }}>
+                    {nextSession.classroomName}
+                    {nextSession.buildingName ? ` · ${nextSession.buildingName}` : ''}
+                  </Text>
+                  <Text style={{ color: '#FFF', fontSize: 11, opacity: 0.85, marginTop: 1 }}>
+                    {distanceInfo.isInRange
+                      ? t('classroom.distanceOk', {
+                          distance: distanceInfo.distance,
+                          tolerance: distanceInfo.tolerance,
+                        })
+                      : t('classroom.distanceFar', { distance: distanceInfo.distance })}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          )}
 
           {/* Sonuç overlay */}
           {scanState !== 'idle' && (

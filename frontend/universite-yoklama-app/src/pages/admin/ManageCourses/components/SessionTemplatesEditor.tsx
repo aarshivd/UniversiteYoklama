@@ -10,6 +10,7 @@ import { Button } from '@/components/atoms/Button';
 import { Select } from '@/components/atoms/Select';
 import { TimePicker } from '@/components/atoms/TimePicker';
 import { Badge } from '@/components/atoms/Badge';
+import { ConflictWarningBadge } from '@/components/molecules/ConflictWarningBadge';
 import type { CreateCourseFormData, Classroom } from '../types';
 import { DAYS_OF_WEEK, SESSION_TYPES } from '../types';
 
@@ -18,6 +19,8 @@ interface SessionTemplatesEditorProps {
   errors: FieldErrors<CreateCourseFormData>;
   classrooms: Classroom[];
   setValue: UseFormSetValue<CreateCourseFormData>;
+  teacherId?: number;
+  courseId?: number;
 }
 
 export default function SessionTemplatesEditor({
@@ -25,6 +28,8 @@ export default function SessionTemplatesEditor({
   errors,
   classrooms,
   setValue,
+  teacherId,
+  courseId,
 }: SessionTemplatesEditorProps) {
   const { t } = useTranslation();
   const { fields, append, remove } = useFieldArray({
@@ -204,6 +209,19 @@ export default function SessionTemplatesEditor({
                     .filter(Boolean)
                     .join(', ')}
                 </div>
+              )}
+
+              {teacherId && (
+                <ConflictWarningBadge
+                  mode="template"
+                  classroomId={watchedTemplates?.[index]?.classroomId ?? field.classroomId}
+                  teacherId={teacherId}
+                  courseId={courseId}
+                  dayOfWeek={watchedTemplates?.[index]?.dayOfWeek ?? field.dayOfWeek}
+                  startTime={watchedTemplates?.[index]?.startTime ?? field.startTime}
+                  endTime={watchedTemplates?.[index]?.endTime ?? field.endTime}
+                  excludeTemplateId={courseId}
+                />
               )}
             </motion.div>
           ))}

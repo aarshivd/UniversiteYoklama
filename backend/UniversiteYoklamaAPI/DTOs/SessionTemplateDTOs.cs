@@ -160,6 +160,15 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool HasOverride { get; set; }
         public int? OverrideId { get; set; }
 
+        public int? OverrideClassroomId { get; set; }
+        public string? OverrideClassroomName { get; set; }
+        public string? OverrideBuildingName { get; set; }
+        public TimeSpan? OverrideStartTimeValue { get; set; }
+        public TimeSpan? OverrideEndTimeValue { get; set; }
+
+        public int? OriginalClassroomId { get; set; }
+        public string? OriginalClassroomName { get; set; }
+
         public bool IsPast { get; set; }
         public bool IsCurrentlyActive { get; set; }
         public bool IsUpcoming { get; set; }

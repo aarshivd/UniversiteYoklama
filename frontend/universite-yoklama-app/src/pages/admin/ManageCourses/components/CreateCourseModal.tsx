@@ -395,6 +395,7 @@ export default function CreateCourseModal({
                     errors={errors}
                     classrooms={classrooms}
                     setValue={setValue}
+                    teacherId={formValues.teacherId}
                   />
                 </GlassCard>
               </motion.div>

@@ -254,6 +254,8 @@ export default function EditCourseModal({
             errors={errors as any}
             classrooms={classrooms}
             setValue={setValue as any}
+            teacherId={course.teacherId}
+            courseId={course.id}
           />
         </GlassCard>
 

@@ -20,6 +20,15 @@ export interface ExpandedSession {
   isSingleSession: boolean;
   attendanceSessionId?: number;
   hasActiveAttendance: boolean;
+  hasOverride?: boolean;
+  overrideId?: number | null;
+  overrideClassroomId?: number | null;
+  overrideClassroomName?: string | null;
+  overrideBuildingName?: string | null;
+  overrideStartTimeValue?: string | null;
+  overrideEndTimeValue?: string | null;
+  originalClassroomId?: number | null;
+  originalClassroomName?: string | null;
 }
 
 export const scheduleApi = {

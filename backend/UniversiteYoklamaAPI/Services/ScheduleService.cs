@@ -277,6 +277,15 @@ namespace UniversiteYoklamaAPI.Services
                     TemplateId = template.Id,
                     HasOverride = hasOverride,
                     OverrideId = hasOverride ? overrideData!.Id : null,
+                    OverrideClassroomId = hasOverride ? overrideData!.OverrideClassroomId : null,
+                    OverrideClassroomName = hasOverride && overrideData!.OverrideClassroom != null
+                        ? overrideData.OverrideClassroom.Name : null,
+                    OverrideBuildingName = hasOverride && overrideData!.OverrideClassroom != null
+                        ? overrideData.OverrideClassroom.BuildingName : null,
+                    OverrideStartTimeValue = hasOverride ? overrideData!.OverrideStartTime : null,
+                    OverrideEndTimeValue = hasOverride ? overrideData!.OverrideEndTime : null,
+                    OriginalClassroomId = template.ClassroomId,
+                    OriginalClassroomName = template.Classroom?.Name,
                     Notes = notes,
                     IsPast = current.Date.Add(endTime) < _timeService.GetNow(),
                     IsCurrentlyActive = current.Date.Add(startTime) <= _timeService.GetNow() && current.Date.Add(endTime) >= _timeService.GetNow(),

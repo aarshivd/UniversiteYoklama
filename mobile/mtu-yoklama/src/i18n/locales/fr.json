@@ -2223,5 +2223,12 @@
     "theoretical": "Théorique",
     "practical": "Pratique",
     "summary": "{{absences}}/{{limit}} absences"
+  },
+  "classroom": {
+    "overridden": "Salle modifiée",
+    "distanceOk": "{{distance}}m de distance · Tolérance {{tolerance}}m",
+    "distanceFar": "{{distance}}m de distance — rapprochez-vous de la salle",
+    "locationCheck": "Vérification de la position…",
+    "noUpcomingSession": "Pas de séance à venir"
   }
 }

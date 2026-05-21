@@ -138,6 +138,8 @@ export interface UpcomingSessionMobile {
   courseCode: string;
   classroomName?: string;
   buildingName?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   sessionType: string;
   startTime: string;
   endTime: string;
