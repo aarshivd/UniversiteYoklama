@@ -25,6 +25,7 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { coursesApi, scheduleApi } from '@/services/api';
 import { useSemesters, useCurrentSemester } from '@/hooks/useSemesters';
 import { toast } from '@/components/molecules/Toast';
+import { calculateSemesterWeeks } from '@/utils/semester';
 
 import SessionTemplatesEditor from './SessionTemplatesEditor';
 import type {
@@ -433,6 +434,7 @@ export default function CreateCourseModal({
                     const practicalCount = formValues.sessionTemplates?.filter(
                       st => st.sessionType === 'Practical'
                     ).length || 0;
+                    const semesterWeeks = calculateSemesterWeeks(currentSemester);
 
                     return (
                       <div className="space-y-6">
@@ -444,6 +446,8 @@ export default function CreateCourseModal({
                             control={control}
                             setValue={setValue}
                             sessionCount={theoreticalCount}
+                            weeksPerSemester={semesterWeeks}
+                            defaultMode="percentage"
                           />
                         )}
 
@@ -455,6 +459,8 @@ export default function CreateCourseModal({
                             control={control}
                             setValue={setValue}
                             sessionCount={practicalCount}
+                            weeksPerSemester={semesterWeeks}
+                            defaultMode="percentage"
                           />
                         )}
 

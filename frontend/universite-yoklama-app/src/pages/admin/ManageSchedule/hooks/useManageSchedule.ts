@@ -9,7 +9,7 @@ import { useCurrentSemester } from '@/hooks/useSemesters';
 import { isWeekExamWeek, type ExamWeekInfo } from '@/utils/examWeek';
 import { EXAM_TYPE_LABELS } from '@/types/exam.types';
 import type { ExamType } from '@/types/exam.types';
-import { getDay, parseISO, addDays, isWithinInterval, format } from 'date-fns';
+import { getDay, parseISO, addDays, isWithinInterval, format, startOfWeek } from 'date-fns';
 
 const NO_EXAM_WEEK: ExamWeekInfo = { isExamWeek: false, examType: null, examTypeLabel: null };
 
@@ -68,7 +68,14 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
     return isWeekExamWeek(weekStartDate, end, currentSemester);
   }, [weekStartDate?.getTime(), currentSemester?.id]);
 
-  const calendarSessions: CalendarSession[] = courses.flatMap((course: Course) => {
+  const isWeekWithinSemester = useMemo(() => {
+    if (!currentSemester?.startDate || !currentSemester?.endDate || !weekStartDate) return false;
+    const semStartWeek = startOfWeek(new Date(currentSemester.startDate), { weekStartsOn: 1 });
+    const semEndWeek = startOfWeek(new Date(currentSemester.endDate), { weekStartsOn: 1 });
+    return weekStartDate >= semStartWeek && weekStartDate <= semEndWeek;
+  }, [currentSemester?.id, weekStartDate?.getTime()]);
+
+  const calendarSessions: CalendarSession[] = !isWeekWithinSemester ? [] : courses.flatMap((course: Course) => {
     const sessions: CalendarSession[] = [];
 
     const templates: SessionTemplate[] = course.sessionTemplates || [];

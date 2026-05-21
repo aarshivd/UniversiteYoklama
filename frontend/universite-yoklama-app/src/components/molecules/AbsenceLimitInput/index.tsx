@@ -15,7 +15,8 @@ interface AbsenceLimitInputProps {
   control: Control<any>;
   setValue: UseFormSetValue<any>;
   sessionCount: number;
-  weeksPerSemester?: number;
+  weeksPerSemester: number;
+  defaultMode?: 'count' | 'percentage';
 }
 
 export function AbsenceLimitInput({
@@ -25,16 +26,28 @@ export function AbsenceLimitInput({
   control,
   setValue,
   sessionCount,
-  weeksPerSemester = 14,
+  weeksPerSemester,
+  defaultMode = 'count',
 }: AbsenceLimitInputProps) {
   const countValue = useWatch({ control, name: countFieldName });
   const percentageValue = useWatch({ control, name: percentageFieldName });
 
-  const [mode, setMode] = useState<'count' | 'percentage'>(() =>
-    percentageValue != null ? 'percentage' : 'count'
-  );
+  const [mode, setMode] = useState<'count' | 'percentage'>(() => {
+    if (percentageValue != null) return 'percentage';
+    if (countValue != null) return 'count';
+    return defaultMode;
+  });
 
   const totalSessions = sessionCount * weeksPerSemester;
+
+  if (weeksPerSemester <= 0) {
+    return (
+      <div className="space-y-3">
+        <span className="text-sm font-medium text-mtu-gray-600 dark:text-mtu-gray-300">{label}</span>
+        <p className="text-sm text-mtu-gray-500">Dönem bilgisi yükleniyor…</p>
+      </div>
+    );
+  }
 
   const modeOptions = [
     { value: 'count', label: 'Sayısal', icon: <Hash className="w-4 h-4" /> },

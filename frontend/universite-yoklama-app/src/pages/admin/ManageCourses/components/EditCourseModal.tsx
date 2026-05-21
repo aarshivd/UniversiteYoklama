@@ -17,6 +17,8 @@ import { Select } from '@/components/atoms/Select';
 import { Spinner } from '@/components/atoms/Spinner';
 import { coursesApi, scheduleApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import { useCurrentSemester } from '@/hooks/useSemesters';
+import { calculateSemesterWeeks } from '@/utils/semester';
 
 import SessionTemplatesEditor from './SessionTemplatesEditor';
 import type { Course, Teacher, Classroom, UpdateCourseFormData, UpdateCourseDto } from '../types';
@@ -39,6 +41,7 @@ export default function EditCourseModal({
 }: EditCourseModalProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { currentSemester } = useCurrentSemester();
 
   const {
     control,
@@ -281,6 +284,7 @@ export default function EditCourseModal({
             const practicalCount = formValues.sessionTemplates?.filter(
               st => st.sessionType === 'Practical'
             ).length || 0;
+            const semesterWeeks = calculateSemesterWeeks(currentSemester);
 
             return (
               <div className="space-y-6">
@@ -293,6 +297,7 @@ export default function EditCourseModal({
                     control={control}
                     setValue={setValue}
                     sessionCount={theoreticalCount}
+                    weeksPerSemester={semesterWeeks}
                   />
                 )}
 
@@ -305,6 +310,7 @@ export default function EditCourseModal({
                     control={control}
                     setValue={setValue}
                     sessionCount={practicalCount}
+                    weeksPerSemester={semesterWeeks}
                   />
                 )}
 

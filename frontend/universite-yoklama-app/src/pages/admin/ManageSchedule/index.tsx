@@ -1,7 +1,7 @@
 'use client';
 
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -60,14 +60,46 @@ export default function ManageSchedule() {
     sessionType: undefined,
   });
 
-  const [currentWeekStart, setCurrentWeekStart] = useState<Date>(
-    startOfWeek(new Date(), { weekStartsOn: 1 })
-  );
+  const [currentWeekStart, setCurrentWeekStart] = useState<Date>(() => {
+    const todayWeek = startOfWeek(new Date(), { weekStartsOn: 1 });
+    if (!currentSemester?.startDate || !currentSemester?.endDate) return todayWeek;
+    const semStart = new Date(currentSemester.startDate);
+    const semEnd = new Date(currentSemester.endDate);
+    const today = new Date();
+    if (today < semStart) return startOfWeek(semStart, { weekStartsOn: 1 });
+    if (today > semEnd) return startOfWeek(semEnd, { weekStartsOn: 1 });
+    return todayWeek;
+  });
+
+  useEffect(() => {
+    if (!currentSemester?.startDate || !currentSemester?.endDate) return;
+    const semStartWeek = startOfWeek(new Date(currentSemester.startDate), { weekStartsOn: 1 });
+    const semEndWeek = startOfWeek(new Date(currentSemester.endDate), { weekStartsOn: 1 });
+    if (currentWeekStart < semStartWeek) {
+      setCurrentWeekStart(semStartWeek);
+    } else if (currentWeekStart > semEndWeek) {
+      setCurrentWeekStart(semEndWeek);
+    }
+  }, [currentSemester?.id]);
 
   const isCurrentWeek = useMemo(
     () => isSameWeek(currentWeekStart, new Date(), { weekStartsOn: 1 }),
     [currentWeekStart]
   );
+
+  const { canGoBack, canGoForward, isTodayInSemester } = useMemo(() => {
+    if (!currentSemester?.startDate || !currentSemester?.endDate) {
+      return { canGoBack: true, canGoForward: true, isTodayInSemester: true };
+    }
+    const semStartWeek = startOfWeek(new Date(currentSemester.startDate), { weekStartsOn: 1 });
+    const semEndWeek = startOfWeek(new Date(currentSemester.endDate), { weekStartsOn: 1 });
+    const today = new Date();
+    return {
+      canGoBack: subWeeks(currentWeekStart, 1) >= semStartWeek,
+      canGoForward: addWeeks(currentWeekStart, 1) <= semEndWeek,
+      isTodayInSemester: today >= new Date(currentSemester.startDate) && today <= new Date(currentSemester.endDate),
+    };
+  }, [currentWeekStart, currentSemester?.id]);
 
   const weekLabel = useMemo(() => {
   
@@ -357,13 +389,13 @@ export default function ManageSchedule() {
       <motion.div variants={itemVariants}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={goToPrevWeek}>
+            <Button variant="outline" size="sm" onClick={goToPrevWeek} disabled={!canGoBack}>
               <ChevronLeft className="w-4 h-4" />
             </Button>
-            <Button variant="outline" size="sm" onClick={goToNextWeek}>
+            <Button variant="outline" size="sm" onClick={goToNextWeek} disabled={!canGoForward}>
               <ChevronRight className="w-4 h-4" />
             </Button>
-            {!isCurrentWeek && (
+            {!isCurrentWeek && isTodayInSemester && (
               <Button variant="outline-turquoise" size="sm" onClick={goToCurrentWeek}>
                 Bu Hafta
               </Button>

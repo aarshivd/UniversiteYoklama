@@ -20,6 +20,8 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { coursesApi } from '@/services/api';
+import { useCurrentSemester } from '@/hooks/useSemesters';
+import { calculateSemesterWeeks } from '@/utils/semester';
 import type { Course } from '../types';
 import { DAYS_OF_WEEK, SESSION_TYPES } from '../types';
 
@@ -39,6 +41,8 @@ export default function CourseDetailDrawer({
   onManageStudents,
 }: CourseDetailDrawerProps) {
   const { t } = useTranslation();
+  const { currentSemester } = useCurrentSemester();
+  const weeksPerSemester = calculateSemesterWeeks(currentSemester) || 14;
 
   const { data: students = [], isLoading: loadingStudents } = useQuery({
     queryKey: ['course-students', course.id],
@@ -203,7 +207,7 @@ export default function CourseDetailDrawer({
                           <>
                             <span>%{course.theoreticalAbsenceLimitPercentage}</span>
                             <span className="block text-sm font-normal text-mtu-gray-500 dark:text-mtu-gray-400">
-                              ≈ {Math.ceil(course.theoreticalSessionCount * 14 * course.theoreticalAbsenceLimitPercentage / 100)} oturum
+                              ≈ {Math.ceil(course.theoreticalSessionCount * weeksPerSemester * course.theoreticalAbsenceLimitPercentage / 100)} oturum
                             </span>
                           </>
                         )
@@ -220,7 +224,7 @@ export default function CourseDetailDrawer({
                           <>
                             <span>%{course.practicalAbsenceLimitPercentage}</span>
                             <span className="block text-sm font-normal text-mtu-gray-500 dark:text-mtu-gray-400">
-                              ≈ {Math.ceil(course.practicalSessionCount * 14 * course.practicalAbsenceLimitPercentage / 100)} oturum
+                              ≈ {Math.ceil(course.practicalSessionCount * weeksPerSemester * course.practicalAbsenceLimitPercentage / 100)} oturum
                             </span>
                           </>
                         )
