@@ -152,7 +152,7 @@ export default function ClassroomForm({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title={isEditing ? 'Derslik Düzenle' : 'Yeni Derslik Ekle'}
+      title={isEditing ? t('classroom.editClassroom') : t('classroom.newClassroom')}
       size="3xl"
     >
       <form onSubmit={onSubmit} className="space-y-6">

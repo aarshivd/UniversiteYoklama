@@ -1997,5 +1997,16 @@
   },
   "misc": {
     "timeRemaining": "Temps restant"
+  },
+  "classroom": {
+    "manageTitle": "Gestion des salles",
+    "newClassroom": "Ajouter une salle",
+    "editClassroom": "Modifier la salle",
+    "inUseError": "Cette salle est en cours d'utilisation. Supprimez d'abord les séances dépendantes.",
+    "conflictWarning": "Conflit d'horaire",
+    "conflictDetail": "{{course}} utilise cette salle au même moment ({{time}})",
+    "createSuccess": "Salle créée avec succès",
+    "updateSuccess": "Salle mise à jour",
+    "deleteSuccess": "Salle supprimée"
   }
 }

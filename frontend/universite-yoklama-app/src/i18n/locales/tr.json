@@ -2179,5 +2179,16 @@
   },
   "misc": {
     "timeRemaining": "Kalan Süre"
+  },
+  "classroom": {
+    "manageTitle": "Derslik Yönetimi",
+    "newClassroom": "Yeni Derslik Ekle",
+    "editClassroom": "Derslik Düzenle",
+    "inUseError": "Bu derslik aktif olarak kullanılıyor. Önce bağımlı oturumları kaldırın.",
+    "conflictWarning": "Çakışma uyarısı",
+    "conflictDetail": "{{course}} dersi bu sınıfta aynı saatte ({{time}})",
+    "createSuccess": "Derslik başarıyla oluşturuldu",
+    "updateSuccess": "Derslik güncellendi",
+    "deleteSuccess": "Derslik kaldırıldı"
   }
 }

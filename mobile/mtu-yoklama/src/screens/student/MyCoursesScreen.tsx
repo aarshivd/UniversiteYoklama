@@ -178,7 +178,7 @@ export default function MyCoursesScreen() {
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Clock size={14} color={colors.text.tertiary} />
                         <Text style={{ fontSize: fs.small, color: colors.text.tertiary }} numberOfLines={1}>
-                          {t('courses.theoretical')}: {getDayLabel(t, theoreticalTemplate.dayOfWeek)} {theoreticalTemplate.startTime}–{theoreticalTemplate.endTime} · {theoreticalTemplate.classroomName}
+                          {t('courses.theoretical')}: {getDayLabel(t, theoreticalTemplate.dayOfWeek)} {theoreticalTemplate.startTime}–{theoreticalTemplate.endTime} · {theoreticalTemplate.classroomName}{theoreticalTemplate.buildingName ? ` · ${theoreticalTemplate.buildingName}` : ''}
                         </Text>
                       </View>
                     )}
@@ -186,7 +186,7 @@ export default function MyCoursesScreen() {
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Clock size={14} color={colors.text.tertiary} />
                         <Text style={{ fontSize: fs.small, color: colors.text.tertiary }} numberOfLines={1}>
-                          {t('courses.practical')}: {getDayLabel(t, practicalTemplate.dayOfWeek)} {practicalTemplate.startTime}–{practicalTemplate.endTime} · {practicalTemplate.classroomName}
+                          {t('courses.practical')}: {getDayLabel(t, practicalTemplate.dayOfWeek)} {practicalTemplate.startTime}–{practicalTemplate.endTime} · {practicalTemplate.classroomName}{practicalTemplate.buildingName ? ` · ${practicalTemplate.buildingName}` : ''}
                         </Text>
                       </View>
                     )}

@@ -18,12 +18,18 @@ namespace UniversiteYoklamaAPI.Controllers
         private readonly ApplicationDbContext _context;
         private readonly IAuditLogService _auditLogService;
         private readonly IMemoryCache _cache;
+        private readonly ILogger<ClassroomsController> _logger;
 
-        public ClassroomsController(ApplicationDbContext context, IAuditLogService auditLogService, IMemoryCache cache)
+        public ClassroomsController(
+            ApplicationDbContext context,
+            IAuditLogService auditLogService,
+            IMemoryCache cache,
+            ILogger<ClassroomsController> logger)
         {
             _context = context;
             _auditLogService = auditLogService;
             _cache = cache;
+            _logger = logger;
         }
 
         private static string ClassroomsCacheKey(int departmentId) => $"classrooms_dept_{departmentId}";
@@ -292,7 +298,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 var classroom = await _context.Classrooms
-                    .Include(c => c.Courses)
                     .FirstOrDefaultAsync(c => c.Id == id && c.DepartmentId == departmentId.Value);
 
                 if (classroom == null)
@@ -300,51 +305,48 @@ namespace UniversiteYoklamaAPI.Controllers
                     return NotFound(ApiResponseDto<bool>.ErrorResult("Sınıf bulunamadı veya erişim yetkiniz yok."));
                 }
 
+                if (!classroom.IsActive)
                 {
-                    var courseIds = classroom.Courses.Select(c => c.Id).ToList();
-
-                    var sessions = await _context.AttendanceSessions.Where(s => courseIds.Contains(s.CourseId)).ToListAsync();
-                    var sessionIds = sessions.Select(s => s.Id).ToList();
-
-                    if (sessionIds.Any())
-                    {
-                        var attendanceRecords = await _context.AttendanceRecords.Where(ar => sessionIds.Contains(ar.SessionId)).ToListAsync();
-                        if (attendanceRecords.Any()) _context.AttendanceRecords.RemoveRange(attendanceRecords);
-                    }
-                    
-                    if (sessions.Any()) _context.AttendanceSessions.RemoveRange(sessions);
-                    
-                    foreach (var courseId in courseIds)
-                    {
-                        var studentCourses = await _context.StudentCourses.Where(sc => sc.CourseId == courseId).ToListAsync();
-                        if (studentCourses.Any()) _context.StudentCourses.RemoveRange(studentCourses);
-                        
-                        var sessionTemplates = await _context.SessionTemplates.Where(st => st.CourseId == courseId).ToListAsync();
-                        if (sessionTemplates.Any()) _context.SessionTemplates.RemoveRange(sessionTemplates);
-
-                        var singleSessions = await _context.SingleSessions.Where(ss => ss.CourseId == courseId).ToListAsync();
-                        if (singleSessions.Any()) _context.SingleSessions.RemoveRange(singleSessions);
-
-                        var course = await _context.Courses.FindAsync(courseId);
-                        if (course != null) _context.Courses.Remove(course);
-                    }
-
-                    var deptId = classroom.DepartmentId;
-                    _context.Classrooms.Remove(classroom);
-
-                    await _context.SaveChangesAsync();
-                    InvalidateClassroomsCache(deptId);
-
-                    var userId = GetCurrentUserId();
-                    await _auditLogService.LogAsync(AuditActions.ClassroomDeleted, userId,
-                        $"{classroom.Name} ({classroom.BuildingName}) sınıfı silindi",
-                        HttpContext, entityType: "Classroom", entityId: classroom.Id);
-
-                    return Ok(ApiResponseDto<bool>.SuccessResult(true, "Sınıf başarıyla silindi."));
+                    return BadRequest(ApiResponseDto<bool>.ErrorResult("Bu derslik zaten kaldırılmış."));
                 }
+
+                var hasActiveSessionTemplate = await _context.SessionTemplates
+                    .AnyAsync(st => st.ClassroomId == id && st.IsActive);
+                var hasActiveSingleSession = await _context.SingleSessions
+                    .AnyAsync(ss => ss.ClassroomId == id && ss.IsActive);
+                var hasActiveAttendanceSession = await _context.AttendanceSessions
+                    .AnyAsync(ats => ats.ClassroomId == id && ats.IsActive);
+                var hasActiveExamSession = await _context.ExamSessions
+                    .AnyAsync(es => es.ClassroomId == id && es.IsActive);
+
+                if (hasActiveSessionTemplate || hasActiveSingleSession
+                    || hasActiveAttendanceSession || hasActiveExamSession)
+                {
+                    var reasons = new List<string>();
+                    if (hasActiveSessionTemplate) reasons.Add("haftalık ders şablonu");
+                    if (hasActiveSingleSession) reasons.Add("tek seferlik ders");
+                    if (hasActiveAttendanceSession) reasons.Add("aktif yoklama");
+                    if (hasActiveExamSession) reasons.Add("aktif sınav");
+
+                    return Conflict(ApiResponseDto<bool>.ErrorResult(
+                        $"Bu derslik aktif olarak kullanılıyor ({string.Join(", ", reasons)}). " +
+                        "Önce bağımlı oturumları kaldırın."));
+                }
+
+                classroom.IsActive = false;
+                await _context.SaveChangesAsync();
+                InvalidateClassroomsCache(classroom.DepartmentId);
+
+                var userId = GetCurrentUserId();
+                await _auditLogService.LogAsync(AuditActions.ClassroomDeleted, userId,
+                    $"{classroom.Name} ({classroom.BuildingName}) sınıfı pasifleştirildi (soft-delete)",
+                    HttpContext, entityType: "Classroom", entityId: classroom.Id);
+
+                return Ok(ApiResponseDto<bool>.SuccessResult(true, "Sınıf başarıyla kaldırıldı."));
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "DeleteClassroom hata: Id={Id}", id);
                 return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
             }
         }

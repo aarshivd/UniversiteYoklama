@@ -2179,5 +2179,16 @@
   },
   "misc": {
     "timeRemaining": "Time Remaining"
+  },
+  "classroom": {
+    "manageTitle": "Classroom Management",
+    "newClassroom": "Add Classroom",
+    "editClassroom": "Edit Classroom",
+    "inUseError": "This classroom is in active use. Remove dependent sessions first.",
+    "conflictWarning": "Scheduling conflict",
+    "conflictDetail": "{{course}} is using this classroom at the same time ({{time}})",
+    "createSuccess": "Classroom created successfully",
+    "updateSuccess": "Classroom updated",
+    "deleteSuccess": "Classroom removed"
   }
 }

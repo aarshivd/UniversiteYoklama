@@ -169,6 +169,8 @@ export interface StudentAttendance {
   isLocationValid?: boolean;
   distanceFromClassroom?: number;
   status: string;
+  classroomName?: string | null;
+  buildingName?: string | null;
   ipAddress?: string | null;
   userAgent?: string | null;
   deviceHash?: string | null;
