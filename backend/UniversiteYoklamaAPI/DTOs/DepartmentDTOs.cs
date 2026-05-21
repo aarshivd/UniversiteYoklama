@@ -290,6 +290,9 @@ public class StudentAbsenceLimitDto
 
     public string OverallRiskLevel { get; set; } = "Safe";
     public bool IsAtRisk { get; set; }
+
+    public bool IsFailedByAbsence { get; set; }
+    public DateTime? FailedByAbsenceAt { get; set; }
 }
 
 public static class AbsenceRiskLevel

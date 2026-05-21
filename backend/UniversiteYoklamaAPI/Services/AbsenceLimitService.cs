@@ -93,6 +93,22 @@ namespace UniversiteYoklamaAPI.Services
 
             var overallRisk = GetHighestRisk(theoreticalRisk, practicalRisk);
 
+            var enrollment = await _context.StudentCourses
+                .FirstOrDefaultAsync(sc => sc.StudentId == studentId
+                                            && sc.CourseId == courseId
+                                            && sc.IsActive);
+
+            if (enrollment != null
+                && overallRisk == AbsenceRiskLevel.Exceeded
+                && !enrollment.IsFailedByAbsence)
+            {
+                enrollment.IsFailedByAbsence = true;
+                enrollment.FailedByAbsenceAt = DateTime.UtcNow;
+                enrollment.FailedTheoreticalAbsences = theoreticalAbsences;
+                enrollment.FailedPracticalAbsences = practicalAbsences;
+                await _context.SaveChangesAsync();
+            }
+
             return new StudentAbsenceLimitDto
             {
                 StudentId = studentId,
@@ -119,7 +135,10 @@ namespace UniversiteYoklamaAPI.Services
                 PracticalRiskLevel = practicalRisk,
 
                 OverallRiskLevel = overallRisk,
-                IsAtRisk = overallRisk != AbsenceRiskLevel.Safe
+                IsAtRisk = overallRisk != AbsenceRiskLevel.Safe,
+
+                IsFailedByAbsence = enrollment?.IsFailedByAbsence ?? false,
+                FailedByAbsenceAt = enrollment?.FailedByAbsenceAt
             };
         }
 
@@ -197,6 +216,24 @@ namespace UniversiteYoklamaAPI.Services
                 .ThenBy(r => r.StudentName)
                 .ThenBy(r => r.CourseName)
                 .ToList();
+        }
+
+        public async Task<bool> ResetFailedByAbsenceAsync(int studentId, int courseId)
+        {
+            var enrollment = await _context.StudentCourses
+                .FirstOrDefaultAsync(sc => sc.StudentId == studentId
+                                            && sc.CourseId == courseId
+                                            && sc.IsActive);
+
+            if (enrollment == null || !enrollment.IsFailedByAbsence)
+                return false;
+
+            enrollment.IsFailedByAbsence = false;
+            enrollment.FailedByAbsenceAt = null;
+            enrollment.FailedTheoreticalAbsences = null;
+            enrollment.FailedPracticalAbsences = null;
+            await _context.SaveChangesAsync();
+            return true;
         }
 
         #region Private Helper Methods

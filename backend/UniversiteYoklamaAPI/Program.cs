@@ -556,6 +556,13 @@ builder.Services.AddQuartz(q =>
         .ForJob(threatArchiveKey)
         .WithIdentity("ThreatEventArchiveJob-Trigger")
         .WithCronSchedule("0 30 4 ? * SUN", x => x.InTimeZone(TimeZoneInfo.Utc)));
+
+    var failedAbsenceKey = new JobKey("FailedByAbsenceUpdateJob");
+    q.AddJob<FailedByAbsenceUpdateJob>(opts => opts.WithIdentity(failedAbsenceKey));
+    q.AddTrigger(opts => opts
+        .ForJob(failedAbsenceKey)
+        .WithIdentity("FailedByAbsenceUpdateJob-Trigger")
+        .WithCronSchedule("0 30 2 * * ?", x => x.InTimeZone(TimeZoneInfo.Utc)));
 });
 builder.Services.AddQuartzHostedService(q => q.WaitForJobsToComplete = true);
 

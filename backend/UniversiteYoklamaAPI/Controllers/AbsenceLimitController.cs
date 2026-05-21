@@ -185,5 +185,49 @@ namespace UniversiteYoklamaAPI.Controllers
                 });
             }
         }
+
+        [HttpPost("student/{studentId}/course/{courseId}/reset-failed")]
+        [Authorize(Roles = "Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<ActionResult<ApiResponseDto<bool>>> ResetFailedByAbsence(
+            int studentId,
+            int courseId)
+        {
+            try
+            {
+                var success = await _absenceLimitService.ResetFailedByAbsenceAsync(studentId, courseId);
+
+                if (!success)
+                {
+                    return NotFound(new ApiResponseDto<bool>
+                    {
+                        Success = false,
+                        Message = "Kayit bulunamadi veya zaten kaldi olarak isaretli degil",
+                        Data = false
+                    });
+                }
+
+                _logger.LogInformation(
+                    "FailedByAbsence reset: AdminId={AdminId} StudentId={StudentId} CourseId={CourseId}",
+                    User.FindFirst(ClaimTypes.NameIdentifier)?.Value, studentId, courseId);
+
+                return Ok(new ApiResponseDto<bool>
+                {
+                    Success = true,
+                    Message = "Devamsizliktan kalma durumu sifirlandi",
+                    Data = true
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Reset failed-by-absence hata: StudentId={StudentId} CourseId={CourseId}",
+                    studentId, courseId);
+
+                return StatusCode(500, new ApiResponseDto<bool>
+                {
+                    Success = false,
+                    Message = "Sunucu hatasi."
+                });
+            }
+        }
     }
 }

@@ -2209,5 +2209,19 @@
       "unknown": "انتهاك أمني: {{reason}}",
       "default": "تم اكتشاف انتهاك أمني."
     }
+  },
+  "absence": {
+    "failed": "فشل بسبب الغياب",
+    "lastChance": "الفرصة الأخيرة",
+    "limitReached": "تم بلوغ الحد",
+    "remainingShort": "تبقى {{remaining}}",
+    "warningBannerTitle": "تنبيه — الفرصة الأخيرة",
+    "warningBannerBody": "تقترب من حد الغياب في {{count}} مادة. اضغط للتفاصيل.",
+    "failedBannerTitle": "فشلت بسبب الغياب",
+    "failedBannerBody": "تجاوزت حد الغياب في {{count}} مادة. تواصل مع المرشد.",
+    "viewDetails": "عرض التفاصيل",
+    "theoretical": "نظري",
+    "practical": "عملي",
+    "summary": "غياب {{absences}}/{{limit}}"
   }
 }

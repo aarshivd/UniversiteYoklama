@@ -15,5 +15,7 @@ namespace UniversiteYoklamaAPI.Services
 
         Task<List<StudentAbsenceLimitDto>> GetAtRiskStudentsAsync(
             int? departmentId = null, int? semesterId = null);
+
+        Task<bool> ResetFailedByAbsenceAsync(int studentId, int courseId);
     }
 }

@@ -19,6 +19,8 @@ import { notificationsApi } from '@services/api/notificationsApi';
 import { attendanceApi } from '@services/api/attendanceApi';
 import type { PendingAttendance } from '@services/api/attendanceApi';
 import type { StudentDashboard, TodayStudentSchedule, StudentRisk } from '@services/api/dashboardApi';
+import { useMyAbsences } from '@hooks/useMyAbsences';
+import { RiskBanner } from '@components/banners/RiskBanner';
 
 type StudentStackParamList = {
   StudentTabs: undefined;
@@ -59,6 +61,14 @@ export default function StudentHomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [pendingAttendance, setPendingAttendance] = useState<PendingAttendance | null>(null);
+
+  const { data: absences = [] } = useMyAbsences();
+  const failedCourses = absences.filter((a) => a.isFailedByAbsence);
+  const warningCourses = absences.filter(
+    (a) =>
+      !a.isFailedByAbsence &&
+      (a.overallRiskLevel === 'Critical' || a.overallRiskLevel === 'Warning'),
+  );
 
   const load = useCallback(async () => {
     if (!user?.id) return;
@@ -227,6 +237,25 @@ export default function StudentHomeScreen() {
           ))
         )}
       </View>
+
+      {failedCourses.length > 0 && (
+        <RiskBanner
+          severity="danger"
+          title={t('absence.failedBannerTitle')}
+          message={t('absence.failedBannerBody', { count: failedCourses.length })}
+          actionLabel={t('absence.viewDetails')}
+          onAction={() => navigation.navigate('History')}
+        />
+      )}
+      {failedCourses.length === 0 && warningCourses.length > 0 && (
+        <RiskBanner
+          severity="warning"
+          title={t('absence.warningBannerTitle')}
+          message={t('absence.warningBannerBody', { count: warningCourses.length })}
+          actionLabel={t('absence.viewDetails')}
+          onAction={() => navigation.navigate('History')}
+        />
+      )}
 
       {(dashboard?.riskCourses?.length ?? 0) > 0 && (
         <View>

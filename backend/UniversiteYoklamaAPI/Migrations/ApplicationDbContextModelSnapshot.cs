@@ -2443,7 +2443,19 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<DateTime>("EnrollmentDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("FailedByAbsenceAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("FailedPracticalAbsences")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("FailedTheoreticalAbsences")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsFailedByAbsence")
                         .HasColumnType("bit");
 
                     b.Property<int>("SemesterId")
@@ -2459,7 +2471,12 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.HasIndex("IsActive")
                         .HasDatabaseName("IX_StudentCourses_IsActive");
 
-                    b.HasIndex("SemesterId");
+                    b.HasIndex("SemesterId")
+                        .HasDatabaseName("IX_StudentCourses_SemesterId");
+
+                    b.HasIndex("SemesterId", "IsFailedByAbsence")
+                        .HasDatabaseName("IX_StudentCourses_Semester_Failed")
+                        .HasFilter("[IsFailedByAbsence] = 1");
 
                     b.HasIndex("StudentId", "CourseId")
                         .IsUnique()

@@ -76,11 +76,13 @@ export interface StudentRisk {
   courseId: number;
   courseCode: string;
   courseName: string;
-  riskLevel: 'Critical' | 'Warning';
+  riskLevel: 'Critical' | 'Warning' | 'Exceeded';
   riskType: string;
   currentAbsences: number;
   absenceLimit: number;
   remainingAbsences: number;
+  isFailedByAbsence?: boolean;
+  failedByAbsenceAt?: string | null;
 }
 
 export interface StudentDashboard {

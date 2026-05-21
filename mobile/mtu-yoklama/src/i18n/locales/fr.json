@@ -2209,5 +2209,19 @@
       "unknown": "Violation de sécurité : {{reason}}",
       "default": "Violation de sécurité détectée."
     }
+  },
+  "absence": {
+    "failed": "Échec pour absence",
+    "lastChance": "Dernière chance",
+    "limitReached": "Limite atteinte",
+    "remainingShort": "{{remaining}} restant",
+    "warningBannerTitle": "Attention — dernière chance",
+    "warningBannerBody": "Vous approchez la limite d'absences dans {{count}} cours. Touchez pour les détails.",
+    "failedBannerTitle": "Échec pour absence",
+    "failedBannerBody": "Vous avez dépassé la limite d'absences dans {{count}} cours. Contactez votre conseiller.",
+    "viewDetails": "Voir les détails",
+    "theoretical": "Théorique",
+    "practical": "Pratique",
+    "summary": "{{absences}}/{{limit}} absences"
   }
 }

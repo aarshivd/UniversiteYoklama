@@ -1,9 +1,9 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   View, Text, FlatList, RefreshControl, ScrollView, Pressable,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Clock, User as UserIcon, ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { BookOpen, Clock, User as UserIcon, ChevronLeft, ChevronRight, AlertTriangle, XCircle } from 'lucide-react-native';
 import { ListScaffold } from '@components/scaffolds/ListScaffold';
 import { GlassCard } from '@components/glass/GlassCard';
 import { SegmentedControl } from '@components/ui/SegmentedControl';
@@ -12,6 +12,8 @@ import { useAuthStore } from '@store/authStore';
 import { coursesApi } from '@services/api/coursesApi';
 import type { Course } from '@services/api/coursesApi';
 import { useStudentWeeklySchedule } from '@hooks/useStudentSchedule';
+import { useMyAbsences } from '@hooks/useMyAbsences';
+import type { StudentAbsenceLimit } from '@services/api/absenceLimitsApi';
 import type { ExpandedSession } from '@/types/teacher.types';
 
 const DAY_KEY = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -41,6 +43,13 @@ export default function MyCoursesScreen() {
   const [weekOffset, setWeekOffset] = useState(0);
 
   const { schedule, loading: schedLoading, weekStartDate, weekEndDate } = useStudentWeeklySchedule(weekOffset);
+
+  const { data: absences = [] } = useMyAbsences();
+  const absenceByCourseId = useMemo(() => {
+    const map = new Map<number, StudentAbsenceLimit>();
+    for (const a of absences) map.set(a.courseId, a);
+    return map;
+  }, [absences]);
 
   const load = useCallback(async () => {
     if (!user?.id) return;
@@ -96,6 +105,12 @@ export default function MyCoursesScreen() {
           renderItem={({ item }) => {
             const theoreticalTemplate = item.sessionTemplates?.find((s) => s.sessionType === 'Theoretical');
             const practicalTemplate = item.sessionTemplates?.find((s) => s.sessionType === 'Practical');
+            const absence = absenceByCourseId.get(item.id);
+            const showFailed = absence?.isFailedByAbsence === true;
+            const showWarning = !showFailed && (
+              absence?.overallRiskLevel === 'Warning' ||
+              absence?.overallRiskLevel === 'Critical'
+            );
             return (
               <GlassCard style={{ marginBottom: 12 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
@@ -114,7 +129,45 @@ export default function MyCoursesScreen() {
                       {item.courseCode} · {item.courseType}
                     </Text>
                   </View>
+                  {showFailed && (
+                    <View style={{
+                      flexDirection: 'row', alignItems: 'center', gap: 3,
+                      paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8,
+                      backgroundColor: withOpacity(colors.status.error.DEFAULT, 0.12),
+                    }}>
+                      <XCircle size={12} color={colors.status.error.DEFAULT} />
+                      <Text style={{ fontSize: 11, fontWeight: fw.bold, color: colors.status.error.DEFAULT }}>
+                        {t('absence.failed')}
+                      </Text>
+                    </View>
+                  )}
+                  {showWarning && (
+                    <View style={{
+                      flexDirection: 'row', alignItems: 'center', gap: 3,
+                      paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8,
+                      backgroundColor: withOpacity(colors.status.warning.DEFAULT, 0.12),
+                    }}>
+                      <AlertTriangle size={12} color={colors.status.warning.DEFAULT} />
+                      <Text style={{ fontSize: 11, fontWeight: fw.bold, color: colors.status.warning.DEFAULT }}>
+                        {t('absence.lastChance')}
+                      </Text>
+                    </View>
+                  )}
                 </View>
+                {absence && (absence.theoreticalAbsenceLimit != null || absence.practicalAbsenceLimit != null) && (
+                  <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
+                    {absence.theoreticalAbsenceLimit != null && (
+                      <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>
+                        {t('absence.theoretical')}: {absence.theoreticalAbsences}/{absence.theoreticalAbsenceLimit}
+                      </Text>
+                    )}
+                    {absence.practicalAbsenceLimit != null && (
+                      <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>
+                        {t('absence.practical')}: {absence.practicalAbsences}/{absence.practicalAbsenceLimit}
+                      </Text>
+                    )}
+                  </View>
+                )}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
                   <UserIcon size={14} color={colors.text.tertiary} />
                   <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{item.teacherName}</Text>

@@ -9,6 +9,7 @@ import { FilterChipRow } from '@components/ui/FilterChipRow';
 import { useTheme } from '@theme/ThemeContext';
 import { useAuthStore } from '@store/authStore';
 import { useCurrentSemester } from '@hooks/useCurrentSemester';
+import { useMyAbsences } from '@hooks/useMyAbsences';
 import { attendanceApi } from '@services/api/attendanceApi';
 import type { StudentAttendance } from '@services/api/attendanceApi';
 
@@ -19,11 +20,20 @@ export default function AttendanceHistoryScreen() {
   const { colors, fontSize: fs, fontWeight: fw, screenPadding } = useTheme();
   const { user } = useAuthStore();
   const { currentSemester } = useCurrentSemester();
+  const { data: absences = [] } = useMyAbsences();
 
   const [records, setRecords] = useState<StudentAttendance[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<FilterState>('all');
+
+  const topRisk = React.useMemo(() => {
+    const failed = absences.find((a) => a.isFailedByAbsence);
+    if (failed) return { kind: 'failed' as const, item: failed };
+    const warning = absences.find((a) => a.overallRiskLevel === 'Warning' || a.overallRiskLevel === 'Critical');
+    if (warning) return { kind: 'warning' as const, item: warning };
+    return null;
+  }, [absences]);
 
   const load = useCallback(async () => {
     if (!user?.id) return;
@@ -61,24 +71,50 @@ export default function AttendanceHistoryScreen() {
   ];
 
   const hero = (
-    <GlassCard style={{ flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 12 }}>
-      <View style={{ alignItems: 'center' }}>
-        <Text style={{ fontSize: fs.h2, fontWeight: fw.bold, color: colors.input.focusBorder }}>%{rate}</Text>
-        <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{t('attendance.attendanceRate')}</Text>
-      </View>
-      <View style={{ width: 1, backgroundColor: colors.input.border }} />
-      <View style={{ alignItems: 'center' }}>
-        <Text style={{ fontSize: fs.h2, fontWeight: fw.bold, color: colors.status.success.DEFAULT }}>{totalPresent}</Text>
-        <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{t('attendance.attendanceReceived')}</Text>
-      </View>
-      <View style={{ width: 1, backgroundColor: colors.input.border }} />
-      <View style={{ alignItems: 'center' }}>
-        <Text style={{ fontSize: fs.h2, fontWeight: fw.bold, color: colors.status.error.DEFAULT }}>
-          {records.filter((r) => !r.isPresent && !r.isExcused).length}
-        </Text>
-        <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{t('attendance.attendanceFailed')}</Text>
-      </View>
-    </GlassCard>
+    <View style={{ gap: 8 }}>
+      <GlassCard style={{ flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 12 }}>
+        <View style={{ alignItems: 'center' }}>
+          <Text style={{ fontSize: fs.h2, fontWeight: fw.bold, color: colors.input.focusBorder }}>%{rate}</Text>
+          <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{t('attendance.attendanceRate')}</Text>
+        </View>
+        <View style={{ width: 1, backgroundColor: colors.input.border }} />
+        <View style={{ alignItems: 'center' }}>
+          <Text style={{ fontSize: fs.h2, fontWeight: fw.bold, color: colors.status.success.DEFAULT }}>{totalPresent}</Text>
+          <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{t('attendance.attendanceReceived')}</Text>
+        </View>
+        <View style={{ width: 1, backgroundColor: colors.input.border }} />
+        <View style={{ alignItems: 'center' }}>
+          <Text style={{ fontSize: fs.h2, fontWeight: fw.bold, color: colors.status.error.DEFAULT }}>
+            {records.filter((r) => !r.isPresent && !r.isExcused).length}
+          </Text>
+          <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{t('attendance.attendanceFailed')}</Text>
+        </View>
+      </GlassCard>
+      {topRisk && (
+        <GlassCard style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          paddingVertical: 10,
+          borderColor: topRisk.kind === 'failed' ? colors.status.error.DEFAULT : colors.status.warning.DEFAULT,
+          borderWidth: 1,
+        }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: fs.small, fontWeight: fw.bold, color: topRisk.kind === 'failed' ? colors.status.error.DEFAULT : colors.status.warning.DEFAULT }}>
+              {topRisk.kind === 'failed' ? t('absence.failed') : t('absence.lastChance')}
+            </Text>
+            <Text style={{ fontSize: fs.small, color: colors.text.primary, marginTop: 2 }} numberOfLines={1}>
+              {topRisk.item.courseCode} — {topRisk.item.courseName}
+            </Text>
+          </View>
+          {topRisk.item.theoreticalAbsenceLimit != null && (
+            <Text style={{ fontSize: fs.small, color: colors.text.tertiary, fontFamily: 'monospace' }}>
+              {topRisk.item.theoreticalAbsences}/{topRisk.item.theoreticalAbsenceLimit}
+            </Text>
+          )}
+        </GlassCard>
+      )}
+    </View>
   );
 
   return (

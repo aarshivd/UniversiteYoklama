@@ -2328,5 +2328,19 @@
       "unknown": "Security violation: {{reason}}",
       "default": "Security violation detected."
     }
+  },
+  "absence": {
+    "failed": "Failed by Absence",
+    "lastChance": "Last Chance",
+    "limitReached": "Limit Reached",
+    "remainingShort": "{{remaining}} left",
+    "warningBannerTitle": "Warning — last chance",
+    "warningBannerBody": "You're approaching the absence limit in {{count}} course(s). Tap for details.",
+    "failedBannerTitle": "Failed by Absence",
+    "failedBannerBody": "You exceeded the absence limit in {{count}} course(s). Contact your advisor.",
+    "viewDetails": "View details",
+    "theoretical": "Theory",
+    "practical": "Practical",
+    "summary": "{{absences}}/{{limit}} absences"
   }
 }

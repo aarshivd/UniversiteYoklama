@@ -313,7 +313,13 @@ namespace UniversiteYoklamaAPI.Data
             modelBuilder.Entity<StudentCourse>(entity =>
             {
                 entity.HasIndex(e => new { e.StudentId, e.CourseId }).IsUnique().HasFilter("[IsActive] = 1");
-                
+
+                entity.HasIndex(e => e.SemesterId).HasDatabaseName("IX_StudentCourses_SemesterId");
+
+                entity.HasIndex(e => new { e.SemesterId, e.IsFailedByAbsence })
+                    .HasFilter("[IsFailedByAbsence] = 1")
+                    .HasDatabaseName("IX_StudentCourses_Semester_Failed");
+
                 entity.HasOne(sc => sc.Student)
                     .WithMany(u => u.StudentCourses)
                     .HasForeignKey(sc => sc.StudentId)

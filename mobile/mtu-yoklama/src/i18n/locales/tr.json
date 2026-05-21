@@ -2344,5 +2344,19 @@
       "unknown": "Güvenlik ihlali: {{reason}}",
       "default": "Güvenlik ihlali tespit edildi."
     }
+  },
+  "absence": {
+    "failed": "Devamsızlıktan Kaldı",
+    "lastChance": "Son Hakkın",
+    "limitReached": "Limit Doldu",
+    "remainingShort": "{{remaining}} hak kaldı",
+    "warningBannerTitle": "Dikkat — son hakkın",
+    "warningBannerBody": "{{count}} derste devamsızlık limitine yaklaştın. Detayları görmek için tıkla.",
+    "failedBannerTitle": "Devamsızlıktan kaldın",
+    "failedBannerBody": "{{count}} dersten devamsızlık limitini aştın. Danışmanınla görüş.",
+    "viewDetails": "Detayları gör",
+    "theoretical": "Teorik",
+    "practical": "Uygulama",
+    "summary": "{{absences}}/{{limit}} devamsızlık"
   }
 }
