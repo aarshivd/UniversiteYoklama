@@ -118,7 +118,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool IsActive { get; set; }
     }
 
-    public class AbsenceLimitsDto
+    public class AbsenceLimitsDto : IValidatableObject
     {
         [Range(0, 500, ErrorMessage = "Teorik devamsızlık limiti 0-500 arasında olmalıdır.")]
         public int? TheoreticalAbsenceLimit { get; set; }
@@ -131,6 +131,23 @@ namespace UniversiteYoklamaAPI.DTOs
 
         [Range(0, 100, ErrorMessage = "Uygulama devamsızlık yüzdesi 0-100 arasında olmalıdır.")]
         public int? PracticalAbsenceLimitPercentage { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (TheoreticalAbsenceLimit.HasValue && TheoreticalAbsenceLimitPercentage.HasValue)
+            {
+                yield return new ValidationResult(
+                    "Teorik devamsızlık limiti için sayı VEYA yüzde girin, ikisini birden değil.",
+                    new[] { nameof(TheoreticalAbsenceLimit), nameof(TheoreticalAbsenceLimitPercentage) });
+            }
+
+            if (PracticalAbsenceLimit.HasValue && PracticalAbsenceLimitPercentage.HasValue)
+            {
+                yield return new ValidationResult(
+                    "Uygulama devamsızlık limiti için sayı VEYA yüzde girin, ikisini birden değil.",
+                    new[] { nameof(PracticalAbsenceLimit), nameof(PracticalAbsenceLimitPercentage) });
+            }
+        }
     }
 
     public class AssignStudentToCourseDto

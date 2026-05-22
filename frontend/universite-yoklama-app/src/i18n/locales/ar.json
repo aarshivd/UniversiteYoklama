@@ -2008,5 +2008,21 @@
     "createSuccess": "تم إنشاء الفصل بنجاح",
     "updateSuccess": "تم تحديث الفصل",
     "deleteSuccess": "تم إزالة الفصل"
+  },
+  "course": {
+    "sessionTemplatesTitle": "قوالب الجلسات",
+    "sessionTemplatesDesc": "ساعات الدروس الأسبوعية المتكررة",
+    "templateLabel": "قالب {{index}}",
+    "dayLabel": "اليوم",
+    "startLabel": "البداية",
+    "endLabel": "النهاية",
+    "removeTemplate": "إزالة القالب",
+    "notFound": "لم يتم العثور على مقرر",
+    "notFoundDesc": "لا يوجد مقرر يطابق معايير البحث",
+    "studentAdded": "تمت إضافة الطالب",
+    "studentAddError": "تعذرت إضافة الطالب",
+    "studentRemoved": "تمت إزالة الطالب من المقرر",
+    "studentRemoveError": "تعذرت إزالة الطالب",
+    "bulkAssignError": "فشل التعيين الجماعي"
   }
 }

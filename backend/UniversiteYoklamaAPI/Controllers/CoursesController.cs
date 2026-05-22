@@ -212,6 +212,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentUserId = GetCurrentUserId();
 
                 var course = await _context.Courses
+                    .AsSplitQuery()
                     .Include(c => c.Teacher)
                     .Include(c => c.Department)
                     .Include(c => c.Semester)
@@ -1482,10 +1483,16 @@ namespace UniversiteYoklamaAPI.Controllers
                 course.PracticalAbsenceLimitPercentage = updateDto.AbsenceLimits?.PracticalAbsenceLimitPercentage;
                 course.CourseType = DetermineCourseType(hasTheoreticalSessions, hasPracticalSessions);
 
+                // Mevcut şablonlar soft-delete edilir (hard-delete YERINE) — eski
+                // AttendanceSession.SessionTemplateId referansları korunur, geçmiş
+                // dönem yoklama verisi yetim kalmaz.
                 var existingTemplates = await _context.SessionTemplates
                     .Where(st => st.CourseId == course.Id)
                     .ToListAsync();
-                _context.SessionTemplates.RemoveRange(existingTemplates);
+                foreach (var et in existingTemplates)
+                {
+                    et.IsActive = false;
+                }
 
                 var currentUserId = GetCurrentUserId();
                 var creator = await _context.Users.FindAsync(currentUserId);
@@ -1580,6 +1587,22 @@ namespace UniversiteYoklamaAPI.Controllers
                     {
                         return BadRequest(ApiResponseDto<CourseDto>.ErrorResult(
                             $"SINIF ÇAKIŞMASI: {classroomConflict.Message}"));
+                    }
+
+                    // Diff-merge: birebir eşleşen pasifleştirilmiş şablon varsa
+                    // yeniden aktive et (duplike pasif kayıt birikmesini önler,
+                    // değişmeyen şablonun Id'si ve AttendanceSession referansları korunur).
+                    var reusable = existingTemplates.FirstOrDefault(et =>
+                        et.DayOfWeek == templateDto.DayOfWeek &&
+                        et.StartTime == startTime &&
+                        et.EndTime == endTime &&
+                        et.ClassroomId == templateDto.ClassroomId &&
+                        et.SessionType == templateDto.SessionType);
+
+                    if (reusable != null)
+                    {
+                        reusable.IsActive = true;
+                        continue;
                     }
 
                     var template = new SessionTemplate
@@ -1749,13 +1772,12 @@ namespace UniversiteYoklamaAPI.Controllers
                     CreatedDate = DateTime.UtcNow
                 };
                 _context.Courses.Add(newCourse);
-                await _context.SaveChangesAsync();
 
                 foreach (var st in source.SessionTemplates.Where(s => s.IsActive))
                 {
                     _context.SessionTemplates.Add(new SessionTemplate
                     {
-                        CourseId = newCourse.Id,
+                        Course = newCourse,
                         ClassroomId = st.ClassroomId,
                         SessionType = st.SessionType,
                         DayOfWeek = st.DayOfWeek,
@@ -1766,6 +1788,7 @@ namespace UniversiteYoklamaAPI.Controllers
                         CreatedBy = currentUserId
                     });
                 }
+
                 await _context.SaveChangesAsync();
 
                 await _auditLogService.LogAsync(AuditActions.CourseCreated, currentUserId,
@@ -1796,6 +1819,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var course = await _context.Courses
                     .Include(c => c.StudentCourses)
                     .Include(c => c.SessionTemplates)
+                    .Include(c => c.SingleSessions)
                     .FirstOrDefaultAsync(c => c.Id == id && c.IsActive && c.DepartmentId == departmentId.Value);
 
                 if (course == null)
@@ -1813,6 +1837,11 @@ namespace UniversiteYoklamaAPI.Controllers
                 foreach (var template in course.SessionTemplates)
                 {
                     template.IsActive = false;
+                }
+
+                foreach (var singleSession in course.SingleSessions)
+                {
+                    singleSession.IsActive = false;
                 }
 
                 await _context.SaveChangesAsync();
@@ -2046,6 +2075,26 @@ namespace UniversiteYoklamaAPI.Controllers
                 var sessionDate = DateTime.Parse(createDto.Date);
                 var startTime = TimeSpan.Parse(createDto.StartTime);
                 var endTime = TimeSpan.Parse(createDto.EndTime);
+
+                if (endTime <= startTime)
+                {
+                    return BadRequest(ApiResponseDto<SingleSessionDto>.ErrorResult(
+                        "Bitiş saati başlangıç saatinden sonra olmalıdır."));
+                }
+
+                // Tek seferlik ders dönem aralığı içinde olmalı — dönem dışı tarihli
+                // oturum oluşturulması engellenir (SessionTemplate üretimindeki boundary
+                // kontrolüyle tutarlı).
+                var courseSemester = await _context.Semesters
+                    .FirstOrDefaultAsync(s => s.Id == course.SemesterId);
+                if (courseSemester != null &&
+                    (sessionDate.Date < courseSemester.StartDate.Date ||
+                     sessionDate.Date > courseSemester.EndDate.Date))
+                {
+                    return BadRequest(ApiResponseDto<SingleSessionDto>.ErrorResult(
+                        $"Oturum tarihi dönem aralığı dışında. " +
+                        $"Geçerli aralık: {courseSemester.StartDate:dd.MM.yyyy} - {courseSemester.EndDate:dd.MM.yyyy}"));
+                }
 
                 var startDateTimeLocal = sessionDate.Date.Add(startTime);
                 var endDateTimeLocal = sessionDate.Date.Add(endTime);

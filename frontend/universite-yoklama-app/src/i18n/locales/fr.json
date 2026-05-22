@@ -2008,5 +2008,21 @@
     "createSuccess": "Salle créée avec succès",
     "updateSuccess": "Salle mise à jour",
     "deleteSuccess": "Salle supprimée"
+  },
+  "course": {
+    "sessionTemplatesTitle": "Modèles de séance",
+    "sessionTemplatesDesc": "Heures de cours hebdomadaires récurrentes",
+    "templateLabel": "Modèle {{index}}",
+    "dayLabel": "Jour",
+    "startLabel": "Début",
+    "endLabel": "Fin",
+    "removeTemplate": "Supprimer le modèle",
+    "notFound": "Aucun cours trouvé",
+    "notFoundDesc": "Aucun cours ne correspond à vos critères de recherche",
+    "studentAdded": "Étudiant ajouté",
+    "studentAddError": "Impossible d'ajouter l'étudiant",
+    "studentRemoved": "Étudiant retiré du cours",
+    "studentRemoveError": "Impossible de retirer l'étudiant",
+    "bulkAssignError": "Échec de l'affectation groupée"
   }
 }

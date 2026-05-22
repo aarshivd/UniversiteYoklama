@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { Course } from '../types';
 import { DAYS_OF_WEEK } from '../types';
 
@@ -35,6 +36,8 @@ export default function CourseTable({
   onManageStudents,
   onCopyToSemester,
 }: CourseTableProps) {
+  const { t } = useTranslation();
+
   if (isLoading) {
     return <TableSkeleton />;
   }
@@ -43,8 +46,8 @@ export default function CourseTable({
     return (
       <div className="flex flex-col items-center justify-center py-12 text-mtu-gray-400">
         <BookOpen className="w-12 h-12 mb-4 opacity-50" />
-        <p className="text-lg font-medium">Ders bulunamadı</p>
-        <p className="text-sm">Arama kriterlerinize uygun ders yok</p>
+        <p className="text-lg font-medium">{t('course.notFound')}</p>
+        <p className="text-sm">{t('course.notFoundDesc')}</p>
       </div>
     );
   }
@@ -168,6 +171,7 @@ export default function CourseTable({
                       size="icon-sm"
                       onClick={() => onView(course)}
                       title="Detay"
+                      aria-label="Detay"
                     >
                       <Eye className="w-4 h-4" />
                     </Button>
@@ -176,6 +180,7 @@ export default function CourseTable({
                       size="icon-sm"
                       onClick={() => onManageStudents(course)}
                       title="Öğrenciler"
+                      aria-label="Öğrenciler"
                     >
                       <Users className="w-4 h-4" />
                     </Button>
@@ -184,6 +189,7 @@ export default function CourseTable({
                       size="icon-sm"
                       onClick={() => onEdit(course)}
                       title="Düzenle"
+                      aria-label="Düzenle"
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
@@ -194,6 +200,7 @@ export default function CourseTable({
                         onClick={() => onCopyToSemester(course)}
                         className="text-mtu-turquoise-500 hover:text-mtu-turquoise-400 hover:bg-mtu-turquoise-500/10"
                         title="Sonraki döneme kopyala"
+                        aria-label="Sonraki döneme kopyala"
                       >
                         <Copy className="w-4 h-4" />
                       </Button>
@@ -204,6 +211,7 @@ export default function CourseTable({
                       onClick={() => onDelete(course)}
                       className="text-mtu-orange-500 hover:text-mtu-orange-400 hover:bg-mtu-orange-500/10"
                       title="Sil"
+                      aria-label="Sil"
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>

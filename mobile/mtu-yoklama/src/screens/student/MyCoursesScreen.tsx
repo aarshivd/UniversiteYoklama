@@ -154,23 +154,25 @@ export default function MyCoursesScreen() {
                     </View>
                   )}
                 </View>
-                {absence && (absence.theoreticalAbsenceLimit != null || absence.practicalAbsenceLimit != null) && (
+                {absence && (absence.theoreticalRemainingAbsences != null || absence.practicalRemainingAbsences != null) && (
                   <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
-                    {absence.theoreticalAbsenceLimit != null && (
+                    {absence.theoreticalRemainingAbsences != null && (
                       <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>
-                        {t('absence.theoretical')}: {absence.theoreticalAbsences}/{absence.theoreticalAbsenceLimit}
+                        {t('absence.theoretical')}: {absence.theoreticalAbsences}/{absence.theoreticalAbsences + absence.theoreticalRemainingAbsences}
                       </Text>
                     )}
-                    {absence.practicalAbsenceLimit != null && (
+                    {absence.practicalRemainingAbsences != null && (
                       <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>
-                        {t('absence.practical')}: {absence.practicalAbsences}/{absence.practicalAbsenceLimit}
+                        {t('absence.practical')}: {absence.practicalAbsences}/{absence.practicalAbsences + absence.practicalRemainingAbsences}
                       </Text>
                     )}
                   </View>
                 )}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
                   <UserIcon size={14} color={colors.text.tertiary} />
-                  <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{item.teacherName}</Text>
+                  <Text style={{ fontSize: fs.small, color: colors.text.tertiary }} numberOfLines={1}>
+                    {item.teacherName}{item.departmentName ? ` · ${item.departmentName}` : ''}
+                  </Text>
                 </View>
                 {(theoreticalTemplate || practicalTemplate) && (
                   <View style={{ marginTop: 8, gap: 4 }}>

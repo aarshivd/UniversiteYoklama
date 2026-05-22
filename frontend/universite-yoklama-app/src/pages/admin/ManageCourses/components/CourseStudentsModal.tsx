@@ -91,11 +91,11 @@ export default function CourseStudentsModal({
     mutationFn: (studentId: number) =>
       coursesApi.assignStudent(course.id, studentId),
     onSuccess: () => {
-  
+
       queryClient.invalidateQueries({ queryKey: ['course-students', course.id] });
-      toast.success('Öğrenci eklendi');
+      toast.success(t('course.studentAdded'));
     },
-    onError: () => toast.error('Öğrenci eklenemedi'),
+    onError: () => toast.error(t('course.studentAddError')),
   });
 
   const bulkAssignMutation = useMutation({
@@ -109,18 +109,18 @@ export default function CourseStudentsModal({
       const message = `${result.assigned} öğrenci eklendi${result.reactivated > 0 ? `, ${result.reactivated} yeniden aktifleştirildi` : ''}`;
       toast.success(message);
     },
-    onError: () => toast.error('Toplu kayıt başarısız'),
+    onError: () => toast.error(t('course.bulkAssignError')),
   });
 
   const removeStudentMutation = useMutation({
     mutationFn: (studentId: number) =>
       coursesApi.removeStudent(course.id, studentId),
     onSuccess: () => {
-  
+
       queryClient.invalidateQueries({ queryKey: ['course-students', course.id] });
-      toast.success('Öğrenci dersten çıkarıldı');
+      toast.success(t('course.studentRemoved'));
     },
-    onError: () => toast.error('Öğrenci çıkarılamadı'),
+    onError: () => toast.error(t('course.studentRemoveError')),
   });
 
   const importMutation = useMutation({

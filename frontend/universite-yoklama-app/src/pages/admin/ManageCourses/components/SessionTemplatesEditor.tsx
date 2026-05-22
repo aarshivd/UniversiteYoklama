@@ -70,13 +70,13 @@ export default function SessionTemplatesEditor({
       {}
       <div className="flex items-center justify-between">
         <div>
-          <h4 className="text-mtu-navy-800 dark:text-white font-medium">Oturum Şablonları</h4>
+          <h4 className="text-mtu-navy-800 dark:text-white font-medium">{t('course.sessionTemplatesTitle')}</h4>
           <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-            Haftalık tekrarlanan ders saatleri
+            {t('course.sessionTemplatesDesc')}
           </p>
         </div>
         <Badge variant="primary" size="sm">
-          {fields.length} şablon
+          {fields.length}
         </Badge>
       </div>
 
@@ -101,7 +101,7 @@ export default function SessionTemplatesEditor({
             >
               <div className="flex items-start justify-between gap-4 mb-3">
                 <Badge variant="glass" size="xs">
-                  Şablon {index + 1}
+                  {t('course.templateLabel', { index: index + 1 })}
                 </Badge>
                 {fields.length > 1 && (
                   <Button
@@ -109,6 +109,8 @@ export default function SessionTemplatesEditor({
                     variant="ghost"
                     size="icon-sm"
                     onClick={() => remove(index)}
+                    aria-label={t('course.removeTemplate')}
+                    title={t('course.removeTemplate')}
                     className="text-mtu-orange-500 hover:text-mtu-orange-400"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -134,7 +136,7 @@ export default function SessionTemplatesEditor({
 
                 {}
                 <div>
-                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Gün</label>
+                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('course.dayLabel')}</label>
                   <Select
                     variant="glass-light"
                     searchable
@@ -168,7 +170,7 @@ export default function SessionTemplatesEditor({
 
                 {}
                 <div>
-                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Başlangıç</label>
+                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('course.startLabel')}</label>
                   <TimePicker
                     value={watchedTemplates?.[index]?.startTime ?? field.startTime}
                     onChange={(time) => {
@@ -185,7 +187,7 @@ export default function SessionTemplatesEditor({
 
                 {}
                 <div>
-                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Bitiş</label>
+                  <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">{t('course.endLabel')}</label>
                   <TimePicker
                     value={watchedTemplates?.[index]?.endTime ?? field.endTime}
                     onChange={(time) => {

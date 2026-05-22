@@ -2190,5 +2190,21 @@
     "createSuccess": "Derslik başarıyla oluşturuldu",
     "updateSuccess": "Derslik güncellendi",
     "deleteSuccess": "Derslik kaldırıldı"
+  },
+  "course": {
+    "sessionTemplatesTitle": "Oturum Şablonları",
+    "sessionTemplatesDesc": "Haftalık tekrarlanan ders saatleri",
+    "templateLabel": "Şablon {{index}}",
+    "dayLabel": "Gün",
+    "startLabel": "Başlangıç",
+    "endLabel": "Bitiş",
+    "removeTemplate": "Şablonu kaldır",
+    "notFound": "Ders bulunamadı",
+    "notFoundDesc": "Arama kriterlerinize uygun ders yok",
+    "studentAdded": "Öğrenci eklendi",
+    "studentAddError": "Öğrenci eklenemedi",
+    "studentRemoved": "Öğrenci dersten çıkarıldı",
+    "studentRemoveError": "Öğrenci çıkarılamadı",
+    "bulkAssignError": "Toplu kayıt başarısız"
   }
 }

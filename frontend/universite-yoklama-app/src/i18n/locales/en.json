@@ -2190,5 +2190,21 @@
     "createSuccess": "Classroom created successfully",
     "updateSuccess": "Classroom updated",
     "deleteSuccess": "Classroom removed"
+  },
+  "course": {
+    "sessionTemplatesTitle": "Session Templates",
+    "sessionTemplatesDesc": "Weekly recurring class hours",
+    "templateLabel": "Template {{index}}",
+    "dayLabel": "Day",
+    "startLabel": "Start",
+    "endLabel": "End",
+    "removeTemplate": "Remove template",
+    "notFound": "No course found",
+    "notFoundDesc": "No course matches your search criteria",
+    "studentAdded": "Student added",
+    "studentAddError": "Could not add student",
+    "studentRemoved": "Student removed from course",
+    "studentRemoveError": "Could not remove student",
+    "bulkAssignError": "Bulk assignment failed"
   }
 }
