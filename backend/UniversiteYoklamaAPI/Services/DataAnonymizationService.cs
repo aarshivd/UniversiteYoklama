@@ -55,7 +55,10 @@ namespace UniversiteYoklamaAPI.Services
                 .Where(ar => ar.StudentId == userId)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(ar => ar.LocationLatitude, (decimal?)null)
-                    .SetProperty(ar => ar.LocationLongitude, (decimal?)null));
+                    .SetProperty(ar => ar.LocationLongitude, (decimal?)null)
+                    .SetProperty(ar => ar.IpAddress, (string?)null)
+                    .SetProperty(ar => ar.UserAgent, (string?)null)
+                    .SetProperty(ar => ar.DeviceHash, (string?)null));
 
             await _context.SaveChangesAsync();
 

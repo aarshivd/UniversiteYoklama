@@ -107,14 +107,14 @@ export default function SettingsPage() {
     setShowLogoutConfirm(false);
   };
 
-  const handleDownloadData = async () => {
+  const handleDownloadData = async (format: 'json' | 'pdf' = 'json') => {
     setDownloadingData(true);
     try {
-      const blob = await usersApi.downloadMyData();
+      const blob = await usersApi.downloadMyData(format);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `personal-data-${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `kisisel-veri-${new Date().toISOString().split('T')[0]}.${format}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -294,9 +294,24 @@ export default function SettingsPage() {
             label={t('settings.personalData')}
             description={t('settings.personalDataDesc')}
             action={
-              <Button variant="outline" size="sm" onClick={handleDownloadData} isLoading={downloadingData}>
-                {t('common.download')}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleDownloadData('json')}
+                  isLoading={downloadingData}
+                >
+                  JSON
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleDownloadData('pdf')}
+                  isLoading={downloadingData}
+                >
+                  PDF
+                </Button>
+              </div>
             }
           />
           <SettingRow

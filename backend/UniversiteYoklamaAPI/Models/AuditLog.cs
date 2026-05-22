@@ -97,6 +97,8 @@ namespace UniversiteYoklamaAPI.Models
 
         public const string DPoPValidationFailed = "DPOP_VALIDATION_FAILED";
         public const string HostHeaderRejected = "HOST_HEADER_REJECTED";
+
+        public const string DataExported = "DATA_EXPORTED";
     }
 
     public class AuditLog

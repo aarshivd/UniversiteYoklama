@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, Switch } from 'react-native';
+import { View, Text, Pressable, Switch, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { Languages, Moon, Sun, Shield, Smartphone, ChevronRight, Lock } from 'lucide-react-native';
+import { Languages, Moon, Sun, Shield, Smartphone, ChevronRight, Lock, Download } from 'lucide-react-native';
 import Toast from 'react-native-toast-message';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { FormScaffold } from '@components/scaffolds/FormScaffold';
 import { GlassCard } from '@components/glass/GlassCard';
 import { useTheme } from '@theme/ThemeContext';
 import { useAuthStore } from '@store/authStore';
 import { hardwareDPoP } from 'expo-hardware-dpop';
 import { appStorage } from '@store/persistStorage';
+import { dataExportApi } from '@services/api/dataExportApi';
 
 const BIOMETRIC_GATING_KEY = 'security.biometric-dpop-enabled';
 
@@ -31,6 +34,36 @@ export default function SettingsScreen() {
   const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricBusy, setBiometricBusy] = useState(false);
+
+  const [exportingData, setExportingData] = useState(false);
+
+  const handleExportData = async () => {
+    if (exportingData) return;
+    setExportingData(true);
+    try {
+      const json = await dataExportApi.fetchMyDataJson();
+      const fileName = `kisisel-veri-${new Date().toISOString().slice(0, 10)}.json`;
+      const file = new File(Paths.cache, fileName);
+      if (file.exists) file.delete();
+      file.create();
+      file.write(json);
+
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(file.uri, {
+          mimeType: 'application/json',
+          dialogTitle: t('settings.exportMyData'),
+          UTI: 'public.json',
+        });
+        Toast.show({ type: 'success', text1: t('settings.exportSuccess') });
+      } else {
+        Toast.show({ type: 'error', text1: t('settings.exportError') });
+      }
+    } catch {
+      Toast.show({ type: 'error', text1: t('settings.exportError') });
+    } finally {
+      setExportingData(false);
+    }
+  };
 
   useEffect(() => {
     if (!hardwareDPoP.isAvailable()) return;
@@ -195,6 +228,31 @@ export default function SettingsScreen() {
                 {t('auth.deviceChangeRequest')}
               </Text>
               <ChevronRight size={16} color={colors.input.focusBorder} />
+            </Pressable>
+          </GlassCard>
+
+          <Text style={{ fontSize: fs.small, color: colors.text.tertiary, marginBottom: spacing.xs, marginTop: spacing.md, marginLeft: 4 }}>
+            {t('settings.privacy')}
+          </Text>
+
+          <GlassCard>
+            <Pressable
+              onPress={handleExportData}
+              disabled={exportingData}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: exportingData ? 0.6 : 1 }}
+            >
+              <Download size={18} color={colors.text.tertiary} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.text.primary, fontWeight: fw.medium }}>
+                  {t('settings.exportMyData')}
+                </Text>
+                <Text style={{ fontSize: fs.small, color: colors.text.tertiary, marginTop: 2 }}>
+                  {t('settings.exportMyDataDesc')}
+                </Text>
+              </View>
+              {exportingData
+                ? <ActivityIndicator size="small" color={colors.text.tertiary} />
+                : <ChevronRight size={16} color={colors.text.tertiary} />}
             </Pressable>
           </GlassCard>
         </>

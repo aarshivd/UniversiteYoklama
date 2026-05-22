@@ -78,8 +78,8 @@ export const usersApi = {
   },
 
   
-  async downloadMyData(): Promise<Blob> {
-    const { data } = await apiClient.get('/data-export/my-data', {
+  async downloadMyData(format: 'json' | 'pdf' = 'json'): Promise<Blob> {
+    const { data } = await apiClient.get(`/data-export/my-data?format=${format}`, {
       responseType: 'blob',
     });
     return data;

@@ -62,9 +62,15 @@
           "action": "VIEW",
           "autoVerify": true,
           "data": [
-            { "scheme": "https", "host": "yoklama.ozal.edu.tr" }
+            {
+              "scheme": "https",
+              "host": "yoklama.ozal.edu.tr"
+            }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ]
     },
@@ -98,7 +104,8 @@
           "enableCodeScanner": true
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      "expo-sharing"
     ]
   }
 }

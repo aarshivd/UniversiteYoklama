@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using System.Text.Json;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
+using UniversiteYoklamaAPI.Services;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -15,11 +17,19 @@ namespace UniversiteYoklamaAPI.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<DataExportController> _logger;
+        private readonly IAuditLogService _auditLogService;
+        private readonly DataExportPdfService _pdfService;
 
-        public DataExportController(ApplicationDbContext context, ILogger<DataExportController> logger)
+        public DataExportController(
+            ApplicationDbContext context,
+            ILogger<DataExportController> logger,
+            IAuditLogService auditLogService,
+            DataExportPdfService pdfService)
         {
             _context = context;
             _logger = logger;
+            _auditLogService = auditLogService;
+            _pdfService = pdfService;
         }
 
         private int GetCurrentUserId()
@@ -31,7 +41,7 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         [HttpGet("my-data")]
-        public async Task<ActionResult<ApiResponseDto<object>>> ExportMyData()
+        public async Task<IActionResult> ExportMyData([FromQuery] string format = "json")
         {
             try
             {
@@ -39,15 +49,15 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 var profile = await _context.Users
                     .Where(u => u.Id == userId)
-                    .Select(u => new
+                    .Select(u => new PersonalDataProfileDto
                     {
-                        u.FirstName,
-                        u.LastName,
-                        u.Email,
-                        u.StudentNumber,
-                        u.UserType,
-                        u.IsEmailVerified,
-                        u.CreatedDate
+                        FirstName = u.FirstName,
+                        LastName = u.LastName,
+                        Email = u.Email,
+                        StudentNumber = u.StudentNumber,
+                        UserType = u.UserType,
+                        IsEmailVerified = u.IsEmailVerified,
+                        CreatedDate = u.CreatedDate
                     })
                     .FirstOrDefaultAsync();
 
@@ -56,41 +66,44 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 var attendanceRecords = await _context.AttendanceRecords
                     .Where(ar => ar.StudentId == userId)
-                    .Select(ar => new
+                    .Select(ar => new PersonalDataAttendanceDto
                     {
-                        ar.SessionId,
-                        ar.IsPresent,
-                        ar.IsExcused,
-                        ar.Timestamp,
-                        ar.LocationLatitude,
-                        ar.LocationLongitude,
-                        ar.IpAddress,
-                        ar.UserAgent,
-                        ar.DeviceHash,
+                        SessionId = ar.SessionId,
+                        IsPresent = ar.IsPresent,
+                        IsExcused = ar.IsExcused,
+                        Timestamp = ar.Timestamp,
+                        LocationLatitude = ar.LocationLatitude,
+                        LocationLongitude = ar.LocationLongitude,
+                        IpAddress = ar.IpAddress,
+                        UserAgent = ar.UserAgent,
+                        DeviceHash = ar.DeviceHash
                     })
                     .ToListAsync();
 
                 var devices = await _context.StudentDevices
                     .Where(d => d.UserId == userId)
-                    .Select(d => new
+                    .Select(d => new PersonalDataDeviceDto
                     {
-                        d.DeviceName,
-                        d.IsActive,
-                        d.RegisteredAt
+                        DeviceName = d.DeviceName,
+                        IsActive = d.IsActive,
+                        RegisteredAt = d.RegisteredAt
                     })
                     .ToListAsync();
 
-                var excuses = await _context.Excuses
+                var excuseRows = await _context.Excuses
                     .Where(e => e.StudentId == userId)
-                    .Select(e => new
-                    {
-                        e.Reason,
-                        e.Status,
-                        e.SubmittedAt
-                    })
+                    .Select(e => new { e.Reason, e.Status, e.SubmittedAt })
                     .ToListAsync();
+                var excuses = excuseRows
+                    .Select(e => new PersonalDataExcuseDto
+                    {
+                        Reason = e.Reason,
+                        Status = e.Status.ToString(),
+                        SubmittedAt = e.SubmittedAt
+                    })
+                    .ToList();
 
-                var export = new
+                var export = new PersonalDataExportDto
                 {
                     ExportDate = DateTime.UtcNow,
                     Profile = profile,
@@ -99,9 +112,31 @@ namespace UniversiteYoklamaAPI.Controllers
                     Excuses = excuses
                 };
 
-                _logger.LogInformation("KVKK data export requested by user {UserId}", userId);
+                var isPdf = format.Equals("pdf", StringComparison.OrdinalIgnoreCase);
+                var dateStamp = DateTime.UtcNow.ToString("yyyy-MM-dd");
 
-                return Ok(ApiResponseDto<object>.SuccessResult(export, "Kisisel verileriniz basariyla derlendi."));
+                await _auditLogService.LogAsync(
+                    AuditActions.DataExported,
+                    userId,
+                    $"KVKK kişisel veri dışa aktarımı (format: {(isPdf ? "pdf" : "json")})",
+                    HttpContext,
+                    entityType: "User",
+                    entityId: userId);
+
+                _logger.LogInformation("KVKK data export by user {UserId}, format {Format}", userId, format);
+
+                if (isPdf)
+                {
+                    var pdfBytes = _pdfService.Generate(export);
+                    return File(pdfBytes, "application/pdf", $"kisisel-veri-{dateStamp}.pdf");
+                }
+
+                var jsonBytes = JsonSerializer.SerializeToUtf8Bytes(export, new JsonSerializerOptions
+                {
+                    WriteIndented = true,
+                    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+                });
+                return File(jsonBytes, "application/json", $"kisisel-veri-{dateStamp}.json");
             }
             catch (Exception ex)
             {

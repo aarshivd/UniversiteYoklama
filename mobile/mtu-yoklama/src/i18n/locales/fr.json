@@ -293,6 +293,11 @@
   "settings": {
     "title": "Paramètres",
     "security": "Sécurité",
+    "privacy": "Confidentialité",
+    "exportMyData": "Exporter mes données",
+    "exportMyDataDesc": "Téléchargez vos données personnelles au format JSON (droit d'accès)",
+    "exportSuccess": "Vos données sont prêtes",
+    "exportError": "Impossible d'exporter les données",
     "biometricDpop": "Protection biométrique de l'appareil",
     "biometricDpopDesc": "La clé DPoP s'invalide automatiquement lors des changements biométriques (protection antivol).",
     "biometricEnabled": "Protection biométrique activée",

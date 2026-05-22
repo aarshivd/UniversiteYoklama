@@ -293,6 +293,11 @@
   "settings": {
     "title": "الإعدادات",
     "security": "الأمان",
+    "privacy": "الخصوصية",
+    "exportMyData": "تنزيل بياناتي",
+    "exportMyDataDesc": "نزّل بياناتك الشخصية كملف JSON (حق الوصول إلى البيانات)",
+    "exportSuccess": "بياناتك جاهزة",
+    "exportError": "تعذّر تصدير البيانات",
     "biometricDpop": "حماية الجهاز البيومترية",
     "biometricDpopDesc": "مفتاح DPoP يصبح غير صالح تلقائياً عند تغيير البيانات البيومترية (الحماية من السرقة).",
     "biometricEnabled": "تم تفعيل الحماية البيومترية",

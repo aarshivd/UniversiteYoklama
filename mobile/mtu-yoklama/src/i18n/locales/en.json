@@ -293,6 +293,11 @@
   "settings": {
     "title": "Settings",
     "security": "Security",
+    "privacy": "Privacy",
+    "exportMyData": "Export My Data",
+    "exportMyDataDesc": "Download your personal data as a JSON file (data subject access right)",
+    "exportSuccess": "Your data is ready",
+    "exportError": "Could not export data",
     "biometricDpop": "Biometric Device Protection",
     "biometricDpopDesc": "DPoP key auto-invalidates on biometric enrollment changes (theft protection).",
     "biometricEnabled": "Biometric protection enabled",

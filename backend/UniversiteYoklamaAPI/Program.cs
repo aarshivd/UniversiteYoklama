@@ -30,6 +30,7 @@ using Fido2NetLib;
 using Quartz;
 
 ExcelPackage.License.SetNonCommercialOrganization("Malatya Turgut Ozal Universitesi");
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 // ─── Serilog: configure before WebApplication.CreateBuilder so startup errors are also logged ───
 // T+4.7: Conditional ApplicationInsights sink — config'te connection string varsa eklenir,
@@ -252,6 +253,14 @@ builder.Services.Configure<IpRateLimitOptions>(options =>
             Endpoint = "POST:/api/security/threat-report",
             Period = "1h",
             Limit = 60
+        },
+        // KVKK kişisel veri dışa aktarımı — veri sahibi erişim talebi sık olmaz,
+        // kütlesel export DoS'unu engellemek için saatte 5 ile sınırlı.
+        new RateLimitRule
+        {
+            Endpoint = "GET:/api/data-export/my-data",
+            Period = "1h",
+            Limit = 5
         }
     };
 });
@@ -501,6 +510,7 @@ builder.Services.AddScoped<ISchedulePlannerService, SchedulePlannerService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IExamSessionService, ExamSessionService>();
 builder.Services.AddScoped<DataAnonymizationService>();
+builder.Services.AddSingleton<DataExportPdfService>();
 
 // API Versioning — Header tabanlı okuma (X-API-Version), URL segment eklenmez
 // Ilk asama icin v1.0 varsayilan; breaking change oldugunda v2.0 eklenir
