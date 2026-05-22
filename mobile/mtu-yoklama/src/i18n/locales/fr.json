@@ -652,6 +652,13 @@
   "courses": {
     "title": "Cours",
     "myCourses": "Mes cours",
+    "allSessions": "Toutes les séances",
+    "absenceDetail": "Détail des absences",
+    "attendance": "Présence",
+    "absenceCount": "Absences",
+    "remainingRight": "Restant",
+    "percentageLimitShort": "limite {{percent}} %",
+    "noTemplates": "Aucun modèle de séance",
     "courseName": "Nom du cours",
     "courseCode": "Code du cours",
     "courseType": "Type de cours",

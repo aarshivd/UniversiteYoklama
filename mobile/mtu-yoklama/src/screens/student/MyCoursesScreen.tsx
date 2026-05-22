@@ -1,9 +1,10 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   View, Text, FlatList, RefreshControl, ScrollView, Pressable,
+  LayoutAnimation, Platform, UIManager,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Clock, User as UserIcon, ChevronLeft, ChevronRight, AlertTriangle, XCircle } from 'lucide-react-native';
+import { BookOpen, Clock, User as UserIcon, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, AlertTriangle, XCircle, CalendarDays } from 'lucide-react-native';
 import { ListScaffold } from '@components/scaffolds/ListScaffold';
 import { GlassCard } from '@components/glass/GlassCard';
 import { SegmentedControl } from '@components/ui/SegmentedControl';
@@ -15,6 +16,10 @@ import { useStudentWeeklySchedule } from '@hooks/useStudentSchedule';
 import { useMyAbsences } from '@hooks/useMyAbsences';
 import type { StudentAbsenceLimit } from '@services/api/absenceLimitsApi';
 import type { ExpandedSession } from '@/types/teacher.types';
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 const DAY_KEY = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
@@ -41,6 +46,12 @@ export default function MyCoursesScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [weekOffset, setWeekOffset] = useState(0);
+  const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
+
+  const toggleExpand = useCallback((courseId: number) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setExpandedCourseId((prev) => (prev === courseId ? null : courseId));
+  }, []);
 
   const { schedule, loading: schedLoading, weekStartDate, weekEndDate } = useStudentWeeklySchedule(weekOffset);
 
@@ -111,9 +122,15 @@ export default function MyCoursesScreen() {
               absence?.overallRiskLevel === 'Warning' ||
               absence?.overallRiskLevel === 'Critical'
             );
+            const isExpanded = expandedCourseId === item.id;
+            const allTemplates = item.sessionTemplates ?? [];
             return (
               <GlassCard style={{ marginBottom: 12 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                <Pressable
+                  onPress={() => toggleExpand(item.id)}
+                  accessibilityRole="button"
+                  style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}
+                >
                   <View style={{
                     width: 42, height: 42, borderRadius: 10,
                     backgroundColor: withOpacity(colors.input.focusBorder, 0.13),
@@ -153,7 +170,10 @@ export default function MyCoursesScreen() {
                       </Text>
                     </View>
                   )}
-                </View>
+                  {isExpanded
+                    ? <ChevronUp size={18} color={colors.text.tertiary} />
+                    : <ChevronDown size={18} color={colors.text.tertiary} />}
+                </Pressable>
                 {absence && (absence.theoreticalRemainingAbsences != null || absence.practicalRemainingAbsences != null) && (
                   <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
                     {absence.theoreticalRemainingAbsences != null && (
@@ -174,7 +194,8 @@ export default function MyCoursesScreen() {
                     {item.teacherName}{item.departmentName ? ` · ${item.departmentName}` : ''}
                   </Text>
                 </View>
-                {(theoreticalTemplate || practicalTemplate) && (
+
+                {!isExpanded && (theoreticalTemplate || practicalTemplate) && (
                   <View style={{ marginTop: 8, gap: 4 }}>
                     {theoreticalTemplate && (
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -189,6 +210,62 @@ export default function MyCoursesScreen() {
                         <Clock size={14} color={colors.text.tertiary} />
                         <Text style={{ fontSize: fs.small, color: colors.text.tertiary }} numberOfLines={1}>
                           {t('courses.practical')}: {getDayLabel(t, practicalTemplate.dayOfWeek)} {practicalTemplate.startTime}–{practicalTemplate.endTime} · {practicalTemplate.classroomName}{practicalTemplate.buildingName ? ` · ${practicalTemplate.buildingName}` : ''}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                )}
+
+                {isExpanded && (
+                  <View style={{
+                    marginTop: 10, paddingTop: 10,
+                    borderTopWidth: 1, borderTopColor: colors.glass.border, gap: 10,
+                  }}>
+                    <View style={{ gap: 4 }}>
+                      <Text style={{ fontSize: fs.small, fontWeight: fw.bold, color: colors.text.secondary }}>
+                        {t('courses.allSessions')}
+                      </Text>
+                      {allTemplates.length === 0 ? (
+                        <Text style={{ fontSize: fs.small, color: colors.text.tertiary, fontStyle: 'italic' }}>
+                          {t('courses.noTemplates')}
+                        </Text>
+                      ) : (
+                        allTemplates.map((st) => (
+                          <View key={st.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <Clock size={13} color={colors.text.tertiary} />
+                            <Text style={{ fontSize: fs.small, color: colors.text.tertiary }} numberOfLines={1}>
+                              {st.sessionType === 'Theoretical' ? t('courses.theoretical') : t('courses.practical')}: {getDayLabel(t, st.dayOfWeek)} {st.startTime}–{st.endTime} · {st.classroomName}{st.buildingName ? ` · ${st.buildingName}` : ''}
+                            </Text>
+                          </View>
+                        ))
+                      )}
+                    </View>
+
+                    {absence && (absence.theoreticalRemainingAbsences != null || absence.practicalRemainingAbsences != null) && (
+                      <View style={{ gap: 4 }}>
+                        <Text style={{ fontSize: fs.small, fontWeight: fw.bold, color: colors.text.secondary }}>
+                          {t('courses.absenceDetail')}
+                        </Text>
+                        {absence.theoreticalRemainingAbsences != null && (
+                          <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>
+                            {t('courses.theoretical')} — {t('courses.attendance')}: {absence.theoreticalAttendedSessions}/{absence.theoreticalTotalSessions} · {t('courses.absenceCount')}: {absence.theoreticalAbsences} · {t('courses.remainingRight')}: {absence.theoreticalRemainingAbsences}
+                            {item.theoreticalAbsenceLimitPercentage != null ? ` · ${t('courses.percentageLimitShort', { percent: item.theoreticalAbsenceLimitPercentage })}` : ''}
+                          </Text>
+                        )}
+                        {absence.practicalRemainingAbsences != null && (
+                          <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>
+                            {t('courses.practical')} — {t('courses.attendance')}: {absence.practicalAttendedSessions}/{absence.practicalTotalSessions} · {t('courses.absenceCount')}: {absence.practicalAbsences} · {t('courses.remainingRight')}: {absence.practicalRemainingAbsences}
+                            {item.practicalAbsenceLimitPercentage != null ? ` · ${t('courses.percentageLimitShort', { percent: item.practicalAbsenceLimitPercentage })}` : ''}
+                          </Text>
+                        )}
+                      </View>
+                    )}
+
+                    {item.semesterName && (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <CalendarDays size={13} color={colors.text.tertiary} />
+                        <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>
+                          {t('courses.semester')}: {item.semesterName}
                         </Text>
                       </View>
                     )}

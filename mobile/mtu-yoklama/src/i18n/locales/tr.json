@@ -652,6 +652,13 @@
   "courses": {
     "title": "Dersler",
     "myCourses": "Derslerim",
+    "allSessions": "Tüm Oturumlar",
+    "absenceDetail": "Devamsızlık Detayı",
+    "attendance": "Katılım",
+    "absenceCount": "Devamsızlık",
+    "remainingRight": "Kalan hak",
+    "percentageLimitShort": "%{{percent}} limit",
+    "noTemplates": "Oturum şablonu tanımlı değil",
     "courseName": "Ders Adı",
     "courseCode": "Ders Kodu",
     "courseType": "Ders Tipi",

@@ -652,6 +652,13 @@
   "courses": {
     "title": "المقررات",
     "myCourses": "مقرراتي",
+    "allSessions": "جميع الجلسات",
+    "absenceDetail": "تفاصيل الغياب",
+    "attendance": "الحضور",
+    "absenceCount": "الغياب",
+    "remainingRight": "المتبقي",
+    "percentageLimitShort": "حد {{percent}}٪",
+    "noTemplates": "لا توجد قوالب جلسات",
     "courseName": "اسم المقرر",
     "courseCode": "رمز المقرر",
     "courseType": "نوع المقرر",
