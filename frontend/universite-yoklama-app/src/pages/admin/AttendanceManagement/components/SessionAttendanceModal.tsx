@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Modal, ConfirmModal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { Avatar } from '@/components/atoms/Avatar';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
@@ -16,6 +17,7 @@ import { Select } from '@/components/atoms/Select';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
 import { DataTable, type Column } from '@/components/organisms/DataTable';
 import { reportsApi } from '@/services/api';
+import { getStudentPhotoSrc } from '@/utils/profilePhoto';
 import type { SessionStudentAttendanceItem } from '@/types/report.types';
 import type { AttendanceStatusType, AdminBulkUpdateAttendanceDto } from '@/types/attendance.types';
 import {
@@ -155,7 +157,14 @@ export default function SessionAttendanceModal({
       accessor: 'studentName',
       sortable: true,
       cell: (_val: unknown, row: SessionStudentAttendanceItem) => (
-        <span className="text-mtu-navy-900 dark:text-white text-sm font-medium">{row.studentName}</span>
+        <div className="flex items-center gap-2 min-w-0">
+          <Avatar
+            src={getStudentPhotoSrc(row.studentId, row.profilePhotoUpdatedAt)}
+            name={row.studentName}
+            size="xs"
+          />
+          <span className="text-mtu-navy-900 dark:text-white text-sm font-medium">{row.studentName}</span>
+        </div>
       ),
     },
     {

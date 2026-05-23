@@ -21,6 +21,7 @@ import type { PendingAttendance } from '@services/api/attendanceApi';
 import type { StudentDashboard, TodayStudentSchedule, StudentRisk } from '@services/api/dashboardApi';
 import { useMyAbsences } from '@hooks/useMyAbsences';
 import { useUpcomingExamsStudent } from '@hooks/useUpcomingExamsStudent';
+import { useNotificationPermission } from '@hooks/useNotificationPermission';
 import { scheduleExamReminders } from '@services/notifications/examReminders';
 import { RiskBanner } from '@components/banners/RiskBanner';
 
@@ -73,6 +74,7 @@ export default function StudentHomeScreen() {
   );
 
   const { next: nextExam, futureExams } = useUpcomingExamsStudent(24);
+  const { status: notifPermissionStatus, openSettings: openNotifSettings } = useNotificationPermission();
 
   React.useEffect(() => {
     if (futureExams.length > 0) {
@@ -257,6 +259,16 @@ export default function StudentHomeScreen() {
           ))
         )}
       </View>
+
+      {notifPermissionStatus === 'denied' && (
+        <RiskBanner
+          severity="warning"
+          title={t('exam.permissionDeniedTitle')}
+          message={t('exam.permissionDeniedBody')}
+          actionLabel={t('exam.openSettings')}
+          onAction={openNotifSettings}
+        />
+      )}
 
       {nextExam && (
         <RiskBanner

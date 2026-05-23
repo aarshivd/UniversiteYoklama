@@ -19,15 +19,59 @@ namespace UniversiteYoklamaAPI.Controllers
         private readonly IAuditLogService _auditLogService;
         private readonly ISystemTimeService _timeService;
         private readonly IAbsenceLimitService _absenceLimitService;
+        private readonly INotificationService _notificationService;
         private readonly ILogger<CoursesController> _logger;
 
-        public CoursesController(ApplicationDbContext context, IAuditLogService auditLogService, ISystemTimeService timeService, IAbsenceLimitService absenceLimitService, ILogger<CoursesController> logger)
+        public CoursesController(ApplicationDbContext context, IAuditLogService auditLogService, ISystemTimeService timeService, IAbsenceLimitService absenceLimitService, INotificationService notificationService, ILogger<CoursesController> logger)
         {
             _context = context;
             _auditLogService = auditLogService;
             _timeService = timeService;
             _absenceLimitService = absenceLimitService;
+            _notificationService = notificationService;
             _logger = logger;
+        }
+
+        private async Task NotifySingleSessionAsync(
+            int courseId,
+            string courseCode,
+            DateTime startDateTime,
+            string classroomName,
+            string eventType,
+            string messageKey)
+        {
+            try
+            {
+                var studentIds = await _context.StudentCourses
+                    .Where(sc => sc.CourseId == courseId && sc.IsActive)
+                    .Select(sc => sc.StudentId)
+                    .ToListAsync();
+                if (studentIds.Count == 0) return;
+
+                var date = startDateTime.ToString("dd.MM.yyyy");
+                var time = startDateTime.ToString("HH:mm");
+                var title = eventType switch
+                {
+                    "ExtraSessionRemoved" => $"Ek oturum iptal: {courseCode}",
+                    "ExtraSessionChanged" => $"Ek oturum güncellendi: {courseCode}",
+                    _ => $"Ek oturum: {courseCode}",
+                };
+                var message = $"{courseCode} dersine ek oturum {date} {time} ({classroomName})";
+
+                await _notificationService.CreateBulkAsync(
+                    studentIds,
+                    NotificationCategory.Schedule,
+                    eventType,
+                    title,
+                    message,
+                    messageKey,
+                    new { courseCode, date, time, classroom = classroomName },
+                    "/student/schedule");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "SingleSession notification dispatch failed for course {CourseId}", courseId);
+            }
         }
 
         private int GetCurrentUserId()
@@ -792,7 +836,8 @@ namespace UniversiteYoklamaAPI.Controllers
                         FacultyName = sc.Student.Faculty != null ? sc.Student.Faculty.Name : null,
                         DepartmentId = sc.Student.DepartmentId,
                         DepartmentName = sc.Student.Department != null ? sc.Student.Department.Name : null,
-                        EnrolledCourseCount = _context.StudentCourses.Count(scc => scc.StudentId == sc.StudentId && scc.IsActive)
+                        EnrolledCourseCount = _context.StudentCourses.Count(scc => scc.StudentId == sc.StudentId && scc.IsActive),
+                        ProfilePhotoUpdatedAt = sc.Student.ProfilePhotoUpdatedAt
                     })
                     .OrderBy(s => s.StudentNumber)
                     .ToListAsync();
@@ -928,6 +973,7 @@ namespace UniversiteYoklamaAPI.Controllers
                         TheoreticalAbsences = theoreticalAbsences,
                         PracticalAbsences = practicalAbsences,
                         IsAtRisk = isAtRisk,
+                        ProfilePhotoUpdatedAt = student.ProfilePhotoUpdatedAt,
                     };
                 }).OrderBy(s => s.StudentNumber).ToList();
 
@@ -2169,6 +2215,14 @@ namespace UniversiteYoklamaAPI.Controllers
                     $"Tek seferlik oturum oluşturuldu: {course.CourseName} - {singleSession.StartDateTime:dd.MM.yyyy HH:mm}",
                     HttpContext, entityType: "SingleSession", entityId: singleSession.Id);
 
+                await NotifySingleSessionAsync(
+                    course.Id,
+                    course.CourseCode,
+                    singleSession.StartDateTime,
+                    classroom.Name,
+                    "ExtraSessionAdded",
+                    "notifications.body.extraSessionAdded");
+
                 return Ok(ApiResponseDto<SingleSessionDto>.SuccessResult(result, "Ek oturum başarıyla oluşturuldu."));
             }
             catch (Exception ex)
@@ -2284,6 +2338,14 @@ namespace UniversiteYoklamaAPI.Controllers
                     $"Tek seferlik oturum güncellendi: {singleSession.Course!.CourseName} - {singleSession.StartDateTime:dd.MM.yyyy HH:mm}",
                     HttpContext, entityType: "SingleSession", entityId: singleSession.Id);
 
+                await NotifySingleSessionAsync(
+                    singleSession.CourseId,
+                    singleSession.Course.CourseCode,
+                    singleSession.StartDateTime,
+                    classroom.Name,
+                    "ExtraSessionChanged",
+                    "notifications.body.extraSessionChanged");
+
                 return Ok(ApiResponseDto<SingleSessionDto>.SuccessResult(result, "Tek seferlik oturum başarıyla güncellendi."));
             }
             catch (Exception ex)
@@ -2319,6 +2381,14 @@ namespace UniversiteYoklamaAPI.Controllers
                 await _auditLogService.LogAsync(AuditActions.SingleSessionDeleted, GetCurrentUserId(),
                     $"Tek seferlik oturum silindi: ID {id}",
                     HttpContext, entityType: "SingleSession", entityId: id);
+
+                await NotifySingleSessionAsync(
+                    singleSession.CourseId,
+                    singleSession.Course?.CourseCode ?? "",
+                    singleSession.StartDateTime,
+                    "",
+                    "ExtraSessionRemoved",
+                    "notifications.body.extraSessionRemoved");
 
                 return Ok(ApiResponseDto<bool>.SuccessResult(true, "Tek seferlik oturum başarıyla silindi."));
             }

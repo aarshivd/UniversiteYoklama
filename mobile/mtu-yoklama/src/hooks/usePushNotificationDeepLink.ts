@@ -8,9 +8,10 @@ export function usePushNotificationDeepLink() {
   useEffect(() => {
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
       const data = response.notification.request.content.data as Record<string, string>;
-      if (!data?.type) return;
+      const route = data?.screen ?? data?.type;
+      if (!route) return;
 
-      switch (data.type) {
+      switch (route) {
         case 'device_policy_update':
           navigation.navigate('MyDevices' as never);
           break;
@@ -19,6 +20,26 @@ export function usePushNotificationDeepLink() {
           break;
         case 'device_blocked':
           navigation.navigate('MyDevices' as never);
+          break;
+        case 'ExamSchedule':
+          navigation.navigate('ExamSchedule' as never);
+          break;
+        case 'Notifications':
+          navigation.navigate('Notifications' as never);
+          break;
+        case 'MyExcuses':
+          navigation.navigate('MyExcuses' as never);
+          break;
+        case 'Excuses':
+          navigation.navigate('Excuses' as never);
+          break;
+        case 'MyCourses':
+          navigation.navigate('Courses' as never);
+          break;
+        case 'Schedule':
+          navigation.navigate('Schedule' as never);
+          break;
+        default:
           break;
       }
     });

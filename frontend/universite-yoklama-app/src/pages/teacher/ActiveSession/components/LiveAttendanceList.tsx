@@ -4,7 +4,8 @@
 import { useState, useEffect, useMemo, useId, useRef } from 'react';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { User, Clock, Check, X, Search, CheckCircle, CheckSquare, MapPin, Users, AlertTriangle, QrCode, Network } from 'lucide-react';
+import { Clock, Check, X, Search, CheckCircle, CheckSquare, MapPin, Users, AlertTriangle, QrCode, Network } from 'lucide-react';
+import { Avatar } from '@/components/atoms/Avatar';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Checkbox } from '@/components/atoms/Checkbox';
@@ -12,6 +13,7 @@ import { Input } from '@/components/atoms/Input';
 import { Spinner } from '@/components/atoms/Spinner';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useTranslation } from '@/hooks/useTranslation';
+import { getStudentPhotoSrc } from '@/utils/profilePhoto';
 import type { LiveAttendanceListProps, AttendanceTab, AttendedStudent, NotAttendedStudent } from '../types';
 import { attendanceStatusConfig } from '../types';
 import { buildDuplicateIpMap, buildDuplicateStudentSet } from '../utils/duplicateIp';
@@ -57,6 +59,7 @@ interface ClassStudentItemProps {
   studentId: number;
   fullName: string;
   studentNumber: string;
+  profilePhotoUpdatedAt?: string | null;
   attended?: AttendedStudent;
   isVerified: boolean;
   isDuplicateIp: boolean;
@@ -68,6 +71,7 @@ function ClassStudentItem({
   studentId,
   fullName,
   studentNumber,
+  profilePhotoUpdatedAt,
   attended,
   isVerified,
   isDuplicateIp,
@@ -89,6 +93,8 @@ function ClassStudentItem({
     bgColor = 'bg-mtu-orange-500/5 border-mtu-orange-400/30 dark:bg-mtu-orange-500/10 dark:border-mtu-orange-500/30';
   }
 
+  const photoSrc = getStudentPhotoSrc(studentId, profilePhotoUpdatedAt);
+
   return (
     <motion.div
       key={studentId}
@@ -104,6 +110,8 @@ function ClassStudentItem({
         variant="glass"
         size="sm"
       />
+
+      <Avatar src={photoSrc} name={fullName} size="sm" />
 
       <div className="flex-1 min-w-0">
         <p className="font-medium text-mtu-navy-900 dark:text-white truncate">{fullName}</p>
@@ -197,6 +205,8 @@ function AttendedStudentItem({
     rowClass = 'bg-red-500/5 border-red-500/20 hover:bg-red-500/10';
   }
 
+  const photoSrc = getStudentPhotoSrc(student.studentId, student.profilePhotoUpdatedAt);
+
   return (
     <motion.div
       key={student.studentId}
@@ -216,6 +226,8 @@ function AttendedStudentItem({
         variant="glass"
         size="sm"
       />
+
+      <Avatar src={photoSrc} name={student.fullName} size="sm" />
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
@@ -268,6 +280,7 @@ interface NotAttendedStudentItemProps {
 }
 
 function NotAttendedStudentItem({ student, prefersReducedMotion, pendingLabel }: NotAttendedStudentItemProps) {
+  const photoSrc = getStudentPhotoSrc(student.studentId, student.profilePhotoUpdatedAt);
   return (
     <motion.div
       key={student.studentId}
@@ -276,9 +289,7 @@ function NotAttendedStudentItem({ student, prefersReducedMotion, pendingLabel }:
       transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
       className="flex items-center gap-3 p-3 rounded-xl bg-mtu-navy-50/40 dark:bg-white/5 border border-mtu-navy-200/20 dark:border-white/10"
     >
-      <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center shrink-0">
-        <User className="w-5 h-5 text-red-400" aria-hidden="true" />
-      </div>
+      <Avatar src={photoSrc} name={student.fullName} size="md" />
 
       <div className="flex-1 min-w-0">
         <p className="font-medium text-mtu-navy-900 dark:text-white truncate">{student.fullName}</p>
@@ -318,8 +329,20 @@ export default function LiveAttendanceList({
 
     const attendedById = new Map(attendedStudents.map(s => [s.studentId, s]));
     const merged = [
-      ...attendedStudents.map(s => ({ studentId: s.studentId, fullName: s.fullName, studentNumber: s.studentNumber, attended: attendedById.get(s.studentId) })),
-      ...notAttendedStudents.map(s => ({ studentId: s.studentId, fullName: s.fullName, studentNumber: s.studentNumber, attended: undefined })),
+      ...attendedStudents.map(s => ({
+        studentId: s.studentId,
+        fullName: s.fullName,
+        studentNumber: s.studentNumber,
+        profilePhotoUpdatedAt: s.profilePhotoUpdatedAt ?? null,
+        attended: attendedById.get(s.studentId),
+      })),
+      ...notAttendedStudents.map(s => ({
+        studentId: s.studentId,
+        fullName: s.fullName,
+        studentNumber: s.studentNumber,
+        profilePhotoUpdatedAt: s.profilePhotoUpdatedAt ?? null,
+        attended: undefined as AttendedStudent | undefined,
+      })),
     ];
     return merged.sort((a, b) => a.fullName.localeCompare(b.fullName, 'tr'));
   }, [attendedStudents, notAttendedStudents]);
@@ -648,6 +671,7 @@ export default function LiveAttendanceList({
                       studentId={s.studentId}
                       fullName={s.fullName}
                       studentNumber={s.studentNumber}
+                      profilePhotoUpdatedAt={s.profilePhotoUpdatedAt}
                       attended={s.attended}
                       isVerified={verifiedIds.has(s.studentId)}
                       isDuplicateIp={duplicateStudentIds.has(s.studentId)}

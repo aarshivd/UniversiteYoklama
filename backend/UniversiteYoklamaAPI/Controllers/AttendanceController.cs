@@ -1239,6 +1239,7 @@ namespace UniversiteYoklamaAPI.Controllers
                             IpAddress = rec.IpAddress,
                             UserAgent = rec.UserAgent,
                             DeviceHash = rec.DeviceHash,
+                            ProfilePhotoUpdatedAt = s.ProfilePhotoUpdatedAt,
                         };
                     }
                     return new SessionDetailRecordDto
@@ -1256,6 +1257,7 @@ namespace UniversiteYoklamaAPI.Controllers
                         ExcuseReason = null,
                         MarkSource = "Qr",
                         MarkedByName = null,
+                        ProfilePhotoUpdatedAt = s.ProfilePhotoUpdatedAt,
                     };
                 }).OrderBy(r => r.StudentNumber).ToList();
 

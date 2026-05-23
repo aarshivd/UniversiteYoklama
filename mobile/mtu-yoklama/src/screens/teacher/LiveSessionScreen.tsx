@@ -18,6 +18,8 @@ import { GlassSheet } from '@components/glass/GlassSheet';
 import { GlassFAB } from '@components/glass/GlassFAB';
 import { SegmentedControl } from '@components/ui/SegmentedControl';
 import { CountdownTimer } from '@components/ui/CountdownTimer';
+import { Avatar } from '@components/ui/Avatar';
+import { getStudentPhotoUri } from '@/utils/profilePhoto';
 import { useTheme } from '@theme/ThemeContext';
 import {
   useLiveSession,
@@ -810,14 +812,23 @@ function StudentRow({
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{
-            width: 36, height: 36, borderRadius: 18,
-            backgroundColor: withOpacity(statusColor, 0.13),
-            alignItems: 'center', justifyContent: 'center',
-          }}>
-            {approved
-              ? <CheckCircle2 size={18} color={statusColor} />
-              : <XCircle size={18} color={statusColor} />}
+          <View style={{ position: 'relative' }}>
+            <Avatar
+              name={student.fullName}
+              size="sm"
+              imageUri={getStudentPhotoUri(student.studentId, student.profilePhotoUpdatedAt)}
+            />
+            <View style={{
+              position: 'absolute', bottom: -2, right: -2,
+              width: 16, height: 16, borderRadius: 8,
+              backgroundColor: withOpacity(statusColor, 0.95),
+              alignItems: 'center', justifyContent: 'center',
+              borderWidth: 1.5, borderColor: colors.background.surface,
+            }}>
+              {approved
+                ? <CheckCircle2 size={10} color="#fff" />
+                : <XCircle size={10} color="#fff" />}
+            </View>
           </View>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>

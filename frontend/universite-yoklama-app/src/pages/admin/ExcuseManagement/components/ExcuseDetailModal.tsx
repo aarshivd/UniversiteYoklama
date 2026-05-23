@@ -70,6 +70,7 @@ export default function ExcuseDetailModal({
 
       if (isPreviewable) {
         window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
       } else {
         const link = document.createElement('a');
         link.href = url;

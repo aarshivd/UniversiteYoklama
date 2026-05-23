@@ -28,5 +28,10 @@ namespace UniversiteYoklamaAPI.Models
         public long FileSize { get; set; }
 
         public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
+
+        public int? UploadedByUserId { get; set; }
+
+        [ForeignKey("UploadedByUserId")]
+        public virtual User? UploadedBy { get; set; }
     }
 }

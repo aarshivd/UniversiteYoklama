@@ -495,6 +495,7 @@ builder.Services.AddScoped<ReportService>(); // Concrete ReportService (ilk vers
 builder.Services.AddHostedService<SessionFinalizationService>(); // Hosted service (ilk versiyonda vardï¿½)
 builder.Services.AddHostedService<WebAuthnCleanupService>(); // Cleanup expired challenges & device requests
 builder.Services.AddHostedService<DPoPNonceCleanupService>(); // T+2.2: Memory replay store active cleanup (5dk interval)
+builder.Services.AddHostedService<UniversiteYoklamaAPI.Services.Jobs.FileCleanupBackgroundService>(); // Orphan ExcuseFile + DeviceChangeRequestFile cleanup (24h)
 builder.Services.AddSingleton<AuditLogBatchProcessor>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<AuditLogBatchProcessor>());
 builder.Services.AddSingleton<AttendanceAttemptBatchProcessor>();
@@ -573,6 +574,13 @@ builder.Services.AddQuartz(q =>
         .ForJob(failedAbsenceKey)
         .WithIdentity("FailedByAbsenceUpdateJob-Trigger")
         .WithCronSchedule("0 30 2 * * ?", x => x.InTimeZone(TimeZoneInfo.Utc)));
+
+    var notifRetentionKey = new JobKey("NotificationRetentionJob");
+    q.AddJob<NotificationRetentionJob>(opts => opts.WithIdentity(notifRetentionKey));
+    q.AddTrigger(opts => opts
+        .ForJob(notifRetentionKey)
+        .WithIdentity("NotificationRetentionJob-Trigger")
+        .WithCronSchedule("0 0 3 * * ?", x => x.InTimeZone(TimeZoneInfo.Utc)));
 });
 builder.Services.AddQuartzHostedService(q => q.WaitForJobsToComplete = true);
 
@@ -582,6 +590,16 @@ builder.Services.AddSignalR(options =>
     options.MaximumReceiveMessageSize = 32 * 1024; // 32 KB
     options.EnableDetailedErrors = builder.Environment.IsDevelopment();
 });
+
+builder.Services.AddHealthChecks()
+    .AddCheck<UniversiteYoklamaAPI.HealthChecks.DatabaseHealthCheck>("database",
+        tags: new[] { "live", "ready" })
+    .AddCheck<UniversiteYoklamaAPI.HealthChecks.RedisHealthCheck>("redis",
+        tags: new[] { "ready" })
+    .AddCheck<UniversiteYoklamaAPI.HealthChecks.FcmHealthCheck>("fcm",
+        tags: new[] { "ready" })
+    .AddCheck<UniversiteYoklamaAPI.HealthChecks.ApplicationReadyCheck>("application",
+        tags: new[] { "ready" });
 
 // WebAuthn/FIDO2 Configuration
 builder.Services.AddFido2(options =>
@@ -969,6 +987,42 @@ app.MapPrometheusScrapingEndpoint("/metrics");
 // SignalR Hub endpoint
 app.MapHub<AttendanceHub>("/hubs/attendance");
 app.MapHub<DeviceHub>("/hubs/devices");
+app.MapHub<NotificationHub>("/hubs/notifications");
+
+// Kubernetes-compliant health probes
+static Task WriteHealthCheckResponse(HttpContext httpContext, Microsoft.Extensions.Diagnostics.HealthChecks.HealthReport report)
+{
+    httpContext.Response.ContentType = "application/json";
+    var payload = new
+    {
+        status = report.Status.ToString(),
+        totalDurationMs = report.TotalDuration.TotalMilliseconds,
+        entries = report.Entries.ToDictionary(
+            kv => kv.Key,
+            kv => new
+            {
+                status = kv.Value.Status.ToString(),
+                description = kv.Value.Description,
+                durationMs = kv.Value.Duration.TotalMilliseconds,
+                tags = kv.Value.Tags
+            })
+    };
+    return httpContext.Response.WriteAsync(System.Text.Json.JsonSerializer.Serialize(payload));
+}
+
+app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("live"),
+    ResponseWriter = WriteHealthCheckResponse,
+    AllowCachingResponses = false,
+});
+
+app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+    ResponseWriter = WriteHealthCheckResponse,
+    AllowCachingResponses = false,
+});
 
 using (var scope = app.Services.CreateScope())
 {

@@ -16,6 +16,7 @@ import { Badge } from '@components/ui/Badge';
 import { useTheme } from '@theme/ThemeContext';
 import { useSessionAttendanceReport } from '@hooks/useTeacherReports';
 import type { SessionStudentAttendanceItem } from '@/types/teacher.types';
+import { getStudentPhotoUri } from '@/utils/profilePhoto';
 
 type TeacherStackParamList = {
   SessionAttendanceReport: { sessionId: number };
@@ -228,7 +229,11 @@ function StudentRow({
   return (
     <GlassCard style={{ marginBottom: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Avatar name={student.studentName} size="sm" />
+        <Avatar
+          name={student.studentName}
+          size="sm"
+          imageUri={getStudentPhotoUri(student.studentId, student.profilePhotoUpdatedAt)}
+        />
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Text style={{ fontWeight: fw.medium, color: colors.text.primary }} numberOfLines={1}>

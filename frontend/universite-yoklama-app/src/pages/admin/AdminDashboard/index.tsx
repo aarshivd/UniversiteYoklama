@@ -18,6 +18,7 @@ import TodaySessions from './components/TodaySessions';
 import RecentActivities from './components/RecentActivities';
 import DepartmentStats from './components/DepartmentStats';
 import AttendanceOverview from './components/AttendanceOverview';
+import SystemHealthCard from '@/components/molecules/SystemHealthCard';
 
 import { useAdminDashboard } from './hooks/useAdminDashboard';
 
@@ -175,6 +176,10 @@ export default function AdminDashboard() {
       {}
       <motion.div variants={itemVariants}>
         <AdminStatsGrid statistics={statistics} />
+      </motion.div>
+
+      <motion.div variants={itemVariants}>
+        <SystemHealthCard variant="ready" />
       </motion.div>
 
       {}

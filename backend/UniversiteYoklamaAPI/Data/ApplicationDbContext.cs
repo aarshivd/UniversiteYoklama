@@ -992,11 +992,23 @@ namespace UniversiteYoklamaAPI.Data
             {
                 entity.ToTable("Notifications");
 
+                entity.Property(n => n.Category)
+                    .HasConversion<int>()
+                    .HasDefaultValue(NotificationCategory.System);
+
                 entity.HasIndex(e => new { e.UserId, e.IsRead, e.CreatedAt })
                     .HasDatabaseName("IX_Notifications_UserId_IsRead_CreatedAt");
 
                 entity.HasIndex(e => e.CreatedAt)
                     .HasDatabaseName("IX_Notifications_CreatedAt");
+
+                entity.HasIndex(e => new { e.UserId, e.Category, e.IsRead, e.CreatedAt })
+                    .HasDatabaseName("IX_Notifications_UserId_Category_IsRead_CreatedAt");
+
+                entity.HasIndex(e => new { e.IsDeleted, e.IsRead, e.CreatedAt })
+                    .HasDatabaseName("IX_Notifications_IsDeleted_IsRead_CreatedAt");
+
+                entity.HasQueryFilter(n => !n.IsDeleted);
 
                 entity.HasOne(n => n.User)
                     .WithMany()

@@ -150,6 +150,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? FacultyName { get; set; }
         public int? DepartmentId { get; set; }
         public string? DepartmentName { get; set; }
+        public DateTime? ProfilePhotoUpdatedAt { get; set; }
     }
 
     public class ForgotPasswordRequestDto

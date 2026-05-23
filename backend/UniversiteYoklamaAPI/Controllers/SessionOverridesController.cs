@@ -18,17 +18,70 @@ public class SessionOverridesController : ControllerBase
     private readonly ILogger<SessionOverridesController> _logger;
     private readonly IScheduleConflictService _conflictService;
     private readonly IAuditLogService _auditLogService;
+    private readonly INotificationService _notificationService;
 
     public SessionOverridesController(
         ApplicationDbContext context,
         ILogger<SessionOverridesController> logger,
         IScheduleConflictService conflictService,
-        IAuditLogService auditLogService)
+        IAuditLogService auditLogService,
+        INotificationService notificationService)
     {
         _context = context;
         _logger = logger;
         _conflictService = conflictService;
         _auditLogService = auditLogService;
+        _notificationService = notificationService;
+    }
+
+    private async Task NotifyOverrideToStudentsAsync(
+        int sessionTemplateId,
+        string eventType,
+        string messageKey,
+        string overrideDate,
+        string? courseCode,
+        string? overrideClassroom)
+    {
+        try
+        {
+            var template = await _context.SessionTemplates
+                .Where(t => t.Id == sessionTemplateId)
+                .Select(t => new { t.CourseId, CourseCode = t.Course != null ? t.Course.CourseCode : null })
+                .FirstOrDefaultAsync();
+
+            if (template == null) return;
+
+            var studentIds = await _context.StudentCourses
+                .Where(sc => sc.CourseId == template.CourseId && sc.IsActive)
+                .Select(sc => sc.StudentId)
+                .ToListAsync();
+
+            if (studentIds.Count == 0) return;
+
+            var codeStr = courseCode ?? template.CourseCode ?? "";
+            var classroomStr = overrideClassroom ?? "";
+            var title = eventType switch
+            {
+                "ScheduleOverrideRemoved" => $"Ders programı düzeltildi: {codeStr}",
+                "ScheduleOverrideChanged" => $"Ders değişikliği güncellendi: {codeStr}",
+                _ => $"Ders değişikliği: {codeStr}",
+            };
+            var message = $"{codeStr} dersi {overrideDate} için değişti{(string.IsNullOrEmpty(classroomStr) ? "" : $" → {classroomStr}")}";
+
+            await _notificationService.CreateBulkAsync(
+                studentIds,
+                NotificationCategory.Schedule,
+                eventType,
+                title,
+                message,
+                messageKey,
+                new { courseCode = codeStr, date = overrideDate, newClassroom = classroomStr },
+                "/student/schedule");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "SessionOverride notification dispatch failed for template {TemplateId}", sessionTemplateId);
+        }
     }
 
 
@@ -319,6 +372,17 @@ public class SessionOverridesController : ControllerBase
                 $"{template.Course.CourseCode} dersi için {overrideDate:yyyy-MM-dd} tarihinde oturum istisnası oluşturuldu",
                 HttpContext, entityType: "SessionTemplateOverride", entityId: newOverride.Id);
 
+            var overrideClassroomName = newOverride.OverrideClassroomId.HasValue
+                ? await _context.Classrooms.Where(c => c.Id == newOverride.OverrideClassroomId.Value).Select(c => c.Name).FirstOrDefaultAsync()
+                : null;
+            await NotifyOverrideToStudentsAsync(
+                newOverride.SessionTemplateId,
+                "ScheduleOverrideAdded",
+                "notifications.body.scheduleOverrideAdded",
+                overrideDate.ToString("dd.MM.yyyy"),
+                template.Course?.CourseCode,
+                overrideClassroomName);
+
             var createdOverride = await _context.SessionTemplateOverrides
                 .Include(so => so.SessionTemplate)
                     .ThenInclude(st => st.Course)
@@ -453,6 +517,14 @@ public class SessionOverridesController : ControllerBase
                 await _auditLogService.LogAsync(AuditActions.SessionOverrideUpdated, userId2,
                     $"{overrideEntity.SessionTemplate.Course.CourseCode} dersi için {overrideEntity.OverrideDate:yyyy-MM-dd} tarihindeki oturum istisnası güncellendi",
                     HttpContext, entityType: "SessionTemplateOverride", entityId: overrideEntity.Id);
+
+                await NotifyOverrideToStudentsAsync(
+                    overrideEntity.SessionTemplateId,
+                    "ScheduleOverrideChanged",
+                    "notifications.body.scheduleOverrideChanged",
+                    overrideEntity.OverrideDate.ToString("dd.MM.yyyy"),
+                    overrideEntity.SessionTemplate.Course?.CourseCode,
+                    overrideEntity.OverrideClassroom?.Name);
             }
 
             var dto = new SessionOverrideDto
@@ -527,6 +599,14 @@ public class SessionOverridesController : ControllerBase
                 await _auditLogService.LogAsync(AuditActions.SessionOverrideDeleted, userId,
                     $"Oturum ID {overrideEntity.SessionTemplateId} için {overrideEntity.OverrideDate:yyyy-MM-dd} tarihindeki istisna silindi",
                     HttpContext, entityType: "SessionTemplateOverride", entityId: overrideEntity.Id);
+
+                await NotifyOverrideToStudentsAsync(
+                    overrideEntity.SessionTemplateId,
+                    "ScheduleOverrideRemoved",
+                    "notifications.body.scheduleOverrideRemoved",
+                    overrideEntity.OverrideDate.ToString("dd.MM.yyyy"),
+                    null,
+                    null);
             }
 
             _logger.LogInformation("Haftalık istisna silindi. ID: {Id}", id);

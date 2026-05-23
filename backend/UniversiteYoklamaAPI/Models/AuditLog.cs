@@ -102,6 +102,17 @@ namespace UniversiteYoklamaAPI.Models
         public const string HostHeaderRejected = "HOST_HEADER_REJECTED";
 
         public const string DataExported = "DATA_EXPORTED";
+
+        public const string NotificationCreated = "NOTIFICATION_CREATED";
+        public const string NotificationPushSent = "NOTIFICATION_PUSH_SENT";
+        public const string NotificationRetentionRun = "NOTIFICATION_RETENTION_RUN";
+
+        public const string FileUploaded = "FILE_UPLOADED";
+        public const string FileDownloaded = "FILE_DOWNLOADED";
+        public const string FileDeleted = "FILE_DELETED";
+        public const string ProfilePhotoUploaded = "PROFILE_PHOTO_UPLOADED";
+        public const string ProfilePhotoDeleted = "PROFILE_PHOTO_DELETED";
+        public const string OrphanFilesCleanedUp = "ORPHAN_FILES_CLEANED_UP";
     }
 
     public class AuditLog

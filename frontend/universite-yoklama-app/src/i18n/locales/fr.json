@@ -990,6 +990,36 @@
     "autoCreatePreviewCreating": "Création en cours...",
     "autoCreateResultMsg": "{{count}} examens créés"
   },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Tout marquer comme lu",
+    "empty": "Aucune notification",
+    "category": {
+      "attendance": "Présence",
+      "excuse": "Excuse",
+      "exam": "Examen",
+      "schedule": "Programme",
+      "course": "Cours",
+      "risk": "Risque d'absence",
+      "device": "Appareil",
+      "system": "Système"
+    },
+    "body": {
+      "excuseSubmittedByStudent": "{{studentName}} ({{courseCode}}) a soumis une excuse.",
+      "excuseSubmittedForAdmin": "Nouvelle excuse en attente pour {{courseCode}}.",
+      "excuseApproved": "Votre excuse pour {{courseCode}} a été approuvée.",
+      "excuseRejected": "Votre excuse pour {{courseCode}} a été rejetée. Motif : {{reason}}",
+      "examScheduled": "Examen {{courseCode}} {{examType}} le {{date}} {{time}} ({{classroom}})",
+      "examUpdated": "Examen {{courseCode}} {{examType}} mis à jour : {{date}} {{time}} ({{classroom}})",
+      "examCancelled": "L'examen {{courseCode}} {{examType}} a été annulé.",
+      "scheduleOverrideAdded": "{{courseCode}} le {{date}} déplacé vers {{newClassroom}}",
+      "scheduleOverrideChanged": "Modification de l'horaire {{courseCode}} mise à jour ({{date}})",
+      "scheduleOverrideRemoved": "Modification d'horaire {{courseCode}} pour {{date}} annulée",
+      "extraSessionAdded": "Séance supplémentaire ajoutée pour {{courseCode}} : {{date}} {{time}} ({{classroom}})",
+      "extraSessionChanged": "Séance supplémentaire de {{courseCode}} mise à jour : {{date}} {{time}} ({{classroom}})",
+      "extraSessionRemoved": "Séance supplémentaire de {{courseCode}} annulée : {{date}}"
+    }
+  },
   "risk": {
     "exceededCourses": "Cours dont vous avez échoué par absences !",
     "criticalLimit": "Limite d'absences atteinte !",

@@ -11,6 +11,7 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { Avatar } from '@/components/atoms/Avatar';
 import { getRoleLabel, getRoleBgColor, getRoleColor, getDashboardPath } from '@/utils/formatters';
 import { isDualRole } from '@/utils/constants';
+import { getStudentPhotoSrc } from '@/utils/profilePhoto';
 
 export function HeaderProfile() {
   const navigate = useNavigate();
@@ -31,6 +32,7 @@ export function HeaderProfile() {
   if (!user) return null;
 
   const fullName = `${user.firstName} ${user.lastName}`;
+  const photoSrc = getStudentPhotoSrc(user.id, user.profilePhotoUpdatedAt);
 
   return (
     <div ref={containerRef} className="relative">
@@ -45,7 +47,7 @@ export function HeaderProfile() {
         )}
         aria-label="Profil menüsü"
       >
-        <Avatar name={fullName} size="sm" />
+        <Avatar src={photoSrc} name={fullName} size="sm" />
 
         <div className="hidden md:block text-left">
           <p className="text-sm font-medium text-mtu-navy-900 dark:text-white">
@@ -82,7 +84,7 @@ export function HeaderProfile() {
             {}
             <div className="p-4 border-b border-mtu-navy-100/50 dark:border-white/10">
               <div className="flex items-center gap-3">
-                <Avatar name={fullName} size="md" />
+                <Avatar src={photoSrc} name={fullName} size="md" />
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-mtu-navy-900 dark:text-white truncate">
                     {fullName}

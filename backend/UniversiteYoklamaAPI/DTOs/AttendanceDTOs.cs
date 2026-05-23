@@ -213,6 +213,8 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? IpAddress { get; set; }
         public string? UserAgent { get; set; }
         public string? DeviceHash { get; set; }
+
+        public DateTime? ProfilePhotoUpdatedAt { get; set; }
     }
 
     public class StudentAttendanceDto
@@ -344,6 +346,8 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? IpAddress { get; set; }
         public string? UserAgent { get; set; }
         public string? DeviceHash { get; set; }
+
+        public DateTime? ProfilePhotoUpdatedAt { get; set; }
     }
 
     public class AttendedStudentDto
@@ -363,6 +367,8 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? IpAddress { get; set; }
         public string? UserAgent { get; set; }
         public string? DeviceHash { get; set; }
+
+        public DateTime? ProfilePhotoUpdatedAt { get; set; }
     }
 
     public class NotAttendedStudentDto
@@ -370,6 +376,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public int StudentId { get; set; }
         public string StudentNumber { get; set; } = "";
         public string FullName { get; set; } = "";
+        public DateTime? ProfilePhotoUpdatedAt { get; set; }
     }
 
     public class FinalizeAttendanceDto

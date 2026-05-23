@@ -24,6 +24,13 @@ export const fileUploadApi = {
     });
     return data.data!;
   },
+
+  getProfilePhotoUrl(userId: number | undefined | null, version?: number | string | null): string | undefined {
+    if (!userId) return undefined;
+    const base = apiClient.defaults.baseURL ?? '';
+    const v = version != null && version !== '' ? `?v=${encodeURIComponent(String(version))}` : '';
+    return `${base}/fileupload/profile-photo/${userId}${v}`;
+  },
 };
 
 export default fileUploadApi;

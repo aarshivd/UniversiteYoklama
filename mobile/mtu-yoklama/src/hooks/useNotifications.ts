@@ -1,5 +1,7 @@
+import { useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { notificationsApi } from '@services/api/notificationsApi';
+import { notificationsApi, type Notification } from '@services/api/notificationsApi';
+import { useNotificationHub, type HubNotificationPayload } from './useNotificationHub';
 
 export function useNotifications() {
   const queryClient = useQueryClient();
@@ -8,14 +10,42 @@ export function useNotifications() {
     queryKey: ['notifications'],
     queryFn: () => notificationsApi.list(),
     staleTime: 30_000,
-    refetchInterval: 60_000,
+    refetchInterval: 5 * 60_000,
   });
 
   const countQuery = useQuery({
     queryKey: ['notifications-unread-count'],
     queryFn: () => notificationsApi.getUnreadCount(),
     staleTime: 30_000,
-    refetchInterval: 60_000,
+    refetchInterval: 5 * 60_000,
+  });
+
+  useNotificationHub({
+    onNotificationReceived: useCallback(
+      (payload: HubNotificationPayload) => {
+        queryClient.setQueryData<Notification[]>(['notifications'], (prev) => {
+          const list = prev ?? [];
+          if (list.some((n) => n.id === payload.id)) return list;
+          return [{
+            id: payload.id,
+            type: payload.type,
+            title: payload.title,
+            message: payload.message,
+            isRead: payload.isRead,
+            createdAt: payload.createdAt,
+            actionUrl: payload.actionUrl ?? undefined,
+          } as Notification, ...list];
+        });
+        queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] });
+      },
+      [queryClient],
+    ),
+    onUnreadCountChanged: useCallback(
+      (count: number) => {
+        queryClient.setQueryData(['notifications-unread-count'], count);
+      },
+      [queryClient],
+    ),
   });
 
   const markReadMutation = useMutation({

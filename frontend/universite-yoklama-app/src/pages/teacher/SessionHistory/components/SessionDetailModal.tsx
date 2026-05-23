@@ -7,10 +7,12 @@ import {
   X, BookOpen, Building, Calendar, Clock, Users,
   UserCheck, UserX, Search, Beaker
 } from 'lucide-react';
+import { Avatar } from '@/components/atoms/Avatar';
 import { Badge } from '@/components/atoms/Badge';
 import { Input } from '@/components/atoms/Input';
 import { Spinner } from '@/components/atoms/Spinner';
 import { cn } from '@/utils/cn';
+import { getStudentPhotoSrc } from '@/utils/profilePhoto';
 import type { SessionDetail, AttendanceStatus } from '../types';
 import { sessionStatusConfig, sessionTypeConfig, getAttendanceColor, attendanceStatusConfig } from '../types';
 
@@ -263,15 +265,22 @@ export default function SessionDetailModal({
                     recConfig.bgColor,
                   )}
                 >
-                  <div className={cn(
-                    'w-8 h-8 rounded-full flex items-center justify-center',
-                    recConfig.bgColor
-                  )}>
-                    {record.status === 'Present' ? (
-                      <UserCheck className={cn('w-4 h-4', recConfig.color)} aria-hidden="true" />
-                    ) : (
-                      <UserX className={cn('w-4 h-4', recConfig.color)} aria-hidden="true" />
-                    )}
+                  <div className="relative shrink-0">
+                    <Avatar
+                      src={getStudentPhotoSrc(record.studentId, record.profilePhotoUpdatedAt)}
+                      name={record.fullName}
+                      size="sm"
+                    />
+                    <span className={cn(
+                      'absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full ring-2 ring-white dark:ring-mtu-navy-800 flex items-center justify-center',
+                      recConfig.bgColor
+                    )} aria-hidden="true">
+                      {record.status === 'Present' ? (
+                        <UserCheck className={cn('w-2.5 h-2.5', recConfig.color)} />
+                      ) : (
+                        <UserX className={cn('w-2.5 h-2.5', recConfig.color)} />
+                      )}
+                    </span>
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-mtu-navy-900 dark:text-white truncate">

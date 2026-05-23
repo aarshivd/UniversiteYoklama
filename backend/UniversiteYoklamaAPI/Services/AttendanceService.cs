@@ -689,6 +689,12 @@ namespace UniversiteYoklamaAPI.Services
                 throw;
             }
 
+            var studentProfilePhotoUpdatedAt = await _context.Users
+                .AsNoTracking()
+                .Where(u => u.Id == studentId)
+                .Select(u => u.ProfilePhotoUpdatedAt)
+                .FirstOrDefaultAsync();
+
             _ = _hubContext.Clients
                 .Group($"session-{session.Id}")
                 .SendAsync("AttendanceRecorded", new
@@ -698,6 +704,7 @@ namespace UniversiteYoklamaAPI.Services
                     status = attendanceRecord.Status.ToString(),
                     isLocationValid = attendanceRecord.IsLocationValid,
                     timestamp = attendanceRecord.Timestamp,
+                    profilePhotoUpdatedAt = studentProfilePhotoUpdatedAt,
                 });
 
             List<BlockTimeRangeDto>? blockTimeRanges = null;
@@ -1861,6 +1868,7 @@ namespace UniversiteYoklamaAPI.Services
                         StudentNumber = ar.Student.StudentNumber,
                         StudentFirstName = ar.Student.FirstName,
                         StudentLastName = ar.Student.LastName,
+                        StudentProfilePhotoUpdatedAt = ar.Student.ProfilePhotoUpdatedAt,
                         MarkedByFirstName = ar.MarkedBy != null ? ar.MarkedBy.FirstName : null,
                         MarkedByLastName = ar.MarkedBy != null ? ar.MarkedBy.LastName : null,
                     }).ToList()
@@ -1876,7 +1884,7 @@ namespace UniversiteYoklamaAPI.Services
             var enrolledStudents = await _context.StudentCourses
                 .AsNoTracking()
                 .Where(sc => sc.CourseId == sessionProj.CourseId && sc.IsActive)
-                .Select(sc => new { sc.Student!.Id, sc.Student.StudentNumber, sc.Student.FirstName, sc.Student.LastName })
+                .Select(sc => new { sc.Student!.Id, sc.Student.StudentNumber, sc.Student.FirstName, sc.Student.LastName, sc.Student.ProfilePhotoUpdatedAt })
                 .ToListAsync();
 
             var attendedRecords = sessionProj.Records;
@@ -1905,6 +1913,7 @@ namespace UniversiteYoklamaAPI.Services
                 IpAddress = ar.IpAddress,
                 UserAgent = ar.UserAgent,
                 DeviceHash = ar.DeviceHash,
+                ProfilePhotoUpdatedAt = ar.StudentProfilePhotoUpdatedAt,
             }).ToList();
 
             var notAttendedStudents = enrolledStudents
@@ -1914,6 +1923,7 @@ namespace UniversiteYoklamaAPI.Services
                     StudentId = s.Id,
                     StudentNumber = s.StudentNumber ?? "",
                     FullName = $"{s.FirstName} {s.LastName}".Trim(),
+                    ProfilePhotoUpdatedAt = s.ProfilePhotoUpdatedAt,
                 }).ToList();
 
             var totalStudents = enrolledStudents.Count;
@@ -1948,6 +1958,7 @@ namespace UniversiteYoklamaAPI.Services
                         IpAddress = rec.IpAddress,
                         UserAgent = rec.UserAgent,
                         DeviceHash = rec.DeviceHash,
+                        ProfilePhotoUpdatedAt = s.ProfilePhotoUpdatedAt,
                     };
                 }
                 return new StudentAttendanceStatusDto
@@ -1965,6 +1976,7 @@ namespace UniversiteYoklamaAPI.Services
                     VerifiedByTeacher = false,
                     MarkSource = "Qr",
                     MarkedByName = null,
+                    ProfilePhotoUpdatedAt = s.ProfilePhotoUpdatedAt,
                 };
             }).ToList();
 

@@ -59,6 +59,7 @@ export interface Student {
   departmentName?: string;
   enrolledCourseCount?: number;
   isActive?: boolean;
+  profilePhotoUpdatedAt?: string | null;
 }
 
 

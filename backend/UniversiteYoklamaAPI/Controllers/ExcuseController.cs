@@ -82,9 +82,14 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (teacherId.HasValue)
                 {
-                    await _notificationService.CreateAsync(teacherId.Value, "excuse_submitted",
+                    await _notificationService.CreateCategorizedAsync(
+                        teacherId.Value,
+                        NotificationCategory.Excuse,
+                        "ExcuseSubmitted",
                         "Yeni mazeret talebi",
                         $"{studentName} ({courseCode}) mazeret gönderdi.",
+                        "notifications.body.excuseSubmittedByStudent",
+                        new { studentName, courseCode },
                         "/teacher/excuse-approvals");
                 }
 
@@ -94,11 +99,16 @@ namespace UniversiteYoklamaAPI.Controllers
                         .Where(u => u.DepartmentId == departmentId.Value && u.UserType == "Admin" && u.IsActive)
                         .Select(u => u.Id)
                         .ToListAsync();
-                    foreach (var adminId in adminIds)
+                    if (adminIds.Count > 0)
                     {
-                        await _notificationService.CreateAsync(adminId, "excuse_submitted",
+                        await _notificationService.CreateBulkAsync(
+                            adminIds,
+                            NotificationCategory.Excuse,
+                            "ExcuseSubmitted",
                             "Yeni mazeret talebi",
                             $"{courseCode} dersi için yeni mazeret beklemede.",
+                            "notifications.body.excuseSubmittedForAdmin",
+                            new { courseCode },
                             "/admin/excuses");
                     }
                 }
@@ -118,17 +128,27 @@ namespace UniversiteYoklamaAPI.Controllers
                     var msg = string.IsNullOrEmpty(sessionDateInfo)
                         ? $"{courseCode} için mazeretiniz onaylandı."
                         : $"{courseCode} ({sessionDateInfo}) için mazeretiniz onaylandı.";
-                    await _notificationService.CreateAsync(studentId, "excuse_approved",
+                    await _notificationService.CreateCategorizedAsync(
+                        studentId,
+                        NotificationCategory.Excuse,
+                        "ExcuseApproved",
                         "Mazeretiniz onaylandı",
                         msg,
+                        "notifications.body.excuseApproved",
+                        new { courseCode, sessionDateInfo = sessionDateInfo ?? string.Empty },
                         "/student/excuses");
                 }
                 else
                 {
                     var reason = string.IsNullOrWhiteSpace(adminResponse) ? "Belirtilmedi" : adminResponse;
-                    await _notificationService.CreateAsync(studentId, "excuse_rejected",
+                    await _notificationService.CreateCategorizedAsync(
+                        studentId,
+                        NotificationCategory.Excuse,
+                        "ExcuseRejected",
                         "Mazeretiniz reddedildi",
                         $"{courseCode} için mazeretiniz reddedildi. Sebep: {reason}",
+                        "notifications.body.excuseRejected",
+                        new { courseCode, reason },
                         "/student/excuses");
                 }
             }

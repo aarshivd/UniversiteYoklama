@@ -1038,6 +1038,36 @@
     "autoCreatePreviewCreating": "Oluşturuluyor...",
     "autoCreateResultMsg": "{{count}} sınav oluşturuldu"
   },
+  "notifications": {
+    "title": "Bildirimler",
+    "markAllRead": "Tümünü Okundu İşaretle",
+    "empty": "Bildirim yok",
+    "category": {
+      "attendance": "Yoklama",
+      "excuse": "Mazeret",
+      "exam": "Sınav",
+      "schedule": "Program",
+      "course": "Ders",
+      "risk": "Devamsızlık Riski",
+      "device": "Cihaz",
+      "system": "Sistem"
+    },
+    "body": {
+      "excuseSubmittedByStudent": "{{studentName}} ({{courseCode}}) mazeret gönderdi.",
+      "excuseSubmittedForAdmin": "{{courseCode}} dersi için yeni mazeret beklemede.",
+      "excuseApproved": "{{courseCode}} için mazeretiniz onaylandı.",
+      "excuseRejected": "{{courseCode}} için mazeretiniz reddedildi. Sebep: {{reason}}",
+      "examScheduled": "{{courseCode}} {{examType}} sınavı {{date}} {{time}} ({{classroom}})",
+      "examUpdated": "{{courseCode}} {{examType}} sınavı güncellendi: {{date}} {{time}} ({{classroom}})",
+      "examCancelled": "{{courseCode}} {{examType}} sınavı iptal edildi.",
+      "scheduleOverrideAdded": "{{courseCode}} dersi {{date}} için {{newClassroom}}'a alındı",
+      "scheduleOverrideChanged": "{{courseCode}} dersi için değişiklik güncellendi ({{date}})",
+      "scheduleOverrideRemoved": "{{courseCode}} dersi için {{date}} değişikliği iptal edildi",
+      "extraSessionAdded": "{{courseCode}} dersine ek oturum eklendi: {{date}} {{time}} ({{classroom}})",
+      "extraSessionChanged": "{{courseCode}} ek oturumu güncellendi: {{date}} {{time}} ({{classroom}})",
+      "extraSessionRemoved": "{{courseCode}} ek oturumu iptal edildi: {{date}}"
+    }
+  },
   "admin": {
     "courseManagement": "Ders Yönetimi",
     "courseManagementDesc": "Sistemde kayıtlı tüm dersleri yönetin",

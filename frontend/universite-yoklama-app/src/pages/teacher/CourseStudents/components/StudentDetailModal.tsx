@@ -3,13 +3,15 @@
 import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  X, User, Mail, Building, TrendingUp, AlertTriangle,
+  X, Mail, Building, TrendingUp, AlertTriangle,
   Calendar, BookOpen, Beaker, Check, X as XIcon
 } from 'lucide-react';
+import { Avatar } from '@/components/atoms/Avatar';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { formatDate, formatSessionType } from '@/utils/formatters';
+import { getStudentPhotoSrc } from '@/utils/profilePhoto';
 import type { StudentDetail, StudentAttendanceRecord } from '../types';
 import { statusConfig } from '../types';
 
@@ -74,9 +76,11 @@ export default function StudentDetailModal({
                 <div className="p-4 border-b border-white/10">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <div className={`w-12 h-12 rounded-full flex items-center justify-center ${studentStatusConfig?.bgColor}`}>
-                        <User className={`w-6 h-6 ${studentStatusConfig?.color}`} />
-                      </div>
+                      <Avatar
+                        src={getStudentPhotoSrc(student.studentId, student.profilePhotoUpdatedAt)}
+                        name={student.fullName}
+                        size="lg"
+                      />
                       <div>
                         <h2 className="text-lg font-bold text-white">
                           {student.fullName}

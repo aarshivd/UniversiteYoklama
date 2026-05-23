@@ -1038,6 +1038,36 @@
     "autoCreatePreviewCreating": "Creating...",
     "autoCreateResultMsg": "{{count}} exams created"
   },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark All as Read",
+    "empty": "No notifications",
+    "category": {
+      "attendance": "Attendance",
+      "excuse": "Excuse",
+      "exam": "Exam",
+      "schedule": "Schedule",
+      "course": "Course",
+      "risk": "Absence Risk",
+      "device": "Device",
+      "system": "System"
+    },
+    "body": {
+      "excuseSubmittedByStudent": "{{studentName}} ({{courseCode}}) submitted an excuse.",
+      "excuseSubmittedForAdmin": "New excuse pending for {{courseCode}}.",
+      "excuseApproved": "Your excuse for {{courseCode}} was approved.",
+      "excuseRejected": "Your excuse for {{courseCode}} was rejected. Reason: {{reason}}",
+      "examScheduled": "{{courseCode}} {{examType}} exam on {{date}} {{time}} ({{classroom}})",
+      "examUpdated": "{{courseCode}} {{examType}} exam updated: {{date}} {{time}} ({{classroom}})",
+      "examCancelled": "{{courseCode}} {{examType}} exam was cancelled.",
+      "scheduleOverrideAdded": "{{courseCode}} on {{date}} moved to {{newClassroom}}",
+      "scheduleOverrideChanged": "{{courseCode}} schedule change updated ({{date}})",
+      "scheduleOverrideRemoved": "{{courseCode}} schedule change for {{date}} was cancelled",
+      "extraSessionAdded": "Extra session added for {{courseCode}}: {{date}} {{time}} ({{classroom}})",
+      "extraSessionChanged": "Extra session for {{courseCode}} updated: {{date}} {{time}} ({{classroom}})",
+      "extraSessionRemoved": "Extra session for {{courseCode}} cancelled: {{date}}"
+    }
+  },
   "admin": {
     "courseManagement": "Course Management",
     "courseManagementDesc": "Manage all registered courses",

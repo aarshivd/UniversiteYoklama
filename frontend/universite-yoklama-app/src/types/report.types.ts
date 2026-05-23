@@ -351,6 +351,8 @@ export interface SessionStudentAttendanceItem {
   ipAddress?: string | null;
   userAgent?: string | null;
   deviceHash?: string | null;
+
+  profilePhotoUpdatedAt?: string | null;
 }
 
 
@@ -395,6 +397,8 @@ export interface SessionStudentAttendance {
   ipAddress?: string | null;
   userAgent?: string | null;
   deviceHash?: string | null;
+
+  profilePhotoUpdatedAt?: string | null;
 }
 
 

@@ -878,6 +878,7 @@ namespace UniversiteYoklamaAPI.Services
                     IpAddress = attendanceRecord?.IpAddress,
                     UserAgent = attendanceRecord?.UserAgent,
                     DeviceHash = attendanceRecord?.DeviceHash,
+                    ProfilePhotoUpdatedAt = student.ProfilePhotoUpdatedAt,
                 });
             }
 

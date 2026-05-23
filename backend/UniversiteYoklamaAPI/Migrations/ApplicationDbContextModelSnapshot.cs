@@ -1658,10 +1658,15 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<DateTime>("UploadedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("UploadedByUserId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("DeviceChangeRequestId")
                         .HasDatabaseName("IX_DeviceChangeRequestFiles_RequestId");
+
+                    b.HasIndex("UploadedByUserId");
 
                     b.ToTable("DeviceChangeRequestFiles");
                 });
@@ -1824,10 +1829,15 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<DateTime>("UploadedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("UploadedByUserId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ExcuseId")
                         .HasDatabaseName("IX_ExcuseFiles_ExcuseId");
+
+                    b.HasIndex("UploadedByUserId");
 
                     b.ToTable("ExcuseFiles");
                 });
@@ -2045,8 +2055,16 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<int>("Category")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(8);
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsRead")
                         .HasColumnType("bit");
@@ -2055,6 +2073,16 @@ namespace UniversiteYoklamaAPI.Migrations
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("MessageKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("MessageParamsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -2074,8 +2102,14 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("IX_Notifications_CreatedAt");
 
+                    b.HasIndex("IsDeleted", "IsRead", "CreatedAt")
+                        .HasDatabaseName("IX_Notifications_IsDeleted_IsRead_CreatedAt");
+
                     b.HasIndex("UserId", "IsRead", "CreatedAt")
                         .HasDatabaseName("IX_Notifications_UserId_IsRead_CreatedAt");
+
+                    b.HasIndex("UserId", "Category", "IsRead", "CreatedAt")
+                        .HasDatabaseName("IX_Notifications_UserId_Category_IsRead_CreatedAt");
 
                     b.ToTable("Notifications", (string)null);
                 });
@@ -2936,6 +2970,16 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<DateTime?>("PasswordResetTokenExpiry")
                         .HasColumnType("datetime2");
 
+                    b.Property<byte[]>("ProfilePhoto")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ProfilePhotoContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ProfilePhotoUpdatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("PromotedBy")
                         .HasColumnType("int");
 
@@ -3229,7 +3273,13 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasForeignKey("DeviceChangeRequestId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.HasOne("UniversiteYoklamaAPI.Models.User", "UploadedBy")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId");
+
                     b.Navigation("DeviceChangeRequest");
+
+                    b.Navigation("UploadedBy");
                 });
 
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.ExamSession", b =>
@@ -3307,7 +3357,13 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasForeignKey("ExcuseId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.HasOne("UniversiteYoklamaAPI.Models.User", "UploadedBy")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId");
+
                     b.Navigation("Excuse");
+
+                    b.Navigation("UploadedBy");
                 });
 
             modelBuilder.Entity("UniversiteYoklamaAPI.Models.Faculty", b =>

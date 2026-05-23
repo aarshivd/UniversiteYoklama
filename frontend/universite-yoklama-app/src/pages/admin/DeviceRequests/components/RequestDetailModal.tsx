@@ -77,6 +77,7 @@ export default function RequestDetailModal({
       const url = URL.createObjectURL(blob);
       if (isPreviewable) {
         window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
       } else {
         const link = document.createElement('a');
         link.href = url;

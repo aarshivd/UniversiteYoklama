@@ -46,12 +46,14 @@ export interface AttendedStudent {
   ipAddress?: string | null;
   userAgent?: string | null;
   deviceHash?: string | null;
+  profilePhotoUpdatedAt?: string | null;
 }
 
 export interface NotAttendedStudent {
   studentId: number;
   studentNumber: string;
   fullName: string;
+  profilePhotoUpdatedAt?: string | null;
 }
 
 export interface SessionStats {

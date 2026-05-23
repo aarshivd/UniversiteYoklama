@@ -138,7 +138,8 @@ namespace UniversiteYoklamaAPI.Controllers
                     FacultyId = user.FacultyId,
                     FacultyName = user.Faculty?.Name,
                     DepartmentId = user.DepartmentId,
-                    DepartmentName = user.Department?.Name
+                    DepartmentName = user.Department?.Name,
+                    ProfilePhotoUpdatedAt = user.ProfilePhotoUpdatedAt
                 };
 
                 await _auditLogService.LogAsync(AuditActions.UserCreated, GetCurrentUserId(),
@@ -335,7 +336,8 @@ namespace UniversiteYoklamaAPI.Controllers
                         DepartmentId = u.DepartmentId,
                         DepartmentName = u.Department != null ? u.Department.Name : null,
                         EnrolledCourseCount = u.StudentCourses.Count(sc => sc.IsActive),
-                        IsActive = u.IsActive
+                        IsActive = u.IsActive,
+                        ProfilePhotoUpdatedAt = u.ProfilePhotoUpdatedAt
                     })
                     .OrderBy(u => u.StudentNumber)
                     .Skip((page - 1) * pageSize)
@@ -445,7 +447,8 @@ namespace UniversiteYoklamaAPI.Controllers
                             FirstName = u.FirstName,
                             LastName = u.LastName,
                             FullName = u.FirstName + " " + u.LastName,
-                            StudentNumber = u.StudentNumber ?? ""
+                            StudentNumber = u.StudentNumber ?? "",
+                            ProfilePhotoUpdatedAt = u.ProfilePhotoUpdatedAt
                         })
                         .OrderBy(s => s.StudentNumber)
                         .ToList()
@@ -528,7 +531,8 @@ namespace UniversiteYoklamaAPI.Controllers
                     FacultyId = user.FacultyId,
                     FacultyName = user.Faculty?.Name,
                     DepartmentId = user.DepartmentId,
-                    DepartmentName = user.Department?.Name
+                    DepartmentName = user.Department?.Name,
+                    ProfilePhotoUpdatedAt = user.ProfilePhotoUpdatedAt
                 };
 
                 await _auditLogService.LogAsync(AuditActions.UserUpdated, GetCurrentUserId(),

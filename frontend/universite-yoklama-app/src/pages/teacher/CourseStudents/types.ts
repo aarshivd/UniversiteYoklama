@@ -18,6 +18,7 @@ export interface CourseStudent {
   status: StudentAttendanceStatus;
   isAtRisk: boolean;
   lastAttendance?: string;
+  profilePhotoUpdatedAt?: string | null;
 }
 
 export type StudentAttendanceStatus = 'Excellent' | 'Good' | 'Warning' | 'Critical';

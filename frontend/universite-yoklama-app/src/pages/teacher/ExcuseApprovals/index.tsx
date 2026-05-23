@@ -84,6 +84,7 @@ export default function TeacherExcuseApprovals() {
       const previewable = contentType.startsWith('image/') || contentType === 'application/pdf';
       if (previewable) {
         window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
       } else {
         const link = document.createElement('a');
         link.href = url;

@@ -1094,7 +1094,10 @@
     "upcomingBannerBody": "{{courseCode}} - {{type}} sınavı {{time}} ({{classroom}})",
     "viewDetails": "Detayları Gör",
     "reminderTitle": "Sınav Hatırlatması",
-    "reminderBody": "{{type}} sınavınız: {{courseCode}} - {{classroom}}"
+    "reminderBody": "{{type}} sınavınız: {{courseCode}} - {{classroom}}",
+    "permissionDeniedTitle": "Bildirimler kapalı",
+    "permissionDeniedBody": "Yeni mazeret, sınav ve ders değişikliği bildirimlerini almak için bildirim iznini açın.",
+    "openSettings": "Ayarları Aç"
   },
   "admin": {
     "courseManagement": "Ders Yönetimi",

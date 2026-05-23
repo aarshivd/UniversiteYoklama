@@ -188,6 +188,7 @@ export interface StudentAttendanceStatus {
   ipAddress?: string | null;
   userAgent?: string | null;
   deviceHash?: string | null;
+  profilePhotoUpdatedAt?: string | null;
 }
 
 export interface LiveSessionData {
@@ -319,6 +320,7 @@ export interface CourseStudent {
   theoreticalAbsences: number;
   practicalAbsences: number;
   isAtRisk: boolean;
+  profilePhotoUpdatedAt?: string | null;
 }
 
 // ─── Exams ────────────────────────────────────────────────
@@ -395,6 +397,7 @@ export interface SessionDetailRecord {
   ipAddress?: string | null;
   userAgent?: string | null;
   deviceHash?: string | null;
+  profilePhotoUpdatedAt?: string | null;
 }
 
 export interface SessionDetail {
@@ -490,6 +493,7 @@ export interface SessionStudentAttendanceItem {
   ipAddress?: string | null;
   userAgent?: string | null;
   deviceHash?: string | null;
+  profilePhotoUpdatedAt?: string | null;
 }
 
 export interface SessionReport {

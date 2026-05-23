@@ -990,6 +990,36 @@
     "autoCreatePreviewCreating": "جاري الإنشاء...",
     "autoCreateResultMsg": "تم إنشاء {{count}} امتحان"
   },
+  "notifications": {
+    "title": "الإشعارات",
+    "markAllRead": "تعليم الكل كمقروء",
+    "empty": "لا توجد إشعارات",
+    "category": {
+      "attendance": "الحضور",
+      "excuse": "العذر",
+      "exam": "الامتحان",
+      "schedule": "الجدول",
+      "course": "المقرر",
+      "risk": "خطر الغياب",
+      "device": "الجهاز",
+      "system": "النظام"
+    },
+    "body": {
+      "excuseSubmittedByStudent": "{{studentName}} ({{courseCode}}) قدم عذراً.",
+      "excuseSubmittedForAdmin": "عذر جديد قيد الانتظار لـ {{courseCode}}.",
+      "excuseApproved": "تمت الموافقة على عذرك لـ {{courseCode}}.",
+      "excuseRejected": "تم رفض عذرك لـ {{courseCode}}. السبب: {{reason}}",
+      "examScheduled": "امتحان {{courseCode}} {{examType}} في {{date}} {{time}} ({{classroom}})",
+      "examUpdated": "تم تحديث امتحان {{courseCode}} {{examType}}: {{date}} {{time}} ({{classroom}})",
+      "examCancelled": "تم إلغاء امتحان {{courseCode}} {{examType}}.",
+      "scheduleOverrideAdded": "تم نقل {{courseCode}} في {{date}} إلى {{newClassroom}}",
+      "scheduleOverrideChanged": "تم تحديث تغيير الجدول لـ {{courseCode}} ({{date}})",
+      "scheduleOverrideRemoved": "تم إلغاء تغيير الجدول لـ {{courseCode}} في {{date}}",
+      "extraSessionAdded": "تمت إضافة جلسة إضافية لـ {{courseCode}}: {{date}} {{time}} ({{classroom}})",
+      "extraSessionChanged": "تم تحديث الجلسة الإضافية لـ {{courseCode}}: {{date}} {{time}} ({{classroom}})",
+      "extraSessionRemoved": "تم إلغاء الجلسة الإضافية لـ {{courseCode}}: {{date}}"
+    }
+  },
   "risk": {
     "exceededCourses": "المواد التي رسبت فيها بسبب الغياب!",
     "criticalLimit": "تم تجاوز حد الغياب!",

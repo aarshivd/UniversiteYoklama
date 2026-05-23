@@ -207,6 +207,7 @@ export interface AttendanceRecord {
   ipAddress?: string | null;
   userAgent?: string | null;
   deviceHash?: string | null;
+  profilePhotoUpdatedAt?: string | null;
 }
 
 

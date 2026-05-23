@@ -65,6 +65,8 @@ export interface SessionRecord {
   ipAddress?: string | null;
   userAgent?: string | null;
   deviceHash?: string | null;
+
+  profilePhotoUpdatedAt?: string | null;
 }
 
 export interface SessionStatusConfig {

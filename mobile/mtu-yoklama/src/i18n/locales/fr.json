@@ -1056,7 +1056,10 @@
     "upcomingBannerBody": "{{courseCode}} - examen {{type}} à {{time}} ({{classroom}})",
     "viewDetails": "Voir les détails",
     "reminderTitle": "Rappel d'examen",
-    "reminderBody": "Examen {{type}} : {{courseCode}} - {{classroom}}"
+    "reminderBody": "Examen {{type}} : {{courseCode}} - {{classroom}}",
+    "permissionDeniedTitle": "Notifications désactivées",
+    "permissionDeniedBody": "Activez les notifications pour recevoir les mises à jour d'excuses, d'examens et d'horaires.",
+    "openSettings": "Ouvrir les réglages"
   },
   "risk": {
     "exceededCourses": "Cours dont vous avez échoué par absences !",

@@ -1195,7 +1195,8 @@ namespace UniversiteYoklamaAPI.Services
                 FacultyId = user.FacultyId,
                 FacultyName = user.Faculty?.Name,
                 DepartmentId = user.DepartmentId,
-                DepartmentName = user.Department?.Name
+                DepartmentName = user.Department?.Name,
+                ProfilePhotoUpdatedAt = user.ProfilePhotoUpdatedAt
             };
         }
 

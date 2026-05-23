@@ -1056,7 +1056,10 @@
     "upcomingBannerBody": "{{courseCode}} - امتحان {{type}} في {{time}} ({{classroom}})",
     "viewDetails": "عرض التفاصيل",
     "reminderTitle": "تذكير بالامتحان",
-    "reminderBody": "امتحان {{type}}: {{courseCode}} - {{classroom}}"
+    "reminderBody": "امتحان {{type}}: {{courseCode}} - {{classroom}}",
+    "permissionDeniedTitle": "الإشعارات معطلة",
+    "permissionDeniedBody": "فعّل الإشعارات لتلقي تحديثات الأعذار والامتحانات والجدول.",
+    "openSettings": "افتح الإعدادات"
   },
   "risk": {
     "exceededCourses": "المواد التي رسبت فيها بسبب الغياب!",

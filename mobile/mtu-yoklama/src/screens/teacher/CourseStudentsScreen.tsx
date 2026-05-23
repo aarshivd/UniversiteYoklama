@@ -15,6 +15,7 @@ import { Avatar } from '@components/ui/Avatar';
 import { useTheme } from '@theme/ThemeContext';
 import { useCourseStudents } from '@hooks/useTeacherCourses';
 import type { CourseStudent } from '@/types/teacher.types';
+import { getStudentPhotoUri } from '@/utils/profilePhoto';
 
 type TeacherStackParamList = {
   CourseStudents: { courseId: number; courseName: string };
@@ -203,7 +204,11 @@ function StudentCard({
   return (
     <GlassCard style={{ marginBottom: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Avatar name={student.fullName} size="sm" />
+        <Avatar
+          name={student.fullName}
+          size="sm"
+          imageUri={getStudentPhotoUri(student.studentId, student.profilePhotoUpdatedAt)}
+        />
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: fw.medium, color: colors.text.primary }}>
             {student.fullName}

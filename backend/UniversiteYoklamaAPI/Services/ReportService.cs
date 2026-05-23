@@ -397,7 +397,8 @@ namespace UniversiteYoklamaAPI.Services
                     AttendanceStatus = attendanceStatus,
                     NotAttendedReason = notAttendedReason,
                     IsAtRiskInCourse = isAtRisk,
-                    TotalAbsencesInCourse = totalAbsences
+                    TotalAbsencesInCourse = totalAbsences,
+                    ProfilePhotoUpdatedAt = student.ProfilePhotoUpdatedAt
                 });
             }
 

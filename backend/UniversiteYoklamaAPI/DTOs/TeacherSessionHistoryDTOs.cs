@@ -53,6 +53,8 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? IpAddress { get; set; }
         public string? UserAgent { get; set; }
         public string? DeviceHash { get; set; }
+
+        public DateTime? ProfilePhotoUpdatedAt { get; set; }
     }
 
     public class SessionDetailDto
@@ -76,5 +78,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public int TheoreticalAbsences { get; set; }
         public int PracticalAbsences { get; set; }
         public bool IsAtRisk { get; set; }
+        public DateTime? ProfilePhotoUpdatedAt { get; set; }
     }
 }

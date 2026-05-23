@@ -11,6 +11,7 @@ namespace UniversiteYoklamaAPI.Services
         private readonly ISystemTimeService _timeService;
         private readonly IAuditLogService _auditLogService;
         private readonly IScheduleConflictService _conflictService;
+        private readonly INotificationService _notificationService;
         private readonly ILogger<ExamSessionService> _logger;
 
         public ExamSessionService(
@@ -18,13 +19,61 @@ namespace UniversiteYoklamaAPI.Services
             ISystemTimeService timeService,
             IAuditLogService auditLogService,
             IScheduleConflictService conflictService,
+            INotificationService notificationService,
             ILogger<ExamSessionService> logger)
         {
             _context = context;
             _timeService = timeService;
             _auditLogService = auditLogService;
             _conflictService = conflictService;
+            _notificationService = notificationService;
             _logger = logger;
+        }
+
+        private async Task NotifyExamToStudentsAsync(
+            int courseId,
+            string courseCode,
+            string courseName,
+            string examTypeName,
+            DateTime startDateTime,
+            string classroomName,
+            string eventType,
+            string messageKey)
+        {
+            try
+            {
+                var studentIds = await _context.StudentCourses
+                    .Where(sc => sc.CourseId == courseId && sc.IsActive)
+                    .Select(sc => sc.StudentId)
+                    .ToListAsync();
+
+                if (studentIds.Count == 0) return;
+
+                var date = startDateTime.ToString("dd.MM.yyyy");
+                var time = startDateTime.ToString("HH:mm");
+
+                var title = eventType switch
+                {
+                    "ExamCancelled" => $"Sınav iptal: {courseCode}",
+                    "ExamUpdated" => $"Sınav güncellendi: {courseCode}",
+                    _ => $"Yeni sınav: {courseCode}",
+                };
+                var message = $"{courseCode} {examTypeName} sınavı {date} {time} ({classroomName})";
+
+                await _notificationService.CreateBulkAsync(
+                    studentIds,
+                    NotificationCategory.Exam,
+                    eventType,
+                    title,
+                    message,
+                    messageKey,
+                    new { courseCode, examType = examTypeName, date, time, classroom = classroomName },
+                    "/student/exams");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Exam notification dispatch failed for course {CourseId}", courseId);
+            }
         }
 
 
@@ -149,6 +198,16 @@ namespace UniversiteYoklamaAPI.Services
                 entityType: "ExamSession",
                 entityId: exam.Id);
 
+            await NotifyExamToStudentsAsync(
+                exam.CourseId,
+                exam.Course?.CourseCode ?? "",
+                exam.Course?.CourseName ?? "",
+                exam.ExamTypeName,
+                exam.StartDateTime,
+                exam.Classroom?.Name ?? "",
+                "ExamScheduled",
+                "notifications.body.examScheduled");
+
             return MapToDto(exam);
         }
 
@@ -186,6 +245,16 @@ namespace UniversiteYoklamaAPI.Services
                 entityType: "ExamSession",
                 entityId: exam.Id);
 
+            await NotifyExamToStudentsAsync(
+                exam.CourseId,
+                exam.Course?.CourseCode ?? "",
+                exam.Course?.CourseName ?? "",
+                exam.ExamTypeName,
+                exam.StartDateTime,
+                exam.Classroom?.Name ?? "",
+                "ExamUpdated",
+                "notifications.body.examUpdated");
+
             return MapToDto(exam);
         }
 
@@ -215,6 +284,16 @@ namespace UniversiteYoklamaAPI.Services
                 $"Sınav oturumu silindi: {exam.Course?.CourseName} - {exam.ExamTypeName}",
                 entityType: "ExamSession",
                 entityId: exam.Id);
+
+            await NotifyExamToStudentsAsync(
+                exam.CourseId,
+                exam.Course?.CourseCode ?? "",
+                exam.Course?.CourseName ?? "",
+                exam.ExamTypeName,
+                exam.StartDateTime,
+                exam.Classroom?.Name ?? "",
+                "ExamCancelled",
+                "notifications.body.examCancelled");
         }
 
 

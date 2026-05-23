@@ -19,6 +19,7 @@ import { useTheme } from '@theme/ThemeContext';
 import { useAuthStore } from '@store/authStore';
 import { useTeacherDashboard } from '@hooks/useTeacherDashboard';
 import { useUpcomingExams, useStartExamSession } from '@hooks/useTeacherAttendance';
+import { useNotifications } from '@hooks/useNotifications';
 import type {
   TeacherTodaySchedule, TeacherActiveSession, UpcomingExamSession,
 } from '@/types/teacher.types';
@@ -53,6 +54,7 @@ export default function TeacherHomeScreen() {
   const { dashboard, loading, refreshing, refresh } = useTeacherDashboard();
   const { exams: upcomingExams } = useUpcomingExams();
   const startExamMutation = useStartExamSession();
+  const { unreadCount } = useNotifications();
 
   const stats = dashboard?.statistics;
 
@@ -100,14 +102,37 @@ export default function TeacherHomeScreen() {
       greeting={getGreeting(t)}
       title={`${user?.firstName ?? ''} ${user?.lastName ?? ''}`}
       rightSlot={
-        <Pressable
-          onPress={() => navigation.navigate('Notifications')}
-          hitSlop={8}
-          accessibilityRole="button"
-          style={{ padding: 8 }}
-        >
-          <Bell size={24} color={colors.text.secondary} />
-        </Pressable>
+        <View style={{ position: 'relative' }}>
+          <Pressable
+            onPress={() => navigation.navigate('Notifications')}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('notifications.title')}
+            style={{ padding: 10 }}
+          >
+            <Bell size={24} color={colors.text.secondary} />
+          </Pressable>
+          {unreadCount > 0 && (
+            <View
+              style={{
+                position: 'absolute',
+                top: 4,
+                right: 4,
+                minWidth: 16,
+                height: 16,
+                borderRadius: 8,
+                backgroundColor: colors.status.error.DEFAULT,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingHorizontal: 3,
+              }}
+            >
+              <Text style={{ color: '#FFF', fontSize: 10, fontWeight: '700' }}>
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </Text>
+            </View>
+          )}
+        </View>
       }
     />
   );

@@ -77,6 +77,13 @@ namespace UniversiteYoklamaAPI.Models
         public virtual ICollection<DeviceChangeRequest> DeviceChangeRequests { get; set; } = new List<DeviceChangeRequest>();
 
         public bool ForcePasswordChange { get; set; } = false;
+
+        public byte[]? ProfilePhoto { get; set; }
+
+        [StringLength(100)]
+        public string? ProfilePhotoContentType { get; set; }
+
+        public DateTime? ProfilePhotoUpdatedAt { get; set; }
     }
 
     public static class UserRoles

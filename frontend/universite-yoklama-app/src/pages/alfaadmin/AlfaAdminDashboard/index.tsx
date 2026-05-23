@@ -16,6 +16,7 @@ import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import SystemStatsGrid from './components/SystemStatsGrid';
 import FacultyOverviewCards from './components/FacultyOverviewCards';
 import RoleDistributionChart from './components/RoleDistributionChart';
+import SystemHealthCard from '@/components/molecules/SystemHealthCard';
 
 import { useAlfaAdminDashboard } from './hooks/useAlfaAdminDashboard';
 
@@ -155,6 +156,10 @@ export default function AlfaAdminDashboard() {
           studentsAtRiskCount={studentsAtRisk.length}
           isLoading={isLoading}
         />
+      </motion.div>
+
+      <motion.div variants={itemVariants}>
+        <SystemHealthCard variant="ready" />
       </motion.div>
 
       {}

@@ -21,6 +21,7 @@ export interface User {
   createdDate?: string;
   hasActiveDevice?: boolean;
   profileImageUrl?: string;
+  profilePhotoUpdatedAt?: string | null;
 }
 
 

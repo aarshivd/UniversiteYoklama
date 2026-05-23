@@ -16,6 +16,7 @@ import { cn } from '@/utils/cn';
 import { STORAGE_KEYS } from '@/utils/constants';
 import notificationsApi from '@/services/api/notificationsApi';
 import type { BackendNotification } from '@/services/api/notificationsApi';
+import { useNotificationHub, type HubNotificationPayload } from '@/hooks/useNotificationHub';
 
 export type NotificationType = 'success' | 'error' | 'warning' | 'info' | 'attendance' | 'excuse';
 export type NotificationPosition =
@@ -294,10 +295,35 @@ export function NotificationProvider({
   }, [notifications]);
 
   useEffect(() => {
-  
+
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
     setNotifications((prev) => prev.filter((n) => n.timestamp > sevenDaysAgo));
   }, []);
+
+  useNotificationHub({
+    onNotificationReceived: useCallback((payload: HubNotificationPayload) => {
+      const mapped = mapBackendNotification({
+        id: payload.id,
+        type: payload.type,
+        title: payload.title,
+        message: payload.message,
+        isRead: payload.isRead,
+        createdAt: payload.createdAt,
+        actionUrl: payload.actionUrl ?? undefined,
+      } as BackendNotification);
+      setNotifications((prev) => {
+        if (prev.some((n) => n.id === mapped.id)) return prev;
+        return [mapped, ...prev].slice(0, 50);
+      });
+    }, []),
+    onUnreadCountChanged: useCallback((count: number) => {
+      setNotifications((prev) => {
+        const currentUnread = prev.filter((n) => !n.read && n.id.startsWith(SERVER_PREFIX)).length;
+        if (currentUnread === count) return prev;
+        return prev;
+      });
+    }, []),
+  });
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 

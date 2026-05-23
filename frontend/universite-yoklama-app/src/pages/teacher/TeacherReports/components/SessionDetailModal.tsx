@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Calendar, MapPin, Clock, CheckCircle, XCircle, FileText, AlertTriangle } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { Avatar } from '@/components/atoms/Avatar';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
@@ -14,6 +15,7 @@ import { ProgressRing } from '@/components/molecules/ProgressRing';
 import { DataTable, type Column } from '@/components/organisms/DataTable';
 import { reportsApi } from '@/services/api';
 import { createStyledSheet } from '@/utils/excelExport';
+import { getStudentPhotoSrc } from '@/utils/profilePhoto';
 import XLSX from 'xlsx-js-style';
 import type { SessionStudentAttendance } from '@/types/report.types';
 import { CHART_COLORS } from '../types';
@@ -82,14 +84,21 @@ export default function SessionDetailModal({
       accessor: 'studentName',
       sortable: true,
       cell: (_val, row) => (
-        <div className="min-w-0">
-          <span className="text-mtu-navy-900 dark:text-white text-sm">{row.studentName}</span>
-          {row.isAtRiskInCourse && (
-            <div className="flex items-center gap-1 mt-0.5">
-              <AlertTriangle className="w-3 h-3 text-mtu-orange-500" />
-              <span className="text-xs text-mtu-orange-500">{t('report.absencesInCourse', { count: String(row.totalAbsencesInCourse) })}</span>
-            </div>
-          )}
+        <div className="flex items-center gap-2 min-w-0">
+          <Avatar
+            src={getStudentPhotoSrc(row.studentId, row.profilePhotoUpdatedAt)}
+            name={row.studentName}
+            size="xs"
+          />
+          <div className="min-w-0">
+            <span className="text-mtu-navy-900 dark:text-white text-sm">{row.studentName}</span>
+            {row.isAtRiskInCourse && (
+              <div className="flex items-center gap-1 mt-0.5">
+                <AlertTriangle className="w-3 h-3 text-mtu-orange-500" />
+                <span className="text-xs text-mtu-orange-500">{t('report.absencesInCourse', { count: String(row.totalAbsencesInCourse) })}</span>
+              </div>
+            )}
+          </div>
         </div>
       ),
     },

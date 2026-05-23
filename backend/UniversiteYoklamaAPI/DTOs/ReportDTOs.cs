@@ -211,6 +211,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? NotAttendedReason { get; set; }
         public bool IsAtRiskInCourse { get; set; }
         public int TotalAbsencesInCourse { get; set; }
+        public DateTime? ProfilePhotoUpdatedAt { get; set; }
     }
 
     public class SessionStudentDetailDto
@@ -582,6 +583,8 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? IpAddress { get; set; }
         public string? UserAgent { get; set; }
         public string? DeviceHash { get; set; }
+
+        public DateTime? ProfilePhotoUpdatedAt { get; set; }
     }
 
     public class TeacherCourseOverviewDto

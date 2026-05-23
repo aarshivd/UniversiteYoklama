@@ -123,6 +123,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? DepartmentName { get; set; }
         public int? EnrolledCourseCount { get; set; }
         public bool IsActive { get; set; }
+        public DateTime? ProfilePhotoUpdatedAt { get; set; }
     }
 
     public class AdminDto

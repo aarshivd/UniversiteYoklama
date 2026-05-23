@@ -2,8 +2,10 @@
 
 import { motion } from 'framer-motion';
 import { User, AlertTriangle, Eye, TrendingUp, Clock } from 'lucide-react';
+import { Avatar } from '@/components/atoms/Avatar';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
+import { getStudentPhotoSrc } from '@/utils/profilePhoto';
 import type { CourseStudent } from '../types';
 import { statusConfig } from '../types';
 
@@ -75,12 +77,11 @@ export default function StudentTable({
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
               {}
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                <div className={`
-                  w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0
-                  ${config.bgColor}
-                `}>
-                  <User className={`w-5 h-5 ${config.color}`} />
-                </div>
+                <Avatar
+                  src={getStudentPhotoSrc(student.studentId, student.profilePhotoUpdatedAt)}
+                  name={student.fullName}
+                  size="md"
+                />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h4 className="font-semibold text-white truncate">

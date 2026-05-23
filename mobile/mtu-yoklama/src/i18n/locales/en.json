@@ -1078,7 +1078,10 @@
     "upcomingBannerBody": "{{courseCode}} - {{type}} exam at {{time}} ({{classroom}})",
     "viewDetails": "View Details",
     "reminderTitle": "Exam Reminder",
-    "reminderBody": "Your {{type}} exam: {{courseCode}} - {{classroom}}"
+    "reminderBody": "Your {{type}} exam: {{courseCode}} - {{classroom}}",
+    "permissionDeniedTitle": "Notifications are off",
+    "permissionDeniedBody": "Turn on notifications to receive excuse, exam and schedule updates.",
+    "openSettings": "Open Settings"
   },
   "admin": {
     "courseManagement": "Course Management",
