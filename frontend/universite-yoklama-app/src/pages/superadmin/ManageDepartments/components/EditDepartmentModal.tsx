@@ -2,8 +2,7 @@
 
 
 
-import {
- useEffect } from 'react';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -16,6 +15,7 @@ import { RadioGroup } from '@/components/atoms/RadioGroup';
 import { superAdminApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import { handleApiError } from '@/utils/errorHandler';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { Department } from '@/types/faculty.types';
 import {
   updateDepartmentSchema,
@@ -35,6 +35,7 @@ export default function EditDepartmentModal({
   department,
   onSuccess,
 }: EditDepartmentModalProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const {
@@ -56,7 +57,7 @@ export default function EditDepartmentModal({
   const isActive = watch('isActive');
 
   useEffect(() => {
-  
+
     if (department && isOpen) {
       reset({
         name: department.name,
@@ -74,25 +75,25 @@ export default function EditDepartmentModal({
         isActive: data.isActive,
       }),
     onSuccess: () => {
-  
+
       queryClient.invalidateQueries({ queryKey: ['superadmin', 'departments'] });
-      toast.success('Bölüm başarıyla güncellendi');
+      toast.success(t('superAdmin.departmentMgmt.updateSuccess'));
       onClose();
       onSuccess?.();
     },
     onError: (error) => {
-  
-      handleApiError(error, { defaultMessage: 'Bölüm güncellenemedi' });
+
+      handleApiError(error, { defaultMessage: t('superAdmin.departmentMgmt.updateError') });
     },
   });
 
   const onSubmit = (data: UpdateDepartmentFormData) => {
-  
+
     updateMutation.mutate(data);
   };
 
   const handleClose = () => {
-  
+
     reset();
     onClose();
   };
@@ -103,7 +104,7 @@ export default function EditDepartmentModal({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title="Bölüm Düzenle"
+      title={t('superAdmin.departmentMgmt.editModalTitle')}
       size="xl"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -116,32 +117,32 @@ export default function EditDepartmentModal({
 
         {}
         <div className="text-center p-2 rounded-lg glass-inner bg-mtu-navy-50/30! dark:bg-mtu-navy-500/8!">
-          <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Bölüm ID: {department.id}</span>
+          <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('superAdmin.departmentMgmt.idLabel', { id: department.id })}</span>
         </div>
 
         {}
         <FormField
-          label="Bölüm Adı"
+          label={t('superAdmin.departmentMgmt.nameLabel')}
           error={errors.name?.message}
           required
         >
           <Input
             variant="default"
             {...register('name')}
-            placeholder="Örn: Bilgisayar Mühendisliği"
+            placeholder={t('superAdmin.departmentMgmt.namePlaceholder')}
           />
         </FormField>
 
         {}
         <FormField
-          label="Bölüm Kodu"
+          label={t('superAdmin.departmentMgmt.codeLabel')}
           error={errors.code?.message}
-          helperText="İsteğe bağlı. Sadece büyük harf, rakam, tire ve alt çizgi."
+          helperText={t('superAdmin.departmentMgmt.codeHelper')}
         >
           <Input
             variant="default"
             {...register('code')}
-            placeholder="Örn: BMB"
+            placeholder={t('superAdmin.departmentMgmt.codePlaceholder')}
             className="uppercase"
             maxLength={20}
           />
@@ -153,15 +154,15 @@ export default function EditDepartmentModal({
             <div className="p-1.5 rounded-md bg-linear-to-br from-mtu-gold-100 to-mtu-gold-50 dark:from-mtu-gold-500/20 dark:to-mtu-gold-400/10 border border-mtu-gold-200/50 dark:border-mtu-gold-500/20">
               <Shield className="w-3.5 h-3.5 text-mtu-gold-600 dark:text-mtu-gold-400" />
             </div>
-            <span className="text-sm font-medium text-mtu-gold-700 dark:text-mtu-gold-300">Durum Ayarı</span>
+            <span className="text-sm font-medium text-mtu-gold-700 dark:text-mtu-gold-300">{t('superAdmin.departmentMgmt.statusSettingLabel')}</span>
           </div>
           <RadioGroup
             variant="buttons"
             orientation="horizontal"
             glow
             options={[
-              { value: 'active', label: 'Aktif', icon: <CheckCircle className="w-4 h-4" /> },
-              { value: 'inactive', label: 'Pasif', icon: <XCircle className="w-4 h-4" /> },
+              { value: 'active', label: t('superAdmin.departmentMgmt.statusActive'), icon: <CheckCircle className="w-4 h-4" /> },
+              { value: 'inactive', label: t('superAdmin.departmentMgmt.statusInactive'), icon: <XCircle className="w-4 h-4" /> },
             ]}
             value={isActive ? 'active' : 'inactive'}
             onChange={(val) => setValue('isActive', val === 'active')}
@@ -176,18 +177,17 @@ export default function EditDepartmentModal({
             onClick={handleClose}
             disabled={isSubmitting || updateMutation.isPending}
           >
-            İptal
+            {t('superAdmin.departmentMgmt.cancel')}
           </Button>
           <Button
             type="submit"
             variant="primary"
             isLoading={isSubmitting || updateMutation.isPending}
           >
-            Kaydet
+            {t('superAdmin.departmentMgmt.save')}
           </Button>
         </div>
       </form>
     </Modal>
   );
 }
-

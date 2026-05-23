@@ -2,16 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace UniversiteYoklamaAPI.DTOs
 {
-    public class CreateDepartmentDto
-    {
-        [Required(ErrorMessage = "Bölüm adı gereklidir.")]
-        [StringLength(100, ErrorMessage = "Bölüm adı en fazla 100 karakter olabilir.")]
-        public required string Name { get; set; }
-
-        [StringLength(20, ErrorMessage = "Bölüm kodu en fazla 20 karakter olabilir.")]
-        public string? Code { get; set; }
-    }
-
     public class DepartmentDto
     {
         public int Id { get; set; }
@@ -30,16 +20,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public int TeacherCount { get; set; }
         public int? AdminId { get; set; }
         public string? AdminName { get; set; }
-    }
-
-    public class UpdateDepartmentDto
-    {
-        [Required(ErrorMessage = "Bölüm adı gereklidir.")]
-        [StringLength(100, ErrorMessage = "Bölüm adı en fazla 100 karakter olabilir.")]
-        public required string Name { get; set; }
-
-        [StringLength(20, ErrorMessage = "Bölüm kodu en fazla 20 karakter olabilir.")]
-        public string? Code { get; set; }
     }
 
 public class TeacherDashboardDto

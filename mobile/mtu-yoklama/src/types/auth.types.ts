@@ -117,6 +117,7 @@ export interface Faculty {
   name: string;
   code?: string;
   isActive: boolean;
+  type?: number;
 }
 
 export interface Department {

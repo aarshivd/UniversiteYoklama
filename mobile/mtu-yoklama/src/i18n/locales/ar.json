@@ -1050,7 +1050,13 @@
     "exam1": "الامتحان 1",
     "exam2": "الامتحان 2",
     "severityError": "خطأ",
-    "severityWarning": "تحذير"
+    "severityWarning": "تحذير",
+    "attendance": "حضور {{type}}",
+    "upcomingBannerTitle": "امتحان قادم",
+    "upcomingBannerBody": "{{courseCode}} - امتحان {{type}} في {{time}} ({{classroom}})",
+    "viewDetails": "عرض التفاصيل",
+    "reminderTitle": "تذكير بالامتحان",
+    "reminderBody": "امتحان {{type}}: {{courseCode}} - {{classroom}}"
   },
   "risk": {
     "exceededCourses": "المواد التي رسبت فيها بسبب الغياب!",

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { ScheduledExam, ExamType } from '../types';
 import { getClassLevelFromCourseCode } from '@/utils/scheduleParser';
 
@@ -9,14 +10,6 @@ interface PrintableExamScheduleProps {
   semesterName?: string;
 }
 
-const EXAM_LABELS: Record<ExamType, string> = {
-  Midterm: 'VİZE PROGRAMI',
-  Final: 'FİNAL PROGRAMI',
-  Makeup: 'BÜTÜNLEME PROGRAMI'
-};
-
-const DAY_NAMES = ['PAZAR', 'PAZARTESİ', 'SALI', 'ÇARŞAMBA', 'PERŞEMBE', 'CUMA', 'CUMARTESİ'];
-
 export default function PrintableExamSchedule({
   scheduledExams,
   examType,
@@ -24,6 +17,23 @@ export default function PrintableExamSchedule({
   facultyName,
   semesterName = "2025-2026 GÜZ DÖNEMİ"
 }: PrintableExamScheduleProps) {
+  const { t } = useTranslation();
+
+  const examLabels: Record<ExamType, string> = {
+    Midterm: t('exam.midtermSchedule'),
+    Final: t('exam.finalSchedule'),
+    Makeup: t('exam.makeupSchedule'),
+  };
+
+  const dayNames = [
+    t('days.sunday').toUpperCase(),
+    t('days.monday').toUpperCase(),
+    t('days.tuesday').toUpperCase(),
+    t('days.wednesday').toUpperCase(),
+    t('days.thursday').toUpperCase(),
+    t('days.friday').toUpperCase(),
+    t('days.saturday').toUpperCase(),
+  ];
   const exactDates = Array.from(new Set(
     scheduledExams
       .filter(ex => ex.startDateTime)
@@ -66,13 +76,13 @@ export default function PrintableExamSchedule({
           <div className="flex items-center gap-4">
             <img src="/mtu-logo.png" alt="MTU Logo" className="h-16 w-auto object-contain" />
             <div className="flex flex-col">
-              <h1 className="text-xl font-bold tracking-wide text-mtu-navy-900 leading-tight">MALATYA TURGUT ÖZAL ÜNİVERSİTESİ</h1>
-              <span className="text-sm font-semibold text-mtu-turquoise-600">Yoklama Yönetim Sistemi</span>
+              <h1 className="text-xl font-bold tracking-wide text-mtu-navy-900 leading-tight">{t('exam.printUniversity')}</h1>
+              <span className="text-sm font-semibold text-mtu-turquoise-600">{t('exam.printSystem')}</span>
             </div>
           </div>
           <div className="flex flex-col items-end text-right">
             <span className="text-sm font-bold text-mtu-navy-900">{currentDate}</span>
-            <span className="text-xs font-semibold text-gray-500 mt-0.5 max-w-[200px] leading-tight">Bu veri tabanı sisteminden alınan anlık ve en güncel taslaktır.</span>
+            <span className="text-xs font-semibold text-gray-500 mt-0.5 max-w-[200px] leading-tight">{t('exam.printDraftNotice')}</span>
           </div>
         </div>
 
@@ -85,10 +95,10 @@ export default function PrintableExamSchedule({
             </h2>
           )}
           <h2 className="text-lg font-bold tracking-widest text-mtu-navy-900 uppercase">
-            {departmentName || "BÖLÜM BİLGİSİ BULUNAMADI"}
+            {departmentName || t('exam.printNoDepartment')}
           </h2>
           <h3 className="text-sm font-bold text-mtu-navy-600 mt-1 uppercase tracking-wider">
-            {semesterName} - {EXAM_LABELS[examType]}
+            {semesterName} - {examLabels[examType]}
           </h3>
         </div>
 
@@ -98,11 +108,11 @@ export default function PrintableExamSchedule({
           <table className="w-full text-center border-collapse text-[11px] leading-snug table-fixed">
             <thead className="bg-[#1a2b4c] text-white">
               <tr>
-                <th className="py-2.5 w-16 uppercase tracking-widest border-r border-[#2d426d] font-bold text-[10px] text-mtu-gold-400">GÜN</th>
-                <th className="py-2.5 uppercase tracking-widest border-r border-[#2d426d] font-semibold">I. SINIF</th>
-                <th className="py-2.5 uppercase tracking-widest border-r border-[#2d426d] font-semibold">II. SINIF</th>
-                <th className="py-2.5 uppercase tracking-widest border-r border-[#2d426d] font-semibold">III. SINIF</th>
-                <th className="py-2.5 uppercase tracking-widest font-semibold">IV. SINIF</th>
+                <th className="py-2.5 w-16 uppercase tracking-widest border-r border-[#2d426d] font-bold text-[10px] text-mtu-gold-400">{t('exam.printDayHeader')}</th>
+                <th className="py-2.5 uppercase tracking-widest border-r border-[#2d426d] font-semibold">{t('exam.printClass1')}</th>
+                <th className="py-2.5 uppercase tracking-widest border-r border-[#2d426d] font-semibold">{t('exam.printClass2')}</th>
+                <th className="py-2.5 uppercase tracking-widest border-r border-[#2d426d] font-semibold">{t('exam.printClass3')}</th>
+                <th className="py-2.5 uppercase tracking-widest font-semibold">{t('exam.printClass4')}</th>
               </tr>
             </thead>
             <tbody className="bg-white">
@@ -110,7 +120,7 @@ export default function PrintableExamSchedule({
   
                 if (!dateStr) return null;
                 const dateObj = new Date(dateStr);
-                const dayName = DAY_NAMES[dateObj.getDay()];
+                const dayName = dayNames[dateObj.getDay()];
                 const formattedDate = dateObj.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' });
                 const map = examsByDateClass.get(dateStr)!;
 
@@ -160,7 +170,7 @@ export default function PrintableExamSchedule({
                               <div className="flex flex-col gap-1 my-0.5 justify-center items-center w-full max-w-full">
                                 <div className="flex flex-col items-center justify-center mb-0.5" title="Sınav Süresi">
                                   <span className="text-[10px] font-bold text-mtu-turquoise-700 bg-mtu-turquoise-50 px-1.5 py-[1px] border border-mtu-turquoise-200 rounded shrink-0">{startTimeStr} - {endTimeStr}</span>
-                                  <span className="text-[8px] font-bold text-mtu-navy-500 mt-0.5 bg-mtu-navy-50 px-1 rounded-sm">{diffMins} dk</span>
+                                  <span className="text-[8px] font-bold text-mtu-navy-500 mt-0.5 bg-mtu-navy-50 px-1 rounded-sm">{diffMins} {t('exam.printDurationMinShort')}</span>
                                 </div>
                                 <span className="font-bold text-mtu-navy-900 w-full" style={{ wordBreak: 'break-word', overflowWrap: 'break-word', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{exam.courseCode} {exam.courseName}</span>
                                 <div className="flex items-center justify-center gap-1.5 mt-0.5 w-full flex-wrap">
@@ -189,10 +199,10 @@ export default function PrintableExamSchedule({
         
         {}
         <div className="mt-auto flex justify-between items-center text-[10px] font-medium text-gray-400 border-t border-gray-200 pt-3 shrink-0" style={{ breakInside: 'avoid' }}>
-          <span>MTÜ Yoklama Sistemi - Planlama Modülü</span>
+          <span>{t('exam.printFooterSystem')}</span>
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-mtu-navy-900"></span> MTÜ
-            <span className="w-2 h-2 rounded-full bg-mtu-turquoise-400 ml-2"></span> Akademik Yönetim
+            <span className="w-2 h-2 rounded-full bg-mtu-turquoise-400 ml-2"></span> {t('exam.printFooterAcademic')}
           </div>
         </div>
       </div>

@@ -100,6 +100,23 @@ export const excusesApi = {
   async bulkReject(excuseIds: number[], rejectionReason?: string): Promise<void> {
     await apiClient.post('/excuses/bulk-reject', { excuseIds, rejectionReason });
   },
+
+
+  async getPendingForTeacher(page = 1, pageSize = 20): Promise<PaginatedResponse<Excuse>> {
+    const { data } = await apiClient.get<ApiResponse<PaginatedResponse<Excuse>>>(
+      `/excuses/teacher/pending?page=${page}&pageSize=${pageSize}`
+    );
+    return data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 20, totalPages: 0 };
+  },
+
+
+  async reviewByTeacher(excuseId: number, dto: ReviewExcuseDto): Promise<Excuse> {
+    const { data } = await apiClient.put<ApiResponse<Excuse>>(
+      `/excuses/teacher/${excuseId}/review`,
+      dto
+    );
+    return data.data!;
+  },
 };
 
 export default excusesApi;

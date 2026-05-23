@@ -82,6 +82,10 @@ namespace UniversiteYoklamaAPI.Data
                     .WithMany()
                     .HasForeignKey(f => f.DeanId)
                     .OnDelete(DeleteBehavior.SetNull);
+
+                entity.Property(f => f.Type)
+                    .HasConversion<int>()
+                    .HasDefaultValue(AcademicUnitType.Fakulte);
             });
 
             // Department konfigürasyonu - GÜNCELLENDİ
@@ -99,25 +103,25 @@ namespace UniversiteYoklamaAPI.Data
             var seedDate = new DateTime(2024, 1, 1);
             modelBuilder.Entity<Faculty>().HasData(
                 // Fakülteler
-                new { Id = 1,  Name = "Mühendislik ve Doğa Bilimleri Fakültesi",                Code = "MDF",     IsActive = true, CreatedDate = seedDate },
-                new { Id = 2,  Name = "Sağlık Bilimleri Fakültesi",                              Code = "SBF",     IsActive = true, CreatedDate = seedDate },
-                new { Id = 3,  Name = "Sanat, Tasarım ve Mimarlık Fakültesi",                    Code = "STMF",    IsActive = true, CreatedDate = seedDate },
-                new { Id = 4,  Name = "Sosyal ve Beşeri Bilimler Fakültesi",                     Code = "SBBF",    IsActive = true, CreatedDate = seedDate },
-                new { Id = 5,  Name = "Tıp Fakültesi",                                            Code = "TF",      IsActive = true, CreatedDate = seedDate },
-                new { Id = 6,  Name = "Ziraat Fakültesi",                                         Code = "ZF",      IsActive = true, CreatedDate = seedDate },
+                new { Id = 1,  Name = "Mühendislik ve Doğa Bilimleri Fakültesi",                Code = "MDF",     IsActive = true, Type = AcademicUnitType.Fakulte,           CreatedDate = seedDate },
+                new { Id = 2,  Name = "Sağlık Bilimleri Fakültesi",                              Code = "SBF",     IsActive = true, Type = AcademicUnitType.Fakulte,           CreatedDate = seedDate },
+                new { Id = 3,  Name = "Sanat, Tasarım ve Mimarlık Fakültesi",                    Code = "STMF",    IsActive = true, Type = AcademicUnitType.Fakulte,           CreatedDate = seedDate },
+                new { Id = 4,  Name = "Sosyal ve Beşeri Bilimler Fakültesi",                     Code = "SBBF",    IsActive = true, Type = AcademicUnitType.Fakulte,           CreatedDate = seedDate },
+                new { Id = 5,  Name = "Tıp Fakültesi",                                            Code = "TF",      IsActive = true, Type = AcademicUnitType.Fakulte,           CreatedDate = seedDate },
+                new { Id = 6,  Name = "Ziraat Fakültesi",                                         Code = "ZF",      IsActive = true, Type = AcademicUnitType.Fakulte,           CreatedDate = seedDate },
                 // Yüksekokullar
-                new { Id = 7,  Name = "Yabancı Diller Yüksekokulu",                              Code = "YDYO",    IsActive = true, CreatedDate = seedDate },
-                new { Id = 8,  Name = "Sivil Havacılık Yüksekokulu",                             Code = "SHYO",    IsActive = true, CreatedDate = seedDate },
+                new { Id = 7,  Name = "Yabancı Diller Yüksekokulu",                              Code = "YDYO",    IsActive = true, Type = AcademicUnitType.Yuksekokul,        CreatedDate = seedDate },
+                new { Id = 8,  Name = "Sivil Havacılık Yüksekokulu",                             Code = "SHYO",    IsActive = true, Type = AcademicUnitType.Yuksekokul,        CreatedDate = seedDate },
                 // Meslek Yüksekokulları
-                new { Id = 9,  Name = "Akçadağ Meslek Yüksekokulu",                              Code = "AKCMYO",  IsActive = true, CreatedDate = seedDate },
-                new { Id = 10, Name = "Arapgir Meslek Yüksekokulu",                              Code = "ARPMYO",  IsActive = true, CreatedDate = seedDate },
-                new { Id = 11, Name = "Battalgazi Meslek Yüksekokulu",                           Code = "BTGMYO",  IsActive = true, CreatedDate = seedDate },
-                new { Id = 12, Name = "Darende Bekir Ilıcak Meslek Yüksekokulu",                 Code = "DBIMYO",  IsActive = true, CreatedDate = seedDate },
-                new { Id = 13, Name = "Doğanşehir Vahap Küçük Meslek Yüksekokulu",               Code = "DVKMYO",  IsActive = true, CreatedDate = seedDate },
-                new { Id = 14, Name = "Hekimhan Mehmet Emin Sungur Meslek Yüksekokulu",          Code = "HMSMYO",  IsActive = true, CreatedDate = seedDate },
-                new { Id = 15, Name = "Kale Turizm ve Otel İşletmeciliği Meslek Yüksekokulu",    Code = "KTOMYO",  IsActive = true, CreatedDate = seedDate },
-                new { Id = 16, Name = "Sağlık Hizmetleri Meslek Yüksekokulu",                    Code = "SHMYO",   IsActive = true, CreatedDate = seedDate },
-                new { Id = 17, Name = "Yeşilyurt Meslek Yüksekokulu",                            Code = "YYMYO",   IsActive = true, CreatedDate = seedDate }
+                new { Id = 9,  Name = "Akçadağ Meslek Yüksekokulu",                              Code = "AKCMYO",  IsActive = true, Type = AcademicUnitType.MeslekYuksekokulu, CreatedDate = seedDate },
+                new { Id = 10, Name = "Arapgir Meslek Yüksekokulu",                              Code = "ARPMYO",  IsActive = true, Type = AcademicUnitType.MeslekYuksekokulu, CreatedDate = seedDate },
+                new { Id = 11, Name = "Battalgazi Meslek Yüksekokulu",                           Code = "BTGMYO",  IsActive = true, Type = AcademicUnitType.MeslekYuksekokulu, CreatedDate = seedDate },
+                new { Id = 12, Name = "Darende Bekir Ilıcak Meslek Yüksekokulu",                 Code = "DBIMYO",  IsActive = true, Type = AcademicUnitType.MeslekYuksekokulu, CreatedDate = seedDate },
+                new { Id = 13, Name = "Doğanşehir Vahap Küçük Meslek Yüksekokulu",               Code = "DVKMYO",  IsActive = true, Type = AcademicUnitType.MeslekYuksekokulu, CreatedDate = seedDate },
+                new { Id = 14, Name = "Hekimhan Mehmet Emin Sungur Meslek Yüksekokulu",          Code = "HMSMYO",  IsActive = true, Type = AcademicUnitType.MeslekYuksekokulu, CreatedDate = seedDate },
+                new { Id = 15, Name = "Kale Turizm ve Otel İşletmeciliği Meslek Yüksekokulu",    Code = "KTOMYO",  IsActive = true, Type = AcademicUnitType.MeslekYuksekokulu, CreatedDate = seedDate },
+                new { Id = 16, Name = "Sağlık Hizmetleri Meslek Yüksekokulu",                    Code = "SHMYO",   IsActive = true, Type = AcademicUnitType.MeslekYuksekokulu, CreatedDate = seedDate },
+                new { Id = 17, Name = "Yeşilyurt Meslek Yüksekokulu",                            Code = "YYMYO",   IsActive = true, Type = AcademicUnitType.MeslekYuksekokulu, CreatedDate = seedDate }
             );
 
             // Department seed data — 96 bölüm/program
@@ -815,7 +819,7 @@ namespace UniversiteYoklamaAPI.Data
                 entity.HasOne(ats => ats.ExamSession)
                     .WithMany()
                     .HasForeignKey(ats => ats.ExamSessionId)
-                    .OnDelete(DeleteBehavior.NoAction);
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 entity.Property(ats => ats.ExamType)
                     .HasMaxLength(20);

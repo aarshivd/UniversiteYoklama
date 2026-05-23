@@ -206,7 +206,8 @@ export interface LiveSessionData {
   absentCount: number;
   attendanceRate: number;
   students: StudentAttendanceStatus[];
-  /** QR otomatik yenileme aktif mi? (5sn'de bir yenilenir) */
+  examSessionId?: number;
+  examType?: ExamType;
   autoRefreshEnabled: boolean;
   blockGroupId?: string;
   blockOwnerSessionId?: number;

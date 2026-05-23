@@ -150,6 +150,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
     const containerRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    const dropdownRef = useRef<HTMLDivElement>(null);
     const generatedId = useId();
     const pickerId = id || generatedId;
     const hasError = !!error;
@@ -317,9 +318,22 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
         updateDropdownPosition();
         window.addEventListener('resize', updateDropdownPosition);
         window.addEventListener('scroll', updateDropdownPosition, true);
+
+        const handlePointerDownOutside = (e: MouseEvent) => {
+          const target = e.target as Node | null;
+          if (!target) return;
+          const insideTrigger = containerRef.current?.contains(target) ?? false;
+          const insideDropdown = dropdownRef.current?.contains(target) ?? false;
+          if (!insideTrigger && !insideDropdown) {
+            setIsOpen(false);
+          }
+        };
+        document.addEventListener('mousedown', handlePointerDownOutside);
+
         return () => {
           window.removeEventListener('resize', updateDropdownPosition);
           window.removeEventListener('scroll', updateDropdownPosition, true);
+          document.removeEventListener('mousedown', handlePointerDownOutside);
         };
       }
     }, [isOpen, updateDropdownPosition]);
@@ -532,42 +546,32 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
           {typeof document !== 'undefined' && createPortal(
             <AnimatePresence>
               {isOpen && dropdownPosition && (
-                <>
-                  {}
-                  <motion.div
-                    className="fixed inset-0 z-9990"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    onClick={() => setIsOpen(false)}
-                  />
-
-                  {}
-                  <motion.div
-                    initial={{ opacity: 0, y: -12, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -12, scale: 0.95 }}
-                    transition={{ duration: 0.2, ease: 'easeOut' }}
-                    onClick={(e) => e.stopPropagation()}
-                    className={cn(
-                      'fixed z-9999',
-                      'backdrop-blur-lg',
-                      'bg-white/95 dark:bg-mtu-navy-900/95',
-                      'border border-mtu-gray-200/50 dark:border-white/20',
-                      'rounded-2xl shadow-2xl shadow-mtu-navy-500/10',
-                      'p-4',
-                      'max-h-[80vh] overflow-y-auto'
-                    )}
-                    style={{
-                      top: dropdownPosition.top,
-                      left: dropdownPosition.left,
-                      width: dropdownPosition.width,
-                      minWidth: 320,
-                    }}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label="Tarih seçici"
-                  >
+                <motion.div
+                  ref={dropdownRef}
+                  initial={{ opacity: 0, y: -12, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -12, scale: 0.95 }}
+                  transition={{ duration: 0.2, ease: 'easeOut' }}
+                  onClick={(e) => e.stopPropagation()}
+                  className={cn(
+                    'fixed z-9999',
+                    'backdrop-blur-lg',
+                    'bg-white/95 dark:bg-mtu-navy-900/95',
+                    'border border-mtu-gray-200/50 dark:border-white/20',
+                    'rounded-2xl shadow-2xl shadow-mtu-navy-500/10',
+                    'p-4',
+                    'max-h-[80vh] overflow-y-auto'
+                  )}
+                  style={{
+                    top: dropdownPosition.top,
+                    left: dropdownPosition.left,
+                    width: dropdownPosition.width,
+                    minWidth: 320,
+                  }}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Tarih seçici"
+                >
                     {}
                     <div className="flex items-center justify-between mb-4">
                       <motion.button
@@ -756,7 +760,6 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                       </motion.button>
                     </motion.div>
                   </motion.div>
-                </>
               )}
             </AnimatePresence>,
             document.body

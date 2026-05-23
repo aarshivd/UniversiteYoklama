@@ -54,7 +54,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<DepartmentDetailDto>.ErrorResult("Sunucu hatasi."));
+                return BadRequest(ApiResponseDto<DepartmentDetailDto>.ErrorResult(ex.Message));
             }
             catch (Exception ex)
             {
@@ -112,7 +112,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<DepartmentDetailDto>.ErrorResult("Sunucu hatasi."));
+                return BadRequest(ApiResponseDto<DepartmentDetailDto>.ErrorResult(ex.Message));
             }
             catch (Exception ex)
             {
@@ -132,11 +132,11 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ApiResponseDto<bool>.ErrorResult("Sunucu hatasi."));
+                return BadRequest(ApiResponseDto<bool>.ErrorResult(ex.Message));
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(ApiResponseDto<bool>.ErrorResult("Sunucu hatasi."));
+                return BadRequest(ApiResponseDto<bool>.ErrorResult(ex.Message));
             }
             catch (Exception ex)
             {

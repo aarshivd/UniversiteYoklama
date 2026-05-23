@@ -9,7 +9,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
-import type { FacultyDetail } from '@/types/faculty.types';
+import { AcademicUnitType, type FacultyDetail } from '@/types/faculty.types';
 
 interface FacultyTableProps {
   faculties: FacultyDetail[];
@@ -21,9 +21,16 @@ interface FacultyTableProps {
 }
 
 const getRowNumberClass = (hasDean: boolean): string => {
-  
+
   if (hasDean) return 'bg-mtu-turquoise-100 dark:bg-mtu-turquoise-500/20 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 border border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/20';
   return 'bg-mtu-orange-100 dark:bg-mtu-orange-500/20 text-mtu-orange-600 dark:text-mtu-orange-400 border border-mtu-orange-200/50 dark:border-mtu-orange-500/20';
+};
+
+const UNIT_TYPE_META: Record<AcademicUnitType, { key: string; variant: 'primary' | 'secondary' | 'warning' | 'success' }> = {
+  [AcademicUnitType.Fakulte]: { key: 'unitTypeFakulte', variant: 'primary' },
+  [AcademicUnitType.Yuksekokul]: { key: 'unitTypeYuksekokul', variant: 'secondary' },
+  [AcademicUnitType.MeslekYuksekokulu]: { key: 'unitTypeMeslekYuksekokulu', variant: 'warning' },
+  [AcademicUnitType.Enstitu]: { key: 'unitTypeEnstitu', variant: 'success' },
 };
 
 export default function FacultyTable({
@@ -119,9 +126,14 @@ export default function FacultyTable({
                     </div>
                     <div className="min-w-0">
                       <p className="text-mtu-navy-900 dark:text-white font-medium truncate">{getFacultyDisplayName(faculty)}</p>
-                      {faculty.code && (
-                        <Badge variant="secondary" size="sm">{faculty.code}</Badge>
-                      )}
+                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        <Badge variant={UNIT_TYPE_META[faculty.type]?.variant ?? 'secondary'} size="sm">
+                          {t(`alfaAdmin.facultyMgmt.${UNIT_TYPE_META[faculty.type]?.key ?? 'unitTypeFakulte'}`)}
+                        </Badge>
+                        {faculty.code && (
+                          <Badge variant="secondary" size="sm">{faculty.code}</Badge>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </td>

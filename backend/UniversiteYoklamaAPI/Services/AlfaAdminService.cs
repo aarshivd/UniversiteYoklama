@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
@@ -11,17 +12,22 @@ namespace UniversiteYoklamaAPI.Services
         private readonly ILogger<AlfaAdminService> _logger;
         private readonly IRoleManagementService _roleManagementService;
         private readonly IAbsenceLimitService _absenceLimitService;
+        private readonly IMemoryCache _cache;
+
+        private const string FacultiesCacheKey = "faculties_all";
 
         public AlfaAdminService(
             ApplicationDbContext context,
             ILogger<AlfaAdminService> logger,
             IRoleManagementService roleManagementService,
-            IAbsenceLimitService absenceLimitService)
+            IAbsenceLimitService absenceLimitService,
+            IMemoryCache cache)
         {
             _context = context;
             _logger = logger;
             _roleManagementService = roleManagementService;
             _absenceLimitService = absenceLimitService;
+            _cache = cache;
         }
 
 
@@ -591,6 +597,7 @@ namespace UniversiteYoklamaAPI.Services
                     Name = faculty.Name,
                     Code = faculty.Code,
                     IsActive = faculty.IsActive,
+                    Type = faculty.Type,
                     CreatedDate = faculty.CreatedDate,
                     DeanId = faculty.DeanId,
                     DeanName = faculty.Dean != null ? $"{faculty.Dean.FirstName} {faculty.Dean.LastName}" : null,
@@ -623,6 +630,7 @@ namespace UniversiteYoklamaAPI.Services
                 Name = faculty.Name,
                 Code = faculty.Code,
                 IsActive = faculty.IsActive,
+                Type = faculty.Type,
                 CreatedDate = faculty.CreatedDate,
                 DeanId = faculty.DeanId,
                 DeanName = faculty.Dean != null ? $"{faculty.Dean.FirstName} {faculty.Dean.LastName}" : null,
@@ -647,12 +655,14 @@ namespace UniversiteYoklamaAPI.Services
             {
                 Name = dto.Name,
                 Code = dto.Code,
+                Type = dto.Type,
                 IsActive = true,
                 CreatedDate = DateTime.UtcNow
             };
 
             _context.Faculties.Add(faculty);
             await _context.SaveChangesAsync();
+            _cache.Remove(FacultiesCacheKey);
 
             _logger.LogInformation("Yeni fakülte oluşturuldu: {FacultyName}, Oluşturan: {CreatorId}", dto.Name, creatorId);
 
@@ -662,6 +672,7 @@ namespace UniversiteYoklamaAPI.Services
                 Name = faculty.Name,
                 Code = faculty.Code,
                 IsActive = faculty.IsActive,
+                Type = faculty.Type,
                 CreatedDate = faculty.CreatedDate,
                 DeanId = null,
                 DeanName = null,
@@ -691,8 +702,10 @@ namespace UniversiteYoklamaAPI.Services
             faculty.Name = dto.Name;
             faculty.Code = dto.Code;
             faculty.IsActive = dto.IsActive;
+            faculty.Type = dto.Type;
 
             await _context.SaveChangesAsync();
+            _cache.Remove(FacultiesCacheKey);
 
             var result = await GetFacultyDetailAsync(facultyId);
             return result!;
@@ -717,6 +730,7 @@ namespace UniversiteYoklamaAPI.Services
 
             faculty.IsActive = false;
             await _context.SaveChangesAsync();
+            _cache.Remove(FacultiesCacheKey);
 
             _logger.LogInformation("Fakülte silindi (soft delete): {FacultyId}", facultyId);
             return true;

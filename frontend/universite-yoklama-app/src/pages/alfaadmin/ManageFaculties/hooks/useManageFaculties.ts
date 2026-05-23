@@ -44,6 +44,10 @@ export function useManageFaculties({ filters }: UseManageFacultiesOptions) {
         if (filters.hasDean !== hasDean) return false;
       }
 
+      if (filters.type !== undefined && faculty.type !== filters.type) {
+        return false;
+      }
+
       return true;
     });
   }, [facultiesData, filters]);

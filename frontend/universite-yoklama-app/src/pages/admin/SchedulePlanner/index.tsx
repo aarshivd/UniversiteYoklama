@@ -31,7 +31,7 @@ export default function SchedulePlanner() {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<ViewMode>('dnd');
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
 
   const fetchData = useCallback(async () => {
   

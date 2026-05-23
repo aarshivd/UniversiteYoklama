@@ -9,7 +9,7 @@ import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-n
 import { useTranslation } from 'react-i18next';
 import {
   RefreshCw, Users, CheckCircle2, XCircle, Maximize2,
-  Clock, Zap, Search, CheckSquare, Square, Layers,
+  Clock, Zap, Search, CheckSquare, Square, Layers, GraduationCap,
 } from 'lucide-react-native';
 import { LiveSessionScaffold } from '@components/scaffolds/LiveSessionScaffold';
 import { GlassCard } from '@components/glass/GlassCard';
@@ -301,6 +301,15 @@ export default function LiveSessionScreen({ route }: Props) {
 
   if (!liveData) return null;
 
+  const examTypeColor = (type?: string): string => {
+    if (type === 'Midterm') return colors.status.info?.DEFAULT ?? colors.input.focusBorder;
+    if (type === 'Final') return colors.status.error.DEFAULT;
+    if (type === 'Makeup') return colors.status.warning.DEFAULT;
+    return colors.input.focusBorder;
+  };
+  const isExamSession = !!liveData.examSessionId && !!liveData.examType;
+  const examTypeKey = liveData.examType ? `exam.${liveData.examType.toLowerCase()}` : 'exam.midterm';
+
   return (
     <LiveSessionScaffold
       title={`${liveData.courseCode} — ${liveData.courseName}`}
@@ -331,6 +340,36 @@ export default function LiveSessionScreen({ route }: Props) {
       >
         {/* "Süre Doldu" banner KALDIRILDI (kullanıcı isteği — glass'ı bozuk görünüyordu).
             Timer kartı zaten süre doluyken kırmızı "Süre Doldu" gösteriyor; toast da çıkıyor. */}
+
+        {isExamSession && (
+          <GlassCard style={{
+            marginBottom: 12,
+            paddingVertical: 12,
+            paddingHorizontal: 14,
+            borderLeftWidth: 4,
+            borderLeftColor: examTypeColor(liveData.examType),
+          }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <GraduationCap size={20} color={examTypeColor(liveData.examType)} />
+              <View style={{ flex: 1 }}>
+                <Text style={{
+                  fontSize: fs.body,
+                  fontWeight: fw.bold,
+                  color: examTypeColor(liveData.examType),
+                }}>
+                  {t('exam.attendance', { type: t(examTypeKey) })}
+                </Text>
+                <Text style={{
+                  fontSize: fs.small,
+                  color: colors.text.secondary,
+                  marginTop: 2,
+                }}>
+                  {t(examTypeKey)} — {liveData.courseCode}
+                </Text>
+              </View>
+            </View>
+          </GlassCard>
+        )}
 
         {liveData.blockGroupId && liveData.blockSize && liveData.blockSize > 1 && (
           <GlassCard style={{ marginBottom: 12, paddingVertical: 14, paddingHorizontal: 14, borderLeftWidth: 4, borderLeftColor: colors.input.focusBorder }}>

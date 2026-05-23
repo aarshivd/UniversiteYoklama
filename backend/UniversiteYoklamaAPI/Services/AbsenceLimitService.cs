@@ -59,7 +59,7 @@ namespace UniversiteYoklamaAPI.Services
             var theoreticalAttended = theoreticalSessions
                 .SelectMany(s => s.AttendanceRecords)
                 .Where(ar => ar.StudentId == studentId)
-                .Count(ar => ar.IsLocationValid && ar.Status.IsValidAttendance());
+                .Count(ar => ar.IsExcused || (ar.IsLocationValid && ar.Status.IsValidAttendance()));
 
             var theoreticalAbsences = theoreticalSessions.Count - theoreticalAttended;
 
@@ -75,7 +75,7 @@ namespace UniversiteYoklamaAPI.Services
             var practicalAttended = practicalSessions
                 .SelectMany(s => s.AttendanceRecords)
                 .Where(ar => ar.StudentId == studentId)
-                .Count(ar => ar.IsLocationValid && ar.Status.IsValidAttendance());
+                .Count(ar => ar.IsExcused || (ar.IsLocationValid && ar.Status.IsValidAttendance()));
 
             var practicalAbsences = practicalSessions.Count - practicalAttended;
 

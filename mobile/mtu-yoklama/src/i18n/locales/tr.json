@@ -1088,7 +1088,13 @@
     "exam1": "Sınav 1",
     "exam2": "Sınav 2",
     "severityError": "Hata",
-    "severityWarning": "Uyarı"
+    "severityWarning": "Uyarı",
+    "attendance": "{{type}} Yoklaması",
+    "upcomingBannerTitle": "Yaklaşan Sınav",
+    "upcomingBannerBody": "{{courseCode}} - {{type}} sınavı {{time}} ({{classroom}})",
+    "viewDetails": "Detayları Gör",
+    "reminderTitle": "Sınav Hatırlatması",
+    "reminderBody": "{{type}} sınavınız: {{courseCode}} - {{classroom}}"
   },
   "admin": {
     "courseManagement": "Ders Yönetimi",

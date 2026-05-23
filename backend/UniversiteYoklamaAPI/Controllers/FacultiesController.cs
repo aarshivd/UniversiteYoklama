@@ -2,11 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using System.Security.Claims;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
-using UniversiteYoklamaAPI.Models;
-using UniversiteYoklamaAPI.Services;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -16,25 +13,13 @@ namespace UniversiteYoklamaAPI.Controllers
     public class FacultiesController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
-        private readonly IAuditLogService _auditLogService;
         private readonly IMemoryCache _cache;
         private const string CacheKey = "faculties_all";
 
-        public FacultiesController(ApplicationDbContext context, IAuditLogService auditLogService, IMemoryCache cache)
+        public FacultiesController(ApplicationDbContext context, IMemoryCache cache)
         {
             _context = context;
-            _auditLogService = auditLogService;
             _cache = cache;
-        }
-
-        private int GetCurrentUserId()
-        {
-            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
-            {
-                throw new UnauthorizedAccessException("Geçerli kullanıcı kimliği bulunamadı.");
-            }
-            return userId;
         }
 
         [HttpGet]
@@ -56,6 +41,7 @@ namespace UniversiteYoklamaAPI.Controllers
                             Name = f.Name,
                             Code = f.Code,
                             IsActive = f.IsActive,
+                            Type = f.Type,
                             CreatedDate = f.CreatedDate,
                             DepartmentCount = f.Departments.Count(d => d.IsActive)
                         })
@@ -84,6 +70,7 @@ namespace UniversiteYoklamaAPI.Controllers
                         Id = f.Id,
                         Name = f.Name,
                         Code = f.Code,
+                        Type = f.Type,
                         Departments = f.Departments
                             .Where(d => d.IsActive)
                             .Select(d => new DepartmentSimpleDto
@@ -135,134 +122,6 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, ApiResponseDto<List<DepartmentDto>>.ErrorResult("Sunucu hatası"));
-            }
-        }
-
-        [HttpPost]
-        [Authorize(Roles = "Admin")]
-        public async Task<ActionResult<ApiResponseDto<FacultyDto>>> CreateFaculty([FromBody] CreateFacultyDto facultyDto)
-        {
-            try
-            {
-                var existingFaculty = await _context.Faculties
-                    .FirstOrDefaultAsync(f => f.Name == facultyDto.Name && f.IsActive);
-
-                if (existingFaculty != null)
-                {
-                    return BadRequest(ApiResponseDto<FacultyDto>.ErrorResult("Bu isimde bir fakülte zaten mevcut."));
-                }
-
-                var faculty = new Faculty
-                {
-                    Name = facultyDto.Name,
-                    Code = facultyDto.Code
-                };
-
-                _context.Faculties.Add(faculty);
-                await _context.SaveChangesAsync();
-                _cache.Remove(CacheKey);
-
-                var userId = GetCurrentUserId();
-                await _auditLogService.LogAsync(AuditActions.FacultyCreated, userId,
-                    $"{faculty.Name} ({faculty.Code}) fakültesi oluşturuldu",
-                    HttpContext, entityType: "Faculty", entityId: faculty.Id);
-
-                var result = new FacultyDto
-                {
-                    Id = faculty.Id,
-                    Name = faculty.Name,
-                    Code = faculty.Code,
-                    IsActive = faculty.IsActive,
-                    CreatedDate = faculty.CreatedDate,
-                    DepartmentCount = 0
-                };
-
-                return Ok(ApiResponseDto<FacultyDto>.SuccessResult(result, "Fakülte başarıyla oluşturuldu."));
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ApiResponseDto<FacultyDto>.ErrorResult("Sunucu hatası"));
-            }
-        }
-
-        [HttpPut("{id}")]
-        [Authorize(Roles = "Admin")]
-        public async Task<ActionResult<ApiResponseDto<FacultyDto>>> UpdateFaculty(int id, [FromBody] UpdateFacultyDto updateDto)
-        {
-            try
-            {
-                var faculty = await _context.Faculties
-                    .Include(f => f.Departments)
-                    .FirstOrDefaultAsync(f => f.Id == id && f.IsActive);
-
-                if (faculty == null)
-                {
-                    return NotFound(ApiResponseDto<FacultyDto>.ErrorResult("Fakülte bulunamadı."));
-                }
-
-                faculty.Name = updateDto.Name;
-                faculty.Code = updateDto.Code;
-
-                await _context.SaveChangesAsync();
-                _cache.Remove(CacheKey);
-
-                var userId = GetCurrentUserId();
-                await _auditLogService.LogAsync(AuditActions.FacultyUpdated, userId,
-                    $"{faculty.Name} ({faculty.Code}) fakültesi güncellendi",
-                    HttpContext, entityType: "Faculty", entityId: faculty.Id);
-
-                var result = new FacultyDto
-                {
-                    Id = faculty.Id,
-                    Name = faculty.Name,
-                    Code = faculty.Code,
-                    IsActive = faculty.IsActive,
-                    CreatedDate = faculty.CreatedDate,
-                    DepartmentCount = faculty.Departments.Count(d => d.IsActive)
-                };
-
-                return Ok(ApiResponseDto<FacultyDto>.SuccessResult(result, "Fakülte başarıyla güncellendi."));
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ApiResponseDto<FacultyDto>.ErrorResult("Sunucu hatası"));
-            }
-        }
-
-        [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin")]
-        public async Task<ActionResult<ApiResponseDto<object>>> DeleteFaculty(int id)
-        {
-            try
-            {
-                var faculty = await _context.Faculties
-                    .Include(f => f.Departments)
-                    .FirstOrDefaultAsync(f => f.Id == id && f.IsActive);
-
-                if (faculty == null)
-                {
-                    return NotFound(ApiResponseDto<object>.ErrorResult("Fakülte bulunamadı."));
-                }
-
-                if (faculty.Departments.Any(d => d.IsActive))
-                {
-                    return BadRequest(ApiResponseDto<object>.ErrorResult("Bu fakülteye bağlı aktif bölümler bulunduğu için silinemez."));
-                }
-
-                faculty.IsActive = false;
-                await _context.SaveChangesAsync();
-                _cache.Remove(CacheKey);
-
-                var userId = GetCurrentUserId();
-                await _auditLogService.LogAsync(AuditActions.FacultyDeleted, userId,
-                    $"{faculty.Name} ({faculty.Code}) fakültesi silindi",
-                    HttpContext, entityType: "Faculty", entityId: faculty.Id);
-
-                return Ok(ApiResponseDto<object>.SuccessResult(null, "Fakülte başarıyla silindi."));
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
             }
         }
     }

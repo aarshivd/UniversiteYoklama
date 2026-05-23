@@ -10,9 +10,11 @@ import { Building } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { FormField } from '@/components/molecules/FormField';
 import { Input } from '@/components/atoms/Input';
+import { Select } from '@/components/atoms/Select';
 import { Button } from '@/components/atoms/Button';
 import { alfaAdminApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
+import { AcademicUnitType } from '@/types/faculty.types';
 import { createFacultySchema, type CreateFacultyFormData } from '../types';
 
 interface CreateFacultyModalProps {
@@ -25,17 +27,19 @@ export default function CreateFacultyModal({ isOpen, onClose, onSuccess }: Creat
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<CreateFacultyFormData>({
+  const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<CreateFacultyFormData>({
     resolver: zodResolver(createFacultySchema),
+    defaultValues: { name: '', code: '', type: AcademicUnitType.Fakulte },
   });
 
   const mutation = useMutation({
     mutationFn: (data: CreateFacultyFormData) => alfaAdminApi.createFaculty({
       name: data.name,
       code: data.code || undefined,
+      type: data.type,
     }),
     onSuccess: () => {
-  
+
       queryClient.invalidateQueries({ queryKey: ['alfaadmin', 'faculties'] });
       toast.success(t('alfaAdmin.facultyMgmt.createSuccess'));
       reset();
@@ -43,10 +47,17 @@ export default function CreateFacultyModal({ isOpen, onClose, onSuccess }: Creat
       onSuccess?.();
     },
     onError: (error: any) => {
-  
+
       toast.error(error?.response?.data?.message || t('alfaAdmin.facultyMgmt.createError'));
     },
   });
+
+  const unitTypeOptions = [
+    { value: AcademicUnitType.Fakulte, label: t('alfaAdmin.facultyMgmt.unitTypeFakulte') },
+    { value: AcademicUnitType.Yuksekokul, label: t('alfaAdmin.facultyMgmt.unitTypeYuksekokul') },
+    { value: AcademicUnitType.MeslekYuksekokulu, label: t('alfaAdmin.facultyMgmt.unitTypeMeslekYuksekokulu') },
+    { value: AcademicUnitType.Enstitu, label: t('alfaAdmin.facultyMgmt.unitTypeEnstitu') },
+  ];
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={t('alfaAdmin.facultyMgmt.createModalTitle')} size="xl">
@@ -59,6 +70,13 @@ export default function CreateFacultyModal({ isOpen, onClose, onSuccess }: Creat
         </div>
         <FormField label={t('alfaAdmin.facultyMgmt.facultyNameLabel')} error={errors.name?.message} required>
           <Input {...register('name')} placeholder={t('alfaAdmin.facultyMgmt.facultyNamePlaceholder')} />
+        </FormField>
+        <FormField label={t('alfaAdmin.facultyMgmt.unitTypeLabel')} error={errors.type?.message} required>
+          <Select
+            options={unitTypeOptions}
+            value={watch('type')}
+            onChange={(v) => setValue('type', v as AcademicUnitType)}
+          />
         </FormField>
         <FormField label={t('alfaAdmin.facultyMgmt.facultyCodeLabel')} error={errors.code?.message}>
           <Input {...register('code')} placeholder={t('alfaAdmin.facultyMgmt.facultyCodePlaceholder')} />
@@ -73,4 +91,3 @@ export default function CreateFacultyModal({ isOpen, onClose, onSuccess }: Creat
     </Modal>
   );
 }
-

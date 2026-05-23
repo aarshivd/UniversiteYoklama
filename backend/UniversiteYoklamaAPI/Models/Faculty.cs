@@ -16,6 +16,8 @@ namespace UniversiteYoklamaAPI.Models
         
         public bool IsActive { get; set; } = true;
 
+        public AcademicUnitType Type { get; set; } = AcademicUnitType.Fakulte;
+
         public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 
         public int? DeanId { get; set; }

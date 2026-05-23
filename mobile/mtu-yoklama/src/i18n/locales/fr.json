@@ -1050,7 +1050,13 @@
     "exam1": "Examen 1",
     "exam2": "Examen 2",
     "severityError": "Erreur",
-    "severityWarning": "Avertissement"
+    "severityWarning": "Avertissement",
+    "attendance": "Présence {{type}}",
+    "upcomingBannerTitle": "Examen à venir",
+    "upcomingBannerBody": "{{courseCode}} - examen {{type}} à {{time}} ({{classroom}})",
+    "viewDetails": "Voir les détails",
+    "reminderTitle": "Rappel d'examen",
+    "reminderBody": "Examen {{type}} : {{courseCode}} - {{classroom}}"
   },
   "risk": {
     "exceededCourses": "Cours dont vous avez échoué par absences !",

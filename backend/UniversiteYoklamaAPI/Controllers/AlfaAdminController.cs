@@ -504,12 +504,12 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (ArgumentException ex)
             {
                 _logger.LogWarning(ex, "Fakülte oluşturma - geçersiz argüman: FacultyName={FacultyName}", dto.Name);
-                return BadRequest(ApiResponseDto<FacultyDetailDto>.ErrorResult("Sunucu hatasi."));
+                return BadRequest(ApiResponseDto<FacultyDetailDto>.ErrorResult(ex.Message));
             }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning(ex, "Fakülte oluşturma - geçersiz işlem: FacultyName={FacultyName}", dto.Name);
-                return BadRequest(ApiResponseDto<FacultyDetailDto>.ErrorResult("Sunucu hatasi."));
+                return BadRequest(ApiResponseDto<FacultyDetailDto>.ErrorResult(ex.Message));
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -540,12 +540,12 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (ArgumentException ex)
             {
                 _logger.LogWarning(ex, "Fakülte güncelleme - geçersiz argüman: FacultyId={FacultyId}", facultyId);
-                return BadRequest(ApiResponseDto<FacultyDetailDto>.ErrorResult("Sunucu hatasi."));
+                return BadRequest(ApiResponseDto<FacultyDetailDto>.ErrorResult(ex.Message));
             }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning(ex, "Fakülte güncelleme - geçersiz işlem: FacultyId={FacultyId}", facultyId);
-                return BadRequest(ApiResponseDto<FacultyDetailDto>.ErrorResult("Sunucu hatasi."));
+                return BadRequest(ApiResponseDto<FacultyDetailDto>.ErrorResult(ex.Message));
             }
             catch (Exception ex)
             {
@@ -565,12 +565,12 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (ArgumentException ex)
             {
                 _logger.LogWarning(ex, "Fakülte silme - geçersiz argüman: FacultyId={FacultyId}", facultyId);
-                return BadRequest(ApiResponseDto<bool>.ErrorResult("Sunucu hatasi."));
+                return BadRequest(ApiResponseDto<bool>.ErrorResult(ex.Message));
             }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning(ex, "Fakülte silme - geçersiz işlem: FacultyId={FacultyId}", facultyId);
-                return BadRequest(ApiResponseDto<bool>.ErrorResult("Sunucu hatasi."));
+                return BadRequest(ApiResponseDto<bool>.ErrorResult(ex.Message));
             }
             catch (UnauthorizedAccessException ex)
             {

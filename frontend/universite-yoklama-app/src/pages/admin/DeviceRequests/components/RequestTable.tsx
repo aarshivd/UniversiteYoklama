@@ -146,7 +146,7 @@ export default function RequestTable({
                     }
                     size="sm"
                   >
-                    {STATUS_LABELS[request.status]}
+                    {t(STATUS_LABELS[request.status])}
                   </Badge>
                 </td>
 

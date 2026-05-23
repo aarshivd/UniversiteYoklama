@@ -1,10 +1,12 @@
 
 import { z } from 'zod';
+import { AcademicUnitType } from '@/types/faculty.types';
 
 
 export interface FacultyFilters {
   search: string;
   hasDean?: boolean;
+  type?: AcademicUnitType;
 }
 
 export const defaultFilters: FacultyFilters = {
@@ -23,6 +25,7 @@ export interface FacultyStats {
 export const createFacultySchema = z.object({
   name: z.string().min(3, 'En az 3 karakter').max(100, 'En fazla 100 karakter'),
   code: z.string().max(20, 'En fazla 20 karakter').regex(/^[A-Z0-9-_]*$/, 'Sadece büyük harf, rakam, - ve _ karakterleri kullanılabilir').optional().or(z.literal('')),
+  type: z.nativeEnum(AcademicUnitType),
 });
 
 export const updateFacultySchema = createFacultySchema;

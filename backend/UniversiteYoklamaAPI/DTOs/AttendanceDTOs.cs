@@ -303,6 +303,9 @@ namespace UniversiteYoklamaAPI.DTOs
 
         public bool AutoRefreshEnabled { get; set; }
 
+        public int? ExamSessionId { get; set; }
+        public string? ExamType { get; set; }
+
         public int TotalEnrolled { get; set; }
 
         public int PresentCount { get; set; }

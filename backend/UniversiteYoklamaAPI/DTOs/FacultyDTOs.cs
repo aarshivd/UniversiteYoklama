@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using UniversiteYoklamaAPI.Models;
 
 namespace UniversiteYoklamaAPI.DTOs
 {
@@ -11,6 +12,8 @@ namespace UniversiteYoklamaAPI.DTOs
         [StringLength(20, ErrorMessage = "Fakülte kodu en fazla 20 karakter olabilir.")]
         [RegularExpression(@"^[A-Z0-9-_]*$", ErrorMessage = "Fakülte kodu sadece büyük harf, rakam, tire ve alt çizgi içerebilir.")]
         public string? Code { get; set; }
+
+        public AcademicUnitType Type { get; set; } = AcademicUnitType.Fakulte;
     }
 
     public class FacultyDto
@@ -19,6 +22,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public required string Name { get; set; }
         public string? Code { get; set; }
         public bool IsActive { get; set; }
+        public AcademicUnitType Type { get; set; }
         public DateTime CreatedDate { get; set; }
         public List<DepartmentDto> Departments { get; set; } = new();
         public int DepartmentCount { get; set; }
@@ -35,6 +39,8 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? Code { get; set; }
 
         public bool IsActive { get; set; } = true;
+
+        public AcademicUnitType Type { get; set; } = AcademicUnitType.Fakulte;
     }
 
     public class FacultyDetailDto
@@ -43,6 +49,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public required string Name { get; set; }
         public string? Code { get; set; }
         public bool IsActive { get; set; }
+        public AcademicUnitType Type { get; set; }
         public DateTime CreatedDate { get; set; }
         public int? DeanId { get; set; }
         public string? DeanName { get; set; }
@@ -59,6 +66,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public int Id { get; set; }
         public required string Name { get; set; }
         public string? Code { get; set; }
+        public AcademicUnitType Type { get; set; }
         public List<DepartmentSimpleDto> Departments { get; set; } = new();
     }
 

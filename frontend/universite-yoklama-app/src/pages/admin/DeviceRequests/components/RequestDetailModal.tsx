@@ -112,7 +112,7 @@ export default function RequestDetailModal({
             }
             size="lg"
           >
-            {STATUS_LABELS[request.status]}
+            {t(STATUS_LABELS[request.status])}
           </Badge>
           <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
             {t('admin.requestNumber', { id: request.id })}

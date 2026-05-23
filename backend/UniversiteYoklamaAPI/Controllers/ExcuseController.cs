@@ -18,15 +18,17 @@ namespace UniversiteYoklamaAPI.Controllers
         private readonly ILogger<ExcusesController> _logger;
         private readonly IAuditLogService _auditLogService;
         private readonly ISystemTimeService _timeService;
+        private readonly INotificationService _notificationService;
 
         private const int EXCUSE_DEADLINE_DAYS = 7;
 
-        public ExcusesController(ApplicationDbContext context, ILogger<ExcusesController> logger, IAuditLogService auditLogService, ISystemTimeService timeService)
+        public ExcusesController(ApplicationDbContext context, ILogger<ExcusesController> logger, IAuditLogService auditLogService, ISystemTimeService timeService, INotificationService notificationService)
         {
             _context = context;
             _logger = logger;
             _auditLogService = auditLogService;
             _timeService = timeService;
+            _notificationService = notificationService;
         }
 
         #region Helper Methods
@@ -66,6 +68,74 @@ namespace UniversiteYoklamaAPI.Controllers
             var deadline = GetExcuseDeadline(sessionEndTime);
             var remaining = (deadline - DateTime.UtcNow).Days;
             return Math.Max(0, remaining);
+        }
+
+        private async Task NotifyExcuseSubmittedAsync(int excuseId, int studentId, int? teacherId, int? departmentId, string courseCode)
+        {
+            try
+            {
+                var student = await _context.Users
+                    .Where(u => u.Id == studentId)
+                    .Select(u => new { u.FirstName, u.LastName })
+                    .FirstOrDefaultAsync();
+                var studentName = student != null ? $"{student.FirstName} {student.LastName}" : "Öğrenci";
+
+                if (teacherId.HasValue)
+                {
+                    await _notificationService.CreateAsync(teacherId.Value, "excuse_submitted",
+                        "Yeni mazeret talebi",
+                        $"{studentName} ({courseCode}) mazeret gönderdi.",
+                        "/teacher/excuse-approvals");
+                }
+
+                if (departmentId.HasValue)
+                {
+                    var adminIds = await _context.Users
+                        .Where(u => u.DepartmentId == departmentId.Value && u.UserType == "Admin" && u.IsActive)
+                        .Select(u => u.Id)
+                        .ToListAsync();
+                    foreach (var adminId in adminIds)
+                    {
+                        await _notificationService.CreateAsync(adminId, "excuse_submitted",
+                            "Yeni mazeret talebi",
+                            $"{courseCode} dersi için yeni mazeret beklemede.",
+                            "/admin/excuses");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to send excuse submitted notification for excuse {ExcuseId}", excuseId);
+            }
+        }
+
+        private async Task NotifyExcuseDecisionAsync(int studentId, bool approved, string courseCode, string? sessionDateInfo, string? adminResponse)
+        {
+            try
+            {
+                if (approved)
+                {
+                    var msg = string.IsNullOrEmpty(sessionDateInfo)
+                        ? $"{courseCode} için mazeretiniz onaylandı."
+                        : $"{courseCode} ({sessionDateInfo}) için mazeretiniz onaylandı.";
+                    await _notificationService.CreateAsync(studentId, "excuse_approved",
+                        "Mazeretiniz onaylandı",
+                        msg,
+                        "/student/excuses");
+                }
+                else
+                {
+                    var reason = string.IsNullOrWhiteSpace(adminResponse) ? "Belirtilmedi" : adminResponse;
+                    await _notificationService.CreateAsync(studentId, "excuse_rejected",
+                        "Mazeretiniz reddedildi",
+                        $"{courseCode} için mazeretiniz reddedildi. Sebep: {reason}",
+                        "/student/excuses");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to send excuse decision notification to student {StudentId}", studentId);
+            }
         }
 
         #endregion
@@ -348,6 +418,12 @@ namespace UniversiteYoklamaAPI.Controllers
                     $"{attendanceRecord.Session?.Course?.CourseCode} dersi için mazeret bildirildi",
                     HttpContext, entityType: "Excuse", entityId: excuse.Id);
 
+                await NotifyExcuseSubmittedAsync(
+                    excuse.Id, studentId,
+                    attendanceRecord.Session?.Course?.TeacherId,
+                    attendanceRecord.Session?.Course?.DepartmentId,
+                    attendanceRecord.Session?.Course?.CourseCode ?? "Bilinmeyen ders");
+
                 var result = await GetExcuseDtoById(excuse.Id);
                 return Ok(ApiResponseDto<ExcuseDto>.SuccessResult(result, "Mazeret başarıyla bildirildi."));
             }
@@ -580,7 +656,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var departmentId = GetCurrentUserDepartmentId();
                 if (!departmentId.HasValue)
                 {
-                    return Forbid("Bölüm bilgisi olmayan admin mazeret değerlendiremez.");
+                    return StatusCode(403, ApiResponseDto<ExcuseDto>.ErrorResult("Bölüm bilgisi olmayan admin mazeret değerlendiremez."));
                 }
 
                 var excuse = await _context.Excuses
@@ -597,16 +673,18 @@ namespace UniversiteYoklamaAPI.Controllers
                 
                 if (excuse.AttendanceRecord?.Session?.Course?.DepartmentId != departmentId.Value)
                 {
-                    return Forbid("Bu mazereti değerlendirme yetkiniz yok (Farklı bölüme ait).");
-                }
-
-                if (excuse.Status != ExcuseStatus.Pending)
-                {
-                    return BadRequest(ApiResponseDto<ExcuseDto>.ErrorResult(
-                        $"Bu mazeret zaten değerlendirilmiş. Mevcut durum: {excuse.Status}"));
+                    return StatusCode(403, ApiResponseDto<ExcuseDto>.ErrorResult("Bu mazereti değerlendirme yetkiniz yok (Farklı bölüme ait)."));
                 }
 
                 var adminId = GetCurrentUserId();
+
+                bool isOverride = excuse.Status != ExcuseStatus.Pending;
+                if (isOverride)
+                {
+                    _logger.LogWarning(
+                        "Admin override on excuse {ExcuseId} by admin {AdminId}: previous status {OldStatus} → new {NewStatus}",
+                        excuseId, adminId, excuse.Status, dto.IsApproved ? ExcuseStatus.Approved : ExcuseStatus.Rejected);
+                }
 
                 excuse.Status = dto.IsApproved ? ExcuseStatus.Approved : ExcuseStatus.Rejected;
                 excuse.AdminResponse = dto.AdminResponse;
@@ -649,6 +727,14 @@ namespace UniversiteYoklamaAPI.Controllers
                         HttpContext, entityType: "Excuse", entityId: excuse.Id);
                 }
 
+                await NotifyExcuseDecisionAsync(
+                    excuse.StudentId, dto.IsApproved,
+                    excuse.AttendanceRecord?.Session?.Course?.CourseCode ?? "Bilinmeyen ders",
+                    excuse.AttendanceRecord?.Session != null
+                        ? _timeService.ToLocalTime(excuse.AttendanceRecord.Session.StartTime).ToString("dd.MM.yyyy")
+                        : null,
+                    dto.AdminResponse);
+
                 var result = await GetExcuseDtoById(excuse.Id);
 
                 return Ok(ApiResponseDto<ExcuseDto>.SuccessResult(result,
@@ -674,7 +760,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var departmentId = GetCurrentUserDepartmentId();
                 if (!departmentId.HasValue)
                 {
-                    return Forbid("Bölüm bilgisi olmayan admin mazeret onaylayamaz.");
+                    return StatusCode(403, ApiResponseDto<object>.ErrorResult("Bölüm bilgisi olmayan admin mazeret onaylayamaz."));
                 }
 
                 var adminId = GetCurrentUserId();
@@ -689,6 +775,8 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 int approvedCount = 0;
                 var errors = new List<string>();
+
+                using var transaction = await _context.Database.BeginTransactionAsync();
 
                 foreach (var excuse in excuses)
                 {
@@ -723,9 +811,18 @@ namespace UniversiteYoklamaAPI.Controllers
                     await _auditLogService.LogAsync(AuditActions.ExcuseApproved, adminId,
                         $"Toplu onay: {excuse.Student?.FirstName} {excuse.Student?.LastName} öğrencisinin mazereti onaylandı",
                         HttpContext, entityType: "Excuse", entityId: excuse.Id);
+
+                    await NotifyExcuseDecisionAsync(
+                        excuse.StudentId, true,
+                        excuse.AttendanceRecord?.Session?.Course?.CourseCode ?? "Bilinmeyen ders",
+                        excuse.AttendanceRecord?.Session != null
+                            ? _timeService.ToLocalTime(excuse.AttendanceRecord.Session.StartTime).ToString("dd.MM.yyyy")
+                            : null,
+                        null);
                 }
 
                 await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
 
                 return Ok(ApiResponseDto<object>.SuccessResult(
                     new { approvedCount, errorCount = errors.Count, errors },
@@ -749,7 +846,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var departmentId = GetCurrentUserDepartmentId();
                 if (!departmentId.HasValue)
                 {
-                    return Forbid("Bölüm bilgisi olmayan admin mazeret reddedemez.");
+                    return StatusCode(403, ApiResponseDto<object>.ErrorResult("Bölüm bilgisi olmayan admin mazeret reddedemez."));
                 }
 
                 var adminId = GetCurrentUserId();
@@ -764,6 +861,8 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 int rejectedCount = 0;
                 var errors = new List<string>();
+
+                using var transaction = await _context.Database.BeginTransactionAsync();
 
                 foreach (var excuse in excuses)
                 {
@@ -790,9 +889,18 @@ namespace UniversiteYoklamaAPI.Controllers
                     await _auditLogService.LogAsync(AuditActions.ExcuseRejected, adminId,
                         $"Toplu red: {excuse.Student?.FirstName} {excuse.Student?.LastName} öğrencisinin mazereti reddedildi",
                         HttpContext, entityType: "Excuse", entityId: excuse.Id);
+
+                    await NotifyExcuseDecisionAsync(
+                        excuse.StudentId, false,
+                        excuse.AttendanceRecord?.Session?.Course?.CourseCode ?? "Bilinmeyen ders",
+                        excuse.AttendanceRecord?.Session != null
+                            ? _timeService.ToLocalTime(excuse.AttendanceRecord.Session.StartTime).ToString("dd.MM.yyyy")
+                            : null,
+                        dto.RejectionReason);
                 }
 
                 await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
 
                 return Ok(ApiResponseDto<object>.SuccessResult(
                     new { rejectedCount, errorCount = errors.Count, errors },
@@ -803,6 +911,135 @@ namespace UniversiteYoklamaAPI.Controllers
                 _logger.LogError(ex, "Error bulk rejecting excuses");
                 return StatusCode(500, ApiResponseDto<object>.ErrorResult(
                     "Toplu red sırasında hata oluştu.", ex.Message));
+            }
+        }
+
+        #endregion
+
+        #region Teacher Endpoints
+
+        [HttpGet("teacher/pending")]
+        [Authorize(Roles = "Teacher")]
+        public async Task<ActionResult<ApiResponseDto<PagedResult<ExcuseDto>>>> GetPendingForTeacher(
+            int page = 1, int pageSize = 20)
+        {
+            try
+            {
+                if (page < 1) page = 1;
+                if (pageSize < 1 || pageSize > 100) pageSize = 20;
+
+                var teacherId = GetCurrentUserId();
+
+                var baseQuery = _context.Excuses
+                    .Where(e => e.Status == ExcuseStatus.Pending
+                             && e.AttendanceRecord!.Session!.Course!.TeacherId == teacherId);
+
+                var total = await baseQuery.CountAsync();
+
+                var excuses = await baseQuery
+                    .Include(e => e.Student)
+                    .Include(e => e.AttendanceRecord)
+                        .ThenInclude(ar => ar!.Session)
+                            .ThenInclude(s => s!.Course)
+                                .ThenInclude(c => c!.Teacher)
+                    .Include(e => e.AttendanceRecord!.Session!.Classroom)
+                    .Include(e => e.Reviewer)
+                    .Include(e => e.Files)
+                    .OrderByDescending(e => e.SubmittedAt)
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+                var items = excuses.Select(MapToExcuseDto).ToList();
+
+                return Ok(ApiResponseDto<PagedResult<ExcuseDto>>.SuccessResult(
+                    new PagedResult<ExcuseDto> { Items = items, TotalCount = total, Page = page, PageSize = pageSize }));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching pending excuses for teacher");
+                return StatusCode(500, ApiResponseDto<PagedResult<ExcuseDto>>.ErrorResult(
+                    "Bekleyen mazeretler alınırken hata oluştu."));
+            }
+        }
+
+        [HttpPut("teacher/{excuseId}/review")]
+        [Authorize(Roles = "Teacher")]
+        public async Task<ActionResult<ApiResponseDto<ExcuseDto>>> ReviewByTeacher(
+            int excuseId, [FromBody] ReviewExcuseDto dto)
+        {
+            try
+            {
+                var teacherId = GetCurrentUserId();
+
+                var excuse = await _context.Excuses
+                    .Include(e => e.AttendanceRecord)
+                        .ThenInclude(ar => ar!.Session)
+                            .ThenInclude(s => s!.Course)
+                    .Include(e => e.Student)
+                    .FirstOrDefaultAsync(e => e.Id == excuseId);
+
+                if (excuse == null)
+                {
+                    return NotFound(ApiResponseDto<ExcuseDto>.ErrorResult("Mazeret kaydı bulunamadı."));
+                }
+
+                if (excuse.AttendanceRecord?.Session?.Course?.TeacherId != teacherId)
+                {
+                    return StatusCode(403, ApiResponseDto<ExcuseDto>.ErrorResult(
+                        "Bu mazereti değerlendirme yetkiniz yok (bu ders size ait değil)."));
+                }
+
+                if (excuse.Status != ExcuseStatus.Pending)
+                {
+                    return BadRequest(ApiResponseDto<ExcuseDto>.ErrorResult(
+                        $"Bu mazeret zaten değerlendirilmiş. Mevcut durum: {excuse.Status}"));
+                }
+
+                excuse.Status = dto.IsApproved ? ExcuseStatus.Approved : ExcuseStatus.Rejected;
+                excuse.AdminResponse = dto.AdminResponse;
+                excuse.ReviewedBy = teacherId;
+                excuse.ReviewedAt = DateTime.UtcNow;
+
+                if (dto.IsApproved && excuse.AttendanceRecord != null)
+                {
+                    excuse.AttendanceRecord.IsExcused = true;
+                    excuse.AttendanceRecord.IsPresent = true;
+                    excuse.AttendanceRecord.IsLocationValid = true;
+                    excuse.AttendanceRecord.Status = AttendanceStatus.Excused;
+                    _context.AttendanceRecords.Update(excuse.AttendanceRecord);
+                }
+
+                _context.Excuses.Update(excuse);
+                await _context.SaveChangesAsync();
+
+                var auditAction = dto.IsApproved
+                    ? AuditActions.ExcuseApprovedByTeacher
+                    : AuditActions.ExcuseRejectedByTeacher;
+                var actionDesc = dto.IsApproved ? "onaylandı" : "reddedildi";
+                await _auditLogService.LogAsync(auditAction, teacherId,
+                    $"{excuse.Student?.FirstName} {excuse.Student?.LastName} öğrencisinin {excuse.AttendanceRecord?.Session?.Course?.CourseCode} dersi için mazereti öğretmen tarafından {actionDesc}",
+                    HttpContext, entityType: "Excuse", entityId: excuse.Id);
+
+                await NotifyExcuseDecisionAsync(
+                    excuse.StudentId, dto.IsApproved,
+                    excuse.AttendanceRecord?.Session?.Course?.CourseCode ?? "Bilinmeyen ders",
+                    excuse.AttendanceRecord?.Session != null
+                        ? _timeService.ToLocalTime(excuse.AttendanceRecord.Session.StartTime).ToString("dd.MM.yyyy")
+                        : null,
+                    dto.AdminResponse);
+
+                var result = await GetExcuseDtoById(excuse.Id);
+                return Ok(ApiResponseDto<ExcuseDto>.SuccessResult(result,
+                    dto.IsApproved
+                        ? "Mazeret onaylandı ve devamsızlık durumu güncellendi."
+                        : "Mazeret reddedildi."));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error reviewing excuse {excuseId} by teacher");
+                return StatusCode(500, ApiResponseDto<ExcuseDto>.ErrorResult(
+                    "Mazeret değerlendirilirken hata oluştu.", ex.Message));
             }
         }
 

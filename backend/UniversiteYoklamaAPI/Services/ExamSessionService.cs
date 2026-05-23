@@ -199,6 +199,13 @@ namespace UniversiteYoklamaAPI.Services
             if (exam == null)
                 throw new KeyNotFoundException($"Sınav oturumu bulunamadı: {id}");
 
+            var hasActiveAttendance = await _context.AttendanceSessions
+                .AnyAsync(ats => ats.ExamSessionId == id && ats.IsActive);
+
+            if (hasActiveAttendance)
+                throw new InvalidOperationException(
+                    "Bu sınava bağlı aktif yoklama oturumu mevcut. Önce yoklama oturumunu sonlandırın veya silin.");
+
             exam.IsActive = false;
             await _context.SaveChangesAsync();
 
@@ -349,55 +356,92 @@ namespace UniversiteYoklamaAPI.Services
             };
 
             int created = 0;
+            int skipped = 0;
+            int failed = 0;
 
             foreach (var c in coursesInSemester)
             {
                 foreach (var (examType, startDate, endDate) in examTypes)
                 {
                     if (!startDate.HasValue || !endDate.HasValue)
+                    {
+                        skipped++;
                         continue;
+                    }
 
                     if (existingSet.Contains($"{c.Id}_{examType}"))
-                        continue;
-
-                    var examStart = startDate.Value.Date.AddHours(9);
-                    var examEnd = startDate.Value.Date.AddHours(11);
-
-                    var exam = new ExamSession
                     {
-                        CourseId = c.Id,
-                        ClassroomId = defaultClassroom.Id,
-                        SemesterId = semesterId,
-                        TeacherId = c.TeacherId,
-                        ExamType = examType,
-                        StartDateTime = examStart,
-                        EndDateTime = examEnd,
-                        Notes = "Otomatik oluşturuldu - güncellenmeli",
-                        IsActive = true,
-                        CreatedDate = DateTime.UtcNow,
-                        CreatedBy = createdBy
-                    };
+                        skipped++;
+                        continue;
+                    }
 
-                    _context.ExamSessions.Add(exam);
-                    created++;
+                    try
+                    {
+                        var examStart = startDate.Value.Date.AddHours(9);
+                        var examEnd = startDate.Value.Date.AddHours(11);
+
+                        var exam = new ExamSession
+                        {
+                            CourseId = c.Id,
+                            ClassroomId = defaultClassroom.Id,
+                            SemesterId = semesterId,
+                            TeacherId = c.TeacherId,
+                            ExamType = examType,
+                            StartDateTime = examStart,
+                            EndDateTime = examEnd,
+                            Notes = "Otomatik oluşturuldu - güncellenmeli",
+                            IsActive = true,
+                            CreatedDate = DateTime.UtcNow,
+                            CreatedBy = createdBy
+                        };
+
+                        _context.ExamSessions.Add(exam);
+                        await _context.SaveChangesAsync();
+
+                        try
+                        {
+                            await _auditLogService.LogAsync(
+                                "ExamSession.AutoCreate",
+                                createdBy,
+                                $"Otomatik sınav oluşturuldu: {c.CourseName} - {examType}",
+                                entityType: "ExamSession",
+                                entityId: exam.Id);
+                        }
+                        catch (Exception auditEx)
+                        {
+                            _logger.LogWarning(auditEx,
+                                "AutoCreate audit log failed for exam {ExamId}", exam.Id);
+                        }
+
+                        created++;
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex,
+                            "AutoCreate exam failed for course {CourseId} type {ExamType}",
+                            c.Id, examType);
+                        failed++;
+                    }
                 }
             }
 
-            if (created > 0)
+            try
             {
-                await _context.SaveChangesAsync();
-
                 await _auditLogService.LogAsync(
                     "ExamSession.AutoCreate",
                     createdBy,
-                    $"Otomatik sınav oturumları oluşturuldu: {created} adet, Dönem: {semester.Name}",
+                    $"Otomatik sınav özeti — Dönem: {semester.Name}, Oluşturulan: {created}, Atlanan: {skipped}, Hata: {failed}",
                     entityType: "Semester",
                     entityId: semesterId);
             }
+            catch (Exception auditEx)
+            {
+                _logger.LogWarning(auditEx, "AutoCreate summary audit log failed for semester {SemesterId}", semesterId);
+            }
 
             _logger.LogInformation(
-                "Otomatik sınav oluşturma tamamlandı: {Created} yeni sınav, Dönem: {SemesterId}",
-                created, semesterId);
+                "Otomatik sınav oluşturma tamamlandı: {Created} yeni, {Skipped} atlanan, {Failed} hata, Dönem: {SemesterId}",
+                created, skipped, failed, semesterId);
         }
 
 
@@ -832,9 +876,6 @@ namespace UniversiteYoklamaAPI.Services
                 _ => null
             };
 
-            if (!rangeStart.HasValue || !rangeEnd.HasValue)
-                return;
-
             var examTypeName = examType switch
             {
                 "Midterm" => "Vize",
@@ -842,6 +883,13 @@ namespace UniversiteYoklamaAPI.Services
                 "Makeup" => "Bütünleme",
                 _ => examType
             };
+
+            if (!rangeStart.HasValue || !rangeEnd.HasValue)
+            {
+                throw new InvalidOperationException(
+                    $"Bu dönem için {examTypeName} sınav tarih aralığı tanımlanmamış. " +
+                    $"Önce dönem ayarlarından {examTypeName} başlangıç ve bitiş tarihlerini girin.");
+            }
 
             if (startDateTime.Date < rangeStart.Value.Date || endDateTime.Date > rangeEnd.Value.Date.AddDays(1))
             {

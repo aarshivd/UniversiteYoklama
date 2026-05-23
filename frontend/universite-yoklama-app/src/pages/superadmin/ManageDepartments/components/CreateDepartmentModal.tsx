@@ -2,8 +2,7 @@
 
 
 
-import {
- useEffect } from 'react';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -15,6 +14,7 @@ import { Button } from '@/components/atoms/Button';
 import { superAdminApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import { handleApiError } from '@/utils/errorHandler';
+import { useTranslation } from '@/hooks/useTranslation';
 import {
   createDepartmentSchema,
   type CreateDepartmentFormData,
@@ -31,6 +31,7 @@ export default function CreateDepartmentModal({
   onClose,
   onSuccess,
 }: CreateDepartmentModalProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const {
@@ -47,7 +48,7 @@ export default function CreateDepartmentModal({
   });
 
   useEffect(() => {
-  
+
     if (isOpen) {
       reset({ name: '', code: '' });
     }
@@ -60,26 +61,26 @@ export default function CreateDepartmentModal({
         code: data.code || undefined,
       }),
     onSuccess: () => {
-  
+
       queryClient.invalidateQueries({ queryKey: ['superadmin', 'departments'] });
-      toast.success('Bölüm başarıyla oluşturuldu');
+      toast.success(t('superAdmin.departmentMgmt.createSuccess'));
       reset();
       onClose();
       onSuccess?.();
     },
     onError: (error) => {
-  
-      handleApiError(error, { defaultMessage: 'Bölüm oluşturulamadı' });
+
+      handleApiError(error, { defaultMessage: t('superAdmin.departmentMgmt.createError') });
     },
   });
 
   const onSubmit = (data: CreateDepartmentFormData) => {
-  
+
     createMutation.mutate(data);
   };
 
   const handleClose = () => {
-  
+
     reset();
     onClose();
   };
@@ -88,7 +89,7 @@ export default function CreateDepartmentModal({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title="Yeni Bölüm Oluştur"
+      title={t('superAdmin.departmentMgmt.createModalTitle')}
       size="xl"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -103,34 +104,34 @@ export default function CreateDepartmentModal({
         <div className="p-3 rounded-lg glass-inner bg-mtu-turquoise-50/40! dark:bg-mtu-turquoise-500/8! border-mtu-turquoise-200/40! dark:border-mtu-turquoise-500/15!">
           <div className="flex items-center gap-2">
             <Building2 className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400 flex-shrink-0" />
-            <p className="text-sm text-mtu-turquoise-700 dark:text-mtu-turquoise-300">Fakülteye yeni bölüm ekleyin.</p>
+            <p className="text-sm text-mtu-turquoise-700 dark:text-mtu-turquoise-300">{t('superAdmin.departmentMgmt.createModalDesc')}</p>
           </div>
         </div>
 
         {}
         <FormField
-          label="Bölüm Adı"
+          label={t('superAdmin.departmentMgmt.nameLabel')}
           error={errors.name?.message}
           required
         >
           <Input
             variant="default"
             {...register('name')}
-            placeholder="Örn: Bilgisayar Mühendisliği"
+            placeholder={t('superAdmin.departmentMgmt.namePlaceholder')}
             autoFocus
           />
         </FormField>
 
         {}
         <FormField
-          label="Bölüm Kodu"
+          label={t('superAdmin.departmentMgmt.codeLabel')}
           error={errors.code?.message}
-          helperText="İsteğe bağlı. Sadece büyük harf, rakam, tire ve alt çizgi."
+          helperText={t('superAdmin.departmentMgmt.codeHelper')}
         >
           <Input
             variant="default"
             {...register('code')}
-            placeholder="Örn: BMB"
+            placeholder={t('superAdmin.departmentMgmt.codePlaceholder')}
             className="uppercase"
             maxLength={20}
           />
@@ -144,18 +145,17 @@ export default function CreateDepartmentModal({
             onClick={handleClose}
             disabled={isSubmitting || createMutation.isPending}
           >
-            İptal
+            {t('superAdmin.departmentMgmt.cancel')}
           </Button>
           <Button
             type="submit"
             variant="primary"
             isLoading={isSubmitting || createMutation.isPending}
           >
-            Oluştur
+            {t('superAdmin.departmentMgmt.create')}
           </Button>
         </div>
       </form>
     </Modal>
   );
 }
-

@@ -3,18 +3,20 @@
 import { useTranslation } from '@/hooks/useTranslation';
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { ClipboardCheck, List, GripVertical, AlertTriangle, CalendarRange } from 'lucide-react';
+import { ClipboardCheck, List, GripVertical, AlertTriangle, CalendarRange, Sparkles } from 'lucide-react';
 import { Spinner } from '@/components/atoms/Spinner';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { usersApi, classroomsApi } from '@/services/api';
 import { useSelectedSemester } from '@/hooks/useSemesters';
+import { useExamScheduler } from './hooks/useExamScheduler';
 import { cn } from '@/utils/cn';
 
 import ExamTypeTab from './components/ExamTypeTab';
 import ExamListView from './components/ExamListView';
 import ExamDnDView from './components/ExamDnDView';
+import AutoCreatePreviewModal from './components/AutoCreatePreviewModal';
 import { EXAM_TYPE_CONFIG } from './types';
 import type { ExamType, ExamDateRange, Teacher, Classroom } from './types';
 
@@ -50,12 +52,27 @@ export default function ExamScheduler() {
   const [viewMode, setViewMode] = useState<'list' | 'dnd'>('list');
   const [activeExamType, setActiveExamType] = useState<ExamType>('Midterm');
   const [isEditingListOrDnD, setIsEditingListOrDnD] = useState(false);
+  const [isAutoCreateOpen, setIsAutoCreateOpen] = useState(false);
 
   const {
     selectedSemesterId,
     selectedSemester,
     setSelectedSemesterId,
   } = useSelectedSemester();
+
+  const { autoCreateExams, isAutoCreating } = useExamScheduler(
+    selectedSemesterId ?? undefined,
+    activeExamType,
+  );
+
+  const handleAutoCreateConfirm = useCallback(async () => {
+    try {
+      await autoCreateExams();
+      setIsAutoCreateOpen(false);
+    } catch {
+      // toast handled in hook
+    }
+  }, [autoCreateExams]);
 
   const fetchData = useCallback(async () => {
   
@@ -159,6 +176,24 @@ export default function ExamScheduler() {
           disabled={isEditingListOrDnD}
         />
 
+        <div className="flex items-center gap-3">
+          {selectedSemesterId && !isEditingListOrDnD && (
+            <button
+              onClick={() => setIsAutoCreateOpen(true)}
+              disabled={isAutoCreating}
+              className={cn(
+                'flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all duration-200',
+                'bg-gradient-to-r from-mtu-orange-500 to-mtu-orange-600 text-white shadow-md shadow-mtu-orange-500/30',
+                'hover:from-mtu-orange-600 hover:to-mtu-orange-700 hover:shadow-lg',
+                'disabled:opacity-50 disabled:cursor-not-allowed',
+              )}
+              title={t('exam.autoCreatePreviewTitle')}
+            >
+              <Sparkles className="w-4 h-4" />
+              <span className="hidden sm:inline">{t('exam.autoCreatePreviewTitle')}</span>
+            </button>
+          )}
+
         {}
         <div className="flex items-center gap-1 p-1.5 rounded-xl glass-light bg-mtu-navy-50/60 dark:bg-mtu-navy-800/40 border border-mtu-navy-200/40 dark:border-mtu-navy-600/30 shadow-sm">
           <button
@@ -189,6 +224,7 @@ export default function ExamScheduler() {
             <GripVertical className="w-4 h-4" />
             {t('exam.dndView')}
           </button>
+        </div>
         </div>
       </motion.div>
 
@@ -257,6 +293,17 @@ export default function ExamScheduler() {
           </GlassCard>
         ) : null}
       </motion.div>
+
+      {selectedSemesterId && (
+        <AutoCreatePreviewModal
+          isOpen={isAutoCreateOpen}
+          onClose={() => !isAutoCreating && setIsAutoCreateOpen(false)}
+          semesterId={selectedSemesterId}
+          semesterName={selectedSemester?.name}
+          onConfirm={handleAutoCreateConfirm}
+          isCreating={isAutoCreating}
+        />
+      )}
     </motion.div>
   );
 }

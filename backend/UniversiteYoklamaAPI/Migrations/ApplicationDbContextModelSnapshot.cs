@@ -1858,6 +1858,11 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int>("Type")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.HasKey("Id");
 
                     b.HasIndex("Code")
@@ -1879,7 +1884,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "MDF",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Mühendislik ve Doğa Bilimleri Fakültesi"
+                            Name = "Mühendislik ve Doğa Bilimleri Fakültesi",
+                            Type = 1
                         },
                         new
                         {
@@ -1887,7 +1893,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "SBF",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Sağlık Bilimleri Fakültesi"
+                            Name = "Sağlık Bilimleri Fakültesi",
+                            Type = 1
                         },
                         new
                         {
@@ -1895,7 +1902,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "STMF",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Sanat, Tasarım ve Mimarlık Fakültesi"
+                            Name = "Sanat, Tasarım ve Mimarlık Fakültesi",
+                            Type = 1
                         },
                         new
                         {
@@ -1903,7 +1911,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "SBBF",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Sosyal ve Beşeri Bilimler Fakültesi"
+                            Name = "Sosyal ve Beşeri Bilimler Fakültesi",
+                            Type = 1
                         },
                         new
                         {
@@ -1911,7 +1920,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "TF",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Tıp Fakültesi"
+                            Name = "Tıp Fakültesi",
+                            Type = 1
                         },
                         new
                         {
@@ -1919,7 +1929,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "ZF",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Ziraat Fakültesi"
+                            Name = "Ziraat Fakültesi",
+                            Type = 1
                         },
                         new
                         {
@@ -1927,7 +1938,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "YDYO",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Yabancı Diller Yüksekokulu"
+                            Name = "Yabancı Diller Yüksekokulu",
+                            Type = 2
                         },
                         new
                         {
@@ -1935,7 +1947,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "SHYO",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Sivil Havacılık Yüksekokulu"
+                            Name = "Sivil Havacılık Yüksekokulu",
+                            Type = 2
                         },
                         new
                         {
@@ -1943,7 +1956,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "AKCMYO",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Akçadağ Meslek Yüksekokulu"
+                            Name = "Akçadağ Meslek Yüksekokulu",
+                            Type = 3
                         },
                         new
                         {
@@ -1951,7 +1965,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "ARPMYO",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Arapgir Meslek Yüksekokulu"
+                            Name = "Arapgir Meslek Yüksekokulu",
+                            Type = 3
                         },
                         new
                         {
@@ -1959,7 +1974,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "BTGMYO",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Battalgazi Meslek Yüksekokulu"
+                            Name = "Battalgazi Meslek Yüksekokulu",
+                            Type = 3
                         },
                         new
                         {
@@ -1967,7 +1983,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "DBIMYO",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Darende Bekir Ilıcak Meslek Yüksekokulu"
+                            Name = "Darende Bekir Ilıcak Meslek Yüksekokulu",
+                            Type = 3
                         },
                         new
                         {
@@ -1975,7 +1992,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "DVKMYO",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Doğanşehir Vahap Küçük Meslek Yüksekokulu"
+                            Name = "Doğanşehir Vahap Küçük Meslek Yüksekokulu",
+                            Type = 3
                         },
                         new
                         {
@@ -1983,7 +2001,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "HMSMYO",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Hekimhan Mehmet Emin Sungur Meslek Yüksekokulu"
+                            Name = "Hekimhan Mehmet Emin Sungur Meslek Yüksekokulu",
+                            Type = 3
                         },
                         new
                         {
@@ -1991,7 +2010,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "KTOMYO",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Kale Turizm ve Otel İşletmeciliği Meslek Yüksekokulu"
+                            Name = "Kale Turizm ve Otel İşletmeciliği Meslek Yüksekokulu",
+                            Type = 3
                         },
                         new
                         {
@@ -1999,7 +2019,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "SHMYO",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Sağlık Hizmetleri Meslek Yüksekokulu"
+                            Name = "Sağlık Hizmetleri Meslek Yüksekokulu",
+                            Type = 3
                         },
                         new
                         {
@@ -2007,7 +2028,8 @@ namespace UniversiteYoklamaAPI.Migrations
                             Code = "YYMYO",
                             CreatedDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            Name = "Yeşilyurt Meslek Yüksekokulu"
+                            Name = "Yeşilyurt Meslek Yüksekokulu",
+                            Type = 3
                         });
                 });
 
@@ -3063,7 +3085,7 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.HasOne("UniversiteYoklamaAPI.Models.ExamSession", "ExamSession")
                         .WithMany()
                         .HasForeignKey("ExamSessionId")
-                        .OnDelete(DeleteBehavior.NoAction);
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("UniversiteYoklamaAPI.Models.Semester", "Semester")
                         .WithMany("AttendanceSessions")

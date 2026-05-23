@@ -7,6 +7,7 @@ import { Input } from '@/components/atoms/Input';
 import { Select } from '@/components/atoms/Select';
 import { Button } from '@/components/atoms/Button';
 import { useTranslation } from '@/hooks/useTranslation';
+import { AcademicUnitType } from '@/types/faculty.types';
 import type { FacultyFilters as FilterType } from '../types';
 
 interface FacultyFiltersProps {
@@ -16,7 +17,7 @@ interface FacultyFiltersProps {
 
 export default function FacultyFilters({ filters, onChange }: FacultyFiltersProps) {
   const { t } = useTranslation();
-  const hasFilters = filters.hasDean !== undefined;
+  const hasFilters = filters.hasDean !== undefined || filters.type !== undefined;
 
   const DEAN_OPTIONS = [
     { value: '', label: t('alfaAdmin.facultyMgmt.deanStatusAll') },
@@ -24,8 +25,16 @@ export default function FacultyFilters({ filters, onChange }: FacultyFiltersProp
     { value: 'false', label: t('alfaAdmin.facultyMgmt.deanStatusNone') },
   ];
 
+  const TYPE_OPTIONS = [
+    { value: '', label: t('alfaAdmin.facultyMgmt.unitTypeAll') },
+    { value: AcademicUnitType.Fakulte, label: t('alfaAdmin.facultyMgmt.unitTypeFakulte') },
+    { value: AcademicUnitType.Yuksekokul, label: t('alfaAdmin.facultyMgmt.unitTypeYuksekokul') },
+    { value: AcademicUnitType.MeslekYuksekokulu, label: t('alfaAdmin.facultyMgmt.unitTypeMeslekYuksekokulu') },
+    { value: AcademicUnitType.Enstitu, label: t('alfaAdmin.facultyMgmt.unitTypeEnstitu') },
+  ];
+
   const clearFilters = () => {
-    onChange({ search: filters.search, hasDean: undefined });
+    onChange({ search: filters.search, hasDean: undefined, type: undefined });
   };
 
   return (
@@ -41,7 +50,7 @@ export default function FacultyFilters({ filters, onChange }: FacultyFiltersProp
           </Button>
         )}
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
           <label className="text-xs font-medium text-mtu-navy-700 dark:text-mtu-gray-400 mb-1 block">{t('alfaAdmin.facultyMgmt.searchLabel')}</label>
           <div className="relative">
@@ -55,6 +64,14 @@ export default function FacultyFilters({ filters, onChange }: FacultyFiltersProp
           </div>
         </div>
         <div>
+          <label className="text-xs font-medium text-mtu-navy-700 dark:text-mtu-gray-400 mb-1 block">{t('alfaAdmin.facultyMgmt.unitTypeLabel')}</label>
+          <Select
+            value={filters.type === undefined ? '' : filters.type}
+            onChange={(val) => onChange({ ...filters, type: val === '' ? undefined : (val as AcademicUnitType) })}
+            options={TYPE_OPTIONS}
+          />
+        </div>
+        <div>
           <label className="text-xs font-medium text-mtu-navy-700 dark:text-mtu-gray-400 mb-1 block">{t('alfaAdmin.facultyMgmt.deanStatusLabel')}</label>
           <Select
             value={filters.hasDean === undefined ? '' : filters.hasDean.toString()}
@@ -66,4 +83,3 @@ export default function FacultyFilters({ filters, onChange }: FacultyFiltersProp
     </GlassCard>
   );
 }
-

@@ -1,11 +1,19 @@
 
 
+export enum AcademicUnitType {
+  Fakulte = 1,
+  Yuksekokul = 2,
+  MeslekYuksekokulu = 3,
+  Enstitu = 4,
+}
+
 
 export interface Faculty {
   id: number;
   name: string;
   code?: string;
   isActive: boolean;
+  type: AcademicUnitType;
   createdDate: string;
   departments?: Department[];
   departmentCount?: number;
@@ -27,6 +35,7 @@ export interface FacultyWithDepartments {
   id: number;
   name: string;
   code?: string;
+  type: AcademicUnitType;
   departments: DepartmentSimple[];
 }
 
@@ -34,6 +43,7 @@ export interface FacultyWithDepartments {
 export interface CreateFacultyDto {
   name: string;
   code?: string;
+  type: AcademicUnitType;
 }
 
 
@@ -41,6 +51,7 @@ export interface UpdateFacultyDto {
   name: string;
   code?: string;
   isActive?: boolean;
+  type: AcademicUnitType;
 }
 
 
@@ -138,4 +149,3 @@ export interface AdminBasic {
   departmentId?: number;
   departmentName?: string;
 }
-

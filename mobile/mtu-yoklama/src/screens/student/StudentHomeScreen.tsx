@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { QrCode, BookOpen, AlertTriangle, Clock, CheckCircle2, Bell, TrendingUp, Hourglass, Layers } from 'lucide-react-native';
+import { QrCode, BookOpen, AlertTriangle, Clock, CheckCircle2, Bell, TrendingUp, Hourglass, Layers, GraduationCap } from 'lucide-react-native';
 import { DashboardScaffold } from '@components/scaffolds/DashboardScaffold';
 import { PageHero } from '@components/layout/PageHero';
 import { KpiGrid } from '@components/layout/KpiGrid';
@@ -20,6 +20,8 @@ import { attendanceApi } from '@services/api/attendanceApi';
 import type { PendingAttendance } from '@services/api/attendanceApi';
 import type { StudentDashboard, TodayStudentSchedule, StudentRisk } from '@services/api/dashboardApi';
 import { useMyAbsences } from '@hooks/useMyAbsences';
+import { useUpcomingExamsStudent } from '@hooks/useUpcomingExamsStudent';
+import { scheduleExamReminders } from '@services/notifications/examReminders';
 import { RiskBanner } from '@components/banners/RiskBanner';
 
 type StudentStackParamList = {
@@ -69,6 +71,24 @@ export default function StudentHomeScreen() {
       !a.isFailedByAbsence &&
       (a.overallRiskLevel === 'Critical' || a.overallRiskLevel === 'Warning'),
   );
+
+  const { next: nextExam, futureExams } = useUpcomingExamsStudent(24);
+
+  React.useEffect(() => {
+    if (futureExams.length > 0) {
+      void scheduleExamReminders(futureExams);
+    }
+  }, [futureExams]);
+
+  const examTypeLabelKey = (type?: string) => {
+    if (!type) return 'exam.midterm';
+    return `exam.${type.toLowerCase()}`;
+  };
+
+  const formatExamTime = (isoStr: string): string => {
+    const d = new Date(isoStr);
+    return `${d.toLocaleDateString(undefined, { weekday: 'short', day: '2-digit', month: 'short' })} · ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+  };
 
   const load = useCallback(async () => {
     if (!user?.id) return;
@@ -237,6 +257,21 @@ export default function StudentHomeScreen() {
           ))
         )}
       </View>
+
+      {nextExam && (
+        <RiskBanner
+          severity="warning"
+          title={t('exam.upcomingBannerTitle')}
+          message={t('exam.upcomingBannerBody', {
+            courseCode: nextExam.courseCode,
+            type: t(examTypeLabelKey(nextExam.examType)),
+            time: formatExamTime(nextExam.startDateTime),
+            classroom: nextExam.classroomName,
+          })}
+          actionLabel={t('exam.viewDetails')}
+          onAction={() => navigation.navigate('ExamSchedule')}
+        />
+      )}
 
       {failedCourses.length > 0 && (
         <RiskBanner

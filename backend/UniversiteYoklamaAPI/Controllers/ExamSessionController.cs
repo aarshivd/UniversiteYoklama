@@ -46,6 +46,20 @@ namespace UniversiteYoklamaAPI.Controllers
             return departmentId;
         }
 
+        private bool IsCrossDepartmentRole()
+        {
+            var role = User.FindFirstValue(ClaimTypes.Role);
+            return role == "SuperAdmin" || role == "AlfaAdmin";
+        }
+
+        private bool TryGetScopedDepartmentId(out int? departmentId)
+        {
+            departmentId = GetDepartmentId();
+            if (departmentId.HasValue) return true;
+            if (IsCrossDepartmentRole()) return true;
+            return false;
+        }
+
         #endregion
 
         #region CRUD Endpoints
@@ -68,7 +82,11 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
                 else
                 {
-                    data = await _examService.GetExamSessionsAsync(semesterId, examType, GetDepartmentId());
+                    if (!TryGetScopedDepartmentId(out var scopedDeptId))
+                        return StatusCode(403, ApiResponseDto<List<ExamSessionDto>>.ErrorResult(
+                            "Bölüm bilgisi olmayan kullanıcı sınav görüntüleyemez."));
+
+                    data = await _examService.GetExamSessionsAsync(semesterId, examType, scopedDeptId);
                 }
 
                 return Ok(ApiResponseDto<List<ExamSessionDto>>.SuccessResult(data, "Sınav oturumları başarıyla getirildi."));
@@ -144,6 +162,14 @@ namespace UniversiteYoklamaAPI.Controllers
                 await _examService.DeleteExamSessionAsync(id);
                 return Ok(ApiResponseDto<bool>.SuccessResult(true, "Sınav oturumu başarıyla silindi."));
             }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ApiResponseDto<bool>.ErrorResult(ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ApiResponseDto<bool>.ErrorResult(ex.Message));
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Sınav oturumu silinirken hata oluştu. Id: {ExamId}", id);
@@ -192,7 +218,11 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
-                var result = await _examService.ValidateExamBatchAsync(request, GetDepartmentId());
+                if (!TryGetScopedDepartmentId(out var scopedDeptId))
+                    return StatusCode(403, ApiResponseDto<ExamBatchValidationResultDto>.ErrorResult(
+                        "Bölüm bilgisi olmayan kullanıcı sınav doğrulayamaz."));
+
+                var result = await _examService.ValidateExamBatchAsync(request, scopedDeptId);
 
                 var message = result.IsValid
                     ? "Doğrulama başarılı, çakışma bulunamadı."
@@ -215,7 +245,11 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
-                var result = await _examService.ApplyExamBatchAsync(request, GetUserId(), GetDepartmentId());
+                if (!TryGetScopedDepartmentId(out var scopedDeptId))
+                    return StatusCode(403, ApiResponseDto<ExamBatchApplyResultDto>.ErrorResult(
+                        "Bölüm bilgisi olmayan kullanıcı sınav uygulayamaz."));
+
+                var result = await _examService.ApplyExamBatchAsync(request, GetUserId(), scopedDeptId);
 
                 if (!result.Success)
                 {
@@ -246,7 +280,11 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
-                var data = await _examService.GetCourseExamStatusesAsync(semesterId, GetDepartmentId());
+                if (!TryGetScopedDepartmentId(out var scopedDeptId))
+                    return StatusCode(403, ApiResponseDto<List<CourseExamStatusDto>>.ErrorResult(
+                        "Bölüm bilgisi olmayan kullanıcı sınav durumlarını göremez."));
+
+                var data = await _examService.GetCourseExamStatusesAsync(semesterId, scopedDeptId);
                 return Ok(ApiResponseDto<List<CourseExamStatusDto>>.SuccessResult(
                     data, "Ders sınav durumları başarıyla getirildi."));
             }

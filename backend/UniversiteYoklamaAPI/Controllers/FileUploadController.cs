@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
@@ -163,11 +164,48 @@ namespace UniversiteYoklamaAPI.Controllers
             try
             {
                 var excuseFile = await _context.ExcuseFiles
+                    .Include(f => f.Excuse)
+                        .ThenInclude(e => e!.AttendanceRecord)
+                            .ThenInclude(ar => ar!.Session)
+                                .ThenInclude(s => s!.Course)
                     .FirstOrDefaultAsync(f => f.Id == fileId);
 
                 if (excuseFile == null)
                 {
                     return NotFound(ApiResponseDto<string>.ErrorResult("Dosya bulunamadı."));
+                }
+
+                var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!int.TryParse(userIdClaim, out var currentUserId))
+                {
+                    return StatusCode(403, ApiResponseDto<string>.ErrorResult("Kullanıcı kimliği doğrulanamadı."));
+                }
+                var userRole = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
+
+                var excuse = excuseFile.Excuse;
+                var course = excuse?.AttendanceRecord?.Session?.Course;
+                bool allowed = false;
+
+                if (userRole == "Student")
+                {
+                    allowed = excuse?.StudentId == currentUserId;
+                }
+                else if (userRole == "Teacher")
+                {
+                    allowed = course?.TeacherId == currentUserId;
+                }
+                else if (userRole == "Admin" || userRole == "SuperAdmin" || userRole == "AlfaAdmin")
+                {
+                    var deptIdClaim = User.FindFirstValue("DepartmentId");
+                    if (int.TryParse(deptIdClaim, out var deptId))
+                    {
+                        allowed = course?.DepartmentId == deptId;
+                    }
+                }
+
+                if (!allowed)
+                {
+                    return StatusCode(403, ApiResponseDto<string>.ErrorResult("Bu dosyaya erişim yetkiniz yok."));
                 }
 
                 if (excuseFile.FileContent != null && excuseFile.FileContent.Length > 0)

@@ -62,6 +62,9 @@ namespace UniversiteYoklamaAPI.Models
         public const string ExcuseSubmitted = "EXCUSE_SUBMITTED";
         public const string ExcuseApproved = "EXCUSE_APPROVED";
         public const string ExcuseRejected = "EXCUSE_REJECTED";
+        public const string ExcuseApprovedByTeacher = "EXCUSE_APPROVED_BY_TEACHER";
+        public const string ExcuseRejectedByTeacher = "EXCUSE_REJECTED_BY_TEACHER";
+        public const string ExcuseAdminOverride = "EXCUSE_ADMIN_OVERRIDE";
 
         public const string SessionOverrideCreated = "SESSION_OVERRIDE_CREATED";
         public const string SessionOverrideUpdated = "SESSION_OVERRIDE_UPDATED";

@@ -155,6 +155,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
     const [openDirection, setOpenDirection] = useState<'up' | 'down'>('down');
     const containerRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
+    const dropdownRef = useRef<HTMLDivElement>(null);
     const generatedId = useId();
     const selectId = id || generatedId;
 
@@ -201,9 +202,23 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
         updateDropdownPosition();
         window.addEventListener('resize', updateDropdownPosition);
         window.addEventListener('scroll', updateDropdownPosition, true);
+
+        const handlePointerDownOutside = (e: MouseEvent) => {
+          const target = e.target as Node | null;
+          if (!target) return;
+          const insideTrigger = containerRef.current?.contains(target) ?? false;
+          const insideDropdown = dropdownRef.current?.contains(target) ?? false;
+          if (!insideTrigger && !insideDropdown) {
+            setIsOpen(false);
+            setSearchQuery('');
+          }
+        };
+        document.addEventListener('mousedown', handlePointerDownOutside);
+
         return () => {
           window.removeEventListener('resize', updateDropdownPosition);
           window.removeEventListener('scroll', updateDropdownPosition, true);
+          document.removeEventListener('mousedown', handlePointerDownOutside);
         };
       }
     }, [isOpen, updateDropdownPosition]);
@@ -399,38 +414,28 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
           {typeof document !== 'undefined' && createPortal(
             <AnimatePresence>
               {isOpen && dropdownPosition && (
-                <>
-                  {}
-                  <motion.div
-                    className="fixed inset-0 z-9990"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    onClick={() => setIsOpen(false)}
-                  />
-
-                  {}
-                  <motion.div
-                    initial={{ opacity: 0, y: openDirection === 'up' ? 8 : -8, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: openDirection === 'up' ? 8 : -8, scale: 0.96 }}
-                    transition={{ duration: 0.15, ease: 'easeOut' }}
-                    className={cn(
-                      'fixed z-9999',
-                      'bg-white/90 backdrop-blur-2xl dark:bg-mtu-navy-900/90 dark:backdrop-blur-2xl',
-                      'border border-white/60 dark:border-white/15',
-                      'rounded-xl shadow-[0_20px_40px_rgba(38,47,89,0.1)] dark:shadow-[0_20px_40px_rgba(0,0,0,0.3)]',
-                      'overflow-hidden',
-                    )}
-                    style={{
-                      ...(dropdownPosition.top !== undefined ? { top: dropdownPosition.top } : {}),
-                      ...(dropdownPosition.bottom !== undefined ? { bottom: dropdownPosition.bottom } : {}),
-                      left: dropdownPosition.left,
-                      width: dropdownPosition.width,
-                      maxHeight: dropdownPosition.maxHeight,
-                    }}
-                    role="listbox"
-                  >
+                <motion.div
+                  ref={dropdownRef}
+                  initial={{ opacity: 0, y: openDirection === 'up' ? 8 : -8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: openDirection === 'up' ? 8 : -8, scale: 0.96 }}
+                  transition={{ duration: 0.15, ease: 'easeOut' }}
+                  className={cn(
+                    'fixed z-9999',
+                    'bg-white/90 backdrop-blur-2xl dark:bg-mtu-navy-900/90 dark:backdrop-blur-2xl',
+                    'border border-white/60 dark:border-white/15',
+                    'rounded-xl shadow-[0_20px_40px_rgba(38,47,89,0.1)] dark:shadow-[0_20px_40px_rgba(0,0,0,0.3)]',
+                    'overflow-hidden',
+                  )}
+                  style={{
+                    ...(dropdownPosition.top !== undefined ? { top: dropdownPosition.top } : {}),
+                    ...(dropdownPosition.bottom !== undefined ? { bottom: dropdownPosition.bottom } : {}),
+                    left: dropdownPosition.left,
+                    width: dropdownPosition.width,
+                    maxHeight: dropdownPosition.maxHeight,
+                  }}
+                  role="listbox"
+                >
                     {}
                     {searchable && (
                       <div className="p-3 border-b border-mtu-gray-100 dark:border-mtu-navy-700">
@@ -520,7 +525,6 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                       )}
                     </div>
                   </motion.div>
-                </>
               )}
             </AnimatePresence>,
             document.body
@@ -597,6 +601,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
     const [openDirection, setOpenDirection] = useState<'up' | 'down'>('down');
     const containerRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
+    const dropdownRef = useRef<HTMLDivElement>(null);
     const generatedId = useId();
     const selectId = id || generatedId;
 
@@ -633,9 +638,23 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
         updateDropdownPosition();
         window.addEventListener('resize', updateDropdownPosition);
         window.addEventListener('scroll', updateDropdownPosition, true);
+
+        const handlePointerDownOutside = (e: MouseEvent) => {
+          const target = e.target as Node | null;
+          if (!target) return;
+          const insideTrigger = containerRef.current?.contains(target) ?? false;
+          const insideDropdown = dropdownRef.current?.contains(target) ?? false;
+          if (!insideTrigger && !insideDropdown) {
+            setIsOpen(false);
+            setSearchQuery('');
+          }
+        };
+        document.addEventListener('mousedown', handlePointerDownOutside);
+
         return () => {
           window.removeEventListener('resize', updateDropdownPosition);
           window.removeEventListener('scroll', updateDropdownPosition, true);
+          document.removeEventListener('mousedown', handlePointerDownOutside);
         };
       }
     }, [isOpen, updateDropdownPosition]);
@@ -759,38 +778,29 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
           {typeof document !== 'undefined' && createPortal(
             <AnimatePresence>
               {isOpen && dropdownPosition && (
-                <>
-                  <motion.div
-                    className="fixed inset-0 z-9990"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    onClick={() => {
-   setIsOpen(false); setSearchQuery(''); }}
-                  />
-
-                  <motion.div
-                    initial={{ opacity: 0, y: openDirection === 'up' ? 8 : -8, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: openDirection === 'up' ? 8 : -8, scale: 0.96 }}
-                    transition={{ duration: 0.15, ease: 'easeOut' }}
-                    className={cn(
-                      'fixed z-9999',
-                      'bg-white/90 backdrop-blur-2xl dark:bg-mtu-navy-900/90 dark:backdrop-blur-2xl',
-                      'border border-white/60 dark:border-white/15',
-                      'rounded-xl shadow-[0_20px_40px_rgba(38,47,89,0.1)] dark:shadow-[0_20px_40px_rgba(0,0,0,0.3)]',
-                      'overflow-hidden',
-                    )}
-                    style={{
-                      ...(dropdownPosition.top !== undefined ? { top: dropdownPosition.top } : {}),
-                      ...(dropdownPosition.bottom !== undefined ? { bottom: dropdownPosition.bottom } : {}),
-                      left: dropdownPosition.left,
-                      width: dropdownPosition.width,
-                      maxHeight: dropdownPosition.maxHeight,
-                    }}
-                    role="listbox"
-                    aria-multiselectable="true"
-                  >
+                <motion.div
+                  ref={dropdownRef}
+                  initial={{ opacity: 0, y: openDirection === 'up' ? 8 : -8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: openDirection === 'up' ? 8 : -8, scale: 0.96 }}
+                  transition={{ duration: 0.15, ease: 'easeOut' }}
+                  className={cn(
+                    'fixed z-9999',
+                    'bg-white/90 backdrop-blur-2xl dark:bg-mtu-navy-900/90 dark:backdrop-blur-2xl',
+                    'border border-white/60 dark:border-white/15',
+                    'rounded-xl shadow-[0_20px_40px_rgba(38,47,89,0.1)] dark:shadow-[0_20px_40px_rgba(0,0,0,0.3)]',
+                    'overflow-hidden',
+                  )}
+                  style={{
+                    ...(dropdownPosition.top !== undefined ? { top: dropdownPosition.top } : {}),
+                    ...(dropdownPosition.bottom !== undefined ? { bottom: dropdownPosition.bottom } : {}),
+                    left: dropdownPosition.left,
+                    width: dropdownPosition.width,
+                    maxHeight: dropdownPosition.maxHeight,
+                  }}
+                  role="listbox"
+                  aria-multiselectable="true"
+                >
                     {searchable && (
                       <div className="p-3 border-b border-mtu-gray-100 dark:border-mtu-navy-700">
                         <div className="relative">
@@ -868,7 +878,6 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(
                       )}
                     </div>
                   </motion.div>
-                </>
               )}
             </AnimatePresence>,
             document.body

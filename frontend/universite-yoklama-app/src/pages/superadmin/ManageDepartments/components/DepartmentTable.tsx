@@ -16,6 +16,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { cn } from '@/utils/cn';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { DepartmentDetail } from '@/types/faculty.types';
 
 interface DepartmentTableProps {
@@ -33,20 +34,22 @@ export default function DepartmentTable({
   onEdit,
   onDelete,
 }: DepartmentTableProps) {
+  const { t } = useTranslation();
+
   if (isLoading) {
-  
+
     return <DepartmentTableSkeleton />;
   }
 
   if (departments.length === 0) {
-  
+
     return (
       <GlassCard variant="light" padding="lg">
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <Building2 className="w-12 h-12 text-mtu-gray-400 dark:text-mtu-gray-500 mb-4" />
-          <h3 className="text-lg font-medium text-mtu-navy-900 dark:text-white mb-2">Bölüm Bulunamadı</h3>
+          <h3 className="text-lg font-medium text-mtu-navy-900 dark:text-white mb-2">{t('superAdmin.departmentMgmt.noDepartmentFound')}</h3>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-            Arama kriterlerinize uygun bölüm bulunamadı.
+            {t('superAdmin.departmentMgmt.noDepartmentFoundDesc')}
           </p>
         </div>
       </GlassCard>
@@ -62,8 +65,8 @@ export default function DepartmentTable({
             <Building2 className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-400" />
           </div>
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Bölümler</h3>
-            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{departments.length} bölüm</p>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">{t('superAdmin.departmentMgmt.departmentsHeader')}</h3>
+            <p className="text-sm text-mtu-gray-600 dark:text-mtu-gray-400">{t('superAdmin.departmentMgmt.departmentCount', { count: departments.length })}</p>
           </div>
         </div>
       </div>
@@ -133,7 +136,7 @@ export default function DepartmentTable({
                         variant={dept.isActive ? 'success' : 'error'}
                         size="sm"
                       >
-                        {dept.isActive ? 'Aktif' : 'Pasif'}
+                        {dept.isActive ? t('superAdmin.departmentMgmt.statusActive') : t('superAdmin.departmentMgmt.statusInactive')}
                       </Badge>
                     </div>
                   </div>
@@ -144,7 +147,7 @@ export default function DepartmentTable({
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => onView(dept)}
-                      title="Detaylar"
+                      title={t('superAdmin.departmentMgmt.actionView')}
                       className="hover:text-mtu-turquoise-600 hover:bg-mtu-turquoise-50/50 dark:hover:text-mtu-turquoise-300 dark:hover:bg-mtu-turquoise-500/20"
                     >
                       <Eye className="w-4 h-4" />
@@ -153,7 +156,7 @@ export default function DepartmentTable({
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => onEdit(dept)}
-                      title="Düzenle"
+                      title={t('superAdmin.departmentMgmt.actionEdit')}
                       className="hover:text-mtu-navy-600 hover:bg-mtu-navy-50/50 dark:hover:text-mtu-navy-300 dark:hover:bg-mtu-navy-500/20"
                     >
                       <Edit className="w-4 h-4" />
@@ -163,7 +166,7 @@ export default function DepartmentTable({
                       size="icon-sm"
                       onClick={() => onDelete(dept)}
                       className="text-red-400 hover:text-red-500 hover:bg-red-50/50 dark:hover:text-red-400 dark:hover:bg-red-500/10"
-                      title="Sil"
+                      title={t('superAdmin.departmentMgmt.actionDelete')}
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>
@@ -174,15 +177,15 @@ export default function DepartmentTable({
                 <div className="flex items-center gap-2 mt-2 flex-wrap">
                   <Badge variant="info" size="sm">
                     <Users className="w-3 h-3 mr-1" />
-                    {dept.studentCount ?? 0} öğrenci
+                    {t('superAdmin.departmentMgmt.studentsCount', { count: dept.studentCount ?? 0 })}
                   </Badge>
                   <Badge variant="primary" size="sm">
                     <BookOpen className="w-3 h-3 mr-1" />
-                    {dept.courseCount ?? 0} ders
+                    {t('superAdmin.departmentMgmt.coursesCount', { count: dept.courseCount ?? 0 })}
                   </Badge>
                   <Badge variant="warning" size="sm">
                     <UserCheck className="w-3 h-3 mr-1" />
-                    {dept.teacherCount ?? 0} öğretmen
+                    {t('superAdmin.departmentMgmt.teachersCount', { count: dept.teacherCount ?? 0 })}
                   </Badge>
                 </div>
               </div>
@@ -227,4 +230,3 @@ function DepartmentTableSkeleton() {
     </GlassCard>
   );
 }
-

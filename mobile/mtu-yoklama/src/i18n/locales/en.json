@@ -1072,7 +1072,13 @@
     "exam1": "Exam 1",
     "exam2": "Exam 2",
     "severityError": "Error",
-    "severityWarning": "Warning"
+    "severityWarning": "Warning",
+    "attendance": "{{type}} Attendance",
+    "upcomingBannerTitle": "Upcoming Exam",
+    "upcomingBannerBody": "{{courseCode}} - {{type}} exam at {{time}} ({{classroom}})",
+    "viewDetails": "View Details",
+    "reminderTitle": "Exam Reminder",
+    "reminderBody": "Your {{type}} exam: {{courseCode}} - {{classroom}}"
   },
   "admin": {
     "courseManagement": "Course Management",

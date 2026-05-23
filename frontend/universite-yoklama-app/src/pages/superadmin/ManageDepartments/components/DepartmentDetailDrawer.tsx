@@ -72,7 +72,7 @@ export default function DepartmentDetailDrawer({
                     <Building2 className="w-5 h-5 text-mtu-navy-600 dark:text-mtu-navy-400" />
                   </div>
                   <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
-                    Bölüm Detayları
+                    {t('superAdmin.departmentMgmt.detailTitle')}
                   </h2>
                 </div>
                 <Button
@@ -110,7 +110,7 @@ export default function DepartmentDetailDrawer({
                         variant={department.isActive ? 'success' : 'error'}
                         size="md"
                       >
-                        {department.isActive ? 'Aktif' : 'Pasif'}
+                        {department.isActive ? t('superAdmin.departmentMgmt.statusActive') : t('superAdmin.departmentMgmt.statusInactive')}
                       </Badge>
                     </div>
                   </GlassCard>
@@ -124,7 +124,7 @@ export default function DepartmentDetailDrawer({
                           <Hash className="w-3.5 h-3.5 text-mtu-navy-600 dark:text-mtu-navy-400" />
                         </div>
                         <div>
-                          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Bölüm ID</p>
+                          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('superAdmin.departmentMgmt.departmentId')}</p>
                           <p className="text-mtu-navy-900 dark:text-white">{department.id}</p>
                         </div>
                       </div>
@@ -136,7 +136,7 @@ export default function DepartmentDetailDrawer({
                           </div>
                           <div>
                             <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                              Oluşturulma Tarihi
+                              {t('superAdmin.departmentMgmt.createdDate')}
                             </p>
                             <p className="text-mtu-navy-900 dark:text-white">
                               {formatDateLong(detail.createdDate)}
@@ -150,7 +150,7 @@ export default function DepartmentDetailDrawer({
                   {}
                   {detail && (
                     <GlassCard variant="light" padding="md">
-                      <h4 className="text-mtu-navy-900 dark:text-white font-medium mb-4">İstatistikler</h4>
+                      <h4 className="text-mtu-navy-900 dark:text-white font-medium mb-4">{t('superAdmin.departmentMgmt.statistics')}</h4>
                       <div className="grid grid-cols-3 gap-3">
                         {}
                         <div className="text-center p-3 rounded-lg glass-inner bg-mtu-turquoise-50/50! dark:bg-mtu-turquoise-500/10! border-mtu-turquoise-200/30! dark:border-mtu-turquoise-500/15!">
@@ -183,14 +183,14 @@ export default function DepartmentDetailDrawer({
                   {}
                   {detail?.adminName && (
                     <GlassCard variant="light" padding="md">
-                      <h4 className="text-mtu-navy-900 dark:text-white font-medium mb-4">Bölüm Danışmanı</h4>
+                      <h4 className="text-mtu-navy-900 dark:text-white font-medium mb-4">{t('superAdmin.departmentMgmt.advisor')}</h4>
                       <div className="flex items-center gap-3">
                         <div className="p-2 rounded-lg bg-linear-to-br from-purple-100 to-purple-50 dark:from-purple-500/20 dark:to-purple-400/10 border border-purple-200/50 dark:border-purple-500/20">
                           <Shield className="w-5 h-5 text-purple-600 dark:text-purple-400" />
                         </div>
                         <div>
                           <p className="text-mtu-navy-900 dark:text-white font-medium">{detail.adminName}</p>
-                          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Bölüm Danışmanı</p>
+                          <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('superAdmin.departmentMgmt.advisor')}</p>
                         </div>
                       </div>
                     </GlassCard>
@@ -203,14 +203,14 @@ export default function DepartmentDetailDrawer({
                       className="flex-1"
                       onClick={() => onEdit(department)}
                     >
-                      Düzenle
+                      {t('superAdmin.departmentMgmt.edit')}
                     </Button>
                     <Button
                       variant="danger"
                       className="flex-1"
                       onClick={() => onDelete(department)}
                     >
-                      Sil
+                      {t('superAdmin.departmentMgmt.actionDelete')}
                     </Button>
                   </div>
                 </>

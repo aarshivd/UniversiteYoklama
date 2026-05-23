@@ -196,9 +196,22 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
         updateDropdownPosition();
         window.addEventListener('resize', updateDropdownPosition);
         window.addEventListener('scroll', updateDropdownPosition, true);
+
+        const handlePointerDownOutside = (e: MouseEvent) => {
+          const target = e.target as Node | null;
+          if (!target) return;
+          const insideTrigger = containerRef.current?.contains(target) ?? false;
+          const insideDropdown = dropdownRef.current?.contains(target) ?? false;
+          if (!insideTrigger && !insideDropdown) {
+            setIsOpen(false);
+          }
+        };
+        document.addEventListener('mousedown', handlePointerDownOutside);
+
         return () => {
           window.removeEventListener('resize', updateDropdownPosition);
           window.removeEventListener('scroll', updateDropdownPosition, true);
+          document.removeEventListener('mousedown', handlePointerDownOutside);
         };
       }
     }, [isOpen, updateDropdownPosition]);
@@ -430,24 +443,13 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
           {typeof document !== 'undefined' && createPortal(
             <AnimatePresence>
               {isOpen && dropdownPosition && (
-                <>
-                  {}
-                  <motion.div
-                    className="fixed inset-0 z-9990"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    onClick={() => setIsOpen(false)}
-                  />
-
-                  {}
-                  <motion.div
-                    ref={dropdownRef}
-                    initial={{ opacity: 0, y: -12, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -12, scale: 0.95 }}
-                    transition={{ duration: 0.2, ease: 'easeOut' }}
-                    onClick={(e) => e.stopPropagation()}
+                <motion.div
+                  ref={dropdownRef}
+                  initial={{ opacity: 0, y: -12, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -12, scale: 0.95 }}
+                  transition={{ duration: 0.2, ease: 'easeOut' }}
+                  onClick={(e) => e.stopPropagation()}
                     className={cn(
                       'fixed z-9999',
                       'backdrop-blur-lg',
@@ -814,7 +816,6 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(
                     </motion.button>
                   </div>
                 </motion.div>
-              </>
             )}
           </AnimatePresence>,
           document.body
