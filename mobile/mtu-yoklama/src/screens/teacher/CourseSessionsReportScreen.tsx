@@ -195,6 +195,13 @@ function SessionRow({
             {!session.isCompleted && (
               <Badge text={t('teacher.liveLabel')} variant="success" size="sm" />
             )}
+            {session.blockGroupId && session.blockSize && session.blockSize > 1 && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 6 }}>
+                <View style={{ backgroundColor: '#8B5CF6', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                  <Text style={{ fontSize: 10, color: '#FFFFFF', fontWeight: '700' }}>BLOK · {session.blockSize}</Text>
+                </View>
+              </View>
+            )}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
             <Clock size={11} color={colors.text.tertiary} />

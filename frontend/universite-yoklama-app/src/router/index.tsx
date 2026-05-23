@@ -53,6 +53,8 @@ const TeacherCourses = Loadable(lazy(() => import('@/pages/teacher/MyCourses')))
 const TeacherStartSession = Loadable(lazy(() => import('@/pages/teacher/StartSession')));
 const TeacherSessions = Loadable(lazy(() => import('@/pages/teacher/SessionHistory')));
 const TeacherReports = Loadable(lazy(() => import('@/pages/teacher/TeacherReports')));
+const TeacherCourseDetailPage = Loadable(lazy(() => import('@/pages/teacher/TeacherReports/CourseDetailPage')));
+const TeacherSessionDetailPage = Loadable(lazy(() => import('@/pages/teacher/TeacherReports/SessionDetailPage')));
 const TeacherActiveSession = Loadable(lazy(() => import('@/pages/teacher/ActiveSession')));
 const TeacherCourseStudents = Loadable(lazy(() => import('@/pages/teacher/CourseStudents')));
 const TeacherExcuseApprovals = Loadable(lazy(() => import('@/pages/teacher/ExcuseApprovals')));
@@ -67,6 +69,9 @@ const AdminDeviceRequests = Loadable(lazy(() => import('@/pages/admin/DeviceRequ
 const AdminDeviceManagement = Loadable(lazy(() => import('@/pages/admin/DeviceManagement')));
 const AdminExcuses = Loadable(lazy(() => import('@/pages/admin/ExcuseManagement')));
 const AdminReports = Loadable(lazy(() => import('@/pages/admin/AdminReports')));
+const AdminCourseDetailPage = Loadable(lazy(() => import('@/pages/admin/AdminReports/CourseDetailPage')));
+const AdminSessionDetailPage = Loadable(lazy(() => import('@/pages/admin/AdminReports/SessionDetailPage')));
+const AdminExamDetailPage = Loadable(lazy(() => import('@/pages/admin/AdminReports/ExamDetailPage')));
 const AdminAuditLogs = Loadable(lazy(() => import('@/pages/admin/AuditLogs')));
 const AdminSchedulePlanner = Loadable(lazy(() => import('@/pages/admin/SchedulePlanner')));
 const AdminExamScheduler = Loadable(lazy(() => import('@/pages/admin/ExamScheduler')));
@@ -158,7 +163,14 @@ export const router = createBrowserRouter([
       { path: 'courses', element: <TeacherCourses /> },
       { path: 'start-session', element: <TeacherStartSession /> },
       { path: 'sessions', element: <TeacherSessions /> },
-      { path: 'reports', element: <TeacherReports /> },
+      {
+        path: 'reports',
+        children: [
+          { index: true, element: <TeacherReports /> },
+          { path: 'course/:courseId', element: <TeacherCourseDetailPage /> },
+          { path: 'session/:sessionId', element: <TeacherSessionDetailPage /> },
+        ],
+      },
       { path: 'active-session/:sessionId', element: <TeacherActiveSession /> },
       { path: 'course/:courseId/students', element: <TeacherCourseStudents /> },
       { path: 'excuse-approvals', element: <TeacherExcuseApprovals /> },
@@ -185,7 +197,15 @@ export const router = createBrowserRouter([
       { path: 'device-requests', element: <AdminDeviceRequests /> },
       { path: 'device-management', element: <AdminDeviceManagement /> },
       { path: 'excuses', element: <AdminExcuses /> },
-      { path: 'reports', element: <AdminReports /> },
+      {
+        path: 'reports',
+        children: [
+          { index: true, element: <AdminReports /> },
+          { path: 'course/:courseId', element: <AdminCourseDetailPage /> },
+          { path: 'session/:sessionId', element: <AdminSessionDetailPage /> },
+          { path: 'exam/:examId', element: <AdminExamDetailPage /> },
+        ],
+      },
       { path: 'attendance-management', element: <AdminAttendanceManagement /> },
       { path: 'audit-logs', element: <AdminAuditLogs /> },
       { path: 'semesters', element: <AdminSemesters /> },

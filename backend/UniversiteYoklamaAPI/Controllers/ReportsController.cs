@@ -375,7 +375,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        [OutputCache(PolicyName = "AuthScoped30s")]
+        [OutputCache(PolicyName = "ReportDashboard30s")]
         [HttpGet("Admin/dashboard")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<AdminAttendanceReportDto>>> GetAdminDashboardReport(
@@ -429,7 +429,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        [OutputCache(PolicyName = "AuthScoped30s")]
+        [OutputCache(PolicyName = "ReportSummary60s")]
         [HttpGet("Admin/students-at-risk")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentAtRiskDetailDto>>>> GetStudentsAtRisk(
@@ -688,7 +688,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        [OutputCache(PolicyName = "AuthScoped30s")]
+        [OutputCache(PolicyName = "ReportExam120s")]
         [HttpGet("Admin/exam-attendance")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<ExamAttendanceReportDto>>>> GetExamAttendanceReport(

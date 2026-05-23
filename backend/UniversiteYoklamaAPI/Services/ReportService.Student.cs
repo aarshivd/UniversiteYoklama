@@ -132,9 +132,8 @@ namespace UniversiteYoklamaAPI.Services
 
             var theoreticalStatus = GetRiskStatus(missedTheoretical, theoreticalEffectiveLimit);
             var practicalStatus = GetRiskStatus(missedPractical, practicalEffectiveLimit);
-            var overallStatus = (theoreticalStatus == "Aştı" || practicalStatus == "Aştı" ||
-                                theoreticalStatus == "Kritik" || practicalStatus == "Kritik") ? "Devamsız" :
-                               (theoreticalStatus == "Risk" || practicalStatus == "Risk") ? "Risk" : "Güvenli";
+            var overallStatus = (theoreticalStatus == "Aştı" || practicalStatus == "Aştı") ? "Devamsız" :
+                               (theoreticalStatus == "Kritik" || practicalStatus == "Kritik") ? "Risk" : "Güvenli";
 
             var remainingTheoretical = theoreticalEffectiveLimit.HasValue
                 ? Math.Max(0, theoreticalEffectiveLimit.Value - missedTheoretical)

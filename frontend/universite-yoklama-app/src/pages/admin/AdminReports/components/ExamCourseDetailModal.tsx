@@ -3,13 +3,14 @@
 
 import { useMemo } from 'react';
 import { Calendar, Users, TrendingUp, Eye } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
 import { DataTable, type Column } from '@/components/organisms/DataTable';
 import type { ExamAttendanceReport } from '@/types/report.types';
-import { CHART_COLORS } from '../types';
+import { getAttendanceColor } from '@/utils/chartHelpers';
 
 interface ExamCourseDetailModalProps {
   courseCode: string;
@@ -18,13 +19,6 @@ interface ExamCourseDetailModalProps {
   onClose: () => void;
   onExamSelect: (exam: ExamAttendanceReport) => void;
 }
-
-const getAttendanceColor = (rate: number) => {
-  
-  if (rate >= 80) return CHART_COLORS.success;
-  if (rate >= 60) return CHART_COLORS.warning;
-  return CHART_COLORS.danger;
-};
 
 const EXAM_TYPE_ORDER: Record<string, number> = { Midterm: 0, Final: 1, Makeup: 2 };
 
@@ -35,6 +29,7 @@ export default function ExamCourseDetailModal({
   onClose,
   onExamSelect,
 }: ExamCourseDetailModalProps) {
+  const { t } = useTranslation();
   const sortedExams = useMemo(
     () => [...exams].sort((a, b) => (EXAM_TYPE_ORDER[a.examType] ?? 9) - (EXAM_TYPE_ORDER[b.examType] ?? 9)),
     [exams],
@@ -52,18 +47,18 @@ export default function ExamCourseDetailModal({
   const columns: Column<ExamAttendanceReport>[] = [
     {
       id: 'examType',
-      header: 'Sınav Türü',
+      header: t('admin.examTypeLabel'),
       accessor: 'examTypeName',
       width: '130px',
       cell: (_val, row) => (
         <Badge variant="error" size="sm">
-          {row.examTypeName} Sınavı
+          {t('excuse.examType', { type: row.examTypeName })}
         </Badge>
       ),
     },
     {
       id: 'examDate',
-      header: 'Tarih',
+      header: t('common.date'),
       accessor: 'examDate',
       width: '110px',
       cell: (_val, row) => (
@@ -72,7 +67,7 @@ export default function ExamCourseDetailModal({
     },
     {
       id: 'timeRange',
-      header: 'Saat',
+      header: t('common.time'),
       accessor: 'timeRange',
       width: '120px',
       cell: (_val, row) => (
@@ -81,7 +76,7 @@ export default function ExamCourseDetailModal({
     },
     {
       id: 'classroomName',
-      header: 'Sınıf',
+      header: t('admin.classroom'),
       accessor: 'classroomName',
       width: '120px',
       cell: (_val, row) => (
@@ -90,7 +85,7 @@ export default function ExamCourseDetailModal({
     },
     {
       id: 'teacherName',
-      header: 'Öğretmen',
+      header: t('admin.teacher'),
       accessor: 'teacherName',
       width: '140px',
       cell: (_val, row) => (
@@ -99,14 +94,14 @@ export default function ExamCourseDetailModal({
     },
     {
       id: 'attendance',
-      header: 'Katılım',
+      header: t('admin.attendance'),
       accessor: 'attendanceRate',
       width: '160px',
       align: 'center',
       cell: (_val, row) => {
   
         if (!row.isFinalized) {
-          return <Badge variant="default" size="sm">Bekliyor</Badge>;
+          return <Badge variant="default" size="sm">{t('excuse.pendingShort')}</Badge>;
         }
         const rate = row.attendanceRate ?? 0;
         return (
@@ -145,21 +140,21 @@ export default function ExamCourseDetailModal({
   ];
 
   return (
-    <Modal isOpen onClose={onClose} title={`${courseCode} — Sınav Yoklama`} size="5xl">
+    <Modal isOpen onClose={onClose} title={`${courseCode} — ${t('admin.examAttendance')}`} size="5xl">
       <div className="space-y-4">
         {}
         <div className="grid grid-cols-3 gap-3">
           <GlassCard variant="colored" padding="sm" className="border-red-300/30 dark:border-red-500/20">
             <div className="flex items-center gap-2 mb-1">
               <Calendar className="w-4 h-4 text-red-500 dark:text-red-400" />
-              <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Toplam Sınav</span>
+              <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.totalExams')}</span>
             </div>
             <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{stats.totalExams}</p>
           </GlassCard>
           <GlassCard variant="colored" padding="sm" className="border-mtu-turquoise-300 dark:border-mtu-turquoise-500/20">
             <div className="flex items-center gap-2 mb-1">
               <TrendingUp className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
-              <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Ort. Katılım</span>
+              <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.avgAttendance')}</span>
             </div>
             <p className="text-xl font-bold" style={{ color: getAttendanceColor(stats.avgAttendance) }}>
               %{stats.avgAttendance}
@@ -168,7 +163,7 @@ export default function ExamCourseDetailModal({
           <GlassCard variant="colored" padding="sm" className="border-mtu-navy-200/30 dark:border-white/10">
             <div className="flex items-center gap-2 mb-1">
               <Users className="w-4 h-4 text-mtu-turquoise-400" />
-              <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Kayıtlı Öğrenci</span>
+              <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.enrolledStudents')}</span>
             </div>
             <p className="text-xl font-bold text-mtu-navy-900 dark:text-white">{stats.enrolledStudents}</p>
           </GlassCard>
@@ -180,8 +175,8 @@ export default function ExamCourseDetailModal({
           columns={columns}
           rowKey="examSessionId"
           onRowClick={(row) => onExamSelect(row)}
-          emptyTitle="Sınav bulunamadı"
-          emptyDescription="Bu ders için sınav yoklama kaydı bulunmamaktadır."
+          emptyTitle={t('admin.noExamFound')}
+          emptyDescription={t('admin.noExamForCourse')}
           variant="glass"
           rowClassName="cursor-pointer hover:bg-red-50/40 dark:hover:bg-red-500/5 transition-all duration-300 border-l-2 border-l-transparent hover:border-l-red-400/50"
         />

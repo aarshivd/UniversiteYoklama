@@ -2,8 +2,9 @@
 
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { RefreshCw, BarChart2 } from 'lucide-react';
+import { RefreshCw, BarChart2, LayoutGrid, Grid3x3 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -18,9 +19,7 @@ import CourseComparisonChart from './components/CourseComparisonChart';
 import AttendanceTrendChart from './components/AttendanceTrendChart';
 import RiskAnalysis from './components/RiskAnalysis';
 import CourseReportCard from './components/CourseReportCard';
-import CourseDetailModal from './components/CourseDetailModal';
-import SessionDetailModal from './components/SessionDetailModal';
-
+import StudentCourseMatrix from './components/StudentCourseMatrix';
 import { useTeacherReports } from './hooks/useTeacherReports';
 
 import { periodOptions } from './types';
@@ -30,9 +29,8 @@ export default function TeacherReports() {
   const { user } = useAuth();
   const reducedMotion = usePrefersReducedMotion();
   const { t } = useTranslation();
-
-  const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
-  const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
+  const navigate = useNavigate();
+  const [courseViewMode, setCourseViewMode] = useState<'cards' | 'matrix'>('cards');
 
   const {
     summary,
@@ -106,7 +104,6 @@ export default function TeacherReports() {
     ...courses.map(c => ({ value: c.id.toString(), label: `${c.courseCode} - ${c.courseName}` })),
   ];
 
-  const selectedCourse = courseReports.find(c => c.courseId === selectedCourseId);
 
   return (
     <motion.div
@@ -191,67 +188,79 @@ export default function TeacherReports() {
           <h3 className="text-base sm:text-lg font-semibold text-mtu-navy-900 dark:text-white shrink-0">
             {t('report.courseDetails')}
           </h3>
-          {}
-          <Select
-            options={courseSelectOptions}
-            value={filters.courseId?.toString() || ''}
-            onChange={(value) => setFilters({
-              ...filters,
-              courseId: value ? Number.parseInt(value as string, 10) : null,
-            })}
-            variant="glass-light"
-            size="sm"
-            placeholder={t('report.selectCourse')}
-            clearable
-            searchable
-            className="w-full sm:w-64"
-          />
+          <div className="flex items-center gap-2 flex-1">
+            <Select
+              options={courseSelectOptions}
+              value={filters.courseId?.toString() || ''}
+              onChange={(value) => setFilters({
+                ...filters,
+                courseId: value ? Number.parseInt(value as string, 10) : null,
+              })}
+              variant="glass-light"
+              size="sm"
+              placeholder={t('report.selectCourse')}
+              clearable
+              searchable
+              className="flex-1 sm:max-w-64"
+            />
+            <div className="flex items-center rounded-lg overflow-hidden border border-mtu-navy-100/50 dark:border-white/10 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCourseViewMode('cards')}
+                aria-pressed={courseViewMode === 'cards'}
+                title="Kart Görünümü"
+                className={`p-2 transition-colors ${
+                  courseViewMode === 'cards'
+                    ? 'bg-mtu-turquoise-500 text-white'
+                    : 'text-mtu-gray-500 dark:text-mtu-gray-400 hover:bg-mtu-navy-50 dark:hover:bg-white/5'
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setCourseViewMode('matrix')}
+                aria-pressed={courseViewMode === 'matrix'}
+                title="Matris Görünümü"
+                className={`p-2 transition-colors ${
+                  courseViewMode === 'matrix'
+                    ? 'bg-mtu-turquoise-500 text-white'
+                    : 'text-mtu-gray-500 dark:text-mtu-gray-400 hover:bg-mtu-navy-50 dark:hover:bg-white/5'
+                }`}
+              >
+                <Grid3x3 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div className="space-y-4">
-          {courseReports.length === 0 ? (
-            <GlassCard variant="light" padding="lg">
-              <div className="text-center py-8">
-                <BarChart2 className="w-12 h-12 text-mtu-gray-500 dark:text-mtu-gray-400 mx-auto mb-4" aria-hidden="true" />
-                <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">{t('report.notFound')}</h3>
-                <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-                  {t('report.notFoundDesc')}
-                </p>
-              </div>
-            </GlassCard>
-          ) : (
-            courseReports.map((course, index) => (
+        {courseReports.length === 0 ? (
+          <GlassCard variant="light" padding="lg">
+            <div className="text-center py-8">
+              <BarChart2 className="w-12 h-12 text-mtu-gray-500 dark:text-mtu-gray-400 mx-auto mb-4" aria-hidden="true" />
+              <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">{t('report.notFound')}</h3>
+              <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
+                {t('report.notFoundDesc')}
+              </p>
+            </div>
+          </GlassCard>
+        ) : courseViewMode === 'matrix' ? (
+          <StudentCourseMatrix courses={courseReports} isLoading={isLoading} />
+        ) : (
+          <div className="space-y-4">
+            {courseReports.map((course, index) => (
               <CourseReportCard
                 key={course.courseId}
                 course={course}
                 index={index}
                 reducedMotion={reducedMotion}
-                onCourseClick={(courseId) => setSelectedCourseId(courseId)}
+                onCourseClick={(courseId) => navigate(`/teacher/reports/course/${courseId}`)}
               />
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </motion.div>
 
-      {}
-      {selectedCourseId && selectedCourse && user && (
-        <CourseDetailModal
-          courseId={selectedCourseId}
-          courseName={selectedCourse.courseName}
-          courseCode={selectedCourse.courseCode}
-          teacherId={user.id}
-          onClose={() => setSelectedCourseId(null)}
-          onSessionSelect={(sessionId) => setSelectedSessionId(sessionId)}
-        />
-      )}
-
-      {}
-      {selectedSessionId && (
-        <SessionDetailModal
-          sessionId={selectedSessionId}
-          onClose={() => setSelectedSessionId(null)}
-        />
-      )}
     </motion.div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 
+import { useTranslation } from '@/hooks/useTranslation';
 import { Clock, CheckCircle, XCircle, AlertCircle, FileText } from 'lucide-react';
 import * as XLSX from 'xlsx-js-style';
 import { Modal } from '@/components/organisms/Modal';
@@ -11,43 +12,23 @@ import { ProgressRing } from '@/components/molecules/ProgressRing';
 import { DataTable, type Column } from '@/components/organisms/DataTable';
 import { createStyledSheet } from '@/utils/excelExport';
 import type { ExamAttendanceReport, ExamStudentAttendance } from '@/types/report.types';
-import { CHART_COLORS } from '../types';
+import { getAttendanceColor } from '@/utils/chartHelpers';
 
 interface ExamDetailModalProps {
   exam: ExamAttendanceReport;
   onClose: () => void;
+  pageMode?: boolean;
 }
 
-const getAttendanceColor = (rate: number) => {
-  
-  if (rate >= 80) return CHART_COLORS.success;
-  if (rate >= 60) return CHART_COLORS.warning;
-  return CHART_COLORS.danger;
-};
+function getStatusKey(student: ExamStudentAttendance): 'present' | 'outsideClass' | 'excused' | 'absent' {
+  if (student.isPresent && student.isLocationValid) return 'present';
+  if (student.isPresent && !student.isLocationValid) return 'outsideClass';
+  if (student.isExcused) return 'excused';
+  return 'absent';
+}
 
-const getStatusBadge = (student: ExamStudentAttendance) => {
-  
-  if (student.isPresent && student.isLocationValid) {
-    return <Badge variant="success" size="sm">Katıldı</Badge>;
-  }
-  if (student.isPresent && !student.isLocationValid) {
-    return <Badge variant="warning" size="sm">Sınıf Dışı</Badge>;
-  }
-  if (student.isExcused) {
-    return <Badge variant="default" size="sm">Mazeretli</Badge>;
-  }
-  return <Badge variant="error" size="sm">Katılmadı</Badge>;
-};
-
-const getStatusText = (s: ExamStudentAttendance): string => {
-  
-  if (s.isPresent && s.isLocationValid) return 'Katıldı';
-  if (s.isPresent && !s.isLocationValid) return 'Sınıf Dışı';
-  if (s.isExcused) return 'Mazeretli';
-  return 'Katılmadı';
-};
-
-export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps) {
+export default function ExamDetailModal({ exam, onClose, pageMode = false }: ExamDetailModalProps) {
+  const { t } = useTranslation();
   const absentCount = exam.enrolledCount - exam.attendedCount;
   const isFinalized = exam.isFinalized;
 
@@ -64,7 +45,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
     },
     {
       id: 'studentNumber',
-      header: 'Numara',
+      header: t('admin.studentNumber'),
       accessor: 'studentNumber',
       width: '110px',
       cell: (_val, row) => (
@@ -73,7 +54,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
     },
     {
       id: 'studentName',
-      header: 'Ad Soyad',
+      header: t('admin.studentName'),
       accessor: 'studentName',
       sortable: true,
       cell: (_val, row) => (
@@ -82,19 +63,21 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
     },
     {
       id: 'status',
-      header: 'Durum',
+      header: t('common.status'),
       accessor: 'isPresent',
       width: '110px',
       align: 'center',
       cell: (_val, row) => {
   
         if (!isFinalized) return <span className="text-mtu-gray-400">—</span>;
-        return getStatusBadge(row);
+        const key = getStatusKey(row);
+        const variant = key === 'present' ? 'success' : key === 'outsideClass' ? 'warning' : key === 'excused' ? 'default' : 'error';
+        return <Badge variant={variant} size="sm">{t(`attendance.${key}`)}</Badge>;
       },
     },
     {
       id: 'attendanceTime',
-      header: 'Saat',
+      header: t('common.time'),
       accessor: 'attendanceTime',
       sortable: true,
       width: '80px',
@@ -111,7 +94,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
     },
     {
       id: 'location',
-      header: 'Konum',
+      header: t('admin.location'),
       accessor: 'isLocationValid',
       width: '80px',
       align: 'center',
@@ -127,7 +110,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
     },
     {
       id: 'distance',
-      header: 'Mesafe',
+      header: t('admin.distance'),
       accessor: 'distanceFromClassroom',
       sortable: true,
       width: '80px',
@@ -148,7 +131,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
     },
     {
       id: 'excuse',
-      header: 'Mazeret',
+      header: t('admin.excuse'),
       accessor: 'isExcused',
       width: '80px',
       align: 'center',
@@ -158,7 +141,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
         return (
           <span title={row.excuseReason ?? ''}>
             <Badge variant="default" size="sm">
-              {row.excuseStatus === 'Approved' ? 'Onaylı' : 'Bekliyor'}
+              {row.excuseStatus === 'Approved' ? t('excuse.approvedShort') : t('excuse.pendingShort')}
             </Badge>
           </span>
         );
@@ -176,7 +159,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
       i + 1,
       s.studentNumber,
       s.studentName,
-      isFinalized ? getStatusText(s) : '—',
+      isFinalized ? t(`attendance.${getStatusKey(s)}`) : '—',
       isFinalized && s.attendanceTime ? s.attendanceTime.slice(0, 5) : '-',
       isFinalized && s.isPresent ? (s.isLocationValid ? 'Geçerli' : 'Geçersiz') : '-',
       isFinalized && s.distanceFromClassroom != null ? Math.round(s.distanceFromClassroom) : '-',
@@ -195,14 +178,8 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
     XLSX.writeFile(wb, `${exam.courseCode}_${exam.examTypeName}_${exam.examDate}_${dateStr}.xlsx`);
   };
 
-  return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      title={`${exam.courseCode} — ${exam.examTypeName} Sınavı`}
-      size="6xl"
-    >
-      <div className="space-y-4">
+  const body = (
+    <div className="space-y-4">
         {}
         <div className="flex flex-wrap gap-2 text-sm text-mtu-gray-600 dark:text-mtu-gray-300">
           <span className="flex items-center gap-1">
@@ -213,7 +190,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
           <span>{exam.classroomName}</span>
           {exam.teacherName && <><span>·</span><span>{exam.teacherName}</span></>}
           {!isFinalized && (
-            <Badge variant="warning" size="sm" className="ml-2">Henüz Sonuçlandırılmamış</Badge>
+            <Badge variant="warning" size="sm" className="ml-2">{t('admin.notYetFinalized')}</Badge>
           )}
         </div>
 
@@ -229,7 +206,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
                 showValue={isFinalized}
                 className="mx-auto mb-1"
               />
-              <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Katılım</p>
+              <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('admin.attendance')}</p>
             </div>
           </GlassCard>
           <GlassCard variant="light" padding="sm" className="border border-emerald-200 dark:border-emerald-500/20">
@@ -239,7 +216,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
                 <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
                   {isFinalized ? exam.attendedCount : '—'}
                 </p>
-                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Katıldı</p>
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('attendance.present')}</p>
               </div>
             </div>
           </GlassCard>
@@ -250,7 +227,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
                 <p className="text-lg font-bold text-red-600 dark:text-red-400">
                   {isFinalized ? absentCount : '—'}
                 </p>
-                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Katılmadı</p>
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('attendance.absent')}</p>
               </div>
             </div>
           </GlassCard>
@@ -261,7 +238,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
                 <p className="text-lg font-bold text-mtu-orange-500 dark:text-mtu-orange-400">
                   {isFinalized ? (exam.outOfClassCount ?? 0) : '—'}
                 </p>
-                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Sınıf Dışı</p>
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('attendance.outsideClass')}</p>
               </div>
             </div>
           </GlassCard>
@@ -272,7 +249,7 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
                 <p className="text-lg font-bold text-mtu-turquoise-500 dark:text-mtu-turquoise-400">
                   {isFinalized ? (exam.excusedCount ?? 0) : '—'}
                 </p>
-                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">Mazeretli</p>
+                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">{t('attendance.excused')}</p>
               </div>
             </div>
           </GlassCard>
@@ -285,8 +262,8 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
           rowKey="studentNumber"
           sortable
           defaultSort={{ column: 'studentName', direction: 'asc' }}
-          emptyTitle="Öğrenci bulunamadı"
-          emptyDescription="Bu sınav için kayıtlı öğrenci bulunmamaktadır."
+          emptyTitle={t('admin.noStudentsFound')}
+          emptyDescription={t('admin.noStudentsInExam')}
           variant="glass"
           maxHeight="350px"
           stickyHeader
@@ -301,10 +278,24 @@ export default function ExamDetailModal({ exam, onClose }: ExamDetailModalProps)
             onClick={handleExportExcel}
             disabled={!exam.students.length}
           >
-            Excel İndir
+            {t('admin.downloadExcel')}
           </Button>
         </div>
-      </div>
+    </div>
+  );
+
+  if (pageMode) {
+    return body;
+  }
+
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={`${exam.courseCode} — ${exam.examTypeName} Sınavı`}
+      size="6xl"
+    >
+      {body}
     </Modal>
   );
 }

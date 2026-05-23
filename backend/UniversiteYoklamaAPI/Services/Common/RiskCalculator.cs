@@ -49,5 +49,16 @@ namespace UniversiteYoklamaAPI.Services.Common
 
         public static bool IsAtRisk(RiskLevel level) =>
             level == RiskLevel.Warning || level == RiskLevel.Critical || level == RiskLevel.Exceeded;
+
+        public static string GetRiskStatusString(int missedCount, int? absenceLimit)
+        {
+            if (!absenceLimit.HasValue || absenceLimit.Value <= 0)
+                return "Güvenli";
+            if (missedCount >= absenceLimit.Value)
+                return "Aştı";
+            if (missedCount >= absenceLimit.Value - 1)
+                return "Kritik";
+            return "Güvenli";
+        }
     }
 }

@@ -1517,7 +1517,10 @@
     "sessionLoadError": "Impossible de charger les données de la séance.",
     "noStudents": "Aucun étudiant trouvé",
     "noStudentsDesc": "Aucune information étudiante disponible pour cette séance.",
-    "absencesInCourse": "{{count}} absence(s)"
+    "absencesInCourse": "{{count}} absence(s)",
+    "remainingRights": "Droits restants : {{count}}",
+    "failedStatus": "Échec pour absences",
+    "attendanceWarning": "Assistez régulièrement aux cours."
   },
   "superAdmin": {
     "dashboard": "Panneau de faculté",

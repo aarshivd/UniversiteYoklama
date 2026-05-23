@@ -476,6 +476,8 @@ export interface TeacherCourseSessionReport {
   examSessionId?: number;
   examType?: string;
   examTypeName?: string;
+  blockGroupId?: string;
+  blockSize?: number;
 }
 
 export interface SessionStudentAttendanceItem {
@@ -487,6 +489,7 @@ export interface SessionStudentAttendanceItem {
   isValidLocation?: boolean;
   distanceFromClassroom?: number;
   attendanceStatus: string; // 'Attended' | 'NotAttended' | 'Excused'
+  attendanceStatusKey?: string;
   notAttendedReason?: string;
   isAtRiskInCourse: boolean;
   totalAbsencesInCourse: number;

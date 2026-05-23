@@ -553,52 +553,70 @@ namespace UniversiteYoklamaAPI.Services
                 coursesQuery = coursesQuery.Where(c => c.DepartmentId == departmentId.Value);
             }
 
-            var courses = await coursesQuery.ToListAsync();
+            var courses = await coursesQuery.AsNoTracking().ToListAsync();
             var riskRows = new List<StudentAtRiskDetailDto>();
+
+            if (courses.Count == 0) return riskRows;
+
+            var allCourseIds = courses.Select(c => c.Id).ToList();
+
+            var allSessions = await _context.AttendanceSessions
+                .AsNoTracking()
+                .Where(s => allCourseIds.Contains(s.CourseId) && !s.ExamSessionId.HasValue)
+                .Select(s => new { s.Id, s.CourseId, s.SessionType })
+                .ToListAsync();
+
+            var allSessionIds = allSessions.Select(s => s.Id).ToList();
+
+            var allPresentRecords = await _context.AttendanceRecords
+                .AsNoTracking()
+                .Where(ar => allSessionIds.Contains(ar.SessionId) && ar.IsPresent)
+                .Select(ar => new { ar.StudentId, ar.SessionId })
+                .ToListAsync();
+
+            var sessionsByCourse = allSessions.GroupBy(s => s.CourseId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var presentByStudentSession = allPresentRecords
+                .GroupBy(ar => ar.StudentId)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.SessionId).ToHashSet());
 
             foreach (var course in courses)
             {
-                var sessions = await _context.AttendanceSessions
-                    .Include(s => s.AttendanceRecords)
-                    .Where(s => s.CourseId == course.Id && !s.ExamSessionId.HasValue)
-                    .ToListAsync();
+                if (!sessionsByCourse.TryGetValue(course.Id, out var courseSessions) || courseSessions.Count == 0)
+                    continue;
 
-                if (!sessions.Any()) continue;
-
-                var theoreticalSessions = sessions.Where(s => s.SessionType == "Theoretical").ToList();
-                var practicalSessions = sessions.Where(s => s.SessionType == "Practical").ToList();
-                var sessionIds = sessions.Select(s => s.Id).ToHashSet();
-                var theoIds = theoreticalSessions.Select(s => s.Id).ToHashSet();
-                var pracIds = practicalSessions.Select(s => s.Id).ToHashSet();
+                var theoSessions = courseSessions.Where(s => s.SessionType == "Theoretical").ToList();
+                var pracSessions = courseSessions.Where(s => s.SessionType == "Practical").ToList();
+                var theoIds = theoSessions.Select(s => s.Id).ToHashSet();
+                var pracIds = pracSessions.Select(s => s.Id).ToHashSet();
+                var courseSessionIds = courseSessions.Select(s => s.Id).ToHashSet();
                 var deptName = course.Department?.Name ?? "";
+
+                var theoEffective = GetEffectiveLimit(course.TheoreticalAbsenceLimit, course.TheoreticalAbsenceLimitPercentage, theoSessions.Count);
+                var pracEffective = GetEffectiveLimit(course.PracticalAbsenceLimit, course.PracticalAbsenceLimitPercentage, pracSessions.Count);
 
                 foreach (var sc in course.StudentCourses.Where(x => x.IsActive))
                 {
                     var student = sc.Student;
                     if (student == null) continue;
 
-                    var studentRecords = await _context.AttendanceRecords
-                        .Where(ar => ar.StudentId == student.Id &&
-                                    sessionIds.Contains(ar.SessionId) &&
-                                    ar.IsPresent)
-                        .ToListAsync();
+                    var presentSessionIds = presentByStudentSession.GetValueOrDefault(student.Id);
 
-                    var attendedTheo = studentRecords.Count(ar => theoIds.Contains(ar.SessionId));
-                    var attendedPrac = studentRecords.Count(ar => pracIds.Contains(ar.SessionId));
-                    var missedTheo = theoreticalSessions.Count - attendedTheo;
-                    var missedPrac = practicalSessions.Count - attendedPrac;
+                    var attendedTheo = presentSessionIds == null ? 0 : theoIds.Count(id => presentSessionIds.Contains(id));
+                    var attendedPrac = presentSessionIds == null ? 0 : pracIds.Count(id => presentSessionIds.Contains(id));
+                    var missedTheo = theoSessions.Count - attendedTheo;
+                    var missedPrac = pracSessions.Count - attendedPrac;
 
-                    var theoEffective = GetEffectiveLimit(course.TheoreticalAbsenceLimit, course.TheoreticalAbsenceLimitPercentage, theoreticalSessions.Count);
-                    var pracEffective = GetEffectiveLimit(course.PracticalAbsenceLimit, course.PracticalAbsenceLimitPercentage, practicalSessions.Count);
                     var tStatus = GetRiskStatus(missedTheo, theoEffective);
                     var pStatus = GetRiskStatus(missedPrac, pracEffective);
 
                     var studentName = $"{student.FirstName} {student.LastName}";
                     var studentNumber = student.StudentNumber ?? "";
 
-                    if (theoreticalSessions.Count > 0 && tStatus != "Güvenli")
+                    if (theoSessions.Count > 0 && tStatus != "Güvenli")
                     {
-                        var theoRate = Math.Round((double)attendedTheo / theoreticalSessions.Count * 100, 2);
+                        var theoRate = Math.Round((double)attendedTheo / theoSessions.Count * 100, 2);
                         riskRows.Add(new StudentAtRiskDetailDto
                         {
                             StudentId = student.Id,
@@ -609,7 +627,7 @@ namespace UniversiteYoklamaAPI.Services
                             CourseName = course.CourseName,
                             CourseCode = course.CourseCode,
                             SessionType = "Theoretical",
-                            TotalSessions = theoreticalSessions.Count,
+                            TotalSessions = theoSessions.Count,
                             AttendedSessions = attendedTheo,
                             AbsenceLimit = theoEffective ?? 0,
                             RemainingAbsences = Math.Max(0, (theoEffective ?? 0) - missedTheo),
@@ -618,9 +636,9 @@ namespace UniversiteYoklamaAPI.Services
                         });
                     }
 
-                    if (practicalSessions.Count > 0 && pStatus != "Güvenli")
+                    if (pracSessions.Count > 0 && pStatus != "Güvenli")
                     {
-                        var pracRate = Math.Round((double)attendedPrac / practicalSessions.Count * 100, 2);
+                        var pracRate = Math.Round((double)attendedPrac / pracSessions.Count * 100, 2);
                         riskRows.Add(new StudentAtRiskDetailDto
                         {
                             StudentId = student.Id,
@@ -631,7 +649,7 @@ namespace UniversiteYoklamaAPI.Services
                             CourseName = course.CourseName,
                             CourseCode = course.CourseCode,
                             SessionType = "Practical",
-                            TotalSessions = practicalSessions.Count,
+                            TotalSessions = pracSessions.Count,
                             AttendedSessions = attendedPrac,
                             AbsenceLimit = pracEffective ?? 0,
                             RemainingAbsences = Math.Max(0, (pracEffective ?? 0) - missedPrac),
@@ -640,10 +658,10 @@ namespace UniversiteYoklamaAPI.Services
                         });
                     }
 
-                    if (theoreticalSessions.Count == 0 && practicalSessions.Count == 0)
+                    if (theoSessions.Count == 0 && pracSessions.Count == 0)
                     {
-                        var totalAttended = studentRecords.Count;
-                        var pct = sessions.Count > 0 ? (double)totalAttended / sessions.Count * 100 : 100;
+                        var totalAttended = presentSessionIds == null ? 0 : courseSessionIds.Count(id => presentSessionIds.Contains(id));
+                        var pct = courseSessions.Count > 0 ? (double)totalAttended / courseSessions.Count * 100 : 100;
                         if (pct < minAttendancePercentage)
                         {
                             riskRows.Add(new StudentAtRiskDetailDto
@@ -656,7 +674,7 @@ namespace UniversiteYoklamaAPI.Services
                                 CourseName = course.CourseName,
                                 CourseCode = course.CourseCode,
                                 SessionType = "Theoretical",
-                                TotalSessions = sessions.Count,
+                                TotalSessions = courseSessions.Count,
                                 AttendedSessions = totalAttended,
                                 AbsenceLimit = 0,
                                 RemainingAbsences = 0,

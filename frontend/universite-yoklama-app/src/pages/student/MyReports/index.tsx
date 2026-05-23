@@ -1,7 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart3, FileText, AlertTriangle, XCircle } from 'lucide-react';
+import { BarChart3, FileText, AlertTriangle, XCircle, LayoutGrid, Table2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { GlassCard } from '@/components/molecules/GlassCard';
@@ -14,6 +15,7 @@ import ReportSummary from './components/ReportSummary';
 import CourseReportCard from './components/CourseReportCard';
 import AttendanceChart from './components/AttendanceChart';
 import MonthlyTrend from './components/MonthlyTrend';
+import AllCoursesOverview from './components/AllCoursesOverview';
 
 import { useStudentReports } from './hooks/useStudentReports';
 
@@ -33,6 +35,7 @@ const itemVariants = {
 export default function MyReports() {
   const { user } = useAuth();
   const { t } = useTranslation();
+  const [activeTab, setActiveTab] = useState<'cards' | 'overview'>('cards');
 
   const {
     courseReports,
@@ -202,9 +205,39 @@ export default function MyReports() {
               <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
                 {t('report.courseDetails')}
               </h2>
-              <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                {t('report.courseCount', { count: courseReports.length })}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mr-2">
+                  {t('report.courseCount', { count: courseReports.length })}
+                </span>
+                <div className="flex items-center rounded-lg overflow-hidden border border-mtu-navy-100/50 dark:border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('cards')}
+                    aria-pressed={activeTab === 'cards'}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${
+                      activeTab === 'cards'
+                        ? 'bg-mtu-turquoise-500 text-white'
+                        : 'text-mtu-gray-500 dark:text-mtu-gray-400 hover:bg-mtu-navy-50 dark:hover:bg-white/5'
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    Kurs Kartları
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('overview')}
+                    aria-pressed={activeTab === 'overview'}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${
+                      activeTab === 'overview'
+                        ? 'bg-mtu-turquoise-500 text-white'
+                        : 'text-mtu-gray-500 dark:text-mtu-gray-400 hover:bg-mtu-navy-50 dark:hover:bg-white/5'
+                    }`}
+                  >
+                    <Table2 className="w-3.5 h-3.5" />
+                    Genel Bakış
+                  </button>
+                </div>
+              </div>
             </div>
           </GlassCard>
 
@@ -214,7 +247,7 @@ export default function MyReports() {
               title={t('report.emptyTitle')}
               description={t('report.empty')}
             />
-          ) : (
+          ) : activeTab === 'cards' ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {courseReports.map((course) => (
                 <motion.div key={course.courseId} variants={itemVariants}>
@@ -222,6 +255,8 @@ export default function MyReports() {
                 </motion.div>
               ))}
             </div>
+          ) : (
+            <AllCoursesOverview courses={courseReports} />
           )}
         </motion.div>
       </motion.div>

@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
-  View, Text, Pressable, Modal, ScrollView, TextInput,
+  View, Text, Pressable, Modal, ScrollView, TextInput, Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import {
-  AlertTriangle, ChevronRight, History, BookOpen, X, Search, Filter, Users,
+  AlertTriangle, ChevronRight, History, BookOpen, X, Search, Filter, Users, Share2,
 } from 'lucide-react-native';
 import { DashboardScaffold } from '@components/scaffolds/DashboardScaffold';
 import { PageHero } from '@components/layout/PageHero';
@@ -20,6 +20,9 @@ import { useTeacherCourses } from '@hooks/useTeacherCourses';
 import type {
   ReportFilter, ReportPeriod, TeacherCourseReport, TeacherRiskStudent,
 } from '@/types/teacher.types';
+import { Config } from '@constants/config';
+import { shareReportPdf } from '@services/reports/reportShareService';
+import { useAuthStore } from '@store/authStore';
 
 type TeacherStackParamList = {
   SessionHistory: undefined;
@@ -42,6 +45,7 @@ export default function TeacherReportsScreen() {
   const navigation = useNavigation<Nav>();
   const { t } = useTranslation();
   const { colors, fontSize: fs, fontWeight: fw, withOpacity } = useTheme();
+  const { user } = useAuthStore();
 
   const [period, setPeriod] = useState<ReportPeriod>('month');
   const filter: ReportFilter = { period };
@@ -52,6 +56,20 @@ export default function TeacherReportsScreen() {
 
   const [listMode, setListMode] = useState<ListMode>(null);
   const [listCourseFilter, setListCourseFilter] = useState<number | null>(null);
+  const [sharing, setSharing] = useState(false);
+
+  const handleSharePdf = async () => {
+    if (!user?.id) return;
+    setSharing(true);
+    try {
+      const endpoint = `${Config.API_BASE_URL}/reports/teacher/${user.id}/courses/export?format=pdf`;
+      await shareReportPdf(endpoint, `ogretmen-rapor-${user.id}.pdf`);
+    } catch {
+      Alert.alert(t('common.error'), t('common.retry'));
+    } finally {
+      setSharing(false);
+    }
+  };
 
   const riskyCount = riskSummary?.warningCount ?? 0;
   const failedCount = riskSummary?.criticalCount ?? 0;
@@ -61,7 +79,23 @@ export default function TeacherReportsScreen() {
     return [...courseReports].sort((a, b) => (a.attendanceRate ?? 0) - (b.attendanceRate ?? 0));
   }, [courseReports]);
 
-  const hero = <PageHero title={t('teacher.reportsTitle')} />;
+  const hero = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <PageHero title={t('teacher.reportsTitle')} />
+      <Pressable
+        onPress={handleSharePdf}
+        disabled={sharing}
+        hitSlop={12}
+        style={{
+          width: 36, height: 36, borderRadius: 10,
+          backgroundColor: withOpacity(colors.input.focusBorder, 0.13),
+          alignItems: 'center', justifyContent: 'center',
+        }}
+      >
+        <Share2 size={18} color={colors.input.focusBorder} />
+      </Pressable>
+    </View>
+  );
 
   return (
     <>
@@ -333,9 +367,11 @@ function RiskListModal({
     return list;
   }, [riskyStudents, mode, courseFilter, search]);
 
-  const courseFilterLabel = courseFilter
-    ? courses.find((c) => c.id === courseFilter)?.code ?? t('teacher.allCoursesFilter')
-    : t('teacher.allCoursesFilter');
+  const courseFilterLabel = useMemo(() => {
+    return courseFilter
+      ? courses.find((c) => c.id === courseFilter)?.code ?? t('teacher.allCoursesFilter')
+      : t('teacher.allCoursesFilter');
+  }, [courseFilter, courses, t]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background.surface }}>

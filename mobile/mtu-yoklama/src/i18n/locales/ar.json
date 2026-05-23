@@ -1517,7 +1517,10 @@
     "sessionLoadError": "تعذر تحميل بيانات الجلسة.",
     "noStudents": "لا يوجد طلاب",
     "noStudentsDesc": "لا توجد معلومات طلاب لهذه الجلسة.",
-    "absencesInCourse": "{{count}} غياب"
+    "absencesInCourse": "{{count}} غياب",
+    "remainingRights": "الحق المتبقي: {{count}}",
+    "failedStatus": "رسبت بسبب الغياب",
+    "attendanceWarning": "احرص على الحضور المنتظم."
   },
   "superAdmin": {
     "dashboard": "لوحة الكلية",

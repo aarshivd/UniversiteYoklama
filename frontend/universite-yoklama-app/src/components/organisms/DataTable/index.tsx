@@ -1,8 +1,9 @@
 'use client';
 
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cva, type VariantProps } from 'class-variance-authority';
@@ -67,6 +68,8 @@ export interface DataTableProps<T> extends VariantProps<typeof tableVariants> {
 
   stickyHeader?: boolean;
   maxHeight?: string;
+  virtualized?: boolean;
+  virtualRowHeight?: number;
   className?: string;
   containerClassName?: string;
 }
@@ -259,10 +262,13 @@ export function DataTable<T>({
   size = 'md',
   stickyHeader = false,
   maxHeight,
+  virtualized = false,
+  virtualRowHeight = 52,
   className,
   containerClassName,
 }: Readonly<DataTableProps<T>>) {
   const [sortConfig, setSortConfig] = useState<SortConfig | undefined>(defaultSort);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const handleSort = useCallback(
     (columnId: string) => {
@@ -350,6 +356,14 @@ export function DataTable<T>({
 
   const sizeClass = cellSizeClasses[size || 'md'];
 
+  const rowVirtualizer = useVirtualizer({
+    count: sortedData.length,
+    getScrollElement: () => scrollContainerRef.current,
+    estimateSize: () => virtualRowHeight,
+    overscan: 8,
+    enabled: virtualized,
+  });
+
   if (isLoading) {
     return (
       <div className={cn('rounded-xl overflow-hidden', containerClassName)}>
@@ -383,6 +397,7 @@ export function DataTable<T>({
       )}
     >
       <div
+        ref={scrollContainerRef}
         className={cn('overflow-auto', maxHeight && `max-h-[${maxHeight}]`)}
         style={maxHeight ? { maxHeight } : undefined}
       >
@@ -441,31 +456,33 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody>
-            <AnimatePresence mode="popLayout">
-              {sortedData.map((row, index) => {
-  
-                const rowId = getRowKey(row, rowKey, index);
+          <tbody
+            style={virtualized ? { height: `${rowVirtualizer.getTotalSize()}px`, position: 'relative' } : undefined}
+          >
+            {virtualized ? (
+              rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                const row = sortedData[virtualRow.index];
+                const rowId = getRowKey(row, rowKey, virtualRow.index);
                 const isSelected = selectedRows.includes(rowId);
                 const customRowClass =
                   typeof rowClassName === 'function'
-                    ? rowClassName(row, index)
+                    ? rowClassName(row, virtualRow.index)
                     : rowClassName;
-
                 return (
-                  <motion.tr
+                  <tr
                     key={rowId}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.15, delay: index * 0.02 }}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      height: `${virtualRow.size}px`,
+                      transform: `translateY(${virtualRow.start}px)`,
+                    }}
                     className={cn(
                       'border-b border-mtu-gray-100 dark:border-mtu-navy-800',
                       'hover:bg-mtu-gray-50 dark:hover:bg-mtu-navy-800/50',
                       'transition-colors',
-                      variant === 'striped' &&
-                        index % 2 === 1 &&
-                        'bg-mtu-gray-50/50 dark:bg-mtu-navy-800/30',
                       isSelected && 'bg-mtu-turquoise-50 dark:bg-mtu-turquoise-900/20',
                       onRowClick && 'cursor-pointer',
                       customRowClass
@@ -473,42 +490,91 @@ export function DataTable<T>({
                     onClick={() => onRowClick?.(row)}
                   >
                     {selectable && (
-                      <td
-                        className={cn(sizeClass, 'w-12')}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <Checkbox
-                          checked={isSelected}
-                          onChange={() => handleSelectRow(rowId)}
-                          aria-label={`Satır ${index + 1} seç`}
-                        />
+                      <td className={cn(sizeClass, 'w-12')} onClick={(e) => e.stopPropagation()}>
+                        <Checkbox checked={isSelected} onChange={() => handleSelectRow(rowId)} aria-label={`Satır ${virtualRow.index + 1} seç`} />
                       </td>
                     )}
                     {columns.map((column) => {
-  
                       const value = getCellValue(row, column.accessor);
-                      const cellContent = column.cell
-                        ? column.cell(value, row, index)
-                        : (value as ReactNode);
-
+                      const cellContent = column.cell ? column.cell(value, row, virtualRow.index) : (value as ReactNode);
                       return (
-                        <td
-                          key={column.id}
-                          className={cn(
-                            sizeClass,
-                            alignClasses[column.align || 'left'],
-                            'text-mtu-navy-900 dark:text-white',
-                            column.cellClassName
-                          )}
-                        >
+                        <td key={column.id} className={cn(sizeClass, alignClasses[column.align || 'left'], 'text-mtu-navy-900 dark:text-white', column.cellClassName)}>
                           {cellContent}
                         </td>
                       );
                     })}
-                  </motion.tr>
+                  </tr>
                 );
-              })}
-            </AnimatePresence>
+              })
+            ) : (
+              <AnimatePresence mode="popLayout">
+                {sortedData.map((row, index) => {
+
+                  const rowId = getRowKey(row, rowKey, index);
+                  const isSelected = selectedRows.includes(rowId);
+                  const customRowClass =
+                    typeof rowClassName === 'function'
+                      ? rowClassName(row, index)
+                      : rowClassName;
+
+                  return (
+                    <motion.tr
+                      key={rowId}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.15, delay: index * 0.02 }}
+                      className={cn(
+                        'border-b border-mtu-gray-100 dark:border-mtu-navy-800',
+                        'hover:bg-mtu-gray-50 dark:hover:bg-mtu-navy-800/50',
+                        'transition-colors',
+                        variant === 'striped' &&
+                          index % 2 === 1 &&
+                          'bg-mtu-gray-50/50 dark:bg-mtu-navy-800/30',
+                        isSelected && 'bg-mtu-turquoise-50 dark:bg-mtu-turquoise-900/20',
+                        onRowClick && 'cursor-pointer',
+                        customRowClass
+                      )}
+                      onClick={() => onRowClick?.(row)}
+                    >
+                      {selectable && (
+                        <td
+                          className={cn(sizeClass, 'w-12')}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Checkbox
+                            checked={isSelected}
+                            onChange={() => handleSelectRow(rowId)}
+                            aria-label={`Satır ${index + 1} seç`}
+                          />
+                        </td>
+                      )}
+                      {columns.map((column) => {
+
+                        const value = getCellValue(row, column.accessor);
+                        const cellContent = column.cell
+                          ? column.cell(value, row, index)
+                          : (value as ReactNode);
+
+                        return (
+                          <td
+                            key={column.id}
+                            className={cn(
+                              sizeClass,
+                              alignClasses[column.align || 'left'],
+                              'text-mtu-navy-900 dark:text-white',
+                              column.cellClassName
+                            )}
+                          >
+                            {cellContent}
+                          </td>
+                        );
+                      })}
+                    </motion.tr>
+                  );
+                })}
+              </AnimatePresence>
+            )}
           </tbody>
         </table>
       </div>

@@ -219,6 +219,10 @@ export interface TeacherSessionSummary {
   examSessionId?: number;
   examType?: string;
   examTypeName?: string;
+  blockGroupId?: string;
+  isBlockOwner?: boolean;
+  blockSize?: number;
+  blockMemberSessionIds?: number[];
 }
 
 
@@ -302,6 +306,10 @@ export interface CourseSessionSummary {
   examSessionId?: number;
   examType?: string;
   examTypeName?: string;
+  blockGroupId?: string;
+  isBlockOwner?: boolean;
+  blockSize?: number;
+  blockMemberSessionIds?: number[];
 }
 
 

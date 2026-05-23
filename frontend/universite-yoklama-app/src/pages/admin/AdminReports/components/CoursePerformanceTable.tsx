@@ -1,24 +1,19 @@
 'use client';
 
 import { BookOpen, Eye, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
 import { DataTable, type Column } from '@/components/organisms/DataTable';
 import type { AdminCourseOverview } from '@/types/report.types';
-import { CHART_COLORS } from '../types';
+import { getAttendanceColor } from '@/utils/chartHelpers';
 
 interface CoursePerformanceTableProps {
   courses: AdminCourseOverview[];
   isLoading?: boolean;
   onCourseSelect?: (courseId: number) => void;
 }
-
-const getAttendanceColor = (rate: number) => {
-  if (rate >= 80) return CHART_COLORS.success;
-  if (rate >= 60) return CHART_COLORS.warning;
-  return CHART_COLORS.danger;
-};
 
 const formatDate = (dateString?: string) => {
   if (!dateString) return '-';
@@ -33,10 +28,11 @@ export default function CoursePerformanceTable({
   isLoading,
   onCourseSelect,
 }: CoursePerformanceTableProps) {
+  const { t } = useTranslation();
   const columns: Column<AdminCourseOverview>[] = [
     {
       id: 'course',
-      header: 'Ders',
+      header: t('admin.course'),
       accessor: 'courseCode',
       sortable: true,
       cell: (_val, row) => (
@@ -50,7 +46,7 @@ export default function CoursePerformanceTable({
                 variant={row.courseType === 'Theoretical' ? 'navy' : row.courseType === 'Practical' ? 'orange' : 'gold'}
                 size="xs"
               >
-                {row.courseType === 'Theoretical' ? 'Teorik' : row.courseType === 'Practical' ? 'Uygulama' : 'Karma'}
+                {row.courseType === 'Theoretical' ? t('courses.theoretical') : row.courseType === 'Practical' ? t('courses.practical') : t('courses.mixed')}
               </Badge>
             </div>
             <p className="text-mtu-navy-900 dark:text-white font-medium text-sm truncate mt-0.5">
@@ -62,7 +58,7 @@ export default function CoursePerformanceTable({
     },
     {
       id: 'teacherName',
-      header: 'Öğretmen',
+      header: t('admin.teacher'),
       accessor: 'teacherName',
       sortable: true,
       width: '160px',
@@ -72,7 +68,7 @@ export default function CoursePerformanceTable({
     },
     {
       id: 'enrolledStudentsCount',
-      header: 'Öğrenci',
+      header: t('admin.student'),
       accessor: 'enrolledStudentsCount',
       sortable: true,
       width: '90px',
@@ -83,7 +79,7 @@ export default function CoursePerformanceTable({
     },
     {
       id: 'sessions',
-      header: 'Oturum',
+      header: t('admin.session'),
       accessor: 'completedSessionsCount',
       sortable: true,
       width: '120px',
@@ -111,7 +107,7 @@ export default function CoursePerformanceTable({
     },
     {
       id: 'attendanceRate',
-      header: 'Katılım',
+      header: t('admin.attendance'),
       accessor: 'attendanceRate',
       sortable: true,
       width: '120px',
@@ -139,7 +135,7 @@ export default function CoursePerformanceTable({
     },
     {
       id: 'studentsAtRisk',
-      header: 'Durum',
+      header: t('common.status'),
       accessor: 'studentsAtRisk',
       sortable: true,
       width: '130px',
@@ -153,7 +149,7 @@ export default function CoursePerformanceTable({
             <div className="flex items-center justify-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 text-mtu-orange-500 dark:text-mtu-orange-400 shrink-0" />
               <Badge variant={variant} size="sm">
-                {row.studentsAtRisk} Riskli
+                {row.studentsAtRisk} {t('admin.atRisk')}
               </Badge>
             </div>
           );
@@ -162,7 +158,7 @@ export default function CoursePerformanceTable({
           <div className="flex items-center justify-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
             <Badge variant="success" size="sm">
-              Başarılı
+              {t('admin.successful')}
             </Badge>
           </div>
         );
@@ -170,7 +166,7 @@ export default function CoursePerformanceTable({
     },
     {
       id: 'lastSessionDate',
-      header: 'Son Oturum',
+      header: t('admin.lastSession'),
       accessor: 'lastSessionDate',
       sortable: true,
       width: '110px',
@@ -204,9 +200,9 @@ export default function CoursePerformanceTable({
             <BookOpen className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
           </div>
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Ders Performansı</h3>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">{t('admin.coursePerformance')}</h3>
             <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-              {courses.length} ders — satıra tıklayarak detay görüntüleyin
+              {courses.length} {t('admin.course').toLowerCase()} — {t('admin.clickRowToView')}
             </p>
           </div>
         </div>
@@ -226,8 +222,8 @@ export default function CoursePerformanceTable({
         }}
         onRowClick={(row) => onCourseSelect?.(row.courseId)}
         isLoading={isLoading}
-        emptyTitle="Ders bulunamadı"
-        emptyDescription="Filtrelerinize uygun ders kaydı bulunmamaktadır."
+        emptyTitle={t('admin.noCourseFound')}
+        emptyDescription={t('admin.noCourseMatchingFilter')}
         variant="glass"
         rowClassName="cursor-pointer hover:bg-mtu-turquoise-50/40 dark:hover:bg-mtu-turquoise-500/5 transition-all duration-300 border-l-2 border-l-transparent hover:border-l-mtu-turquoise-400/50"
       />

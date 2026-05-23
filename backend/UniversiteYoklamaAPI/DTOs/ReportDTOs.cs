@@ -556,6 +556,10 @@ namespace UniversiteYoklamaAPI.DTOs
         public int? ExamSessionId { get; set; }
         public string? ExamType { get; set; }
         public string? ExamTypeName { get; set; }
+        public Guid? BlockGroupId { get; set; }
+        public bool IsBlockOwner { get; set; }
+        public byte? BlockSize { get; set; }
+        public List<int>? BlockMemberSessionIds { get; set; }
     }
 
     public class SessionStudentAttendanceDetailDto

@@ -4,7 +4,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, Users, TrendingUp, Clock, Eye, GraduationCap } from 'lucide-react';
+import { Calendar, Users, TrendingUp, Clock, Eye, GraduationCap, Layers } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
@@ -25,6 +25,7 @@ interface CourseDetailModalProps {
   teacherId: number;
   onClose: () => void;
   onSessionSelect: (sessionId: number) => void;
+  pageMode?: boolean;
 }
 
 const getAttendanceColor = (rate: number) => {
@@ -41,6 +42,7 @@ export default function CourseDetailModal({
   teacherId,
   onClose,
   onSessionSelect,
+  pageMode = false,
 }: CourseDetailModalProps) {
   const { t } = useTranslation();
   const { data: sessions, isLoading } = useQuery({
@@ -115,7 +117,6 @@ export default function CourseDetailModal({
       width: '90px',
       align: 'center',
       cell: (_val, row) => {
-  
         if (row.examSessionId) {
           return (
             <Badge variant="error" size="sm" className="flex items-center gap-1">
@@ -125,9 +126,17 @@ export default function CourseDetailModal({
           );
         }
         return (
-          <Badge variant={row.sessionType === 'Theoretical' ? 'primary' : 'warning'} size="sm">
-            {row.sessionType === 'Theoretical' ? t('teacher.theoretical') : t('teacher.practical')}
-          </Badge>
+          <div className="flex flex-col items-center gap-1">
+            <Badge variant={row.sessionType === 'Theoretical' ? 'primary' : 'warning'} size="sm">
+              {row.sessionType === 'Theoretical' ? t('teacher.theoretical') : t('teacher.practical')}
+            </Badge>
+            {row.blockGroupId && row.blockSize && row.blockSize > 1 && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 font-medium">
+                <Layers className="w-3 h-3" />
+                {t('report.blockSession')} · {row.blockSize}
+              </span>
+            )}
+          </div>
         );
       },
     },
@@ -228,16 +237,13 @@ export default function CourseDetailModal({
     XLSX.writeFile(wb, `${courseCode || 'Ders'}_Oturumlar_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
-  return (
-    <Modal isOpen onClose={onClose} title={`${courseCode} - ${courseName}`} size="6xl">
-      {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <Spinner size="lg" />
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+  const content = isLoading ? (
+    <div className="flex items-center justify-center py-12">
+      <Spinner size="lg" />
+    </div>
+  ) : (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <GlassCard variant="light" padding="sm" className="border border-mtu-turquoise-200/40 dark:border-mtu-turquoise-500/20">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 rounded-lg bg-mtu-turquoise-100/60 dark:bg-mtu-turquoise-500/15">
@@ -305,19 +311,27 @@ export default function CourseDetailModal({
           />
 
           {}
-          <div className="flex justify-end gap-3 pt-2 border-t border-mtu-navy-100/50 dark:border-white/10">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleExportExcel}
-              disabled={!sessions?.length}
-            >
-              {t('report.exportExcel')}
-            </Button>
-          </div>
-        </div>
-      )}
+      <div className="flex justify-end gap-3 pt-2 border-t border-mtu-navy-100/50 dark:border-white/10">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={handleExportExcel}
+          disabled={!sessions?.length}
+        >
+          {t('report.exportExcel')}
+        </Button>
+      </div>
+    </div>
+  );
+
+  if (pageMode) {
+    return <div className="space-y-4">{content}</div>;
+  }
+
+  return (
+    <Modal isOpen onClose={onClose} title={`${courseCode} - ${courseName}`} size="6xl">
+      {content}
     </Modal>
   );
 }

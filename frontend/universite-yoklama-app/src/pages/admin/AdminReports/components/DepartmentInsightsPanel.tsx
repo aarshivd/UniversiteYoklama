@@ -10,6 +10,7 @@ import {
 import { useTranslation } from '@/hooks/useTranslation';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import type { AdminCourseOverview } from '@/types/report.types';
+import { getAttendanceColor } from '@/utils/chartHelpers';
 
 
 interface DepartmentInsightsPanelProps {
@@ -20,13 +21,7 @@ interface DepartmentInsightsPanelProps {
 }
 
 
-const getBarColor = (rate: number): string => {
-  
-  if (rate >= 80) return '#16a34a';
-  if (rate >= 60) return '#12A7CD';
-  if (rate >= 40) return '#EF7F1A';
-  return '#DC2626';
-};
+const getBarColor = getAttendanceColor;
 
 
 export default function DepartmentInsightsPanel({

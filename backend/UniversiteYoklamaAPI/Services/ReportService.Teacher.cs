@@ -95,9 +95,9 @@ namespace UniversiteYoklamaAPI.Services
                 var theoreticalRisk = GetRiskStatus(missedTheoretical, course.TheoreticalAbsenceLimit);
                 var practicalRisk = GetRiskStatus(missedPractical, course.PracticalAbsenceLimit);
 
-                if (theoreticalRisk == "Risk" || theoreticalRisk == "Kritik")
+                if (theoreticalRisk != "Güvenli")
                     theoreticalRiskCount++;
-                if (practicalRisk == "Risk" || practicalRisk == "Kritik")
+                if (practicalRisk != "Güvenli")
                     practicalRiskCount++;
                 if (theoreticalRisk != "Güvenli" || practicalRisk != "Güvenli")
                     studentsAtRisk++;
@@ -240,6 +240,7 @@ namespace UniversiteYoklamaAPI.Services
             var courses = await coursesQuery.ToListAsync();
 
             var reports = new List<CourseAttendanceReportDto>();
+            var failed = 0;
             foreach (var course in courses)
             {
                 try
@@ -247,11 +248,15 @@ namespace UniversiteYoklamaAPI.Services
                     var report = await GetCourseAttendanceReportAsync(course.Id, filter, departmentId);
                     reports.Add(report);
                 }
-                catch
+                catch (Exception ex)
                 {
-                    continue;
+                    failed++;
+                    _logger.LogWarning(ex, "Attendance report failed for course {CourseId}, skipping.", course.Id);
                 }
             }
+
+            if (failed > 0)
+                _logger.LogWarning("GetTeacherCoursesReportAsync: {FailedCount}/{TotalCount} courses failed for teacher {TeacherId}.", failed, courses.Count, teacherId);
 
             return reports.OrderBy(r => r.CourseName).ToList();
         }

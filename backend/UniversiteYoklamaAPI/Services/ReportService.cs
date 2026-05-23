@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
+using UniversiteYoklamaAPI.Services.Common;
 
 namespace UniversiteYoklamaAPI.Services
 {
@@ -9,11 +10,13 @@ namespace UniversiteYoklamaAPI.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly ISystemTimeService _timeService;
+        private readonly ILogger<ReportService> _logger;
 
-        public ReportService(ApplicationDbContext context, ISystemTimeService timeService)
+        public ReportService(ApplicationDbContext context, ISystemTimeService timeService, ILogger<ReportService> logger)
         {
             _context = context;
             _timeService = timeService;
+            _logger = logger;
         }
 
         private async Task<(DateTime? StartDate, DateTime? EndDate, int? SemesterId)> ResolveSemesterDatesAsync(
@@ -83,19 +86,8 @@ namespace UniversiteYoklamaAPI.Services
             return matchingSingle != null ? "Single" : "Unknown";
         }
 
-        private string GetRiskStatus(int missedCount, int? absenceLimit)
-        {
-            if (!absenceLimit.HasValue)
-                return "Güvenli";
-
-            if (missedCount > absenceLimit.Value)
-                return "Aştı";
-            if (missedCount >= absenceLimit.Value)
-                return "Kritik";
-            if (missedCount >= absenceLimit.Value - 1)
-                return "Risk";
-            return "Güvenli";
-        }
+        private static string GetRiskStatus(int missedCount, int? absenceLimit)
+            => RiskCalculator.GetRiskStatusString(missedCount, absenceLimit);
 
         private static int? GetEffectiveLimit(int? countLimit, int? percentageLimit, int totalSessions)
         {
@@ -107,10 +99,9 @@ namespace UniversiteYoklamaAPI.Services
 
         private static string ToAbsenceRiskLevel(int missedCount, int? absenceLimit)
         {
-            if (!absenceLimit.HasValue) return AbsenceRiskLevel.Safe;
-            if (missedCount > absenceLimit.Value) return AbsenceRiskLevel.Exceeded;
-            if (missedCount >= absenceLimit.Value) return AbsenceRiskLevel.Critical;
-            if (missedCount >= absenceLimit.Value - 1) return AbsenceRiskLevel.Warning;
+            if (!absenceLimit.HasValue || absenceLimit.Value <= 0) return AbsenceRiskLevel.Safe;
+            if (missedCount >= absenceLimit.Value) return AbsenceRiskLevel.Exceeded;
+            if (missedCount >= absenceLimit.Value - 1) return AbsenceRiskLevel.Critical;
             return AbsenceRiskLevel.Safe;
         }
 
@@ -575,9 +566,33 @@ namespace UniversiteYoklamaAPI.Services
             var sessions = await _context.AttendanceSessions
                 .Include(s => s.Classroom)
                 .Include(s => s.AttendanceRecords)
+                .AsNoTracking()
                 .Where(s => s.CourseId == courseId && !s.ExamSessionId.HasValue)
                 .OrderByDescending(s => s.StartTime)
                 .ToListAsync();
+
+            var blockGroupIds = sessions
+                .Where(s => s.BlockGroupId.HasValue)
+                .Select(s => s.BlockGroupId!.Value)
+                .Distinct()
+                .ToHashSet();
+
+            Dictionary<Guid, List<int>> blockMembersMap = new();
+            if (blockGroupIds.Count > 0)
+            {
+                var memberRows = await _context.AttendanceSessions
+                    .AsNoTracking()
+                    .Where(s => s.BlockGroupId.HasValue && blockGroupIds.Contains(s.BlockGroupId!.Value))
+                    .Select(s => new { s.BlockGroupId, s.Id })
+                    .ToListAsync();
+
+                foreach (var row in memberRows)
+                {
+                    if (!blockMembersMap.ContainsKey(row.BlockGroupId!.Value))
+                        blockMembersMap[row.BlockGroupId!.Value] = new List<int>();
+                    blockMembersMap[row.BlockGroupId!.Value].Add(row.Id);
+                }
+            }
 
             return sessions.Select(session => new CourseSessionSummaryDto
             {
@@ -595,7 +610,13 @@ namespace UniversiteYoklamaAPI.Services
                 BuildingName = session.Classroom?.BuildingName ?? "",
                 IsCompleted = session.EndTime < DateTime.UtcNow,
                 ExamSessionId = session.ExamSessionId,
-                ExamType = session.ExamType
+                ExamType = session.ExamType,
+                BlockGroupId = session.BlockGroupId,
+                IsBlockOwner = session.BlockGroupId.HasValue && session.BlockOwnerSessionId == session.Id,
+                BlockSize = session.BlockSize,
+                BlockMemberSessionIds = session.BlockGroupId.HasValue
+                    ? blockMembersMap.GetValueOrDefault(session.BlockGroupId.Value)
+                    : null
             }).ToList();
         }
 
@@ -614,6 +635,7 @@ namespace UniversiteYoklamaAPI.Services
             var courses = await coursesQuery.ToListAsync();
             var allRiskStudents = new List<RiskStudentDto>();
 
+            var failed = 0;
             foreach (var course in courses)
             {
                 try
@@ -621,11 +643,15 @@ namespace UniversiteYoklamaAPI.Services
                     var riskAnalysis = await GetCourseRiskAnalysisAsync(course.Id);
                     allRiskStudents.AddRange(riskAnalysis.RiskStudents);
                 }
-                catch
+                catch (Exception ex)
                 {
-                    continue;
+                    failed++;
+                    _logger.LogWarning(ex, "Risk analysis failed for course {CourseId}, skipping.", course.Id);
                 }
             }
+
+            if (failed > 0)
+                _logger.LogWarning("GetAllRiskStudentsAsync: {FailedCount}/{TotalCount} courses failed.", failed, courses.Count);
 
             return allRiskStudents
                 .OrderByDescending(r => r.OverallRiskLevel)

@@ -3,12 +3,13 @@
 
 import { useMemo } from 'react';
 import { GraduationCap, Eye } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { ProgressRing } from '@/components/molecules/ProgressRing';
 import { DataTable, type Column } from '@/components/organisms/DataTable';
 import type { ExamAttendanceReport } from '@/types/report.types';
-import { CHART_COLORS } from '../types';
+import { getAttendanceColor } from '@/utils/chartHelpers';
 
 export interface ExamCourseSummary {
   courseCode: string;
@@ -28,14 +29,8 @@ interface ExamOverviewTableProps {
   onCourseExamSelect: (summary: ExamCourseSummary) => void;
 }
 
-const getAttendanceColor = (rate: number) => {
-  
-  if (rate >= 80) return CHART_COLORS.success;
-  if (rate >= 60) return CHART_COLORS.warning;
-  return CHART_COLORS.danger;
-};
-
 export default function ExamOverviewTable({ exams, isLoading, onCourseExamSelect }: ExamOverviewTableProps) {
+  const { t } = useTranslation();
   const courseSummaries = useMemo<ExamCourseSummary[]>(() => {
   
     const grouped = new Map<string, ExamAttendanceReport[]>();
@@ -78,7 +73,7 @@ export default function ExamOverviewTable({ exams, isLoading, onCourseExamSelect
       return <span className="text-mtu-gray-300 dark:text-mtu-gray-600 text-sm">—</span>;
     }
     if (!examInfo.isFinalized) {
-      return <Badge variant="default" size="sm">Bekliyor</Badge>;
+      return <Badge variant="default" size="sm">{t('excuse.pendingShort')}</Badge>;
     }
     return (
       <div className="flex items-center justify-center gap-1.5">
@@ -99,7 +94,7 @@ export default function ExamOverviewTable({ exams, isLoading, onCourseExamSelect
   const columns: Column<ExamCourseSummary>[] = [
     {
       id: 'course',
-      header: 'Ders',
+      header: t('admin.course'),
       accessor: 'courseCode',
       sortable: true,
       cell: (_val, row) => (
@@ -115,7 +110,7 @@ export default function ExamOverviewTable({ exams, isLoading, onCourseExamSelect
     },
     {
       id: 'midterm',
-      header: 'Vize',
+      header: t('exam.midterm'),
       accessor: () => null,
       width: '100px',
       align: 'center',
@@ -123,7 +118,7 @@ export default function ExamOverviewTable({ exams, isLoading, onCourseExamSelect
     },
     {
       id: 'final',
-      header: 'Final',
+      header: t('exam.final'),
       accessor: () => null,
       width: '100px',
       align: 'center',
@@ -131,7 +126,7 @@ export default function ExamOverviewTable({ exams, isLoading, onCourseExamSelect
     },
     {
       id: 'makeup',
-      header: 'Bütünleme',
+      header: t('exam.makeup'),
       accessor: () => null,
       width: '100px',
       align: 'center',
@@ -139,7 +134,7 @@ export default function ExamOverviewTable({ exams, isLoading, onCourseExamSelect
     },
     {
       id: 'avgRate',
-      header: 'Ort. Katılım',
+      header: t('admin.avgAttendance'),
       accessor: 'avgRate',
       sortable: true,
       width: '120px',
@@ -161,7 +156,7 @@ export default function ExamOverviewTable({ exams, isLoading, onCourseExamSelect
     },
     {
       id: 'totalExams',
-      header: 'Sınav',
+      header: t('admin.examTypeLabel'),
       accessor: 'totalExams',
       width: '80px',
       align: 'center',
@@ -192,9 +187,9 @@ export default function ExamOverviewTable({ exams, isLoading, onCourseExamSelect
             <GraduationCap className="w-5 h-5 text-red-600 dark:text-red-400" />
           </div>
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Sınav Yoklama Raporu</h3>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">{t('admin.examAttendanceReport')}</h3>
             <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-              {courseSummaries.length} ders — satıra tıklayarak sınav detaylarını görüntüleyin
+              {courseSummaries.length} {t('admin.course').toLowerCase()} — {t('admin.clickRowToViewExams')}
             </p>
           </div>
         </div>
@@ -208,8 +203,8 @@ export default function ExamOverviewTable({ exams, isLoading, onCourseExamSelect
         defaultSort={{ column: 'courseCode', direction: 'asc' }}
         onRowClick={(row) => onCourseExamSelect(row)}
         isLoading={isLoading}
-        emptyTitle="Sınav bulunamadı"
-        emptyDescription="Bu dönem için sınav yoklama kaydı bulunmamaktadır."
+        emptyTitle={t('admin.noExamFound')}
+        emptyDescription={t('admin.noExamForSemester')}
         variant="glass"
         rowClassName="cursor-pointer hover:bg-red-50/40 dark:hover:bg-red-500/5 transition-all duration-300 border-l-2 border-l-transparent hover:border-l-red-400/50"
       />

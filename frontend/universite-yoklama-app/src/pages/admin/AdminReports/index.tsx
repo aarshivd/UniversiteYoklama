@@ -2,6 +2,7 @@
 
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   BarChart3,
@@ -20,10 +21,8 @@ import DepartmentInsightsPanel from './components/DepartmentInsightsPanel';
 import CoursePerformanceTable from './components/CoursePerformanceTable';
 import ExamOverviewTable from './components/ExamOverviewTable';
 import type { ExamCourseSummary } from './components/ExamOverviewTable';
-import CourseDetailModal from './components/CourseDetailModal';
 import ExamCourseDetailModal from './components/ExamCourseDetailModal';
 import ExamDetailModal from './components/ExamDetailModal';
-import SessionDetailModal from './components/SessionDetailModal';
 import ExportCenter from './components/ExportCenter';
 
 import { useAdminReports } from './hooks/useAdminReports';
@@ -48,6 +47,7 @@ const itemVariants = {
 
 export default function AdminReports() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [filters, setFilters] = useState<FilterType>({
     dateRange: 'month',
     startDate: undefined,
@@ -60,8 +60,6 @@ export default function AdminReports() {
 
   const [showExport, setShowExport] = useState(false);
 
-  const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
-  const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
   const [selectedExamCourse, setSelectedExamCourse] = useState<ExamCourseSummary | null>(null);
   const [selectedExam, setSelectedExam] = useState<ExamAttendanceReport | null>(null);
 
@@ -169,7 +167,7 @@ export default function AdminReports() {
         <CoursePerformanceTable
           courses={coursesOverview}
           isLoading={isLoading}
-          onCourseSelect={setSelectedCourseId}
+          onCourseSelect={(id) => navigate(`/admin/reports/course/${id}`)}
         />
       </motion.div>
 
@@ -192,25 +190,6 @@ export default function AdminReports() {
         riskBreakdown={riskBreakdown}
         semesterId={selectedSemesterId ?? undefined}
       />
-
-      {}
-      {selectedCourseId !== null && (
-        <CourseDetailModal
-          courseId={selectedCourseId}
-          courseName={coursesOverview.find(c => c.courseId === selectedCourseId)?.courseName ?? ''}
-          courseCode={coursesOverview.find(c => c.courseId === selectedCourseId)?.courseCode ?? ''}
-          onClose={() => setSelectedCourseId(null)}
-          onSessionSelect={(sessionId) => setSelectedSessionId(sessionId)}
-        />
-      )}
-
-      {}
-      {selectedSessionId !== null && (
-        <SessionDetailModal
-          sessionId={selectedSessionId}
-          onClose={() => setSelectedSessionId(null)}
-        />
-      )}
 
       {}
       {selectedExamCourse !== null && (

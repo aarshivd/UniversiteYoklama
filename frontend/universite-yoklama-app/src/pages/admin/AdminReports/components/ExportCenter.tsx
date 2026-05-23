@@ -3,6 +3,7 @@
 
 
 import { useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Download,
@@ -108,6 +109,7 @@ export default function ExportCenter({
   riskBreakdown,
   semesterId,
 }: ExportCenterProps) {
+  const { t } = useTranslation();
   const [config, setConfig] = useState<ExportConfig>({
     format: 'pdf',
     reportType: 'general',
@@ -813,7 +815,7 @@ export default function ExportCenter({
                 <Checkbox
                   checked={config.includeCharts}
                   onChange={(e) => setConfig({ ...config, includeCharts: e.target.checked })}
-                  label="Grafikleri dahil et"
+                  label={t('admin.includeCharts')}
                   variant="glass"
                   size="md"
                 />

@@ -23,6 +23,7 @@ import { CHART_COLORS } from '../types';
 interface SessionDetailModalProps {
   sessionId: number;
   onClose: () => void;
+  pageMode?: boolean;
 }
 
 const formatTime = (iso: string) =>
@@ -53,6 +54,7 @@ const getStatusBadge = (student: SessionStudentAttendance, t: (key: string) => s
 export default function SessionDetailModal({
   sessionId,
   onClose,
+  pageMode = false,
 }: SessionDetailModalProps) {
   const { t } = useTranslation();
   const { data: report, isLoading } = useQuery({
@@ -250,16 +252,13 @@ export default function SessionDetailModal({
     ? `${report.courseCode} - ${sessionDate}`
     : t('report.sessionDetails');
 
-  return (
-    <Modal isOpen onClose={onClose} title={modalTitle} size="6xl">
-      {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <Spinner size="lg" />
-        </div>
-      ) : report ? (
-        <div className="space-y-4">
-          {}
-          <GlassCard variant="light" padding="sm" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
+  const content = isLoading ? (
+    <div className="flex items-center justify-center py-12">
+      <Spinner size="lg" />
+    </div>
+  ) : report ? (
+    <div className="space-y-4">
+      <GlassCard variant="light" padding="sm" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-mtu-turquoise-500 dark:text-mtu-turquoise-400 shrink-0" />
@@ -360,23 +359,30 @@ export default function SessionDetailModal({
             stickyHeader
           />
 
-          {}
-          <div className="flex justify-end gap-3 pt-2 border-t border-mtu-navy-100/50 dark:border-white/10">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleExportExcel}
-            >
-              {t('report.exportExcel')}
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div className="text-center py-8 text-mtu-gray-500 dark:text-mtu-gray-400">
-          {t('report.sessionLoadError')}
-        </div>
-      )}
+      <div className="flex justify-end gap-3 pt-2 border-t border-mtu-navy-100/50 dark:border-white/10">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={handleExportExcel}
+        >
+          {t('report.exportExcel')}
+        </Button>
+      </div>
+    </div>
+  ) : (
+    <div className="text-center py-8 text-mtu-gray-500 dark:text-mtu-gray-400">
+      {t('report.sessionLoadError')}
+    </div>
+  );
+
+  if (pageMode) {
+    return <div className="space-y-4">{content}</div>;
+  }
+
+  return (
+    <Modal isOpen onClose={onClose} title={modalTitle} size="6xl">
+      {content}
     </Modal>
   );
 }

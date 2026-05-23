@@ -726,6 +726,18 @@ builder.Services.AddOutputCache(options =>
         .SetVaryByHeader("Authorization")
         .SetVaryByRouteValue("sessionId")
         .Tag("live-session"));
+    options.AddPolicy("ReportDashboard30s", b => b
+        .Expire(TimeSpan.FromSeconds(30))
+        .SetVaryByHeader("Authorization")
+        .Tag("reports", "reports-dashboard"));
+    options.AddPolicy("ReportSummary60s", b => b
+        .Expire(TimeSpan.FromSeconds(60))
+        .SetVaryByHeader("Authorization")
+        .Tag("reports"));
+    options.AddPolicy("ReportExam120s", b => b
+        .Expire(TimeSpan.FromSeconds(120))
+        .SetVaryByHeader("Authorization")
+        .Tag("reports", "reports-exam"));
 });
 
 // Swagger/OpenAPI (ï¿½lk versiyondaki geliï¿½miï¿½ yapï¿½ korundu)

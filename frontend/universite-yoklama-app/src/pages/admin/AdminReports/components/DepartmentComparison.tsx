@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { Building2, Users, BookOpen, TrendingUp } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { GlassCard } from '@/components/molecules/GlassCard';
-import { CHART_COLORS } from '../types';
+import { getAttendanceColor } from '@/utils/chartHelpers';
 import type { DepartmentAttendanceSummary } from '@/types/admin.types';
 
 interface DepartmentComparisonProps {
@@ -42,12 +42,7 @@ export default function DepartmentComparison({
     ? Math.max(...departments.map((d) => d.attendanceRate), 100)
     : 100;
 
-  const getBarColor = (rate: number) => {
-  
-    if (rate >= 80) return CHART_COLORS.success;
-    if (rate >= 60) return CHART_COLORS.warning;
-    return CHART_COLORS.danger;
-  };
+  const getBarColor = getAttendanceColor;
 
   return (
     <GlassCard variant="light" padding="md">
