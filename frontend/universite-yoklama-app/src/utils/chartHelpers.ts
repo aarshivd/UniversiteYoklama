@@ -6,9 +6,15 @@ import type { PieDataItem } from '@/components/organisms/Charts/types';
 
 export const ATTENDANCE_THRESHOLDS = {
 
+  EXCELLENT: 90,
+
+  GOOD: 70,
+
   SAFE: 80,
 
   WARNING: 60,
+
+  CRITICAL: 50,
 } as const;
 
 
@@ -18,6 +24,28 @@ export const RISK_THRESHOLDS = {
 
   WARNING: 50,
 } as const;
+
+
+export type AttendanceLevel = 'excellent' | 'good' | 'warning' | 'critical';
+
+
+export function getAttendanceLevel(rate: number): AttendanceLevel {
+  if (rate >= ATTENDANCE_THRESHOLDS.EXCELLENT) return 'excellent';
+  if (rate >= ATTENDANCE_THRESHOLDS.GOOD) return 'good';
+  if (rate >= ATTENDANCE_THRESHOLDS.CRITICAL) return 'warning';
+  return 'critical';
+}
+
+
+export function getAttendanceLevelColor(rate: number): string {
+  const level = getAttendanceLevel(rate);
+  switch (level) {
+    case 'excellent': return MTU_CHART_COLORS.success;
+    case 'good': return MTU_CHART_COLORS.primary;
+    case 'warning': return MTU_CHART_COLORS.warning;
+    case 'critical': return MTU_CHART_COLORS.error;
+  }
+}
 
 
 

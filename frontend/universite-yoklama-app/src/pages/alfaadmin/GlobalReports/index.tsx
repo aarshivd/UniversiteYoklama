@@ -15,6 +15,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { MultiSelect } from '@/components/atoms/Select';
 import { Badge } from '@/components/atoms/Badge';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
+import { useTranslation } from '@/hooks/useTranslation';
 import { safeStaggerVariants, safeStaggerItemVariants } from '@/utils/motion';
 
 import { useGlobalReports } from './hooks/useGlobalReports';
@@ -30,6 +31,7 @@ import SystemHealthFooter from './components/SystemHealthFooter';
 import ExportCenterModal from './components/ExportCenterModal';
 
 export default function GlobalReports() {
+  const { t } = useTranslation();
   const [filters, setFilters] = useState<ReportFilters>(defaultFilters);
   const [exportOpen, setExportOpen] = useState(false);
 
@@ -57,7 +59,7 @@ export default function GlobalReports() {
 
   const facultySelectOptions = (facultyOptions || []).map((f) => ({
     value: f.id,
-    label: f.name || f.code || 'İsimsiz Fakülte',
+    label: f.name || f.code || t('report.unnamedFaculty'),
   }));
 
   if (hasError) {
@@ -67,12 +69,12 @@ export default function GlobalReports() {
           <div className="text-center">
             <AlertTriangle className="w-12 h-12 text-mtu-orange-500 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
-              Veriler Yüklenemedi
+              {t('report.loadErrorTitle')}
             </h3>
             <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">
-              Raporlar yüklenirken bir hata oluştu. Lütfen tekrar deneyin.
+              {t('report.loadErrorDesc')}
             </p>
-            <Button onClick={() => refetch()}>Tekrar Dene</Button>
+            <Button onClick={() => refetch()}>{t('common.retry')}</Button>
           </div>
         </GlassCard>
       </div>
@@ -84,7 +86,7 @@ export default function GlobalReports() {
       <div className="flex items-center justify-center min-h-[60vh]" aria-live="polite">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">Raporlar yükleniyor...</p>
+          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">{t('report.loading')}</p>
         </div>
       </div>
     );
@@ -112,12 +114,12 @@ export default function GlobalReports() {
                 </div>
                 <div>
                   <div className="flex items-center gap-3 flex-wrap">
-                    <h1 className="text-2xl font-bold text-white">Üniversite Yoklama Raporu</h1>
+                    <h1 className="text-2xl font-bold text-white">{t('report.universityAttendanceReport')}</h1>
                   </div>
                   <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                    <Badge variant="primary" size="sm">{summaryStats.totalSessions} oturum</Badge>
-                    <Badge variant="warning" size="sm">{summaryStats.totalFaculties} fakülte</Badge>
-                    <Badge variant="success" size="sm">{summaryStats.totalCourses} ders</Badge>
+                    <Badge variant="primary" size="sm">{t('report.sessionBadge', { count: summaryStats.totalSessions })}</Badge>
+                    <Badge variant="warning" size="sm">{t('report.facultyBadge', { count: summaryStats.totalFaculties })}</Badge>
+                    <Badge variant="success" size="sm">{t('report.courseBadgeCount', { count: summaryStats.totalCourses })}</Badge>
                   </div>
                 </div>
               </div>
@@ -127,7 +129,7 @@ export default function GlobalReports() {
                   variant="glass"
                   onClick={() => setExportOpen(true)}
                 >
-                  Dışa Aktar
+                  {t('common.export')}
                 </Button>
               </div>
             </div>
@@ -147,7 +149,7 @@ export default function GlobalReports() {
             <div className="p-1.5 rounded-lg bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10">
               <Filter className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
             </div>
-            <span className="text-sm font-medium text-mtu-navy-900 dark:text-white">Filtreler</span>
+            <span className="text-sm font-medium text-mtu-navy-900 dark:text-white">{t('report.filtersLabel')}</span>
             {filters.facultyIds.length > 0 && (
               <Button
                 variant="ghost"
@@ -155,22 +157,22 @@ export default function GlobalReports() {
                 onClick={() => setFilters(defaultFilters)}
                 className="ml-auto text-mtu-gray-500 hover:text-mtu-navy-900 dark:text-mtu-gray-400 dark:hover:text-white"
               >
-                Temizle
+                {t('common.clear')}
               </Button>
             )}
           </div>
           <MultiSelect
-            label="Fakülte Seçimi"
-            placeholder="Fakülte seçiniz..."
+            label={t('report.facultySelectionLabel')}
+            placeholder={t('report.facultySelectPlaceholder')}
             value={filters.facultyIds}
             onChange={(vals) => {
-  
+
               const numericVals = vals.map((v) => (typeof v === 'number' ? v : parseInt(String(v), 10)));
               setFilters({ ...filters, facultyIds: numericVals });
             }}
             options={facultySelectOptions}
             variant="glass-light"
-            selectedLabel={(count) => `${count} fakülte seçildi`}
+            selectedLabel={(count) => t('report.facultiesSelected', { count })}
             searchable
           />
         </GlassCard>

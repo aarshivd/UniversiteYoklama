@@ -10,6 +10,7 @@ import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { toast } from '@/components/molecules/Toast';
+import { useTranslation } from '@/hooks/useTranslation';
 import * as XLSX from 'xlsx-js-style';
 import { exportFacultyCompleteReportPDF } from '@/utils/pdfExport';
 import { superAdminApi } from '@/services/api/superAdminApi';
@@ -38,6 +39,7 @@ const itemVariants = {
 };
 
 export default function FacultyReports() {
+  const { t } = useTranslation();
   const [filters, setFilters] = useState<FilterType>(defaultFilters);
 
   const {
@@ -218,7 +220,7 @@ export default function FacultyReports() {
       switch (format) {
         case 'pdf': {
           await exportFacultyCompleteReportPDF(completeReport, studentsAtRisk);
-          toast.success('PDF raporu başarıyla indirildi');
+          toast.success(t('report.exportPdfSuccess'));
           break;
         }
         case 'excel': {
@@ -436,13 +438,13 @@ export default function FacultyReports() {
           }
 
           XLSX.writeFile(wb, `MTU_Fakulte_Tam_Rapor_${dateStr}.xlsx`);
-          toast.success('Excel raporu başarıyla indirildi');
+          toast.success(t('report.exportExcelSuccess'));
           break;
         }
       }
     } catch (error) {
       handleApiError(error);
-      toast.error('Rapor dışa aktarılırken hata oluştu');
+      toast.error(t('report.exportError'));
     }
   };
 
@@ -451,7 +453,7 @@ export default function FacultyReports() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
-          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">Raporlar yükleniyor...</p>
+          <p className="text-mtu-gray-600 dark:text-mtu-gray-400">{t('report.loading')}</p>
         </div>
       </div>
     );
@@ -466,14 +468,14 @@ export default function FacultyReports() {
               <AlertTriangle className="w-8 h-8 text-orange-600 dark:text-orange-400" />
             </div>
             <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
-              Raporlar Yüklenemedi
+              {t('report.loadErrorTitle')}
             </h3>
             <p className="text-mtu-gray-600 dark:text-mtu-gray-400 mb-4">
-              Veriler yüklenirken bir hata oluştu. Lütfen tekrar deneyin.
+              {t('report.loadErrorDesc')}
             </p>
             <Button onClick={() => refetch()} variant="primary">
               <RefreshCw className="w-4 h-4 mr-2" />
-              Yeniden Dene
+              {t('common.retry')}
             </Button>
           </div>
         </GlassCard>
@@ -498,11 +500,11 @@ export default function FacultyReports() {
               </div>
               <div>
                 <div className="flex items-center gap-3 flex-wrap">
-                  <h1 className="text-2xl font-bold text-white">Fakülte Raporları</h1>
-                  <Badge variant="primary">{summaryStats.totalDepartments} bölüm</Badge>
+                  <h1 className="text-2xl font-bold text-white">{t('report.facultyReports')}</h1>
+                  <Badge variant="primary">{t('report.departmentBadge', { count: summaryStats.totalDepartments })}</Badge>
                 </div>
                 <p className="text-mtu-gray-200 dark:text-mtu-gray-300 mt-1">
-                  {overview?.facultyName || 'Fakülte'} detaylı performans analizi
+                  {overview?.facultyName || t('report.facultyFallback')} {t('report.detailedPerformanceAnalysis')}
                 </p>
               </div>
             </div>

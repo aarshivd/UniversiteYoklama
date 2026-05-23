@@ -5,7 +5,7 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import {
-  Search, CheckCircle2, XCircle, AlertTriangle, MapPin, Clock, Users,
+  Search, CheckCircle2, XCircle, AlertTriangle, MapPin, Clock, Users, FileText,
 } from 'lucide-react-native';
 import { ListScaffold } from '@components/scaffolds/ListScaffold';
 import { GlassCard } from '@components/glass/GlassCard';
@@ -273,6 +273,19 @@ function StudentRow({
             <Text style={{ fontSize: 10, color: colors.text.tertiary, fontFamily: 'monospace', marginTop: 2 }} numberOfLines={1}>
               IP: {student.ipAddress}
             </Text>
+          )}
+          {!isPresent && student.notAttendedReason && (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4, marginTop: 4 }}>
+              <FileText size={11} color={colors.text.tertiary} style={{ marginTop: 2 }} />
+              <Text style={{
+                fontSize: 11,
+                color: colors.text.tertiary,
+                flex: 1,
+                fontStyle: 'italic',
+              }} numberOfLines={2}>
+                {student.notAttendedReason}
+              </Text>
+            </View>
           )}
         </View>
         <Badge text={badgeText} variant={badgeVariant} size="sm" />

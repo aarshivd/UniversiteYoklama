@@ -487,6 +487,8 @@ builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 builder.Services.AddScoped<IThreatEventService, ThreatEventService>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IReportAuthorizationService, ReportAuthorizationService>();
+builder.Services.AddScoped<UniversiteYoklamaAPI.Services.Reports.IReportExportService, UniversiteYoklamaAPI.Services.Reports.ReportExportService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IScheduleService, ScheduleService>();
 builder.Services.AddScoped<IScheduleConflictService, ScheduleConflictService>();

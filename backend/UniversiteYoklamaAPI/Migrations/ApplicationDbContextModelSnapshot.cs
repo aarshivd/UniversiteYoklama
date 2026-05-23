@@ -179,6 +179,9 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.HasIndex("SessionId", "StudentId")
                         .IsUnique();
 
+                    b.HasIndex("StudentId", "IsPresent")
+                        .HasDatabaseName("IX_AttendanceRecords_StudentId_IsPresent");
+
                     b.ToTable("AttendanceRecords", t =>
                         {
                             t.HasCheckConstraint("CK_AttendanceRecords_Latitude", "[LocationLatitude] IS NULL OR ([LocationLatitude] >= -90 AND [LocationLatitude] <= 90)");
@@ -275,8 +278,6 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.HasIndex("ClassroomId");
 
-                    b.HasIndex("CourseId");
-
                     b.HasIndex("ExamSessionId");
 
                     b.HasIndex("SemesterId");
@@ -285,6 +286,9 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasDatabaseName("IX_AttendanceSessions_StartTime");
 
                     b.HasIndex("TeacherId");
+
+                    b.HasIndex("CourseId", "StartTime")
+                        .HasDatabaseName("IX_AttendanceSessions_CourseId_StartTime");
 
                     b.HasIndex("IsActive", "EndTime")
                         .HasDatabaseName("IX_AttendanceSessions_IsActive_EndTime");
@@ -2522,13 +2526,14 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CourseId");
-
                     b.HasIndex("IsActive")
                         .HasDatabaseName("IX_StudentCourses_IsActive");
 
                     b.HasIndex("SemesterId")
                         .HasDatabaseName("IX_StudentCourses_SemesterId");
+
+                    b.HasIndex("CourseId", "IsActive")
+                        .HasDatabaseName("IX_StudentCourses_CourseId_IsActive");
 
                     b.HasIndex("SemesterId", "IsFailedByAbsence")
                         .HasDatabaseName("IX_StudentCourses_Semester_Failed")

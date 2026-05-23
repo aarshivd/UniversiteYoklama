@@ -389,6 +389,8 @@ namespace UniversiteYoklamaAPI.Services
             ReportFilterDto? filter = null, int? departmentId = null)
         {
             var coursesQuery = _context.Courses
+                .AsNoTracking()
+                .AsSplitQuery()
                 .Include(c => c.Teacher)
                 .Include(c => c.StudentCourses)
                 .Include(c => c.SessionTemplates)
@@ -414,6 +416,7 @@ namespace UniversiteYoklamaAPI.Services
             foreach (var course in courses)
             {
                 var sessionsQuery = _context.AttendanceSessions
+                    .AsNoTracking()
                     .Include(s => s.AttendanceRecords)
                     .Include(s => s.Classroom)
                     .Where(s => s.CourseId == course.Id && !s.ExamSessionId.HasValue);
@@ -738,6 +741,8 @@ namespace UniversiteYoklamaAPI.Services
             int sessionId, int? departmentId = null, int? userId = null)
         {
             var session = await _context.AttendanceSessions
+                .AsNoTracking()
+                .AsSplitQuery()
                 .Include(s => s.Course)
                     .ThenInclude(c => c!.Teacher)
                 .Include(s => s.Course)
@@ -861,7 +866,7 @@ namespace UniversiteYoklamaAPI.Services
                     StudentNumber = student.StudentNumber ?? "Unknown",
                     StudentName = studentName,
                     IsPresent = attendanceRecord?.IsPresent ?? false,
-                    AttendanceTime = attendanceRecord?.Timestamp,
+                    AttendanceTime = _timeService.ToLocalTime(attendanceRecord?.Timestamp),
                     IsLocationValid = attendanceRecord?.IsLocationValid ?? false,
                     DistanceFromClassroom = finalDistance,
                     AttendanceStatus = attendanceStatus,
@@ -869,7 +874,7 @@ namespace UniversiteYoklamaAPI.Services
                     ExcuseReason = excuse?.Reason,
                     ExcuseStatus = excuse?.Status.ToString(),
                     AttemptCount = attemptCount,
-                    LastAttemptTime = latestAttempt?.AttemptTime,
+                    LastAttemptTime = _timeService.ToLocalTime(latestAttempt?.AttemptTime),
                     LastFailureReason = failureReason,
                     MarkSource = attendanceRecord?.MarkSource.ToString() ?? "Qr",
                     MarkedByName = attendanceRecord?.MarkedBy != null

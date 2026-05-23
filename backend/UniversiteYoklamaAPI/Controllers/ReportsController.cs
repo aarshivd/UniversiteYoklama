@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using System.Security.Claims;
 using UniversiteYoklamaAPI.DTOs;
+using UniversiteYoklamaAPI.Models;
 using UniversiteYoklamaAPI.Services;
-using System.Collections.Generic;
-using System.Threading.Tasks;
+using UniversiteYoklamaAPI.Services.Reports;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -14,10 +15,20 @@ namespace UniversiteYoklamaAPI.Controllers
     public class ReportsController : ControllerBase
     {
         private readonly IReportService _reportService;
+        private readonly IReportAuthorizationService _auth;
+        private readonly IReportExportService _exportService;
+        private readonly IAuditLogService _auditLogService;
 
-        public ReportsController(IReportService reportService)
+        public ReportsController(
+            IReportService reportService,
+            IReportAuthorizationService auth,
+            IReportExportService exportService,
+            IAuditLogService auditLogService)
         {
             _reportService = reportService;
+            _auth = auth;
+            _exportService = exportService;
+            _auditLogService = auditLogService;
         }
 
         private int GetCurrentUserId()
@@ -40,12 +51,22 @@ namespace UniversiteYoklamaAPI.Controllers
             return departmentId;
         }
 
+        private int? GetCurrentUserFacultyId()
+        {
+            var facultyClaim = User.FindFirstValue("FacultyId");
+            if (string.IsNullOrEmpty(facultyClaim) || !int.TryParse(facultyClaim, out int facultyId))
+            {
+                return null;
+            }
+            return facultyId;
+        }
+
         private string GetCurrentUserRole()
         {
             return User.FindFirstValue(ClaimTypes.Role) ?? "";
         }
 
-        private BadRequestObjectResult? ValidateDateRange(ReportFilterDto? filter)
+        private BadRequestObjectResult? ValidateFilter(ReportFilterDto? filter)
         {
             if (filter?.StartDate.HasValue == true && filter?.EndDate.HasValue == true)
             {
@@ -57,121 +78,142 @@ namespace UniversiteYoklamaAPI.Controllers
                     return BadRequest(ApiResponseDto<object>.ErrorResult(
                         "Maksimum 1 yıllık rapor alınabilir."));
             }
+
+            if (filter?.SemesterId.HasValue == true &&
+                (filter.StartDate.HasValue || filter.EndDate.HasValue))
+            {
+                return BadRequest(ApiResponseDto<object>.ErrorResult(
+                    "SemesterId ile StartDate/EndDate aynı anda kullanılamaz."));
+            }
+
             return null;
         }
 
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("student/{studentId}/course/{courseId}")]
-        [Authorize(Roles = "Student,Admin")]
+        [Authorize(Roles = "Student,Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<StudentAttendanceReportDto>>> GetStudentCourseReport(
             int studentId, int courseId, [FromQuery] ReportFilterDto? filter = null, CancellationToken cancellationToken = default)
         {
-            var dateError = ValidateDateRange(filter);
-            if (dateError != null) return dateError;
+            var validationError = ValidateFilter(filter);
+            if (validationError != null) return validationError;
 
             try
             {
                 var currentUserId = GetCurrentUserId();
-                var userRole = GetCurrentUserRole();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
 
-                if (userRole == "Student" && currentUserId != studentId)
+                if (!await _auth.CanAccessStudentReportAsync(currentUserId, role, deptId, facId, studentId))
                     return Forbid();
 
-                var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
+                if (!await _auth.CanAccessCourseReportAsync(currentUserId, role, deptId, facId, courseId))
+                    return Forbid();
 
                 var report = await _reportService.GetStudentAttendanceReportAsync(studentId, courseId, filter);
                 return Ok(ApiResponseDto<StudentAttendanceReportDto>.SuccessResult(report));
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException)
             {
                 return BadRequest(ApiResponseDto<StudentAttendanceReportDto>.ErrorResult("Sunucu hatasi."));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<StudentAttendanceReportDto>.ErrorResult(
                     "Rapor alınırken hata oluştu"));
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("student/{studentId}/all-courses")]
-        [Authorize(Roles = "Student,Admin")]
+        [Authorize(Roles = "Student,Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentAttendanceReportDto>>>> GetStudentAllCoursesReport(
             int studentId, [FromQuery] ReportFilterDto? filter = null, CancellationToken cancellationToken = default)
         {
-            var dateError = ValidateDateRange(filter);
-            if (dateError != null) return dateError;
+            var validationError = ValidateFilter(filter);
+            if (validationError != null) return validationError;
 
             try
             {
                 var currentUserId = GetCurrentUserId();
-                var userRole = GetCurrentUserRole();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
 
-                if (userRole == "Student" && currentUserId != studentId)
+                if (!await _auth.CanAccessStudentReportAsync(currentUserId, role, deptId, facId, studentId))
                     return Forbid();
-                
-                var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
 
+                var departmentId = role == "Admin" ? deptId : null;
                 var reports = await _reportService.GetStudentAllCoursesReportAsync(studentId, filter, departmentId);
                 return Ok(ApiResponseDto<List<StudentAttendanceReportDto>>.SuccessResult(reports));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<StudentAttendanceReportDto>>.ErrorResult(
                     "Raporlar alınırken hata oluştu"));
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("student/{studentId}/courses-detailed")]
-        [Authorize(Roles = "Student,Admin")]
+        [Authorize(Roles = "Student,Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentCourseDetailReportDto>>>> GetStudentCoursesDetailed(
             int studentId, [FromQuery] ReportFilterDto? filter = null)
         {
-            var dateError = ValidateDateRange(filter);
-            if (dateError != null) return dateError;
+            var validationError = ValidateFilter(filter);
+            if (validationError != null) return validationError;
 
             try
             {
                 var currentUserId = GetCurrentUserId();
-                var userRole = GetCurrentUserRole();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
 
-                if (userRole == "Student" && currentUserId != studentId)
+                if (!await _auth.CanAccessStudentReportAsync(currentUserId, role, deptId, facId, studentId))
                     return Forbid();
-                
-                var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
 
+                var departmentId = role == "Admin" ? deptId : null;
                 var reports = await _reportService.GetStudentCoursesDetailedReportAsync(studentId, filter, departmentId);
                 return Ok(ApiResponseDto<List<StudentCourseDetailReportDto>>.SuccessResult(reports));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<StudentCourseDetailReportDto>>.ErrorResult(
                     "Detaylı raporlar alınırken hata oluştu"));
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("student/{studentId}/course/{courseId}/sessions")]
-        [Authorize(Roles = "Student,Admin")]
+        [Authorize(Roles = "Student,Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentSessionDetailDto>>>> GetCourseSessionsForStudent(
             int studentId, int courseId)
         {
             try
             {
                 var currentUserId = GetCurrentUserId();
-                var userRole = GetCurrentUserRole();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
 
-                if (userRole == "Student" && currentUserId != studentId)
+                if (!await _auth.CanAccessStudentReportAsync(currentUserId, role, deptId, facId, studentId))
                     return Forbid();
 
-                var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
+                if (!await _auth.CanAccessCourseReportAsync(currentUserId, role, deptId, facId, courseId))
+                    return Forbid();
 
+                var departmentId = role == "Admin" ? deptId : null;
                 var sessions = await _reportService.GetCourseSessionsForStudentAsync(studentId, courseId, departmentId);
                 return Ok(ApiResponseDto<List<StudentSessionDetailDto>>.SuccessResult(sessions));
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException)
             {
                 return BadRequest(ApiResponseDto<List<StudentSessionDetailDto>>.ErrorResult("Sunucu hatasi."));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<StudentSessionDetailDto>>.ErrorResult(
                     "Oturum detayları alınırken hata oluştu"));
@@ -179,117 +221,124 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("course/{courseId}")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<CourseAttendanceReportDto>>> GetCourseReport(
             int courseId, [FromQuery] ReportFilterDto? filter = null, CancellationToken cancellationToken = default)
         {
-            var dateError = ValidateDateRange(filter);
-            if (dateError != null) return dateError;
+            var validationError = ValidateFilter(filter);
+            if (validationError != null) return validationError;
 
             try
             {
                 var currentUserId = GetCurrentUserId();
-                var userRole = GetCurrentUserRole();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
 
-                var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
-
-                var report = await _reportService.GetCourseAttendanceReportAsync(courseId, filter, departmentId);
-
-                if (userRole == "Teacher" && report.TeacherId != currentUserId)
+                if (!await _auth.CanAccessCourseReportAsync(currentUserId, role, deptId, facId, courseId))
                     return Forbid("Bu dersin raporunu görmeye yetkiniz yok.");
 
+                var departmentId = role == "Admin" ? deptId : null;
+                var report = await _reportService.GetCourseAttendanceReportAsync(courseId, filter, departmentId);
                 return Ok(ApiResponseDto<CourseAttendanceReportDto>.SuccessResult(report));
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException)
             {
                 return BadRequest(ApiResponseDto<CourseAttendanceReportDto>.ErrorResult("Sunucu hatasi."));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<CourseAttendanceReportDto>.ErrorResult(
                     "Rapor alınırken hata oluştu"));
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("teacher/{teacherId}/all-courses")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<CourseAttendanceReportDto>>>> GetTeacherCoursesReport(
             int teacherId, [FromQuery] ReportFilterDto? filter = null)
         {
-            var dateError = ValidateDateRange(filter);
-            if (dateError != null) return dateError;
+            var validationError = ValidateFilter(filter);
+            if (validationError != null) return validationError;
 
             try
             {
                 var currentUserId = GetCurrentUserId();
-                var userRole = GetCurrentUserRole();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
 
-                if (userRole == "Teacher" && currentUserId != teacherId)
+                if (!await _auth.CanAccessTeacherReportAsync(currentUserId, role, deptId, facId, teacherId))
                     return Forbid();
-                
-                var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
 
+                var departmentId = role == "Admin" ? deptId : null;
                 var reports = await _reportService.GetTeacherCoursesReportAsync(teacherId, filter, departmentId);
                 return Ok(ApiResponseDto<List<CourseAttendanceReportDto>>.SuccessResult(reports));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<CourseAttendanceReportDto>>.ErrorResult(
                     "Raporlar alınırken hata oluştu"));
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("teacher/{teacherId}/detailed-courses")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<DetailedCourseReportDto>>>> GetDetailedTeacherCoursesReport(
             int teacherId, [FromQuery] ReportFilterDto? filter = null)
         {
-            var dateError = ValidateDateRange(filter);
-            if (dateError != null) return dateError;
+            var validationError = ValidateFilter(filter);
+            if (validationError != null) return validationError;
 
             try
             {
                 var currentUserId = GetCurrentUserId();
-                var userRole = GetCurrentUserRole();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
 
-                if (userRole == "Teacher" && currentUserId != teacherId)
+                if (!await _auth.CanAccessTeacherReportAsync(currentUserId, role, deptId, facId, teacherId))
                     return Forbid();
 
-                var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
-                
+                var departmentId = role == "Admin" ? deptId : null;
                 var reports = await _reportService.GetDetailedTeacherCoursesReportAsync(teacherId, filter, departmentId);
                 return Ok(ApiResponseDto<List<DetailedCourseReportDto>>.SuccessResult(reports));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<DetailedCourseReportDto>>.ErrorResult(
                     "Detaylı raporlar alınırken hata oluştu"));
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("teacher/{teacherId}/risk-summary")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<TeacherRiskSummaryDto>>> GetTeacherRiskSummary(
             int teacherId, [FromQuery] ReportFilterDto? filter = null)
         {
-            var dateError = ValidateDateRange(filter);
-            if (dateError != null) return dateError;
+            var validationError = ValidateFilter(filter);
+            if (validationError != null) return validationError;
 
             try
             {
                 var currentUserId = GetCurrentUserId();
-                var userRole = GetCurrentUserRole();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
 
-                if (userRole == "Teacher" && currentUserId != teacherId)
+                if (!await _auth.CanAccessTeacherReportAsync(currentUserId, role, deptId, facId, teacherId))
                     return Forbid();
-                
-                var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
 
+                var departmentId = role == "Admin" ? deptId : null;
                 var summary = await _reportService.GetTeacherRiskSummaryAsync(teacherId, filter, departmentId);
                 return Ok(ApiResponseDto<TeacherRiskSummaryDto>.SuccessResult(summary));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<TeacherRiskSummaryDto>.ErrorResult(
                     "Risk özeti alınırken hata oluştu"));
@@ -297,19 +346,15 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("Admin/general-report")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<AdminReportDto>>> GetAdminReports(
             [FromQuery] DateTime? startDate,
             [FromQuery] DateTime? endDate)
         {
-            if (startDate.HasValue && endDate.HasValue)
-            {
-                if (endDate < startDate)
-                    return BadRequest(ApiResponseDto<object>.ErrorResult("Bitiş tarihi başlangıç tarihinden önce olamaz."));
-                if ((endDate.Value - startDate.Value).TotalDays > 366)
-                    return BadRequest(ApiResponseDto<object>.ErrorResult("Maksimum 1 yıllık rapor alınabilir."));
-            }
+            var validationError = ValidateFilter(new ReportFilterDto { StartDate = startDate, EndDate = endDate });
+            if (validationError != null) return validationError;
 
             try
             {
@@ -320,27 +365,24 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Danışman bölüm bilgisi bulunamadı."));
                 }
 
-                var report = await _reportService.GetAdminReportAsync(
-                    startDate,
-                    endDate,
-                    departmentId);
-
+                var report = await _reportService.GetAdminReportAsync(startDate, endDate, departmentId);
                 return Ok(ApiResponseDto<AdminReportDto>.SuccessResult(report));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<AdminReportDto>.ErrorResult(
                     "Rapor oluşturulurken hata oluştu"));
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("Admin/dashboard")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<AdminAttendanceReportDto>>> GetAdminDashboardReport(
             [FromQuery] ReportFilterDto? filter = null)
         {
-            var dateError = ValidateDateRange(filter);
-            if (dateError != null) return dateError;
+            var validationError = ValidateFilter(filter);
+            if (validationError != null) return validationError;
 
             try
             {
@@ -353,20 +395,21 @@ namespace UniversiteYoklamaAPI.Controllers
                 var report = await _reportService.GetAdminDashboardReportAsync(filter, departmentId);
                 return Ok(ApiResponseDto<AdminAttendanceReportDto>.SuccessResult(report));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<AdminAttendanceReportDto>.ErrorResult(
                     "Dashboard raporu alınırken hata oluştu"));
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("Admin/detailed-courses")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<DetailedCourseReportDto>>>> GetDetailedAdminCoursesReport(
             [FromQuery] ReportFilterDto? filter = null)
         {
-            var dateError = ValidateDateRange(filter);
-            if (dateError != null) return dateError;
+            var validationError = ValidateFilter(filter);
+            if (validationError != null) return validationError;
 
             try
             {
@@ -379,13 +422,14 @@ namespace UniversiteYoklamaAPI.Controllers
                 var reports = await _reportService.GetDetailedAdminCoursesReportAsync(filter, departmentId);
                 return Ok(ApiResponseDto<List<DetailedCourseReportDto>>.SuccessResult(reports));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<DetailedCourseReportDto>>.ErrorResult(
                     "Detaylı raporlar alınırken hata oluştu"));
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("Admin/students-at-risk")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<StudentAtRiskDetailDto>>>> GetStudentsAtRisk(
@@ -402,20 +446,21 @@ namespace UniversiteYoklamaAPI.Controllers
                 var students = await _reportService.GetStudentsAtRiskAsync(minAttendancePercentage, departmentId);
                 return Ok(ApiResponseDto<List<StudentAtRiskDetailDto>>.SuccessResult(students));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<StudentAtRiskDetailDto>>.ErrorResult(
                     "Risk raporu alınırken hata oluştu"));
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("Admin/risk-summary")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<TeacherRiskSummaryDto>>> GetAdminRiskSummary(
             [FromQuery] ReportFilterDto? filter = null)
         {
-            var dateError = ValidateDateRange(filter);
-            if (dateError != null) return dateError;
+            var validationError = ValidateFilter(filter);
+            if (validationError != null) return validationError;
 
             try
             {
@@ -428,7 +473,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var summary = await _reportService.GetAdminRiskSummaryAsync(filter, departmentId);
                 return Ok(ApiResponseDto<TeacherRiskSummaryDto>.SuccessResult(summary));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<TeacherRiskSummaryDto>.ErrorResult(
                     "Risk özeti alınırken hata oluştu"));
@@ -436,20 +481,28 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("session/{sessionId}")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<SessionReportDto>>> GetSessionReport(int sessionId)
         {
             try
             {
-                var userRole = GetCurrentUserRole();
-                var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
-                var teacherId = userRole == "Teacher" ? GetCurrentUserId() : (int?)null;
+                var currentUserId = GetCurrentUserId();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
+
+                if (!await _auth.CanAccessSessionReportAsync(currentUserId, role, deptId, facId, sessionId))
+                    return Forbid("Bu oturum raporunu görmeye yetkiniz yok.");
+
+                var departmentId = role == "Admin" ? deptId : null;
+                var teacherId = role == "Teacher" ? currentUserId : (int?)null;
 
                 var report = await _reportService.GetSessionReportAsync(sessionId, departmentId, teacherId);
                 return Ok(ApiResponseDto<SessionReportDto>.SuccessResult(report));
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException)
             {
                 return BadRequest(ApiResponseDto<SessionReportDto>.ErrorResult("Sunucu hatasi."));
             }
@@ -457,27 +510,35 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 return Forbid("Bu oturum raporunu görmeye yetkiniz yok.");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<SessionReportDto>.ErrorResult(
                     "Oturum raporu alınırken hata oluştu"));
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("session/{sessionId}/detailed")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<DetailedSessionReportDto>>> GetDetailedSessionReport(int sessionId)
         {
             try
             {
-                var userRole = GetCurrentUserRole();
-                var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
-                var teacherId = userRole == "Teacher" ? GetCurrentUserId() : (int?)null;
+                var currentUserId = GetCurrentUserId();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
+
+                if (!await _auth.CanAccessSessionReportAsync(currentUserId, role, deptId, facId, sessionId))
+                    return Forbid("Bu detaylı oturum raporunu görmeye yetkiniz yok.");
+
+                var departmentId = role == "Admin" ? deptId : null;
+                var teacherId = role == "Teacher" ? currentUserId : (int?)null;
 
                 var report = await _reportService.GetDetailedSessionReportAsync(sessionId, departmentId, teacherId);
                 return Ok(ApiResponseDto<DetailedSessionReportDto>.SuccessResult(report));
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException)
             {
                 return BadRequest(ApiResponseDto<DetailedSessionReportDto>.ErrorResult("Sunucu hatasi."));
             }
@@ -485,7 +546,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 return Forbid("Bu detaylı oturum raporunu görmeye yetkiniz yok.");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<DetailedSessionReportDto>.ErrorResult(
                     "Detaylı oturum raporu alınırken hata oluştu"));
@@ -493,20 +554,28 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("course/{courseId}/risk-analysis")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<CourseRiskAnalysisDto>>> GetCourseRiskAnalysis(int courseId)
         {
             try
             {
-                var userRole = GetCurrentUserRole();
-                var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
-                var teacherId = userRole == "Teacher" ? GetCurrentUserId() : (int?)null;
+                var currentUserId = GetCurrentUserId();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
+
+                if (!await _auth.CanAccessCourseReportAsync(currentUserId, role, deptId, facId, courseId))
+                    return Forbid("Bu dersin risk analizini görmeye yetkiniz yok.");
+
+                var departmentId = role == "Admin" ? deptId : null;
+                var teacherId = role == "Teacher" ? currentUserId : (int?)null;
 
                 var analysis = await _reportService.GetCourseRiskAnalysisAsync(courseId, departmentId, teacherId);
                 return Ok(ApiResponseDto<CourseRiskAnalysisDto>.SuccessResult(analysis));
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException)
             {
                 return BadRequest(ApiResponseDto<CourseRiskAnalysisDto>.ErrorResult("Sunucu hatasi."));
             }
@@ -514,7 +583,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 return Forbid("Bu dersin risk analizini görmeye yetkiniz yok.");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<CourseRiskAnalysisDto>.ErrorResult(
                     "Risk analizi alınırken hata oluştu"));
@@ -522,6 +591,7 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("Admin/courses-overview")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<AdminCourseOverviewDto>>>> GetAdminCoursesOverview()
@@ -537,29 +607,37 @@ namespace UniversiteYoklamaAPI.Controllers
                 var courses = await _reportService.GetAdminCoursesOverviewAsync(departmentId);
                 return Ok(ApiResponseDto<List<AdminCourseOverviewDto>>.SuccessResult(courses));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<AdminCourseOverviewDto>>.ErrorResult(
                     "Ders listesi alınırken hata oluştu"));
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("Admin/course/{courseId}/sessions")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<CourseSessionSummaryDto>>>> GetCourseSessionsSummary(int courseId)
         {
             try
             {
-                var departmentId = GetCurrentUserDepartmentId();
-                if (!departmentId.HasValue)
+                var currentUserId = GetCurrentUserId();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
+
+                if (!deptId.HasValue)
                 {
                     return Forbid("Bölüm bilgisi olmayan danışman oturum özetini alamaz.");
                 }
 
-                var sessions = await _reportService.GetCourseSessionsSummaryAsync(courseId, departmentId);
+                if (!await _auth.CanAccessCourseReportAsync(currentUserId, role, deptId, facId, courseId))
+                    return Forbid("Bu dersin oturum listesini görmeye yetkiniz yok.");
+
+                var sessions = await _reportService.GetCourseSessionsSummaryAsync(courseId, deptId);
                 return Ok(ApiResponseDto<List<CourseSessionSummaryDto>>.SuccessResult(sessions));
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException)
             {
                 return BadRequest(ApiResponseDto<List<CourseSessionSummaryDto>>.ErrorResult("Sunucu hatasi."));
             }
@@ -567,28 +645,35 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 return Forbid("Bu dersin oturum listesini görmeye yetkiniz yok.");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<CourseSessionSummaryDto>>.ErrorResult(
                     "Oturum listesi alınırken hata oluştu"));
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("Admin/session/{sessionId}/attendance-details")]
         [Authorize(Roles = "Admin,Teacher,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<SessionAttendanceReportDto>>> GetSessionAttendanceDetails(int sessionId)
         {
             try
             {
-                var userRole = GetCurrentUserRole();
-                var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
-                var teacherId = userRole == "Teacher" ? GetCurrentUserId() : (int?)null;
+                var currentUserId = GetCurrentUserId();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
+
+                if (!await _auth.CanAccessSessionReportAsync(currentUserId, role, deptId, facId, sessionId))
+                    return Forbid("Bu oturumun detaylarını görmeye yetkiniz yok.");
+
+                var departmentId = role == "Admin" ? deptId : null;
+                var teacherId = role == "Teacher" ? currentUserId : (int?)null;
 
                 var report = await _reportService.GetSessionAttendanceDetailsAsync(sessionId, departmentId, teacherId);
-                
                 return Ok(ApiResponseDto<SessionAttendanceReportDto>.SuccessResult(report));
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException)
             {
                 return BadRequest(ApiResponseDto<SessionAttendanceReportDto>.ErrorResult("Sunucu hatasi."));
             }
@@ -596,12 +681,14 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 return Forbid("Bu oturumun detaylarını görmeye yetkiniz yok.");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<SessionAttendanceReportDto>.ErrorResult(
                     "Oturum detayları alınırken hata oluştu."));
             }
         }
+
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("Admin/exam-attendance")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<ExamAttendanceReportDto>>>> GetExamAttendanceReport(
@@ -626,6 +713,7 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("teacher/{teacherId}/courses-overview")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<TeacherCourseOverviewDto>>>> GetTeacherCoursesOverview(int teacherId)
@@ -633,13 +721,14 @@ namespace UniversiteYoklamaAPI.Controllers
             try
             {
                 var currentUserId = GetCurrentUserId();
-                var userRole = GetCurrentUserRole();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
 
-                if (userRole == "Teacher" && currentUserId != teacherId)
+                if (!await _auth.CanAccessTeacherReportAsync(currentUserId, role, deptId, facId, teacherId))
                     return Forbid();
 
-                var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
-
+                var departmentId = role == "Admin" ? deptId : null;
                 var courses = await _reportService.GetTeacherCoursesOverviewAsync(teacherId, departmentId);
                 return Ok(ApiResponseDto<List<TeacherCourseOverviewDto>>.SuccessResult(courses));
             }
@@ -647,13 +736,14 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 return Forbid("Bu öğretmenin derslerini görmeye yetkiniz yok.");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<TeacherCourseOverviewDto>>.ErrorResult(
                     "Ders listesi alınırken hata oluştu"));
             }
         }
 
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("teacher/{teacherId}/course/{courseId}/sessions")]
         [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<TeacherSessionSummaryDto>>>> GetTeacherCourseSessionsSummary(
@@ -662,17 +752,21 @@ namespace UniversiteYoklamaAPI.Controllers
             try
             {
                 var currentUserId = GetCurrentUserId();
-                var userRole = GetCurrentUserRole();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
 
-                if (userRole == "Teacher" && currentUserId != teacherId)
+                if (!await _auth.CanAccessTeacherReportAsync(currentUserId, role, deptId, facId, teacherId))
                     return Forbid();
-                
-                var departmentId = userRole == "Admin" ? GetCurrentUserDepartmentId() : null;
 
+                if (!await _auth.CanAccessCourseReportAsync(currentUserId, role, deptId, facId, courseId))
+                    return Forbid();
+
+                var departmentId = role == "Admin" ? deptId : null;
                 var sessions = await _reportService.GetTeacherCourseSessionsSummaryAsync(teacherId, courseId, departmentId);
                 return Ok(ApiResponseDto<List<TeacherSessionSummaryDto>>.SuccessResult(sessions));
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException)
             {
                 return BadRequest(ApiResponseDto<List<TeacherSessionSummaryDto>>.ErrorResult("Sunucu hatasi."));
             }
@@ -680,11 +774,180 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 return Forbid("Bu dersin oturum listesini görmeye yetkiniz yok.");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<TeacherSessionSummaryDto>>.ErrorResult(
                     "Oturum listesi alınırken hata oluştu"));
             }
         }
+
+        #region Export Endpoints (F13.2)
+
+        private static (string mime, string ext) ResolveFormat(string? format)
+        {
+            return (format?.ToLowerInvariant() ?? "pdf") switch
+            {
+                "xlsx" or "excel" => ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"),
+                _ => ("application/pdf", "pdf"),
+            };
+        }
+
+        private async Task AuditExportAsync(string reportName, string format, int? entityId)
+        {
+            try
+            {
+                await _auditLogService.LogAsync(
+                    AuditActions.ReportExported,
+                    GetCurrentUserId(),
+                    $"{reportName} exported as {format}",
+                    HttpContext,
+                    entityType: "Report",
+                    entityId: entityId);
+            }
+            catch { }
+        }
+
+        [HttpGet("session/{sessionId}/export")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<IActionResult> ExportSessionAttendance(int sessionId, [FromQuery] string? format = "pdf")
+        {
+            try
+            {
+                var deptId = GetCurrentUserDepartmentId();
+                var report = await _reportService.GetSessionAttendanceDetailsAsync(sessionId, deptId, GetCurrentUserId());
+
+                var role = GetCurrentUserRole();
+                foreach (var student in report.StudentAttendances)
+                {
+                    ReportPiiPolicy.RedactSessionStudent(student, role);
+                }
+
+                var (mime, ext) = ResolveFormat(format);
+                byte[] bytes = ext == "xlsx"
+                    ? _exportService.GenerateSessionAttendanceExcel(report)
+                    : _exportService.GenerateSessionAttendancePdf(report);
+
+                await AuditExportAsync("SessionAttendance", ext, sessionId);
+                var filename = $"oturum-{sessionId}-{DateTime.UtcNow:yyyyMMdd-HHmm}.{ext}";
+                return File(bytes, mime, filename);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Rapor dışa aktarılırken hata oluştu."));
+            }
+        }
+
+        [HttpGet("student/{studentId}/course/{courseId}/export")]
+        [Authorize(Roles = "Student,Teacher,Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<IActionResult> ExportStudentCourseReport(
+            int studentId, int courseId, [FromQuery] string? format = "pdf",
+            [FromQuery] ReportFilterDto? filter = null, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var currentUserId = GetCurrentUserId();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
+
+                if (!await _auth.CanAccessStudentReportAsync(currentUserId, role, deptId, facId, studentId))
+                    return Forbid();
+
+                var report = await _reportService.GetStudentAttendanceReportAsync(studentId, courseId, filter);
+
+                report.AttendanceDetails = report.AttendanceDetails
+                    .Select(d => ReportPiiPolicy.RedactAttendanceDetail(d, role)).ToList();
+
+                var (mime, ext) = ResolveFormat(format);
+                byte[] bytes = ext == "xlsx"
+                    ? _exportService.GenerateStudentReportExcel(report)
+                    : _exportService.GenerateStudentReportPdf(report);
+
+                await AuditExportAsync("StudentCourseReport", ext, courseId);
+                var filename = $"ogrenci-{studentId}-ders-{courseId}-{DateTime.UtcNow:yyyyMMdd}.{ext}";
+                return File(bytes, mime, filename);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Rapor dışa aktarılırken hata oluştu."));
+            }
+        }
+
+        [HttpGet("course/{courseId}/export")]
+        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<IActionResult> ExportCourseReport(
+            int courseId, [FromQuery] string? format = "pdf",
+            [FromQuery] ReportFilterDto? filter = null, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var currentUserId = GetCurrentUserId();
+                var role = GetCurrentUserRole();
+                var deptId = GetCurrentUserDepartmentId();
+                var facId = GetCurrentUserFacultyId();
+
+                if (!await _auth.CanAccessCourseReportAsync(currentUserId, role, deptId, facId, courseId))
+                    return Forbid();
+
+                var report = await _reportService.GetCourseAttendanceReportAsync(courseId, filter, deptId);
+
+                var (mime, ext) = ResolveFormat(format);
+                byte[] bytes = ext == "xlsx"
+                    ? _exportService.GenerateCourseSummaryExcel(report)
+                    : _exportService.GenerateCourseSummaryPdf(report);
+
+                await AuditExportAsync("CourseReport", ext, courseId);
+                var filename = $"ders-{courseId}-{DateTime.UtcNow:yyyyMMdd}.{ext}";
+                return File(bytes, mime, filename);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Rapor dışa aktarılırken hata oluştu."));
+            }
+        }
+
+        [HttpGet("Admin/exam-attendance/export")]
+        [Authorize(Roles = "Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<IActionResult> ExportExamAttendance([FromQuery] int semesterId, [FromQuery] string? format = "pdf")
+        {
+            try
+            {
+                var deptId = GetCurrentUserDepartmentId();
+                if (!deptId.HasValue)
+                {
+                    return Forbid("Bölüm bilgisi olmayan kullanıcı sınav raporu alamaz.");
+                }
+
+                var report = await _reportService.GetExamAttendanceReportAsync(semesterId, deptId);
+
+                var (mime, ext) = ResolveFormat(format);
+                var title = $"Dönem: {semesterId} · Toplam: {report.Count} sınav";
+                byte[] bytes = ext == "xlsx"
+                    ? _exportService.GenerateExamAttendanceExcel(report, title)
+                    : _exportService.GenerateExamAttendancePdf(report, title);
+
+                await AuditExportAsync("ExamAttendance", ext, semesterId);
+                var filename = $"sinav-yoklama-d{semesterId}-{DateTime.UtcNow:yyyyMMdd}.{ext}";
+                return File(bytes, mime, filename);
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sınav raporu dışa aktarılırken hata oluştu."));
+            }
+        }
+
+        #endregion
     }
 }

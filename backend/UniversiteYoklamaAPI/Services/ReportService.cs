@@ -714,7 +714,9 @@ namespace UniversiteYoklamaAPI.Services
                         StudentNumber = r.Student?.StudentNumber ?? "",
                         StudentName = r.Student != null ? $"{r.Student.FirstName} {r.Student.LastName}" : "",
                         IsPresent = r.IsPresent,
-                        AttendanceTime = r.Timestamp != default ? r.Timestamp.ToString("o") : null,
+                        AttendanceTime = r.Timestamp != default
+                            ? _timeService.ToLocalTime(r.Timestamp).ToString("o")
+                            : null,
                         Status = r.IsExcused ? "Mazeretli"
                                : r.IsPresent && r.IsLocationValid ? "Katıldı"
                                : r.IsPresent && !r.IsLocationValid ? "Sınıf Dışında"

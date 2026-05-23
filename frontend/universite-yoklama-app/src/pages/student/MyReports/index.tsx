@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { BarChart3, FileText, AlertTriangle, XCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTranslation } from '@/hooks/useTranslation';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { Spinner } from '@/components/atoms/Spinner';
@@ -31,6 +32,7 @@ const itemVariants = {
 
 export default function MyReports() {
   const { user } = useAuth();
+  const { t } = useTranslation();
 
   const {
     courseReports,
@@ -49,7 +51,7 @@ export default function MyReports() {
         <div className="text-center">
           <Spinner size="lg" className="mx-auto mb-4" />
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
-            Raporlar yükleniyor...
+            {t('report.loading')}
           </p>
         </div>
       </div>
@@ -64,11 +66,11 @@ export default function MyReports() {
             <AlertTriangle className="w-8 h-8 text-mtu-orange-600 dark:text-mtu-orange-400" />
           </div>
           <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white mb-2">
-            Bir Hata Oluştu
+            {t('report.errorTitle')}
           </h2>
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">{error}</p>
           <Button variant="turquoise" onClick={() => refetch()}>
-            Tekrar Dene
+            {t('report.errorTryAgain')}
           </Button>
         </div>
       </div>
@@ -108,7 +110,7 @@ export default function MyReports() {
                   </div>
                   <div>
                     <h1 className="text-2xl font-bold text-white">
-                      Devam Raporlarım
+                      {t('report.myAttendance')}
                     </h1>
                     <p className="text-mtu-gray-300 dark:text-mtu-gray-400 mt-0.5">
                       {user?.firstName} {user?.lastName} - {user?.studentNumber}
@@ -143,10 +145,10 @@ export default function MyReports() {
                 <XCircle className="w-5 h-5 text-mtu-orange-700 dark:text-mtu-orange-400 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-bold text-mtu-orange-700 dark:text-mtu-orange-400 mb-1">
-                    {failedCourses} Dersten Devamsızlıktan Kaldınız!
+                    {t('report.failedByAbsence', { count: failedCourses })}
                   </p>
                   <p className="text-xs text-mtu-orange-600/80 dark:text-mtu-orange-400/70">
-                    Devamsızlık limitini aştığınız dersler bulunuyor. Lütfen danışmanınızla iletişime geçin.
+                    {t('report.failedByAbsenceDesc')}
                   </p>
                 </div>
               </div>
@@ -166,10 +168,10 @@ export default function MyReports() {
                 <AlertTriangle className="w-5 h-5 text-mtu-gold-700 dark:text-mtu-gold-400 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-bold text-mtu-gold-700 dark:text-mtu-gold-400 mb-1">
-                    Dikkat: {riskOnlyCourses} Derste Sınıra Yaklaşıyorsunuz
+                    {t('report.nearLimit', { count: riskOnlyCourses })}
                   </p>
                   <p className="text-xs text-mtu-gold-600/80 dark:text-mtu-gold-400/70">
-                    Devamsızlık sınırına yaklaştığınız dersler bulunuyor. Bu derslere düzenli katılım sağlayın.
+                    {t('report.nearLimitDesc')}
                   </p>
                 </div>
               </div>
@@ -198,10 +200,10 @@ export default function MyReports() {
           <GlassCard variant="default" padding="none" className="mb-4 overflow-hidden border border-mtu-navy-100/50 dark:border-white/10">
             <div className="px-5 py-3 flex items-center justify-between bg-gradient-to-r from-mtu-turquoise-50/60 via-mtu-turquoise-50/20 to-transparent dark:from-mtu-turquoise-500/10 dark:via-transparent dark:to-transparent border-b border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/10">
               <h2 className="text-lg font-semibold text-mtu-navy-900 dark:text-white">
-                Ders Detayları
+                {t('report.courseDetails')}
               </h2>
               <span className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-                {courseReports.length} ders
+                {t('report.courseCount', { count: courseReports.length })}
               </span>
             </div>
           </GlassCard>
@@ -209,8 +211,8 @@ export default function MyReports() {
           {courseReports.length === 0 ? (
             <EmptyState
               icon={FileText}
-              title="Ders Raporu Bulunamadı"
-              description="Henüz görüntülenecek ders raporu bulunmuyor."
+              title={t('report.emptyTitle')}
+              description={t('report.empty')}
             />
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

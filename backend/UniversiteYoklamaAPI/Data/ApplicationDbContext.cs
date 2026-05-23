@@ -324,6 +324,9 @@ namespace UniversiteYoklamaAPI.Data
                     .HasFilter("[IsFailedByAbsence] = 1")
                     .HasDatabaseName("IX_StudentCourses_Semester_Failed");
 
+                entity.HasIndex(e => new { e.CourseId, e.IsActive })
+                    .HasDatabaseName("IX_StudentCourses_CourseId_IsActive");
+
                 entity.HasOne(sc => sc.Student)
                     .WithMany(u => u.StudentCourses)
                     .HasForeignKey(sc => sc.StudentId)
@@ -339,6 +342,9 @@ namespace UniversiteYoklamaAPI.Data
             modelBuilder.Entity<AttendanceSession>(entity =>
             {
                 entity.HasIndex(e => new { e.SessionCode, e.CourseId }).IsUnique().HasFilter("[IsActive] = 1");
+
+                entity.HasIndex(e => new { e.CourseId, e.StartTime })
+                    .HasDatabaseName("IX_AttendanceSessions_CourseId_StartTime");
                 
                 entity.HasOne(ats => ats.Course)
                     .WithMany(c => c.AttendanceSessions)
@@ -375,6 +381,9 @@ namespace UniversiteYoklamaAPI.Data
                 entity.HasIndex(e => e.SessionId).HasDatabaseName("IX_AttendanceRecords_SessionId");
                 entity.HasIndex(e => e.StudentId).HasDatabaseName("IX_AttendanceRecords_StudentId");
                 entity.HasIndex(e => e.Timestamp).HasDatabaseName("IX_AttendanceRecords_Timestamp");
+
+                entity.HasIndex(e => new { e.StudentId, e.IsPresent })
+                    .HasDatabaseName("IX_AttendanceRecords_StudentId_IsPresent");
 
                 entity.HasIndex(e => new { e.SessionId, e.IpAddress })
                     .HasFilter("[IpAddress] IS NOT NULL")

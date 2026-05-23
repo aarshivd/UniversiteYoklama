@@ -107,6 +107,9 @@ namespace UniversiteYoklamaAPI.Models
         public const string NotificationPushSent = "NOTIFICATION_PUSH_SENT";
         public const string NotificationRetentionRun = "NOTIFICATION_RETENTION_RUN";
 
+        public const string ReportExported = "REPORT_EXPORTED";
+        public const string ReportViewed = "REPORT_VIEWED";
+
         public const string FileUploaded = "FILE_UPLOADED";
         public const string FileDownloaded = "FILE_DOWNLOADED";
         public const string FileDeleted = "FILE_DELETED";
