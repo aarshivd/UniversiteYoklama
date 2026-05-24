@@ -2293,5 +2293,146 @@
     "studentRemoved": "تمت إزالة الطالب من المقرر",
     "studentRemoveError": "تعذرت إزالة الطالب",
     "bulkAssignError": "فشل التعيين الجماعي"
+  },
+  "sessionOverride": {
+    "title": "تفاصيل الجلسة",
+    "editTitle": "تعديل الجلسة",
+    "examEditRedirect": "لتعديل جلسة الامتحان، استخدم صفحة تخطيط الامتحانات.",
+    "classroomChanged": "الفصل: {{original}} → {{override}}",
+    "teacherChanged": "المدرس: {{teacher}}",
+    "timeChanged": "الوقت: {{from}} → {{to}}",
+    "labels": {
+      "day": "اليوم",
+      "time": "الوقت",
+      "date": "التاريخ",
+      "notes": "ملاحظات"
+    },
+    "badges": {
+      "oneTime": "لمرة واحدة",
+      "modified": "معدّل",
+      "cancelled": "ملغى هذا الأسبوع",
+      "shortCancelled": "ملغى",
+      "shortOneTime": "1x"
+    },
+    "tooltip": {
+      "modified": "ترتيب خاص لهذا الأسبوع"
+    },
+    "actions": {
+      "delete": "حذف",
+      "cancel": "إلغاء هذا الأسبوع",
+      "undoCancel": "التراجع عن الإلغاء",
+      "edit": "تعديل",
+      "editThisWeek": "تعديل هذا الأسبوع"
+    },
+    "errors": {
+      "notFound": "لم يتم العثور على الاستثناء الأسبوعي",
+      "createFailed": "فشل إنشاء الاستثناء الأسبوعي",
+      "updateFailed": "فشل تحديث الاستثناء الأسبوعي",
+      "invalidTime": "صيغة وقت غير صالحة",
+      "boundaryViolation": "تاريخ الاستثناء خارج نطاق الفصل الدراسي",
+      "duplicate": "يوجد استثناء بالفعل لهذا التاريخ",
+      "conflictTeacher": "تعارض مع المدرس: {{detail}}",
+      "conflictClassroom": "تعارض مع الفصل: {{detail}}"
+    },
+    "history": {
+      "drawerTitle": "سجل التعديلات",
+      "createdBy": "أنشأه {{user}} — {{date}}",
+      "updatedBy": "عدّله {{user}} — {{date}}",
+      "deletedBy": "حذفه {{user}} — {{date}}",
+      "empty": "لا يوجد سجل بعد"
+    },
+    "conflict": {
+      "title": "تم اكتشاف تعارض",
+      "teacherSection": "تعارضات المدرس",
+      "classroomSection": "تعارضات الفصل",
+      "row": "{{courseCode}} — {{time}} — {{classroom}}",
+      "rowGeneric": "يوجد تعارض (لا تفاصيل متاحة)"
+    }
+  },
+  "semester": {
+    "term": "الفصل الدراسي",
+    "termFall": "الخريف",
+    "termSpring": "الربيع",
+    "status1": "مخطط",
+    "status2": "نشط",
+    "status3": "مكتمل",
+    "status4": "مؤرشف",
+    "groupActive": "نشط",
+    "groupPlanned": "قادم",
+    "groupCompleted": "سابق",
+    "groupArchived": "مؤرشف",
+    "examDates": "مواعيد الامتحانات",
+    "midterm": "النصفي",
+    "midtermPeriod": "فترة الامتحان النصفي",
+    "final": "النهائي",
+    "finalPeriod": "فترة الامتحان النهائي",
+    "makeup": "التعويض",
+    "makeupPeriod": "فترة امتحان التعويض",
+    "semesterBreak": "عطلة منتصف الفصل",
+    "semesterBreakStart": "بداية العطلة",
+    "semesterBreakEnd": "نهاية العطلة",
+    "semesterBreakHelp": "أيام العطلة مستثناة من حساب الحضور",
+    "teachingWeeks": "أسابيع التدريس",
+    "teachingWeeksHelp": "المعيار: 14 أسبوعًا — مهم لحساب الحضور",
+    "attendanceThresholdTheory": "حد الحضور النظري (%)",
+    "attendanceThresholdPractice": "حد الحضور التطبيقي (%)",
+    "attendanceThresholdHelp": "الافتراضي: 70% نظري، 80% تطبيقي",
+    "attendanceCalculationPreview": "يجب أن يحضر الطالب {{weeks}} أسبوعًا على الأقل",
+    "instructionType": "نوع التعليم",
+    "instructionTypeRegular": "فصل عادي",
+    "setAsCurrent": "تعيين كفصل نشط",
+    "deleteAction": "حذف نهائي",
+    "archiveAction": "أرشفة (موصى)",
+    "smartDefault": {
+      "startDateSuggested": "تم تطبيق تاريخ البدء المقترح. يمكنك تغييره.",
+      "examDatesSuggested": "تم ملء مواعيد النصفي/النهائي/التعويض كاقتراحات"
+    },
+    "delete": {
+      "hasAttendanceData": "هذا الفصل يحتوي على سجلات حضور",
+      "attendanceWarning": "الحذف يزيل جميع سجلات الحضور نهائيًا.",
+      "recommendArchive": "نوصي بالأرشفة بدلاً من ذلك. يمكن استرجاع المؤرشف، ولا يمكن استرجاع المحذوف."
+    },
+    "wizard": {
+      "step1Title": "المعلومات الأساسية والتواريخ",
+      "step2Title": "جدول الامتحانات وحدود الحضور",
+      "step3Title": "معاينة وتأكيد"
+    },
+    "tab": {
+      "general": "عام",
+      "examsAndAttendance": "الامتحانات والحضور",
+      "breakAndAudit": "العطلة والسجل"
+    },
+    "validation": {
+      "endBeforeStart": "تاريخ الانتهاء لا يمكن أن يسبق البداية",
+      "durationCap": "مدة الفصل يجب أن تكون بين 4 أسابيع و12 شهرًا",
+      "midtermAfterFinal": "النصفي يجب أن يكون قبل النهائي",
+      "finalAfterMakeup": "النهائي يجب أن يكون قبل التعويض",
+      "breakOutsideRange": "العطلة يجب أن تكون ضمن تواريخ الفصل",
+      "breakEndBeforeStart": "نهاية العطلة لا يمكن أن تسبق البداية",
+      "breakRangeIncomplete": "يجب إدخال تاريخي بداية ونهاية العطلة",
+      "teachingWeeksOutOfRange": "أسابيع التدريس يجب أن تكون بين 5-20",
+      "thresholdOutOfRange": "حد الحضور يجب أن يكون 50-100",
+      "thresholdTheoryOutOfRange": "حد الحضور النظري يجب أن يكون 50-100",
+      "thresholdPracticeOutOfRange": "حد الحضور التطبيقي يجب أن يكون 50-100",
+      "termDateMismatch": "الفصل لا يتطابق مع تاريخ البدء (الخريف: أغس-نوف، الربيع: ينا-أبر)",
+      "academicYearFormat": "تنسيق السنة الأكاديمية: YYYY-YYYY (مثال: 2025-2026)",
+      "semesterCodeFormat": "تنسيق رمز الفصل: YYYY-GUZ أو YYYY-BAHAR",
+      "midtermEndBeforeStart": "نهاية النصفي لا يمكن أن تسبق البداية",
+      "midtermOutsideSemester": "النصفي يجب أن يكون ضمن تواريخ الفصل",
+      "midtermRangeIncomplete": "يجب إدخال بداية ونهاية النصفي",
+      "finalEndBeforeStart": "نهاية النهائي لا يمكن أن تسبق البداية",
+      "finalOutsideSemester": "النهائي يجب أن يكون ضمن تواريخ الفصل",
+      "finalRangeIncomplete": "يجب إدخال بداية ونهاية النهائي",
+      "makeupEndBeforeStart": "نهاية التعويض لا يمكن أن تسبق البداية",
+      "makeupOutsideSemester": "التعويض يجب أن يكون ضمن تواريخ الفصل",
+      "makeupRangeIncomplete": "يجب إدخال بداية ونهاية التعويض",
+      "summary_one": "حقل واحد يحتوي على أخطاء",
+      "summary_other": "{{count}} حقول تحتوي على أخطاء"
+    },
+    "error": {
+      "notFound": "الفصل غير موجود",
+      "concurrentUpdate": "تم اكتشاف تحديث متزامن. الرجاء تحديث الصفحة والمحاولة مرة أخرى.",
+      "hasActiveExamSessions": "هذا الفصل يحتوي على جلسات امتحان نشطة. أزل الامتحانات أولاً."
+    }
   }
 }

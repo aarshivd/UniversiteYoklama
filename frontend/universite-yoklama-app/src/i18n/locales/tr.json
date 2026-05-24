@@ -2471,5 +2471,146 @@
     "studentRemoved": "Öğrenci dersten çıkarıldı",
     "studentRemoveError": "Öğrenci çıkarılamadı",
     "bulkAssignError": "Toplu kayıt başarısız"
+  },
+  "semester": {
+    "term": "Yarıyıl",
+    "termFall": "Güz",
+    "termSpring": "Bahar",
+    "status1": "Planlanmış",
+    "status2": "Aktif",
+    "status3": "Tamamlandı",
+    "status4": "Arşivlendi",
+    "groupActive": "AKTİF",
+    "groupPlanned": "GELECEK",
+    "groupCompleted": "GEÇMİŞ",
+    "groupArchived": "ARŞİVLENMİŞ",
+    "examDates": "Sınav Tarihleri",
+    "midterm": "Vize",
+    "midtermPeriod": "Vize Sınav Dönemi",
+    "final": "Final",
+    "finalPeriod": "Final Sınav Dönemi",
+    "makeup": "Bütünleme",
+    "makeupPeriod": "Bütünleme Sınav Dönemi",
+    "semesterBreak": "Yarıyıl Tatili",
+    "semesterBreakStart": "Yarıyıl Tatili Başlangıç",
+    "semesterBreakEnd": "Yarıyıl Tatili Bitiş",
+    "semesterBreakHelp": "Tatil günleri devam hesabından düşülür",
+    "teachingWeeks": "Öğretim Haftası",
+    "teachingWeeksHelp": "YÖK standardı 14 hafta — devam hesabı için kritik",
+    "attendanceThresholdTheory": "Teorik Devam Eşiği (%)",
+    "attendanceThresholdPractice": "Uygulamalı Devam Eşiği (%)",
+    "attendanceThresholdHelp": "YÖK varsayılan: %70 teorik, %80 uygulamalı",
+    "attendanceCalculationPreview": "Öğrenci en az {{weeks}} hafta yoklamaya katılmalı",
+    "instructionType": "Eğitim Tipi",
+    "instructionTypeRegular": "Normal Dönem",
+    "setAsCurrent": "Aktif dönem olarak ayarla",
+    "deleteAction": "Kalıcı Sil",
+    "archiveAction": "Arşivle (Önerilen)",
+    "smartDefault": {
+      "startDateSuggested": "Önerilen başlangıç tarihi uygulandı. Değiştirebilirsiniz.",
+      "examDatesSuggested": "Vize/Final/Bütünleme tarihleri öneri olarak dolduruldu"
+    },
+    "delete": {
+      "hasAttendanceData": "Bu dönemde yoklama kayıtları var",
+      "attendanceWarning": "Silme işlemi tüm yoklama kayıtlarını kalıcı olarak siler.",
+      "recommendArchive": "Silmek yerine arşivlemenizi öneririz. Arşivlenen dönem geri yüklenebilir, silinen geri gelmez."
+    },
+    "wizard": {
+      "step1Title": "Temel Bilgi & Tarihler",
+      "step2Title": "Sınav Takvimi & Devam Eşikleri",
+      "step3Title": "Önizleme & Onay"
+    },
+    "tab": {
+      "general": "Genel",
+      "examsAndAttendance": "Sınav & Devam",
+      "breakAndAudit": "Tatil & Geçmiş"
+    },
+    "validation": {
+      "endBeforeStart": "Bitiş tarihi başlangıçtan önce olamaz",
+      "durationCap": "Dönem süresi 4 hafta - 12 ay aralığında olmalı",
+      "midtermAfterFinal": "Vize sınavı finalden önce yapılmalı",
+      "finalAfterMakeup": "Final sınavı bütünlemeden önce olmalı",
+      "breakOutsideRange": "Yarıyıl tatili dönem tarihleri içinde olmalı",
+      "breakEndBeforeStart": "Yarıyıl tatili bitişi başlangıçtan önce olamaz",
+      "breakRangeIncomplete": "Yarıyıl tatili için hem başlangıç hem bitiş tarihi girilmeli",
+      "teachingWeeksOutOfRange": "Öğretim haftası 5-20 arasında olmalı",
+      "thresholdOutOfRange": "Devam eşiği 50-100 arasında olmalı",
+      "thresholdTheoryOutOfRange": "Teorik devam eşiği 50-100 arasında olmalı",
+      "thresholdPracticeOutOfRange": "Uygulamalı devam eşiği 50-100 arasında olmalı",
+      "termDateMismatch": "Seçili yarıyıl ile başlangıç tarihi uyumsuz (Güz: Eyl-Kas, Bahar: Oca-Nis)",
+      "academicYearFormat": "Akademik yıl formatı: YYYY-YYYY (örn: 2025-2026)",
+      "semesterCodeFormat": "Dönem kodu formatı: YYYY-GUZ veya YYYY-BAHAR",
+      "midtermEndBeforeStart": "Vize bitiş tarihi başlangıçtan önce olamaz",
+      "midtermOutsideSemester": "Vize tarihi dönem aralığı içinde olmalı",
+      "midtermRangeIncomplete": "Vize için hem başlangıç hem bitiş tarihi girilmeli",
+      "finalEndBeforeStart": "Final bitiş tarihi başlangıçtan önce olamaz",
+      "finalOutsideSemester": "Final tarihi dönem aralığı içinde olmalı",
+      "finalRangeIncomplete": "Final için hem başlangıç hem bitiş tarihi girilmeli",
+      "makeupEndBeforeStart": "Bütünleme bitiş tarihi başlangıçtan önce olamaz",
+      "makeupOutsideSemester": "Bütünleme tarihi dönem aralığı içinde olmalı",
+      "makeupRangeIncomplete": "Bütünleme için hem başlangıç hem bitiş tarihi girilmeli",
+      "summary_one": "{{count}} alanda hata var",
+      "summary_other": "{{count}} alanda hata var"
+    },
+    "error": {
+      "notFound": "Dönem bulunamadı",
+      "concurrentUpdate": "Eş zamanlı güncelleme tespit edildi. Lütfen sayfayı yenileyip tekrar deneyin.",
+      "hasActiveExamSessions": "Bu dönemde aktif sınav oturumları var. Önce sınavları kaldırın."
+    }
+  },
+  "sessionOverride": {
+    "title": "Oturum Detayları",
+    "editTitle": "Oturum Düzenle",
+    "examEditRedirect": "Bu sınav oturumunu düzenlemek için Sınav Planlama sayfasını kullanın.",
+    "classroomChanged": "Derslik: {{original}} → {{override}}",
+    "teacherChanged": "Öğretmen: {{teacher}}",
+    "timeChanged": "Saat: {{from}} → {{to}}",
+    "labels": {
+      "day": "Gün",
+      "time": "Saat",
+      "date": "Tarih",
+      "notes": "Not"
+    },
+    "badges": {
+      "oneTime": "Tek Seferlik",
+      "modified": "Düzenlenmiş",
+      "cancelled": "Bu Hafta İptal",
+      "shortCancelled": "İPTAL",
+      "shortOneTime": "1x"
+    },
+    "tooltip": {
+      "modified": "Bu hafta için özel düzenleme"
+    },
+    "actions": {
+      "delete": "Sil",
+      "cancel": "Bu Hafta İptal Et",
+      "undoCancel": "İptali Geri Al",
+      "edit": "Düzenle",
+      "editThisWeek": "Bu Hafta Düzenle"
+    },
+    "errors": {
+      "notFound": "Haftalık istisna bulunamadı",
+      "createFailed": "Haftalık istisna oluşturulamadı",
+      "updateFailed": "Haftalık istisna güncellenemedi",
+      "invalidTime": "Geçersiz saat formatı",
+      "boundaryViolation": "Override tarihi dönem dışında",
+      "duplicate": "Bu tarih için zaten override mevcut",
+      "conflictTeacher": "Öğretmen çakışması: {{detail}}",
+      "conflictClassroom": "Derslik çakışması: {{detail}}"
+    },
+    "history": {
+      "drawerTitle": "Override Geçmişi",
+      "createdBy": "{{user}} oluşturdu — {{date}}",
+      "updatedBy": "{{user}} güncelledi — {{date}}",
+      "deletedBy": "{{user}} sildi — {{date}}",
+      "empty": "Henüz geçmiş yok"
+    },
+    "conflict": {
+      "title": "Çakışma Tespit Edildi",
+      "teacherSection": "Öğretmen Çakışmaları",
+      "classroomSection": "Derslik Çakışmaları",
+      "row": "{{courseCode}} — {{time}} — {{classroom}}",
+      "rowGeneric": "Çakışma var (detay yok)"
+    }
   }
 }

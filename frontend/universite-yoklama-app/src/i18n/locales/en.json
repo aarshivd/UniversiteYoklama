@@ -2472,5 +2472,146 @@
     "studentRemoved": "Student removed from course",
     "studentRemoveError": "Could not remove student",
     "bulkAssignError": "Bulk assignment failed"
+  },
+  "sessionOverride": {
+    "title": "Session Details",
+    "editTitle": "Edit Session",
+    "examEditRedirect": "To edit this exam session, use the Exam Planning page.",
+    "classroomChanged": "Classroom: {{original}} → {{override}}",
+    "teacherChanged": "Teacher: {{teacher}}",
+    "timeChanged": "Time: {{from}} → {{to}}",
+    "labels": {
+      "day": "Day",
+      "time": "Time",
+      "date": "Date",
+      "notes": "Notes"
+    },
+    "badges": {
+      "oneTime": "One-Time",
+      "modified": "Modified",
+      "cancelled": "Cancelled This Week",
+      "shortCancelled": "CANCELLED",
+      "shortOneTime": "1x"
+    },
+    "tooltip": {
+      "modified": "Special arrangement for this week"
+    },
+    "actions": {
+      "delete": "Delete",
+      "cancel": "Cancel This Week",
+      "undoCancel": "Undo Cancellation",
+      "edit": "Edit",
+      "editThisWeek": "Edit This Week"
+    },
+    "errors": {
+      "notFound": "Weekly override not found",
+      "createFailed": "Failed to create weekly override",
+      "updateFailed": "Failed to update weekly override",
+      "invalidTime": "Invalid time format",
+      "boundaryViolation": "Override date is outside semester range",
+      "duplicate": "An override already exists for this date",
+      "conflictTeacher": "Teacher conflict: {{detail}}",
+      "conflictClassroom": "Classroom conflict: {{detail}}"
+    },
+    "history": {
+      "drawerTitle": "Override History",
+      "createdBy": "{{user}} created — {{date}}",
+      "updatedBy": "{{user}} updated — {{date}}",
+      "deletedBy": "{{user}} deleted — {{date}}",
+      "empty": "No history yet"
+    },
+    "conflict": {
+      "title": "Conflict Detected",
+      "teacherSection": "Teacher Conflicts",
+      "classroomSection": "Classroom Conflicts",
+      "row": "{{courseCode}} — {{time}} — {{classroom}}",
+      "rowGeneric": "Conflict exists (no details available)"
+    }
+  },
+  "semester": {
+    "term": "Term",
+    "termFall": "Fall",
+    "termSpring": "Spring",
+    "status1": "Planned",
+    "status2": "Active",
+    "status3": "Completed",
+    "status4": "Archived",
+    "groupActive": "ACTIVE",
+    "groupPlanned": "UPCOMING",
+    "groupCompleted": "PAST",
+    "groupArchived": "ARCHIVED",
+    "examDates": "Exam Dates",
+    "midterm": "Midterm",
+    "midtermPeriod": "Midterm Exam Period",
+    "final": "Final",
+    "finalPeriod": "Final Exam Period",
+    "makeup": "Makeup",
+    "makeupPeriod": "Makeup Exam Period",
+    "semesterBreak": "Semester Break",
+    "semesterBreakStart": "Semester Break Start",
+    "semesterBreakEnd": "Semester Break End",
+    "semesterBreakHelp": "Break days are excluded from attendance calculation",
+    "teachingWeeks": "Teaching Weeks",
+    "teachingWeeksHelp": "YÖK standard is 14 weeks — critical for attendance calculation",
+    "attendanceThresholdTheory": "Theory Attendance Threshold (%)",
+    "attendanceThresholdPractice": "Practice Attendance Threshold (%)",
+    "attendanceThresholdHelp": "YÖK default: 70% theory, 80% practice",
+    "attendanceCalculationPreview": "Student must attend at least {{weeks}} weeks",
+    "instructionType": "Instruction Type",
+    "instructionTypeRegular": "Regular Term",
+    "setAsCurrent": "Set as current semester",
+    "deleteAction": "Delete Permanently",
+    "archiveAction": "Archive (Recommended)",
+    "smartDefault": {
+      "startDateSuggested": "Suggested start date applied. You can change it.",
+      "examDatesSuggested": "Midterm/Final/Makeup dates auto-filled as suggestions"
+    },
+    "delete": {
+      "hasAttendanceData": "This semester has attendance records",
+      "attendanceWarning": "Deletion permanently removes all attendance records.",
+      "recommendArchive": "We recommend archiving instead. Archived semesters can be restored, deleted ones cannot."
+    },
+    "wizard": {
+      "step1Title": "Basic Info & Dates",
+      "step2Title": "Exam Calendar & Attendance Thresholds",
+      "step3Title": "Preview & Confirm"
+    },
+    "tab": {
+      "general": "General",
+      "examsAndAttendance": "Exams & Attendance",
+      "breakAndAudit": "Break & History"
+    },
+    "validation": {
+      "endBeforeStart": "End date cannot be before start date",
+      "durationCap": "Semester duration must be between 4 weeks and 12 months",
+      "midtermAfterFinal": "Midterm must occur before final",
+      "finalAfterMakeup": "Final must occur before makeup",
+      "breakOutsideRange": "Semester break must fall within semester dates",
+      "breakEndBeforeStart": "Semester break end cannot be before start",
+      "breakRangeIncomplete": "Both semester break start and end must be provided",
+      "teachingWeeksOutOfRange": "Teaching weeks must be between 5-20",
+      "thresholdOutOfRange": "Attendance threshold must be 50-100",
+      "thresholdTheoryOutOfRange": "Theory attendance threshold must be 50-100",
+      "thresholdPracticeOutOfRange": "Practice attendance threshold must be 50-100",
+      "termDateMismatch": "Selected term doesn't match start date (Fall: Aug-Nov, Spring: Jan-Apr)",
+      "academicYearFormat": "Academic year format: YYYY-YYYY (e.g., 2025-2026)",
+      "semesterCodeFormat": "Semester code format: YYYY-GUZ or YYYY-BAHAR",
+      "midtermEndBeforeStart": "Midterm end cannot be before start",
+      "midtermOutsideSemester": "Midterm must fall within semester dates",
+      "midtermRangeIncomplete": "Both midterm start and end must be provided",
+      "finalEndBeforeStart": "Final end cannot be before start",
+      "finalOutsideSemester": "Final must fall within semester dates",
+      "finalRangeIncomplete": "Both final start and end must be provided",
+      "makeupEndBeforeStart": "Makeup end cannot be before start",
+      "makeupOutsideSemester": "Makeup must fall within semester dates",
+      "makeupRangeIncomplete": "Both makeup start and end must be provided",
+      "summary_one": "{{count}} field has errors",
+      "summary_other": "{{count}} fields have errors"
+    },
+    "error": {
+      "notFound": "Semester not found",
+      "concurrentUpdate": "Concurrent update detected. Please refresh and try again.",
+      "hasActiveExamSessions": "This semester has active exam sessions. Remove exams first."
+    }
   }
 }

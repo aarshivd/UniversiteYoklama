@@ -396,7 +396,7 @@ export default function ManageSemesters() {
                             )}
                             {semester.makeupStartDate && semester.makeupEndDate && (
                               <span>
-                                <span className="font-medium">Butunleme:</span>{' '}
+                                <span className="font-medium">Bütünleme:</span>{' '}
                                 {new Date(semester.makeupStartDate).toLocaleDateString('tr-TR')} –{' '}
                                 {new Date(semester.makeupEndDate).toLocaleDateString('tr-TR')}
                               </span>
@@ -531,7 +531,7 @@ export default function ManageSemesters() {
             >
               <div className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-mtu-turquoise-500" />
-                <span>Sinav Tarihleri</span>
+                <span>Sınav Tarihleri</span>
               </div>
               <ChevronDown className={cn('w-4 h-4 transition-transform duration-200', showExamDates && 'rotate-180')} />
             </button>
@@ -540,9 +540,9 @@ export default function ManageSemesters() {
               <div className="px-4 pb-4 space-y-4 border-t border-mtu-navy-100/50 dark:border-white/10 pt-4">
                 {}
                 <div>
-                  <p className="text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-300 mb-2">Vize Sinav Donemi</p>
+                  <p className="text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-300 mb-2">Vize Sınav Dönemi</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <FormField label="Baslangic" error={errors.midtermStartDate?.message}>
+                    <FormField label="Başlangıç" error={errors.midtermStartDate?.message}>
                       <Controller
                         name="midtermStartDate"
                         control={control}
@@ -554,12 +554,12 @@ export default function ManageSemesters() {
                             size="md"
                             clearable
                             floatingLabel={false}
-                            placeholder="Baslangic tarihi"
+                            placeholder="Başlangıç tarihi"
                           />
                         )}
                       />
                     </FormField>
-                    <FormField label="Bitis" error={errors.midtermEndDate?.message}>
+                    <FormField label="Bitiş" error={errors.midtermEndDate?.message}>
                       <Controller
                         name="midtermEndDate"
                         control={control}
@@ -571,7 +571,7 @@ export default function ManageSemesters() {
                             size="md"
                             clearable
                             floatingLabel={false}
-                            placeholder="Bitis tarihi"
+                            placeholder="Bitiş tarihi"
                           />
                         )}
                       />
@@ -581,9 +581,9 @@ export default function ManageSemesters() {
 
                 {}
                 <div>
-                  <p className="text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-300 mb-2">Final Sinav Donemi</p>
+                  <p className="text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-300 mb-2">Final Sınav Dönemi</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <FormField label="Baslangic" error={errors.finalStartDate?.message}>
+                    <FormField label="Başlangıç" error={errors.finalStartDate?.message}>
                       <Controller
                         name="finalStartDate"
                         control={control}
@@ -595,12 +595,12 @@ export default function ManageSemesters() {
                             size="md"
                             clearable
                             floatingLabel={false}
-                            placeholder="Baslangic tarihi"
+                            placeholder="Başlangıç tarihi"
                           />
                         )}
                       />
                     </FormField>
-                    <FormField label="Bitis" error={errors.finalEndDate?.message}>
+                    <FormField label="Bitiş" error={errors.finalEndDate?.message}>
                       <Controller
                         name="finalEndDate"
                         control={control}
@@ -612,7 +612,7 @@ export default function ManageSemesters() {
                             size="md"
                             clearable
                             floatingLabel={false}
-                            placeholder="Bitis tarihi"
+                            placeholder="Bitiş tarihi"
                           />
                         )}
                       />
@@ -622,9 +622,9 @@ export default function ManageSemesters() {
 
                 {}
                 <div>
-                  <p className="text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-300 mb-2">Butunleme Sinav Donemi</p>
+                  <p className="text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-300 mb-2">Bütünleme Sınav Dönemi</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <FormField label="Baslangic" error={errors.makeupStartDate?.message}>
+                    <FormField label="Başlangıç" error={errors.makeupStartDate?.message}>
                       <Controller
                         name="makeupStartDate"
                         control={control}
@@ -636,12 +636,12 @@ export default function ManageSemesters() {
                             size="md"
                             clearable
                             floatingLabel={false}
-                            placeholder="Baslangic tarihi"
+                            placeholder="Başlangıç tarihi"
                           />
                         )}
                       />
                     </FormField>
-                    <FormField label="Bitis" error={errors.makeupEndDate?.message}>
+                    <FormField label="Bitiş" error={errors.makeupEndDate?.message}>
                       <Controller
                         name="makeupEndDate"
                         control={control}
@@ -653,7 +653,7 @@ export default function ManageSemesters() {
                             size="md"
                             clearable
                             floatingLabel={false}
-                            placeholder="Bitis tarihi"
+                            placeholder="Bitiş tarihi"
                           />
                         )}
                       />

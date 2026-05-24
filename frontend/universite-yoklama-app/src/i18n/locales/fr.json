@@ -2293,5 +2293,146 @@
     "studentRemoved": "Étudiant retiré du cours",
     "studentRemoveError": "Impossible de retirer l'étudiant",
     "bulkAssignError": "Échec de l'affectation groupée"
+  },
+  "sessionOverride": {
+    "title": "Détails de la séance",
+    "editTitle": "Modifier la séance",
+    "examEditRedirect": "Pour modifier cette séance d'examen, utilisez la page de planification des examens.",
+    "classroomChanged": "Salle : {{original}} → {{override}}",
+    "teacherChanged": "Enseignant : {{teacher}}",
+    "timeChanged": "Horaire : {{from}} → {{to}}",
+    "labels": {
+      "day": "Jour",
+      "time": "Heure",
+      "date": "Date",
+      "notes": "Notes"
+    },
+    "badges": {
+      "oneTime": "Ponctuel",
+      "modified": "Modifié",
+      "cancelled": "Annulé cette semaine",
+      "shortCancelled": "ANNULÉ",
+      "shortOneTime": "1x"
+    },
+    "tooltip": {
+      "modified": "Arrangement spécial pour cette semaine"
+    },
+    "actions": {
+      "delete": "Supprimer",
+      "cancel": "Annuler cette semaine",
+      "undoCancel": "Annuler l'annulation",
+      "edit": "Modifier",
+      "editThisWeek": "Modifier cette semaine"
+    },
+    "errors": {
+      "notFound": "Exception hebdomadaire introuvable",
+      "createFailed": "Échec de la création de l'exception hebdomadaire",
+      "updateFailed": "Échec de la mise à jour de l'exception hebdomadaire",
+      "invalidTime": "Format d'heure invalide",
+      "boundaryViolation": "La date de l'exception est hors de la plage du semestre",
+      "duplicate": "Une exception existe déjà pour cette date",
+      "conflictTeacher": "Conflit avec l'enseignant : {{detail}}",
+      "conflictClassroom": "Conflit avec la salle : {{detail}}"
+    },
+    "history": {
+      "drawerTitle": "Historique des modifications",
+      "createdBy": "Créé par {{user}} — {{date}}",
+      "updatedBy": "Mis à jour par {{user}} — {{date}}",
+      "deletedBy": "Supprimé par {{user}} — {{date}}",
+      "empty": "Aucun historique pour l'instant"
+    },
+    "conflict": {
+      "title": "Conflit détecté",
+      "teacherSection": "Conflits d'enseignant",
+      "classroomSection": "Conflits de salle",
+      "row": "{{courseCode}} — {{time}} — {{classroom}}",
+      "rowGeneric": "Conflit existant (aucun détail disponible)"
+    }
+  },
+  "semester": {
+    "term": "Semestre",
+    "termFall": "Automne",
+    "termSpring": "Printemps",
+    "status1": "Planifié",
+    "status2": "Actif",
+    "status3": "Terminé",
+    "status4": "Archivé",
+    "groupActive": "ACTIF",
+    "groupPlanned": "À VENIR",
+    "groupCompleted": "PASSÉ",
+    "groupArchived": "ARCHIVÉ",
+    "examDates": "Dates d'examen",
+    "midterm": "Mi-session",
+    "midtermPeriod": "Période d'examen de mi-session",
+    "final": "Final",
+    "finalPeriod": "Période d'examen final",
+    "makeup": "Rattrapage",
+    "makeupPeriod": "Période d'examen de rattrapage",
+    "semesterBreak": "Vacances de mi-semestre",
+    "semesterBreakStart": "Début des vacances",
+    "semesterBreakEnd": "Fin des vacances",
+    "semesterBreakHelp": "Les jours fériés sont exclus du calcul de présence",
+    "teachingWeeks": "Semaines d'enseignement",
+    "teachingWeeksHelp": "Standard YÖK : 14 semaines — critique pour le calcul de présence",
+    "attendanceThresholdTheory": "Seuil de présence théorique (%)",
+    "attendanceThresholdPractice": "Seuil de présence pratique (%)",
+    "attendanceThresholdHelp": "Par défaut YÖK : 70% théorique, 80% pratique",
+    "attendanceCalculationPreview": "L'étudiant doit assister à au moins {{weeks}} semaines",
+    "instructionType": "Type d'enseignement",
+    "instructionTypeRegular": "Semestre régulier",
+    "setAsCurrent": "Définir comme semestre actif",
+    "deleteAction": "Supprimer définitivement",
+    "archiveAction": "Archiver (recommandé)",
+    "smartDefault": {
+      "startDateSuggested": "Date de début suggérée appliquée. Vous pouvez la modifier.",
+      "examDatesSuggested": "Dates de mi-session/final/rattrapage remplies comme suggestions"
+    },
+    "delete": {
+      "hasAttendanceData": "Ce semestre contient des enregistrements de présence",
+      "attendanceWarning": "La suppression efface définitivement tous les enregistrements.",
+      "recommendArchive": "Nous recommandons l'archivage. Les semestres archivés peuvent être restaurés, les supprimés non."
+    },
+    "wizard": {
+      "step1Title": "Infos de base & Dates",
+      "step2Title": "Calendrier d'examens & Seuils de présence",
+      "step3Title": "Aperçu & Confirmation"
+    },
+    "tab": {
+      "general": "Général",
+      "examsAndAttendance": "Examens & Présence",
+      "breakAndAudit": "Vacances & Historique"
+    },
+    "validation": {
+      "endBeforeStart": "La date de fin ne peut pas être avant le début",
+      "durationCap": "La durée du semestre doit être entre 4 semaines et 12 mois",
+      "midtermAfterFinal": "La mi-session doit avoir lieu avant le final",
+      "finalAfterMakeup": "Le final doit avoir lieu avant le rattrapage",
+      "breakOutsideRange": "Les vacances doivent être dans les dates du semestre",
+      "breakEndBeforeStart": "La fin des vacances ne peut pas être avant le début",
+      "breakRangeIncomplete": "Les dates de début et fin des vacances doivent être fournies",
+      "teachingWeeksOutOfRange": "Les semaines d'enseignement doivent être entre 5-20",
+      "thresholdOutOfRange": "Le seuil de présence doit être 50-100",
+      "thresholdTheoryOutOfRange": "Le seuil de présence théorique doit être 50-100",
+      "thresholdPracticeOutOfRange": "Le seuil de présence pratique doit être 50-100",
+      "termDateMismatch": "Le semestre ne correspond pas à la date (Automne : Aoû-Nov, Printemps : Jan-Avr)",
+      "academicYearFormat": "Format année académique : YYYY-YYYY (ex : 2025-2026)",
+      "semesterCodeFormat": "Format code semestre : YYYY-GUZ ou YYYY-BAHAR",
+      "midtermEndBeforeStart": "La fin de la mi-session ne peut pas être avant le début",
+      "midtermOutsideSemester": "La mi-session doit être dans les dates du semestre",
+      "midtermRangeIncomplete": "Les dates de début et fin de la mi-session doivent être fournies",
+      "finalEndBeforeStart": "La fin du final ne peut pas être avant le début",
+      "finalOutsideSemester": "Le final doit être dans les dates du semestre",
+      "finalRangeIncomplete": "Les dates de début et fin du final doivent être fournies",
+      "makeupEndBeforeStart": "La fin du rattrapage ne peut pas être avant le début",
+      "makeupOutsideSemester": "Le rattrapage doit être dans les dates du semestre",
+      "makeupRangeIncomplete": "Les dates de début et fin du rattrapage doivent être fournies",
+      "summary_one": "{{count}} champ contient des erreurs",
+      "summary_other": "{{count}} champs contiennent des erreurs"
+    },
+    "error": {
+      "notFound": "Semestre introuvable",
+      "concurrentUpdate": "Mise à jour concurrente détectée. Veuillez actualiser et réessayer.",
+      "hasActiveExamSessions": "Ce semestre a des sessions d'examen actives. Supprimez d'abord les examens."
+    }
   }
 }
