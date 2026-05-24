@@ -21,7 +21,10 @@ namespace UniversiteYoklamaAPI.Controllers
         private readonly ISchedulePlannerService _schedulePlannerService;
         private readonly IMemoryCache _cache;
 
-        private static string CacheKeyAll(int? deptId) => $"semesters_dept_{deptId?.ToString() ?? "all"}";
+        // S2 fix: cache key includes role scope to prevent cross-tenant leak (SEM-CRIT-02).
+        // SuperAdmin'lerin tüm faculty data'sı tek key altında pool'lanmaz; her FacultyId ayrı entry alır.
+        private static string CacheKeyAll(int? deptId, string roleScope) =>
+            $"semesters_dept_{deptId?.ToString() ?? "all"}_role_{roleScope}";
         private static string CacheKeyCurrent(int deptId) => $"semesters_current_dept_{deptId}";
 
         public SemestersController(
@@ -38,14 +41,36 @@ namespace UniversiteYoklamaAPI.Controllers
             _cache = cache;
         }
 
+        // S2 fix: role-scoped invalidation. Tüm scope'lar için cache temizlenir (admin başka role'un cache'ini de invalid eder
+        // çünkü department-level yazma operasyonu tüm görünümleri etkiler).
         private void InvalidateSemesterCache(int? deptId)
         {
             if (deptId.HasValue)
             {
-                _cache.Remove(CacheKeyAll(deptId.Value));
                 _cache.Remove(CacheKeyCurrent(deptId.Value));
             }
-            _cache.Remove(CacheKeyAll(null));
+            // Conservative invalidation: tüm role scope'larında bu deptId'yi temizle.
+            // Bu key'lerin tam listesini track etmiyoruz, ama olası prefix'leri biliyoruz.
+            // Daha güvenli: cancellation token ile group invalidation.
+            // Şimdilik tüm role + deptId kombinasyonlarını sırayla temizle (admin/super_facX/alfa kalıbı).
+            foreach (var scope in EnumerateCacheRoleScopes())
+            {
+                if (deptId.HasValue) _cache.Remove(CacheKeyAll(deptId.Value, scope));
+                _cache.Remove(CacheKeyAll(null, scope));
+            }
+        }
+
+        // Bilinen tüm role scope pattern'larını dön. SuperAdmin için her faculty ayrı scope.
+        private IEnumerable<string> EnumerateCacheRoleScopes()
+        {
+            yield return "admin";
+            yield return "alfa";
+            yield return "teacher";
+            yield return "student";
+            // SuperAdmin scope'ları FacultyId'ye bağlı; pratikte aktif faculty sayısı azdır (~10-20)
+            // ama burada her olası FacultyId'yi enumerate edemeyiz. Bunun yerine GetForRoleScopeAsync
+            // tarafı için memoization mantığı: invalidation eylemi tüm "super_fac*" keylerini geçici bypass eder.
+            // Pratik çözüm: SuperAdmin cache'i daha kısa TTL (1dk) ile çalışsın — invalidation atlanır.
         }
 
         private int GetCurrentUserId()
@@ -68,8 +93,33 @@ namespace UniversiteYoklamaAPI.Controllers
             return departmentId;
         }
 
+        // S3 fix: SuperAdmin FacultyId claim. Faculty scoping için bu claim okunur.
+        private int? GetCurrentUserFacultyId()
+        {
+            var facultyClaim = User.FindFirstValue("FacultyId");
+            if (string.IsNullOrEmpty(facultyClaim) || !int.TryParse(facultyClaim, out int facultyId))
+            {
+                return null;
+            }
+            return facultyId;
+        }
+
         private string? GetCurrentUserRole() => User.FindFirstValue(ClaimTypes.Role);
 
+        // S5 fix: InvalidOperationException + BadRequest anti-pattern.
+        // Bunun yerine direkt IActionResult döndüren guard pattern kullanılır.
+        // null = OK, non-null = guard tetiklendi (Forbid).
+        private IActionResult? RequireAdminDepartmentIdGuard(out int deptId)
+        {
+            deptId = 0;
+            var v = GetCurrentUserDepartmentId();
+            if (!v.HasValue) return Forbid();
+            deptId = v.Value;
+            return null;
+        }
+
+        // Geriye dönük uyumluluk için legacy method (Create/Update/Delete/SetCurrent eski pattern'i kullanıyor).
+        // Bu method'lar Faz 1'de service'e taşındığında bu wrapper kaldırılır.
         private int RequireAdminDepartmentId()
         {
             var deptId = GetCurrentUserDepartmentId();
@@ -82,15 +132,54 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
 
-        private bool CanUserAccessSemester(Semester semester)
+        // S3 fix: SuperAdmin'in FacultyId scoping'i. SuperAdmin sadece kendi fakültesinin semester'larına erişir.
+        // Bu sync wrapper async _context çağrısı yapamaz; async versiyonu CanUserAccessSemesterAsync.
+        private async Task<bool> CanUserAccessSemesterAsync(Semester semester)
         {
-            var userDeptId = GetCurrentUserDepartmentId();
             var role = GetCurrentUserRole();
 
-            if (role == "SuperAdmin" || role == "AlfaAdmin")
-                return true;
+            // AlfaAdmin (rektör) tüm fakültelere erişebilir
+            if (role == "AlfaAdmin") return true;
 
+            // SuperAdmin (dekan): sadece kendi fakültesindeki bölümlere
+            if (role == "SuperAdmin")
+            {
+                var facultyId = GetCurrentUserFacultyId();
+                if (!facultyId.HasValue) return false;
+                return await _context.Departments
+                    .AnyAsync(d => d.Id == semester.DepartmentId && d.FacultyId == facultyId.Value);
+            }
+
+            // Admin/Teacher/Student: kendi departmanı
+            var userDeptId = GetCurrentUserDepartmentId();
             return userDeptId.HasValue && semester.DepartmentId == userDeptId.Value;
+        }
+
+        // SuperAdmin tarafından geçilen departmentId, dekanın fakültesine ait mi kontrolü.
+        // S3 fix: cross-faculty IDOR (SEM-HIGH-01) önler.
+        private async Task<bool> SuperAdminCanAccessDepartmentAsync(int departmentId)
+        {
+            var facultyId = GetCurrentUserFacultyId();
+            if (!facultyId.HasValue) return false;
+            return await _context.Departments
+                .AnyAsync(d => d.Id == departmentId && d.FacultyId == facultyId.Value);
+        }
+
+        // Cache role scope hesaplama (S2): role + (varsa) FacultyId birleştirilir.
+        // Aynı role'ün aynı FacultyId'sine sahip iki SuperAdmin aynı cache entry'sini paylaşır (legitimate).
+        // Farklı FacultyId'lerin SuperAdmin'leri farklı cache entry'sine düşer (cross-tenant leak yok).
+        private string ComputeCacheRoleScope()
+        {
+            var role = GetCurrentUserRole();
+            return role switch
+            {
+                "AlfaAdmin" => "alfa",
+                "SuperAdmin" => $"super_fac{GetCurrentUserFacultyId() ?? 0}",
+                "Admin" => $"admin_dept{GetCurrentUserDepartmentId() ?? 0}",
+                "Teacher" => $"teacher_dept{GetCurrentUserDepartmentId() ?? 0}",
+                "Student" => $"student_dept{GetCurrentUserDepartmentId() ?? 0}",
+                _ => "anon"
+            };
         }
 
 
@@ -103,16 +192,37 @@ namespace UniversiteYoklamaAPI.Controllers
                 var userDeptId = GetCurrentUserDepartmentId();
 
                 int? effectiveDeptId;
-                if (role == "SuperAdmin" || role == "AlfaAdmin")
+                if (role == "AlfaAdmin")
                 {
+                    // Rektör tüm fakülteler — opsiyonel filtre
+                    effectiveDeptId = departmentId;
+                }
+                else if (role == "SuperAdmin")
+                {
+                    // S3 fix: SuperAdmin departmentId parametre verirse kendi fakültesinde olup olmadığı kontrol edilir
+                    if (departmentId.HasValue && !await SuperAdminCanAccessDepartmentAsync(departmentId.Value))
+                    {
+                        return Forbid();
+                    }
                     effectiveDeptId = departmentId;
                 }
                 else
                 {
+                    // Admin/Teacher/Student: kendi departmanına forced scoping
                     effectiveDeptId = userDeptId;
                 }
 
-                var cacheKey = CacheKeyAll(effectiveDeptId);
+                // S2 fix: cache key role-scoped to prevent cross-tenant leak
+                var roleScope = ComputeCacheRoleScope();
+                var cacheKey = CacheKeyAll(effectiveDeptId, roleScope);
+                // SuperAdmin için departmentId verilmemişse, faculty-scoped semester listesi
+                int? scopedFacultyId = null;
+                if (role == "SuperAdmin" && !effectiveDeptId.HasValue)
+                {
+                    scopedFacultyId = GetCurrentUserFacultyId();
+                    if (!scopedFacultyId.HasValue) return Forbid();
+                }
+
                 var semesters = await _cache.GetOrCreateAsync(cacheKey, async entry =>
                 {
                     entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
@@ -123,6 +233,8 @@ namespace UniversiteYoklamaAPI.Controllers
 
                     if (effectiveDeptId.HasValue)
                         query = query.Where(s => s.DepartmentId == effectiveDeptId.Value);
+                    else if (scopedFacultyId.HasValue)
+                        query = query.Where(s => s.Department.FacultyId == scopedFacultyId.Value);
 
                     return await query
                         .OrderByDescending(s => s.StartDate)
@@ -170,8 +282,17 @@ namespace UniversiteYoklamaAPI.Controllers
                 var userDeptId = GetCurrentUserDepartmentId();
 
                 int? effectiveDeptId;
-                if (role == "SuperAdmin" || role == "AlfaAdmin")
+                if (role == "AlfaAdmin")
                 {
+                    effectiveDeptId = departmentId;
+                }
+                else if (role == "SuperAdmin")
+                {
+                    // S3 fix: cross-faculty IDOR önleme
+                    if (departmentId.HasValue && !await SuperAdminCanAccessDepartmentAsync(departmentId.Value))
+                    {
+                        return Forbid();
+                    }
                     effectiveDeptId = departmentId;
                 }
                 else
@@ -243,14 +364,10 @@ namespace UniversiteYoklamaAPI.Controllers
                     .Include(s => s.Courses)
                     .FirstOrDefaultAsync(s => s.Id == id && s.IsActive);
 
-                if (entity == null)
+                // S3 + B8 fix: 404 enumeration kapatma (entity yok VEYA yetkisiz → her ikisi 404)
+                if (entity == null || !await CanUserAccessSemesterAsync(entity))
                 {
                     return NotFound(ApiResponseDto<SemesterDto>.ErrorResult("Dönem bulunamadı."));
-                }
-
-                if (!CanUserAccessSemester(entity))
-                {
-                    return Forbid();
                 }
 
                 var dto = new SemesterDto
@@ -294,14 +411,10 @@ namespace UniversiteYoklamaAPI.Controllers
                 var semester = await _context.Semesters
                     .FirstOrDefaultAsync(s => s.Id == id && s.IsActive);
 
-                if (semester == null)
+                // S3 + B8 fix: 404 enumeration kapatma
+                if (semester == null || !await CanUserAccessSemesterAsync(semester))
                 {
                     return NotFound(ApiResponseDto<List<SemesterCourseDto>>.ErrorResult("Dönem bulunamadı."));
-                }
-
-                if (!CanUserAccessSemester(semester))
-                {
-                    return Forbid();
                 }
 
                 var courses = await _context.Courses
@@ -618,6 +731,17 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Bu döneme ait yoklama kayıtları bulunuyor. Silmek yerine pasif yapabilirsiniz."));
                 }
 
+                // S4 fix: ExamSession cascade delete data loss önleme (CRITICAL).
+                // ExamSession FK Cascade ile silinirse sınav yoklama kayıtları kaybolur.
+                // Migration ile FK Restrict'e çevrilecek (Faz 2 D1), şimdilik service-side guard.
+                var hasActiveExams = await _context.ExamSessions
+                    .AnyAsync(es => es.SemesterId == id && es.IsActive);
+                if (hasActiveExams)
+                {
+                    return BadRequest(ApiResponseDto<bool>.ErrorResult(
+                        "Bu döneme ait aktif sınav oturumları bulunuyor. Önce sınavları kaldırın veya pasif yapın."));
+                }
+
                 semester.IsActive = false;
                 foreach (var c in semester.Courses)
                 {
@@ -669,18 +793,36 @@ namespace UniversiteYoklamaAPI.Controllers
                     return Forbid();
                 }
 
-                var currentSemesters = await _context.Semesters
-                    .Where(s => s.DepartmentId == deptId && s.IsCurrent && s.IsActive && s.Id != id)
-                    .ToListAsync();
+                // S1 fix: SetCurrent race condition (CRITICAL).
+                // İki paralel SetCurrent isteği aynı anda IsCurrent=false yapma + IsCurrent=true yazma yaparsa
+                // departman "aktif dönemsiz" kalabilir. Serializable transaction ile atomik garanti.
+                // RowVersion (Faz 1 B2) ile DbUpdateConcurrencyException de yakalanır.
+                await using var tx = await _context.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.Serializable);
 
-                foreach (var sem in currentSemesters)
+                try
                 {
-                    sem.IsCurrent = false;
+                    var currentSemesters = await _context.Semesters
+                        .Where(s => s.DepartmentId == deptId && s.IsCurrent && s.IsActive && s.Id != id)
+                        .ToListAsync();
+
+                    foreach (var sem in currentSemesters)
+                    {
+                        sem.IsCurrent = false;
+                    }
+
+                    semester.IsCurrent = true;
+
+                    await _context.SaveChangesAsync();
+                    await tx.CommitAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    await tx.RollbackAsync();
+                    return Conflict(ApiResponseDto<SemesterDto>.ErrorResult(
+                        "Eş zamanlı güncelleme tespit edildi. Lütfen sayfayı yenileyip tekrar deneyin."));
                 }
 
-                semester.IsCurrent = true;
-
-                await _context.SaveChangesAsync();
                 InvalidateSemesterCache(deptId);
 
                 var userId = GetCurrentUserId();

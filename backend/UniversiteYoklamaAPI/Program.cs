@@ -867,7 +867,8 @@ app.Use(async (context, next) =>
     await next();
 });
 
-// Global exception handler — catches unhandled exceptions and returns a consistent JSON error response
+// Global exception handler — catches unhandled exceptions and returns a consistent JSON error response.
+// Never leaks ex.Message to clients (CWE-209). Uses correlation ID so ops can trace via Serilog.
 app.UseExceptionHandler(appBuilder =>
 {
     appBuilder.Run(async context =>
@@ -881,10 +882,8 @@ app.UseExceptionHandler(appBuilder =>
             Log.Error(exceptionFeature.Error, "Unhandled exception at {Path}", context.Request.Path);
         }
 
-        var isDev = app.Environment.IsDevelopment();
-        var message = isDev
-            ? (exceptionFeature?.Error?.Message ?? "Sunucu hatası oluştu.")
-            : "Sunucu hatası oluştu.";
+        var correlationId = context.TraceIdentifier;
+        var message = $"Sunucu hatası oluştu. Referans: {correlationId}";
 
         await context.Response.WriteAsJsonAsync(
             ApiResponseDto<object>.ErrorResult(message));
