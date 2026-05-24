@@ -5,7 +5,7 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import {
-  Search, CheckCircle2, XCircle, AlertTriangle, MapPin, Clock, Users, FileText,
+  Search, CheckCircle2, XCircle, AlertTriangle, MapPin, Clock, Users, FileText, Share2,
 } from 'lucide-react-native';
 import { ListScaffold } from '@components/scaffolds/ListScaffold';
 import { GlassCard } from '@components/glass/GlassCard';
@@ -17,6 +17,7 @@ import { useTheme } from '@theme/ThemeContext';
 import { useSessionAttendanceReport } from '@hooks/useTeacherReports';
 import type { SessionStudentAttendanceItem } from '@/types/teacher.types';
 import { getStudentPhotoUri } from '@/utils/profilePhoto';
+import { shareSessionCsv } from '@services/reports/reportShareService';
 
 type TeacherStackParamList = {
   SessionAttendanceReport: { sessionId: number };
@@ -42,6 +43,20 @@ export default function SessionAttendanceReportScreen({ route }: Props) {
 
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
+  const [sharing, setSharing] = useState(false);
+
+  const handleShare = async () => {
+    if (!report || sharing) return;
+    setSharing(true);
+    try {
+      const date = report.sessionDate
+        ? new Date(report.sessionDate).toLocaleDateString('tr-TR').replace(/\./g, '-')
+        : `oturum-${sessionId}`;
+      await shareSessionCsv(report, `${report.courseCode ?? 'ders'}-${date}.csv`);
+    } finally {
+      setSharing(false);
+    }
+  };
 
   const items: SessionStudentAttendanceItem[] = useMemo(() => {
     return report?.studentsAttendance ?? [];
@@ -102,6 +117,11 @@ export default function SessionAttendanceReportScreen({ route }: Props) {
     <ListScaffold
       title={t('teacher.sessionDetail') ?? 'Oturum Detayı'}
       subtitle={report ? `${report.courseCode} — ${sessionDateLabel}` : ''}
+      rightAction={report ? {
+        icon: <Share2 size={18} color={sharing ? colors.text.tertiary : colors.input.focusBorder} />,
+        onPress: handleShare,
+        label: t('common.share') ?? 'Paylaş',
+      } : undefined}
       hero={!loading && report ? (
         <KpiGrid columns={2}>
           <KpiTile icon={<Users size={16} color={colors.input.focusBorder} />} label={t('teacher.enrolledLabel') ?? 'Kayıtlı'} value={totalEnrolled} tone="info" />

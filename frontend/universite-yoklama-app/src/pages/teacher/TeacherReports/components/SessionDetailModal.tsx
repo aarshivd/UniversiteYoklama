@@ -19,6 +19,7 @@ import { getStudentPhotoSrc } from '@/utils/profilePhoto';
 import XLSX from 'xlsx-js-style';
 import type { SessionStudentAttendance } from '@/types/report.types';
 import { CHART_COLORS } from '../types';
+import { getAttendanceColor } from '@/utils/chartHelpers';
 
 interface SessionDetailModalProps {
   sessionId: number;
@@ -28,13 +29,6 @@ interface SessionDetailModalProps {
 
 const formatTime = (iso: string) =>
   new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-
-const getAttendanceColor = (rate: number) => {
-  
-  if (rate >= 80) return CHART_COLORS.success;
-  if (rate >= 60) return CHART_COLORS.warning;
-  return CHART_COLORS.danger;
-};
 
 const getStatusBadge = (student: SessionStudentAttendance, t: (key: string) => string) => {
 

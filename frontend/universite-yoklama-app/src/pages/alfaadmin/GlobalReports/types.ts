@@ -84,12 +84,7 @@ export const CHART_COLORS = [
   '#06b6d4',
 ];
 
-export const getAttendanceColor = (rate: number): string => {
-  if (rate >= 80) return '#22c55e';
-  if (rate >= 60) return '#12A7CD';
-  if (rate >= 40) return '#f59e0b';
-  return '#ef4444';
-};
+export { getAttendanceColor } from '@/utils/chartHelpers';
 
 export const getAttendanceVariant = (rate: number): 'success' | 'warning' | 'danger' => {
   if (rate >= 80) return 'success';

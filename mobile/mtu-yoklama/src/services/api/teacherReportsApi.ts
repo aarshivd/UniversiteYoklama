@@ -66,9 +66,9 @@ function normalizeRiskSummary(raw: BackendRiskSummary | null | undefined): Teach
           ? cr.theoreticalAbsenceLimit ?? 0
           : (cr.practicalAbsenceLimit ?? 0);
       for (const rs of cr.riskStudents ?? []) {
-        const overall = rs.overallRiskLevel ?? rs.theoreticalRiskLevel ?? rs.practicalRiskLevel ?? 'Safe';
+        const overall = rs.overallRiskLevel ?? rs.theoreticalRiskLevel ?? rs.practicalRiskLevel ?? 'Güvenli';
         const level: 'Critical' | 'Warning' | null =
-          overall === 'Critical' || overall === 'Exceeded' ? 'Critical'
+          overall === 'Kritik' || overall === 'Aştı' || overall === 'Critical' || overall === 'Exceeded' ? 'Critical'
           : overall === 'Warning' ? 'Warning'
           : null;
         if (!level) continue;

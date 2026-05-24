@@ -17,6 +17,7 @@ import { createStyledSheet } from '@/utils/excelExport';
 import XLSX from 'xlsx-js-style';
 import type { TeacherSessionSummary } from '@/types/report.types';
 import { CHART_COLORS } from '../types';
+import { getAttendanceColor } from '@/utils/chartHelpers';
 
 interface CourseDetailModalProps {
   courseId: number;
@@ -27,13 +28,6 @@ interface CourseDetailModalProps {
   onSessionSelect: (sessionId: number) => void;
   pageMode?: boolean;
 }
-
-const getAttendanceColor = (rate: number) => {
-  
-  if (rate >= 80) return CHART_COLORS.success;
-  if (rate >= 60) return CHART_COLORS.warning;
-  return CHART_COLORS.danger;
-};
 
 export default function CourseDetailModal({
   courseId,

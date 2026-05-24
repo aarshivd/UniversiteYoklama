@@ -22,9 +22,10 @@ export interface StudentCourseReport {
 }
 
 export const reportsApi = {
-  async getStudentAllCoursesReport(studentId: number): Promise<StudentCourseReport[]> {
+  async getStudentAllCoursesReport(studentId: number, semesterId?: number): Promise<StudentCourseReport[]> {
+    const qs = semesterId ? `?semesterId=${semesterId}` : '';
     const { data } = await apiClient.get<ApiResponse<StudentCourseReport[]>>(
-      `/reports/student/${studentId}/all-courses`
+      `/reports/student/${studentId}/all-courses${qs}`
     );
     return data.data || [];
   },
