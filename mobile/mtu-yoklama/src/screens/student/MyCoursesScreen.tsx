@@ -351,21 +351,28 @@ function SessionCell({ session, colors, fw, withOpacity }: {
 }) {
   const isExam = session.sessionType === 'Exam';
   const isPractical = session.sessionType === 'Practical';
-  const accent = isExam
+  const accent = session.isCancelled
     ? colors.status.error.DEFAULT
-    : isPractical
-      ? colors.status.warning.DEFAULT
-      : colors.input.focusBorder;
+    : isExam
+      ? colors.status.error.DEFAULT
+      : isPractical
+        ? colors.status.warning.DEFAULT
+        : colors.input.focusBorder;
   const timeText = formatTimeRange(session.startDateTime, session.endDateTime);
   return (
     <View style={{
       marginBottom: 6, padding: 6, borderRadius: 8,
       borderLeftWidth: 3, borderLeftColor: accent,
       backgroundColor: withOpacity(accent, 0.1),
+      opacity: session.isCancelled ? 0.7 : 1,
     }}>
-      <Text style={{ fontSize: 11, fontWeight: fw.bold, color: colors.text.primary }} numberOfLines={1}>
-        {session.courseCode}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Text style={{ fontSize: 11, fontWeight: fw.bold, color: session.isCancelled ? colors.status.error.DEFAULT : colors.text.primary, flex: 1 }} numberOfLines={1}>
+          {session.courseCode}
+        </Text>
+        {session.isCancelled && <XCircle size={11} color={colors.status.error.DEFAULT} />}
+        {session.hasOverride && !session.isCancelled && <AlertTriangle size={11} color={colors.status.warning.DEFAULT} />}
+      </View>
       {session.courseName ? (
         <Text style={{ fontSize: 9, color: colors.text.secondary, marginTop: 1 }} numberOfLines={1}>
           {session.courseName}
@@ -378,7 +385,7 @@ function SessionCell({ session, colors, fw, withOpacity }: {
       ) : null}
       {session.classroomName ? (
         <Text style={{ fontSize: 10, color: colors.text.tertiary }} numberOfLines={1}>
-          {session.classroomName}
+          {session.overrideClassroomName ?? session.classroomName}
         </Text>
       ) : null}
     </View>

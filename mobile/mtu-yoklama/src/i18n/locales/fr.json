@@ -2438,6 +2438,17 @@
     "locationCheck": "Vérification de la position…",
     "noUpcomingSession": "Pas de séance à venir"
   },
+  "session": {
+    "cancelled": "ANNULÉ",
+    "cancelledBanner": "Cette séance a été annulée pour cette semaine",
+    "cancelledQrBlocked": "Cette séance est annulée, la présence ne peut pas être soumise",
+    "timeChanged": "Horaire modifié : {{from}} → {{to}}",
+    "teacherChanged": "Enseignant : {{teacher}}",
+    "notes": "Note : {{notes}}",
+    "blockCountedAs": "Un QR compte comme {{count}} séances",
+    "theoretical": "Théorique",
+    "practical": "Pratique"
+  },
   "offline": {
     "banner": "Hors ligne — les présences sont mises en file d'attente",
     "queuedAttendance": "Les présences seront envoyées automatiquement lorsque la connexion sera rétablie.",

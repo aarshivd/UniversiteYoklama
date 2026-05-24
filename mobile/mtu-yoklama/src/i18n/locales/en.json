@@ -2371,5 +2371,16 @@
     "distanceFar": "{{distance}}m away — get closer to classroom",
     "locationCheck": "Checking location…",
     "noUpcomingSession": "No upcoming session"
+  },
+  "session": {
+    "cancelled": "CANCELLED",
+    "cancelledBanner": "This session has been cancelled for this week",
+    "cancelledQrBlocked": "This session is cancelled, attendance cannot be submitted",
+    "timeChanged": "Time changed: {{from}} → {{to}}",
+    "teacherChanged": "Teacher: {{teacher}}",
+    "notes": "Note: {{notes}}",
+    "blockCountedAs": "Single QR counts as {{count}} sessions",
+    "theoretical": "Theoretical",
+    "practical": "Practical"
   }
 }

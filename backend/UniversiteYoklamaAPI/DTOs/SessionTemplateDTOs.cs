@@ -34,8 +34,9 @@ namespace UniversiteYoklamaAPI.DTOs
         public string BuildingName { get; set; } = string.Empty;
         
         public string SessionType { get; set; } = string.Empty;
+        [Obsolete("Use SessionType + client-side i18n. Removed in next major.")]
         public string SessionTypeName => SessionType == "Theoretical" ? "Teorik" : "Uygulamalı";
-        
+
         public int DayOfWeek { get; set; }
         public string DayOfWeekName => GetDayOfWeekName();
         public string StartTime { get; set; } = string.Empty;
@@ -110,6 +111,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public string ClassroomName { get; set; } = string.Empty;
         public string BuildingName { get; set; } = string.Empty;
         public string SessionType { get; set; } = string.Empty;
+        [Obsolete("Use SessionType + client-side i18n. Removed in next major.")]
         public string SessionTypeName => SessionType == "Theoretical" ? "Teorik"
             : SessionType == "Practical" ? "Uygulamalı"
             : SessionType == "Exam" ? (ExamTypeName ?? "Sınav")
@@ -141,8 +143,9 @@ namespace UniversiteYoklamaAPI.DTOs
         public string BuildingName { get; set; } = string.Empty;
         
         public string SessionType { get; set; } = string.Empty;
+        [Obsolete("Use SessionType + client-side i18n. Removed in next major.")]
         public string SessionTypeName => SessionType == "Theoretical" ? "Teorik" : "Uygulamalı";
-        
+
         public DateTime Date { get; set; }
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
@@ -169,9 +172,16 @@ namespace UniversiteYoklamaAPI.DTOs
         public int? OriginalClassroomId { get; set; }
         public string? OriginalClassroomName { get; set; }
 
+        public bool IsCancelled { get; set; }
+        public int? OverrideTeacherId { get; set; }
+        public string? OverrideTeacherName { get; set; }
+        public string? OverrideNotes { get; set; }
+
         public bool IsPast { get; set; }
         public bool IsCurrentlyActive { get; set; }
         public bool IsUpcoming { get; set; }
+
+        public bool CanCheckIn => !IsCancelled && IsCurrentlyActive;
     }
 
     public class ConflictCheckResult

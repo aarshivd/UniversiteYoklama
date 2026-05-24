@@ -2382,10 +2382,21 @@
     "summary": "{{absences}}/{{limit}} devamsızlık"
   },
   "classroom": {
-    "overridden": "Sınıf değişti",
+    "overridden": "Derslik değişti",
     "distanceOk": "{{distance}}m uzaklıktasın · Tolerans {{tolerance}}m",
     "distanceFar": "{{distance}}m uzakta — sınıfa yaklaş",
     "locationCheck": "Konum kontrol ediliyor…",
     "noUpcomingSession": "Yaklaşan oturum yok"
+  },
+  "session": {
+    "cancelled": "İPTAL",
+    "cancelledBanner": "Bu oturum bu hafta için iptal edildi",
+    "cancelledQrBlocked": "Bu oturum iptal edildi, yoklama alınamaz",
+    "timeChanged": "Saat değişti: {{from}} → {{to}}",
+    "teacherChanged": "Öğretmen: {{teacher}}",
+    "notes": "Not: {{notes}}",
+    "blockCountedAs": "Tek QR ile {{count}} oturum sayılacak",
+    "theoretical": "Teorik",
+    "practical": "Uygulama"
   }
 }

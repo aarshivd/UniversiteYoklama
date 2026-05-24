@@ -147,6 +147,12 @@ namespace UniversiteYoklamaAPI.DTOs
         public string? OverrideBuildingName { get; set; }
         public TimeSpan? OverrideStartTime { get; set; }
         public TimeSpan? OverrideEndTime { get; set; }
+
+        public bool IsCancelled { get; set; }
+        public int? OverrideTeacherId { get; set; }
+        public string? OverrideTeacherName { get; set; }
+        public string? OverrideNotes { get; set; }
+        public bool CanCheckIn { get; set; }
     }
 
     public class AdminDepartmentDashboardDto

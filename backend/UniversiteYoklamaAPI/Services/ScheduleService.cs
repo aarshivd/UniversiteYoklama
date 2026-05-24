@@ -230,6 +230,7 @@ namespace UniversiteYoklamaAPI.Services
 
             var overrides = await _context.SessionTemplateOverrides
                 .Include(so => so.OverrideClassroom)
+                .Include(so => so.OverrideTeacher)
                 .Where(so => so.SessionTemplateId == template.Id &&
                             so.IsActive &&
                             so.OverrideDate >= startDate.Date &&
@@ -287,6 +288,12 @@ namespace UniversiteYoklamaAPI.Services
                     OriginalClassroomId = template.ClassroomId,
                     OriginalClassroomName = template.Classroom?.Name,
                     Notes = notes,
+                    IsCancelled = hasOverride && overrideData!.IsCancelled,
+                    OverrideTeacherId = hasOverride ? overrideData!.OverrideTeacherId : null,
+                    OverrideTeacherName = hasOverride && overrideData!.OverrideTeacher != null
+                        ? $"{overrideData.OverrideTeacher.FirstName} {overrideData.OverrideTeacher.LastName}"
+                        : null,
+                    OverrideNotes = hasOverride ? overrideData!.Notes : null,
                     IsPast = current.Date.Add(endTime) < _timeService.GetNow(),
                     IsCurrentlyActive = current.Date.Add(startTime) <= _timeService.GetNow() && current.Date.Add(endTime) >= _timeService.GetNow(),
                     IsUpcoming = current.Date.Add(startTime) > _timeService.GetNow()

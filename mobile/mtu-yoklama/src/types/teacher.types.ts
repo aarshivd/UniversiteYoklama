@@ -263,6 +263,12 @@ export interface ExpandedSession {
   isRecurring: boolean;
   hasAttendanceSession?: boolean;
   activeAttendanceSessionId?: number;
+  hasOverride?: boolean;
+  isCancelled?: boolean;
+  overrideClassroomName?: string | null;
+  overrideTeacherName?: string | null;
+  overrideNotes?: string | null;
+  canCheckIn?: boolean;
 }
 
 export interface WeeklyScheduleDay {

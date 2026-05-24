@@ -45,6 +45,7 @@ namespace UniversiteYoklamaAPI.Models
 
         #region Helper Methods
 
+        [Obsolete("Use DayOfWeek + client-side i18n. Removed in next major.")]
         public string GetDayName()
         {
             return DayOfWeek switch

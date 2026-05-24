@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
-
+import { useState } from 'react';
 import {
   BookOpen,
   Clock,
@@ -11,11 +11,13 @@ import {
   Edit2,
   Building2,
   Info,
+  History,
 } from 'lucide-react';
 import { Modal } from '@/components/organisms/Modal';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
+import OverrideHistoryDrawer from './OverrideHistoryDrawer';
 import type { CalendarSession } from '../types';
 import { DAYS_OF_WEEK, SESSION_TYPE_LABELS, SESSION_TYPE_COLORS } from '../types';
 
@@ -37,6 +39,7 @@ export default function SessionDetailModal({
   onUndoCancel,
 }: SessionDetailModalProps) {
   const { t } = useTranslation();
+  const [showHistory, setShowHistory] = useState(false);
   const dayName = DAYS_OF_WEEK.find((d) => d.value === session.dayOfWeek)?.label || '';
   const colors = (session.isExam ? SESSION_TYPE_COLORS.Exam : SESSION_TYPE_COLORS[session.sessionType])!;
   const isExam = !!session.isExam;
@@ -45,11 +48,10 @@ export default function SessionDetailModal({
     <Modal
       isOpen={true}
       onClose={onClose}
-      title="Oturum Detayları"
+      title={t('sessionOverride.title')}
       size="xl"
     >
       <div className="space-y-6">
-        {}
         <div className="flex items-center gap-4">
           <div className={`w-14 h-14 rounded-xl flex items-center justify-center ${colors.bg}`}>
             <BookOpen className={`w-7 h-7 ${colors.text}`} />
@@ -60,7 +62,7 @@ export default function SessionDetailModal({
             <div className="flex items-center gap-2 mt-1">
               {isExam ? (
                 <Badge variant="error" size="sm">
-                  {session.examTypeName} Sınavı
+                  {session.examTypeName} {t('exam.exam')}
                 </Badge>
               ) : (
                 <Badge
@@ -72,30 +74,29 @@ export default function SessionDetailModal({
               )}
               {session.isOneTime && !isExam && (
                 <Badge variant="warning" size="sm">
-                  Tek Seferlik
+                  {t('sessionOverride.badges.oneTime')}
                 </Badge>
               )}
               {session.isCancelled && (
                 <Badge variant="danger" size="sm">
-                  Bu Hafta İptal
+                  {t('sessionOverride.badges.cancelled')}
                 </Badge>
               )}
               {session.hasOverride && !session.isCancelled && (
                 <Badge variant="info" size="sm">
-                  Düzenlenmiş
+                  {t('sessionOverride.badges.modified')}
                 </Badge>
               )}
             </div>
           </div>
         </div>
 
-        {}
         <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
               <Calendar className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
               <div>
-                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Gün</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('sessionOverride.labels.day')}</p>
                 <p className="text-mtu-navy-800 dark:text-white font-medium">{dayName}</p>
               </div>
             </div>
@@ -103,7 +104,7 @@ export default function SessionDetailModal({
             <div className="flex items-center gap-3">
               <Clock className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
               <div>
-                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Saat</p>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('sessionOverride.labels.time')}</p>
                 <p className="text-mtu-navy-800 dark:text-white font-medium">
                   {session.startTime.slice(0, 5)} - {session.endTime.slice(0, 5)}
                 </p>
@@ -138,7 +139,7 @@ export default function SessionDetailModal({
               <div className="flex items-center gap-3">
                 <Calendar className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                 <div>
-                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Tarih</p>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('sessionOverride.labels.date')}</p>
                   <p className="text-mtu-navy-800 dark:text-white font-medium">{session.date}</p>
                 </div>
               </div>
@@ -148,7 +149,7 @@ export default function SessionDetailModal({
               <div className="flex items-center gap-3">
                 <Edit2 className="w-5 h-5 text-mtu-turquoise-500 dark:text-mtu-turquoise-400" />
                 <div>
-                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Not</p>
+                  <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('sessionOverride.labels.notes')}</p>
                   <p className="text-mtu-navy-800 dark:text-white font-medium">{session.notes}</p>
                 </div>
               </div>
@@ -156,30 +157,37 @@ export default function SessionDetailModal({
           </div>
         </GlassCard>
 
-        {}
         {isExam ? (
           <div className="flex items-center gap-2 px-4 py-3 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20">
             <Info className="w-4 h-4 text-red-500 dark:text-red-400 shrink-0" />
             <p className="text-sm text-red-600 dark:text-red-400">
-              Bu sınav oturumunu düzenlemek için Sınav Planlama sayfasını kullanın.
+              {t('sessionOverride.examEditRedirect')}
             </p>
           </div>
         ) : (
-          <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10 flex-wrap">
+          <div className="flex justify-between gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10 flex-wrap">
+            <Button
+              variant="ghost"
+              onClick={() => setShowHistory(true)}
+              className="flex items-center gap-1.5"
+            >
+              <History className="w-4 h-4" />
+              {t('sessionOverride.history.drawerTitle')}
+            </Button>
+            <div className="flex items-center gap-3 flex-wrap">
             <Button
               variant="danger"
               onClick={onDelete}
             >
-              Sil
+              {t('sessionOverride.actions.delete')}
             </Button>
 
-            {}
             {!session.isOneTime && !session.isCancelled && onCancel && (
               <Button
                 variant="action"
                 onClick={onCancel}
               >
-                Bu Hafta İptal Et
+                {t('sessionOverride.actions.cancel')}
               </Button>
             )}
             {!session.isOneTime && session.isCancelled && onUndoCancel && (
@@ -187,19 +195,25 @@ export default function SessionDetailModal({
                 variant="success"
                 onClick={onUndoCancel}
               >
-                İptali Geri Al
+                {t('sessionOverride.actions.undoCancel')}
               </Button>
             )}
 
             {!session.isCancelled && (
               <Button variant="primary" onClick={onEdit}>
-                {session.isOneTime ? 'Düzenle' : 'Bu Hafta Düzenle'}
+                {session.isOneTime ? t('sessionOverride.actions.edit') : t('sessionOverride.actions.editThisWeek')}
               </Button>
             )}
+            </div>
           </div>
         )}
       </div>
     </Modal>
+    {showHistory && session.templateId && (
+      <OverrideHistoryDrawer
+        templateId={session.templateId}
+        onClose={() => setShowHistory(false)}
+      />
+    )}
   );
 }
-

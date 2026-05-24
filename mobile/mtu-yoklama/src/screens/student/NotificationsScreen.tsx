@@ -10,6 +10,11 @@ import { useTheme } from '@theme/ThemeContext';
 import { notificationsApi } from '@services/api/notificationsApi';
 import type { Notification } from '@services/api/notificationsApi';
 
+function tryParseParams(json?: string | null): Record<string, unknown> {
+  if (!json) return {};
+  try { return JSON.parse(json) as Record<string, unknown>; } catch { return {}; }
+}
+
 export default function NotificationsScreen() {
   const { t } = useTranslation();
   const { colors, fontSize: fs, fontWeight: fw, screenPadding, withOpacity } = useTheme();
@@ -102,10 +107,10 @@ export default function NotificationsScreen() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.text.primary, fontWeight: item.isRead ? fw.regular : fw.semibold }} numberOfLines={2}>
-                  {item.title}
+                  {item.titleKey ? t(item.titleKey, tryParseParams(item.messageParamsJson)) : item.title}
                 </Text>
                 <Text style={{ color: colors.text.secondary, fontSize: fs.small, marginTop: 2 }} numberOfLines={3}>
-                  {item.message}
+                  {item.messageKey ? t(item.messageKey, tryParseParams(item.messageParamsJson)) : item.message}
                 </Text>
                 <Text style={{ color: colors.text.tertiary, fontSize: fs.small, marginTop: 4 }}>
                   {new Date(item.createdAt).toLocaleString('tr-TR')}

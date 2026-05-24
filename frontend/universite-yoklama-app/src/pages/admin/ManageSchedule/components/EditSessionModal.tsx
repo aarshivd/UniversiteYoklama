@@ -1,7 +1,7 @@
 'use client';
 
-
 import { useState, useEffect } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -17,6 +17,7 @@ import { DatePicker } from '@/components/atoms/DatePicker';
 import { sessionOverridesApi, coursesApi, scheduleApi } from '@/services/api';
 import { toast } from '@/components/molecules/Toast';
 import { format, parse, addDays } from 'date-fns';
+import ConflictPreviewBanner from './ConflictPreviewBanner';
 
 import type { CalendarSession } from '../types';
 import { DAYS_OF_WEEK } from '../types';
@@ -74,6 +75,8 @@ export default function EditSessionModal({
   const queryClient = useQueryClient();
   const isOneTime = !!session.isOneTime;
   const [isCheckingConflict, setIsCheckingConflict] = useState(false);
+  const [conflictMessages, setConflictMessages] = useState<string[]>([]);
+  const { t } = useTranslation();
 
   const dayName = DAYS_OF_WEEK.find((d) => d.value === session.dayOfWeek)?.label || '';
 
@@ -138,6 +141,7 @@ export default function EditSessionModal({
 
       if (result.hasConflict) {
         const messages = result.conflictMessages || [];
+        setConflictMessages(messages);
         toast.error(
           messages.length > 0
             ? `Çakışma tespit edildi: ${messages.join('; ')}`
@@ -145,6 +149,7 @@ export default function EditSessionModal({
         );
         return false;
       }
+      setConflictMessages([]);
       return true;
     } catch {
       return true;
@@ -255,7 +260,7 @@ export default function EditSessionModal({
   const isLoading = overrideMutation.isPending || singleSessionMutation.isPending || isCheckingConflict;
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Oturum Düzenle" size="lg">
+    <Modal isOpen={isOpen} onClose={handleClose} title={t('sessionOverride.editTitle')} size="lg">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {}
         <div className="p-3 rounded-lg bg-mtu-turquoise-50/30 dark:bg-mtu-turquoise-500/5 border border-mtu-turquoise-200/30 dark:border-mtu-turquoise-500/20">
@@ -351,6 +356,10 @@ export default function EditSessionModal({
             )}
           />
         </FormField>
+
+        {conflictMessages.length > 0 && (
+          <ConflictPreviewBanner conflictMessages={conflictMessages} />
+        )}
 
         {}
         <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">

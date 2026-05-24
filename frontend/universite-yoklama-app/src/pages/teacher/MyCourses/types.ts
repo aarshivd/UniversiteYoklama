@@ -36,6 +36,16 @@ export interface TeacherCalendarSession {
   examTypeLabel?: string;
   date?: string;
   notes?: string;
+  hasOverride?: boolean;
+  isCancelled?: boolean;
+  overrideClassroomName?: string | null;
+  overrideBuildingName?: string | null;
+  overrideStartTime?: string | null;
+  overrideEndTime?: string | null;
+  overrideTeacherId?: number | null;
+  overrideTeacherName?: string | null;
+  overrideNotes?: string | null;
+  canCheckIn?: boolean;
 }
 
 export interface CourseFilters {

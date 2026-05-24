@@ -5,6 +5,7 @@ using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
 using UniversiteYoklamaAPI.Services;
+using UniversiteYoklamaAPI.Services.Schedule;
 using System.Security.Claims;
 
 namespace UniversiteYoklamaAPI.Controllers;
@@ -34,9 +35,25 @@ public class SessionOverridesController : ControllerBase
         _notificationService = notificationService;
     }
 
+    private (int UserId, string Role, int? DeptId, int? FacId) GetCallerContext()
+    {
+        var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
+        int.TryParse(userIdStr, out var userId);
+        var role = User.FindFirst(ClaimTypes.Role)?.Value ?? "";
+
+        var deptIdStr = User.FindFirst("DepartmentId")?.Value;
+        int? deptId = int.TryParse(deptIdStr, out var d) ? d : null;
+
+        var facIdStr = User.FindFirst("FacultyId")?.Value;
+        int? facId = int.TryParse(facIdStr, out var f) ? f : null;
+
+        return (userId, role, deptId, facId);
+    }
+
     private async Task NotifyOverrideToStudentsAsync(
         int sessionTemplateId,
         string eventType,
+        string titleKey,
         string messageKey,
         string overrideDate,
         string? courseCode,
@@ -60,12 +77,7 @@ public class SessionOverridesController : ControllerBase
 
             var codeStr = courseCode ?? template.CourseCode ?? "";
             var classroomStr = overrideClassroom ?? "";
-            var title = eventType switch
-            {
-                "ScheduleOverrideRemoved" => $"Ders programı düzeltildi: {codeStr}",
-                "ScheduleOverrideChanged" => $"Ders değişikliği güncellendi: {codeStr}",
-                _ => $"Ders değişikliği: {codeStr}",
-            };
+            var title = codeStr;
             var message = $"{codeStr} dersi {overrideDate} için değişti{(string.IsNullOrEmpty(classroomStr) ? "" : $" → {classroomStr}")}";
 
             await _notificationService.CreateBulkAsync(
@@ -96,11 +108,16 @@ public class SessionOverridesController : ControllerBase
     {
         try
         {
+            var (userId, role, deptId, facId) = GetCallerContext();
+
             var query = _context.SessionTemplateOverrides
                 .Include(so => so.SessionTemplate)
                     .ThenInclude(st => st.Course)
+                        .ThenInclude(c => c.Department)
                 .Include(so => so.OverrideClassroom)
                 .AsQueryable();
+
+            query = SessionOverrideScopePolicy.ApplyScope(query, role, userId, deptId, facId);
 
             if (sessionTemplateId.HasValue)
                 query = query.Where(so => so.SessionTemplateId == sessionTemplateId.Value);
@@ -165,9 +182,12 @@ public class SessionOverridesController : ControllerBase
     {
         try
         {
+            var (userId, role, deptId, facId) = GetCallerContext();
+
             var overrideEntity = await _context.SessionTemplateOverrides
                 .Include(so => so.SessionTemplate)
                     .ThenInclude(st => st.Course)
+                        .ThenInclude(c => c.Department)
                 .Include(so => so.OverrideClassroom)
                 .Include(so => so.Creator)
                 .FirstOrDefaultAsync(so => so.Id == id);
@@ -177,8 +197,14 @@ public class SessionOverridesController : ControllerBase
                 return NotFound(new ApiResponseDto<SessionOverrideDto>
                 {
                     Success = false,
-                    Message = "Haftalık istisna bulunamadı"
+                    Message = "Haftalık istisna bulunamadı",
+                    MessageKey = SessionOverrideMessageKeys.NotFound
                 });
+            }
+
+            if (!await SessionOverrideScopePolicy.CanModifyAsync(overrideEntity, role, userId, deptId, facId, _context))
+            {
+                return Forbid();
             }
 
             var dto = new SessionOverrideDto
@@ -229,8 +255,21 @@ public class SessionOverridesController : ControllerBase
     {
         try
         {
+            var (userId, role, deptId, facId) = GetCallerContext();
+            if (userId == 0)
+            {
+                return Unauthorized(new ApiResponseDto<SessionOverrideDto>
+                {
+                    Success = false,
+                    Message = "Kullanıcı kimliği bulunamadı"
+                });
+            }
+
             var template = await _context.SessionTemplates
                 .Include(st => st.Course)
+                    .ThenInclude(c => c.Department)
+                .Include(st => st.Course)
+                    .ThenInclude(c => c.Semester)
                 .FirstOrDefaultAsync(st => st.Id == createDto.SessionTemplateId);
 
             if (template == null)
@@ -242,12 +281,28 @@ public class SessionOverridesController : ControllerBase
                 });
             }
 
+            if (!await SessionOverrideScopePolicy.CanCreateForTemplateAsync(createDto.SessionTemplateId, role, userId, deptId, facId, _context))
+            {
+                return Forbid();
+            }
+
             if (!DateTime.TryParse(createDto.OverrideDate, out var overrideDate))
             {
                 return BadRequest(new ApiResponseDto<SessionOverrideDto>
                 {
                     Success = false,
                     Message = "Geçersiz tarih formatı. YYYY-MM-DD formatında olmalıdır"
+                });
+            }
+
+            var boundaryResult = await SessionOverrideValidator.ValidateSemesterBoundaryAsync(_context, createDto.SessionTemplateId, overrideDate);
+            if (!boundaryResult.IsValid)
+            {
+                return BadRequest(new ApiResponseDto<SessionOverrideDto>
+                {
+                    Success = false,
+                    Message = boundaryResult.Message,
+                    MessageKey = boundaryResult.MessageKey
                 });
             }
 
@@ -261,7 +316,8 @@ public class SessionOverridesController : ControllerBase
                 return BadRequest(new ApiResponseDto<SessionOverrideDto>
                 {
                     Success = false,
-                    Message = "Bu tarih için bu oturumun zaten bir istisnası mevcut"
+                    Message = "Bu tarih için bu oturumun zaten bir istisnası mevcut",
+                    MessageKey = SessionOverrideMessageKeys.Duplicate
                 });
             }
 
@@ -275,7 +331,8 @@ public class SessionOverridesController : ControllerBase
                     return BadRequest(new ApiResponseDto<SessionOverrideDto>
                     {
                         Success = false,
-                        Message = "Geçersiz başlangıç saati formatı. HH:mm formatında olmalıdır"
+                        Message = "Geçersiz başlangıç saati formatı. HH:mm formatında olmalıdır",
+                        MessageKey = SessionOverrideMessageKeys.InvalidTime
                     });
                 }
                 overrideStartTime = start;
@@ -288,28 +345,21 @@ public class SessionOverridesController : ControllerBase
                     return BadRequest(new ApiResponseDto<SessionOverrideDto>
                     {
                         Success = false,
-                        Message = "Geçersiz bitiş saati formatı. HH:mm formatında olmalıdır"
+                        Message = "Geçersiz bitiş saati formatı. HH:mm formatında olmalıdır",
+                        MessageKey = SessionOverrideMessageKeys.InvalidTime
                     });
                 }
                 overrideEndTime = end;
             }
 
-            if (overrideStartTime.HasValue && overrideEndTime.HasValue && overrideEndTime <= overrideStartTime)
+            var timeResult = SessionOverrideValidator.ValidateTimeOrder(overrideStartTime, overrideEndTime);
+            if (!timeResult.IsValid)
             {
                 return BadRequest(new ApiResponseDto<SessionOverrideDto>
                 {
                     Success = false,
-                    Message = "Bitiş saati başlangıç saatinden sonra olmalıdır"
-                });
-            }
-
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
-            {
-                return Unauthorized(new ApiResponseDto<SessionOverrideDto>
-                {
-                    Success = false,
-                    Message = "Kullanıcı kimliği bulunamadı"
+                    Message = timeResult.Message,
+                    MessageKey = timeResult.MessageKey
                 });
             }
 
@@ -332,7 +382,8 @@ public class SessionOverridesController : ControllerBase
                     return BadRequest(new ApiResponseDto<SessionOverrideDto>
                     {
                         Success = false,
-                        Message = $"ÖĞRETMEN ÇAKIŞMASI: {teacherConflict.Message}"
+                        Message = $"ÖĞRETMEN ÇAKIŞMASI: {teacherConflict.Message}",
+                        MessageKey = SessionOverrideMessageKeys.ConflictTeacher
                     });
                 }
 
@@ -345,7 +396,8 @@ public class SessionOverridesController : ControllerBase
                     return BadRequest(new ApiResponseDto<SessionOverrideDto>
                     {
                         Success = false,
-                        Message = $"SINIF ÇAKIŞMASI: {classroomConflict.Message}"
+                        Message = $"SINIF ÇAKIŞMASI: {classroomConflict.Message}",
+                        MessageKey = SessionOverrideMessageKeys.ConflictClassroom
                     });
                 }
             }
@@ -378,7 +430,8 @@ public class SessionOverridesController : ControllerBase
             await NotifyOverrideToStudentsAsync(
                 newOverride.SessionTemplateId,
                 "ScheduleOverrideAdded",
-                "notifications.body.scheduleOverrideAdded",
+                SessionOverrideMessageKeys.NotifyAddedTitle,
+                SessionOverrideMessageKeys.NotifyAddedBody,
                 overrideDate.ToString("dd.MM.yyyy"),
                 template.Course?.CourseCode,
                 overrideClassroomName);
@@ -442,9 +495,15 @@ public class SessionOverridesController : ControllerBase
     {
         try
         {
+            var (userId, role, deptId, facId) = GetCallerContext();
+
             var overrideEntity = await _context.SessionTemplateOverrides
                 .Include(so => so.SessionTemplate)
                     .ThenInclude(st => st.Course)
+                        .ThenInclude(c => c.Department)
+                .Include(so => so.SessionTemplate)
+                    .ThenInclude(st => st.Course)
+                        .ThenInclude(c => c.Semester)
                 .Include(so => so.OverrideClassroom)
                 .Include(so => so.Creator)
                 .FirstOrDefaultAsync(so => so.Id == id);
@@ -454,9 +513,18 @@ public class SessionOverridesController : ControllerBase
                 return NotFound(new ApiResponseDto<SessionOverrideDto>
                 {
                     Success = false,
-                    Message = "Haftalık istisna bulunamadı"
+                    Message = "Haftalık istisna bulunamadı",
+                    MessageKey = SessionOverrideMessageKeys.NotFound
                 });
             }
+
+            if (!await SessionOverrideScopePolicy.CanModifyAsync(overrideEntity, role, userId, deptId, facId, _context))
+            {
+                return Forbid();
+            }
+
+            TimeSpan? newStartTime = overrideEntity.OverrideStartTime;
+            TimeSpan? newEndTime = overrideEntity.OverrideEndTime;
 
             if (updateDto.OverrideStartTime != null)
             {
@@ -465,10 +533,11 @@ public class SessionOverridesController : ControllerBase
                     return BadRequest(new ApiResponseDto<SessionOverrideDto>
                     {
                         Success = false,
-                        Message = "Geçersiz başlangıç saati formatı"
+                        Message = "Geçersiz başlangıç saati formatı",
+                        MessageKey = SessionOverrideMessageKeys.InvalidTime
                     });
                 }
-                overrideEntity.OverrideStartTime = start;
+                newStartTime = start;
             }
 
             if (updateDto.OverrideEndTime != null)
@@ -478,21 +547,66 @@ public class SessionOverridesController : ControllerBase
                     return BadRequest(new ApiResponseDto<SessionOverrideDto>
                     {
                         Success = false,
-                        Message = "Geçersiz bitiş saati formatı"
+                        Message = "Geçersiz bitiş saati formatı",
+                        MessageKey = SessionOverrideMessageKeys.InvalidTime
                     });
                 }
-                overrideEntity.OverrideEndTime = end;
+                newEndTime = end;
             }
 
-            if (overrideEntity.OverrideStartTime.HasValue && overrideEntity.OverrideEndTime.HasValue &&
-                overrideEntity.OverrideEndTime <= overrideEntity.OverrideStartTime)
+            var timeResult = SessionOverrideValidator.ValidateTimeOrder(newStartTime, newEndTime);
+            if (!timeResult.IsValid)
             {
                 return BadRequest(new ApiResponseDto<SessionOverrideDto>
                 {
                     Success = false,
-                    Message = "Bitiş saati başlangıç saatinden sonra olmalıdır"
+                    Message = timeResult.Message,
+                    MessageKey = timeResult.MessageKey
                 });
             }
+
+            var willBeCancelled = updateDto.IsCancelled ?? overrideEntity.IsCancelled;
+            if (!willBeCancelled)
+            {
+                var effectiveClassroomId = updateDto.OverrideClassroomId ?? overrideEntity.OverrideClassroomId ?? overrideEntity.SessionTemplate.ClassroomId;
+                var effectiveTeacherId = (updateDto.OverrideTeacherId ?? overrideEntity.OverrideTeacherId ?? overrideEntity.SessionTemplate.Course.TeacherId) ?? 0;
+                var effectiveStart = newStartTime ?? overrideEntity.SessionTemplate.StartTime;
+                var effectiveEnd = newEndTime ?? overrideEntity.SessionTemplate.EndTime;
+
+                var startDt = overrideEntity.OverrideDate.Date.Add(effectiveStart);
+                var endDt = overrideEntity.OverrideDate.Date.Add(effectiveEnd);
+
+                var teacherConflict = await _conflictService.CheckSingleSessionTeacherConflictAsync(
+                    effectiveTeacherId, startDt, endDt,
+                    excludeCourseId: overrideEntity.SessionTemplate.CourseId);
+
+                if (teacherConflict.HasConflict)
+                {
+                    return BadRequest(new ApiResponseDto<SessionOverrideDto>
+                    {
+                        Success = false,
+                        Message = $"ÖĞRETMEN ÇAKIŞMASI: {teacherConflict.Message}",
+                        MessageKey = SessionOverrideMessageKeys.ConflictTeacher
+                    });
+                }
+
+                var classroomConflict = await _conflictService.CheckSingleSessionClassroomConflictAsync(
+                    effectiveClassroomId, startDt, endDt,
+                    excludeCourseId: overrideEntity.SessionTemplate.CourseId);
+
+                if (classroomConflict.HasConflict)
+                {
+                    return BadRequest(new ApiResponseDto<SessionOverrideDto>
+                    {
+                        Success = false,
+                        Message = $"SINIF ÇAKIŞMASI: {classroomConflict.Message}",
+                        MessageKey = SessionOverrideMessageKeys.ConflictClassroom
+                    });
+                }
+            }
+
+            overrideEntity.OverrideStartTime = newStartTime;
+            overrideEntity.OverrideEndTime = newEndTime;
 
             if (updateDto.OverrideClassroomId.HasValue)
                 overrideEntity.OverrideClassroomId = updateDto.OverrideClassroomId.Value;
@@ -511,17 +625,17 @@ public class SessionOverridesController : ControllerBase
 
             await _context.SaveChangesAsync();
 
-            var userIdClaim2 = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (!string.IsNullOrEmpty(userIdClaim2) && int.TryParse(userIdClaim2, out var userId2))
+            if (userId != 0)
             {
-                await _auditLogService.LogAsync(AuditActions.SessionOverrideUpdated, userId2,
+                await _auditLogService.LogAsync(AuditActions.SessionOverrideUpdated, userId,
                     $"{overrideEntity.SessionTemplate.Course.CourseCode} dersi için {overrideEntity.OverrideDate:yyyy-MM-dd} tarihindeki oturum istisnası güncellendi",
                     HttpContext, entityType: "SessionTemplateOverride", entityId: overrideEntity.Id);
 
                 await NotifyOverrideToStudentsAsync(
                     overrideEntity.SessionTemplateId,
                     "ScheduleOverrideChanged",
-                    "notifications.body.scheduleOverrideChanged",
+                    SessionOverrideMessageKeys.NotifyChangedTitle,
+                    SessionOverrideMessageKeys.NotifyChangedBody,
                     overrideEntity.OverrideDate.ToString("dd.MM.yyyy"),
                     overrideEntity.SessionTemplate.Course?.CourseCode,
                     overrideEntity.OverrideClassroom?.Name);
@@ -578,7 +692,12 @@ public class SessionOverridesController : ControllerBase
     {
         try
         {
+            var (userId, role, deptId, facId) = GetCallerContext();
+
             var overrideEntity = await _context.SessionTemplateOverrides
+                .Include(so => so.SessionTemplate)
+                    .ThenInclude(st => st.Course)
+                        .ThenInclude(c => c.Department)
                 .FirstOrDefaultAsync(so => so.Id == id);
 
             if (overrideEntity == null)
@@ -586,15 +705,20 @@ public class SessionOverridesController : ControllerBase
                 return NotFound(new ApiResponseDto<object>
                 {
                     Success = false,
-                    Message = "Haftalık istisna bulunamadı"
+                    Message = "Haftalık istisna bulunamadı",
+                    MessageKey = SessionOverrideMessageKeys.NotFound
                 });
+            }
+
+            if (!await SessionOverrideScopePolicy.CanModifyAsync(overrideEntity, role, userId, deptId, facId, _context))
+            {
+                return Forbid();
             }
 
             overrideEntity.IsActive = false;
             await _context.SaveChangesAsync();
 
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (!string.IsNullOrEmpty(userIdClaim) && int.TryParse(userIdClaim, out var userId))
+            if (userId != 0)
             {
                 await _auditLogService.LogAsync(AuditActions.SessionOverrideDeleted, userId,
                     $"Oturum ID {overrideEntity.SessionTemplateId} için {overrideEntity.OverrideDate:yyyy-MM-dd} tarihindeki istisna silindi",
@@ -603,7 +727,8 @@ public class SessionOverridesController : ControllerBase
                 await NotifyOverrideToStudentsAsync(
                     overrideEntity.SessionTemplateId,
                     "ScheduleOverrideRemoved",
-                    "notifications.body.scheduleOverrideRemoved",
+                    SessionOverrideMessageKeys.NotifyRemovedTitle,
+                    SessionOverrideMessageKeys.NotifyRemovedBody,
                     overrideEntity.OverrideDate.ToString("dd.MM.yyyy"),
                     null,
                     null);

@@ -2432,11 +2432,22 @@
     "summary": "غياب {{absences}}/{{limit}}"
   },
   "classroom": {
-    "overridden": "تم تغيير الفصل",
+    "overridden": "تم تغيير قاعة الدراسة",
     "distanceOk": "تبعد {{distance}} متر · التسامح {{tolerance}} متر",
     "distanceFar": "تبعد {{distance}} متر — اقترب من الفصل",
     "locationCheck": "جاري التحقق من الموقع…",
     "noUpcomingSession": "لا توجد جلسة قادمة"
+  },
+  "session": {
+    "cancelled": "ملغى",
+    "cancelledBanner": "تم إلغاء هذه الجلسة لهذا الأسبوع",
+    "cancelledQrBlocked": "الجلسة ملغاة، لا يمكن تسجيل الحضور",
+    "timeChanged": "تغير الوقت: {{from}} → {{to}}",
+    "teacherChanged": "المدرس: {{teacher}}",
+    "notes": "ملاحظة: {{notes}}",
+    "blockCountedAs": "رمز QR واحد يُحتسب كـ {{count}} جلسات",
+    "theoretical": "نظري",
+    "practical": "عملي"
   },
   "offline": {
     "banner": "غير متصل — يتم وضع الحضور في قائمة الانتظار",

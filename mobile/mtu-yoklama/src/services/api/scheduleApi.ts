@@ -21,12 +21,17 @@ export interface ExpandedSession {
   attendanceSessionId?: number;
   hasActiveAttendance: boolean;
   hasOverride?: boolean;
+  isCancelled?: boolean;
   overrideId?: number | null;
   overrideClassroomId?: number | null;
   overrideClassroomName?: string | null;
   overrideBuildingName?: string | null;
   overrideStartTimeValue?: string | null;
   overrideEndTimeValue?: string | null;
+  overrideTeacherId?: number | null;
+  overrideTeacherName?: string | null;
+  overrideNotes?: string | null;
+  canCheckIn?: boolean;
   originalClassroomId?: number | null;
   originalClassroomName?: string | null;
 }

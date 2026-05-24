@@ -6,6 +6,9 @@ export interface Notification {
   type: string;
   title: string;
   message: string;
+  titleKey?: string | null;
+  messageKey?: string | null;
+  messageParamsJson?: string | null;
   isRead: boolean;
   createdAt: string;
   actionUrl?: string;

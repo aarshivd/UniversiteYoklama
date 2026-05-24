@@ -88,31 +88,31 @@ export const sessionOverridesApi = {
       `/sessionoverrides/${id}`
     );
     if (!data.data) {
-      throw new Error('Haftalık istisna bulunamadı');
+      throw new Error((data as { messageKey?: string }).messageKey ?? 'sessionOverride.errors.notFound');
     }
     return data.data;
   },
 
-  
+
   async create(dto: CreateSessionOverrideDto): Promise<SessionOverride> {
     const { data } = await apiClient.post<ApiResponse<SessionOverride>>(
       '/sessionoverrides',
       dto
     );
     if (!data.data) {
-      throw new Error('Haftalık istisna oluşturulamadı');
+      throw new Error((data as { messageKey?: string }).messageKey ?? 'sessionOverride.errors.createFailed');
     }
     return data.data;
   },
 
-  
+
   async update(id: number, dto: UpdateSessionOverrideDto): Promise<SessionOverride> {
     const { data } = await apiClient.put<ApiResponse<SessionOverride>>(
       `/sessionoverrides/${id}`,
       dto
     );
     if (!data.data) {
-      throw new Error('Haftalık istisna güncellenemedi');
+      throw new Error((data as { messageKey?: string }).messageKey ?? 'sessionOverride.errors.updateFailed');
     }
     return data.data;
   },

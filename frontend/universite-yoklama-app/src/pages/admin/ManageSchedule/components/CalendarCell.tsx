@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { Pencil, Ban } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 import ScheduleBlockCard from '@/components/molecules/ScheduleBlockCard';
 import type { ScheduleBlockType } from '@/utils/scheduleBlockTheme';
 import type { CalendarSession } from '../types';
@@ -30,6 +31,7 @@ function calculateDurationMinutes(start: string, end: string): number {
 }
 
 export default function CalendarCell({ sessions, onSessionClick }: Readonly<CalendarCellProps>) {
+  const { t } = useTranslation();
   if (sessions.length === 0) {
     return (
       <div className="h-full min-h-[100px] border-r border-b border-mtu-navy-100/15 dark:border-white/5" />
@@ -50,16 +52,16 @@ export default function CalendarCell({ sessions, onSessionClick }: Readonly<Cale
             {isCancelled && (
               <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-mtu-orange-200 text-mtu-orange-900 text-[8px] font-semibold leading-none">
                 <Ban className="w-2 h-2" />
-                İPTAL
+                {t('sessionOverride.badges.shortCancelled')}
               </span>
             )}
             {session.isOneTime && !session.isExam && !isCancelled && (
               <span className="inline-flex items-center px-1 py-0.5 rounded bg-mtu-gold-200 text-mtu-gold-900 text-[8px] font-semibold leading-none">
-                1x
+                {t('sessionOverride.badges.shortOneTime')}
               </span>
             )}
             {session.hasOverride && !isCancelled && (
-              <span className="inline-flex items-center px-1 py-0.5 rounded bg-white/30 text-[8px] font-semibold leading-none" title="Bu hafta için özel düzenleme">
+              <span className="inline-flex items-center px-1 py-0.5 rounded bg-white/30 text-[8px] font-semibold leading-none" title={t('sessionOverride.tooltip.modified')}>
                 <Pencil className="w-2 h-2" />
               </span>
             )}

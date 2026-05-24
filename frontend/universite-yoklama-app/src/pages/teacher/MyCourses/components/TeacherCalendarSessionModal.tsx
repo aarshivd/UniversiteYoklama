@@ -4,7 +4,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, MapPin, Users, Calendar, BookOpen, Beaker, Zap, MessageSquare } from 'lucide-react';
+import { X, MapPin, Users, Calendar, BookOpen, Beaker, Zap, MessageSquare, XCircle, AlertTriangle } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge';
 import type { TeacherCalendarSession } from '../types';
 import { DAYS_OF_WEEK } from '../types';
@@ -173,6 +173,33 @@ export default function TeacherCalendarSessionModal({ session, onClose }: Readon
                   <p className="text-sm font-semibold text-mtu-navy-900 dark:text-white">{session.studentCount} {t('teacher.studentsLabel')}</p>
                 </div>
               </div>
+
+              {session.isCancelled && (
+                <div className="px-4 py-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 flex items-center gap-2">
+                  <XCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
+                  <p className="text-sm font-medium text-red-700 dark:text-red-300">{t('sessionOverride.badges.cancelled')}</p>
+                </div>
+              )}
+              {session.hasOverride && !session.isCancelled && (
+                <div className="px-4 py-3 rounded-xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                    <p className="text-sm font-medium text-blue-700 dark:text-blue-300">{t('sessionOverride.badges.modified')}</p>
+                  </div>
+                  {session.overrideClassroomName && (
+                    <p className="text-xs text-blue-600 dark:text-blue-400 ml-6">{t('sessionOverride.classroomChanged', { original: session.classroomName, override: session.overrideClassroomName })}</p>
+                  )}
+                  {session.overrideTeacherName && (
+                    <p className="text-xs text-blue-600 dark:text-blue-400 ml-6">{t('sessionOverride.teacherChanged', { teacher: session.overrideTeacherName })}</p>
+                  )}
+                  {(session.overrideStartTime || session.overrideEndTime) && (
+                    <p className="text-xs text-blue-600 dark:text-blue-400 ml-6">{t('sessionOverride.timeChanged', { from: `${session.startTime.slice(0,5)}-${session.endTime.slice(0,5)}`, to: `${(session.overrideStartTime ?? session.startTime).slice(0,5)}-${(session.overrideEndTime ?? session.endTime).slice(0,5)}` })}</p>
+                  )}
+                  {session.overrideNotes && (
+                    <p className="text-xs italic text-blue-600 dark:text-blue-400 ml-6">{t('sessionOverride.labels.notes')}: {session.overrideNotes}</p>
+                  )}
+                </div>
+              )}
 
               {}
               {session.notes && (

@@ -545,6 +545,26 @@ namespace UniversiteYoklamaAPI.Services
                 throw new InvalidOperationException("Yoklama süresi sona ermiştir.");
             }
 
+            {
+                var sessionLocal = _timeService.ToLocalTime(session.StartTime);
+                var sessionDate = sessionLocal.Date;
+                var sessionDayOfWeek = (int)sessionLocal.DayOfWeek;
+                var sessionTimeOfDay = sessionLocal.TimeOfDay;
+
+                var hasCancelledOverride = await _context.SessionTemplateOverrides
+                    .AsNoTracking()
+                    .AnyAsync(o => o.IsActive
+                                   && o.IsCancelled
+                                   && o.OverrideDate.Date == sessionDate
+                                   && o.SessionTemplate.CourseId == session.CourseId
+                                   && o.SessionTemplate.DayOfWeek == sessionDayOfWeek
+                                   && o.SessionTemplate.StartTime == sessionTimeOfDay);
+                if (hasCancelledOverride)
+                {
+                    throw new InvalidOperationException("Bu oturum bu hafta için iptal edildi.");
+                }
+            }
+
             var studentCourse = await _context.StudentCourses
                 .FirstOrDefaultAsync(sc => sc.StudentId == studentId &&
                                           sc.CourseId == session.CourseId &&

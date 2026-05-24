@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { QrCode, BookOpen, AlertTriangle, Clock, CheckCircle2, Bell, TrendingUp, Hourglass, Layers, GraduationCap } from 'lucide-react-native';
+import { QrCode, BookOpen, AlertTriangle, Clock, CheckCircle2, Bell, TrendingUp, Hourglass, Layers, GraduationCap, XCircle } from 'lucide-react-native';
 import { DashboardScaffold } from '@components/scaffolds/DashboardScaffold';
 import { PageHero } from '@components/layout/PageHero';
 import { KpiGrid } from '@components/layout/KpiGrid';
@@ -349,67 +349,102 @@ function ScheduleItem({
   fs: ReturnType<typeof useTheme>['fontSize'];
   fw: ReturnType<typeof useTheme>['fontWeight'];
   onQrPress: () => void;
-  t: (k: string) => string;
+  t: (k: string, opts?: Record<string, unknown>) => string;
 }) {
+  const canQr = item.hasActiveSession && !item.alreadyAttended && !item.isCancelled;
   return (
-    <GlassCard style={{ marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{
-        width: 40, height: 40, borderRadius: 12,
-        backgroundColor: item.hasActiveSession ? colors.status.success.light : colors.glass.backgroundMedium,
-        alignItems: 'center', justifyContent: 'center',
-      }}>
-        <BookOpen size={20} color={item.hasActiveSession ? colors.status.success.DEFAULT : colors.text.tertiary} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={{ fontWeight: fw.semibold, color: colors.text.primary, flexShrink: 1 }} numberOfLines={1}>
-            {item.courseCode} — {item.courseName}
-          </Text>
-          {item.blockSize && item.blockSize > 1 && (
-            <View style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 3,
-              paddingHorizontal: 6,
-              paddingVertical: 2,
-              borderRadius: 6,
-              backgroundColor: colors.input.focusBorder,
-            }}>
-              <Layers size={10} color="#FFFFFF" />
-              <Text style={{ fontSize: 10, fontWeight: '700', color: '#FFFFFF' }}>
-                BLOK · {item.blockSize}
-              </Text>
-            </View>
-          )}
+    <GlassCard style={{ marginBottom: 12, flexDirection: 'column', gap: 0 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{
+          width: 40, height: 40, borderRadius: 12,
+          backgroundColor: item.isCancelled ? colors.status.error.light : item.hasActiveSession ? colors.status.success.light : colors.glass.backgroundMedium,
+          alignItems: 'center', justifyContent: 'center',
+        }}>
+          <BookOpen size={20} color={item.isCancelled ? colors.status.error.DEFAULT : item.hasActiveSession ? colors.status.success.DEFAULT : colors.text.tertiary} />
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-          <Clock size={12} color={colors.text.tertiary} />
-          <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{item.startTime} – {item.endTime}</Text>
-          <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>· {item.classroomName}{item.buildingName ? ` · ${item.buildingName}` : ''}</Text>
-        </View>
-        {item.hasOverride && item.overrideClassroomName && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-            <AlertTriangle size={11} color={colors.status.warning.DEFAULT} />
-            <Text style={{ fontSize: 11, fontWeight: fw.medium, color: colors.status.warning.DEFAULT }} numberOfLines={1}>
-              {t('classroom.overridden')}: {item.classroomName} → {item.overrideClassroomName}
+        <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={{ fontWeight: fw.semibold, color: item.isCancelled ? colors.status.error.DEFAULT : colors.text.primary, flexShrink: 1 }} numberOfLines={1}>
+              {item.courseCode} — {item.courseName}
             </Text>
+            {item.isCancelled && (
+              <View style={{ paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, backgroundColor: colors.status.error.DEFAULT }}>
+                <Text style={{ fontSize: 9, fontWeight: '700', color: '#FFFFFF' }}>{t('session.cancelled')}</Text>
+              </View>
+            )}
+            {item.blockSize && item.blockSize > 1 && !item.isCancelled && (
+              <View style={{
+                flexDirection: 'row', alignItems: 'center', gap: 3,
+                paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6,
+                backgroundColor: colors.input.focusBorder,
+              }}>
+                <Layers size={10} color="#FFFFFF" />
+                <Text style={{ fontSize: 10, fontWeight: '700', color: '#FFFFFF' }}>
+                  BLOK · {item.blockSize}
+                </Text>
+              </View>
+            )}
           </View>
-        )}
-        {item.blockSize && item.blockSize > 1 && (
-          <Text style={{ fontSize: 11, color: colors.text.tertiary, marginTop: 2, fontStyle: 'italic' }}>
-            Tek QR ile {item.blockSize} oturum sayılacak
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+            <Clock size={12} color={colors.text.tertiary} />
+            <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{item.startTime} – {item.endTime}</Text>
+            <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>· {item.classroomName}{item.buildingName ? ` · ${item.buildingName}` : ''}</Text>
+          </View>
+        </View>
+        {canQr && (
+          <Pressable
+            onPress={onQrPress}
+            style={{ padding: 8, borderRadius: 8, backgroundColor: colors.input.focusBorder }}
+            hitSlop={4}
+            accessibilityRole="button"
+          >
+            <QrCode size={16} color="#FFFFFF" />
+          </Pressable>
         )}
       </View>
-      {item.hasActiveSession && !item.alreadyAttended && (
-        <Pressable
-          onPress={onQrPress}
-          style={{ padding: 8, borderRadius: 8, backgroundColor: colors.input.focusBorder }}
-          hitSlop={4}
-          accessibilityRole="button"
-        >
-          <QrCode size={16} color="#FFFFFF" />
-        </Pressable>
+
+      {item.isCancelled && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6, paddingHorizontal: 4 }}>
+          <XCircle size={12} color={colors.status.error.DEFAULT} />
+          <Text style={{ fontSize: 11, color: colors.status.error.DEFAULT }}>{t('session.cancelledBanner')}</Text>
+        </View>
+      )}
+      {item.hasOverride && !item.isCancelled && item.overrideClassroomName && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6, paddingHorizontal: 4 }}>
+          <AlertTriangle size={11} color={colors.status.warning.DEFAULT} />
+          <Text style={{ fontSize: 11, fontWeight: fw.medium, color: colors.status.warning.DEFAULT }} numberOfLines={1}>
+            {t('classroom.overridden')}: {item.classroomName} → {item.overrideClassroomName}
+          </Text>
+        </View>
+      )}
+      {item.hasOverride && !item.isCancelled && item.overrideTeacherName && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4, paddingHorizontal: 4 }}>
+          <AlertTriangle size={11} color={colors.status.warning.DEFAULT} />
+          <Text style={{ fontSize: 11, color: colors.status.warning.DEFAULT }} numberOfLines={1}>
+            {t('session.teacherChanged', { teacher: item.overrideTeacherName })}
+          </Text>
+        </View>
+      )}
+      {item.hasOverride && !item.isCancelled && (item.overrideStartTime || item.overrideEndTime) && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4, paddingHorizontal: 4 }}>
+          <AlertTriangle size={11} color={colors.status.warning.DEFAULT} />
+          <Text style={{ fontSize: 11, color: colors.status.warning.DEFAULT }}>
+            {t('session.timeChanged', {
+              from: `${item.startTime}-${item.endTime}`,
+              to: `${(item.overrideStartTime ?? item.startTime)}-${(item.overrideEndTime ?? item.endTime)}`,
+            })}
+          </Text>
+        </View>
+      )}
+      {item.overrideNotes && !item.isCancelled && (
+        <Text style={{ fontSize: 11, color: colors.text.tertiary, marginTop: 4, paddingHorizontal: 4, fontStyle: 'italic' }}>
+          {t('session.notes', { notes: item.overrideNotes })}
+        </Text>
+      )}
+      {item.blockSize && item.blockSize > 1 && !item.isCancelled && (
+        <Text style={{ fontSize: 11, color: colors.text.tertiary, marginTop: 4, paddingHorizontal: 4, fontStyle: 'italic' }}>
+          {t('session.blockCountedAs', { count: item.blockSize })}
+        </Text>
       )}
     </GlassCard>
   );

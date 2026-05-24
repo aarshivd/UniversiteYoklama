@@ -999,6 +999,7 @@ namespace UniversiteYoklamaAPI.Services
                 : (await _context.SessionTemplateOverrides
                     .AsNoTracking()
                     .Include(o => o.OverrideClassroom)
+                    .Include(o => o.OverrideTeacher)
                     .Where(o => o.IsActive
                                 && o.OverrideDate.Date == today
                                 && todayTemplateIds.Contains(o.SessionTemplateId))
@@ -1072,7 +1073,14 @@ namespace UniversiteYoklamaAPI.Services
                         OverrideClassroomName = todayOverride?.OverrideClassroom?.Name,
                         OverrideBuildingName = todayOverride?.OverrideClassroom?.BuildingName,
                         OverrideStartTime = todayOverride?.OverrideStartTime,
-                        OverrideEndTime = todayOverride?.OverrideEndTime
+                        OverrideEndTime = todayOverride?.OverrideEndTime,
+                        IsCancelled = todayOverride?.IsCancelled ?? false,
+                        OverrideTeacherId = todayOverride?.OverrideTeacherId,
+                        OverrideTeacherName = todayOverride?.OverrideTeacher != null
+                            ? $"{todayOverride.OverrideTeacher.FirstName} {todayOverride.OverrideTeacher.LastName}"
+                            : null,
+                        OverrideNotes = todayOverride?.Notes,
+                        CanCheckIn = !(todayOverride?.IsCancelled ?? false) && activeSession != null && !alreadyAttended
                     });
                 }
 
