@@ -297,7 +297,7 @@ apiClient.interceptors.response.use(
             metrics?.distribution('api.request.duration', duration, {
               unit: 'millisecond',
               tags: { endpoint, method: response.config.method?.toUpperCase() ?? 'GET', status: String(response.status) },
-            });
+            } as never);
           }).catch(() => {});
         }
       } catch {

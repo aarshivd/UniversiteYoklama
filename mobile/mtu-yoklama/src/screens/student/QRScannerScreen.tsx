@@ -150,7 +150,7 @@ export default function QRScannerScreen() {
           locationAccuracy: (location as { accuracy?: number }).accuracy,
         });
 
-        if (res.id || res.sessionId) {
+        if (!('queued' in res)) {
           const blockSize = res.blockSize ?? 1;
           const blockSubtitle = blockSize > 1 && res.blockTimeRanges && res.blockTimeRanges.length > 0
             ? `Bu QR ile ${blockSize} oturum (${res.blockTimeRanges[0]?.startTime?.split('T')[1]?.slice(0, 5) ?? ''}-${res.blockTimeRanges[res.blockTimeRanges.length - 1]?.endTime?.split('T')[1]?.slice(0, 5) ?? ''}) için kaydedildi.`

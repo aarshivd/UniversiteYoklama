@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import NetInfo, { NetInfoState } from '@react-native-community/netinfo';
+import NetInfo, { NetInfoState, NetInfoStateType } from '@react-native-community/netinfo';
 
 export interface NetworkStatus {
   isConnected: boolean;
@@ -10,7 +10,7 @@ export interface NetworkStatus {
 const initialStatus: NetworkStatus = {
   isConnected: true,
   isInternetReachable: null,
-  type: 'unknown',
+  type: NetInfoStateType.unknown,
 };
 
 export function useNetworkStatus(): NetworkStatus {

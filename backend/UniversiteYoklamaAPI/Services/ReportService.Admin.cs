@@ -234,25 +234,34 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(d => d.Courses)
                     .ThenInclude(c => c.StudentCourses)
                 .Where(d => d.IsActive)
+                .AsNoTracking()
+                .AsSplitQuery()
                 .ToListAsync();
-
-            var reports = new List<DepartmentReportDto>();
 
             var (startDate, endDate, semesterId) = await ResolveSemesterDatesAsync(filter);
 
+            var allCourseIds = departments
+                .SelectMany(d => d.Courses.Where(c => c.IsActive).Select(c => c.Id))
+                .ToList();
+
+            var allSessionsQuery = _context.AttendanceSessions
+                .Include(s => s.AttendanceRecords)
+                .Where(s => allCourseIds.Contains(s.CourseId) && !s.ExamSessionId.HasValue);
+            allSessionsQuery = ApplySemesterFilter(allSessionsQuery, startDate, endDate, semesterId);
+            var allSessions = await allSessionsQuery.AsNoTracking().AsSplitQuery().ToListAsync();
+
+            var sessionsByCourse = allSessions.GroupBy(s => s.CourseId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var reports = new List<DepartmentReportDto>();
             foreach (var dept in departments)
             {
                 var deptCourses = dept.Courses.Where(c => c.IsActive).ToList();
                 if (!deptCourses.Any()) continue;
 
-                var courseIds = deptCourses.Select(c => c.Id).ToList();
-                var sessionsQuery = _context.AttendanceSessions
-                    .Include(s => s.AttendanceRecords)
-                    .Where(s => courseIds.Contains(s.CourseId) && !s.ExamSessionId.HasValue);
-
-                sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
-
-                var sessions = await sessionsQuery.ToListAsync();
+                var sessions = deptCourses
+                    .SelectMany(c => sessionsByCourse.GetValueOrDefault(c.Id, new List<AttendanceSession>()))
+                    .ToList();
 
                 var totalStudents = deptCourses
                     .SelectMany(c => c.StudentCourses)
@@ -261,18 +270,13 @@ namespace UniversiteYoklamaAPI.Services
                     .Distinct()
                     .Count();
 
-                var totalPossible = 0;
-                foreach (var course in deptCourses)
-                {
-                    var courseStudentCount = course.StudentCourses.Count(sc => sc.IsActive);
-                    var courseSessions = sessions.Count(s => s.CourseId == course.Id);
-                    totalPossible += courseStudentCount * courseSessions;
-                }
+                var totalPossible = deptCourses.Sum(c =>
+                    c.StudentCourses.Count(sc => sc.IsActive) *
+                    sessionsByCourse.GetValueOrDefault(c.Id, new List<AttendanceSession>()).Count);
 
                 var totalActual = sessions.Sum(s =>
                     s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid));
-                var attendanceRate = totalPossible > 0 ?
-                    (double)totalActual / totalPossible * 100 : 0;
+                var attendanceRate = totalPossible > 0 ? (double)totalActual / totalPossible * 100 : 0;
 
                 reports.Add(new DepartmentReportDto
                 {
@@ -297,68 +301,69 @@ namespace UniversiteYoklamaAPI.Services
                 .Where(c => c.IsActive);
 
             if (filter?.DepartmentId.HasValue == true)
-            {
                 coursesQuery = coursesQuery.Where(c => c.DepartmentId == filter.DepartmentId);
-            }
 
-            var courses = await coursesQuery.ToListAsync();
-            var courseStats = new List<CourseStatDto>();
+            var courses = await coursesQuery.AsNoTracking().ToListAsync();
+            if (courses.Count == 0) return new List<CourseStatDto>();
 
             var (startDate, endDate, semesterId) = await ResolveSemesterDatesAsync(filter);
 
+            var courseIds = courses.Select(c => c.Id).ToList();
+            var allSessionsQuery = _context.AttendanceSessions
+                .Where(s => courseIds.Contains(s.CourseId) && !s.ExamSessionId.HasValue);
+            allSessionsQuery = ApplySemesterFilter(allSessionsQuery, startDate, endDate, semesterId);
+            var allSessions = await allSessionsQuery.AsNoTracking().AsSplitQuery().ToListAsync();
+
+            var allSessionIds = allSessions.Select(s => s.Id).ToList();
+            var allRecords = await _context.AttendanceRecords
+                .Where(ar => allSessionIds.Contains(ar.SessionId) && ar.IsPresent && ar.IsLocationValid)
+                .AsNoTracking()
+                .ToListAsync();
+
+            var sessionsByCourse = allSessions.GroupBy(s => s.CourseId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+            var recordsBySession = allRecords.GroupBy(ar => ar.SessionId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var courseStats = new List<CourseStatDto>();
             foreach (var course in courses)
             {
-                var sessionsQuery = _context.AttendanceSessions
-                    .Include(s => s.AttendanceRecords)
-                    .Where(s => s.CourseId == course.Id && !s.ExamSessionId.HasValue);
-
-                sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
-
-                var sessions = await sessionsQuery.ToListAsync();
+                var sessions = sessionsByCourse.GetValueOrDefault(course.Id, new List<AttendanceSession>());
                 var theoreticalSessions = sessions.Where(s => s.SessionType == "Theoretical").ToList();
                 var practicalSessions = sessions.Where(s => s.SessionType == "Practical").ToList();
 
                 var studentCount = course.StudentCourses.Count(sc => sc.IsActive);
+
+                int Attended(IEnumerable<AttendanceSession> slist) =>
+                    slist.Sum(s => recordsBySession.GetValueOrDefault(s.Id, new List<AttendanceRecord>()).Count);
+
                 var totalPossible = studentCount * sessions.Count;
-                var totalActual = sessions.Sum(s =>
-                    s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid));
+                var totalActual = Attended(sessions);
                 var attendanceRate = totalPossible > 0 ? (double)totalActual / totalPossible * 100 : 0;
 
                 var theoreticalPossible = studentCount * theoreticalSessions.Count;
-                var theoreticalActual = theoreticalSessions.Sum(s =>
-                    s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid));
+                var theoreticalActual = Attended(theoreticalSessions);
                 var theoreticalRate = theoreticalPossible > 0 ? (double)theoreticalActual / theoreticalPossible * 100 : 0;
 
                 var practicalPossible = studentCount * practicalSessions.Count;
-                var practicalActual = practicalSessions.Sum(s =>
-                    s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid));
+                var practicalActual = Attended(practicalSessions);
                 var practicalRate = practicalPossible > 0 ? (double)practicalActual / practicalPossible * 100 : 0;
 
-                var studentsAtRisk = 0;
-                var enrolledStudents = course.StudentCourses.Where(sc => sc.IsActive).ToList();
-                var enrolledStudentIds = enrolledStudents.Select(sc => sc.StudentId).ToList();
-                var sessionIds = sessions.Select(s => s.Id).ToList();
-                
-                var allStudentRecords = await _context.AttendanceRecords
-                    .Where(ar => enrolledStudentIds.Contains(ar.StudentId) &&
-                                sessionIds.Contains(ar.SessionId) &&
-                                ar.IsPresent && ar.IsLocationValid)
-                    .ToListAsync();
+                var theoSessionIds = theoreticalSessions.Select(s => s.Id).ToHashSet();
+                var pracSessionIds = practicalSessions.Select(s => s.Id).ToHashSet();
+                var allCourseRecords = allRecords.Where(ar => sessions.Any(s => s.Id == ar.SessionId)).ToList();
 
-                foreach (var sc in enrolledStudents)
+                var studentsAtRisk = 0;
+                foreach (var sc in course.StudentCourses.Where(sc => sc.IsActive))
                 {
-                    var studentRecords = allStudentRecords.Where(ar => ar.StudentId == sc.StudentId).ToList();
-                    var missedTheoretical = theoreticalSessions.Count -
-                        studentRecords.Count(ar => theoreticalSessions.Any(s => s.Id == ar.SessionId));
-                    var missedPractical = practicalSessions.Count -
-                        studentRecords.Count(ar => practicalSessions.Any(s => s.Id == ar.SessionId));
+                    var studentRecords = allCourseRecords.Where(ar => ar.StudentId == sc.StudentId).ToList();
+                    var missedTheoretical = theoreticalSessions.Count - studentRecords.Count(ar => theoSessionIds.Contains(ar.SessionId));
+                    var missedPractical = practicalSessions.Count - studentRecords.Count(ar => pracSessionIds.Contains(ar.SessionId));
 
                     var theoEff = GetEffectiveLimit(course.TheoreticalAbsenceLimit, course.TheoreticalAbsenceLimitPercentage, theoreticalSessions.Count);
                     var pracEff = GetEffectiveLimit(course.PracticalAbsenceLimit, course.PracticalAbsenceLimitPercentage, practicalSessions.Count);
-                    var tStatus = GetRiskStatus(missedTheoretical, theoEff);
-                    var pStatus = GetRiskStatus(missedPractical, pracEff);
 
-                    if (tStatus != "Güvenli" || pStatus != "Güvenli")
+                    if (GetRiskStatus(missedTheoretical, theoEff) != "Güvenli" || GetRiskStatus(missedPractical, pracEff) != "Güvenli")
                         studentsAtRisk++;
                 }
 
@@ -409,62 +414,73 @@ namespace UniversiteYoklamaAPI.Services
             }
 
             var courses = await coursesQuery.ToListAsync();
+            if (courses.Count == 0) return new List<DetailedCourseReportDto>();
+
             var detailedReports = new List<DetailedCourseReportDto>();
 
             var (startDate, endDate, semesterId) = await ResolveSemesterDatesAsync(filter);
 
+            var allCourseIds = courses.Select(c => c.Id).ToList();
+            var batchSessionsQuery = _context.AttendanceSessions
+                .AsNoTracking()
+                .Include(s => s.AttendanceRecords)
+                .Include(s => s.Classroom)
+                .Where(s => allCourseIds.Contains(s.CourseId) && !s.ExamSessionId.HasValue);
+            batchSessionsQuery = ApplySemesterFilter(batchSessionsQuery, startDate, endDate, semesterId);
+            var allSessions = await batchSessionsQuery.AsSplitQuery().ToListAsync();
+
+            var allSessionIds = allSessions.Select(s => s.Id).ToList();
+            var allStudentIds = courses
+                .SelectMany(c => c.StudentCourses.Where(sc => sc.IsActive).Select(sc => sc.StudentId))
+                .Distinct().ToList();
+            var allStudentRecords = await _context.AttendanceRecords
+                .AsNoTracking()
+                .Where(ar => allStudentIds.Contains(ar.StudentId) && allSessionIds.Contains(ar.SessionId)
+                             && ar.IsPresent && ar.IsLocationValid)
+                .ToListAsync();
+
+            var sessionsByCourse = allSessions.GroupBy(s => s.CourseId)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(s => s.StartTime).ToList());
+            var recordsBySession = allStudentRecords.GroupBy(ar => ar.SessionId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
             foreach (var course in courses)
             {
-                var sessionsQuery = _context.AttendanceSessions
-                    .AsNoTracking()
-                    .Include(s => s.AttendanceRecords)
-                    .Include(s => s.Classroom)
-                    .Where(s => s.CourseId == course.Id && !s.ExamSessionId.HasValue);
-
-                sessionsQuery = ApplySemesterFilter(sessionsQuery, startDate, endDate, semesterId);
-
-                var sessions = await sessionsQuery.OrderByDescending(s => s.StartTime).ToListAsync();
+                var sessions = sessionsByCourse.GetValueOrDefault(course.Id, new List<AttendanceSession>());
                 var enrolledStudents = course.StudentCourses.Where(sc => sc.IsActive).ToList();
 
                 var theoreticalSessions = sessions.Where(s => s.SessionType == "Theoretical").ToList();
                 var practicalSessions = sessions.Where(s => s.SessionType == "Practical").ToList();
+                var theoIds = theoreticalSessions.Select(s => s.Id).ToHashSet();
+                var pracIds = practicalSessions.Select(s => s.Id).ToHashSet();
+                var courseSessionIds = sessions.Select(s => s.Id).ToHashSet();
+
+                var courseRecords = allStudentRecords.Where(ar => courseSessionIds.Contains(ar.SessionId)).ToList();
+
+                int AttendedCount(IEnumerable<int> sessionIds) =>
+                    sessionIds.Sum(id => recordsBySession.GetValueOrDefault(id, new List<AttendanceRecord>()).Count);
 
                 var totalPossible = enrolledStudents.Count * sessions.Count;
-                var totalAttended = sessions.Sum(s =>
-                    s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid));
+                var totalAttended = AttendedCount(courseSessionIds);
                 var overallAbsenceRate = totalPossible > 0 ? (1 - (double)totalAttended / totalPossible) * 100 : 0;
 
                 var theoreticalPossible = enrolledStudents.Count * theoreticalSessions.Count;
-                var theoreticalAttended = theoreticalSessions.Sum(s =>
-                    s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid));
+                var theoreticalAttended = AttendedCount(theoIds);
                 var theoreticalAbsenceRate = theoreticalPossible > 0 ? (1 - (double)theoreticalAttended / theoreticalPossible) * 100 : 0;
 
                 var practicalPossible = enrolledStudents.Count * practicalSessions.Count;
-                var practicalAttended = practicalSessions.Sum(s =>
-                    s.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid));
+                var practicalAttended = AttendedCount(pracIds);
                 var practicalAbsenceRate = practicalPossible > 0 ? (1 - (double)practicalAttended / practicalPossible) * 100 : 0;
 
                 var studentsAtRisk = 0;
                 var theoreticalRisk = 0;
                 var practicalRisk = 0;
 
-                var enrolledStudentIds = enrolledStudents.Select(sc => sc.StudentId).ToList();
-                var sessionIds = sessions.Select(s => s.Id).ToList();
-                
-                var allStudentRecordsForCourse = await _context.AttendanceRecords
-                    .Where(ar => enrolledStudentIds.Contains(ar.StudentId) &&
-                                sessionIds.Contains(ar.SessionId) &&
-                                ar.IsPresent && ar.IsLocationValid)
-                    .ToListAsync();
-
                 foreach (var sc in enrolledStudents)
                 {
-                    var studentRecords = allStudentRecordsForCourse
-                        .Where(ar => ar.StudentId == sc.StudentId).ToList();
-                    var missedTheoretical = theoreticalSessions.Count -
-                        studentRecords.Count(ar => theoreticalSessions.Any(s => s.Id == ar.SessionId));
-                    var missedPractical = practicalSessions.Count -
-                        studentRecords.Count(ar => practicalSessions.Any(s => s.Id == ar.SessionId));
+                    var studentRecords = courseRecords.Where(ar => ar.StudentId == sc.StudentId).ToList();
+                    var missedTheoretical = theoreticalSessions.Count - studentRecords.Count(ar => theoIds.Contains(ar.SessionId));
+                    var missedPractical = practicalSessions.Count - studentRecords.Count(ar => pracIds.Contains(ar.SessionId));
 
                     var theoEff = GetEffectiveLimit(course.TheoreticalAbsenceLimit, course.TheoreticalAbsenceLimitPercentage, theoreticalSessions.Count);
                     var pracEff = GetEffectiveLimit(course.PracticalAbsenceLimit, course.PracticalAbsenceLimitPercentage, practicalSessions.Count);
@@ -476,38 +492,43 @@ namespace UniversiteYoklamaAPI.Services
                     if (tStatus != "Güvenli" || pStatus != "Güvenli") studentsAtRisk++;
                 }
 
-                var classroomUsages = new List<ClassroomUsageDto>();
-                var classroomGroups = sessions.GroupBy(s => s.ClassroomId);
-                foreach (var group in classroomGroups)
-                {
-                    var classroom = group.First().Classroom;
-                    if (classroom != null)
+                var classroomUsages = sessions.GroupBy(s => s.ClassroomId)
+                    .Where(g => g.First().Classroom != null)
+                    .Select(g => new ClassroomUsageDto
                     {
-                        classroomUsages.Add(new ClassroomUsageDto
-                        {
-                            ClassroomId = classroom.Id,
-                            ClassroomName = classroom.Name,
-                            BuildingName = classroom.BuildingName,
-                            SessionCount = group.Count(),
-                            TheoreticalCount = group.Count(s => s.SessionType == "Theoretical"),
-                            PracticalCount = group.Count(s => s.SessionType == "Practical")
-                        });
-                    }
-                }
+                        ClassroomId = g.First().Classroom!.Id,
+                        ClassroomName = g.First().Classroom!.Name,
+                        BuildingName = g.First().Classroom!.BuildingName,
+                        SessionCount = g.Count(),
+                        TheoreticalCount = g.Count(s => s.SessionType == "Theoretical"),
+                        PracticalCount = g.Count(s => s.SessionType == "Practical")
+                    }).ToList();
 
-                var sessionReports = new List<DetailedSessionReportDto>();
-                foreach (var session in sessions.Take(10))
-                {
-                    try
+                var sessionReports = sessions.Take(10)
+                    .Select(s =>
                     {
-                        var sessionReport = await GetDetailedSessionReportAsync(session.Id, departmentId);
-                        sessionReports.Add(sessionReport);
-                    }
-                    catch
-                    {
-                        continue;
-                    }
-                }
+                        var presentCount = recordsBySession.GetValueOrDefault(s.Id, new List<AttendanceRecord>()).Count;
+                        return new DetailedSessionReportDto
+                        {
+                            SessionId = s.Id,
+                            SessionCode = s.Id.ToString(),
+                            SessionDate = s.StartTime,
+                            StartTime = s.StartTime,
+                            EndTime = s.EndTime,
+                            SessionType = s.SessionType,
+                            ClassroomId = s.ClassroomId,
+                            ClassroomName = s.Classroom?.Name ?? "",
+                            BuildingName = s.Classroom?.BuildingName ?? "",
+                            CourseId = course.Id,
+                            CourseName = course.CourseName,
+                            CourseCode = course.CourseCode,
+                            TeacherName = course.Teacher != null ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" : "",
+                            TotalEnrolled = enrolledStudents.Count,
+                            TotalPresent = presentCount,
+                            TotalAbsent = enrolledStudents.Count - presentCount,
+                            AttendanceRate = enrolledStudents.Count > 0 ? (double)presentCount / enrolledStudents.Count * 100 : 0
+                        };
+                    }).ToList();
 
                 detailedReports.Add(new DetailedCourseReportDto
                 {

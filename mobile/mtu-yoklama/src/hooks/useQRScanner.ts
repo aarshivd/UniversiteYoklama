@@ -69,7 +69,7 @@ export function useQRScanner() {
         ? t('attendance.success')
         : (record as AttendanceRecord & { failureReason?: string }).failureReason ?? t('attendance.failed');
 
-      setResult({ state: success ? 'success' : 'error', message: msg, record });
+      setResult({ state: success ? 'success' : 'error', message: msg, record: record as AttendanceRecord });
 
       if (!success) {
         Toast.show({ type: 'error', text1: msg });

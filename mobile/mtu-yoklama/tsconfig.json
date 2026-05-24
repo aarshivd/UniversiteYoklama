@@ -25,5 +25,11 @@
     "**/*.ts",
     "**/*.tsx",
     "nativewind-env.d.ts"
+  ],
+  "exclude": [
+    "src/services/__tests__",
+    "android",
+    "ios",
+    "node_modules"
   ]
 }
