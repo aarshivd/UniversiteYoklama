@@ -2398,5 +2398,18 @@
     "blockCountedAs": "Tek QR ile {{count}} oturum sayılacak",
     "theoretical": "Teorik",
     "practical": "Uygulama"
+  },
+  "semesterPicker": {
+    "title": "Dönem",
+    "termFall": "Güz",
+    "termSpring": "Bahar",
+    "status1": "Planlanmış",
+    "status2": "Aktif",
+    "status3": "Tamamlandı",
+    "status4": "Arşivlendi",
+    "noActiveSemester": "Aktif dönem yok — yoklama açılamaz",
+    "viewAll": "Tümü ({{count}})",
+    "teachingWeeks": "{{count}} hafta",
+    "attendanceThreshold": "Devam: %{{theory}} teorik / %{{practice}} uygulama"
   }
 }

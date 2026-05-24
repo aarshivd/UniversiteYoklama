@@ -1,6 +1,24 @@
 import apiClient from './apiClient';
 import type { ApiResponse } from '@/types/api.types';
 
+// M1 fix: backend ile aligned enum (Faz 1 B1)
+export enum Term {
+  Fall = 1,
+  Spring = 2,
+}
+
+export enum SemesterStatus {
+  Planned = 1,
+  Active = 2,
+  Completed = 3,
+  Archived = 4,
+}
+
+export enum InstructionType {
+  Regular = 1,
+  Intensive = 2,
+}
+
 export interface Semester {
   id: number;
   semesterCode: string;
@@ -11,7 +29,7 @@ export interface Semester {
   isActive: boolean;
   academicYear: string;
   totalWeeks: number;
-  status: 'Gelecek' | 'Aktif' | 'Geçmiş' | string;
+  status: 'Gelecek' | 'Aktif' | 'Geçmiş' | string;  // backward-compat string
   departmentId: number;
   midtermStartDate?: string | null;
   midtermEndDate?: string | null;
@@ -19,6 +37,17 @@ export interface Semester {
   finalEndDate?: string | null;
   makeupStartDate?: string | null;
   makeupEndDate?: string | null;
+
+  // M1 fix: yoklama-odaklı yeni alanlar
+  term?: Term;
+  statusEnum?: SemesterStatus;
+  instructionType?: InstructionType;
+  teachingWeeks?: number;
+  attendanceThresholdTheory?: number;
+  attendanceThresholdPractice?: number;
+  semesterBreakStart?: string | null;
+  semesterBreakEnd?: string | null;
+  updatedAt?: string | null;
 }
 
 export const semestersApi = {

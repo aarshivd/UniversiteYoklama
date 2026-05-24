@@ -2382,5 +2382,18 @@
     "blockCountedAs": "Single QR counts as {{count}} sessions",
     "theoretical": "Theoretical",
     "practical": "Practical"
+  },
+  "semesterPicker": {
+    "title": "Semester",
+    "termFall": "Fall",
+    "termSpring": "Spring",
+    "status1": "Planned",
+    "status2": "Active",
+    "status3": "Completed",
+    "status4": "Archived",
+    "noActiveSemester": "No active semester — attendance cannot start",
+    "viewAll": "View all ({{count}})",
+    "teachingWeeks": "{{count}} weeks",
+    "attendanceThreshold": "Attendance: {{theory}}% theory / {{practice}}% practice"
   }
 }

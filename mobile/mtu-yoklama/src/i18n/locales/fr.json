@@ -2455,5 +2455,18 @@
     "flushSuccess": "Les demandes en attente ont été envoyées.",
     "flushPartial": "Certaines demandes n'ont pas pu être envoyées, une nouvelle tentative sera effectuée.",
     "queueFull": "File d'attente hors ligne pleine — l'entrée la plus ancienne a été supprimée."
+  },
+  "semesterPicker": {
+    "title": "Semestre",
+    "termFall": "Automne",
+    "termSpring": "Printemps",
+    "status1": "Planifié",
+    "status2": "Actif",
+    "status3": "Terminé",
+    "status4": "Archivé",
+    "noActiveSemester": "Aucun semestre actif — impossible de commencer la présence",
+    "viewAll": "Voir tout ({{count}})",
+    "teachingWeeks": "{{count}} semaines",
+    "attendanceThreshold": "Présence: {{theory}}% théorie / {{practice}}% pratique"
   }
 }

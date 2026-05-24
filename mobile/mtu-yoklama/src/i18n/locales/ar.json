@@ -2455,5 +2455,18 @@
     "flushSuccess": "تم إرسال الطلبات المعلقة.",
     "flushPartial": "تعذر إرسال بعض الطلبات، ستتم المحاولة مرة أخرى.",
     "queueFull": "قائمة انتظار غير متصل ممتلئة — تمت إزالة أقدم سجل."
+  },
+  "semesterPicker": {
+    "title": "الفصل الدراسي",
+    "termFall": "الخريف",
+    "termSpring": "الربيع",
+    "status1": "مخطط",
+    "status2": "نشط",
+    "status3": "مكتمل",
+    "status4": "مؤرشف",
+    "noActiveSemester": "لا يوجد فصل نشط — لا يمكن بدء الحضور",
+    "viewAll": "عرض الكل ({{count}})",
+    "teachingWeeks": "{{count}} أسبوع",
+    "attendanceThreshold": "الحضور: {{theory}}% نظري / {{practice}}% تطبيقي"
   }
 }
