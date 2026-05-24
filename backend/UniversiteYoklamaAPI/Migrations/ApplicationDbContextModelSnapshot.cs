@@ -2250,8 +2250,24 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasMaxLength(9)
                         .HasColumnType("nvarchar(9)");
 
+                    b.Property<decimal>("AttendanceThresholdPractice")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(80m);
+
+                    b.Property<decimal>("AttendanceThresholdTheory")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(70m);
+
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DeletedBy")
+                        .HasColumnType("int");
 
                     b.Property<int>("DepartmentId")
                         .HasColumnType("int");
@@ -2264,6 +2280,11 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.Property<DateTime?>("FinalStartDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("InstructionType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -2288,6 +2309,17 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("SemesterBreakEnd")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("SemesterBreakStart")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("SemesterCode")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -2296,7 +2328,31 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<int>("TeachingWeeks")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(14);
+
+                    b.Property<int>("Term")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("AcademicYear", "Term")
+                        .HasDatabaseName("IX_Semesters_AcademicYear_Term");
 
                     b.HasIndex("DepartmentId", "IsCurrent")
                         .IsUnique()
@@ -2308,15 +2364,33 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasDatabaseName("IX_Semesters_Department_SemesterCode")
                         .HasFilter("[IsActive] = 1");
 
+                    b.HasIndex("DepartmentId", "Status")
+                        .HasDatabaseName("IX_Semesters_DepartmentId_Status");
+
+                    b.HasIndex("StartDate", "EndDate")
+                        .HasDatabaseName("IX_Semesters_StartDate_EndDate");
+
                     b.ToTable("Semesters", null, t =>
                         {
                             t.HasCheckConstraint("CK_Semesters_DateRange", "[StartDate] < [EndDate]");
+
+                            t.HasCheckConstraint("CK_Semesters_DurationCap", "DATEDIFF(DAY, [StartDate], [EndDate]) BETWEEN 28 AND 366");
 
                             t.HasCheckConstraint("CK_Semesters_FinalRange", "[FinalStartDate] IS NULL OR [FinalEndDate] IS NULL OR [FinalStartDate] < [FinalEndDate]");
 
                             t.HasCheckConstraint("CK_Semesters_MakeupRange", "[MakeupStartDate] IS NULL OR [MakeupEndDate] IS NULL OR [MakeupStartDate] < [MakeupEndDate]");
 
                             t.HasCheckConstraint("CK_Semesters_MidtermRange", "[MidtermStartDate] IS NULL OR [MidtermEndDate] IS NULL OR [MidtermStartDate] < [MidtermEndDate]");
+
+                            t.HasCheckConstraint("CK_Semesters_NoDeletedCurrent", "NOT ([IsCurrent] = 1 AND [IsActive] = 0)");
+
+                            t.HasCheckConstraint("CK_Semesters_SemesterBreakRange", "[SemesterBreakStart] IS NULL OR [SemesterBreakEnd] IS NULL OR [SemesterBreakStart] < [SemesterBreakEnd]");
+
+                            t.HasCheckConstraint("CK_Semesters_TeachingWeeks", "[TeachingWeeks] BETWEEN 5 AND 20");
+
+                            t.HasCheckConstraint("CK_Semesters_ThresholdPractice", "[AttendanceThresholdPractice] BETWEEN 50 AND 100");
+
+                            t.HasCheckConstraint("CK_Semesters_ThresholdTheory", "[AttendanceThresholdTheory] BETWEEN 50 AND 100");
                         });
                 });
 
@@ -2423,7 +2497,10 @@ namespace UniversiteYoklamaAPI.Migrations
 
                     b.HasIndex("OverrideTeacherId");
 
-                    b.HasIndex("SessionTemplateId");
+                    b.HasIndex("SessionTemplateId", "OverrideDate")
+                        .IsUnique()
+                        .HasDatabaseName("IX_SessionTemplateOverrides_Unique_Active")
+                        .HasFilter("[IsActive] = 1");
 
                     b.ToTable("SessionTemplateOverrides");
                 });
@@ -3310,7 +3387,7 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.HasOne("UniversiteYoklamaAPI.Models.Semester", "Semester")
                         .WithMany("ExamSessions")
                         .HasForeignKey("SemesterId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("UniversiteYoklamaAPI.Models.User", "Teacher")

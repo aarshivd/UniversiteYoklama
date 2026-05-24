@@ -724,6 +724,20 @@ namespace UniversiteYoklamaAPI.Data
                         "[FinalStartDate] IS NULL OR [FinalEndDate] IS NULL OR [FinalStartDate] < [FinalEndDate]");
                     t.HasCheckConstraint("CK_Semesters_MakeupRange",
                         "[MakeupStartDate] IS NULL OR [MakeupEndDate] IS NULL OR [MakeupStartDate] < [MakeupEndDate]");
+
+                    // Faz 2 D1 yeni check constraints (yoklama-odaklı)
+                    t.HasCheckConstraint("CK_Semesters_TeachingWeeks",
+                        "[TeachingWeeks] BETWEEN 5 AND 20");
+                    t.HasCheckConstraint("CK_Semesters_ThresholdTheory",
+                        "[AttendanceThresholdTheory] BETWEEN 50 AND 100");
+                    t.HasCheckConstraint("CK_Semesters_ThresholdPractice",
+                        "[AttendanceThresholdPractice] BETWEEN 50 AND 100");
+                    t.HasCheckConstraint("CK_Semesters_NoDeletedCurrent",
+                        "NOT ([IsCurrent] = 1 AND [IsActive] = 0)");
+                    t.HasCheckConstraint("CK_Semesters_SemesterBreakRange",
+                        "[SemesterBreakStart] IS NULL OR [SemesterBreakEnd] IS NULL OR [SemesterBreakStart] < [SemesterBreakEnd]");
+                    t.HasCheckConstraint("CK_Semesters_DurationCap",
+                        "DATEDIFF(DAY, [StartDate], [EndDate]) BETWEEN 28 AND 366");
                 });
 
                 // Department-scoped unique: aynı bölüm içinde aynı SemesterCode tekrarlanamaz
@@ -737,6 +751,14 @@ namespace UniversiteYoklamaAPI.Data
                     .IsUnique()
                     .HasFilter("[IsCurrent] = 1 AND [IsActive] = 1")
                     .HasDatabaseName("IX_Semesters_Department_IsCurrent");
+
+                // Faz 2 D2: yoklama dashboard query'leri için yeni index'ler
+                entity.HasIndex(e => new { e.AcademicYear, e.Term })
+                    .HasDatabaseName("IX_Semesters_AcademicYear_Term");
+                entity.HasIndex(e => new { e.DepartmentId, e.Status })
+                    .HasDatabaseName("IX_Semesters_DepartmentId_Status");
+                entity.HasIndex(e => new { e.StartDate, e.EndDate })
+                    .HasDatabaseName("IX_Semesters_StartDate_EndDate");
 
                 // Department FK — Restrict: bölüm silinmeden döneme bağlı kayıtlar varsa engelle
                 entity.HasOne(s => s.Department)
@@ -754,6 +776,19 @@ namespace UniversiteYoklamaAPI.Data
 
                 entity.Property(e => e.AcademicYear)
                     .HasMaxLength(9);
+
+                // Faz 2 D1: yeni alanlar — default values
+                entity.Property(e => e.Term).HasDefaultValue(Models.Enums.Term.Fall);
+                entity.Property(e => e.Status).HasDefaultValue(Models.Enums.SemesterStatus.Planned);
+                entity.Property(e => e.InstructionType).HasDefaultValue(Models.Enums.InstructionType.Regular);
+                entity.Property(e => e.TeachingWeeks).HasDefaultValue(14);
+                entity.Property(e => e.AttendanceThresholdTheory)
+                    .HasColumnType("decimal(5,2)").HasDefaultValue(70m);
+                entity.Property(e => e.AttendanceThresholdPractice)
+                    .HasColumnType("decimal(5,2)").HasDefaultValue(80m);
+
+                // RowVersion concurrency token (S1 race condition)
+                entity.Property(e => e.RowVersion).IsRowVersion();
             });
 
             // ExamSession konfigürasyonu
@@ -792,10 +827,13 @@ namespace UniversiteYoklamaAPI.Data
                     .HasForeignKey(es => es.ClassroomId)
                     .OnDelete(DeleteBehavior.Restrict);
 
+                // S4 + C5 fix: ExamSession cascade delete data loss önleme (CRITICAL).
+                // Semester silinince ExamSession'lar cascade ile silinemez — önce explicit silinmeli.
+                // Controller-side guard zaten var (SemestersController.DeleteSemester), bu FK ek savunma.
                 entity.HasOne(es => es.Semester)
                     .WithMany(s => s.ExamSessions)
                     .HasForeignKey(es => es.SemesterId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasOne(es => es.Teacher)
                     .WithMany()
@@ -1043,6 +1081,14 @@ namespace UniversiteYoklamaAPI.Data
                     .WithMany()
                     .HasForeignKey(r => r.UserId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<SessionTemplateOverride>(entity =>
+            {
+                entity.HasIndex(o => new { o.SessionTemplateId, o.OverrideDate })
+                    .HasFilter("[IsActive] = 1")
+                    .IsUnique()
+                    .HasDatabaseName("IX_SessionTemplateOverrides_Unique_Active");
             });
 
         }

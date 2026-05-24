@@ -6,7 +6,9 @@ using System.Security.Claims;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
+using UniversiteYoklamaAPI.Models.Enums;
 using UniversiteYoklamaAPI.Services;
+using UniversiteYoklamaAPI.Services.Validators;
 
 namespace UniversiteYoklamaAPI.Controllers
 {
@@ -20,6 +22,7 @@ namespace UniversiteYoklamaAPI.Controllers
         private readonly IAuditLogService _auditLogService;
         private readonly ISchedulePlannerService _schedulePlannerService;
         private readonly IMemoryCache _cache;
+        private readonly ISemesterValidator _validator;
 
         // S2 fix: cache key includes role scope to prevent cross-tenant leak (SEM-CRIT-02).
         // SuperAdmin'lerin tüm faculty data'sı tek key altında pool'lanmaz; her FacultyId ayrı entry alır.
@@ -32,13 +35,15 @@ namespace UniversiteYoklamaAPI.Controllers
             ILogger<SemestersController> logger,
             IAuditLogService auditLogService,
             ISchedulePlannerService schedulePlannerService,
-            IMemoryCache cache)
+            IMemoryCache cache,
+            ISemesterValidator validator)
         {
             _context = context;
             _logger = logger;
             _auditLogService = auditLogService;
             _schedulePlannerService = schedulePlannerService;
             _cache = cache;
+            _validator = validator;
         }
 
         // S2 fix: role-scoped invalidation. Tüm scope'lar için cache temizlenir (admin başka role'un cache'ini de invalid eder
@@ -165,6 +170,55 @@ namespace UniversiteYoklamaAPI.Controllers
                 .AnyAsync(d => d.Id == departmentId && d.FacultyId == facultyId.Value);
         }
 
+        // B5 helper: yeni semester için Status (Planned/Active/Completed) hesaplama.
+        // SemesterTransitionJob (Faz 7 N1) daha sonra date-bazlı transitions yapacak.
+        private static SemesterStatus ComputeInitialStatus(DateTime start, DateTime end)
+        {
+            var now = DateTime.UtcNow;
+            if (now < start) return SemesterStatus.Planned;
+            if (now > end) return SemesterStatus.Completed;
+            return SemesterStatus.Active;
+        }
+
+        // B5 helper: Semester → SemesterDto mapping (in-memory, EF projection değil).
+        // Tüm yeni alanları (Term, StatusEnum, InstructionType, TeachingWeeks, threshold, break, audit) doldurur.
+        // Mevcut "Status" string field'ı backward-compat için "Aktif"/"Gelecek"/"Geçmiş" döndürür.
+        private static SemesterDto MapSemesterToDto(Semester s, int? courseCountOverride = null)
+        {
+            return new SemesterDto
+            {
+                Id = s.Id,
+                SemesterCode = s.SemesterCode,
+                Name = s.Name,
+                StartDate = s.StartDate,
+                EndDate = s.EndDate,
+                IsCurrent = s.IsCurrent,
+                AcademicYear = s.AcademicYear,
+                IsActive = s.IsActive,
+                CourseCount = courseCountOverride ?? s.Courses?.Count(c => c.IsActive) ?? 0,
+                TotalWeeks = s.TeachingWeeks,
+                Status = s.StatusString,
+                CreatedDate = s.CreatedDate,
+                DepartmentId = s.DepartmentId,
+                DepartmentName = s.Department?.Name,
+                MidtermStartDate = s.MidtermStartDate,
+                MidtermEndDate = s.MidtermEndDate,
+                FinalStartDate = s.FinalStartDate,
+                FinalEndDate = s.FinalEndDate,
+                MakeupStartDate = s.MakeupStartDate,
+                MakeupEndDate = s.MakeupEndDate,
+                Term = s.Term,
+                StatusEnum = s.Status,
+                InstructionType = s.InstructionType,
+                TeachingWeeks = s.TeachingWeeks,
+                AttendanceThresholdTheory = s.AttendanceThresholdTheory,
+                AttendanceThresholdPractice = s.AttendanceThresholdPractice,
+                SemesterBreakStart = s.SemesterBreakStart,
+                SemesterBreakEnd = s.SemesterBreakEnd,
+                UpdatedAt = s.UpdatedAt
+            };
+        }
+
         // Cache role scope hesaplama (S2): role + (varsa) FacultyId birleştirilir.
         // Aynı role'ün aynı FacultyId'sine sahip iki SuperAdmin aynı cache entry'sini paylaşır (legitimate).
         // Farklı FacultyId'lerin SuperAdmin'leri farklı cache entry'sine düşer (cross-tenant leak yok).
@@ -249,8 +303,10 @@ namespace UniversiteYoklamaAPI.Controllers
                             AcademicYear = s.AcademicYear,
                             IsActive = s.IsActive,
                             CourseCount = s.Courses.Count(c => c.IsActive),
-                            TotalWeeks = (int)Math.Ceiling((s.EndDate - s.StartDate).TotalDays / 7.0),
-                            Status = s.Status,
+                            TotalWeeks = s.TeachingWeeks,
+                            Status = s.Status == Models.Enums.SemesterStatus.Active ? "Aktif"
+                                   : s.Status == Models.Enums.SemesterStatus.Planned ? "Gelecek"
+                                   : "Geçmiş",
                             CreatedDate = s.CreatedDate,
                             DepartmentId = s.DepartmentId,
                             DepartmentName = s.Department.Name,
@@ -259,7 +315,16 @@ namespace UniversiteYoklamaAPI.Controllers
                             FinalStartDate = s.FinalStartDate,
                             FinalEndDate = s.FinalEndDate,
                             MakeupStartDate = s.MakeupStartDate,
-                            MakeupEndDate = s.MakeupEndDate
+                            MakeupEndDate = s.MakeupEndDate,
+                            Term = s.Term,
+                            StatusEnum = s.Status,
+                            InstructionType = s.InstructionType,
+                            TeachingWeeks = s.TeachingWeeks,
+                            AttendanceThresholdTheory = s.AttendanceThresholdTheory,
+                            AttendanceThresholdPractice = s.AttendanceThresholdPractice,
+                            SemesterBreakStart = s.SemesterBreakStart,
+                            SemesterBreakEnd = s.SemesterBreakEnd,
+                            UpdatedAt = s.UpdatedAt
                         })
                         .ToListAsync();
                 });
@@ -325,8 +390,10 @@ namespace UniversiteYoklamaAPI.Controllers
                             AcademicYear = s.AcademicYear,
                             IsActive = s.IsActive,
                             CourseCount = s.Courses.Count(c => c.IsActive),
-                            TotalWeeks = (int)Math.Ceiling((s.EndDate - s.StartDate).TotalDays / 7.0),
-                            Status = s.Status,
+                            TotalWeeks = s.TeachingWeeks,
+                            Status = s.Status == Models.Enums.SemesterStatus.Active ? "Aktif"
+                                   : s.Status == Models.Enums.SemesterStatus.Planned ? "Gelecek"
+                                   : "Geçmiş",
                             CreatedDate = s.CreatedDate,
                             DepartmentId = s.DepartmentId,
                             DepartmentName = s.Department.Name,
@@ -335,7 +402,16 @@ namespace UniversiteYoklamaAPI.Controllers
                             FinalStartDate = s.FinalStartDate,
                             FinalEndDate = s.FinalEndDate,
                             MakeupStartDate = s.MakeupStartDate,
-                            MakeupEndDate = s.MakeupEndDate
+                            MakeupEndDate = s.MakeupEndDate,
+                            Term = s.Term,
+                            StatusEnum = s.Status,
+                            InstructionType = s.InstructionType,
+                            TeachingWeeks = s.TeachingWeeks,
+                            AttendanceThresholdTheory = s.AttendanceThresholdTheory,
+                            AttendanceThresholdPractice = s.AttendanceThresholdPractice,
+                            SemesterBreakStart = s.SemesterBreakStart,
+                            SemesterBreakEnd = s.SemesterBreakEnd,
+                            UpdatedAt = s.UpdatedAt
                         })
                         .FirstOrDefaultAsync();
                 });
@@ -370,29 +446,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     return NotFound(ApiResponseDto<SemesterDto>.ErrorResult("Dönem bulunamadı."));
                 }
 
-                var dto = new SemesterDto
-                {
-                    Id = entity.Id,
-                    SemesterCode = entity.SemesterCode,
-                    Name = entity.Name,
-                    StartDate = entity.StartDate,
-                    EndDate = entity.EndDate,
-                    IsCurrent = entity.IsCurrent,
-                    AcademicYear = entity.AcademicYear,
-                    IsActive = entity.IsActive,
-                    CourseCount = entity.Courses.Count(c => c.IsActive),
-                    TotalWeeks = entity.TotalWeeks,
-                    Status = entity.Status,
-                    CreatedDate = entity.CreatedDate,
-                    DepartmentId = entity.DepartmentId,
-                    DepartmentName = entity.Department?.Name,
-                    MidtermStartDate = entity.MidtermStartDate,
-                    MidtermEndDate = entity.MidtermEndDate,
-                    FinalStartDate = entity.FinalStartDate,
-                    FinalEndDate = entity.FinalEndDate,
-                    MakeupStartDate = entity.MakeupStartDate,
-                    MakeupEndDate = entity.MakeupEndDate
-                };
+                var dto = MapSemesterToDto(entity);
 
                 return Ok(ApiResponseDto<SemesterDto>.SuccessResult(dto));
             }
@@ -530,8 +584,25 @@ namespace UniversiteYoklamaAPI.Controllers
                     FinalStartDate = createDto.FinalStartDate,
                     FinalEndDate = createDto.FinalEndDate,
                     MakeupStartDate = createDto.MakeupStartDate,
-                    MakeupEndDate = createDto.MakeupEndDate
+                    MakeupEndDate = createDto.MakeupEndDate,
+                    // B5 fix: Yoklama-odaklı yeni alanlar
+                    Term = createDto.Term,
+                    InstructionType = createDto.InstructionType,
+                    TeachingWeeks = createDto.TeachingWeeks,
+                    AttendanceThresholdTheory = createDto.AttendanceThresholdTheory,
+                    AttendanceThresholdPractice = createDto.AttendanceThresholdPractice,
+                    SemesterBreakStart = createDto.SemesterBreakStart,
+                    SemesterBreakEnd = createDto.SemesterBreakEnd,
+                    Status = ComputeInitialStatus(createDto.StartDate, createDto.EndDate)
                 };
+
+                // B3 fix: SemesterValidator ile detaylı kural kontrolü
+                var validation = _validator.Validate(semester);
+                if (!validation.IsValid)
+                {
+                    return BadRequest(ApiResponseDto<SemesterDto>.ErrorResult(
+                        string.Join("; ", validation.Errors)));
+                }
 
                 _context.Semesters.Add(semester);
                 await _context.SaveChangesAsync();
@@ -543,29 +614,8 @@ namespace UniversiteYoklamaAPI.Controllers
                     HttpContext, entityType: "Semester", entityId: semester.Id);
 
                 var department = await _context.Departments.FindAsync(deptId);
-                var result = new SemesterDto
-                {
-                    Id = semester.Id,
-                    SemesterCode = semester.SemesterCode,
-                    Name = semester.Name,
-                    StartDate = semester.StartDate,
-                    EndDate = semester.EndDate,
-                    IsCurrent = semester.IsCurrent,
-                    AcademicYear = semester.AcademicYear,
-                    IsActive = semester.IsActive,
-                    CourseCount = 0,
-                    TotalWeeks = semester.TotalWeeks,
-                    Status = semester.Status,
-                    CreatedDate = semester.CreatedDate,
-                    DepartmentId = semester.DepartmentId,
-                    DepartmentName = department?.Name,
-                    MidtermStartDate = semester.MidtermStartDate,
-                    MidtermEndDate = semester.MidtermEndDate,
-                    FinalStartDate = semester.FinalStartDate,
-                    FinalEndDate = semester.FinalEndDate,
-                    MakeupStartDate = semester.MakeupStartDate,
-                    MakeupEndDate = semester.MakeupEndDate
-                };
+                if (semester.Department == null && department != null) semester.Department = department;
+                var result = MapSemesterToDto(semester, courseCountOverride: 0);
 
                 _logger.LogInformation("Yeni dönem oluşturuldu: {SemesterCode} (Bölüm {DepartmentId})",
                     semester.SemesterCode, deptId);
@@ -649,6 +699,25 @@ namespace UniversiteYoklamaAPI.Controllers
                 semester.FinalEndDate = updateDto.FinalEndDate;
                 semester.MakeupStartDate = updateDto.MakeupStartDate;
                 semester.MakeupEndDate = updateDto.MakeupEndDate;
+                // B5 fix: Yoklama-odaklı yeni alanlar
+                semester.Term = updateDto.Term;
+                semester.InstructionType = updateDto.InstructionType;
+                semester.TeachingWeeks = updateDto.TeachingWeeks;
+                semester.AttendanceThresholdTheory = updateDto.AttendanceThresholdTheory;
+                semester.AttendanceThresholdPractice = updateDto.AttendanceThresholdPractice;
+                semester.SemesterBreakStart = updateDto.SemesterBreakStart;
+                semester.SemesterBreakEnd = updateDto.SemesterBreakEnd;
+                // Audit (Faz 1 B2)
+                semester.UpdatedAt = DateTime.UtcNow;
+                semester.UpdatedBy = GetCurrentUserId();
+
+                // B3 fix: SemesterValidator detaylı kural kontrolü
+                var validation = _validator.Validate(semester);
+                if (!validation.IsValid)
+                {
+                    return BadRequest(ApiResponseDto<SemesterDto>.ErrorResult(
+                        string.Join("; ", validation.Errors)));
+                }
 
                 await _context.SaveChangesAsync();
                 InvalidateSemesterCache(deptId);
@@ -658,29 +727,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     $"{semester.Name} ({semester.SemesterCode}) dönemi güncellendi",
                     HttpContext, entityType: "Semester", entityId: semester.Id);
 
-                var result = new SemesterDto
-                {
-                    Id = semester.Id,
-                    SemesterCode = semester.SemesterCode,
-                    Name = semester.Name,
-                    StartDate = semester.StartDate,
-                    EndDate = semester.EndDate,
-                    IsCurrent = semester.IsCurrent,
-                    AcademicYear = semester.AcademicYear,
-                    IsActive = semester.IsActive,
-                    CourseCount = semester.Courses.Count(c => c.IsActive),
-                    TotalWeeks = semester.TotalWeeks,
-                    Status = semester.Status,
-                    CreatedDate = semester.CreatedDate,
-                    DepartmentId = semester.DepartmentId,
-                    DepartmentName = semester.Department?.Name,
-                    MidtermStartDate = semester.MidtermStartDate,
-                    MidtermEndDate = semester.MidtermEndDate,
-                    FinalStartDate = semester.FinalStartDate,
-                    FinalEndDate = semester.FinalEndDate,
-                    MakeupStartDate = semester.MakeupStartDate,
-                    MakeupEndDate = semester.MakeupEndDate
-                };
+                var result = MapSemesterToDto(semester);
 
                 _logger.LogInformation("Dönem güncellendi: {SemesterCode}", semester.SemesterCode);
                 return Ok(ApiResponseDto<SemesterDto>.SuccessResult(result, "Dönem başarıyla güncellendi."));
@@ -830,29 +877,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     $"{semester.Name} ({semester.SemesterCode}) aktif dönem olarak ayarlandı (Bölüm {deptId})",
                     HttpContext, entityType: "Semester", entityId: semester.Id);
 
-                var result = new SemesterDto
-                {
-                    Id = semester.Id,
-                    SemesterCode = semester.SemesterCode,
-                    Name = semester.Name,
-                    StartDate = semester.StartDate,
-                    EndDate = semester.EndDate,
-                    IsCurrent = semester.IsCurrent,
-                    AcademicYear = semester.AcademicYear,
-                    IsActive = semester.IsActive,
-                    CourseCount = semester.Courses.Count(c => c.IsActive),
-                    TotalWeeks = semester.TotalWeeks,
-                    Status = semester.Status,
-                    CreatedDate = semester.CreatedDate,
-                    DepartmentId = semester.DepartmentId,
-                    DepartmentName = semester.Department?.Name,
-                    MidtermStartDate = semester.MidtermStartDate,
-                    MidtermEndDate = semester.MidtermEndDate,
-                    FinalStartDate = semester.FinalStartDate,
-                    FinalEndDate = semester.FinalEndDate,
-                    MakeupStartDate = semester.MakeupStartDate,
-                    MakeupEndDate = semester.MakeupEndDate
-                };
+                var result = MapSemesterToDto(semester);
 
                 _logger.LogInformation("Aktif dönem değiştirildi: {SemesterCode} (Bölüm {DepartmentId})",
                     semester.SemesterCode, deptId);

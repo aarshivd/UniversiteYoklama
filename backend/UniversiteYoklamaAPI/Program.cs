@@ -510,6 +510,7 @@ builder.Services.AddScoped<IDeviceChangeRequestService, DeviceChangeRequestServi
 builder.Services.AddScoped<IAbsenceLimitService, AbsenceLimitService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<ISchedulePlannerService, SchedulePlannerService>();
+builder.Services.AddScoped<UniversiteYoklamaAPI.Services.Validators.ISemesterValidator, UniversiteYoklamaAPI.Services.Validators.SemesterValidator>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IExamSessionService, ExamSessionService>();
 builder.Services.AddScoped<DataAnonymizationService>();

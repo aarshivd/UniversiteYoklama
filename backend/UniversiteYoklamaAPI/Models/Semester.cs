@@ -1,14 +1,15 @@
 using System.ComponentModel.DataAnnotations;
+using UniversiteYoklamaAPI.Models.Enums;
 
 namespace UniversiteYoklamaAPI.Models
 {
     public class Semester
     {
-        internal static Func<DateTime> CurrentTimeProvider = () =>
-        {
-            var tz = TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time");
-            return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);
-        };
+        // B4 fix: hardcoded TimeZoneInfo kaldırıldı. Status computation artık SemesterService
+        // tarafından ISystemTimeService kullanılarak yapılıyor. Geriye dönük uyumluluk için
+        // CurrentTimeProvider field'ı geçici olarak korunuyor — DI mevcut değilse fallback olarak
+        // SystemTimeService.SetGlobalTimeProvider(...) ile init ediliyor (Program.cs'te bir kez set).
+        internal static Func<DateTime> CurrentTimeProvider = () => DateTime.UtcNow;
 
         public int Id { get; set; }
 
@@ -50,6 +51,26 @@ namespace UniversiteYoklamaAPI.Models
         public DateTime? MakeupStartDate { get; set; }
         public DateTime? MakeupEndDate { get; set; }
 
+        // B2 fix: Faz 1 yeni alanlar (Yoklama-odaklı YÖK uyumlu)
+        public Term Term { get; set; } = Term.Fall;
+        public SemesterStatus Status { get; set; } = SemesterStatus.Planned;
+        public InstructionType InstructionType { get; set; } = InstructionType.Regular;
+
+        public int TeachingWeeks { get; set; } = 14;
+        public decimal AttendanceThresholdTheory { get; set; } = 70m;
+        public decimal AttendanceThresholdPractice { get; set; } = 80m;
+
+        public DateTime? SemesterBreakStart { get; set; }
+        public DateTime? SemesterBreakEnd { get; set; }
+
+        public DateTime? UpdatedAt { get; set; }
+        public int? UpdatedBy { get; set; }
+        public DateTime? DeletedAt { get; set; }
+        public int? DeletedBy { get; set; }
+
+        [Timestamp]
+        public byte[]? RowVersion { get; set; }
+
 
         public ICollection<Course> Courses { get; set; } = new List<Course>();
 
@@ -60,18 +81,21 @@ namespace UniversiteYoklamaAPI.Models
         public ICollection<ExamSession> ExamSessions { get; set; } = new List<ExamSession>();
 
 
-        public int TotalWeeks => (int)Math.Ceiling((EndDate - StartDate).TotalDays / 7.0);
+        // Geriye dönük uyumluluk için TotalWeeks getter (frontend/mobile bu alanı bekliyor).
+        // Faz 1 sonrası TeachingWeeks'i return eder. Mobile/frontend B2 migration'ı sonrası teachingWeeks field'ına geçer.
+        public int TotalWeeks => TeachingWeeks;
 
-        public string Status
+        // Computed StatusString geriye dönük uyumluluk için.
+        // Status enum'u persisted ama eski API consumer'ları "Aktif"/"Gelecek"/"Geçmiş" string'i bekliyor.
+        // Frontend/mobile enum'a geçtikten sonra (Faz 3+4) bu getter kaldırılabilir.
+        public string StatusString => Status switch
         {
-            get
-            {
-                var now = CurrentTimeProvider();
-                if (now < StartDate) return "Gelecek";
-                if (now > EndDate) return "Geçmiş";
-                return "Aktif";
-            }
-        }
+            SemesterStatus.Active => "Aktif",
+            SemesterStatus.Planned => "Gelecek",
+            SemesterStatus.Completed => "Geçmiş",
+            SemesterStatus.Archived => "Geçmiş",
+            _ => "Gelecek"
+        };
 
         public bool IsInDateRange(DateTime date)
         {
