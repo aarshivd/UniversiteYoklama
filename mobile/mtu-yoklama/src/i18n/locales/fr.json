@@ -1520,7 +1520,8 @@
     "absencesInCourse": "{{count}} absence(s)",
     "remainingRights": "Droits restants : {{count}}",
     "failedStatus": "Échec pour absences",
-    "attendanceWarning": "Assistez régulièrement aux cours."
+    "attendanceWarning": "Assistez régulièrement aux cours.",
+    "absenceLimitExceeded": "Limite d'absences dépassée"
   },
   "superAdmin": {
     "dashboard": "Panneau de faculté",

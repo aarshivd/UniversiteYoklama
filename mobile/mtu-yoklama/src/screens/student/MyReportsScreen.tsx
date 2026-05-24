@@ -206,7 +206,7 @@ export default function MyReportsScreen() {
             <AlertTriangle size={20} color={colors.status.error.DEFAULT} style={{ marginTop: 1 }} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: fw.semibold, color: colors.status.error.DEFAULT, fontSize: fs.body }}>
-                {t('report.studentMyReports.absenceLimitExceeded')}
+                {t('report.absenceLimitExceeded')}
               </Text>
               <Text style={{ fontSize: fs.small, color: colors.text.secondary, marginTop: 4 }}>
                 {riskyReports.map((r) => r.courseCode).join(', ')}

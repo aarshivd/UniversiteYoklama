@@ -1520,7 +1520,8 @@
     "absencesInCourse": "{{count}} غياب",
     "remainingRights": "الحق المتبقي: {{count}}",
     "failedStatus": "رسبت بسبب الغياب",
-    "attendanceWarning": "احرص على الحضور المنتظم."
+    "attendanceWarning": "احرص على الحضور المنتظم.",
+    "absenceLimitExceeded": "تجاوز حد الغياب"
   },
   "superAdmin": {
     "dashboard": "لوحة الكلية",

@@ -1735,7 +1735,8 @@
     "absencesInCourse": "{{count}} devamsızlık",
     "remainingRights": "Kalan hak: {{count}}",
     "failedStatus": "Devamsızlıktan Kaldınız",
-    "attendanceWarning": "Derslere düzenli katılım sağlayın."
+    "attendanceWarning": "Derslere düzenli katılım sağlayın.",
+    "absenceLimitExceeded": "Devamsızlık Limiti Aşıldı"
   },
   "superAdmin": {
     "dashboard": "Fakülte Paneli",

@@ -1520,7 +1520,8 @@
     "absencesInCourse": "{{count}} absences",
     "remainingRights": "Remaining chances: {{count}}",
     "failedStatus": "Failed due to absences",
-    "attendanceWarning": "Please attend classes regularly."
+    "attendanceWarning": "Please attend classes regularly.",
+    "absenceLimitExceeded": "Absence Limit Exceeded"
   },
   "superAdmin": {
     "dashboard": "Faculty Panel",
