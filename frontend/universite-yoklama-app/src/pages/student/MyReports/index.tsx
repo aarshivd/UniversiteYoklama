@@ -221,7 +221,7 @@ export default function MyReports() {
                     }`}
                   >
                     <LayoutGrid className="w-3.5 h-3.5" />
-                    Kurs Kartları
+                    {t('report.courseCards')}
                   </button>
                   <button
                     type="button"
@@ -234,7 +234,7 @@ export default function MyReports() {
                     }`}
                   >
                     <Table2 className="w-3.5 h-3.5" />
-                    Genel Bakış
+                    {t('report.overviewTab')}
                   </button>
                 </div>
               </div>

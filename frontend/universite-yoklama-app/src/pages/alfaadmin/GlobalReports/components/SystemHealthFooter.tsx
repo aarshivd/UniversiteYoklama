@@ -7,6 +7,7 @@ import {
   Activity,
 } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { SystemStatistics } from '@/types/admin.types';
 
 interface SystemHealthFooterProps {
@@ -25,6 +26,8 @@ interface MetricItem {
 }
 
 export default function SystemHealthFooter({ statistics, isLoading }: SystemHealthFooterProps) {
+  const { t } = useTranslation();
+
   if (isLoading || !statistics) {
     return (
       <GlassCard variant="light" padding="md">
@@ -44,7 +47,7 @@ export default function SystemHealthFooter({ statistics, isLoading }: SystemHeal
   const metrics: MetricItem[] = [
     {
       icon: ClipboardList,
-      label: 'Yoklama Kaydı',
+      label: t('report.attendanceRecords'),
       value: statistics.totalAttendanceRecords.toLocaleString('tr-TR'),
       borderColor: 'border-l-mtu-navy-500',
       bgColor: 'bg-mtu-navy-50/40 dark:bg-mtu-navy-500/10',
@@ -53,7 +56,7 @@ export default function SystemHealthFooter({ statistics, isLoading }: SystemHeal
     },
     {
       icon: Activity,
-      label: 'Genel Katılım',
+      label: t('report.generalAttendance'),
       value: `%${statistics.overallAttendanceRate.toFixed(1)}`,
       borderColor: 'border-l-mtu-turquoise-500',
       bgColor: 'bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/10',
@@ -62,7 +65,7 @@ export default function SystemHealthFooter({ statistics, isLoading }: SystemHeal
     },
     {
       icon: Clock,
-      label: 'Son Güncelleme',
+      label: t('report.lastUpdated'),
       value: new Date(statistics.lastUpdated).toLocaleString('tr-TR', {
         day: '2-digit',
         month: '2-digit',
@@ -83,7 +86,7 @@ export default function SystemHealthFooter({ statistics, isLoading }: SystemHeal
         <div className="p-1.5 rounded-lg bg-mtu-turquoise-50 dark:bg-mtu-turquoise-500/10">
           <Activity className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
         </div>
-        <h3 className="text-sm font-medium text-mtu-navy-900 dark:text-white">Sistem Durumu</h3>
+        <h3 className="text-sm font-medium text-mtu-navy-900 dark:text-white">{t('report.systemStatus')}</h3>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {metrics.map((metric) => (

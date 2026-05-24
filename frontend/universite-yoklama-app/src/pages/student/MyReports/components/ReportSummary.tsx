@@ -4,6 +4,7 @@
 import { motion } from 'framer-motion';
 import { BookOpen, TrendingUp, AlertTriangle, CheckCircle } from 'lucide-react';
 import { StatCard } from '@/components/molecules/StatCard';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { ReportSummary as ReportSummaryType } from '../types';
 
 interface ReportSummaryProps {
@@ -17,6 +18,7 @@ const itemVariants = {
 };
 
 export default function ReportSummary({ summary, isLoading }: Readonly<ReportSummaryProps>) {
+  const { t } = useTranslation();
   const skeletonColors = [
     'bg-mtu-navy-50/40 dark:bg-mtu-navy-500/5 border border-mtu-navy-200/30',
     'bg-mtu-turquoise-50/40 dark:bg-mtu-turquoise-500/5 border border-mtu-turquoise-200/30',
@@ -47,9 +49,9 @@ export default function ReportSummary({ summary, isLoading }: Readonly<ReportSum
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <motion.div variants={itemVariants}>
         <StatCard
-          title="Toplam Ders"
+          title={t('report.totalCourses')}
           value={summary.totalCourses ?? 0}
-          subtitle="kayıtlı ders"
+          subtitle={t('report.registeredCourses')}
           icon={BookOpen}
           variant="navy"
         />
@@ -57,9 +59,9 @@ export default function ReportSummary({ summary, isLoading }: Readonly<ReportSum
 
       <motion.div variants={itemVariants}>
         <StatCard
-          title="Genel Devam"
+          title={t('report.overallAttendance')}
           value={`%${(summary.overallAttendanceRate ?? 0).toFixed(1)}`}
-          subtitle="ortalama oran"
+          subtitle={t('report.averageRate')}
           icon={TrendingUp}
           variant={getAttendanceVariant(summary.overallAttendanceRate ?? 0)}
         />
@@ -67,9 +69,9 @@ export default function ReportSummary({ summary, isLoading }: Readonly<ReportSum
 
       <motion.div variants={itemVariants}>
         <StatCard
-          title="Sağlıklı Ders"
+          title={t('report.healthyCourses')}
           value={summary.healthyCourses ?? 0}
-          subtitle="güvenli durum"
+          subtitle={t('report.safeStatus')}
           icon={CheckCircle}
           variant="turquoise"
         />
@@ -77,9 +79,9 @@ export default function ReportSummary({ summary, isLoading }: Readonly<ReportSum
 
       <motion.div variants={itemVariants}>
         <StatCard
-          title="Riskli Ders"
+          title={t('report.riskyCourses')}
           value={summary.riskCourses ?? 0}
-          subtitle="dikkat edilmeli"
+          subtitle={t('report.riskCoursesSubtitle')}
           icon={AlertTriangle}
           variant={(summary.riskCourses ?? 0) > 0 ? 'orange' : 'turquoise'}
         />

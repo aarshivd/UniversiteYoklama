@@ -7,6 +7,7 @@ import { TrendingUp, TrendingDown, BookOpen } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { CircularProgress } from '@/components/atoms/ProgressBar';
 import { Badge } from '@/components/atoms/Badge';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { FacultyCourseAttendance } from '@/types/admin.types';
 
 interface CoursePerformanceSectionProps {
@@ -22,18 +23,17 @@ const getProgressColor = (rate: number): 'success' | 'warning' | 'error' => {
   return 'error';
 };
 
-const getCourseTypeBadge = (courseType?: string) => {
-  
-  if (!courseType) return null;
+const getCourseTypeBadge = (courseType?: string, t?: (key: string) => string) => {
+  if (!courseType || !t) return null;
   const lower = courseType.toLowerCase();
   if (lower.includes('teorik') || lower === 'theoretical') {
-    return <Badge variant="secondary" size="xs">Teorik</Badge>;
+    return <Badge variant="secondary" size="xs">{t('attendance.theoretical')}</Badge>;
   }
   if (lower.includes('uygulama') || lower === 'practical') {
-    return <Badge variant="primary" size="xs">Uygulamalı</Badge>;
+    return <Badge variant="primary" size="xs">{t('report.practicalCourse')}</Badge>;
   }
   if (lower.includes('ekders') || lower.includes('ek ders')) {
-    return <Badge variant="warning" size="xs">Ek Ders</Badge>;
+    return <Badge variant="warning" size="xs">{t('attendance.extra')}</Badge>;
   }
   return <Badge variant="glass" size="xs">{courseType}</Badge>;
 };
@@ -58,11 +58,13 @@ export default function CoursePerformanceSection({
   bottomCourses,
   isLoading,
 }: CoursePerformanceSectionProps) {
+  const { t } = useTranslation();
+
   const renderCourseList = (
     courses: FacultyCourseAttendance[],
     type: 'top' | 'bottom'
   ) => {
-  
+
     if (isLoading) {
       return (
         <div className="space-y-3">
@@ -77,7 +79,7 @@ export default function CoursePerformanceSection({
       return (
         <div className="flex flex-col items-center justify-center py-8 text-center">
           <BookOpen className="w-10 h-10 text-mtu-gray-400 dark:text-mtu-gray-500 mb-3" />
-          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Yeterli ders verisi yok</p>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('report.noEnoughData')}</p>
         </div>
       );
     }
@@ -114,7 +116,7 @@ export default function CoursePerformanceSection({
                   <p className="text-mtu-navy-900 dark:text-white font-medium truncate">
                     {course.courseName}
                   </p>
-                  {getCourseTypeBadge(course.courseType)}
+                  {getCourseTypeBadge(course.courseType, t)}
                 </div>
                 <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 truncate">
                   {course.courseCode} • {course.departmentName}
@@ -148,8 +150,8 @@ export default function CoursePerformanceSection({
             <TrendingUp className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
           </div>
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">En İyi 5 Ders</h3>
-            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">En yüksek katılım oranı</p>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">{t('report.top5Courses')}</h3>
+            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('report.highestAttendance')}</p>
           </div>
         </div>
         {renderCourseList(topCourses, 'top')}
@@ -162,8 +164,8 @@ export default function CoursePerformanceSection({
             <TrendingDown className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" />
           </div>
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Geliştirilmesi Gereken 5 Ders</h3>
-            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">En düşük katılım oranı</p>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">{t('report.bottom5Courses')}</h3>
+            <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('report.lowestAttendanceRate')}</p>
           </div>
         </div>
         {renderCourseList(bottomCourses, 'bottom')}

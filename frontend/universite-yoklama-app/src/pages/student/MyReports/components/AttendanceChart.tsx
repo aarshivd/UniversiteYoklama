@@ -14,6 +14,7 @@ import {
 } from 'recharts';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import type { ChartTooltipProps, TooltipPayload } from '@/components/organisms/Charts';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { CourseComparisonData } from '../types';
 
 interface AttendanceChartProps {
@@ -44,15 +45,17 @@ const CustomTooltip = ({ active, payload, label }: Readonly<ChartTooltipProps>) 
 };
 
 export default function AttendanceChart({ data, isLoading }: Readonly<AttendanceChartProps>) {
+  const { t } = useTranslation();
+
   const chartData = useMemo(() => {
-  
+
     return data.map(item => ({
       name: item.courseCode,
       fullName: item.courseName,
-      Teorik: item.theoretical,
-      Uygulama: item.practical,
+      [t('attendance.theoretical')]: item.theoretical,
+      [t('attendance.practical')]: item.practical,
     }));
-  }, [data]);
+  }, [data, t]);
 
   if (isLoading) {
     return (
@@ -69,10 +72,10 @@ export default function AttendanceChart({ data, isLoading }: Readonly<Attendance
     return (
       <GlassCard variant="default" padding="md">
         <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
-          {'Ders Karşılaştırması'}
+          {t('report.courseComparison')}
         </h3>
         <div className="h-64 flex items-center justify-center text-mtu-gray-500 dark:text-mtu-gray-400">
-          {'Karşılaştırma için yeterli veri yok'}
+          {t('report.noComparisonData')}
         </div>
       </GlassCard>
     );
@@ -81,7 +84,7 @@ export default function AttendanceChart({ data, isLoading }: Readonly<Attendance
   return (
     <GlassCard variant="light" padding="md" className="border border-mtu-turquoise-200/20 dark:border-mtu-turquoise-500/10">
       <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
-        {'Ders Devam Karşılaştırması'}
+        {t('report.courseAttendanceComparison')}
       </h3>
 
       <div className="h-64">
@@ -110,13 +113,13 @@ export default function AttendanceChart({ data, isLoading }: Readonly<Attendance
               formatter={(value) => <span className="text-xs text-mtu-navy-600 dark:text-mtu-gray-300">{value}</span>}
             />
             <Bar
-              dataKey="Teorik"
+              dataKey={t('attendance.theoretical')}
               fill="#12A7CD"
               radius={[4, 4, 0, 0]}
               maxBarSize={48}
             />
             <Bar
-              dataKey="Uygulama"
+              dataKey={t('attendance.practical')}
               fill="#EF7F1A"
               radius={[4, 4, 0, 0]}
               maxBarSize={48}
@@ -129,15 +132,15 @@ export default function AttendanceChart({ data, isLoading }: Readonly<Attendance
         <div className="flex flex-wrap gap-4 text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded bg-mtu-turquoise-500" />
-            <span>{'%80+: İyi'}</span>
+            <span>{t('report.legendGood')}</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded bg-mtu-gold-500" />
-            <span>{'%60-80: Dikkat'}</span>
+            <span>{t('report.legendAttention')}</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded bg-mtu-orange-500" />
-            <span>{'%60-: Riskli'}</span>
+            <span>{t('report.legendRisky')}</span>
           </div>
         </div>
       </div>

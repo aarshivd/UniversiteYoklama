@@ -3,6 +3,7 @@
 
 
 import { BarChart } from '@/components/organisms/Charts';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { FacultyChartData } from '../types';
 import { getAttendanceColor } from '../types';
 
@@ -12,6 +13,8 @@ interface FacultyComparisonChartProps {
 }
 
 export default function FacultyComparisonChart({ data, isLoading }: FacultyComparisonChartProps) {
+  const { t } = useTranslation();
+
   const chartData = data.map((d) => ({
     name: d.name.length > 25 ? d.name.substring(0, 22) + '...' : d.name,
     fullName: d.name,
@@ -20,15 +23,17 @@ export default function FacultyComparisonChart({ data, isLoading }: FacultyCompa
     studentsAtRisk: d.studentsAtRisk,
   }));
 
+  const attendanceRateLabel = t('report.attendanceRatePct');
+
   return (
     <BarChart
-      title="Fakülte Katılım Karşılaştırması"
-      subtitle={`${data.length} fakülte`}
+      title={t('report.facultyAttendanceComparison')}
+      subtitle={t('report.facultyBadge', { count: data.length })}
       data={chartData}
       bars={[
         {
           dataKey: 'attendanceRate',
-          name: 'Katılım Oranı (%)',
+          name: attendanceRateLabel,
           radius: [0, 4, 4, 0],
         },
       ]}
@@ -40,8 +45,7 @@ export default function FacultyComparisonChart({ data, isLoading }: FacultyCompa
       barSize={28}
       colorByValue={(value) => getAttendanceColor(value as number)}
       tooltipFormatter={(value, name) => {
-  
-        if (name === 'Katılım Oranı (%)') return `%${value}`;
+        if (name === attendanceRateLabel) return `%${value}`;
         return String(value);
       }}
       loading={isLoading}

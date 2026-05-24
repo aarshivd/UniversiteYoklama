@@ -648,36 +648,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public List<SessionStudentAttendanceDetailDto> StudentAttendances { get; set; } = new List<SessionStudentAttendanceDetailDto>();
     }
 
-    public class StudentAbsenceReportDto
-    {
-        public int StudentId { get; set; }
-        public string StudentName { get; set; } = string.Empty;
-        public string StudentNumber { get; set; } = string.Empty;
-        public int TotalSessions { get; set; }
-        public int TotalPresent { get; set; }
-        public int TotalAbsent { get; set; }
-        public int TotalExcused { get; set; }
-        public int TotalOutOfClass { get; set; }
-        public double AttendanceRate { get; set; }
-        public List<StudentSessionAbsenceDto> AbsenceDetails { get; set; } = new List<StudentSessionAbsenceDto>();
-    }
-
-    public class StudentSessionAbsenceDto
-    {
-        public int SessionId { get; set; }
-        public string CourseName { get; set; } = string.Empty;
-        public string CourseCode { get; set; } = string.Empty;
-        public DateTime SessionDate { get; set; }
-        public string SessionType { get; set; } = string.Empty;
-        public string AttendanceStatus { get; set; } = string.Empty;
-        public bool IsAbsent { get; set; }
-        public bool IsExcused { get; set; }
-        public decimal? DistanceFromClassroom { get; set; }
-        public bool HasExcuse { get; set; }
-        public string? ExcuseStatus { get; set; }
-        public string? ExcuseReason { get; set; }
-    }
-
     public class AdminReportDto
     {
         public int DepartmentId { get; set; }
@@ -795,10 +765,15 @@ namespace UniversiteYoklamaAPI.DTOs
         public bool IsPresent { get; set; }
         public string? AttendanceTime { get; set; }
         public string Status { get; set; } = string.Empty;
+        public string? StatusKey { get; set; }
         public bool IsLocationValid { get; set; }
         public double? DistanceFromClassroom { get; set; }
         public bool IsExcused { get; set; }
         public string? ExcuseReason { get; set; }
         public string? ExcuseStatus { get; set; }
+        public string? MarkSource { get; set; }
+        public string? FailureReason { get; set; }
+        public string? IpAddress { get; set; }
+        public string? DeviceHash { get; set; }
     }
 }

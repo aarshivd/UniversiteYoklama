@@ -78,7 +78,15 @@ namespace UniversiteYoklamaAPI.Services
             int teacherId, int courseId, int? departmentId = null);
 
         Task<List<ExamAttendanceReportDto>> GetExamAttendanceReportAsync(
-            int semesterId, int? departmentId = null);
+            int semesterId, int? departmentId = null, int? facultyId = null);
 
+        Task<PagedResult<AdminCourseOverviewDto>> GetAdminCoursesOverviewPagedAsync(
+            int page, int pageSize, string? sortBy, string? sortDir, int? departmentId = null);
+
+        Task<PagedResult<StudentAtRiskDetailDto>> GetStudentsAtRiskPagedAsync(
+            int page, int pageSize, double minAttendancePercentage, int? departmentId = null);
+
+        Task<PagedResult<RiskStudentDto>> GetAllRiskStudentsPagedAsync(
+            int page, int pageSize, string? sortBy, string? sortDir, ReportFilterDto? filter = null);
     }
 }

@@ -12,6 +12,7 @@ import {
 import type { PieLabelRenderProps } from 'recharts';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import type { ChartTooltipProps } from '@/components/organisms/Charts';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { StudentCourseReport } from '../types';
 
 interface MonthlyTrendProps {
@@ -31,7 +32,7 @@ const STATUS_COLORS: Record<string, string> = {
   'Devamsız': '#EF7F1A',
 };
 
-const CustomTooltip = ({ active, payload }: Readonly<ChartTooltipProps>) => {
+const CustomTooltipInner = ({ active, payload, sessionUnit }: Readonly<ChartTooltipProps & { sessionUnit: string }>) => {
   if (active && payload && payload.length) {
     const data = payload[0];
     if (!data) return null;
@@ -46,7 +47,7 @@ const CustomTooltip = ({ active, payload }: Readonly<ChartTooltipProps>) => {
           <span className="text-sm text-white">{data.name}</span>
         </div>
         <p className="text-lg font-bold text-white mt-1">
-          {data.value} oturum
+          {data.value} {sessionUnit}
         </p>
       </div>
     );
@@ -81,6 +82,8 @@ const renderCustomizedLabel = (props: PieLabelRenderProps) => {
 };
 
 export default function MonthlyTrend({ courseReports, overallRate, isLoading }: Readonly<MonthlyTrendProps>) {
+  const { t } = useTranslation();
+
   const pieData = useMemo(() => {
     let totalSessions = 0;
     let attendedSessions = 0;
@@ -93,10 +96,10 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
     const absentSessions = totalSessions - attendedSessions;
 
     return [
-      { name: 'Katılınan', value: attendedSessions, color: COLORS.present },
-      { name: 'Katılınmayan', value: absentSessions, color: COLORS.absent },
+      { name: t('attendance.attended'), value: attendedSessions, color: COLORS.present },
+      { name: t('attendance.notAttended'), value: absentSessions, color: COLORS.absent },
     ].filter(item => item.value > 0);
-  }, [courseReports]);
+  }, [courseReports, t]);
 
   const statusDistribution = useMemo(() => {
     const distribution: Record<string, number> = {};
@@ -106,12 +109,23 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
       distribution[status] = (distribution[status] || 0) + 1;
     });
 
+    const statusLabel: Record<string, string> = {
+      'Güvenli': t('attendance.safe'),
+      'Risk': t('report.critical'),
+      'Devamsız': t('report.absentStatus'),
+    };
+
     return Object.entries(distribution).map(([name, value]) => ({
-      name,
+      name: statusLabel[name] || name,
+      rawName: name,
       value,
       color: STATUS_COLORS[name] || '#9ca3af',
     })).filter(item => item.value > 0);
-  }, [courseReports]);
+  }, [courseReports, t]);
+
+  const CustomTooltip = (props: ChartTooltipProps) => (
+    <CustomTooltipInner {...props} sessionUnit={t('report.sessionUnit')} />
+  );
 
   if (isLoading) {
     return (
@@ -128,28 +142,28 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
     return (
       <GlassCard variant="default" padding="md">
         <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-4">
-          {'Devam Dağılımı'}
+          {t('report.attendanceDistribution')}
         </h3>
         <div className="h-64 flex items-center justify-center text-mtu-gray-400">
-          Gösterilecek veri yok
+          {t('report.noData')}
         </div>
       </GlassCard>
     );
   }
 
-  const healthyCount = statusDistribution.find(r => r.name === 'Güvenli')?.value || 0;
-  const riskCount = statusDistribution.find(r => r.name === 'Risk')?.value || 0;
-  const failedCount = statusDistribution.find(r => r.name === 'Devamsız')?.value || 0;
+  const healthyCount = statusDistribution.find(r => r.rawName === 'Güvenli')?.value || 0;
+  const riskCount = statusDistribution.find(r => r.rawName === 'Risk')?.value || 0;
+  const failedCount = statusDistribution.find(r => r.rawName === 'Devamsız')?.value || 0;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {}
       <GlassCard variant="colored" padding="md">
         <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
-          {'Genel Devam Dağılımı'}
+          {t('report.attendanceDistribution')}
         </h3>
         <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">
-          {'Tüm derslerdeki toplam oturum katılımı'}
+          {t('report.totalSessionAttendance')}
         </p>
 
         <div className="h-52">
@@ -184,7 +198,7 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
             <div className="text-3xl font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
               %{overallRate.toFixed(1)}
             </div>
-            <div className="text-xs text-mtu-turquoise-700/70 dark:text-mtu-turquoise-400/70 mt-0.5">{'Genel Devam Oranı'}</div>
+            <div className="text-xs text-mtu-turquoise-700/70 dark:text-mtu-turquoise-400/70 mt-0.5">{t('report.overallAttendanceRate')}</div>
           </div>
         </div>
       </GlassCard>
@@ -192,10 +206,10 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
       {}
       <GlassCard variant="default" padding="md" className="border-l-4 border-l-mtu-gold-400">
         <h3 className="text-lg font-semibold text-mtu-navy-900 dark:text-white mb-2">
-          {'Durum Dağılımı'}
+          {t('report.statusDistribution')}
         </h3>
         <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mb-4">
-          {'Derslerin durum seviyelerine göre dağılımı'}
+          {t('report.statusByLevel')}
         </p>
 
         <div className="h-52">
@@ -231,19 +245,19 @@ export default function MonthlyTrend({ courseReports, overallRate, isLoading }: 
               <div className="text-2xl font-bold text-mtu-turquoise-600 dark:text-mtu-turquoise-400">
                 {healthyCount}
               </div>
-              <div className="text-xs text-mtu-turquoise-700/70 dark:text-mtu-turquoise-400/70">Başarılı</div>
+              <div className="text-xs text-mtu-turquoise-700/70 dark:text-mtu-turquoise-400/70">{t('report.successful')}</div>
             </div>
             <div className="px-3 py-2 rounded-xl bg-mtu-gold-50/80 dark:bg-mtu-gold-500/10 border border-mtu-gold-200/40 dark:border-mtu-gold-500/20">
               <div className="text-2xl font-bold text-mtu-gold-600 dark:text-mtu-gold-400">
                 {riskCount}
               </div>
-              <div className="text-xs text-mtu-gold-700/70 dark:text-mtu-gold-400/70">Riskli</div>
+              <div className="text-xs text-mtu-gold-700/70 dark:text-mtu-gold-400/70">{t('report.riskyCourses')}</div>
             </div>
             <div className="px-3 py-2 rounded-xl bg-mtu-orange-50/80 dark:bg-mtu-orange-500/10 border border-mtu-orange-200/40 dark:border-mtu-orange-500/20">
               <div className="text-2xl font-bold text-mtu-orange-600 dark:text-mtu-orange-400">
                 {failedCount}
               </div>
-              <div className="text-xs text-mtu-orange-700/70 dark:text-mtu-orange-400/70">Kaldı</div>
+              <div className="text-xs text-mtu-orange-700/70 dark:text-mtu-orange-400/70">{t('report.remained')}</div>
             </div>
           </div>
         </div>

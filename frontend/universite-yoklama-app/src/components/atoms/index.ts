@@ -31,6 +31,7 @@ export * from './Checkbox';
 export * from './CodeInput';
 export * from './Combobox';
 export * from './DatePicker';
+export * from './ExportButton';
 export * from './Divider';
 
 export {

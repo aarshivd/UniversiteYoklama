@@ -6,6 +6,7 @@ import { AlertTriangle, Building2, ShieldCheck } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { ProgressBar } from '@/components/atoms/ProgressBar';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { FacultyRiskData } from '../types';
 import type { StudentAtRiskDetail } from '@/types/report.types';
 
@@ -39,12 +40,12 @@ const getRiskNumberColor = (riskCount: number, total: number): string => {
   return 'text-mtu-turquoise-600 dark:text-mtu-turquoise-400';
 };
 
-const getRiskBadge = (riskCount: number, total: number) => {
-  if (total === 0 || riskCount === 0) return { variant: 'success' as const, label: 'Temiz' };
+const getRiskBadgeVariant = (riskCount: number, total: number): 'success' | 'error' | 'warning' => {
+  if (total === 0 || riskCount === 0) return 'success';
   const ratio = riskCount / total;
-  if (ratio >= 0.15) return { variant: 'error' as const, label: 'Kritik' };
-  if (ratio >= 0.05) return { variant: 'warning' as const, label: 'Uyarı' };
-  return { variant: 'success' as const, label: 'Temiz' };
+  if (ratio >= 0.15) return 'error';
+  if (ratio >= 0.05) return 'warning';
+  return 'success';
 };
 
 export default function UniversityRiskPanel({
@@ -52,6 +53,7 @@ export default function UniversityRiskPanel({
   studentsAtRisk,
   isLoading,
 }: UniversityRiskPanelProps) {
+  const { t } = useTranslation();
   const totalRisk = studentsAtRisk.length;
 
   if (isLoading) {
@@ -78,9 +80,9 @@ export default function UniversityRiskPanel({
             <AlertTriangle className="w-5 h-5 text-mtu-orange-600 dark:text-mtu-orange-400" />
           </div>
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Devamsızlık Durumu</h3>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">{t('report.riskStatus')}</h3>
             <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-              Fakülte bazlı devamsızlık dağılımı
+              {t('report.facultyAbsenceDistribution')}
             </p>
           </div>
         </div>
@@ -88,12 +90,12 @@ export default function UniversityRiskPanel({
           {totalRisk > 0 ? (
             <Badge variant="error" size="sm">
               <AlertTriangle className="w-3 h-3 mr-1" />
-              {totalRisk} devamsız öğrenci
+              {t('report.absentStudentsBadgeFull', { count: totalRisk })}
             </Badge>
           ) : (
             <Badge variant="success" size="sm">
               <ShieldCheck className="w-3 h-3 mr-1" />
-              Risk yok
+              {t('report.noRisk')}
             </Badge>
           )}
         </div>
@@ -123,8 +125,16 @@ export default function UniversityRiskPanel({
                     </span>
                   </div>
                   {(() => {
-                    const badge = getRiskBadge(faculty.riskCount, faculty.totalStudents);
-                    return <Badge variant={badge.variant} size="xs">{badge.label}</Badge>;
+                    const variant = getRiskBadgeVariant(faculty.riskCount, faculty.totalStudents);
+                    const ratio = faculty.totalStudents > 0 ? faculty.riskCount / faculty.totalStudents : 0;
+                    const label = (faculty.totalStudents === 0 || faculty.riskCount === 0)
+                      ? t('report.clean')
+                      : ratio >= 0.15
+                        ? t('report.critical')
+                        : ratio >= 0.05
+                          ? t('report.warning')
+                          : t('report.clean');
+                    return <Badge variant={variant} size="xs">{label}</Badge>;
                   })()}
                 </div>
                 <div className="flex items-end justify-between mb-3">
@@ -132,7 +142,7 @@ export default function UniversityRiskPanel({
                     {faculty.riskCount}
                   </span>
                   <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
-                    / {faculty.totalStudents} öğrenci
+                    {t('report.studentsOf', { count: faculty.totalStudents })}
                   </span>
                 </div>
                 <ProgressBar
@@ -148,7 +158,7 @@ export default function UniversityRiskPanel({
       ) : (
         <div className="flex flex-col items-center justify-center py-8 text-center">
           <ShieldCheck className="w-10 h-10 text-mtu-turquoise-400 dark:text-mtu-turquoise-500 mb-3" />
-          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">Risk verisi bulunamadı</p>
+          <p className="text-mtu-gray-500 dark:text-mtu-gray-400">{t('report.noRiskData')}</p>
         </div>
       )}
     </GlassCard>

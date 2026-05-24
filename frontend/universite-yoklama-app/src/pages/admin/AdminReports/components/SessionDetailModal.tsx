@@ -2,6 +2,7 @@
 
 import { useTranslation } from '@/hooks/useTranslation';
 
+import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, MapPin, Clock, CheckCircle, XCircle, AlertCircle, FileText } from 'lucide-react';
 import * as XLSX from 'xlsx-js-style';
@@ -16,6 +17,8 @@ import { reportsApi } from '@/services/api';
 import { createStyledSheet } from '@/utils/excelExport';
 import type { SessionStudentAttendanceItem } from '@/types/report.types';
 import { CHART_COLORS } from '../types';
+
+type ExcuseFilter = 'all' | 'excused' | 'non-excused';
 
 interface SessionDetailModalProps {
   sessionId: number;
@@ -48,11 +51,19 @@ export default function SessionDetailModal({
   pageMode = false,
 }: SessionDetailModalProps) {
   const { t } = useTranslation();
+  const [excuseFilter, setExcuseFilter] = useState<ExcuseFilter>('all');
   const { data: report, isLoading } = useQuery({
     queryKey: ['admin-session-details', sessionId],
     queryFn: () => reportsApi.getAdminSessionAttendanceDetails(sessionId),
     staleTime: 60 * 1000,
   });
+
+  const filteredStudents = useMemo(() => {
+    if (!report?.studentAttendances) return [];
+    if (excuseFilter === 'excused') return report.studentAttendances.filter(s => s.isExcused);
+    if (excuseFilter === 'non-excused') return report.studentAttendances.filter(s => !s.isExcused);
+    return report.studentAttendances;
+  }, [report?.studentAttendances, excuseFilter]);
 
   const columns: Column<SessionStudentAttendanceItem>[] = [
     {
@@ -306,8 +317,29 @@ export default function SessionDetailModal({
         </GlassCard>
       </div>
 
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mr-1">{t('report.filter', 'Filtre')}:</span>
+        {(['all', 'excused', 'non-excused'] as ExcuseFilter[]).map(f => (
+          <button
+            key={f}
+            type="button"
+            onClick={() => setExcuseFilter(f)}
+            className={[
+              'px-2.5 py-1 rounded-lg text-xs font-medium transition-all duration-200',
+              excuseFilter === f
+                ? 'bg-mtu-turquoise-500 text-white shadow-sm'
+                : 'bg-mtu-navy-100/40 dark:bg-white/5 text-mtu-gray-600 dark:text-mtu-gray-400 hover:bg-mtu-turquoise-100 dark:hover:bg-mtu-turquoise-500/10',
+            ].join(' ')}
+          >
+            {f === 'all' ? t('report.all', 'Tümü')
+             : f === 'excused' ? t('report.onlyExcused', 'Sadece Mazeretliler')
+             : t('report.excludeExcused', 'Mazeretliler Hariç')}
+          </button>
+        ))}
+      </div>
+
       <DataTable<SessionStudentAttendanceItem>
-        data={report.studentAttendances || []}
+        data={filteredStudents}
         columns={columns}
         rowKey="studentId"
         sortable

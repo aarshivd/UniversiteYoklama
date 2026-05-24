@@ -16,6 +16,7 @@ import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Checkbox } from '@/components/atoms/Checkbox';
 import { toast } from '@/components/molecules/Toast';
+import { useTranslation } from '@/hooks/useTranslation';
 import {
   exportGlobalCompletePDF,
   exportGlobalGeneralPDF,
@@ -90,6 +91,7 @@ export default function ExportCenterModal({
   coursesReport,
   studentsAtRisk,
 }: ExportCenterModalProps) {
+  const { t } = useTranslation();
   const [config, setConfig] = useState<GlobalExportConfig>({
     format: 'pdf',
     reportType: 'complete',
@@ -377,11 +379,11 @@ export default function ExportCenterModal({
           break;
       }
       const reportName = GLOBAL_REPORT_TYPES.find(r => r.value === config.reportType)?.label || 'Rapor';
-      toast.success(`${reportName} başarıyla indirildi`);
+      toast.success(t('report.exportSuccessMsg', { name: reportName }));
       onClose();
     } catch (error) {
       console.error('Export error:', error);
-      toast.error('Dışa aktarma başarısız oldu');
+      toast.error(t('report.exportFailedMsg'));
     } finally {
       setIsExporting(false);
     }
@@ -412,14 +414,14 @@ export default function ExportCenterModal({
                 <Download className="w-5 h-5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white">Rapor İndir</h2>
-                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">Yoklama verilerini dışa aktar</p>
+                <h2 className="text-xl font-bold text-mtu-navy-900 dark:text-white">{t('report.exportCenterTitle')}</h2>
+                <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">{t('report.exportSubtitle')}</p>
               </div>
             </div>
 
             {}
             <div className="mb-6">
-              <label className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300 mb-3">Format</label>
+              <label className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300 mb-3">{t('report.exportFormat')}</label>
               <div className="grid grid-cols-2 gap-3">
                 {GLOBAL_EXPORT_FORMATS.map((format) => {
   
@@ -456,7 +458,7 @@ export default function ExportCenterModal({
 
             {}
             <div className="mb-6">
-              <label className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300 mb-3">Rapor Türü</label>
+              <label className="block text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-300 mb-3">{t('report.reportTypeLabel')}</label>
               <div className="space-y-2">
                 {GLOBAL_REPORT_TYPES.map((type) => {
   
@@ -497,7 +499,7 @@ export default function ExportCenterModal({
                 <Checkbox
                   checked={config.includeCharts}
                   onChange={(e) => setConfig({ ...config, includeCharts: e.target.checked })}
-                  label="Grafikleri dahil et"
+                  label={t('report.includeCharts')}
                   variant="glass"
                   size="md"
                 />
@@ -510,11 +512,11 @@ export default function ExportCenterModal({
                 {isExporting ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    İndiriliyor...
+                    {t('report.downloading')}
                   </>
                 ) : (
                   <>
-                    İndir
+                    {t('common.download')}
                   </>
                 )}
               </Button>

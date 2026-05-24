@@ -66,6 +66,14 @@ namespace UniversiteYoklamaAPI.Controllers
             return User.FindFirstValue(ClaimTypes.Role) ?? "";
         }
 
+        private (int? deptId, int? facultyId) GetScopedIds()
+        {
+            var role = GetCurrentUserRole();
+            if (role == "AlfaAdmin") return (null, GetCurrentUserFacultyId());
+            if (role == "SuperAdmin") return (null, null);
+            return (GetCurrentUserDepartmentId(), null);
+        }
+
         private BadRequestObjectResult? ValidateFilter(ReportFilterDto? filter)
         {
             if (filter?.StartDate.HasValue == true && filter?.EndDate.HasValue == true)
@@ -453,6 +461,29 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
+        [OutputCache(PolicyName = "ReportSummary60s")]
+        [HttpGet("Admin/students-at-risk/paged")]
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponseDto<PagedResult<StudentAtRiskDetailDto>>>> GetStudentsAtRiskPaged(
+            [FromQuery] double minAttendancePercentage = 70.0,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 50)
+        {
+            try
+            {
+                var departmentId = GetCurrentUserDepartmentId();
+                if (!departmentId.HasValue)
+                    return Forbid("Bölüm bilgisi olmayan danışman risk listesi alamaz.");
+
+                var result = await _reportService.GetStudentsAtRiskPagedAsync(page, pageSize, minAttendancePercentage, departmentId);
+                return Ok(ApiResponseDto<PagedResult<StudentAtRiskDetailDto>>.SuccessResult(result));
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, ApiResponseDto<PagedResult<StudentAtRiskDetailDto>>.ErrorResult("Risk raporu alınırken hata oluştu"));
+            }
+        }
+
         [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("Admin/risk-summary")]
         [Authorize(Roles = "Admin")]
@@ -615,6 +646,30 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         [OutputCache(PolicyName = "AuthScoped30s")]
+        [HttpGet("Admin/courses-overview/paged")]
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponseDto<PagedResult<AdminCourseOverviewDto>>>> GetAdminCoursesOverviewPaged(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 50,
+            [FromQuery] string? sortBy = null,
+            [FromQuery] string? sortDir = null)
+        {
+            try
+            {
+                var departmentId = GetCurrentUserDepartmentId();
+                if (!departmentId.HasValue)
+                    return Forbid("Bölüm bilgisi olmayan danışman ders özetini alamaz.");
+
+                var result = await _reportService.GetAdminCoursesOverviewPagedAsync(page, pageSize, sortBy, sortDir, departmentId);
+                return Ok(ApiResponseDto<PagedResult<AdminCourseOverviewDto>>.SuccessResult(result));
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, ApiResponseDto<PagedResult<AdminCourseOverviewDto>>.ErrorResult("Ders listesi alınırken hata oluştu"));
+            }
+        }
+
+        [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("Admin/course/{courseId}/sessions")]
         [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponseDto<List<CourseSessionSummaryDto>>>> GetCourseSessionsSummary(int courseId)
@@ -690,19 +745,19 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [OutputCache(PolicyName = "ReportExam120s")]
         [HttpGet("Admin/exam-attendance")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,AlfaAdmin,SuperAdmin")]
         public async Task<ActionResult<ApiResponseDto<List<ExamAttendanceReportDto>>>> GetExamAttendanceReport(
             [FromQuery] int semesterId)
         {
             try
             {
-                var departmentId = GetCurrentUserDepartmentId();
-                if (!departmentId.HasValue)
+                var (departmentId, facultyId) = GetScopedIds();
+                if (!departmentId.HasValue && !facultyId.HasValue && GetCurrentUserRole() != "SuperAdmin")
                 {
-                    return Forbid("Bölüm bilgisi olmayan danışman sınav yoklama raporunu alamaz.");
+                    return Forbid("Bölüm/fakülte bilgisi olmayan kullanıcı sınav yoklama raporunu alamaz.");
                 }
 
-                var report = await _reportService.GetExamAttendanceReportAsync(semesterId, departmentId);
+                var report = await _reportService.GetExamAttendanceReportAsync(semesterId, departmentId, facultyId);
                 return Ok(ApiResponseDto<List<ExamAttendanceReportDto>>.SuccessResult(report));
             }
             catch (Exception)
@@ -924,13 +979,13 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
-                var deptId = GetCurrentUserDepartmentId();
-                if (!deptId.HasValue)
+                var (deptId, facId) = GetScopedIds();
+                if (!deptId.HasValue && !facId.HasValue && GetCurrentUserRole() != "SuperAdmin")
                 {
-                    return Forbid("Bölüm bilgisi olmayan kullanıcı sınav raporu alamaz.");
+                    return Forbid("Bölüm/fakülte bilgisi olmayan kullanıcı sınav raporu alamaz.");
                 }
 
-                var report = await _reportService.GetExamAttendanceReportAsync(semesterId, deptId);
+                var report = await _reportService.GetExamAttendanceReportAsync(semesterId, deptId, facId);
 
                 var (mime, ext) = ResolveFormat(format);
                 var title = $"Dönem: {semesterId} · Toplam: {report.Count} sınav";

@@ -548,6 +548,96 @@ namespace UniversiteYoklamaAPI.Services
             }).OrderBy(c => c.CourseCode).ToList();
         }
 
+        private static readonly HashSet<string> CourseOverviewSortColumns =
+            new(StringComparer.OrdinalIgnoreCase) { "courseCode", "courseName", "attendanceRate", "studentsAtRisk", "enrolledStudentsCount", "totalSessionsCount" };
+
+        public async Task<PagedResult<AdminCourseOverviewDto>> GetAdminCoursesOverviewPagedAsync(
+            int page, int pageSize, string? sortBy, string? sortDir, int? departmentId = null)
+        {
+            pageSize = Math.Min(pageSize, 200);
+            page = Math.Max(page, 1);
+
+            if (!string.IsNullOrEmpty(sortBy) && !CourseOverviewSortColumns.Contains(sortBy))
+                sortBy = "courseCode";
+
+            var all = await GetAdminCoursesOverviewAsync(departmentId);
+
+            var sorted = (sortBy?.ToLowerInvariant(), sortDir?.ToLowerInvariant() == "desc") switch
+            {
+                ("coursename", false) => all.OrderBy(x => x.CourseName),
+                ("coursename", true) => all.OrderByDescending(x => x.CourseName),
+                ("attendancerate", false) => all.OrderBy(x => x.AttendanceRate),
+                ("attendancerate", true) => all.OrderByDescending(x => x.AttendanceRate),
+                ("studentsatrisk", false) => all.OrderBy(x => x.StudentsAtRisk),
+                ("studentsatrisk", true) => all.OrderByDescending(x => x.StudentsAtRisk),
+                ("enrolledstudentscount", false) => all.OrderBy(x => x.EnrolledStudentsCount),
+                ("enrolledstudentscount", true) => all.OrderByDescending(x => x.EnrolledStudentsCount),
+                ("totalsessionscount", false) => all.OrderBy(x => x.TotalSessionsCount),
+                ("totalsessionscount", true) => all.OrderByDescending(x => x.TotalSessionsCount),
+                (_, true) => all.OrderByDescending(x => x.CourseCode),
+                _ => all.OrderBy(x => x.CourseCode),
+            };
+
+            var items = sorted.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            return new PagedResult<AdminCourseOverviewDto>
+            {
+                Items = items,
+                TotalCount = all.Count,
+                Page = page,
+                PageSize = pageSize,
+            };
+        }
+
+        public async Task<PagedResult<StudentAtRiskDetailDto>> GetStudentsAtRiskPagedAsync(
+            int page, int pageSize, double minAttendancePercentage, int? departmentId = null)
+        {
+            pageSize = Math.Min(pageSize, 200);
+            page = Math.Max(page, 1);
+            var all = await GetStudentsAtRiskAsync(minAttendancePercentage, departmentId);
+            var items = all.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            return new PagedResult<StudentAtRiskDetailDto>
+            {
+                Items = items,
+                TotalCount = all.Count,
+                Page = page,
+                PageSize = pageSize,
+            };
+        }
+
+        private static readonly HashSet<string> RiskStudentSortColumns =
+            new(StringComparer.OrdinalIgnoreCase) { "studentName", "attendanceRate", "riskLevel", "courseName" };
+
+        public async Task<PagedResult<RiskStudentDto>> GetAllRiskStudentsPagedAsync(
+            int page, int pageSize, string? sortBy, string? sortDir, ReportFilterDto? filter = null)
+        {
+            pageSize = Math.Min(pageSize, 200);
+            page = Math.Max(page, 1);
+
+            if (!string.IsNullOrEmpty(sortBy) && !RiskStudentSortColumns.Contains(sortBy))
+                sortBy = "studentName";
+
+            var all = await GetAllRiskStudentsAsync(filter);
+
+            var sorted = (sortBy?.ToLowerInvariant(), sortDir?.ToLowerInvariant() == "desc") switch
+            {
+                ("risklevel", false) => all.OrderBy(x => x.OverallRiskLevel),
+                ("risklevel", true) => all.OrderByDescending(x => x.OverallRiskLevel),
+                ("coursename", false) => all.OrderBy(x => x.CourseName),
+                ("coursename", true) => all.OrderByDescending(x => x.CourseName),
+                (_, true) => all.OrderByDescending(x => x.StudentName),
+                _ => all.OrderBy(x => x.StudentName),
+            };
+
+            var items = sorted.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            return new PagedResult<RiskStudentDto>
+            {
+                Items = items,
+                TotalCount = all.Count,
+                Page = page,
+                PageSize = pageSize,
+            };
+        }
+
         public async Task<List<CourseSessionSummaryDto>> GetCourseSessionsSummaryAsync(
             int courseId, int? departmentId = null)
         {
@@ -661,7 +751,7 @@ namespace UniversiteYoklamaAPI.Services
 
 
         public async Task<List<ExamAttendanceReportDto>> GetExamAttendanceReportAsync(
-            int semesterId, int? departmentId = null)
+            int semesterId, int? departmentId = null, int? facultyId = null)
         {
             var examSessionsQuery = _context.ExamSessions
                 .Include(e => e.Course)
@@ -675,6 +765,11 @@ namespace UniversiteYoklamaAPI.Services
             {
                 examSessionsQuery = examSessionsQuery
                     .Where(e => e.Course!.DepartmentId == departmentId.Value);
+            }
+            else if (facultyId.HasValue)
+            {
+                examSessionsQuery = examSessionsQuery
+                    .Where(e => e.Course!.Department!.FacultyId == facultyId.Value);
             }
 
             var examSessions = await examSessionsQuery
@@ -735,25 +830,34 @@ namespace UniversiteYoklamaAPI.Services
                         ? Math.Round(dto.AttendedCount * 100.0 / enrolledCount, 1)
                         : 0;
 
-                    dto.Students = records.Select(r => new ExamStudentAttendanceDto
+                    dto.Students = records.Select(r =>
                     {
-                        StudentNumber = r.Student?.StudentNumber ?? "",
-                        StudentName = r.Student != null ? $"{r.Student.FirstName} {r.Student.LastName}" : "",
-                        IsPresent = r.IsPresent,
-                        AttendanceTime = r.Timestamp != default
-                            ? _timeService.ToLocalTime(r.Timestamp).ToString("o")
-                            : null,
-                        Status = r.IsExcused ? "Mazeretli"
-                               : r.IsPresent && r.IsLocationValid ? "Katıldı"
-                               : r.IsPresent && !r.IsLocationValid ? "Sınıf Dışında"
-                               : "Katılmadı",
-                        IsLocationValid = r.IsLocationValid,
-                        DistanceFromClassroom = r.DistanceFromClassroom.HasValue
-                            ? (double)r.DistanceFromClassroom.Value
-                            : null,
-                        IsExcused = r.IsExcused,
-                        ExcuseReason = r.Excuse?.Reason,
-                        ExcuseStatus = r.Excuse?.Status.ToString(),
+                        var (statusName, statusKey) = r.IsExcused
+                            ? ("Mazeretli", Reports.ReportStatusKeys.Excused)
+                            : r.IsPresent && r.IsLocationValid
+                                ? ("Katıldı", Reports.ReportStatusKeys.Present)
+                                : r.IsPresent && !r.IsLocationValid
+                                    ? ("Sınıf Dışında", Reports.ReportStatusKeys.OutOfClass)
+                                    : ("Katılmadı", Reports.ReportStatusKeys.Absent);
+                        return new ExamStudentAttendanceDto
+                        {
+                            StudentNumber = r.Student?.StudentNumber ?? "",
+                            StudentName = r.Student != null ? $"{r.Student.FirstName} {r.Student.LastName}" : "",
+                            IsPresent = r.IsPresent,
+                            AttendanceTime = r.Timestamp != default
+                                ? _timeService.ToLocalTime(r.Timestamp).ToString("o")
+                                : null,
+                            Status = statusName,
+                            StatusKey = statusKey,
+                            IsLocationValid = r.IsLocationValid,
+                            DistanceFromClassroom = r.DistanceFromClassroom.HasValue
+                                ? (double)r.DistanceFromClassroom.Value
+                                : null,
+                            IsExcused = r.IsExcused,
+                            ExcuseReason = r.Excuse?.Reason,
+                            ExcuseStatus = r.Excuse?.Status.ToString(),
+                            MarkSource = r.MarkSource.ToString(),
+                        };
                     }).OrderBy(s => s.StudentNumber).ToList();
                 }
 

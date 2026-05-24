@@ -55,6 +55,38 @@
   --foreground: hsl(210 40% 98%);
 }
 
+@media print {
+  .no-print,
+  nav,
+  aside,
+  header,
+  footer,
+  [data-sidebar],
+  [data-no-print] {
+    display: none !important;
+  }
+
+  .report-table {
+    font-size: 11pt;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  th, td {
+    border: 1px solid #ccc;
+    padding: 4px 8px;
+    font-size: 10pt;
+  }
+
+  @page {
+    size: A4 landscape;
+    margin: 1.5cm;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

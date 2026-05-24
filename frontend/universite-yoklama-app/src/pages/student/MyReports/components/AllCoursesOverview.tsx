@@ -20,12 +20,12 @@ const riskOrder: Record<string, number> = {
   Güvenli: 2,
 };
 
-const getRiskBadge = (status: string) => {
+const getRiskBadge = (status: string, t: ReturnType<typeof useTranslation>['t']) => {
   if (status === 'Devamsız') {
     return (
       <Badge variant="error" size="sm" className="flex items-center gap-1 w-fit">
         <XCircle className="w-3 h-3" />
-        Devamsız
+        {t('report.absentStatus')}
       </Badge>
     );
   }
@@ -33,14 +33,14 @@ const getRiskBadge = (status: string) => {
     return (
       <Badge variant="warning" size="sm" className="flex items-center gap-1 w-fit">
         <AlertTriangle className="w-3 h-3" />
-        Risk
+        {t('report.critical')}
       </Badge>
     );
   }
   return (
     <Badge variant="success" size="sm" className="flex items-center gap-1 w-fit">
       <CheckCircle className="w-3 h-3" />
-      Güvenli
+      {t('attendance.safe')}
     </Badge>
   );
 };
@@ -198,7 +198,7 @@ export default function AllCoursesOverview({ courses }: Readonly<AllCoursesOverv
                   )}
                 </td>
                 <td className="px-4 py-3 text-center">
-                  {getRiskBadge(course.status)}
+                  {getRiskBadge(course.status, t)}
                 </td>
               </tr>
             ))}

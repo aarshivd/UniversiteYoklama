@@ -7,6 +7,7 @@ import { DataTable } from '@/components/organisms/DataTable';
 import { ProgressBar } from '@/components/atoms/ProgressBar';
 import { Badge } from '@/components/atoms/Badge';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { FacultyAttendanceSummary } from '@/types/admin.types';
 import { getAttendanceVariant } from '../types';
 import type { Column } from '@/components/organisms/DataTable';
@@ -17,10 +18,12 @@ interface FacultyPerformanceTableProps {
 }
 
 export default function FacultyPerformanceTable({ faculties, isLoading }: FacultyPerformanceTableProps) {
+  const { t } = useTranslation();
+
   const columns: Column<FacultyAttendanceSummary>[] = [
     {
       id: 'facultyName',
-      header: 'Fakülte',
+      header: t('report.facultyFallback'),
       accessor: 'facultyName',
       sortable: true,
       cell: (_value, row) => (
@@ -29,10 +32,10 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
             <Building2 className="w-4 h-4 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" />
           </div>
           <div className="min-w-0">
-            <p className="text-mtu-navy-900 dark:text-white font-medium truncate">{row.facultyName || row.facultyCode || 'İsimsiz Fakülte'}</p>
+            <p className="text-mtu-navy-900 dark:text-white font-medium truncate">{row.facultyName || row.facultyCode || t('report.unnamedFaculty')}</p>
             {row.deanName && (
               <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 truncate">
-                Dekan: {row.deanName}
+                {t('report.dean')}: {row.deanName}
               </p>
             )}
           </div>
@@ -41,7 +44,7 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
     },
     {
       id: 'departmentCount',
-      header: 'Bölüm',
+      header: t('auth.department'),
       accessor: 'departmentCount',
       sortable: true,
       align: 'center',
@@ -51,7 +54,7 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
     },
     {
       id: 'courseCount',
-      header: 'Ders',
+      header: t('courses.title'),
       accessor: 'courseCount',
       sortable: true,
       align: 'center',
@@ -61,7 +64,7 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
     },
     {
       id: 'totalSessions',
-      header: 'Oturum',
+      header: t('report.sessionLabel'),
       accessor: 'totalSessions',
       sortable: true,
       align: 'center',
@@ -71,11 +74,11 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
     },
     {
       id: 'attendanceRate',
-      header: 'Katılım',
+      header: t('report.attendanceColumn'),
       accessor: 'attendanceRate',
       sortable: true,
       cell: (_value, row) => {
-  
+
         const variant = getAttendanceVariant(row.attendanceRate);
         const colorMap = { success: 'success', warning: 'warning', danger: 'error' } as const;
         return (
@@ -92,21 +95,21 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
     },
     {
       id: 'studentsAtRisk',
-      header: 'Durum',
+      header: t('common.status'),
       accessor: 'studentsAtRisk',
       sortable: true,
       align: 'center',
       cell: (_value, row) => {
-  
+
         if (row.studentsAtRisk === 0) {
-          return <Badge variant="success" size="sm">Sorunsuz</Badge>;
+          return <Badge variant="success" size="sm">{t('report.allOk')}</Badge>;
         }
         return (
           <Badge
             variant={row.studentsAtRisk > 5 ? 'error' : 'warning'}
             size="sm"
           >
-            {row.studentsAtRisk} devamsız
+            {t('report.absentStudentsBadge', { count: row.studentsAtRisk })}
           </Badge>
         );
       },
@@ -121,13 +124,13 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
         </div>
         <div className="flex items-center gap-3">
           <div>
-            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">Fakülte Performans Tablosu</h3>
+            <h3 className="text-mtu-navy-900 dark:text-white font-semibold">{t('report.facultyPerformanceTitle')}</h3>
             <p className="text-sm text-mtu-gray-500 dark:text-mtu-gray-400">
-              Fakültelerin yoklama performans verileri
+              {t('report.facultyPerformanceDesc')}
             </p>
           </div>
           {faculties.length > 0 && (
-            <Badge variant="primary" size="sm">{faculties.length} fakülte</Badge>
+            <Badge variant="primary" size="sm">{t('report.facultyBadge', { count: faculties.length })}</Badge>
           )}
         </div>
       </div>
@@ -136,8 +139,8 @@ export default function FacultyPerformanceTable({ faculties, isLoading }: Facult
         data={faculties}
         columns={columns}
         isLoading={isLoading}
-        emptyTitle="Fakülte verisi bulunamadı"
-        emptyDescription="Henüz fakülte yoklama verisi kaydedilmemiş"
+        emptyTitle={t('report.noFacultyData')}
+        emptyDescription={t('report.noFacultyDataDesc')}
         variant="glass"
         sortable
         pagination={{

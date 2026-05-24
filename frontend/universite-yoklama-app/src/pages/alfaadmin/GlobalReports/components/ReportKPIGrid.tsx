@@ -9,6 +9,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { StatCard } from '@/components/molecules/StatCard';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { AttendanceSummaryStats } from '../types';
 
 interface ReportKPIGridProps {
@@ -25,6 +26,8 @@ const SKELETON_COLORS = [
 ];
 
 export default function ReportKPIGrid({ stats, isLoading }: ReportKPIGridProps) {
+  const { t } = useTranslation();
+
   if (isLoading) {
     return (
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -41,39 +44,39 @@ export default function ReportKPIGrid({ stats, isLoading }: ReportKPIGridProps) 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
       <StatCard
-        title="Toplam Oturum"
+        title={t('report.totalSessions')}
         value={stats.totalSessions}
         icon={Calendar}
         variant="turquoise"
-        subtitle="Açılan oturum sayısı"
+        subtitle={t('report.totalSessionsSubtitle')}
       />
       <StatCard
-        title="Yoklama Kaydı"
+        title={t('report.attendanceRecords')}
         value={stats.totalAttendanceRecords.toLocaleString('tr-TR')}
         icon={ClipboardList}
         variant="navy"
-        subtitle="Toplam yoklama kaydı"
+        subtitle={t('report.attendanceRecordsSubtitle')}
       />
       <StatCard
-        title="Katılım Oranı"
+        title={t('report.attendanceRate')}
         value={`%${stats.overallAttendanceRate.toFixed(1)}`}
         icon={TrendingUp}
         variant="gold"
-        subtitle="Genel katılım oranı"
+        subtitle={t('report.attendanceRateSubtitle')}
       />
       <StatCard
-        title="Riskli Öğrenci"
+        title={t('report.studentsAtRisk')}
         value={stats.totalStudentsAtRisk}
         icon={AlertTriangle}
         variant="orange"
-        subtitle="Dikkat gerektiren"
+        subtitle={t('report.studentsAtRiskSubtitle')}
       />
       <StatCard
-        title="Aktif Ders"
+        title={t('report.activeCoursesTitle')}
         value={stats.totalCourses}
         icon={BookOpen}
         variant="gradient"
-        subtitle="Kayıtlı ders sayısı"
+        subtitle={t('report.activeCoursesSubtitle')}
       />
     </div>
   );
