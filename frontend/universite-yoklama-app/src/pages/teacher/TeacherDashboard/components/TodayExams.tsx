@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -80,7 +81,7 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
         <AnimatePresence>
           {todayExams.map((exam, index) => {
   
-            const now = new Date();
+            const now = getNow();
             const startTime = new Date(exam.startDateTime);
             const endTime = new Date(exam.endDateTime);
             const minutesUntil = (startTime.getTime() - now.getTime()) / 60000;

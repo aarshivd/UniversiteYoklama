@@ -1,4 +1,4 @@
-using BCrypt.Net;
+﻿using BCrypt.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -29,7 +29,7 @@ namespace UniversiteYoklamaAPI.Controllers
             var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
             {
-                throw new UnauthorizedAccessException("Geçerli kullanıcı kimliği bulunamadı.");
+                throw new UnauthorizedAccessException("GeÃ§erli kullanÄ±cÄ± kimliÄŸi bulunamadÄ±.");
             }
             return userId;
         }
@@ -68,13 +68,13 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (dto.UserType != "Student" && dto.UserType != "Teacher")
                 {
                     return BadRequest(ApiResponseDto<UserDto>.ErrorResult(
-                        "Kullanıcı tipi 'Student' veya 'Teacher' olmalıdır."));
+                        "KullanÄ±cÄ± tipi 'Student' veya 'Teacher' olmalÄ±dÄ±r."));
                 }
 
                 if (dto.UserType == "Student" && string.IsNullOrWhiteSpace(dto.StudentNumber))
                 {
                     return BadRequest(ApiResponseDto<UserDto>.ErrorResult(
-                        "Öğrenci tipi için öğrenci numarası zorunludur."));
+                        "Ã–ÄŸrenci tipi iÃ§in Ã¶ÄŸrenci numarasÄ± zorunludur."));
                 }
 
                 var facultyId = GetCurrentUserFacultyId();
@@ -83,7 +83,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (!facultyId.HasValue || !departmentId.HasValue)
                 {
                     return BadRequest(ApiResponseDto<UserDto>.ErrorResult(
-                        "Fakülte veya bölüm bilgisi bulunamadı. Lütfen yöneticinize başvurun."));
+                        "FakÃ¼lte veya bÃ¶lÃ¼m bilgisi bulunamadÄ±. LÃ¼tfen yÃ¶neticinize baÅŸvurun."));
                 }
 
                 var existingEmail = await _context.Users
@@ -91,7 +91,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (existingEmail)
                 {
                     return BadRequest(ApiResponseDto<UserDto>.ErrorResult(
-                        "Bu e-posta adresi zaten kullanımda."));
+                        "Bu e-posta adresi zaten kullanÄ±mda."));
                 }
 
                 if (!string.IsNullOrWhiteSpace(dto.StudentNumber))
@@ -101,7 +101,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     if (existingStudentNumber)
                     {
                         return BadRequest(ApiResponseDto<UserDto>.ErrorResult(
-                            "Bu öğrenci numarası zaten kullanımda."));
+                            "Bu Ã¶ÄŸrenci numarasÄ± zaten kullanÄ±mda."));
                     }
                 }
 
@@ -117,8 +117,8 @@ namespace UniversiteYoklamaAPI.Controllers
                     DepartmentId = departmentId.Value,
                     IsEmailVerified = true,
                     IsActive = true,
-                    CreatedDate = DateTime.UtcNow,
-                    UpdatedDate = DateTime.UtcNow
+                    CreatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
+                    UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now
                 };
 
                 _context.Users.Add(user);
@@ -143,15 +143,15 @@ namespace UniversiteYoklamaAPI.Controllers
                 };
 
                 await _auditLogService.LogAsync(AuditActions.UserCreated, GetCurrentUserId(),
-                    $"Kullanıcı oluşturuldu: {user.FirstName} {user.LastName} ({user.UserType})",
+                    $"KullanÄ±cÄ± oluÅŸturuldu: {user.FirstName} {user.LastName} ({user.UserType})",
                     HttpContext, entityType: "User", entityId: user.Id);
 
                 return Ok(ApiResponseDto<UserDto>.SuccessResult(result,
-                    $"{(dto.UserType == "Student" ? "Öğrenci" : "Öğretmen")} başarıyla oluşturuldu."));
+                    $"{(dto.UserType == "Student" ? "Ã–ÄŸrenci" : "Ã–ÄŸretmen")} baÅŸarÄ±yla oluÅŸturuldu."));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<UserDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<UserDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -203,7 +203,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<List<UserListDto>>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<List<UserListDto>>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -278,7 +278,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<PaginatedResponseDto<TeacherDto>>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<PaginatedResponseDto<TeacherDto>>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -356,7 +356,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<PaginatedResponseDto<StudentDto>>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<PaginatedResponseDto<StudentDto>>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -390,7 +390,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<List<AdminDto>>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<List<AdminDto>>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -413,7 +413,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (department == null)
                 {
-                    return NotFound(ApiResponseDto<DepartmentUsersDto>.ErrorResult("Bölüm bulunamadı."));
+                    return NotFound(ApiResponseDto<DepartmentUsersDto>.ErrorResult("BÃ¶lÃ¼m bulunamadÄ±."));
                 }
 
                 var users = await _context.Users
@@ -458,7 +458,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<DepartmentUsersDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<DepartmentUsersDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -477,7 +477,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (user == null)
                 {
-                    return NotFound(ApiResponseDto<UserDto>.ErrorResult("Kullanıcı bulunamadı."));
+                    return NotFound(ApiResponseDto<UserDto>.ErrorResult("KullanÄ±cÄ± bulunamadÄ±."));
                 }
 
                 if (currentUserDepartmentId.HasValue && user.DepartmentId != currentUserDepartmentId.Value)
@@ -497,7 +497,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     
                     if (department == null)
                     {
-                        return BadRequest(ApiResponseDto<UserDto>.ErrorResult("Geçersiz fakülte-bölüm kombinasyonu."));
+                        return BadRequest(ApiResponseDto<UserDto>.ErrorResult("GeÃ§ersiz fakÃ¼lte-bÃ¶lÃ¼m kombinasyonu."));
                     }
 
                     user.FacultyId = updateDto.FacultyId.Value;
@@ -511,13 +511,13 @@ namespace UniversiteYoklamaAPI.Controllers
                     
                     if (existingStudent != null)
                     {
-                        return BadRequest(ApiResponseDto<UserDto>.ErrorResult("Bu öğrenci numarası zaten kullanımda."));
+                        return BadRequest(ApiResponseDto<UserDto>.ErrorResult("Bu Ã¶ÄŸrenci numarasÄ± zaten kullanÄ±mda."));
                     }
 
                     user.StudentNumber = updateDto.StudentNumber;
                 }
 
-                user.UpdatedDate = DateTime.UtcNow;
+                user.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 await _context.SaveChangesAsync();
 
                 var result = new UserDto
@@ -536,14 +536,14 @@ namespace UniversiteYoklamaAPI.Controllers
                 };
 
                 await _auditLogService.LogAsync(AuditActions.UserUpdated, GetCurrentUserId(),
-                    $"Kullanıcı güncellendi: {user.FirstName} {user.LastName} ({user.UserType})",
+                    $"KullanÄ±cÄ± gÃ¼ncellendi: {user.FirstName} {user.LastName} ({user.UserType})",
                     HttpContext, entityType: "User", entityId: user.Id);
 
-                return Ok(ApiResponseDto<UserDto>.SuccessResult(result, "Kullanıcı başarıyla güncellendi."));
+                return Ok(ApiResponseDto<UserDto>.SuccessResult(result, "KullanÄ±cÄ± baÅŸarÄ±yla gÃ¼ncellendi."));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<UserDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<UserDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -566,7 +566,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (user == null)
                 {
-                    return NotFound(ApiResponseDto<object>.ErrorResult("Kullanıcı bulunamadı."));
+                    return NotFound(ApiResponseDto<object>.ErrorResult("KullanÄ±cÄ± bulunamadÄ±."));
                 }
 
                 if (currentUserDepartmentId.HasValue && user.DepartmentId != currentUserDepartmentId.Value)
@@ -575,7 +575,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 user.IsActive = false;
-                user.UpdatedDate = DateTime.UtcNow;
+                user.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
                 await _context.AuditLogs
                     .Where(a => a.UserId == id)
@@ -596,14 +596,14 @@ namespace UniversiteYoklamaAPI.Controllers
                 await _context.SaveChangesAsync();
 
                 await _auditLogService.LogAsync(AuditActions.UserDeleted, currentUserId,
-                    $"Kullanıcı silindi ve PII anonimleştirildi: ID={id} ({user.UserType})",
+                    $"KullanÄ±cÄ± silindi ve PII anonimleÅŸtirildi: ID={id} ({user.UserType})",
                     HttpContext, entityType: "User", entityId: user.Id);
 
-                return Ok(ApiResponseDto<object>.SuccessResult(null, "Kullanıcı başarıyla silindi."));
+                return Ok(ApiResponseDto<object>.SuccessResult(null, "KullanÄ±cÄ± baÅŸarÄ±yla silindi."));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
     }

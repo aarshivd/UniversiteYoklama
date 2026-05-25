@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Quartz;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.Models;
@@ -22,10 +22,10 @@ namespace UniversiteYoklamaAPI.Jobs
 
         public async Task Execute(IJobExecutionContext context)
         {
-            var archiveCutoff = DateTime.UtcNow.AddDays(-ArchiveDays);
-            var purgeCutoff = DateTime.UtcNow.AddMonths(-PurgeMonths);
+            var archiveCutoff = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddDays(-ArchiveDays);
+            var purgeCutoff = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddMonths(-PurgeMonths);
 
-            _logger.LogInformation("ThreatEventArchiveJob başlatıldı. Arşiv kesimi: {ArchiveCutoff}, Silme kesimi: {PurgeCutoff}",
+            _logger.LogInformation("ThreatEventArchiveJob baÅŸlatÄ±ldÄ±. ArÅŸiv kesimi: {ArchiveCutoff}, Silme kesimi: {PurgeCutoff}",
                 archiveCutoff, purgeCutoff);
 
             var totalMoved = 0;
@@ -51,7 +51,7 @@ namespace UniversiteYoklamaAPI.Jobs
                     UserAgent = t.UserAgent,
                     Platform = t.Platform,
                     CreatedAt = t.CreatedAt,
-                    ArchivedAt = DateTime.UtcNow,
+                    ArchivedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                 }).ToList();
 
                 await _context.ThreatEventsArchive.AddRangeAsync(archives, context.CancellationToken);
@@ -64,19 +64,19 @@ namespace UniversiteYoklamaAPI.Jobs
                 await _context.SaveChangesAsync(context.CancellationToken);
 
                 totalMoved += batch.Count;
-                _logger.LogInformation("ThreatEventArchiveJob: {Count} kayıt arşivlendi (toplam: {Total})",
+                _logger.LogInformation("ThreatEventArchiveJob: {Count} kayÄ±t arÅŸivlendi (toplam: {Total})",
                     batch.Count, totalMoved);
 
                 await Task.Delay(100, context.CancellationToken);
             }
 
-            _logger.LogInformation("ThreatEventArchiveJob arşivleme tamamlandı. Toplam: {Total}", totalMoved);
+            _logger.LogInformation("ThreatEventArchiveJob arÅŸivleme tamamlandÄ±. Toplam: {Total}", totalMoved);
 
             var purgedCount = await _context.ThreatEventsArchive
                 .Where(a => a.ArchivedAt < purgeCutoff)
                 .ExecuteDeleteAsync(context.CancellationToken);
 
-            _logger.LogInformation("ThreatEventArchiveJob: {Count} eski arşiv kaydı silindi (7 aydan eski).", purgedCount);
+            _logger.LogInformation("ThreatEventArchiveJob: {Count} eski arÅŸiv kaydÄ± silindi (7 aydan eski).", purgedCount);
         }
     }
 }

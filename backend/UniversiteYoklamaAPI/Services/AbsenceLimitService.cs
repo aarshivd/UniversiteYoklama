@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Helpers;
@@ -20,7 +20,7 @@ namespace UniversiteYoklamaAPI.Services
         {
             var student = await _context.Users.FindAsync(studentId);
             if (student == null)
-                throw new Exception("Öğrenci bulunamadı");
+                throw new Exception("Ã–ÄŸrenci bulunamadÄ±");
 
             var course = await _context.Courses
                 .Include(c => c.AttendanceSessions)
@@ -28,7 +28,7 @@ namespace UniversiteYoklamaAPI.Services
                 .FirstOrDefaultAsync(c => c.Id == courseId);
 
             if (course == null)
-                throw new Exception("Ders bulunamadı");
+                throw new Exception("Ders bulunamadÄ±");
 
             var allSessions = course.AttendanceSessions.ToList();
 
@@ -103,7 +103,7 @@ namespace UniversiteYoklamaAPI.Services
                 && !enrollment.IsFailedByAbsence)
             {
                 enrollment.IsFailedByAbsence = true;
-                enrollment.FailedByAbsenceAt = DateTime.UtcNow;
+                enrollment.FailedByAbsenceAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 enrollment.FailedTheoreticalAbsences = theoreticalAbsences;
                 enrollment.FailedPracticalAbsences = practicalAbsences;
                 await _context.SaveChangesAsync();

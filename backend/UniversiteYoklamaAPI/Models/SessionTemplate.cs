@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace UniversiteYoklamaAPI.Models
@@ -19,7 +19,7 @@ namespace UniversiteYoklamaAPI.Models
         public string SessionType { get; set; } = "Theoretical";
         
         [Required]
-        [Range(0, 6, ErrorMessage = "DayOfWeek 0-6 arasında olmalıdır.")]
+        [Range(0, 6, ErrorMessage = "DayOfWeek 0-6 arasÄ±nda olmalÄ±dÄ±r.")]
         public int DayOfWeek { get; set; }
         
         [Required]
@@ -30,7 +30,7 @@ namespace UniversiteYoklamaAPI.Models
         
         public bool IsActive { get; set; } = true;
 
-        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedDate { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
         
         public int CreatedBy { get; set; }
 
@@ -52,9 +52,9 @@ namespace UniversiteYoklamaAPI.Models
             {
                 0 => "Pazar",
                 1 => "Pazartesi",
-                2 => "Salı",
-                3 => "Çarşamba",
-                4 => "Perşembe",
+                2 => "SalÄ±",
+                3 => "Ã‡arÅŸamba",
+                4 => "PerÅŸembe",
                 5 => "Cuma",
                 6 => "Cumartesi",
                 _ => "Bilinmeyen"

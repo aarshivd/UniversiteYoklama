@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -29,7 +30,7 @@ export default function WelcomeBanner({
   const { t, language } = useTranslation();
   const dateFnsLocaleMap = { tr, en: enUS, ar, fr } as const;
   const dateFnsLocale = dateFnsLocaleMap[language as keyof typeof dateFnsLocaleMap] ?? tr;
-  const today = new Date();
+  const today = getNow();
   const formattedDate = format(today, "d MMMM yyyy, EEEE", { locale: dateFnsLocale });
 
   const getGreeting = () => {

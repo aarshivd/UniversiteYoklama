@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -77,7 +78,7 @@ export default function ManageFaculties() {
   const handleAssignDean = (faculty: FacultyDetail) => {
    setViewingFaculty(null); setAssigningDeanFaculty(faculty); };
 
-  const formattedDate = format(new Date(), 'd MMMM yyyy, EEEE', { locale: getCurrentDateFnsLocale() });
+  const formattedDate = format(getNow(), 'd MMMM yyyy, EEEE', { locale: getCurrentDateFnsLocale() });
 
   if (isLoading && faculties.length === 0) {
     return (

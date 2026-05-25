@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
@@ -12,26 +13,26 @@ interface UseAdminReportsOptions {
 
 
 function getDateRangeParams(filters: ReportFilters): { startDate?: string; endDate?: string } {
-  const now = new Date();
+  const now = getNow();
   let startDate: string | undefined;
   let endDate: string | undefined;
 
   switch (filters.dateRange) {
     case 'week':
       startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-      endDate = new Date().toISOString();
+      endDate = getNow().toISOString();
       break;
     case 'month':
       startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
-      endDate = new Date().toISOString();
+      endDate = getNow().toISOString();
       break;
     case 'semester':
       startDate = new Date(now.getTime() - 120 * 24 * 60 * 60 * 1000).toISOString();
-      endDate = new Date().toISOString();
+      endDate = getNow().toISOString();
       break;
     case 'year':
       startDate = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000).toISOString();
-      endDate = new Date().toISOString();
+      endDate = getNow().toISOString();
       break;
     case 'custom':
       startDate = filters.startDate;

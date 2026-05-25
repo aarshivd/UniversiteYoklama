@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
@@ -29,7 +29,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new RoleChangeResultDto
                     {
                         Success = false,
-                        Message = "Öğretmen bulunamadı veya aktif değil."
+                        Message = "Ã–ÄŸretmen bulunamadÄ± veya aktif deÄŸil."
                     };
                 }
 
@@ -41,7 +41,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new RoleChangeResultDto
                     {
                         Success = false,
-                        Message = "Bölüm bulunamadı veya yetkiniz dışında."
+                        Message = "BÃ¶lÃ¼m bulunamadÄ± veya yetkiniz dÄ±ÅŸÄ±nda."
                     };
                 }
 
@@ -50,7 +50,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new RoleChangeResultDto
                     {
                         Success = false,
-                        Message = "Bu öğretmen sizin fakültenizde değil."
+                        Message = "Bu Ã¶ÄŸretmen sizin fakÃ¼ltenizde deÄŸil."
                     };
                 }
 
@@ -62,7 +62,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new RoleChangeResultDto
                     {
                         Success = false,
-                        Message = "Bu bölümde zaten bir danışman mevcut. Önce mevcut danışmanı tenzil edin."
+                        Message = "Bu bÃ¶lÃ¼mde zaten bir danÄ±ÅŸman mevcut. Ã–nce mevcut danÄ±ÅŸmanÄ± tenzil edin."
                     };
                 }
 
@@ -70,30 +70,30 @@ namespace UniversiteYoklamaAPI.Services
                 teacher.UserType = UserRoles.Admin;
                 teacher.DepartmentId = dto.DepartmentId;
                 teacher.PromotedBy = promoterId;
-                teacher.PromotedDate = DateTime.UtcNow;
-                teacher.UpdatedDate = DateTime.UtcNow;
+                teacher.PromotedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
+                teacher.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation("Öğretmen {TeacherId} Admin rolüne terfi ettirildi. Terfi eden: {PromoterId}", dto.TeacherId, promoterId);
+                _logger.LogInformation("Ã–ÄŸretmen {TeacherId} Admin rolÃ¼ne terfi ettirildi. Terfi eden: {PromoterId}", dto.TeacherId, promoterId);
 
                 return new RoleChangeResultDto
                 {
                     Success = true,
-                    Message = "Öğretmen başarıyla bölüm danışmanı olarak atandı.",
+                    Message = "Ã–ÄŸretmen baÅŸarÄ±yla bÃ¶lÃ¼m danÄ±ÅŸmanÄ± olarak atandÄ±.",
                     UserId = teacher.Id,
                     PreviousRole = previousRole,
                     NewRole = UserRoles.Admin,
-                    ChangedAt = DateTime.UtcNow
+                    ChangedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now
                 };
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Öğretmen terfi edilirken hata oluştu");
+                _logger.LogError(ex, "Ã–ÄŸretmen terfi edilirken hata oluÅŸtu");
                 return new RoleChangeResultDto
                 {
                     Success = false,
-                    Message = "Terfi işlemi sırasında bir hata oluştu."
+                    Message = "Terfi iÅŸlemi sÄ±rasÄ±nda bir hata oluÅŸtu."
                 };
             }
         }
@@ -111,7 +111,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new RoleChangeResultDto
                     {
                         Success = false,
-                        Message = "Admin bulunamadı veya aktif değil."
+                        Message = "Admin bulunamadÄ± veya aktif deÄŸil."
                     };
                 }
 
@@ -120,7 +120,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new RoleChangeResultDto
                     {
                         Success = false,
-                        Message = "Bu admin sizin fakültenizde değil."
+                        Message = "Bu admin sizin fakÃ¼ltenizde deÄŸil."
                     };
                 }
 
@@ -128,29 +128,29 @@ namespace UniversiteYoklamaAPI.Services
                 admin.UserType = UserRoles.Teacher;
                 admin.PromotedBy = null;
                 admin.PromotedDate = null;
-                admin.UpdatedDate = DateTime.UtcNow;
+                admin.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation("Admin {AdminId} Teacher rolüne tenzil edildi. İşlemi yapan: {PromoterId}", dto.AdminId, promoterId);
+                _logger.LogInformation("Admin {AdminId} Teacher rolÃ¼ne tenzil edildi. Ä°ÅŸlemi yapan: {PromoterId}", dto.AdminId, promoterId);
 
                 return new RoleChangeResultDto
                 {
                     Success = true,
-                    Message = "Danışman başarıyla öğretmen rolüne tenzil edildi.",
+                    Message = "DanÄ±ÅŸman baÅŸarÄ±yla Ã¶ÄŸretmen rolÃ¼ne tenzil edildi.",
                     UserId = admin.Id,
                     PreviousRole = previousRole,
                     NewRole = UserRoles.Teacher,
-                    ChangedAt = DateTime.UtcNow
+                    ChangedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now
                 };
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Admin tenzil edilirken hata oluştu");
+                _logger.LogError(ex, "Admin tenzil edilirken hata oluÅŸtu");
                 return new RoleChangeResultDto
                 {
                     Success = false,
-                    Message = "Tenzil işlemi sırasında bir hata oluştu."
+                    Message = "Tenzil iÅŸlemi sÄ±rasÄ±nda bir hata oluÅŸtu."
                 };
             }
         }
@@ -213,7 +213,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new RoleChangeResultDto
                     {
                         Success = false,
-                        Message = "Kullanıcı bulunamadı veya aktif değil."
+                        Message = "KullanÄ±cÄ± bulunamadÄ± veya aktif deÄŸil."
                     };
                 }
 
@@ -226,7 +226,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new RoleChangeResultDto
                     {
                         Success = false,
-                        Message = "Fakülte bulunamadı veya aktif değil."
+                        Message = "FakÃ¼lte bulunamadÄ± veya aktif deÄŸil."
                     };
                 }
 
@@ -235,7 +235,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new RoleChangeResultDto
                     {
                         Success = false,
-                        Message = "Bu fakültede zaten bir dekan mevcut. Önce mevcut dekanı tenzil edin."
+                        Message = "Bu fakÃ¼ltede zaten bir dekan mevcut. Ã–nce mevcut dekanÄ± tenzil edin."
                     };
                 }
 
@@ -244,33 +244,33 @@ namespace UniversiteYoklamaAPI.Services
                 user.FacultyId = dto.FacultyId;
                 user.DepartmentId = null;
                 user.PromotedBy = promoterId;
-                user.PromotedDate = DateTime.UtcNow;
-                user.UpdatedDate = DateTime.UtcNow;
+                user.PromotedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
+                user.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
                 faculty.DeanId = user.Id;
 
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation("{UserRole} {UserId} SuperAdmin rolüne terfi ettirildi. Fakülte: {FacultyId}, Terfi eden: {PromoterId}",
+                _logger.LogInformation("{UserRole} {UserId} SuperAdmin rolÃ¼ne terfi ettirildi. FakÃ¼lte: {FacultyId}, Terfi eden: {PromoterId}",
                     previousRole, dto.AdminId, dto.FacultyId, promoterId);
 
                 return new RoleChangeResultDto
                 {
                     Success = true,
-                    Message = "Kullanıcı başarıyla fakülte dekanı olarak atandı.",
+                    Message = "KullanÄ±cÄ± baÅŸarÄ±yla fakÃ¼lte dekanÄ± olarak atandÄ±.",
                     UserId = user.Id,
                     PreviousRole = previousRole,
                     NewRole = UserRoles.SuperAdmin,
-                    ChangedAt = DateTime.UtcNow
+                    ChangedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now
                 };
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Kullanıcı SuperAdmin'e terfi edilirken hata oluştu");
+                _logger.LogError(ex, "KullanÄ±cÄ± SuperAdmin'e terfi edilirken hata oluÅŸtu");
                 return new RoleChangeResultDto
                 {
                     Success = false,
-                    Message = "Terfi işlemi sırasında bir hata oluştu."
+                    Message = "Terfi iÅŸlemi sÄ±rasÄ±nda bir hata oluÅŸtu."
                 };
             }
         }
@@ -288,7 +288,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new RoleChangeResultDto
                     {
                         Success = false,
-                        Message = "Dekan bulunamadı veya aktif değil."
+                        Message = "Dekan bulunamadÄ± veya aktif deÄŸil."
                     };
                 }
 
@@ -303,30 +303,30 @@ namespace UniversiteYoklamaAPI.Services
                 superAdmin.DepartmentId = null;
                 superAdmin.PromotedBy = null;
                 superAdmin.PromotedDate = null;
-                superAdmin.UpdatedDate = DateTime.UtcNow;
+                superAdmin.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation("Dekan {SuperAdminId} Öğretmen rolüne tenzil edildi. İşlemi yapan: {PromoterId}",
+                _logger.LogInformation("Dekan {SuperAdminId} Ã–ÄŸretmen rolÃ¼ne tenzil edildi. Ä°ÅŸlemi yapan: {PromoterId}",
                     superAdminId, promoterId);
 
                 return new RoleChangeResultDto
                 {
                     Success = true,
-                    Message = "Dekan başarıyla öğretmen rolüne tenzil edildi.",
+                    Message = "Dekan baÅŸarÄ±yla Ã¶ÄŸretmen rolÃ¼ne tenzil edildi.",
                     UserId = superAdmin.Id,
                     PreviousRole = previousRole,
                     NewRole = UserRoles.Teacher,
-                    ChangedAt = DateTime.UtcNow
+                    ChangedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now
                 };
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Dekan tenzil edilirken hata oluştu");
+                _logger.LogError(ex, "Dekan tenzil edilirken hata oluÅŸtu");
                 return new RoleChangeResultDto
                 {
                     Success = false,
-                    Message = "Tenzil işlemi sırasında bir hata oluştu."
+                    Message = "Tenzil iÅŸlemi sÄ±rasÄ±nda bir hata oluÅŸtu."
                 };
             }
         }
@@ -418,7 +418,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new UserStatusResultDto
                     {
                         Success = false,
-                        Message = "Kullanıcı bulunamadı."
+                        Message = "KullanÄ±cÄ± bulunamadÄ±."
                     };
                 }
 
@@ -436,7 +436,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new UserStatusResultDto
                     {
                         Success = false,
-                        Message = "Rektör hesabı deaktif edilemez."
+                        Message = "RektÃ¶r hesabÄ± deaktif edilemez."
                     };
                 }
 
@@ -445,30 +445,30 @@ namespace UniversiteYoklamaAPI.Services
                     return new UserStatusResultDto
                     {
                         Success = false,
-                        Message = "Dekan hesaplarını sadece rektör deaktif edebilir."
+                        Message = "Dekan hesaplarÄ±nÄ± sadece rektÃ¶r deaktif edebilir."
                     };
                 }
 
                 user.IsActive = dto.IsActive;
-                user.UpdatedDate = DateTime.UtcNow;
+                user.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
                 await _context.SaveChangesAsync();
 
                 return new UserStatusResultDto
                 {
                     Success = true,
-                    Message = dto.IsActive ? "Kullanıcı aktif edildi." : "Kullanıcı deaktif edildi.",
+                    Message = dto.IsActive ? "KullanÄ±cÄ± aktif edildi." : "KullanÄ±cÄ± deaktif edildi.",
                     UserId = user.Id,
                     NewStatus = dto.IsActive
                 };
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Kullanıcı durumu değiştirilirken hata oluştu");
+                _logger.LogError(ex, "KullanÄ±cÄ± durumu deÄŸiÅŸtirilirken hata oluÅŸtu");
                 return new UserStatusResultDto
                 {
                     Success = false,
-                    Message = "İşlem sırasında bir hata oluştu."
+                    Message = "Ä°ÅŸlem sÄ±rasÄ±nda bir hata oluÅŸtu."
                 };
             }
         }

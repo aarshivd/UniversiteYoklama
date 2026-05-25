@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 
 namespace UniversiteYoklamaAPI.Services
@@ -37,7 +37,7 @@ namespace UniversiteYoklamaAPI.Services
             user.StudentNumber = $"ANON-{userId}";
             user.PasswordHash = "ANONYMIZED";
             user.IsActive = false;
-            user.UpdatedDate = DateTime.UtcNow;
+            user.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
             user.EmailVerificationCode = null;
             user.PasswordResetToken = null;
             user.DeviceChangeVerificationCode = null;

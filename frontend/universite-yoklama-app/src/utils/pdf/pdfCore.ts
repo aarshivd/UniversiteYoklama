@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 
 import jsPDF from 'jspdf';
 import { ROBOTO_REGULAR_BASE64 } from '../turkishFont';
@@ -116,7 +117,7 @@ export function addPremiumHeader(doc: jsPDF, opts: HeaderOpts): number {
   doc.text(opts.title, 14, y);
 
   setTextStyle(doc, 8, MTU.gray);
-  const dateStr = new Date().toLocaleDateString('tr-TR', {
+  const dateStr = getNow().toLocaleDateString('tr-TR', {
     day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
   });
@@ -209,7 +210,7 @@ export function addPremiumFooter(doc: jsPDF): void {
   const pw = doc.internal.pageSize.width;
   const ph = doc.internal.pageSize.height;
 
-  const dateStr = new Date().toLocaleDateString('tr-TR', {
+  const dateStr = getNow().toLocaleDateString('tr-TR', {
     day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
   });

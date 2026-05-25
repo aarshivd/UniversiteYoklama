@@ -168,7 +168,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <TeacherReports /> },
           { path: 'course/:courseId', element: <TeacherCourseDetailPage /> },
-          { path: 'session/:sessionId', element: <TeacherSessionDetailPage /> },
+          { path: 'course/:courseId/session/:sessionId', element: <TeacherSessionDetailPage /> },
         ],
       },
       { path: 'active-session/:sessionId', element: <TeacherActiveSession /> },
@@ -202,8 +202,8 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <AdminReports /> },
           { path: 'course/:courseId', element: <AdminCourseDetailPage /> },
-          { path: 'session/:sessionId', element: <AdminSessionDetailPage /> },
-          { path: 'exam/:examId', element: <AdminExamDetailPage /> },
+          { path: 'course/:courseId/session/:sessionId', element: <AdminSessionDetailPage /> },
+          { path: 'course/:courseId/exam/:examId', element: <AdminExamDetailPage /> },
         ],
       },
       { path: 'attendance-management', element: <AdminAttendanceManagement /> },

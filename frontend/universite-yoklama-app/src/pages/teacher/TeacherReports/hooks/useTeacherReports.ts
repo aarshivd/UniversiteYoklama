@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 import { useState, useCallback, useMemo } from 'react';
 import { useQuery, useQueries } from '@tanstack/react-query';
 import { reportsApi, coursesApi } from '@/services/api';
@@ -16,7 +17,7 @@ import { defaultFilters } from '../types';
 
 
 function getDateRangeFromPeriod(period: ReportFilters['period']): { startDate?: string; endDate?: string } {
-  const now = new Date();
+  const now = getNow();
   const fmt = (d: Date) => d.toISOString().split('T')[0];
 
   switch (period) {

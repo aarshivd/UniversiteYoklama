@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
@@ -60,13 +60,13 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 if (!ModelState.IsValid || dto == null)
                 {
-                    return BadRequest(ApiResponseDto<object>.ErrorResult("Geçersiz tehdit raporu formatı."));
+                    return BadRequest(ApiResponseDto<object>.ErrorResult("GeÃ§ersiz tehdit raporu formatÄ±."));
                 }
 
                 var normalizedReason = dto.Reason?.Trim() ?? "unknown";
                 if (!AllowedReasons.Contains(normalizedReason))
                 {
-                    _logger.LogWarning("Threat report rejected — unknown reason: {Reason}", normalizedReason);
+                    _logger.LogWarning("Threat report rejected â€” unknown reason: {Reason}", normalizedReason);
                     return BadRequest(ApiResponseDto<object>.ErrorResult("Bilinmeyen tehdit tipi."));
                 }
 
@@ -84,10 +84,10 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (!string.IsNullOrEmpty(dto.Timestamp) && DateTime.TryParse(dto.Timestamp, out var ts))
                 {
-                    var diff = (DateTime.UtcNow - ts.ToUniversalTime()).Duration();
+                    var diff = (UniversiteYoklamaAPI.Helpers.TimeHelper.Now - ts.ToUniversalTime()).Duration();
                     if (diff > TimeSpan.FromMinutes(5))
                     {
-                        _logger.LogWarning("Threat report rejected — stale timestamp: {Diff}", diff);
+                        _logger.LogWarning("Threat report rejected â€” stale timestamp: {Diff}", diff);
                         return BadRequest(ApiResponseDto<object>.ErrorResult("Eski tehdit raporu."));
                     }
                 }
@@ -135,7 +135,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     deviceHash: deviceHash);
 
                 _logger.LogWarning(
-                    "RASP threat reported — reason: {Reason}, severity: {Severity}, platform: {Platform}, ip: {Ip}",
+                    "RASP threat reported â€” reason: {Reason}, severity: {Severity}, platform: {Platform}, ip: {Ip}",
                     normalizedReason, normalizedSeverity, normalizedPlatform, ipAddress);
 
                 return Ok(ApiResponseDto<object>.SuccessResult(null!, "Tehdit raporu kaydedildi."));
@@ -143,7 +143,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "ThreatReport endpoint error");
-                return Ok(ApiResponseDto<object>.SuccessResult(null!, "Tehdit raporu işlenemedi."));
+                return Ok(ApiResponseDto<object>.SuccessResult(null!, "Tehdit raporu iÅŸlenemedi."));
             }
         }
     }

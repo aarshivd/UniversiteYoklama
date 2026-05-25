@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -71,7 +72,7 @@ export default function FacultyReports() {
           break;
         }
         case 'excel': {
-          const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+          const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
           const facultyName = completeReport.facultyName || overview?.facultyName || 'Fakülte';
           const wb = buildFacultyReportWorkbook(completeReport, studentsAtRisk, facultyName);
           XLSX.writeFile(wb, `MTU_Fakulte_Tam_Rapor_${dateStr}.xlsx`);

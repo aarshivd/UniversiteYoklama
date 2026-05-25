@@ -21,6 +21,8 @@ namespace UniversiteYoklamaAPI.Services
 
         Task<AttendanceSessionDto> StartAttendanceFromTemplateAsync(int sessionTemplateId, int teacherId, int durationMinutes);
 
+        Task<AttendanceSessionDto> StartExamAttendanceSessionAsync(int examSessionId, int teacherId, int validityDurationMinutes);
+
         Task<RefreshQrResultDto> RefreshQrCodeSimpleAsync(int sessionId, int teacherId);
 
         Task SetAutoRefreshAsync(int sessionId, int teacherId, bool enabled);

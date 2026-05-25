@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 
 import * as XLSX from 'xlsx-js-style';
 
@@ -165,7 +166,7 @@ export function addTitleRow(ws: XLSX.WorkSheet, title: string, colSpan: number, 
 
 
 export function addSubtitleRow(ws: XLSX.WorkSheet, text: string, colSpan: number, rowIndex: number): number {
-  const dateStr = new Date().toLocaleDateString('tr-TR', {
+  const dateStr = getNow().toLocaleDateString('tr-TR', {
     day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
   });

@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -76,7 +76,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     UserId = userId.Value,
                     CodeHash = BCrypt.Net.BCrypt.HashPassword(code),
                     CodePrefix = code.Substring(0, 4),
-                    CreatedAt = DateTime.UtcNow,
+                    CreatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                 });
             }
             await _context.SaveChangesAsync();
@@ -94,11 +94,11 @@ namespace UniversiteYoklamaAPI.Controllers
                 new BackupCodeGenerateDto
                 {
                     Codes = plainCodes,
-                    GeneratedAt = DateTime.UtcNow,
-                    Warning = "Bu kodları güvenli bir yere kaydedin. Bir daha gösterilmeyecek. " +
-                              "Her kod tek kullanımlıktır. Cihaz kayıp/değişim durumlarında giriş için kullanın."
+                    GeneratedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
+                    Warning = "Bu kodlarÄ± gÃ¼venli bir yere kaydedin. Bir daha gÃ¶sterilmeyecek. " +
+                              "Her kod tek kullanÄ±mlÄ±ktÄ±r. Cihaz kayÄ±p/deÄŸiÅŸim durumlarÄ±nda giriÅŸ iÃ§in kullanÄ±n."
                 },
-                $"{CodeCount} adet backup code üretildi"));
+                $"{CodeCount} adet backup code Ã¼retildi"));
         }
 
         [HttpPost("verify")]
@@ -111,7 +111,7 @@ namespace UniversiteYoklamaAPI.Controllers
             if (string.IsNullOrWhiteSpace(dto.Code) || dto.Code.Length != CodeLength)
             {
                 return BadRequest(ApiResponseDto<BackupCodeVerifyResponseDto>.ErrorResult(
-                    $"Geçersiz kod formatı (beklenen: {CodeLength} karakter)"));
+                    $"GeÃ§ersiz kod formatÄ± (beklenen: {CodeLength} karakter)"));
             }
 
             var normalizedCode = dto.Code.ToUpperInvariant().Trim();
@@ -140,13 +140,13 @@ namespace UniversiteYoklamaAPI.Controllers
                     Request.Headers["User-Agent"].ToString(),
                     "/api/backupcodes/verify",
                     isSuccess: false,
-                    errorMessage: "Backup code eşleşmedi");
+                    errorMessage: "Backup code eÅŸleÅŸmedi");
 
                 return BadRequest(ApiResponseDto<BackupCodeVerifyResponseDto>.ErrorResult(
-                    "Backup code geçersiz veya zaten kullanılmış"));
+                    "Backup code geÃ§ersiz veya zaten kullanÄ±lmÄ±ÅŸ"));
             }
 
-            match.UsedAt = DateTime.UtcNow;
+            match.UsedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
             match.UsedFromIp = HttpContext.Connection.RemoteIpAddress?.ToString();
             await _context.SaveChangesAsync();
 
@@ -167,7 +167,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     RemainingCount = remaining,
                     LowWarning = remaining <= 2,
                 },
-                "Backup code doğrulandı"));
+                "Backup code doÄŸrulandÄ±"));
         }
 
         private static string GenerateCode()

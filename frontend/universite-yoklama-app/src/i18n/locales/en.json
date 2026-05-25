@@ -1024,21 +1024,7 @@
     "printFooterSystem": "MTU Attendance System - Scheduling Module",
     "printFooterAcademic": "Academic Management",
     "printNoDepartment": "DEPARTMENT INFORMATION NOT FOUND",
-    "printDurationMinShort": "min",
-    "autoCreatePreviewTitle": "Auto-Create Exams",
-    "autoCreatePreviewSubtitle": "Review what will be created below",
-    "autoCreatePreviewSummary": "Exams will be created for {{eligible}} courses ({{semester}} semester)",
-    "autoCreatePreviewMidterm": "Missing midterm",
-    "autoCreatePreviewFinal": "Missing final",
-    "autoCreatePreviewMakeup": "Missing makeup",
-    "autoCreatePreviewNoMissing": "All courses already have exams — nothing to create.",
-    "autoCreatePreviewNoteHour": "Exam times default to 09:00-11:00 and can be adjusted later.",
-    "autoCreatePreviewNoteSkipExisting": "Existing exams are skipped; only missing ones are created.",
-    "autoCreatePreviewNoteSemesterRange": "Exam types without a semester date range will be skipped.",
-    "autoCreatePreviewConfirm": "Confirm & Create",
-    "autoCreatePreviewCancel": "Cancel",
-    "autoCreatePreviewCreating": "Creating...",
-    "autoCreateResultMsg": "{{count}} exams created"
+    "printDurationMinShort": "min"
   },
   "notifications": {
     "title": "Notifications",

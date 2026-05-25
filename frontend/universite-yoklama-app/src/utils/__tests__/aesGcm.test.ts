@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 import { describe, it, expect } from 'vitest';
 import { encryptWithPin, decryptWithPin, buildRecoveryKitText, AesGcmError } from '../aesGcm';
 
@@ -54,20 +55,20 @@ describe('encryptWithPin / decryptWithPin', () => {
 describe('buildRecoveryKitText', () => {
   it('includes all provided codes', () => {
     const codes = ['code-alpha', 'code-beta', 'code-gamma'];
-    const result = buildRecoveryKitText(codes, new Date().toISOString());
+    const result = buildRecoveryKitText(codes, getNow().toISOString());
     for (const code of codes) {
       expect(result).toContain(code);
     }
   });
 
   it('includes header markers', () => {
-    const result = buildRecoveryKitText(['c1'], new Date().toISOString());
+    const result = buildRecoveryKitText(['c1'], getNow().toISOString());
     expect(result).toContain('MTÜ Yoklama');
     expect(result).toContain('ENCRYPTED KIT BELOW');
   });
 
   it('handles empty code array', () => {
-    const result = buildRecoveryKitText([], new Date().toISOString());
+    const result = buildRecoveryKitText([], getNow().toISOString());
     expect(result).toContain('MTÜ Yoklama');
   });
 });

@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 
 namespace UniversiteYoklamaAPI.Services
@@ -17,7 +17,7 @@ namespace UniversiteYoklamaAPI.Services
         public Task<int> CountBySeverityAsync(string deviceFingerprintHash, string severity, TimeSpan window)
         {
             if (string.IsNullOrEmpty(deviceFingerprintHash)) return Task.FromResult(0);
-            var since = DateTime.UtcNow.Subtract(window);
+            var since = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.Subtract(window);
             return _context.ThreatEvents
                 .Where(t => t.DeviceFingerprintHash == deviceFingerprintHash
                     && t.Severity == severity
@@ -28,7 +28,7 @@ namespace UniversiteYoklamaAPI.Services
         public async Task<(int blockCount, int warnCount)> CountBlockAndWarnAsync(string deviceFingerprintHash, TimeSpan window)
         {
             if (string.IsNullOrEmpty(deviceFingerprintHash)) return (0, 0);
-            var since = DateTime.UtcNow.Subtract(window);
+            var since = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.Subtract(window);
             var counts = await _context.ThreatEvents
                 .Where(t => t.DeviceFingerprintHash == deviceFingerprintHash && t.CreatedAt >= since)
                 .GroupBy(t => t.Severity)
@@ -41,7 +41,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<int> PurgeOlderThanAsync(TimeSpan retention)
         {
-            var cutoff = DateTime.UtcNow.Subtract(retention);
+            var cutoff = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.Subtract(retention);
             var oldEvents = await _context.ThreatEvents
                 .Where(t => t.CreatedAt < cutoff)
                 .ToListAsync();

@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
@@ -62,7 +62,7 @@ namespace UniversiteYoklamaAPI.Services
                 TotalAttendanceRecords = totalAttendanceRecords,
                 PendingExcuses = pendingExcuses,
                 OverallAttendanceRate = Math.Round(overallAttendanceRate, 2),
-                LastUpdated = DateTime.UtcNow
+                LastUpdated = UniversiteYoklamaAPI.Helpers.TimeHelper.Now
             };
 
             var sessionData = await _context.AttendanceSessions
@@ -84,7 +84,7 @@ namespace UniversiteYoklamaAPI.Services
                 })
                 .ToListAsync();
 
-            var activeSessions = sessionData.Where(s => s.IsActive && s.EndTime > DateTime.UtcNow).ToList();
+            var activeSessions = sessionData.Where(s => s.IsActive && s.EndTime > UniversiteYoklamaAPI.Helpers.TimeHelper.Now).ToList();
 
             var recentSessions = sessionData
                 .OrderByDescending(s => s.StartTime)
@@ -207,7 +207,7 @@ namespace UniversiteYoklamaAPI.Services
                 CourseCode = s.CourseCode,
                 CourseName = s.CourseName,
                 TeacherName = $"{s.TeacherFirstName} {s.TeacherLastName}",
-                ClassroomName = s.ClassroomName ?? "Belirtilmemiş",
+                ClassroomName = s.ClassroomName ?? "BelirtilmemiÅŸ",
                 StartTime = _timeService.ToLocalTime(s.StartTime),
                 EndTime = _timeService.ToLocalTime(s.EndTime),
                 AttendedStudents = s.ValidAttendanceCount,
@@ -280,8 +280,10 @@ namespace UniversiteYoklamaAPI.Services
                 .CountAsync();
 
             var pendingExcuses = await _context.Excuses
-                .Include(e => e.Student)
-                .Where(e => e.Status == ExcuseStatus.Pending && e.Student.DepartmentId == departmentId)
+                .Include(e => e.AttendanceRecord)
+                    .ThenInclude(ar => ar.Session)
+                        .ThenInclude(s => s.Course)
+                .Where(e => e.Status == ExcuseStatus.Pending && e.AttendanceRecord.Session.Course.DepartmentId == departmentId)
                 .CountAsync();
 
             var weeklyAttendanceRate = await CalculateAttendanceRateAsync(departmentId,
@@ -375,6 +377,7 @@ namespace UniversiteYoklamaAPI.Services
             var courses = await _context.Courses
                 .AsSplitQuery()
                 .Include(c => c.Teacher)
+                .Include(c => c.Semester)
                 .Include(c => c.StudentCourses.Where(sc => sc.IsActive))
                 .Include(c => c.AttendanceSessions)
                     .ThenInclude(s => s.AttendanceRecords)
@@ -382,6 +385,7 @@ namespace UniversiteYoklamaAPI.Services
                     .ThenInclude(st => st.Classroom)
                 .Include(c => c.SingleSessions)
                     .ThenInclude(ss => ss.Classroom)
+                .Include(c => c.ExamSessions.Where(es => es.IsActive))
                 .Where(c => c.TeacherId == teacherId && c.IsActive)
                 .ToListAsync();
 
@@ -400,7 +404,7 @@ namespace UniversiteYoklamaAPI.Services
 
             var todaySessions = thisMonthSessions.Count(s => s.StartTime.Date == today);
 
-            var utcNow = DateTime.UtcNow;
+            var utcNow = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
             var activeSessions = thisMonthSessions.Count(s => s.IsActive && s.EndTime > utcNow);
 
             var overallTotalAttended = 0;
@@ -473,7 +477,7 @@ namespace UniversiteYoklamaAPI.Services
                     StudentCount = course.StudentCourses.Count,
                     TotalSessions = courseSessions.Count,
                     AttendanceRate = Math.Round(courseRate, 2),
-                    ClassroomName = firstTemplate?.Classroom?.Name ?? "Belirtilmemiş",
+                    ClassroomName = firstTemplate?.Classroom?.Name ?? "BelirtilmemiÅŸ",
                     BuildingName = firstTemplate?.Classroom?.BuildingName ?? "",
                     DayOfWeek = firstTemplate?.DayOfWeek ?? 0,
                     StartTime = firstTemplate?.StartTime ?? TimeSpan.Zero,
@@ -484,9 +488,17 @@ namespace UniversiteYoklamaAPI.Services
             var todaySchedule = new List<TodayTeacherScheduleDto>();
 
             var utcOffset = _timeService.GetUtcOffset();
+            var todayStartUtc = today.Add(-utcOffset);
+            var todayEndUtc = todayStartUtc.AddDays(1);
 
             foreach (var course in courses)
             {
+                if (course.Semester != null && course.Semester.IsDateInExamPeriod(today))
+                    continue;
+
+                if (course.ExamSessions.Any(es => es.StartDateTime >= todayStartUtc && es.StartDateTime < todayEndUtc))
+                    continue;
+
                 var todayTemplates = course.SessionTemplates
                     .Where(st => st.IsActive && st.DayOfWeek == todayDayOfWeek)
                     .ToList();
@@ -544,7 +556,7 @@ namespace UniversiteYoklamaAPI.Services
                         CourseType = course.CourseType,
                         StartTime = template.StartTime,
                         EndTime = template.EndTime,
-                        ClassroomName = template.Classroom?.Name ?? "Belirtilmemiş",
+                        ClassroomName = template.Classroom?.Name ?? "BelirtilmemiÅŸ",
                         BuildingName = template.Classroom?.BuildingName ?? "",
                         StudentCount = course.StudentCourses.Count(sc => sc.IsActive),
                         SessionType = template.SessionType,
@@ -608,7 +620,7 @@ namespace UniversiteYoklamaAPI.Services
                         CourseType = course.CourseType,
                         StartTime = single.StartDateTime.TimeOfDay,
                         EndTime = single.EndDateTime.TimeOfDay,
-                        ClassroomName = single.Classroom?.Name ?? "Belirtilmemiş",
+                        ClassroomName = single.Classroom?.Name ?? "BelirtilmemiÅŸ",
                         BuildingName = single.Classroom?.BuildingName ?? "",
                         StudentCount = course.StudentCourses.Count(sc => sc.IsActive),
                         SessionType = single.SessionType,
@@ -702,7 +714,7 @@ namespace UniversiteYoklamaAPI.Services
                             DayName = GetDayOfWeekName(template.DayOfWeek),
                             StartTime = template.StartTime,
                             EndTime = template.EndTime,
-                            ClassroomName = template.Classroom?.Name ?? "Belirtilmemiş",
+                            ClassroomName = template.Classroom?.Name ?? "BelirtilmemiÅŸ",
                             StudentCount = course.StudentCourses.Count
                         });
                     }
@@ -899,6 +911,8 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(sc => sc.Course)
                     .ThenInclude(c => c.Teacher)
                 .Include(sc => sc.Course)
+                    .ThenInclude(c => c.Semester)
+                .Include(sc => sc.Course)
                     .ThenInclude(c => c.AttendanceSessions)
                         .ThenInclude(s => s.AttendanceRecords)
                 .Include(sc => sc.Course)
@@ -907,6 +921,8 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(sc => sc.Course)
                     .ThenInclude(c => c.SingleSessions)
                         .ThenInclude(ss => ss.Classroom)
+                .Include(sc => sc.Course)
+                    .ThenInclude(c => c.ExamSessions.Where(es => es.IsActive))
                 .Where(sc => sc.StudentId == studentId && sc.IsActive)
                 .ToListAsync();
 
@@ -1006,8 +1022,17 @@ namespace UniversiteYoklamaAPI.Services
                     .ToListAsync())
                     .ToDictionary(o => o.SessionTemplateId);
 
+            var todayStartUtc = today.Add(-utcOffset);
+            var todayEndUtc = todayStartUtc.AddDays(1);
+
             foreach (var course in courses)
             {
+                if (course.Semester != null && course.Semester.IsDateInExamPeriod(today))
+                    continue;
+
+                if (course.ExamSessions.Any(es => es.StartDateTime >= todayStartUtc && es.StartDateTime < todayEndUtc))
+                    continue;
+
                 var todayTemplates = course.SessionTemplates
                     .Where(st => st.IsActive && st.DayOfWeek == todayDayOfWeek)
                     .ToList();
@@ -1141,9 +1166,9 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     var record = s.AttendanceRecords.FirstOrDefault(ar => ar.StudentId == studentId);
                     var isPresent = record != null;
-                    var status = !isPresent ? "Katılmadı" :
+                    var status = !isPresent ? "KatÄ±lmadÄ±" :
                                 record!.Status == AttendanceStatus.Pending ? "Bekleniyor" :
-                                record.IsLocationValid ? "Katıldı" : "Sınıf Dışında";
+                                record.IsLocationValid ? "KatÄ±ldÄ±" : "SÄ±nÄ±f DÄ±ÅŸÄ±nda";
 
                     return new RecentAttendanceDto
                     {
@@ -1325,7 +1350,7 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     Id = idCounter++,
                     Timestamp = session.StartTime,
-                    Activity = $"Yoklama alındı - {session.Course.CourseName} ({attendeeCount} katılım)",
+                    Activity = $"Yoklama alÄ±ndÄ± - {session.Course.CourseName} ({attendeeCount} katÄ±lÄ±m)",
                     ActivityType = "attendance",
                     EntityName = session.Course.CourseName,
                     EntityId = session.Id
@@ -1364,13 +1389,13 @@ namespace UniversiteYoklamaAPI.Services
 
             foreach (var user in recentUsers)
             {
-                var userType = user.UserType == "Student" ? "Öğrenci" :
-                              user.UserType == "Teacher" ? "Öğretmen" : "Kullanıcı";
+                var userType = user.UserType == "Student" ? "Ã–ÄŸrenci" :
+                              user.UserType == "Teacher" ? "Ã–ÄŸretmen" : "KullanÄ±cÄ±";
                 activities.Add(new ActivityLogDto
                 {
                     Id = idCounter++,
                     Timestamp = user.CreatedDate,
-                    Activity = $"Yeni {userType} kaydı - {user.FirstName} {user.LastName}",
+                    Activity = $"Yeni {userType} kaydÄ± - {user.FirstName} {user.LastName}",
                     ActivityType = "user",
                     EntityName = $"{user.FirstName} {user.LastName}",
                     EntityId = user.Id
@@ -1406,7 +1431,7 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     Id = idCounter++,
                     Timestamp = session.StartTime,
-                    Activity = $"Yoklama alındı - {session.Course.CourseName} ({attendeeCount}/{totalStudents} katılım)",
+                    Activity = $"Yoklama alÄ±ndÄ± - {session.Course.CourseName} ({attendeeCount}/{totalStudents} katÄ±lÄ±m)",
                     ActivityType = "attendance",
                     EntityName = session.Course.CourseName,
                     EntityId = session.Id
@@ -1463,7 +1488,7 @@ namespace UniversiteYoklamaAPI.Services
 
             foreach (var attendance in recentAttendances)
             {
-                var statusText = attendance.IsLocationValid ? "Katıldı" : "Sınıf dışında";
+                var statusText = attendance.IsLocationValid ? "KatÄ±ldÄ±" : "SÄ±nÄ±f dÄ±ÅŸÄ±nda";
                 activities.Add(new ActivityLogDto
                 {
                     Id = idCounter++,
@@ -1508,7 +1533,7 @@ namespace UniversiteYoklamaAPI.Services
             status switch
             {
                 ExcuseStatus.Pending => "bekliyor",
-                ExcuseStatus.Approved => "onaylandı",
+                ExcuseStatus.Approved => "onaylandÄ±",
                 ExcuseStatus.Rejected => "reddedildi",
                 _ => "bilinmiyor"
             };
@@ -1519,9 +1544,9 @@ namespace UniversiteYoklamaAPI.Services
             {
                 0 => "Pazar",
                 1 => "Pazartesi",
-                2 => "Salı",
-                3 => "Çarşamba",
-                4 => "Perşembe",
+                2 => "SalÄ±",
+                3 => "Ã‡arÅŸamba",
+                4 => "PerÅŸembe",
                 5 => "Cuma",
                 6 => "Cumartesi",
                 _ => "Bilinmiyor"
@@ -1530,22 +1555,22 @@ namespace UniversiteYoklamaAPI.Services
 
         private static string GetReadableActionLabel(string? action)
         {
-            if (string.IsNullOrWhiteSpace(action)) return "İşlem";
+            if (string.IsNullOrWhiteSpace(action)) return "Ä°ÅŸlem";
             return action switch
             {
-                "SESSION_STARTED" => "Yoklama oturumu başlatıldı",
-                "SESSION_FINALIZED" => "Yoklama oturumu sonuçlandırıldı",
-                "SESSION_ENDED" => "Yoklama oturumu kapatıldı",
+                "SESSION_STARTED" => "Yoklama oturumu baÅŸlatÄ±ldÄ±",
+                "SESSION_FINALIZED" => "Yoklama oturumu sonuÃ§landÄ±rÄ±ldÄ±",
+                "SESSION_ENDED" => "Yoklama oturumu kapatÄ±ldÄ±",
                 "ATTENDANCE_RECORDED" => "Yoklama kaydedildi",
-                "ATTENDANCE_UPDATED" => "Yoklama güncellendi",
-                "EXCUSE_APPROVED" => "Mazeret onaylandı",
+                "ATTENDANCE_UPDATED" => "Yoklama gÃ¼ncellendi",
+                "EXCUSE_APPROVED" => "Mazeret onaylandÄ±",
                 "EXCUSE_REJECTED" => "Mazeret reddedildi",
-                "COURSE_CREATED" => "Ders oluşturuldu",
-                "COURSE_UPDATED" => "Ders güncellendi",
+                "COURSE_CREATED" => "Ders oluÅŸturuldu",
+                "COURSE_UPDATED" => "Ders gÃ¼ncellendi",
                 "COURSE_DELETED" => "Ders silindi",
-                "COURSE_STUDENT_ASSIGNED" => "Öğrenci derse atandı",
-                "COURSE_STUDENTS_BULK_ASSIGNED" => "Öğrenciler toplu atandı",
-                "COURSE_STUDENTS_EXCEL_IMPORTED" => "Öğrenciler Excel'den içe aktarıldı",
+                "COURSE_STUDENT_ASSIGNED" => "Ã–ÄŸrenci derse atandÄ±",
+                "COURSE_STUDENTS_BULK_ASSIGNED" => "Ã–ÄŸrenciler toplu atandÄ±",
+                "COURSE_STUDENTS_EXCEL_IMPORTED" => "Ã–ÄŸrenciler Excel'den iÃ§e aktarÄ±ldÄ±",
                 _ => action.Replace('_', ' ').ToLowerInvariant()
             };
         }

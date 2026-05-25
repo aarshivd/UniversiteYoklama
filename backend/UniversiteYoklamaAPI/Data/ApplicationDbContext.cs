@@ -728,14 +728,8 @@ namespace UniversiteYoklamaAPI.Data
                     // Faz 2 D1 yeni check constraints (yoklama-odaklı)
                     t.HasCheckConstraint("CK_Semesters_TeachingWeeks",
                         "[TeachingWeeks] BETWEEN 5 AND 20");
-                    t.HasCheckConstraint("CK_Semesters_ThresholdTheory",
-                        "[AttendanceThresholdTheory] BETWEEN 50 AND 100");
-                    t.HasCheckConstraint("CK_Semesters_ThresholdPractice",
-                        "[AttendanceThresholdPractice] BETWEEN 50 AND 100");
                     t.HasCheckConstraint("CK_Semesters_NoDeletedCurrent",
                         "NOT ([IsCurrent] = 1 AND [IsActive] = 0)");
-                    t.HasCheckConstraint("CK_Semesters_SemesterBreakRange",
-                        "[SemesterBreakStart] IS NULL OR [SemesterBreakEnd] IS NULL OR [SemesterBreakStart] < [SemesterBreakEnd]");
                     t.HasCheckConstraint("CK_Semesters_DurationCap",
                         "DATEDIFF(DAY, [StartDate], [EndDate]) BETWEEN 28 AND 366");
                 });
@@ -782,10 +776,6 @@ namespace UniversiteYoklamaAPI.Data
                 entity.Property(e => e.Status).HasDefaultValue(Models.Enums.SemesterStatus.Planned);
                 entity.Property(e => e.InstructionType).HasDefaultValue(Models.Enums.InstructionType.Regular);
                 entity.Property(e => e.TeachingWeeks).HasDefaultValue(14);
-                entity.Property(e => e.AttendanceThresholdTheory)
-                    .HasColumnType("decimal(5,2)").HasDefaultValue(70m);
-                entity.Property(e => e.AttendanceThresholdPractice)
-                    .HasColumnType("decimal(5,2)").HasDefaultValue(80m);
 
                 // RowVersion concurrency token (S1 race condition)
                 entity.Property(e => e.RowVersion).IsRowVersion();

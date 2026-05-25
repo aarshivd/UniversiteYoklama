@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Quartz;
 using UniversiteYoklamaAPI.Constants;
 using UniversiteYoklamaAPI.Data;
@@ -35,11 +35,11 @@ namespace UniversiteYoklamaAPI.Jobs
         {
             if (!_configuration.GetValue<bool>("Security:StrictMode", false))
             {
-                _logger.LogDebug("AutoBlockSuspiciousDevicesJob: StrictMode kapalı — atlanıyor");
+                _logger.LogDebug("AutoBlockSuspiciousDevicesJob: StrictMode kapalÄ± â€” atlanÄ±yor");
                 return;
             }
 
-            var since = DateTime.UtcNow - DeviceConstants.AutoBlockLookbackWindow;
+            var since = UniversiteYoklamaAPI.Helpers.TimeHelper.Now - DeviceConstants.AutoBlockLookbackWindow;
             var ct = jobContext.CancellationToken;
 
             var groups = await _context.ThreatEvents
@@ -58,7 +58,7 @@ namespace UniversiteYoklamaAPI.Jobs
 
             if (groups.Count == 0)
             {
-                _logger.LogDebug("AutoBlockSuspiciousDevicesJob: tehdit eşiği aşan cihaz yok");
+                _logger.LogDebug("AutoBlockSuspiciousDevicesJob: tehdit eÅŸiÄŸi aÅŸan cihaz yok");
                 return;
             }
 
@@ -72,7 +72,7 @@ namespace UniversiteYoklamaAPI.Jobs
                 if (devices.Count == 0)
                 {
                     _logger.LogInformation(
-                        "Suspicious fingerprint {Fp} bilinen aktif cihaz değil — skip",
+                        "Suspicious fingerprint {Fp} bilinen aktif cihaz deÄŸil â€” skip",
                         Truncate(grp.FingerprintHash));
                     continue;
                 }
@@ -80,9 +80,9 @@ namespace UniversiteYoklamaAPI.Jobs
                 foreach (var dev in devices)
                 {
                     dev.IsActive = false;
-                    dev.DeactivatedAt = DateTime.UtcNow;
+                    dev.DeactivatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                     dev.DeactivationReason =
-                        $"Auto-block: 24sa içinde {grp.Count} block-threat ({string.Join(", ", grp.Threats)})";
+                        $"Auto-block: 24sa iÃ§inde {grp.Count} block-threat ({string.Join(", ", grp.Threats)})";
 
                     await _deviceService.IncrementTokenVersionAsync(dev.UserId);
 
@@ -103,13 +103,13 @@ namespace UniversiteYoklamaAPI.Jobs
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "Suspicious device alert email gönderilemedi (fp: {Fp})",
+                    _logger.LogWarning(ex, "Suspicious device alert email gÃ¶nderilemedi (fp: {Fp})",
                         Truncate(grp.FingerprintHash));
                 }
             }
 
             _logger.LogWarning(
-                "AutoBlockSuspiciousDevicesJob: {Total} cihaz auto-block edildi (24sa pencere, eşik={Threshold})",
+                "AutoBlockSuspiciousDevicesJob: {Total} cihaz auto-block edildi (24sa pencere, eÅŸik={Threshold})",
                 totalBlocked, DeviceConstants.AutoBlockThreatThreshold);
         }
 

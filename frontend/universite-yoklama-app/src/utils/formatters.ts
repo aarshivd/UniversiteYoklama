@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 
 import {
   ROLE_METADATA,
@@ -179,7 +180,7 @@ export function formatRelativeTime(date: Date | string, timeZone?: string): stri
   const d = typeof date === 'string' ? parseAsUtc(date) : date;
   if (isNaN(d.getTime())) return '';
 
-  const now = new Date();
+  const now = getNow();
   const diffMs = now.getTime() - d.getTime();
   const diffSec = Math.floor(diffMs / 1000);
   const diffMin = Math.floor(diffSec / 60);

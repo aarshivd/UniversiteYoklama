@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace UniversiteYoklamaAPI.Models
 {
@@ -29,6 +29,6 @@ namespace UniversiteYoklamaAPI.Models
 
         public DateTime CreatedAt { get; set; }
 
-        public DateTime ArchivedAt { get; set; } = DateTime.UtcNow;
+        public DateTime ArchivedAt { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
     }
 }

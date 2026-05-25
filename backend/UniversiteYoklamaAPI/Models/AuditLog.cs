@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace UniversiteYoklamaAPI.Models
@@ -153,7 +153,7 @@ namespace UniversiteYoklamaAPI.Models
         public string? ErrorCode { get; set; }
 
         [Required]
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         [StringLength(50)]
         public string? EntityType { get; set; }

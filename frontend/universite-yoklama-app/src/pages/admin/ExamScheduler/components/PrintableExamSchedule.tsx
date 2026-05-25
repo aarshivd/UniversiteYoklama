@@ -1,4 +1,28 @@
-import { useTranslation } from 'react-i18next';
+import { getNow } from '@/utils/timeUtils';
+const trTranslations: Record<string, string> = {
+  'exam.midtermSchedule': 'ARA SINAV (VİZE) PROGRAMI',
+  'exam.finalSchedule': 'FİNAL PROGRAMI',
+  'exam.makeupSchedule': 'BÜTÜNLEME PROGRAMI',
+  'days.sunday': 'Pazar',
+  'days.monday': 'Pazartesi',
+  'days.tuesday': 'Salı',
+  'days.wednesday': 'Çarşamba',
+  'days.thursday': 'Perşembe',
+  'days.friday': 'Cuma',
+  'days.saturday': 'Cumartesi',
+  'exam.printUniversity': 'MALATYA TURGUT ÖZAL ÜNİVERSİTESİ',
+  'exam.printSystem': 'Sınav Programı Sistemi',
+  'exam.printDraftNotice': 'Bu bir taslaktır. Kesin program için bölüm panolarını kontrol ediniz.',
+  'exam.printNoDepartment': 'BÖLÜM BELİRTİLMEMİŞ',
+  'exam.printDayHeader': 'GÜN',
+  'exam.printClass1': '1. SINIF',
+  'exam.printClass2': '2. SINIF',
+  'exam.printClass3': '3. SINIF',
+  'exam.printClass4': '4. SINIF',
+  'exam.printDurationMinShort': 'dk',
+  'exam.printFooterSystem': 'MTÜ Yoklama ve Sınav Sistemi tarafından oluşturulmuştur.',
+  'exam.printFooterAcademic': 'Akademik Başarılar Dileriz'
+};
 import type { ScheduledExam, ExamType } from '../types';
 import { getClassLevelFromCourseCode } from '@/utils/scheduleParser';
 
@@ -17,7 +41,7 @@ export default function PrintableExamSchedule({
   facultyName,
   semesterName = "2025-2026 GÜZ DÖNEMİ"
 }: PrintableExamScheduleProps) {
-  const { t } = useTranslation();
+  const t = (key: string) => trTranslations[key] || key;
 
   const examLabels: Record<ExamType, string> = {
     Midterm: t('exam.midtermSchedule'),
@@ -65,7 +89,7 @@ export default function PrintableExamSchedule({
     examType === 'Midterm' ? 'from-mtu-turquoise-400 via-mtu-navy-500 to-mtu-orange-500' :
     examType === 'Final' ? 'from-mtu-navy-400 via-mtu-navy-700 to-mtu-turquoise-500' :
     'from-mtu-gold-400 via-mtu-navy-600 to-mtu-orange-400';
-  const currentDate = new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute:'2-digit' });
+  const currentDate = getNow().toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute:'2-digit' });
 
   return (
     <div className="hidden print:flex fixed inset-0 z-[9999] bg-white text-mtu-navy-900 font-sans print:m-0 print:p-8 overflow-visible" style={{ '@page': { size: 'A4 landscape', margin: '0' } } as any}>

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using System.Security.Claims;
@@ -36,7 +36,7 @@ namespace UniversiteYoklamaAPI.Controllers
             var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
             {
-                throw new UnauthorizedAccessException("Kullanıcı kimliği bulunamadı.");
+                throw new UnauthorizedAccessException("KullanÄ±cÄ± kimliÄŸi bulunamadÄ±.");
             }
             return userId;
         }
@@ -80,18 +80,18 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 if (filter.EndDate < filter.StartDate)
                     return BadRequest(ApiResponseDto<object>.ErrorResult(
-                        "Bitiş tarihi başlangıç tarihinden önce olamaz."));
+                        "BitiÅŸ tarihi baÅŸlangÄ±Ã§ tarihinden Ã¶nce olamaz."));
 
                 if ((filter.EndDate.Value - filter.StartDate.Value).TotalDays > 366)
                     return BadRequest(ApiResponseDto<object>.ErrorResult(
-                        "Maksimum 1 yıllık rapor alınabilir."));
+                        "Maksimum 1 yÄ±llÄ±k rapor alÄ±nabilir."));
             }
 
             if (filter?.SemesterId.HasValue == true &&
                 (filter.StartDate.HasValue || filter.EndDate.HasValue))
             {
                 return BadRequest(ApiResponseDto<object>.ErrorResult(
-                    "SemesterId ile StartDate/EndDate aynı anda kullanılamaz."));
+                    "SemesterId ile StartDate/EndDate aynÄ± anda kullanÄ±lamaz."));
             }
 
             return null;
@@ -130,7 +130,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<StudentAttendanceReportDto>.ErrorResult(
-                    "Rapor alınırken hata oluştu"));
+                    "Rapor alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -160,7 +160,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<StudentAttendanceReportDto>>.ErrorResult(
-                    "Raporlar alınırken hata oluştu"));
+                    "Raporlar alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -190,7 +190,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<StudentCourseDetailReportDto>>.ErrorResult(
-                    "Detaylı raporlar alınırken hata oluştu"));
+                    "DetaylÄ± raporlar alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -224,7 +224,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<StudentSessionDetailDto>>.ErrorResult(
-                    "Oturum detayları alınırken hata oluştu"));
+                    "Oturum detaylarÄ± alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -246,7 +246,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var facId = GetCurrentUserFacultyId();
 
                 if (!await _auth.CanAccessCourseReportAsync(currentUserId, role, deptId, facId, courseId))
-                    return Forbid("Bu dersin raporunu görmeye yetkiniz yok.");
+                    return Forbid("Bu dersin raporunu gÃ¶rmeye yetkiniz yok.");
 
                 var departmentId = role == "Admin" ? deptId : null;
                 var report = await _reportService.GetCourseAttendanceReportAsync(courseId, filter, departmentId);
@@ -259,7 +259,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<CourseAttendanceReportDto>.ErrorResult(
-                    "Rapor alınırken hata oluştu"));
+                    "Rapor alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -289,7 +289,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<CourseAttendanceReportDto>>.ErrorResult(
-                    "Raporlar alınırken hata oluştu"));
+                    "Raporlar alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -319,7 +319,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<DetailedCourseReportDto>>.ErrorResult(
-                    "Detaylı raporlar alınırken hata oluştu"));
+                    "DetaylÄ± raporlar alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -349,7 +349,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<TeacherRiskSummaryDto>.ErrorResult(
-                    "Risk özeti alınırken hata oluştu"));
+                    "Risk Ã¶zeti alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -370,7 +370,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (!departmentId.HasValue)
                 {
                     return BadRequest(ApiResponseDto<AdminReportDto>.ErrorResult(
-                        "Danışman bölüm bilgisi bulunamadı."));
+                        "DanÄ±ÅŸman bÃ¶lÃ¼m bilgisi bulunamadÄ±."));
                 }
 
                 var report = await _reportService.GetAdminReportAsync(startDate, endDate, departmentId);
@@ -379,7 +379,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<AdminReportDto>.ErrorResult(
-                    "Rapor oluşturulurken hata oluştu"));
+                    "Rapor oluÅŸturulurken hata oluÅŸtu"));
             }
         }
 
@@ -397,7 +397,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var departmentId = GetCurrentUserDepartmentId();
                 if (!departmentId.HasValue)
                 {
-                    return Forbid("Bölüm bilgisi olmayan danışman dashboard raporu alamaz.");
+                    return Forbid("BÃ¶lÃ¼m bilgisi olmayan danÄ±ÅŸman dashboard raporu alamaz.");
                 }
 
                 var report = await _reportService.GetAdminDashboardReportAsync(filter, departmentId);
@@ -406,7 +406,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<AdminAttendanceReportDto>.ErrorResult(
-                    "Dashboard raporu alınırken hata oluştu"));
+                    "Dashboard raporu alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -424,7 +424,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var departmentId = GetCurrentUserDepartmentId();
                 if (!departmentId.HasValue)
                 {
-                    return Forbid("Bölüm bilgisi olmayan danışman detaylı ders raporu alamaz.");
+                    return Forbid("BÃ¶lÃ¼m bilgisi olmayan danÄ±ÅŸman detaylÄ± ders raporu alamaz.");
                 }
 
                 var reports = await _reportService.GetDetailedAdminCoursesReportAsync(filter, departmentId);
@@ -433,7 +433,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<DetailedCourseReportDto>>.ErrorResult(
-                    "Detaylı raporlar alınırken hata oluştu"));
+                    "DetaylÄ± raporlar alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -448,7 +448,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var departmentId = GetCurrentUserDepartmentId();
                 if (!departmentId.HasValue)
                 {
-                    return Forbid("Bölüm bilgisi olmayan danışman risk altındaki öğrencileri listeleyemez.");
+                    return Forbid("BÃ¶lÃ¼m bilgisi olmayan danÄ±ÅŸman risk altÄ±ndaki Ã¶ÄŸrencileri listeleyemez.");
                 }
 
                 var students = await _reportService.GetStudentsAtRiskAsync(minAttendancePercentage, departmentId);
@@ -457,7 +457,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<StudentAtRiskDetailDto>>.ErrorResult(
-                    "Risk raporu alınırken hata oluştu"));
+                    "Risk raporu alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -473,14 +473,14 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var departmentId = GetCurrentUserDepartmentId();
                 if (!departmentId.HasValue)
-                    return Forbid("Bölüm bilgisi olmayan danışman risk listesi alamaz.");
+                    return Forbid("BÃ¶lÃ¼m bilgisi olmayan danÄ±ÅŸman risk listesi alamaz.");
 
                 var result = await _reportService.GetStudentsAtRiskPagedAsync(page, pageSize, minAttendancePercentage, departmentId);
                 return Ok(ApiResponseDto<PagedResult<StudentAtRiskDetailDto>>.SuccessResult(result));
             }
             catch (Exception)
             {
-                return StatusCode(500, ApiResponseDto<PagedResult<StudentAtRiskDetailDto>>.ErrorResult("Risk raporu alınırken hata oluştu"));
+                return StatusCode(500, ApiResponseDto<PagedResult<StudentAtRiskDetailDto>>.ErrorResult("Risk raporu alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -498,7 +498,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var departmentId = GetCurrentUserDepartmentId();
                 if (!departmentId.HasValue)
                 {
-                    return Forbid("Bölüm bilgisi olmayan danışman risk özeti alamaz.");
+                    return Forbid("BÃ¶lÃ¼m bilgisi olmayan danÄ±ÅŸman risk Ã¶zeti alamaz.");
                 }
 
                 var summary = await _reportService.GetAdminRiskSummaryAsync(filter, departmentId);
@@ -507,7 +507,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<TeacherRiskSummaryDto>.ErrorResult(
-                    "Risk özeti alınırken hata oluştu"));
+                    "Risk Ã¶zeti alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -525,7 +525,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var facId = GetCurrentUserFacultyId();
 
                 if (!await _auth.CanAccessSessionReportAsync(currentUserId, role, deptId, facId, sessionId))
-                    return Forbid("Bu oturum raporunu görmeye yetkiniz yok.");
+                    return Forbid("Bu oturum raporunu gÃ¶rmeye yetkiniz yok.");
 
                 var departmentId = role == "Admin" ? deptId : null;
                 var teacherId = role == "Teacher" ? currentUserId : (int?)null;
@@ -539,12 +539,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (UnauthorizedAccessException)
             {
-                return Forbid("Bu oturum raporunu görmeye yetkiniz yok.");
+                return Forbid("Bu oturum raporunu gÃ¶rmeye yetkiniz yok.");
             }
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<SessionReportDto>.ErrorResult(
-                    "Oturum raporu alınırken hata oluştu"));
+                    "Oturum raporu alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -561,7 +561,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var facId = GetCurrentUserFacultyId();
 
                 if (!await _auth.CanAccessSessionReportAsync(currentUserId, role, deptId, facId, sessionId))
-                    return Forbid("Bu detaylı oturum raporunu görmeye yetkiniz yok.");
+                    return Forbid("Bu detaylÄ± oturum raporunu gÃ¶rmeye yetkiniz yok.");
 
                 var departmentId = role == "Admin" ? deptId : null;
                 var teacherId = role == "Teacher" ? currentUserId : (int?)null;
@@ -575,12 +575,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (UnauthorizedAccessException)
             {
-                return Forbid("Bu detaylı oturum raporunu görmeye yetkiniz yok.");
+                return Forbid("Bu detaylÄ± oturum raporunu gÃ¶rmeye yetkiniz yok.");
             }
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<DetailedSessionReportDto>.ErrorResult(
-                    "Detaylı oturum raporu alınırken hata oluştu"));
+                    "DetaylÄ± oturum raporu alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -598,7 +598,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var facId = GetCurrentUserFacultyId();
 
                 if (!await _auth.CanAccessCourseReportAsync(currentUserId, role, deptId, facId, courseId))
-                    return Forbid("Bu dersin risk analizini görmeye yetkiniz yok.");
+                    return Forbid("Bu dersin risk analizini gÃ¶rmeye yetkiniz yok.");
 
                 var departmentId = role == "Admin" ? deptId : null;
                 var teacherId = role == "Teacher" ? currentUserId : (int?)null;
@@ -612,12 +612,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (UnauthorizedAccessException)
             {
-                return Forbid("Bu dersin risk analizini görmeye yetkiniz yok.");
+                return Forbid("Bu dersin risk analizini gÃ¶rmeye yetkiniz yok.");
             }
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<CourseRiskAnalysisDto>.ErrorResult(
-                    "Risk analizi alınırken hata oluştu"));
+                    "Risk analizi alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -632,7 +632,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var departmentId = GetCurrentUserDepartmentId();
                 if (!departmentId.HasValue)
                 {
-                    return Forbid("Bölüm bilgisi olmayan danışman ders özetini alamaz.");
+                    return Forbid("BÃ¶lÃ¼m bilgisi olmayan danÄ±ÅŸman ders Ã¶zetini alamaz.");
                 }
 
                 var courses = await _reportService.GetAdminCoursesOverviewAsync(departmentId);
@@ -641,7 +641,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<AdminCourseOverviewDto>>.ErrorResult(
-                    "Ders listesi alınırken hata oluştu"));
+                    "Ders listesi alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -658,14 +658,14 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var departmentId = GetCurrentUserDepartmentId();
                 if (!departmentId.HasValue)
-                    return Forbid("Bölüm bilgisi olmayan danışman ders özetini alamaz.");
+                    return Forbid("BÃ¶lÃ¼m bilgisi olmayan danÄ±ÅŸman ders Ã¶zetini alamaz.");
 
                 var result = await _reportService.GetAdminCoursesOverviewPagedAsync(page, pageSize, sortBy, sortDir, departmentId);
                 return Ok(ApiResponseDto<PagedResult<AdminCourseOverviewDto>>.SuccessResult(result));
             }
             catch (Exception)
             {
-                return StatusCode(500, ApiResponseDto<PagedResult<AdminCourseOverviewDto>>.ErrorResult("Ders listesi alınırken hata oluştu"));
+                return StatusCode(500, ApiResponseDto<PagedResult<AdminCourseOverviewDto>>.ErrorResult("Ders listesi alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -683,11 +683,11 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (!deptId.HasValue)
                 {
-                    return Forbid("Bölüm bilgisi olmayan danışman oturum özetini alamaz.");
+                    return Forbid("BÃ¶lÃ¼m bilgisi olmayan danÄ±ÅŸman oturum Ã¶zetini alamaz.");
                 }
 
                 if (!await _auth.CanAccessCourseReportAsync(currentUserId, role, deptId, facId, courseId))
-                    return Forbid("Bu dersin oturum listesini görmeye yetkiniz yok.");
+                    return Forbid("Bu dersin oturum listesini gÃ¶rmeye yetkiniz yok.");
 
                 var sessions = await _reportService.GetCourseSessionsSummaryAsync(courseId, deptId);
                 return Ok(ApiResponseDto<List<CourseSessionSummaryDto>>.SuccessResult(sessions));
@@ -698,12 +698,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (UnauthorizedAccessException)
             {
-                return Forbid("Bu dersin oturum listesini görmeye yetkiniz yok.");
+                return Forbid("Bu dersin oturum listesini gÃ¶rmeye yetkiniz yok.");
             }
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<CourseSessionSummaryDto>>.ErrorResult(
-                    "Oturum listesi alınırken hata oluştu"));
+                    "Oturum listesi alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -720,7 +720,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var facId = GetCurrentUserFacultyId();
 
                 if (!await _auth.CanAccessSessionReportAsync(currentUserId, role, deptId, facId, sessionId))
-                    return Forbid("Bu oturumun detaylarını görmeye yetkiniz yok.");
+                    return Forbid("Bu oturumun detaylarÄ±nÄ± gÃ¶rmeye yetkiniz yok.");
 
                 var departmentId = role == "Admin" ? deptId : null;
                 var teacherId = role == "Teacher" ? currentUserId : (int?)null;
@@ -734,12 +734,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (UnauthorizedAccessException)
             {
-                return Forbid("Bu oturumun detaylarını görmeye yetkiniz yok.");
+                return Forbid("Bu oturumun detaylarÄ±nÄ± gÃ¶rmeye yetkiniz yok.");
             }
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<SessionAttendanceReportDto>.ErrorResult(
-                    "Oturum detayları alınırken hata oluştu."));
+                    "Oturum detaylarÄ± alÄ±nÄ±rken hata oluÅŸtu."));
             }
         }
 
@@ -754,7 +754,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var (departmentId, facultyId) = GetScopedIds();
                 if (!departmentId.HasValue && !facultyId.HasValue && GetCurrentUserRole() != "SuperAdmin")
                 {
-                    return Forbid("Bölüm/fakülte bilgisi olmayan kullanıcı sınav yoklama raporunu alamaz.");
+                    return Forbid("BÃ¶lÃ¼m/fakÃ¼lte bilgisi olmayan kullanÄ±cÄ± sÄ±nav yoklama raporunu alamaz.");
                 }
 
                 var report = await _reportService.GetExamAttendanceReportAsync(semesterId, departmentId, facultyId);
@@ -763,7 +763,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<ExamAttendanceReportDto>>.ErrorResult(
-                    "Sınav yoklama raporu alınırken hata oluştu."));
+                    "SÄ±nav yoklama raporu alÄ±nÄ±rken hata oluÅŸtu."));
             }
         }
 
@@ -789,12 +789,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (UnauthorizedAccessException)
             {
-                return Forbid("Bu öğretmenin derslerini görmeye yetkiniz yok.");
+                return Forbid("Bu Ã¶ÄŸretmenin derslerini gÃ¶rmeye yetkiniz yok.");
             }
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<TeacherCourseOverviewDto>>.ErrorResult(
-                    "Ders listesi alınırken hata oluştu"));
+                    "Ders listesi alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -827,12 +827,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (UnauthorizedAccessException)
             {
-                return Forbid("Bu dersin oturum listesini görmeye yetkiniz yok.");
+                return Forbid("Bu dersin oturum listesini gÃ¶rmeye yetkiniz yok.");
             }
             catch (Exception)
             {
                 return StatusCode(500, ApiResponseDto<List<TeacherSessionSummaryDto>>.ErrorResult(
-                    "Oturum listesi alınırken hata oluştu"));
+                    "Oturum listesi alÄ±nÄ±rken hata oluÅŸtu"));
             }
         }
 
@@ -883,7 +883,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     : _exportService.GenerateSessionAttendancePdf(report);
 
                 await AuditExportAsync("SessionAttendance", ext, sessionId);
-                var filename = $"oturum-{sessionId}-{DateTime.UtcNow:yyyyMMdd-HHmm}.{ext}";
+                var filename = $"oturum-{sessionId}-{UniversiteYoklamaAPI.Helpers.TimeHelper.Now:yyyyMMdd-HHmm}.{ext}";
                 return File(bytes, mime, filename);
             }
             catch (UnauthorizedAccessException)
@@ -892,7 +892,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception)
             {
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Rapor dışa aktarılırken hata oluştu."));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Rapor dÄ±ÅŸa aktarÄ±lÄ±rken hata oluÅŸtu."));
             }
         }
 
@@ -923,7 +923,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     : _exportService.GenerateStudentReportPdf(report);
 
                 await AuditExportAsync("StudentCourseReport", ext, courseId);
-                var filename = $"ogrenci-{studentId}-ders-{courseId}-{DateTime.UtcNow:yyyyMMdd}.{ext}";
+                var filename = $"ogrenci-{studentId}-ders-{courseId}-{UniversiteYoklamaAPI.Helpers.TimeHelper.Now:yyyyMMdd}.{ext}";
                 return File(bytes, mime, filename);
             }
             catch (UnauthorizedAccessException)
@@ -932,7 +932,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception)
             {
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Rapor dışa aktarılırken hata oluştu."));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Rapor dÄ±ÅŸa aktarÄ±lÄ±rken hata oluÅŸtu."));
             }
         }
 
@@ -960,7 +960,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     : _exportService.GenerateCourseSummaryPdf(report);
 
                 await AuditExportAsync("CourseReport", ext, courseId);
-                var filename = $"ders-{courseId}-{DateTime.UtcNow:yyyyMMdd}.{ext}";
+                var filename = $"ders-{courseId}-{UniversiteYoklamaAPI.Helpers.TimeHelper.Now:yyyyMMdd}.{ext}";
                 return File(bytes, mime, filename);
             }
             catch (UnauthorizedAccessException)
@@ -969,7 +969,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception)
             {
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Rapor dışa aktarılırken hata oluştu."));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Rapor dÄ±ÅŸa aktarÄ±lÄ±rken hata oluÅŸtu."));
             }
         }
 
@@ -982,24 +982,24 @@ namespace UniversiteYoklamaAPI.Controllers
                 var (deptId, facId) = GetScopedIds();
                 if (!deptId.HasValue && !facId.HasValue && GetCurrentUserRole() != "SuperAdmin")
                 {
-                    return Forbid("Bölüm/fakülte bilgisi olmayan kullanıcı sınav raporu alamaz.");
+                    return Forbid("BÃ¶lÃ¼m/fakÃ¼lte bilgisi olmayan kullanÄ±cÄ± sÄ±nav raporu alamaz.");
                 }
 
                 var report = await _reportService.GetExamAttendanceReportAsync(semesterId, deptId, facId);
 
                 var (mime, ext) = ResolveFormat(format);
-                var title = $"Dönem: {semesterId} · Toplam: {report.Count} sınav";
+                var title = $"DÃ¶nem: {semesterId} Â· Toplam: {report.Count} sÄ±nav";
                 byte[] bytes = ext == "xlsx"
                     ? _exportService.GenerateExamAttendanceExcel(report, title)
                     : _exportService.GenerateExamAttendancePdf(report, title);
 
                 await AuditExportAsync("ExamAttendance", ext, semesterId);
-                var filename = $"sinav-yoklama-d{semesterId}-{DateTime.UtcNow:yyyyMMdd}.{ext}";
+                var filename = $"sinav-yoklama-d{semesterId}-{UniversiteYoklamaAPI.Helpers.TimeHelper.Now:yyyyMMdd}.{ext}";
                 return File(bytes, mime, filename);
             }
             catch (Exception)
             {
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sınav raporu dışa aktarılırken hata oluştu."));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("SÄ±nav raporu dÄ±ÅŸa aktarÄ±lÄ±rken hata oluÅŸtu."));
             }
         }
 

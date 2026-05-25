@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Mail;
 using System.Net.Mime;
 using Polly;
@@ -37,7 +37,7 @@ namespace UniversiteYoklamaAPI.Services
                     ?? configuration.GetSection("EmailSettings")["SmtpPassword"];
 
                 if (string.IsNullOrEmpty(smtpUser) || string.IsNullOrEmpty(smtpPassword))
-                    logger.LogCritical("SMTP kimlik bilgileri yapılandırılmamış. E-posta gönderimleri başarısız olacak. SMTP_USER ve SMTP_PASSWORD env var ayarlayın.");
+                    logger.LogCritical("SMTP kimlik bilgileri yapÄ±landÄ±rÄ±lmamÄ±ÅŸ. E-posta gÃ¶nderimleri baÅŸarÄ±sÄ±z olacak. SMTP_USER ve SMTP_PASSWORD env var ayarlayÄ±n.");
             }
 
             var logoPath = Path.Combine(env.ContentRootPath, "wwwroot", "images", "mtu-logo.png");
@@ -68,7 +68,7 @@ namespace UniversiteYoklamaAPI.Services
                     ?? smtpUser;
                 var fromName = Environment.GetEnvironmentVariable("SMTP_FROM_NAME")
                     ?? (string.IsNullOrWhiteSpace(emailSettings["FromName"]) ? null : emailSettings["FromName"])
-                    ?? "Malatya Turgut Özal Üniversitesi Yoklama Sistemi";
+                    ?? "Malatya Turgut Ã–zal Ãœniversitesi Yoklama Sistemi";
 
                 if (string.IsNullOrWhiteSpace(smtpUser) || string.IsNullOrWhiteSpace(smtpPassword) ||
                     LooksLikePlaceholder(smtpUser) || LooksLikePlaceholder(smtpPassword) ||
@@ -139,7 +139,7 @@ namespace UniversiteYoklamaAPI.Services
                             <tr>
                                 <td style='padding: 14px 18px;'>
                                     <p style='margin: 0; color: #444443; font-size: 13px; line-height: 1.5;'>
-                                        <strong style='color: {accentColor};'>Güvenlik Uyarısı:</strong> {warningText}
+                                        <strong style='color: {accentColor};'>GÃ¼venlik UyarÄ±sÄ±:</strong> {warningText}
                                     </p>
                                 </td>
                             </tr>
@@ -163,8 +163,8 @@ namespace UniversiteYoklamaAPI.Services
                     <!-- HEADER: Navy gradient with logo -->
                     <tr>
                         <td style='background: linear-gradient(135deg, #262F59 0%, #1e2547 50%, #161b35 100%); padding: 36px 40px 28px 40px; text-align: center;'>
-                            <img src='cid:mtu-logo' alt='MTÜ Logo' width='72' height='72' style='display: block; margin: 0 auto 16px auto; border-radius: 12px;' />
-                            <h1 style='margin: 0 0 4px 0; color: #ffffff; font-size: 18px; font-weight: 700; letter-spacing: 0.5px;'>Malatya Turgut Özal Üniversitesi</h1>
+                            <img src='cid:mtu-logo' alt='MTÃœ Logo' width='72' height='72' style='display: block; margin: 0 auto 16px auto; border-radius: 12px;' />
+                            <h1 style='margin: 0 0 4px 0; color: #ffffff; font-size: 18px; font-weight: 700; letter-spacing: 0.5px;'>Malatya Turgut Ã–zal Ãœniversitesi</h1>
                             <p style='margin: 0; color: #8fd9eb; font-size: 13px; font-weight: 500; letter-spacing: 0.3px;'>Yoklama Sistemi</p>
                         </td>
                     </tr>
@@ -200,7 +200,7 @@ namespace UniversiteYoklamaAPI.Services
                     <tr>
                         <td style='padding: 16px 40px 24px 40px; text-align: center;'>
                             <p style='margin: 0; color: #8f8f8f; font-size: 13px;'>
-                                Bu kod <strong style='color: #262F59;'>3 dakika</strong> boyunca geçerlidir.
+                                Bu kod <strong style='color: #262F59;'>3 dakika</strong> boyunca geÃ§erlidir.
                             </p>
                         </td>
                     </tr>
@@ -219,7 +219,7 @@ namespace UniversiteYoklamaAPI.Services
                     <tr>
                         <td style='background-color: #f7f7f7; border-top: 1px solid #e3e3e3; padding: 20px 40px; text-align: center;'>
                             <p style='margin: 0; color: #ababab; font-size: 11px; line-height: 1.5;'>
-                                © 2026 Malatya Turgut Özal Üniversitesi<br/>Bilgi İşlem Daire Başkanlığı
+                                Â© 2026 Malatya Turgut Ã–zal Ãœniversitesi<br/>Bilgi Ä°ÅŸlem Daire BaÅŸkanlÄ±ÄŸÄ±
                             </p>
                         </td>
                     </tr>
@@ -235,45 +235,45 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<bool> SendVerificationCodeAsync(string toEmail, string code)
         {
-            var subject = "MTÜ Yoklama Sistemi - Email Doğrulama Kodu";
+            var subject = "MTÃœ Yoklama Sistemi - Email DoÄŸrulama Kodu";
             var body = BuildEmailTemplate(
-                title: "Doğrulama Kodu",
-                message: "MTÜ Yoklama Sistemi'ne kayıt olmanız için e-posta adresinizi doğrulamanız gerekmektedir. Aşağıdaki kodu kullanarak kaydınızı tamamlayabilirsiniz.",
+                title: "DoÄŸrulama Kodu",
+                message: "MTÃœ Yoklama Sistemi'ne kayÄ±t olmanÄ±z iÃ§in e-posta adresinizi doÄŸrulamanÄ±z gerekmektedir. AÅŸaÄŸÄ±daki kodu kullanarak kaydÄ±nÄ±zÄ± tamamlayabilirsiniz.",
                 code: code,
                 accentColor: "#12A7CD",
                 accentLightBg: "#e8f7fb",
                 warningText: "",
-                footerNote: "Bu e-postayı siz talep etmediyseniz, lütfen dikkate almayınız."
+                footerNote: "Bu e-postayÄ± siz talep etmediyseniz, lÃ¼tfen dikkate almayÄ±nÄ±z."
             );
             return await SendEmailAsync(toEmail, subject, body);
         }
 
         public async Task<bool> SendPasswordResetCodeAsync(string toEmail, string code)
         {
-            var subject = "MTÜ Yoklama Sistemi - Şifre Sıfırlama Kodu";
+            var subject = "MTÃœ Yoklama Sistemi - Åifre SÄ±fÄ±rlama Kodu";
             var body = BuildEmailTemplate(
-                title: "Şifre Sıfırlama Kodu",
-                message: "Hesabınız için şifre sıfırlama talebinde bulunuldu. Aşağıdaki kodu kullanarak yeni şifrenizi belirleyebilirsiniz.",
+                title: "Åifre SÄ±fÄ±rlama Kodu",
+                message: "HesabÄ±nÄ±z iÃ§in ÅŸifre sÄ±fÄ±rlama talebinde bulunuldu. AÅŸaÄŸÄ±daki kodu kullanarak yeni ÅŸifrenizi belirleyebilirsiniz.",
                 code: code,
                 accentColor: "#EF7F1A",
                 accentLightBg: "#fef4e8",
-                warningText: "Bu kodu kimseyle paylaşmayınız.",
-                footerNote: "Bu işlemi siz yapmadıysanız, lütfen şifrenizi değiştirin ve sistem yöneticisine bildirin."
+                warningText: "Bu kodu kimseyle paylaÅŸmayÄ±nÄ±z.",
+                footerNote: "Bu iÅŸlemi siz yapmadÄ±ysanÄ±z, lÃ¼tfen ÅŸifrenizi deÄŸiÅŸtirin ve sistem yÃ¶neticisine bildirin."
             );
             return await SendEmailAsync(toEmail, subject, body);
         }
 
         public async Task<bool> SendDeviceChangeVerificationCodeAsync(string toEmail, string code)
         {
-            var subject = "MTÜ Yoklama Sistemi - Cihaz Değişiklik Doğrulama Kodu";
+            var subject = "MTÃœ Yoklama Sistemi - Cihaz DeÄŸiÅŸiklik DoÄŸrulama Kodu";
             var body = BuildEmailTemplate(
-                title: "Cihaz Değişiklik Kodu",
-                message: "Hesabınızda cihaz değişiklik talebi oluşturulmuştur. Aşağıdaki kodu kullanarak işlemi onaylayabilirsiniz.",
+                title: "Cihaz DeÄŸiÅŸiklik Kodu",
+                message: "HesabÄ±nÄ±zda cihaz deÄŸiÅŸiklik talebi oluÅŸturulmuÅŸtur. AÅŸaÄŸÄ±daki kodu kullanarak iÅŸlemi onaylayabilirsiniz.",
                 code: code,
                 accentColor: "#B99C71",
                 accentLightBg: "#f9f6f1",
-                warningText: "Bu kodu kimseyle paylaşmayınız. Bu işlemi siz yapmadıysanız dikkate almayınız.",
-                footerNote: "Cihaz değişiklik talepleri yönetici onayına tabidir."
+                warningText: "Bu kodu kimseyle paylaÅŸmayÄ±nÄ±z. Bu iÅŸlemi siz yapmadÄ±ysanÄ±z dikkate almayÄ±nÄ±z.",
+                footerNote: "Cihaz deÄŸiÅŸiklik talepleri yÃ¶netici onayÄ±na tabidir."
             );
             return await SendEmailAsync(toEmail, subject, body);
         }
@@ -284,24 +284,24 @@ namespace UniversiteYoklamaAPI.Services
                 ?? _configuration["EmailSettings:FromEmail"];
             if (string.IsNullOrEmpty(adminEmail))
             {
-                _logger.LogWarning("Suspicious device alert: admin email yapılandırılmamış, mail atılmadı.");
+                _logger.LogWarning("Suspicious device alert: admin email yapÄ±landÄ±rÄ±lmamÄ±ÅŸ, mail atÄ±lmadÄ±.");
                 return false;
             }
 
             var fpSuffix = fingerprintHash.Length > 8 ? fingerprintHash[^8..] : fingerprintHash;
             var threatList = string.Join(", ", threatTypes);
-            var subject = $"⚠️ MTÜ Yoklama: Şüpheli Cihaz Auto-Block (#{fpSuffix})";
+            var subject = $"âš ï¸ MTÃœ Yoklama: ÅÃ¼pheli Cihaz Auto-Block (#{fpSuffix})";
             var body = $@"
 <h2>RASP Auto-Block Tetiklendi</h2>
-<p>Son 24 saat içinde aynı cihaz fingerprint'inden <b>{threatCount}</b> block-severity tehdit tespit edildi.</p>
+<p>Son 24 saat iÃ§inde aynÄ± cihaz fingerprint'inden <b>{threatCount}</b> block-severity tehdit tespit edildi.</p>
 <ul>
   <li><b>Fingerprint son 8 char:</b> {fpSuffix}</li>
-  <li><b>Threat sayısı:</b> {threatCount}</li>
+  <li><b>Threat sayÄ±sÄ±:</b> {threatCount}</li>
   <li><b>Threat tipleri:</b> {threatList}</li>
-  <li><b>Tarih:</b> {DateTime.UtcNow:u}</li>
+  <li><b>Tarih:</b> {UniversiteYoklamaAPI.Helpers.TimeHelper.Now:u}</li>
 </ul>
-<p>Bu fingerprint'le aktif tüm <code>StudentDevice</code> kayıtları otomatik <code>IsActive=0</code> yapıldı, ilgili kullanıcıların token version'ı arttırıldı.</p>
-<p>Detay için admin panelinde <code>/admin/security/threats</code> sayfasını inceleyiniz.</p>";
+<p>Bu fingerprint'le aktif tÃ¼m <code>StudentDevice</code> kayÄ±tlarÄ± otomatik <code>IsActive=0</code> yapÄ±ldÄ±, ilgili kullanÄ±cÄ±larÄ±n token version'Ä± arttÄ±rÄ±ldÄ±.</p>
+<p>Detay iÃ§in admin panelinde <code>/admin/security/threats</code> sayfasÄ±nÄ± inceleyiniz.</p>";
             return await SendEmailAsync(adminEmail, subject, body);
         }
     }

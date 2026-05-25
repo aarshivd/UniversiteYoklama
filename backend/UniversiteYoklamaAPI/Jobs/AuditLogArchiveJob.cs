@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Quartz;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.Models;
@@ -21,8 +21,8 @@ namespace UniversiteYoklamaAPI.Jobs
 
         public async Task Execute(IJobExecutionContext context)
         {
-            var cutoff = DateTime.UtcNow.AddDays(-ArchiveDays);
-            _logger.LogInformation("AuditLogArchiveJob başlatıldı. Kesim tarihi: {Cutoff}", cutoff);
+            var cutoff = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddDays(-ArchiveDays);
+            _logger.LogInformation("AuditLogArchiveJob baÅŸlatÄ±ldÄ±. Kesim tarihi: {Cutoff}", cutoff);
 
             var totalMoved = 0;
 
@@ -54,7 +54,7 @@ namespace UniversiteYoklamaAPI.Jobs
                     EntityId = a.EntityId,
                     DeviceHash = a.DeviceHash,
                     Metadata = a.Metadata,
-                    ArchivedAt = DateTime.UtcNow,
+                    ArchivedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                 }).ToList();
 
                 await _context.AuditLogArchives.AddRangeAsync(archives, context.CancellationToken);
@@ -67,12 +67,12 @@ namespace UniversiteYoklamaAPI.Jobs
                 await _context.SaveChangesAsync(context.CancellationToken);
 
                 totalMoved += batch.Count;
-                _logger.LogInformation("AuditLogArchiveJob: {Count} kayıt arşivlendi (toplam: {Total})", batch.Count, totalMoved);
+                _logger.LogInformation("AuditLogArchiveJob: {Count} kayÄ±t arÅŸivlendi (toplam: {Total})", batch.Count, totalMoved);
 
                 await Task.Delay(100, context.CancellationToken);
             }
 
-            _logger.LogInformation("AuditLogArchiveJob tamamlandı. Toplam arşivlenen: {Total}", totalMoved);
+            _logger.LogInformation("AuditLogArchiveJob tamamlandÄ±. Toplam arÅŸivlenen: {Total}", totalMoved);
         }
     }
 }

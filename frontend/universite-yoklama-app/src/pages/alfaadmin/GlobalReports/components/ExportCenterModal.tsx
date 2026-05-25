@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -99,7 +100,7 @@ export default function ExportCenterModal({
   });
   const [isExporting, setIsExporting] = useState(false);
 
-  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
 
   const exportToPDF = async (): Promise<void> => {
   

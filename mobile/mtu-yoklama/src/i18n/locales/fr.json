@@ -1042,7 +1042,7 @@
     "discardChanges": "Annuler les modifications",
     "keepEditing": "Continuer l'édition",
     "noExamsAdded": "Aucun examen ajouté",
-    "noExamsAddedDesc": "Aucun examen {{examType}} trouvé pour ce semestre. Vous pouvez ajouter manuellement ou créer automatiquement.",
+    "noExamsAddedDesc": "Aucun examen {{examType}} trouvé pour ce semestre. Vous pouvez ajouter manuellement.",
     "deleteExam": "Supprimer l'examen",
     "deleteExamConfirm": "Êtes-vous sûr de vouloir supprimer l'examen {{examType}} pour \"{{courseCode}} - {{courseName}}\" ?",
     "conflictReport": "Rapport de Conflits",

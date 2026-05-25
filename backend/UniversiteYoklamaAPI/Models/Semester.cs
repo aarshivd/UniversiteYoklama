@@ -1,15 +1,15 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using UniversiteYoklamaAPI.Models.Enums;
 
 namespace UniversiteYoklamaAPI.Models
 {
     public class Semester
     {
-        // B4 fix: hardcoded TimeZoneInfo kaldırıldı. Status computation artık SemesterService
-        // tarafından ISystemTimeService kullanılarak yapılıyor. Geriye dönük uyumluluk için
-        // CurrentTimeProvider field'ı geçici olarak korunuyor — DI mevcut değilse fallback olarak
+        // B4 fix: hardcoded TimeZoneInfo kaldÄ±rÄ±ldÄ±. Status computation artÄ±k SemesterService
+        // tarafÄ±ndan ISystemTimeService kullanÄ±larak yapÄ±lÄ±yor. Geriye dÃ¶nÃ¼k uyumluluk iÃ§in
+        // CurrentTimeProvider field'Ä± geÃ§ici olarak korunuyor â€” DI mevcut deÄŸilse fallback olarak
         // SystemTimeService.SetGlobalTimeProvider(...) ile init ediliyor (Program.cs'te bir kez set).
-        internal static Func<DateTime> CurrentTimeProvider = () => DateTime.UtcNow;
+        internal static Func<DateTime> CurrentTimeProvider = () => UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         public int Id { get; set; }
 
@@ -34,7 +34,7 @@ namespace UniversiteYoklamaAPI.Models
 
         public bool IsActive { get; set; } = true;
 
-        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedDate { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         [Required]
         public int DepartmentId { get; set; }
@@ -51,17 +51,12 @@ namespace UniversiteYoklamaAPI.Models
         public DateTime? MakeupStartDate { get; set; }
         public DateTime? MakeupEndDate { get; set; }
 
-        // B2 fix: Faz 1 yeni alanlar (Yoklama-odaklı YÖK uyumlu)
+        // B2 fix: Faz 1 yeni alanlar (Yoklama-odaklÄ± YÃ–K uyumlu)
         public Term Term { get; set; } = Term.Fall;
         public SemesterStatus Status { get; set; } = SemesterStatus.Planned;
         public InstructionType InstructionType { get; set; } = InstructionType.Regular;
 
         public int TeachingWeeks { get; set; } = 14;
-        public decimal AttendanceThresholdTheory { get; set; } = 70m;
-        public decimal AttendanceThresholdPractice { get; set; } = 80m;
-
-        public DateTime? SemesterBreakStart { get; set; }
-        public DateTime? SemesterBreakEnd { get; set; }
 
         public DateTime? UpdatedAt { get; set; }
         public int? UpdatedBy { get; set; }
@@ -81,25 +76,38 @@ namespace UniversiteYoklamaAPI.Models
         public ICollection<ExamSession> ExamSessions { get; set; } = new List<ExamSession>();
 
 
-        // Geriye dönük uyumluluk için TotalWeeks getter (frontend/mobile bu alanı bekliyor).
-        // Faz 1 sonrası TeachingWeeks'i return eder. Mobile/frontend B2 migration'ı sonrası teachingWeeks field'ına geçer.
+        // Geriye dÃ¶nÃ¼k uyumluluk iÃ§in TotalWeeks getter (frontend/mobile bu alanÄ± bekliyor).
+        // Faz 1 sonrasÄ± TeachingWeeks'i return eder. Mobile/frontend B2 migration'Ä± sonrasÄ± teachingWeeks field'Ä±na geÃ§er.
         public int TotalWeeks => TeachingWeeks;
 
-        // Computed StatusString geriye dönük uyumluluk için.
-        // Status enum'u persisted ama eski API consumer'ları "Aktif"/"Gelecek"/"Geçmiş" string'i bekliyor.
-        // Frontend/mobile enum'a geçtikten sonra (Faz 3+4) bu getter kaldırılabilir.
+        // Computed StatusString geriye dÃ¶nÃ¼k uyumluluk iÃ§in.
+        // Status enum'u persisted ama eski API consumer'larÄ± "Aktif"/"Gelecek"/"GeÃ§miÅŸ" string'i bekliyor.
+        // Frontend/mobile enum'a geÃ§tikten sonra (Faz 3+4) bu getter kaldÄ±rÄ±labilir.
         public string StatusString => Status switch
         {
             SemesterStatus.Active => "Aktif",
             SemesterStatus.Planned => "Gelecek",
-            SemesterStatus.Completed => "Geçmiş",
-            SemesterStatus.Archived => "Geçmiş",
+            SemesterStatus.Completed => "GeÃ§miÅŸ",
+            SemesterStatus.Archived => "GeÃ§miÅŸ",
             _ => "Gelecek"
         };
 
         public bool IsInDateRange(DateTime date)
         {
             return date >= StartDate && date <= EndDate;
+        }
+
+        public bool IsDateInExamPeriod(DateTime date)
+        {
+            var d = date.Date;
+            if (MidtermStartDate.HasValue && MidtermEndDate.HasValue && d >= MidtermStartDate.Value.Date && d <= MidtermEndDate.Value.Date)
+                return true;
+            if (FinalStartDate.HasValue && FinalEndDate.HasValue && d >= FinalStartDate.Value.Date && d <= FinalEndDate.Value.Date)
+                return true;
+            if (MakeupStartDate.HasValue && MakeupEndDate.HasValue && d >= MakeupStartDate.Value.Date && d <= MakeupEndDate.Value.Date)
+                return true;
+            
+            return false;
         }
     }
 }

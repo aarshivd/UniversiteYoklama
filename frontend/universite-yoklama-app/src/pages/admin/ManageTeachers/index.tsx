@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -125,7 +126,7 @@ export default function ManageTeachers() {
         percentCols: [],
       });
       XLSX.utils.book_append_sheet(wb, ws, 'Öğretmenler');
-      XLSX.writeFile(wb, `Ogretmen_Listesi_${new Date().toISOString().split('T')[0]}.xlsx`);
+      XLSX.writeFile(wb, `Ogretmen_Listesi_${getNow().toISOString().split('T')[0]}.xlsx`);
       toast.success(t('admin.teacherExcelExported'));
     } catch {
       toast.error(t('admin.teacherExcelError'));

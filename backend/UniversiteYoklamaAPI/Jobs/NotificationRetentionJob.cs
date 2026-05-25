@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Quartz;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.Models;
@@ -31,15 +31,15 @@ namespace UniversiteYoklamaAPI.Jobs
             var retentionEnabled = _config.GetValue<bool>("Notifications:RetentionEnabled", false);
             if (!retentionEnabled)
             {
-                _logger.LogInformation("NotificationRetentionJob: Retention devre dışı (opt-in).");
+                _logger.LogInformation("NotificationRetentionJob: Retention devre dÄ±ÅŸÄ± (opt-in).");
                 return;
             }
 
             var retentionDays = _config.GetValue<int>("Notifications:RetentionDays", 90);
-            var cutoff = DateTime.UtcNow.AddDays(-retentionDays);
+            var cutoff = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddDays(-retentionDays);
 
             _logger.LogInformation(
-                "NotificationRetentionJob başlatıldı. Kesim: {Cutoff}, gün: {Days}",
+                "NotificationRetentionJob baÅŸlatÄ±ldÄ±. Kesim: {Cutoff}, gÃ¼n: {Days}",
                 cutoff, retentionDays);
 
             int softDeletedCount;
@@ -59,7 +59,7 @@ namespace UniversiteYoklamaAPI.Jobs
                     .ExecuteDeleteAsync(context.CancellationToken);
 
                 _logger.LogInformation(
-                    "NotificationRetentionJob tamamlandı. Soft-delete: {SoftDeleted}, Purge: {Purged}",
+                    "NotificationRetentionJob tamamlandÄ±. Soft-delete: {SoftDeleted}, Purge: {Purged}",
                     softDeletedCount, purgedCount);
 
                 try
@@ -67,7 +67,7 @@ namespace UniversiteYoklamaAPI.Jobs
                     await _auditLogService.LogAsync(
                         AuditActions.NotificationRetentionRun,
                         null,
-                        $"Retention özeti — Soft-delete: {softDeletedCount}, Purge: {purgedCount}, cutoff: {cutoff:yyyy-MM-dd}",
+                        $"Retention Ã¶zeti â€” Soft-delete: {softDeletedCount}, Purge: {purgedCount}, cutoff: {cutoff:yyyy-MM-dd}",
                         entityType: "Notification",
                         entityId: null);
                 }

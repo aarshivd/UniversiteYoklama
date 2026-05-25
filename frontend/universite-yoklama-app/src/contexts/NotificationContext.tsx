@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -428,7 +429,7 @@ export function NotificationProvider({
         const newNotification: Notification = {
           ...notification,
           id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`,
-          timestamp: new Date().toISOString(),
+          timestamp: getNow().toISOString(),
           read: false,
         };
 

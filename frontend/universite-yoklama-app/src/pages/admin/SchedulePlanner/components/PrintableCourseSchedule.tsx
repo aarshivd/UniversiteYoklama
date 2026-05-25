@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 import type { ScheduledSession } from '../types';
 import { getClassLevelFromCourseCode } from '@/utils/scheduleParser';
 
@@ -52,7 +53,7 @@ export default function PrintableCourseSchedule({
     sessionMap.set(key, session);
   });
 
-  const currentDate = new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute:'2-digit' });
+  const currentDate = getNow().toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute:'2-digit' });
 
   return (
     <div className="hidden print:flex fixed inset-0 z-[9999] bg-white text-mtu-navy-900 font-sans print:m-0 print:p-8 overflow-visible" style={{ '@page': { size: 'A4 landscape', margin: '0' } } as any}>

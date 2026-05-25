@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Quartz;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.Services;
@@ -37,7 +37,7 @@ namespace UniversiteYoklamaAPI.Jobs
 
         private async Task AnonymizeInactiveUsers(CancellationToken ct)
         {
-            var cutoff = DateTime.UtcNow.AddYears(-AnonymizeAfterYears);
+            var cutoff = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddYears(-AnonymizeAfterYears);
 
             var userIds = await _context.Users
                 .Where(u => !u.IsActive
@@ -65,7 +65,7 @@ namespace UniversiteYoklamaAPI.Jobs
 
         private async Task DeleteOldAuditArchives(CancellationToken ct)
         {
-            var cutoff = DateTime.UtcNow.AddYears(-DeleteArchiveAfterYears);
+            var cutoff = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddYears(-DeleteArchiveAfterYears);
 
             var deletedCount = await _context.AuditLogArchives
                 .Where(a => a.CreatedAt < cutoff)

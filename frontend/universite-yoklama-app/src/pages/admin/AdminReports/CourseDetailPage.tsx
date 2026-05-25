@@ -44,7 +44,7 @@ export default function AdminCourseDetailPage() {
         courseName={courseName}
         courseCode={courseCode}
         onClose={() => navigate('/admin/reports')}
-        onSessionSelect={(sessionId) => navigate(`/admin/reports/session/${sessionId}`)}
+        onSessionSelect={(sessionId) => navigate(`/admin/reports/course/${id}/session/${sessionId}`)}
         pageMode
       />
     </div>

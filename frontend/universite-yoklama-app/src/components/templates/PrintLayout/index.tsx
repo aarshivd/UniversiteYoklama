@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -24,8 +25,8 @@ export function PrintLayout() {
             </div>
           </div>
           <div className="text-right text-sm text-mtu-gray-500">
-            <p>{new Date().toLocaleDateString('tr-TR')}</p>
-            <p>{new Date().toLocaleTimeString('tr-TR')}</p>
+            <p>{getNow().toLocaleDateString('tr-TR')}</p>
+            <p>{getNow().toLocaleTimeString('tr-TR')}</p>
           </div>
         </div>
       </header>

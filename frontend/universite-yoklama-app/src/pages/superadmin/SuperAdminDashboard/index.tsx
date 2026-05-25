@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -61,7 +62,7 @@ export default function SuperAdminDashboard() {
     visible: { opacity: 1, y: 0 },
   }), [reducedMotion]);
 
-  const today = new Date();
+  const today = getNow();
   const formattedDate = format(today, 'd MMMM yyyy, EEEE', { locale: getCurrentDateFnsLocale() });
 
   const getGreeting = () => {

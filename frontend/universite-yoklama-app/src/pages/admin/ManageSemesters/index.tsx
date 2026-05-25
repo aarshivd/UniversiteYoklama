@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -102,10 +103,6 @@ export default function ManageSemesters() {
       term: Term.Fall,
       instructionType: InstructionType.Regular,
       teachingWeeks: 14,
-      attendanceThresholdTheory: 70,
-      attendanceThresholdPractice: 80,
-      semesterBreakStart: '',
-      semesterBreakEnd: '',
     },
   });
 
@@ -119,10 +116,7 @@ export default function ManageSemesters() {
       const hasExamDates = semester.midtermStartDate || semester.finalStartDate || semester.makeupStartDate;
       setShowExamDates(!!hasExamDates);
       // Yoklama ayarları default değerlerinden farklıysa otomatik aç
-      const hasCustomAttendance = (semester.teachingWeeks ?? 14) !== 14
-        || (semester.attendanceThresholdTheory ?? 70) !== 70
-        || (semester.attendanceThresholdPractice ?? 80) !== 80
-        || !!semester.semesterBreakStart;
+      const hasCustomAttendance = (semester.teachingWeeks ?? 14) !== 14;
       setShowAttendanceSettings(hasCustomAttendance);
       reset({
         name: semester.name,
@@ -137,10 +131,6 @@ export default function ManageSemesters() {
         term: semester.term ?? Term.Fall,
         instructionType: semester.instructionType ?? InstructionType.Regular,
         teachingWeeks: semester.teachingWeeks ?? 14,
-        attendanceThresholdTheory: Number(semester.attendanceThresholdTheory ?? 70),
-        attendanceThresholdPractice: Number(semester.attendanceThresholdPractice ?? 80),
-        semesterBreakStart: semester.semesterBreakStart?.split('T')[0] || '',
-        semesterBreakEnd: semester.semesterBreakEnd?.split('T')[0] || '',
       });
     } else {
       setEditingSemester(null);
@@ -160,10 +150,6 @@ export default function ManageSemesters() {
         term: Term.Fall,
         instructionType: InstructionType.Regular,
         teachingWeeks: 14,
-        attendanceThresholdTheory: 70,
-        attendanceThresholdPractice: 80,
-        semesterBreakStart: '',
-        semesterBreakEnd: '',
       });
     }
     setShowFormModal(true);
@@ -193,10 +179,6 @@ export default function ManageSemesters() {
         term: data.term,
         instructionType: data.instructionType,
         teachingWeeks: data.teachingWeeks,
-        attendanceThresholdTheory: data.attendanceThresholdTheory,
-        attendanceThresholdPractice: data.attendanceThresholdPractice,
-        semesterBreakStart: data.semesterBreakStart || undefined,
-        semesterBreakEnd: data.semesterBreakEnd || undefined,
       };
 
       if (editingSemester) {
@@ -518,7 +500,7 @@ export default function ManageSemesters() {
                 control={control}
                 render={({ field }) => (
                   <DatePicker
-                    value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                    value={field.value ? parse(field.value, 'yyyy-MM-dd', getNow()) : undefined}
                     onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                     variant="glass-light"
                     size="md"
@@ -535,14 +517,14 @@ export default function ManageSemesters() {
                 control={control}
                 render={({ field }) => (
                   <DatePicker
-                    value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                    value={field.value ? parse(field.value, 'yyyy-MM-dd', getNow()) : undefined}
                     onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                     variant="glass-light"
                     size="md"
                     clearable
                     floatingLabel={false}
                     placeholder="Bitiş tarihi seçin"
-                    minDate={watch('startDate') ? parse(watch('startDate'), 'yyyy-MM-dd', new Date()) : undefined}
+                    minDate={watch('startDate') ? parse(watch('startDate'), 'yyyy-MM-dd', getNow()) : undefined}
                   />
                 )}
               />
@@ -624,7 +606,7 @@ export default function ManageSemesters() {
                         control={control}
                         render={({ field }) => (
                           <DatePicker
-                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', getNow()) : undefined}
                             onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                             variant="glass-light"
                             size="md"
@@ -641,7 +623,7 @@ export default function ManageSemesters() {
                         control={control}
                         render={({ field }) => (
                           <DatePicker
-                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', getNow()) : undefined}
                             onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                             variant="glass-light"
                             size="md"
@@ -665,7 +647,7 @@ export default function ManageSemesters() {
                         control={control}
                         render={({ field }) => (
                           <DatePicker
-                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', getNow()) : undefined}
                             onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                             variant="glass-light"
                             size="md"
@@ -682,7 +664,7 @@ export default function ManageSemesters() {
                         control={control}
                         render={({ field }) => (
                           <DatePicker
-                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', getNow()) : undefined}
                             onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                             variant="glass-light"
                             size="md"
@@ -706,7 +688,7 @@ export default function ManageSemesters() {
                         control={control}
                         render={({ field }) => (
                           <DatePicker
-                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', getNow()) : undefined}
                             onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                             variant="glass-light"
                             size="md"
@@ -723,7 +705,7 @@ export default function ManageSemesters() {
                         control={control}
                         render={({ field }) => (
                           <DatePicker
-                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                            value={field.value ? parse(field.value, 'yyyy-MM-dd', getNow()) : undefined}
                             onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                             variant="glass-light"
                             size="md"
@@ -740,7 +722,7 @@ export default function ManageSemesters() {
             )}
           </div>
 
-          {/* F5 + F4 fix: Devam Yoklama Ayarları collapse — TeachingWeeks + AttendanceThreshold + SemesterBreak */}
+          {/* F5 + F4 fix: Devam Yoklama Ayarları collapse — TeachingWeeks */}
           <div className="border border-mtu-navy-100/50 dark:border-white/10 rounded-xl overflow-hidden">
             <button
               type="button"
@@ -757,11 +739,11 @@ export default function ManageSemesters() {
             {showAttendanceSettings && (
               <div className="px-4 pb-4 space-y-4 border-t border-mtu-navy-100/50 dark:border-white/10 pt-4">
                 <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
-                  YÖK varsayılan: 14 hafta öğretim, %70 teorik / %80 uygulamalı devam zorunluluğu.
+                  YÖK varsayılan: 14 hafta öğretim süresi.
                   Senato kararı ile değiştirilebilir.
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-1 gap-3">
                   <FormField label="Öğretim Haftası" error={errors.teachingWeeks?.message}>
                     <Input
                       type="number"
@@ -772,72 +754,6 @@ export default function ManageSemesters() {
                       {...register('teachingWeeks', { valueAsNumber: true })}
                     />
                   </FormField>
-                  <FormField label="Teorik Devam (%)" error={errors.attendanceThresholdTheory?.message}>
-                    <Input
-                      type="number"
-                      min={50}
-                      max={100}
-                      step={1}
-                      variant="glass-light"
-                      {...register('attendanceThresholdTheory', { valueAsNumber: true })}
-                    />
-                  </FormField>
-                  <FormField label="Uygulama Devam (%)" error={errors.attendanceThresholdPractice?.message}>
-                    <Input
-                      type="number"
-                      min={50}
-                      max={100}
-                      step={1}
-                      variant="glass-light"
-                      {...register('attendanceThresholdPractice', { valueAsNumber: true })}
-                    />
-                  </FormField>
-                </div>
-
-                <div>
-                  <p className="text-xs font-semibold text-mtu-navy-600 dark:text-mtu-gray-300 mb-2">
-                    Yarıyıl Tatili (opsiyonel — tatil günleri devam hesabından düşülür)
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <FormField label="Başlangıç" error={errors.semesterBreakStart?.message}>
-                      <Controller
-                        name="semesterBreakStart"
-                        control={control}
-                        render={({ field }) => (
-                          <DatePicker
-                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
-                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
-                            variant="glass-light"
-                            size="md"
-                            clearable
-                            floatingLabel={false}
-                            placeholder="Tatil başlangıç tarihi"
-                            minDate={watch('startDate') ? parse(watch('startDate'), 'yyyy-MM-dd', new Date()) : undefined}
-                            maxDate={watch('endDate') ? parse(watch('endDate'), 'yyyy-MM-dd', new Date()) : undefined}
-                          />
-                        )}
-                      />
-                    </FormField>
-                    <FormField label="Bitiş" error={errors.semesterBreakEnd?.message}>
-                      <Controller
-                        name="semesterBreakEnd"
-                        control={control}
-                        render={({ field }) => (
-                          <DatePicker
-                            value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
-                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
-                            variant="glass-light"
-                            size="md"
-                            clearable
-                            floatingLabel={false}
-                            placeholder="Tatil bitiş tarihi"
-                            minDate={watch('semesterBreakStart') ? parse(watch('semesterBreakStart'), 'yyyy-MM-dd', new Date()) : undefined}
-                            maxDate={watch('endDate') ? parse(watch('endDate'), 'yyyy-MM-dd', new Date()) : undefined}
-                          />
-                        )}
-                      />
-                    </FormField>
-                  </div>
                 </div>
               </div>
             )}

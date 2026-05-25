@@ -43,7 +43,7 @@ namespace UniversiteYoklamaAPI.Controllers
             var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
             {
-                throw new UnauthorizedAccessException("Geçerli kullanıcı kimliği bulunamadı.");
+                throw new UnauthorizedAccessException("GeÃ§erli kullanÄ±cÄ± kimliÄŸi bulunamadÄ±.");
             }
             return userId;
         }
@@ -59,13 +59,13 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (startDto.SessionTemplateId <= 0)
                 {
                     return BadRequest(ApiResponseDto<AttendanceSessionDto>.ErrorResult(
-                        "Geçersiz oturum şablonu ID."));
+                        "GeÃ§ersiz oturum ÅŸablonu ID."));
                 }
 
                 if (startDto.DurationMinutes < 5 || startDto.DurationMinutes > 120)
                 {
                     return BadRequest(ApiResponseDto<AttendanceSessionDto>.ErrorResult(
-                        "Yoklama süresi 5 ile 120 dakika arasında olmalıdır."));
+                        "Yoklama sÃ¼resi 5 ile 120 dakika arasÄ±nda olmalÄ±dÄ±r."));
                 }
 
                 var sessionTemplate = await _context.SessionTemplates
@@ -76,7 +76,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (sessionTemplate == null)
                 {
                     return NotFound(ApiResponseDto<AttendanceSessionDto>.ErrorResult(
-                        "Oturum şablonu bulunamadı."));
+                        "Oturum ÅŸablonu bulunamadÄ±."));
                 }
 
                 if (sessionTemplate.Course.TeacherId != teacherId)
@@ -96,15 +96,15 @@ namespace UniversiteYoklamaAPI.Controllers
                     startDto.DurationMinutes
                 );
 
-                _logger.LogInformation($"[StartSession] Başarılı - SessionId: {result.Id}");
+                _logger.LogInformation($"[StartSession] BaÅŸarÄ±lÄ± - SessionId: {result.Id}");
 
                 await _auditLogService.LogAsync(AuditActions.SessionStarted, teacherId,
-                    $"Yoklama başlatıldı: {result.CourseName} - Oturum #{result.Id}",
+                    $"Yoklama baÅŸlatÄ±ldÄ±: {result.CourseName} - Oturum #{result.Id}",
                     HttpContext, entityType: "AttendanceSession", entityId: result.Id);
 
                 return Ok(ApiResponseDto<AttendanceSessionDto>.SuccessResult(
                     result,
-                    "Yoklama oturumu başarıyla başlatıldı."));
+                    "Yoklama oturumu baÅŸarÄ±yla baÅŸlatÄ±ldÄ±."));
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -125,7 +125,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, $"[StartSession] Exception: {ex.Message}");
                 return StatusCode(500, ApiResponseDto<AttendanceSessionDto>.ErrorResult(
-                    "Sunucu hatası: Yoklama başlatılamadı.",
+                    "Sunucu hatasÄ±: Yoklama baÅŸlatÄ±lamadÄ±.",
                     "Sunucu hatasi."));
             }
         }
@@ -143,13 +143,13 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 var result = await _attendanceService.SubmitAttendanceAsync(submitDto, studentId, HttpContext);
 
-                _logger.LogInformation($"[SubmitAttendance] Başarılı - RecordId: {result.Id}");
+                _logger.LogInformation($"[SubmitAttendance] BaÅŸarÄ±lÄ± - RecordId: {result.Id}");
 
                 await _auditLogService.LogAsync(AuditActions.AttendanceSubmitted, studentId,
                     $"Yoklama verildi: Oturum #{submitDto.QrCodeData?[..Math.Min(20, submitDto.QrCodeData?.Length ?? 0)]}...",
                     HttpContext, entityType: "AttendanceRecord", entityId: result.Id);
 
-                return Ok(ApiResponseDto<AttendanceRecordDto>.SuccessResult(result, "Yoklama başarıyla verildi."));
+                return Ok(ApiResponseDto<AttendanceRecordDto>.SuccessResult(result, "Yoklama baÅŸarÄ±yla verildi."));
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -169,7 +169,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"[SubmitAttendance] Exception: {ex.Message}");
-                return StatusCode(500, ApiResponseDto<AttendanceRecordDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<AttendanceRecordDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -201,11 +201,11 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (session == null)
                 {
-                    return NotFound(ApiResponseDto<AttendanceResponseDto>.ErrorResult("Geçersiz oturum."));
+                    return NotFound(ApiResponseDto<AttendanceResponseDto>.ErrorResult("GeÃ§ersiz oturum."));
                 }
 
                 _logger.LogInformation("[QR] Session={Id}, Student={StudentId}, StartTime={StartTime:O}, EndTime={EndTime:O}, UtcNow={Now:O}, Classroom={Cls}, ClassroomLat={Lat}, ClassroomLon={Lon}, Tolerance={Tol}",
-                    session.Id, studentId, session.StartTime, session.EndTime, DateTime.UtcNow,
+                    session.Id, studentId, session.StartTime, session.EndTime, UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                     session.Classroom?.Name ?? "NULL",
                     session.Classroom?.Latitude ?? 0,
                     session.Classroom?.Longitude ?? 0,
@@ -214,18 +214,18 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (session.SessionCode != dto.SessionCode)
                 {
                     await CreateAttendanceAttempt(dto.SessionId, studentId, dto.Latitude, dto.Longitude,
-                        false, "Hatalı oturum kodu", null, HttpContext);
+                        false, "HatalÄ± oturum kodu", null, HttpContext);
 
-                    return BadRequest(ApiResponseDto<AttendanceResponseDto>.ErrorResult("Hatalı oturum kodu."));
+                    return BadRequest(ApiResponseDto<AttendanceResponseDto>.ErrorResult("HatalÄ± oturum kodu."));
                 }
 
-                var now = DateTime.UtcNow;
+                var now = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 if (now < session.StartTime || now > session.EndTime)
                 {
                     await CreateAttendanceAttempt(dto.SessionId, studentId, dto.Latitude, dto.Longitude,
-                        false, "Yoklama süresi dışında", null, HttpContext);
+                        false, "Yoklama sÃ¼resi dÄ±ÅŸÄ±nda", null, HttpContext);
                     
-                    return BadRequest(ApiResponseDto<AttendanceResponseDto>.ErrorResult("Yoklama süresi dışındasınız."));
+                    return BadRequest(ApiResponseDto<AttendanceResponseDto>.ErrorResult("Yoklama sÃ¼resi dÄ±ÅŸÄ±ndasÄ±nÄ±z."));
                 }
 
                 var studentCourse = await _context.StudentCourses
@@ -236,7 +236,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (studentCourse == null)
                 {
-                    return BadRequest(ApiResponseDto<AttendanceResponseDto>.ErrorResult("Bu derse kayıtlı değilsiniz."));
+                    return BadRequest(ApiResponseDto<AttendanceResponseDto>.ErrorResult("Bu derse kayÄ±tlÄ± deÄŸilsiniz."));
                 }
 
                 bool isLocationValid = true;
@@ -260,7 +260,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                     if (!isLocationValid)
                     {
-                        failureReason = $"Sınıf dışında - {distanceFromClassroom:F0}m uzaklıkta";
+                        failureReason = $"SÄ±nÄ±f dÄ±ÅŸÄ±nda - {distanceFromClassroom:F0}m uzaklÄ±kta";
                     }
                 }
 
@@ -319,8 +319,8 @@ namespace UniversiteYoklamaAPI.Controllers
                 {
                     Success = true,
                     Message = isLocationValid ?
-                        "Yoklama başarıyla kaydedildi." :
-                        $"Yoklama kaydedildi ancak konumunuz sınıf dışında ({distanceFromClassroom:F0}m uzaklıkta).",
+                        "Yoklama baÅŸarÄ±yla kaydedildi." :
+                        $"Yoklama kaydedildi ancak konumunuz sÄ±nÄ±f dÄ±ÅŸÄ±nda ({distanceFromClassroom:F0}m uzaklÄ±kta).",
                     SessionId = session.Id,
                     IsLocationValid = isLocationValid,
                     DistanceFromClassroom = distanceFromClassroom
@@ -330,8 +330,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Yoklama girişi sırasında hata");
-                return StatusCode(500, ApiResponseDto<AttendanceResponseDto>.ErrorResult("Yoklama işlemi sırasında hata oluştu."));
+                _logger.LogError(ex, "Yoklama giriÅŸi sÄ±rasÄ±nda hata");
+                return StatusCode(500, ApiResponseDto<AttendanceResponseDto>.ErrorResult("Yoklama iÅŸlemi sÄ±rasÄ±nda hata oluÅŸtu."));
             }
         }
 
@@ -347,13 +347,13 @@ namespace UniversiteYoklamaAPI.Controllers
                     .FirstOrDefaultAsync(s => s.Id == dto.SessionId);
 
                 if (session == null)
-                    return NotFound(new { message = "Oturum bulunamadı." });
+                    return NotFound(new { message = "Oturum bulunamadÄ±." });
 
-                var now = DateTime.UtcNow;
+                var now = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 if (now < session.StartTime || now > session.EndTime)
                 {
                     return BadRequest(new {
-                        message = "Yoklama süresi dışındasınız.",
+                        message = "Yoklama sÃ¼resi dÄ±ÅŸÄ±ndasÄ±nÄ±z.",
                         startTime = session.StartTime,
                         endTime = session.EndTime,
                         currentTime = now
@@ -367,7 +367,7 @@ namespace UniversiteYoklamaAPI.Controllers
                         sc.IsActive);
 
                 if (studentCourse == null)
-                    return BadRequest(new { message = "Bu derse kayıtlı değilsiniz." });
+                    return BadRequest(new { message = "Bu derse kayÄ±tlÄ± deÄŸilsiniz." });
 
                 bool isLocationValid = true;
                 decimal? distanceFromClassroom = null;
@@ -444,7 +444,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     IsLocationValid = isLocationValid,
                     IsSuccessful = isLocationValid,
                     FailureReason = !isLocationValid ?
-                        $"Sınıf dışında - {distanceFromClassroom:F0}m uzaklıkta" : null,
+                        $"SÄ±nÄ±f dÄ±ÅŸÄ±nda - {distanceFromClassroom:F0}m uzaklÄ±kta" : null,
                     IpAddress = markIp,
                     UserAgent = markUa,
                     DeviceHash = markDeviceHash
@@ -457,8 +457,8 @@ namespace UniversiteYoklamaAPI.Controllers
                 {
                     Success = true,
                     Message = isLocationValid ?
-                        "Yoklama başarıyla kaydedildi." :
-                        $"Yoklama kaydedildi ancak konumunuz sınıf dışında ({distanceFromClassroom:F0}m uzaklıkta).",
+                        "Yoklama baÅŸarÄ±yla kaydedildi." :
+                        $"Yoklama kaydedildi ancak konumunuz sÄ±nÄ±f dÄ±ÅŸÄ±nda ({distanceFromClassroom:F0}m uzaklÄ±kta).",
                     IsLocationValid = isLocationValid,
                     DistanceFromClassroom = distanceFromClassroom,
                     Timestamp = now,
@@ -476,9 +476,9 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Yoklama kaydı oluşturulurken hata oluştu.");
+                _logger.LogError(ex, "Yoklama kaydÄ± oluÅŸturulurken hata oluÅŸtu.");
                 return StatusCode(500, new {
-                    message = "Yoklama kaydı oluşturulurken hata oluştu.",
+                    message = "Yoklama kaydÄ± oluÅŸturulurken hata oluÅŸtu.",
                     error = "Sunucu hatasi."
                 });
             }
@@ -506,7 +506,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error in GetTeacherCoursesWithStatus: {ex.Message}");
-                return StatusCode(500, ApiResponseDto<List<AttendanceSessionDto>>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<List<AttendanceSessionDto>>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -536,7 +536,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error in GetStudentAttendanceHistory: {ex.Message}");
-                return StatusCode(500, ApiResponseDto<List<StudentAttendanceDto>>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<List<StudentAttendanceDto>>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -602,11 +602,11 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex,
-                    "Yoklama geçmişi alınırken hata oluştu. StudentId={StudentId} ExceptionType={ExceptionType} Inner={Inner}",
+                    "Yoklama geÃ§miÅŸi alÄ±nÄ±rken hata oluÅŸtu. StudentId={StudentId} ExceptionType={ExceptionType} Inner={Inner}",
                     studentId, ex.GetType().Name, ex.InnerException?.Message);
                 return StatusCode(500, new {
                     success = false,
-                    message = "Yoklama geçmişi alınırken hata oluştu.",
+                    message = "Yoklama geÃ§miÅŸi alÄ±nÄ±rken hata oluÅŸtu.",
                     error = "Sunucu hatasi."
                 });
             }
@@ -660,8 +660,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Bekleyen yoklama bilgisi alınırken hata oluştu.");
-                return StatusCode(500, new { success = false, message = "Sunucu hatası" });
+                _logger.LogError(ex, "Bekleyen yoklama bilgisi alÄ±nÄ±rken hata oluÅŸtu.");
+                return StatusCode(500, new { success = false, message = "Sunucu hatasÄ±" });
             }
         }
 
@@ -678,13 +678,13 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (result)
                 {
                     await _auditLogService.LogAsync(AuditActions.SessionEnded, teacherId,
-                        $"Yoklama sonlandırıldı: Oturum #{sessionId}",
+                        $"Yoklama sonlandÄ±rÄ±ldÄ±: Oturum #{sessionId}",
                         HttpContext, entityType: "AttendanceSession", entityId: sessionId);
 
-                    return Ok(ApiResponseDto<string>.SuccessResult("success", "Yoklama oturumu sonlandırıldı."));
+                    return Ok(ApiResponseDto<string>.SuccessResult("success", "Yoklama oturumu sonlandÄ±rÄ±ldÄ±."));
                 }
 
-                return NotFound(ApiResponseDto<string>.ErrorResult("Oturum bulunamadı veya sonlandırma yetkiniz yok."));
+                return NotFound(ApiResponseDto<string>.ErrorResult("Oturum bulunamadÄ± veya sonlandÄ±rma yetkiniz yok."));
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -693,7 +693,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error in EndAttendanceSession: {ex.Message}");
-                return StatusCode(500, ApiResponseDto<string>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<string>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -710,13 +710,13 @@ namespace UniversiteYoklamaAPI.Controllers
                 return Ok(new ApiResponseDto<AttendanceSessionDto>
                 {
                     Success = true,
-                    Message = "QR kod başarıyla yenilendi",
+                    Message = "QR kod baÅŸarÄ±yla yenilendi",
                     Data = result
                 });
             }
             catch (UnauthorizedAccessException ex)
             {
-                _logger.LogWarning(ex, "QR kod yenileme yetki hatası: SessionId={SessionId}", sessionId);
+                _logger.LogWarning(ex, "QR kod yenileme yetki hatasÄ±: SessionId={SessionId}", sessionId);
                 return StatusCode(403, new ApiResponseDto<AttendanceSessionDto>
                 {
                     Success = false,
@@ -725,7 +725,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                _logger.LogWarning(ex, "QR kod yenileme geçersiz işlem: SessionId={SessionId}", sessionId);
+                _logger.LogWarning(ex, "QR kod yenileme geÃ§ersiz iÅŸlem: SessionId={SessionId}", sessionId);
                 return BadRequest(new ApiResponseDto<AttendanceSessionDto>
                 {
                     Success = false,
@@ -734,7 +734,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "QR kod yenileme hatası: SessionId={SessionId}", sessionId);
+                _logger.LogError(ex, "QR kod yenileme hatasÄ±: SessionId={SessionId}", sessionId);
                 return StatusCode(500, new ApiResponseDto<AttendanceSessionDto>
                 {
                     Success = false,
@@ -757,9 +757,9 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Yaklaşan oturumlar alınırken hata");
+                _logger.LogError(ex, "YaklaÅŸan oturumlar alÄ±nÄ±rken hata");
                 return StatusCode(500, ApiResponseDto<List<UpcomingSessionDto>>.ErrorResult(
-                    "Sunucu hatası"));
+                    "Sunucu hatasÄ±"));
             }
         }
 
@@ -812,7 +812,7 @@ namespace UniversiteYoklamaAPI.Controllers
                         {
                             "Midterm" => "Vize",
                             "Final" => "Final",
-                            "Makeup" => "Bütünleme",
+                            "Makeup" => "BÃ¼tÃ¼nleme",
                             _ => e.ExamType,
                         },
                         StartDateTime = startLocal,
@@ -830,9 +830,9 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Yaklaşan sınavlar alınırken hata");
+                _logger.LogError(ex, "YaklaÅŸan sÄ±navlar alÄ±nÄ±rken hata");
                 return StatusCode(500, ApiResponseDto<List<UpcomingExamSessionDto>>.ErrorResult(
-                    "Sunucu hatası"));
+                    "Sunucu hatasÄ±"));
             }
         }
 
@@ -847,13 +847,13 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (startDto.SessionTemplateId <= 0)
                 {
                     return BadRequest(ApiResponseDto<AttendanceSessionDto>.ErrorResult(
-                        "Geçersiz oturum şablonu ID."));
+                        "GeÃ§ersiz oturum ÅŸablonu ID."));
                 }
 
                 if (startDto.DurationMinutes < 5 || startDto.DurationMinutes > 120)
                 {
                     return BadRequest(ApiResponseDto<AttendanceSessionDto>.ErrorResult(
-                        "Yoklama süresi 5 ile 120 dakika arasında olmalıdır."));
+                        "Yoklama sÃ¼resi 5 ile 120 dakika arasÄ±nda olmalÄ±dÄ±r."));
                 }
 
                 var result = await _attendanceService.StartAttendanceFromTemplateAsync(
@@ -864,7 +864,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 return Ok(ApiResponseDto<AttendanceSessionDto>.SuccessResult(
                     result,
-                    "Yoklama oturumu başarıyla başlatıldı."));
+                    "Yoklama oturumu baÅŸarÄ±yla baÅŸlatÄ±ldÄ±."));
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -880,9 +880,9 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Template ile yoklama başlatma hatası");
+                _logger.LogError(ex, "Template ile yoklama baÅŸlatma hatasÄ±");
                 return StatusCode(500, ApiResponseDto<AttendanceSessionDto>.ErrorResult(
-                    "Sunucu hatası"));
+                    "Sunucu hatasÄ±"));
             }
         }
 
@@ -897,7 +897,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var result = await _attendanceService.StartBlockAttendanceAsync(
                     teacherId, dto.SessionTemplateIds, dto.DurationMinutes);
                 return Ok(ApiResponseDto<BlockAttendanceSessionDto>.SuccessResult(
-                    result, "Blok yoklama başarıyla başlatıldı."));
+                    result, "Blok yoklama baÅŸarÄ±yla baÅŸlatÄ±ldÄ±."));
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -913,9 +913,9 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Blok yoklama başlatma hatası");
+                _logger.LogError(ex, "Blok yoklama baÅŸlatma hatasÄ±");
                 return StatusCode(500, ApiResponseDto<BlockAttendanceSessionDto>.ErrorResult(
-                    "Blok yoklama başlatılırken bir hata oluştu."));
+                    "Blok yoklama baÅŸlatÄ±lÄ±rken bir hata oluÅŸtu."));
             }
         }
 
@@ -928,7 +928,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var members = await _attendanceService.GetBlockMembersAsync(sessionId);
                 return Ok(ApiResponseDto<List<BlockMemberDto>>.SuccessResult(
-                    members, "Blok üyeleri getirildi."));
+                    members, "Blok Ã¼yeleri getirildi."));
             }
             catch (ArgumentException ex)
             {
@@ -936,9 +936,9 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Block members getirme hatası, sessionId={SessionId}", sessionId);
+                _logger.LogError(ex, "Block members getirme hatasÄ±, sessionId={SessionId}", sessionId);
                 return StatusCode(500, ApiResponseDto<List<BlockMemberDto>>.ErrorResult(
-                    "Blok üyeleri alınırken bir hata oluştu."));
+                    "Blok Ã¼yeleri alÄ±nÄ±rken bir hata oluÅŸtu."));
             }
         }
 
@@ -960,14 +960,14 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (examSession == null)
                 {
                     return NotFound(ApiResponseDto<AttendanceSessionDto>.ErrorResult(
-                        "Sınav oturumu bulunamadı."));
+                        "SÄ±nav oturumu bulunamadÄ±."));
                 }
 
                 var resolvedTeacherId = examSession.TeacherId ?? examSession.Course!.TeacherId;
                 if (!resolvedTeacherId.HasValue)
                 {
                     return BadRequest(ApiResponseDto<AttendanceSessionDto>.ErrorResult(
-                        "Sınav oturumu için gözetmen veya ders öğretmeni bulunamadı."));
+                        "SÄ±nav oturumu iÃ§in gÃ¶zetmen veya ders Ã¶ÄŸretmeni bulunamadÄ±."));
                 }
                 var teacherId = resolvedTeacherId.Value;
 
@@ -977,35 +977,23 @@ namespace UniversiteYoklamaAPI.Controllers
                     return Forbid();
                 }
 
-                var result = await _attendanceService.StartAttendanceSessionAsync(
-                    examSession.CourseId,
+                var result = await _attendanceService.StartExamAttendanceSessionAsync(
+                    examSession.Id,
                     teacherId,
-                    examSession.ClassroomId,
                     dto.DurationMinutes
                 );
 
-                var attendanceSession = await _context.AttendanceSessions
-                    .FirstOrDefaultAsync(s => s.Id == result.Id);
-
-                if (attendanceSession != null)
-                {
-                    attendanceSession.ExamSessionId = examSession.Id;
-                    attendanceSession.ExamType = examSession.ExamType;
-                    attendanceSession.SemesterId = examSession.SemesterId;
-                    await _context.SaveChangesAsync();
-                }
-
                 _logger.LogInformation(
-                    "[StartExamSession] Sınav yoklaması başlatıldı - ExamSessionId: {ExamSessionId}, AttendanceSessionId: {AttendanceSessionId}, ExamType: {ExamType}",
+                    "[StartExamSession] SÄ±nav yoklamasÄ± baÅŸlatÄ±ldÄ± - ExamSessionId: {ExamSessionId}, AttendanceSessionId: {AttendanceSessionId}, ExamType: {ExamType}",
                     examSession.Id, result.Id, examSession.ExamType);
 
                 await _auditLogService.LogAsync(AuditActions.SessionStarted, currentUserId,
-                    $"Sınav yoklaması başlatıldı: {examSession.Course!.CourseName} - {examSession.ExamTypeName} - Oturum #{result.Id}",
+                    $"SÄ±nav yoklamasÄ± baÅŸlatÄ±ldÄ±: {examSession.Course!.CourseName} - {examSession.ExamTypeName} - Oturum #{result.Id}",
                     HttpContext, entityType: "AttendanceSession", entityId: result.Id);
 
                 return Ok(ApiResponseDto<AttendanceSessionDto>.SuccessResult(
                     result,
-                    $"{examSession.ExamTypeName} sınav yoklaması başarıyla başlatıldı."));
+                    $"{examSession.ExamTypeName} sÄ±nav yoklamasÄ± baÅŸarÄ±yla baÅŸlatÄ±ldÄ±."));
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -1026,7 +1014,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 _logger.LogError(ex, "[StartExamSession] Exception: {Message}", ex.Message);
                 return StatusCode(500, ApiResponseDto<AttendanceSessionDto>.ErrorResult(
-                    "Sunucu hatası: Sınav yoklaması başlatılamadı."));
+                    "Sunucu hatasÄ±: SÄ±nav yoklamasÄ± baÅŸlatÄ±lamadÄ±."));
             }
         }
 
@@ -1051,9 +1039,9 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Canlı oturum bilgisi alınırken hata. SessionId: {SessionId}", sessionId);
+                _logger.LogError(ex, "CanlÄ± oturum bilgisi alÄ±nÄ±rken hata. SessionId: {SessionId}", sessionId);
                 return StatusCode(500, ApiResponseDto<LiveSessionDto>.ErrorResult(
-                    "Sunucu hatası"));
+                    "Sunucu hatasÄ±"));
             }
         }
 
@@ -1171,9 +1159,9 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Öğretmen oturum geçmişi alınırken hata. TeacherId: {TeacherId}", teacherId);
+                _logger.LogError(ex, "Ã–ÄŸretmen oturum geÃ§miÅŸi alÄ±nÄ±rken hata. TeacherId: {TeacherId}", teacherId);
                 return StatusCode(500, ApiResponseDto<PaginatedResponseDto<TeacherSessionHistoryItemDto>>.ErrorResult(
-                    "Sunucu hatası"));
+                    "Sunucu hatasÄ±"));
             }
         }
 
@@ -1200,7 +1188,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     .FirstOrDefaultAsync(s => s.Id == sessionId);
 
                 if (session == null)
-                    return NotFound(ApiResponseDto<SessionDetailDto>.ErrorResult("Oturum bulunamadı"));
+                    return NotFound(ApiResponseDto<SessionDetailDto>.ErrorResult("Oturum bulunamadÄ±"));
 
                 if (userRole == "Teacher" && session.TeacherId != currentUserId)
                     return Forbid();
@@ -1297,8 +1285,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Oturum detayı alınırken hata. SessionId: {SessionId}", sessionId);
-                return StatusCode(500, ApiResponseDto<SessionDetailDto>.ErrorResult("Sunucu hatası"));
+                _logger.LogError(ex, "Oturum detayÄ± alÄ±nÄ±rken hata. SessionId: {SessionId}", sessionId);
+                return StatusCode(500, ApiResponseDto<SessionDetailDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -1313,16 +1301,16 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (!result.Success)
                 {
-                    return BadRequest(ApiResponseDto<RefreshQrResultDto>.ErrorResult(result.ErrorMessage ?? "Hata oluştu"));
+                    return BadRequest(ApiResponseDto<RefreshQrResultDto>.ErrorResult(result.ErrorMessage ?? "Hata oluÅŸtu"));
                 }
 
                 return Ok(ApiResponseDto<RefreshQrResultDto>.SuccessResult(result, "QR kod yenilendi"));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "QR kod yenileme hatası: SessionId={SessionId}", sessionId);
+                _logger.LogError(ex, "QR kod yenileme hatasÄ±: SessionId={SessionId}", sessionId);
                 return StatusCode(500, ApiResponseDto<RefreshQrResultDto>.ErrorResult(
-                    "Sunucu hatası"));
+                    "Sunucu hatasÄ±"));
             }
         }
 
@@ -1352,8 +1340,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "SetAutoRefresh hatası: SessionId={SessionId}", sessionId);
-                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
+                _logger.LogError(ex, "SetAutoRefresh hatasÄ±: SessionId={SessionId}", sessionId);
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -1367,7 +1355,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var result = await _attendanceService.FinalizeAttendanceAsync(sessionId, teacherId, dto);
 
                 await _auditLogService.LogAsync(AuditActions.SessionFinalized, teacherId,
-                    $"Yoklama sonuçlandırıldı: Oturum #{sessionId} - Onaylanan: {result.VerifiedCount}, Reddedilen: {result.RejectedCount}, Devamsız: {result.AbsentCount}",
+                    $"Yoklama sonuÃ§landÄ±rÄ±ldÄ±: Oturum #{sessionId} - Onaylanan: {result.VerifiedCount}, Reddedilen: {result.RejectedCount}, DevamsÄ±z: {result.AbsentCount}",
                     HttpContext, entityType: "AttendanceSession", entityId: sessionId);
 
                 return Ok(ApiResponseDto<object>.SuccessResult(
@@ -1377,7 +1365,7 @@ namespace UniversiteYoklamaAPI.Controllers
                         rejectedCount = result.RejectedCount,
                         absentCount = result.AbsentCount
                     },
-                    "Yoklama başarıyla sonuçlandırıldı."
+                    "Yoklama baÅŸarÄ±yla sonuÃ§landÄ±rÄ±ldÄ±."
                 ));
             }
             catch (KeyNotFoundException ex)
@@ -1394,8 +1382,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Yoklama sonuçlandırma sırasında hata: SessionId={SessionId}", sessionId);
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("İşlem sırasında hata oluştu."));
+                _logger.LogError(ex, "Yoklama sonuÃ§landÄ±rma sÄ±rasÄ±nda hata: SessionId={SessionId}", sessionId);
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Ä°ÅŸlem sÄ±rasÄ±nda hata oluÅŸtu."));
             }
         }
 
@@ -1421,7 +1409,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Error in GetStudentUnexcusedRecords: {ex.Message}");
-                return StatusCode(500, ApiResponseDto<List<AttendanceRecordDto>>.ErrorResult("Kayıtlar getirilirken hata oluştu."));
+                return StatusCode(500, ApiResponseDto<List<AttendanceRecordDto>>.ErrorResult("KayÄ±tlar getirilirken hata oluÅŸtu."));
             }
         }
 
@@ -1463,10 +1451,10 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Yoklama denemeleri alınırken hata oluştu.");
+                _logger.LogError(ex, "Yoklama denemeleri alÄ±nÄ±rken hata oluÅŸtu.");
                 return StatusCode(500, new {
                     success = false,
-                    message = "Yoklama denemeleri alınırken hata oluştu.",
+                    message = "Yoklama denemeleri alÄ±nÄ±rken hata oluÅŸtu.",
                     error = "Sunucu hatasi."
                 });
             }
@@ -1481,7 +1469,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 SessionId = sessionId,
                 StudentId = studentId,
-                AttemptTime = DateTime.UtcNow,
+                AttemptTime = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                 LocationLatitude = latitude,
                 LocationLongitude = longitude,
                 DistanceFromClassroom = distance,
@@ -1503,12 +1491,12 @@ namespace UniversiteYoklamaAPI.Controllers
                 return "Mazeretli";
             
             if (!ar.IsPresent)
-                return "Katılmadı";
+                return "KatÄ±lmadÄ±";
             
             if (!ar.IsLocationValid)
-                return $"Sınıf Dışında ({ar.DistanceFromClassroom:F0}m)";
+                return $"SÄ±nÄ±f DÄ±ÅŸÄ±nda ({ar.DistanceFromClassroom:F0}m)";
             
-            return "Katıldı";
+            return "KatÄ±ldÄ±";
         }
 
 
@@ -1529,7 +1517,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     entityType: "AttendanceSession",
                     entityId: dto.SessionId);
 
-                return Ok(new { success = true, data = result, message = $"{result.UpdatedCount} yoklama kaydı güncellendi." });
+                return Ok(new { success = true, data = result, message = $"{result.UpdatedCount} yoklama kaydÄ± gÃ¼ncellendi." });
             }
             catch (KeyNotFoundException ex)
             {
@@ -1545,8 +1533,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Admin yoklama güncelleme hatası");
-                return StatusCode(500, new { success = false, message = "Yoklama güncelleme sırasında bir hata oluştu." });
+                _logger.LogError(ex, "Admin yoklama gÃ¼ncelleme hatasÄ±");
+                return StatusCode(500, new { success = false, message = "Yoklama gÃ¼ncelleme sÄ±rasÄ±nda bir hata oluÅŸtu." });
             }
         }
     }

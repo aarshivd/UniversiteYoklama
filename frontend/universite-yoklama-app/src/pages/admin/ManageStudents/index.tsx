@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useState } from 'react';
@@ -131,7 +132,7 @@ export default function ManageStudents() {
         percentCols: [],
       });
       XLSX.utils.book_append_sheet(wb, ws, 'Öğrenciler');
-      XLSX.writeFile(wb, `Ogrenci_Listesi_${new Date().toISOString().split('T')[0]}.xlsx`);
+      XLSX.writeFile(wb, `Ogrenci_Listesi_${getNow().toISOString().split('T')[0]}.xlsx`);
       toast.success(t('admin.studentExcelExported'));
     } catch {
       toast.error(t('admin.studentExcelError'));

@@ -1,4 +1,4 @@
-using UniversiteYoklamaAPI.Models;
+﻿using UniversiteYoklamaAPI.Models;
 
 namespace UniversiteYoklamaAPI.Services
 {
@@ -35,7 +35,7 @@ namespace UniversiteYoklamaAPI.Services
         public int Score { get; init; }
         public RiskAction Action { get; init; }
         public List<string> Reasons { get; init; } = new();
-        public DateTime CalculatedAt { get; init; } = DateTime.UtcNow;
+        public DateTime CalculatedAt { get; init; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         public string ActionString => Action switch
         {

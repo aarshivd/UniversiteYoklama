@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -55,7 +55,7 @@ namespace UniversiteYoklamaAPI.Services
             else if (lower.Contains("firefox/")) browser = "Firefox";
             else if (lower.Contains("chrome/")) browser = "Chrome";
             else if (lower.Contains("safari/")) browser = "Safari";
-            else browser = "Tarayıcı";
+            else browser = "TarayÄ±cÄ±";
 
             string os;
             if (lower.Contains("windows")) os = "Windows";
@@ -85,7 +85,7 @@ namespace UniversiteYoklamaAPI.Services
 
             if (!string.IsNullOrEmpty(device?.DeviceHash))
             {
-                var since = DateTime.UtcNow.AddHours(-1);
+                var since = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddHours(-1);
                 var threatCounts = await _context.ThreatEvents
                     .Where(t => t.DeviceFingerprintHash == device.DeviceHash && t.CreatedAt >= since)
                     .GroupBy(t => t.Severity)
@@ -95,7 +95,7 @@ namespace UniversiteYoklamaAPI.Services
                 signals.RecentWarnThreats = threatCounts.FirstOrDefault(x => x.Severity == "warn")?.Count ?? 0;
             }
 
-            var since24 = DateTime.UtcNow.AddHours(-24);
+            var since24 = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddHours(-24);
             signals.MockLocationDetected = await _context.AuditLogs
                 .AnyAsync(a => a.UserId == userId
                             && a.Action == AuditActions.MockLocationDetected
@@ -133,12 +133,12 @@ namespace UniversiteYoklamaAPI.Services
                         userAgent,
                         "/api/auth/login",
                         false,
-                        "Email veya şifre hatalı");
+                        "Email veya ÅŸifre hatalÄ±");
 
                     return new AuthResponseWithDeviceDto
                     {
                         Success = false,
-                        Message = "Email veya şifre hatalı."
+                        Message = "Email veya ÅŸifre hatalÄ±."
                     };
                 }
 
@@ -147,7 +147,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new AuthResponseWithDeviceDto
                     {
                         Success = false,
-                        Message = "Email adresiniz henüz doğrulanmamış. Lütfen email doğrulamasını tamamlayın."
+                        Message = "Email adresiniz henÃ¼z doÄŸrulanmamÄ±ÅŸ. LÃ¼tfen email doÄŸrulamasÄ±nÄ± tamamlayÄ±n."
                     };
                 }
 
@@ -156,7 +156,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new AuthResponseWithDeviceDto
                     {
                         Success = false,
-                        Message = "Hesabınız aktif değil. Sistem yöneticisi ile iletişime geçin."
+                        Message = "HesabÄ±nÄ±z aktif deÄŸil. Sistem yÃ¶neticisi ile iletiÅŸime geÃ§in."
                     };
                 }
 
@@ -190,7 +190,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new AuthResponseWithDeviceDto
                 {
                     Success = false,
-                    Message = "Bir hata oluştu. Lütfen tekrar deneyin."
+                    Message = "Bir hata oluÅŸtu. LÃ¼tfen tekrar deneyin."
                 };
             }
         }
@@ -209,18 +209,18 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     await _deviceService.LogAuditAsync(
                         AuditActions.LoginFailed, user.Id,
-                        $"Mobil giriş engellendi — DPoP proof header'ı eksik (platform: {clientPlatform})",
+                        $"Mobil giriÅŸ engellendi â€” DPoP proof header'Ä± eksik (platform: {clientPlatform})",
                         ipAddress, userAgent, "/api/auth/login", false,
                         "DPoP proof header eksik");
                     return new AuthResponseWithDeviceDto
                     {
                         Success = false,
-                        Message = "Cihaz güvenlik doğrulaması yapılamadı. " +
-                                  "Lütfen sırasıyla deneyin: " +
-                                  "1) Uygulamayı tamamen kapatıp yeniden açın, " +
-                                  "2) Telefonu yeniden başlatın, " +
-                                  "3) Uygulamanın güncel sürümünü yükleyin. " +
-                                  "Sorun devam ederse 'Cihaz Değişiklik Talebi' yapın.",
+                        Message = "Cihaz gÃ¼venlik doÄŸrulamasÄ± yapÄ±lamadÄ±. " +
+                                  "LÃ¼tfen sÄ±rasÄ±yla deneyin: " +
+                                  "1) UygulamayÄ± tamamen kapatÄ±p yeniden aÃ§Ä±n, " +
+                                  "2) Telefonu yeniden baÅŸlatÄ±n, " +
+                                  "3) UygulamanÄ±n gÃ¼ncel sÃ¼rÃ¼mÃ¼nÃ¼ yÃ¼kleyin. " +
+                                  "Sorun devam ederse 'Cihaz DeÄŸiÅŸiklik Talebi' yapÄ±n.",
                     };
                 }
 
@@ -229,13 +229,13 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     await _deviceService.LogAuditAsync(
                         AuditActions.LoginFailed, user.Id,
-                        $"Mobil giriş engellendi — DPoP thumbprint başka kullanıcıya (#{dpopConflict.UserId}) bağlı",
+                        $"Mobil giriÅŸ engellendi â€” DPoP thumbprint baÅŸka kullanÄ±cÄ±ya (#{dpopConflict.UserId}) baÄŸlÄ±",
                         ipAddress, userAgent, "/api/auth/login", false);
                     return new AuthResponseWithDeviceDto
                     {
                         Success = false,
                         DeviceConflict = true,
-                        Message = "Bu cihaz başka bir kullanıcıya kayıtlı. Cihaz değişiklik talebi oluşturmanız gerekiyor.",
+                        Message = "Bu cihaz baÅŸka bir kullanÄ±cÄ±ya kayÄ±tlÄ±. Cihaz deÄŸiÅŸiklik talebi oluÅŸturmanÄ±z gerekiyor.",
                         User = null,
                     };
                 }
@@ -251,7 +251,7 @@ namespace UniversiteYoklamaAPI.Services
                         return new AuthResponseWithDeviceDto
                         {
                             Success = false,
-                            Message = options.Message ?? "WebAuthn doğrulama başlatılamadı."
+                            Message = options.Message ?? "WebAuthn doÄŸrulama baÅŸlatÄ±lamadÄ±."
                         };
                     }
 
@@ -265,7 +265,7 @@ namespace UniversiteYoklamaAPI.Services
                         Success = true,
                         WebAuthnRequired = true,
                         WebAuthnRegistered = true,
-                        Message = "Biyometrik doğrulama gerekli.",
+                        Message = "Biyometrik doÄŸrulama gerekli.",
                         AssertionOptionsJson = options.OptionsJson,
                         User = MapToUserDto(user)
                     };
@@ -284,7 +284,7 @@ namespace UniversiteYoklamaAPI.Services
                     if (!string.IsNullOrEmpty(dpopKeyThumbprint) && legacyDevice.DPoPKeyThumbprint != dpopKeyThumbprint)
                     {
                         legacyDevice.DPoPKeyThumbprint = dpopKeyThumbprint;
-                        legacyDevice.LastUsedAt = DateTime.UtcNow;
+                        legacyDevice.LastUsedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                         await _context.SaveChangesAsync();
                     }
 
@@ -298,7 +298,7 @@ namespace UniversiteYoklamaAPI.Services
                         return new AuthResponseWithDeviceDto
                         {
                             Success = false,
-                            Message = $"Güvenlik kontrolü başarısız: {string.Join(", ", risk.Reasons)}",
+                            Message = $"GÃ¼venlik kontrolÃ¼ baÅŸarÄ±sÄ±z: {string.Join(", ", risk.Reasons)}",
                             RiskScore = risk.Score, RiskAction = risk.ActionString, RiskReasons = risk.Reasons,
                         };
                     }
@@ -306,7 +306,7 @@ namespace UniversiteYoklamaAPI.Services
                     var legacyToken = GenerateJwtToken(user, null, dpopKeyThumbprint);
                     await _deviceService.LogAuditAsync(
                         AuditActions.LoginSuccess, user.Id,
-                        $"Mobil giriş (legacy StudentDevice) — platform: {clientPlatform}",
+                        $"Mobil giriÅŸ (legacy StudentDevice) â€” platform: {clientPlatform}",
                         ipAddress, userAgent, "/api/auth/login", true);
 
                     return new AuthResponseWithDeviceDto
@@ -318,7 +318,7 @@ namespace UniversiteYoklamaAPI.Services
                         DeviceSecurityLevel = legacyDevice.SecurityLevel
                             ?? (legacyDevice.IsHardwareBacked ? "hardware" : "software"),
                         RiskScore = risk.Score, RiskAction = risk.ActionString, RiskReasons = risk.Reasons,
-                        Message = "Giriş başarılı"
+                        Message = "GiriÅŸ baÅŸarÄ±lÄ±"
                     };
                 }
 
@@ -346,12 +346,12 @@ namespace UniversiteYoklamaAPI.Services
 
                     await _deviceService.LogAuditAsync(
                         AuditActions.LoginSuccess, user.Id,
-                        $"Mobile DEV bypass — WebAuthn skip, JWT issued (platform: {clientPlatform})",
+                        $"Mobile DEV bypass â€” WebAuthn skip, JWT issued (platform: {clientPlatform})",
                         ipAddress, userAgent, "/api/auth/login", true);
 
                     _logger.LogWarning(
-                        "Mobile dev bind — WebAuthn skip, JWT döndürüldü userId={UserId}. " +
-                        "Production'da Security:AllowMobileBindWithoutWebAuthn=false olmalı.",
+                        "Mobile dev bind â€” WebAuthn skip, JWT dÃ¶ndÃ¼rÃ¼ldÃ¼ userId={UserId}. " +
+                        "Production'da Security:AllowMobileBindWithoutWebAuthn=false olmalÄ±.",
                         user.Id);
 
                     return new AuthResponseWithDeviceDto
@@ -361,7 +361,7 @@ namespace UniversiteYoklamaAPI.Services
                         User = MapToUserDto(user),
                         ForcePasswordChange = user.ForcePasswordChange,
                         DeviceSecurityLevel = "software",
-                        Message = "Giriş başarılı (geliştirme modu — WebAuthn atlandı)"
+                        Message = "GiriÅŸ baÅŸarÄ±lÄ± (geliÅŸtirme modu â€” WebAuthn atlandÄ±)"
                     };
                 }
 
@@ -373,13 +373,13 @@ namespace UniversiteYoklamaAPI.Services
                     return new AuthResponseWithDeviceDto
                     {
                         Success = false,
-                        Message = regOptions.Message ?? "WebAuthn kayıt başlatılamadı."
+                        Message = regOptions.Message ?? "WebAuthn kayÄ±t baÅŸlatÄ±lamadÄ±."
                     };
                 }
 
                 await _deviceService.LogAuditAsync(
                     AuditActions.LoginSuccess, user.Id,
-                    $"Mobil WebAuthn kayıt gerekli (platform: {clientPlatform})",
+                    $"Mobil WebAuthn kayÄ±t gerekli (platform: {clientPlatform})",
                     ipAddress, userAgent, "/api/auth/login", true);
 
                 return new AuthResponseWithDeviceDto
@@ -387,7 +387,7 @@ namespace UniversiteYoklamaAPI.Services
                     Success = true,
                     WebAuthnRequired = true,
                     WebAuthnRegistered = false,
-                    Message = "Cihaz kaydı gerekli. Biyometrik kimliğinizi kaydedin.",
+                    Message = "Cihaz kaydÄ± gerekli. Biyometrik kimliÄŸinizi kaydedin.",
                     RegistrationOptionsJson = regOptions.OptionsJson,
                     User = MapToUserDto(user)
                 };
@@ -408,14 +408,14 @@ namespace UniversiteYoklamaAPI.Services
                     return new AuthResponseWithDeviceDto
                     {
                         Success = false,
-                        Message = options.Message ?? "WebAuthn doğrulama başlatılamadı."
+                        Message = options.Message ?? "WebAuthn doÄŸrulama baÅŸlatÄ±lamadÄ±."
                     };
                 }
 
                 await _deviceService.LogAuditAsync(
                     AuditActions.LoginSuccess,
                     user.Id,
-                    $"WebAuthn assertion gerekli — credential mevcut ({PlatformDetector.GetDisplayName(webPlatform)})",
+                    $"WebAuthn assertion gerekli â€” credential mevcut ({PlatformDetector.GetDisplayName(webPlatform)})",
                     ipAddress,
                     userAgent,
                     "/api/auth/login",
@@ -426,7 +426,7 @@ namespace UniversiteYoklamaAPI.Services
                     Success = true,
                     WebAuthnRequired = true,
                     WebAuthnRegistered = true,
-                    Message = "Biyometrik doğrulama gerekli.",
+                    Message = "Biyometrik doÄŸrulama gerekli.",
                     AssertionOptionsJson = options.OptionsJson,
                     User = MapToUserDto(user)
                 };
@@ -441,14 +441,14 @@ namespace UniversiteYoklamaAPI.Services
                     return new AuthResponseWithDeviceDto
                     {
                         Success = false,
-                        Message = options.Message ?? "WebAuthn kayıt başlatılamadı."
+                        Message = options.Message ?? "WebAuthn kayÄ±t baÅŸlatÄ±lamadÄ±."
                     };
                 }
 
                 await _deviceService.LogAuditAsync(
                     AuditActions.LoginSuccess,
                     user.Id,
-                    "WebAuthn registration gerekli — credential yok",
+                    "WebAuthn registration gerekli â€” credential yok",
                     ipAddress,
                     userAgent,
                     "/api/auth/login",
@@ -459,7 +459,7 @@ namespace UniversiteYoklamaAPI.Services
                     Success = true,
                     WebAuthnRequired = true,
                     WebAuthnRegistered = false,
-                    Message = "Cihaz kaydı gerekli. Biyometrik kimliğinizi kaydedin.",
+                    Message = "Cihaz kaydÄ± gerekli. Biyometrik kimliÄŸinizi kaydedin.",
                     RegistrationOptionsJson = options.OptionsJson,
                     User = MapToUserDto(user)
                 };
@@ -522,7 +522,7 @@ namespace UniversiteYoklamaAPI.Services
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(claims),
-                Expires = DateTime.UtcNow.AddMinutes(expiryMinutes),
+                Expires = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddMinutes(expiryMinutes),
                 SigningCredentials = new SigningCredentials(
                     new SymmetricSecurityKey(key),
                     SecurityAlgorithms.HmacSha256Signature),
@@ -543,7 +543,7 @@ namespace UniversiteYoklamaAPI.Services
             var user = await _context.Users.FindAsync(userId);
             if (user == null || !user.IsActive)
             {
-                return new AuthResponseDto { Success = false, Message = "Kullanıcı bulunamadı" };
+                return new AuthResponseDto { Success = false, Message = "KullanÄ±cÄ± bulunamadÄ±" };
             }
 
             try
@@ -556,7 +556,7 @@ namespace UniversiteYoklamaAPI.Services
                     await _deviceService.LogAuditAsync(
                         AuditActions.LoginFailed,
                         userId,
-                        "Bind-device reddedildi — hesabın zaten aktif mobil cihazı var",
+                        "Bind-device reddedildi â€” hesabÄ±n zaten aktif mobil cihazÄ± var",
                         ipAddress,
                         userAgent,
                         "/api/auth/bind-device",
@@ -574,7 +574,7 @@ namespace UniversiteYoklamaAPI.Services
                             }
                             catch (Exception ex)
                             {
-                                _logger.LogWarning(ex, "Push notification (new device prompt) gönderilemedi userId={UserId}", userId);
+                                _logger.LogWarning(ex, "Push notification (new device prompt) gÃ¶nderilemedi userId={UserId}", userId);
                             }
                         });
                     }
@@ -583,7 +583,7 @@ namespace UniversiteYoklamaAPI.Services
                     {
                         Success = false,
                         RequireDeviceChange = true,
-                        Message = "Bu hesabın zaten aktif bir mobil cihazı var. Yeni cihaza geçmek için cihaz değişiklik talebi yapmalısınız."
+                        Message = "Bu hesabÄ±n zaten aktif bir mobil cihazÄ± var. Yeni cihaza geÃ§mek iÃ§in cihaz deÄŸiÅŸiklik talebi yapmalÄ±sÄ±nÄ±z."
                     };
                 }
 
@@ -594,7 +594,7 @@ namespace UniversiteYoklamaAPI.Services
                 await _deviceService.LogAuditAsync(
                     AuditActions.LoginSuccess,
                     userId,
-                    $"Mobil cihaz kaydı tamamlandı (hardware-backed: {isHardwareBacked == true}, level: {securityLevel ?? "unknown"})",
+                    $"Mobil cihaz kaydÄ± tamamlandÄ± (hardware-backed: {isHardwareBacked == true}, level: {securityLevel ?? "unknown"})",
                     ipAddress,
                     userAgent,
                     "/api/auth/bind-device",
@@ -608,13 +608,13 @@ namespace UniversiteYoklamaAPI.Services
                     User = MapToUserDto(user),
                     DeviceSecurityLevel = securityLevel
                         ?? (isHardwareBacked == true ? "hardware" : "software"),
-                    Message = "Cihaz başarıyla kaydedildi"
+                    Message = "Cihaz baÅŸarÄ±yla kaydedildi"
                 };
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Device binding error for user {UserId}", userId);
-                return new AuthResponseDto { Success = false, Message = "Cihaz kaydı başarısız" };
+                return new AuthResponseDto { Success = false, Message = "Cihaz kaydÄ± baÅŸarÄ±sÄ±z" };
             }
         }
 
@@ -623,8 +623,8 @@ namespace UniversiteYoklamaAPI.Services
             if (string.IsNullOrEmpty(dpopKeyThumbprint))
             {
                 throw new InvalidOperationException(
-                    "STRICT: TempToken üretmek için DPoP key thumbprint zorunlu. " +
-                    "Mobile login akışında DPoP proof header'ı ile gelmiş olmalı.");
+                    "STRICT: TempToken Ã¼retmek iÃ§in DPoP key thumbprint zorunlu. " +
+                    "Mobile login akÄ±ÅŸÄ±nda DPoP proof header'Ä± ile gelmiÅŸ olmalÄ±.");
             }
 
             var tokenHandler = new JwtSecurityTokenHandler();
@@ -643,7 +643,7 @@ namespace UniversiteYoklamaAPI.Services
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(claims),
-                Expires = DateTime.UtcNow.AddMinutes(5),
+                Expires = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddMinutes(5),
                 SigningCredentials = new SigningCredentials(
                     new SymmetricSecurityKey(key),
                     SecurityAlgorithms.HmacSha256Signature),
@@ -668,7 +668,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new SendCodeResponseDto
                     {
                         Success = false,
-                        Message = "Sadece @ozal.edu.tr uzantılı email adresleri ile kayıt olunabilir."
+                        Message = "Sadece @ozal.edu.tr uzantÄ±lÄ± email adresleri ile kayÄ±t olunabilir."
                     };
                 }
 
@@ -677,7 +677,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new SendCodeResponseDto
                     {
                         Success = false,
-                        Message = "Bu email adresi zaten kayıtlı ve doğrulanmış."
+                        Message = "Bu email adresi zaten kayÄ±tlÄ± ve doÄŸrulanmÄ±ÅŸ."
                     };
                 }
 
@@ -688,7 +688,7 @@ namespace UniversiteYoklamaAPI.Services
                         return new SendCodeResponseDto
                         {
                             Success = false,
-                            Message = "Bu öğrenci numarası zaten kullanımda."
+                            Message = "Bu Ã¶ÄŸrenci numarasÄ± zaten kullanÄ±mda."
                         };
                     }
                 }
@@ -703,7 +703,7 @@ namespace UniversiteYoklamaAPI.Services
                         return new SendCodeResponseDto
                         {
                             Success = false,
-                            Message = "Geçersiz fakülte veya bölüm seçimi."
+                            Message = "GeÃ§ersiz fakÃ¼lte veya bÃ¶lÃ¼m seÃ§imi."
                         };
                     }
                 }
@@ -711,7 +711,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new SendCodeResponseDto
                 {
                     Success = true,
-                    Message = "Email ve bilgiler kullanılabilir.",
+                    Message = "Email ve bilgiler kullanÄ±labilir.",
                     Email = dto.Email
                 };
             }
@@ -721,7 +721,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new SendCodeResponseDto
                 {
                     Success = false,
-                    Message = "Kontrol işleminde hata oluştu."
+                    Message = "Kontrol iÅŸleminde hata oluÅŸtu."
                 };
             }
         }
@@ -735,7 +735,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new SendCodeResponseDto
                     {
                         Success = false,
-                        Message = "Sadece @ozal.edu.tr uzantılı email adresleri ile kayıt olunabilir."
+                        Message = "Sadece @ozal.edu.tr uzantÄ±lÄ± email adresleri ile kayÄ±t olunabilir."
                     };
                 }
 
@@ -744,7 +744,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new SendCodeResponseDto
                     {
                         Success = false,
-                        Message = "Bu email adresi zaten kayıtlı ve doğrulanmış."
+                        Message = "Bu email adresi zaten kayÄ±tlÄ± ve doÄŸrulanmÄ±ÅŸ."
                     };
                 }
 
@@ -755,7 +755,7 @@ namespace UniversiteYoklamaAPI.Services
                         return new SendCodeResponseDto
                         {
                             Success = false,
-                            Message = "Bu öğrenci numarası zaten kullanımda."
+                            Message = "Bu Ã¶ÄŸrenci numarasÄ± zaten kullanÄ±mda."
                         };
                     }
                 }
@@ -769,12 +769,12 @@ namespace UniversiteYoklamaAPI.Services
                     return new SendCodeResponseDto
                     {
                         Success = false,
-                        Message = "Geçersiz fakülte veya bölüm seçimi."
+                        Message = "GeÃ§ersiz fakÃ¼lte veya bÃ¶lÃ¼m seÃ§imi."
                     };
                 }
 
                 var verificationCode = GenerateVerificationCode();
-                var expiryTime = DateTime.UtcNow.AddMinutes(3);
+                var expiryTime = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddMinutes(3);
 
                 var unverifiedUser = await _context.Users
                     .FirstOrDefaultAsync(u => u.Email.ToLower() == dto.Email.ToLower() && !u.IsEmailVerified);
@@ -790,7 +790,7 @@ namespace UniversiteYoklamaAPI.Services
                     unverifiedUser.DepartmentId = dto.DepartmentId;
                     unverifiedUser.EmailVerificationCode = verificationCode;
                     unverifiedUser.EmailVerificationCodeExpiry = expiryTime;
-                    unverifiedUser.UpdatedDate = DateTime.UtcNow;
+                    unverifiedUser.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 }
                 else
                 {
@@ -809,8 +809,8 @@ namespace UniversiteYoklamaAPI.Services
                         IsEmailVerified = false,
                         IsActive = true,
                         TokenVersion = 0,
-                        CreatedDate = DateTime.UtcNow,
-                        UpdatedDate = DateTime.UtcNow
+                        CreatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
+                        UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now
                     };
 
                     _context.Users.Add(newUser);
@@ -825,18 +825,18 @@ namespace UniversiteYoklamaAPI.Services
                     {
                         var sent = await _emailService.SendVerificationCodeAsync(emailAddress, verificationCode);
                         if (!sent)
-                            _logger.LogWarning("Verification email gönderilemedi (silent): {Email}", emailAddress);
+                            _logger.LogWarning("Verification email gÃ¶nderilemedi (silent): {Email}", emailAddress);
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogError(ex, "Verification email gönderim hatası (background): {Email}", emailAddress);
+                        _logger.LogError(ex, "Verification email gÃ¶nderim hatasÄ± (background): {Email}", emailAddress);
                     }
                 });
 
                 return new SendCodeResponseDto
                 {
                     Success = true,
-                    Message = "Doğrulama kodu email adresinize gönderildi.",
+                    Message = "DoÄŸrulama kodu email adresinize gÃ¶nderildi.",
                     Email = dto.Email,
                     ExpiryTime = expiryTime
                 };
@@ -847,7 +847,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new SendCodeResponseDto
                 {
                     Success = false,
-                    Message = "Kayıt işleminde hata oluştu."
+                    Message = "KayÄ±t iÅŸleminde hata oluÅŸtu."
                 };
             }
         }
@@ -866,7 +866,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new AuthResponseDto
                     {
                         Success = false,
-                        Message = "Kullanıcı bulunamadı veya email zaten doğrulanmış."
+                        Message = "KullanÄ±cÄ± bulunamadÄ± veya email zaten doÄŸrulanmÄ±ÅŸ."
                     };
                 }
 
@@ -875,23 +875,23 @@ namespace UniversiteYoklamaAPI.Services
                     return new AuthResponseDto
                     {
                         Success = false,
-                        Message = "Doğrulama kodu hatalı."
+                        Message = "DoÄŸrulama kodu hatalÄ±."
                     };
                 }
 
-                if (user.EmailVerificationCodeExpiry < DateTime.UtcNow)
+                if (user.EmailVerificationCodeExpiry < UniversiteYoklamaAPI.Helpers.TimeHelper.Now)
                 {
                     return new AuthResponseDto
                     {
                         Success = false,
-                        Message = "Doğrulama kodunun süresi dolmuş."
+                        Message = "DoÄŸrulama kodunun sÃ¼resi dolmuÅŸ."
                     };
                 }
 
                 user.IsEmailVerified = true;
                 user.EmailVerificationCode = null;
                 user.EmailVerificationCodeExpiry = null;
-                user.UpdatedDate = DateTime.UtcNow;
+                user.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
                 await _context.SaveChangesAsync();
 
@@ -902,7 +902,7 @@ namespace UniversiteYoklamaAPI.Services
                     Success = true,
                     Token = token,
                     User = MapToUserDto(user),
-                    Message = "Email doğrulandı, kayıt tamamlandı."
+                    Message = "Email doÄŸrulandÄ±, kayÄ±t tamamlandÄ±."
                 };
             }
             catch (Exception ex)
@@ -911,7 +911,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new AuthResponseDto
                 {
                     Success = false,
-                    Message = "Doğrulama işleminde hata oluştu."
+                    Message = "DoÄŸrulama iÅŸleminde hata oluÅŸtu."
                 };
             }
         }
@@ -933,7 +933,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new SendCodeResponseDto
                     {
                         Success = false,
-                        Message = "Bu email adresiyle kayıtlı aktif kullanıcı bulunamadı."
+                        Message = "Bu email adresiyle kayÄ±tlÄ± aktif kullanÄ±cÄ± bulunamadÄ±."
                     };
                 }
 
@@ -942,7 +942,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new SendCodeResponseDto
                     {
                         Success = false,
-                        Message = "Kullanıcı tipi uyuşmuyor."
+                        Message = "KullanÄ±cÄ± tipi uyuÅŸmuyor."
                     };
                 }
 
@@ -953,17 +953,17 @@ namespace UniversiteYoklamaAPI.Services
                         return new SendCodeResponseDto
                         {
                             Success = false,
-                            Message = "Öğrenci numarası uyuşmuyor."
+                            Message = "Ã–ÄŸrenci numarasÄ± uyuÅŸmuyor."
                         };
                     }
                 }
 
                 var resetCode = GenerateVerificationCode();
-                var expiryTime = DateTime.UtcNow.AddMinutes(3);
+                var expiryTime = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddMinutes(3);
 
                 user.PasswordResetToken = resetCode;
                 user.PasswordResetTokenExpiry = expiryTime;
-                user.UpdatedDate = DateTime.UtcNow;
+                user.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
                 await _context.SaveChangesAsync();
 
@@ -974,18 +974,18 @@ namespace UniversiteYoklamaAPI.Services
                     {
                         var sent = await _emailService.SendPasswordResetCodeAsync(resetEmailAddress, resetCode);
                         if (!sent)
-                            _logger.LogWarning("Password reset email gönderilemedi (silent): {Email}", resetEmailAddress);
+                            _logger.LogWarning("Password reset email gÃ¶nderilemedi (silent): {Email}", resetEmailAddress);
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogError(ex, "Password reset email gönderim hatası (background): {Email}", resetEmailAddress);
+                        _logger.LogError(ex, "Password reset email gÃ¶nderim hatasÄ± (background): {Email}", resetEmailAddress);
                     }
                 });
 
                 return new SendCodeResponseDto
                 {
                     Success = true,
-                    Message = "Şifre sıfırlama kodu email adresinize gönderildi.",
+                    Message = "Åifre sÄ±fÄ±rlama kodu email adresinize gÃ¶nderildi.",
                     Email = dto.Email,
                     ExpiryTime = expiryTime
                 };
@@ -996,7 +996,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new SendCodeResponseDto
                 {
                     Success = false,
-                    Message = "Şifre sıfırlama işleminde hata oluştu."
+                    Message = "Åifre sÄ±fÄ±rlama iÅŸleminde hata oluÅŸtu."
                 };
             }
         }
@@ -1014,7 +1014,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new SendCodeResponseDto
                     {
                         Success = false,
-                        Message = "Kullanıcı bulunamadı."
+                        Message = "KullanÄ±cÄ± bulunamadÄ±."
                     };
                 }
 
@@ -1023,23 +1023,23 @@ namespace UniversiteYoklamaAPI.Services
                     return new SendCodeResponseDto
                     {
                         Success = false,
-                        Message = "Sıfırlama kodu hatalı."
+                        Message = "SÄ±fÄ±rlama kodu hatalÄ±."
                     };
                 }
 
-                if (user.PasswordResetTokenExpiry < DateTime.UtcNow)
+                if (user.PasswordResetTokenExpiry < UniversiteYoklamaAPI.Helpers.TimeHelper.Now)
                 {
                     return new SendCodeResponseDto
                     {
                         Success = false,
-                        Message = "Sıfırlama kodunun süresi dolmuş."
+                        Message = "SÄ±fÄ±rlama kodunun sÃ¼resi dolmuÅŸ."
                     };
                 }
 
                 return new SendCodeResponseDto
                 {
                     Success = true,
-                    Message = "Kod doğrulandı. Yeni şifrenizi belirleyebilirsiniz.",
+                    Message = "Kod doÄŸrulandÄ±. Yeni ÅŸifrenizi belirleyebilirsiniz.",
                     Email = dto.Email
                 };
             }
@@ -1049,7 +1049,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new SendCodeResponseDto
                 {
                     Success = false,
-                    Message = "Kod doğrulama işleminde hata oluştu."
+                    Message = "Kod doÄŸrulama iÅŸleminde hata oluÅŸtu."
                 };
             }
         }
@@ -1069,7 +1069,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new AuthResponseDto
                     {
                         Success = false,
-                        Message = "Kullanıcı bulunamadı."
+                        Message = "KullanÄ±cÄ± bulunamadÄ±."
                     };
                 }
 
@@ -1078,23 +1078,23 @@ namespace UniversiteYoklamaAPI.Services
                     return new AuthResponseDto
                     {
                         Success = false,
-                        Message = "Sıfırlama kodu hatalı."
+                        Message = "SÄ±fÄ±rlama kodu hatalÄ±."
                     };
                 }
 
-                if (user.PasswordResetTokenExpiry < DateTime.UtcNow)
+                if (user.PasswordResetTokenExpiry < UniversiteYoklamaAPI.Helpers.TimeHelper.Now)
                 {
                     return new AuthResponseDto
                     {
                         Success = false,
-                        Message = "Sıfırlama kodunun süresi dolmuş."
+                        Message = "SÄ±fÄ±rlama kodunun sÃ¼resi dolmuÅŸ."
                     };
                 }
 
                 user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
                 user.PasswordResetToken = null;
                 user.PasswordResetTokenExpiry = null;
-                user.UpdatedDate = DateTime.UtcNow;
+                user.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
                 await _deviceService.IncrementTokenVersionAsync(user.Id);
 
@@ -1107,7 +1107,7 @@ namespace UniversiteYoklamaAPI.Services
                     Success = true,
                     Token = token,
                     User = MapToUserDto(user),
-                    Message = "Şifreniz başarıyla güncellendi."
+                    Message = "Åifreniz baÅŸarÄ±yla gÃ¼ncellendi."
                 };
             }
             catch (Exception ex)
@@ -1116,7 +1116,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new AuthResponseDto
                 {
                     Success = false,
-                    Message = "Şifre güncelleme işleminde hata oluştu."
+                    Message = "Åifre gÃ¼ncelleme iÅŸleminde hata oluÅŸtu."
                 };
             }
         }
@@ -1127,17 +1127,17 @@ namespace UniversiteYoklamaAPI.Services
             {
                 var user = await _context.Users.FindAsync(userId);
                 if (user == null)
-                    return new AuthResponseDto { Success = false, Message = "Kullanıcı bulunamadı." };
+                    return new AuthResponseDto { Success = false, Message = "KullanÄ±cÄ± bulunamadÄ±." };
 
                 if (!BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, user.PasswordHash))
-                    return new AuthResponseDto { Success = false, Message = "Mevcut şifre hatalı." };
+                    return new AuthResponseDto { Success = false, Message = "Mevcut ÅŸifre hatalÄ±." };
 
                 if (dto.CurrentPassword == dto.NewPassword)
-                    return new AuthResponseDto { Success = false, Message = "Yeni şifre mevcut şifre ile aynı olamaz." };
+                    return new AuthResponseDto { Success = false, Message = "Yeni ÅŸifre mevcut ÅŸifre ile aynÄ± olamaz." };
 
                 user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
                 user.ForcePasswordChange = false;
-                user.UpdatedDate = DateTime.UtcNow;
+                user.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
                 await _deviceService.IncrementTokenVersionAsync(userId);
                 await _context.SaveChangesAsync();
@@ -1147,13 +1147,13 @@ namespace UniversiteYoklamaAPI.Services
                 return new AuthResponseDto
                 {
                     Success = true,
-                    Message = "Şifreniz başarıyla güncellendi."
+                    Message = "Åifreniz baÅŸarÄ±yla gÃ¼ncellendi."
                 };
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error in ChangePasswordAsync for user {UserId}", userId);
-                return new AuthResponseDto { Success = false, Message = "Şifre değiştirme sırasında hata oluştu." };
+                return new AuthResponseDto { Success = false, Message = "Åifre deÄŸiÅŸtirme sÄ±rasÄ±nda hata oluÅŸtu." };
             }
         }
 
@@ -1166,7 +1166,7 @@ namespace UniversiteYoklamaAPI.Services
             return Task.FromResult(new AuthResponseDto
             {
                 Success = false,
-                Message = "Lütfen email doğrulamalı kayıt sistemini kullanınız."
+                Message = "LÃ¼tfen email doÄŸrulamalÄ± kayÄ±t sistemini kullanÄ±nÄ±z."
             });
         }
 
@@ -1175,7 +1175,7 @@ namespace UniversiteYoklamaAPI.Services
             return Task.FromResult(new ForgotPasswordResponseDto
             {
                 Success = false,
-                Message = "Lütfen yeni şifre sıfırlama sistemini kullanınız."
+                Message = "LÃ¼tfen yeni ÅŸifre sÄ±fÄ±rlama sistemini kullanÄ±nÄ±z."
             });
         }
 
@@ -1184,7 +1184,7 @@ namespace UniversiteYoklamaAPI.Services
             return Task.FromResult(new AuthResponseDto
             {
                 Success = false,
-                Message = "Lütfen yeni şifre sıfırlama sistemini kullanınız."
+                Message = "LÃ¼tfen yeni ÅŸifre sÄ±fÄ±rlama sistemini kullanÄ±nÄ±z."
             });
         }
 
@@ -1204,7 +1204,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new SendCodeResponseDto
                     {
                         Success = true,
-                        Message = "Eğer bu e-posta adresine kayıtlı bir hesap varsa, doğrulama kodu gönderildi."
+                        Message = "EÄŸer bu e-posta adresine kayÄ±tlÄ± bir hesap varsa, doÄŸrulama kodu gÃ¶nderildi."
                     };
                 }
 
@@ -1213,23 +1213,23 @@ namespace UniversiteYoklamaAPI.Services
                     return new SendCodeResponseDto
                     {
                         Success = false,
-                        Message = "Cihaz değişiklik talebi sadece öğrenciler için geçerlidir."
+                        Message = "Cihaz deÄŸiÅŸiklik talebi sadece Ã¶ÄŸrenciler iÃ§in geÃ§erlidir."
                     };
                 }
 
                 if (user.DeviceChangeVerificationCodeExpiry.HasValue &&
-                    user.DeviceChangeVerificationCodeExpiry.Value > DateTime.UtcNow)
+                    user.DeviceChangeVerificationCodeExpiry.Value > UniversiteYoklamaAPI.Helpers.TimeHelper.Now)
                 {
                     return new SendCodeResponseDto
                     {
                         Success = false,
-                        Message = "Zaten bir doğrulama kodu gönderildi. Lütfen süresinin dolmasını bekleyin."
+                        Message = "Zaten bir doÄŸrulama kodu gÃ¶nderildi. LÃ¼tfen sÃ¼resinin dolmasÄ±nÄ± bekleyin."
                     };
                 }
 
                 var code = GenerateVerificationCode();
                 user.DeviceChangeVerificationCode = code;
-                user.DeviceChangeVerificationCodeExpiry = DateTime.UtcNow.AddMinutes(3);
+                user.DeviceChangeVerificationCodeExpiry = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddMinutes(3);
                 user.DeviceChangeVerifiedToken = null;
                 user.DeviceChangeVerifiedTokenExpiry = null;
 
@@ -1244,7 +1244,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new SendCodeResponseDto
                 {
                     Success = true,
-                    Message = "Doğrulama kodu e-posta adresinize gönderildi."
+                    Message = "DoÄŸrulama kodu e-posta adresinize gÃ¶nderildi."
                 };
             }
             catch (Exception ex)
@@ -1253,7 +1253,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new SendCodeResponseDto
                 {
                     Success = false,
-                    Message = "Kod gönderilirken bir hata oluştu. Lütfen tekrar deneyin."
+                    Message = "Kod gÃ¶nderilirken bir hata oluÅŸtu. LÃ¼tfen tekrar deneyin."
                 };
             }
         }
@@ -1270,18 +1270,18 @@ namespace UniversiteYoklamaAPI.Services
                     return new DeviceChangeVerifyResponseDto
                     {
                         Success = false,
-                        Message = "Geçersiz doğrulama bilgileri."
+                        Message = "GeÃ§ersiz doÄŸrulama bilgileri."
                     };
                 }
 
                 if (string.IsNullOrEmpty(user.DeviceChangeVerificationCode) ||
                     !user.DeviceChangeVerificationCodeExpiry.HasValue ||
-                    user.DeviceChangeVerificationCodeExpiry.Value < DateTime.UtcNow)
+                    user.DeviceChangeVerificationCodeExpiry.Value < UniversiteYoklamaAPI.Helpers.TimeHelper.Now)
                 {
                     return new DeviceChangeVerifyResponseDto
                     {
                         Success = false,
-                        Message = "Doğrulama kodunun süresi dolmuş. Lütfen yeni kod isteyin."
+                        Message = "DoÄŸrulama kodunun sÃ¼resi dolmuÅŸ. LÃ¼tfen yeni kod isteyin."
                     };
                 }
 
@@ -1290,7 +1290,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new DeviceChangeVerifyResponseDto
                     {
                         Success = false,
-                        Message = "Geçersiz doğrulama kodu."
+                        Message = "GeÃ§ersiz doÄŸrulama kodu."
                     };
                 }
 
@@ -1300,7 +1300,7 @@ namespace UniversiteYoklamaAPI.Services
                 var verifiedToken = Convert.ToBase64String(tokenBytes);
 
                 user.DeviceChangeVerifiedToken = verifiedToken;
-                user.DeviceChangeVerifiedTokenExpiry = DateTime.UtcNow.AddMinutes(10);
+                user.DeviceChangeVerifiedTokenExpiry = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddMinutes(10);
                 user.DeviceChangeVerificationCode = null;
                 user.DeviceChangeVerificationCodeExpiry = null;
 
@@ -1317,7 +1317,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new DeviceChangeVerifyResponseDto
                 {
                     Success = true,
-                    Message = "Doğrulama başarılı.",
+                    Message = "DoÄŸrulama baÅŸarÄ±lÄ±.",
                     VerifiedToken = verifiedToken,
                     Email = user.Email,
                     Quota = new DeviceChangeQuotaDto
@@ -1336,7 +1336,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new DeviceChangeVerifyResponseDto
                 {
                     Success = false,
-                    Message = "Doğrulama sırasında bir hata oluştu."
+                    Message = "DoÄŸrulama sÄ±rasÄ±nda bir hata oluÅŸtu."
                 };
             }
         }
@@ -1354,18 +1354,18 @@ namespace UniversiteYoklamaAPI.Services
                     return new DeviceChangeSubmitResponseDto
                     {
                         Success = false,
-                        Message = "Geçersiz istek."
+                        Message = "GeÃ§ersiz istek."
                     };
                 }
 
                 if (string.IsNullOrEmpty(user.DeviceChangeVerifiedToken) ||
                     !user.DeviceChangeVerifiedTokenExpiry.HasValue ||
-                    user.DeviceChangeVerifiedTokenExpiry.Value < DateTime.UtcNow)
+                    user.DeviceChangeVerifiedTokenExpiry.Value < UniversiteYoklamaAPI.Helpers.TimeHelper.Now)
                 {
                     return new DeviceChangeSubmitResponseDto
                     {
                         Success = false,
-                        Message = "Doğrulama tokeninin süresi dolmuş. Lütfen baştan başlayın."
+                        Message = "DoÄŸrulama tokeninin sÃ¼resi dolmuÅŸ. LÃ¼tfen baÅŸtan baÅŸlayÄ±n."
                     };
                 }
 
@@ -1374,7 +1374,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new DeviceChangeSubmitResponseDto
                     {
                         Success = false,
-                        Message = "Geçersiz doğrulama tokeni."
+                        Message = "GeÃ§ersiz doÄŸrulama tokeni."
                     };
                 }
 
@@ -1386,7 +1386,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new DeviceChangeSubmitResponseDto
                     {
                         Success = false,
-                        Message = "Zaten bekleyen bir cihaz değişiklik talebiniz var. Lütfen sonucunu bekleyin."
+                        Message = "Zaten bekleyen bir cihaz deÄŸiÅŸiklik talebiniz var. LÃ¼tfen sonucunu bekleyin."
                     };
                 }
 
@@ -1398,7 +1398,7 @@ namespace UniversiteYoklamaAPI.Services
                     Reason = reason,
                     DocumentPath = documentPath,
                     Status = DeviceChangeStatus.Pending,
-                    RequestedAt = DateTime.UtcNow
+                    RequestedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now
                 };
 
                 _context.Set<DeviceChangeRequest>().Add(request);
@@ -1415,7 +1415,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new DeviceChangeSubmitResponseDto
                 {
                     Success = true,
-                    Message = "Cihaz değişiklik talebiniz başarıyla oluşturuldu. Yöneticiniz onayladığında e-posta ile bilgilendirileceksiniz.",
+                    Message = "Cihaz deÄŸiÅŸiklik talebiniz baÅŸarÄ±yla oluÅŸturuldu. YÃ¶neticiniz onayladÄ±ÄŸÄ±nda e-posta ile bilgilendirileceksiniz.",
                     RequestId = request.Id
                 };
             }
@@ -1425,7 +1425,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new DeviceChangeSubmitResponseDto
                 {
                     Success = false,
-                    Message = "Talep oluşturulurken bir hata oluştu."
+                    Message = "Talep oluÅŸturulurken bir hata oluÅŸtu."
                 };
             }
         }
@@ -1482,14 +1482,14 @@ namespace UniversiteYoklamaAPI.Services
                     await _deviceService.LogAuditAsync(
                         AuditActions.LoginFailed,
                         null,
-                        $"Backup code login: Email/şifre hatalı — {dto.Email}",
+                        $"Backup code login: Email/ÅŸifre hatalÄ± â€” {dto.Email}",
                         ipAddress, userAgent, "/api/auth/login-with-backup-code",
-                        false, "Email veya şifre hatalı");
+                        false, "Email veya ÅŸifre hatalÄ±");
 
                     return new AuthResponseWithDeviceDto
                     {
                         Success = false,
-                        Message = "Email veya şifre hatalı."
+                        Message = "Email veya ÅŸifre hatalÄ±."
                     };
                 }
 
@@ -1498,7 +1498,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new AuthResponseWithDeviceDto
                     {
                         Success = false,
-                        Message = "Email adresiniz henüz doğrulanmamış."
+                        Message = "Email adresiniz henÃ¼z doÄŸrulanmamÄ±ÅŸ."
                     };
                 }
 
@@ -1507,7 +1507,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new AuthResponseWithDeviceDto
                     {
                         Success = false,
-                        Message = "Hesabınız aktif değil. Sistem yöneticisi ile iletişime geçin."
+                        Message = "HesabÄ±nÄ±z aktif deÄŸil. Sistem yÃ¶neticisi ile iletiÅŸime geÃ§in."
                     };
                 }
 
@@ -1516,7 +1516,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new AuthResponseWithDeviceDto
                     {
                         Success = false,
-                        Message = "Yedek kod ile giriş sadece öğrenci hesapları için geçerlidir."
+                        Message = "Yedek kod ile giriÅŸ sadece Ã¶ÄŸrenci hesaplarÄ± iÃ§in geÃ§erlidir."
                     };
                 }
 
@@ -1527,7 +1527,7 @@ namespace UniversiteYoklamaAPI.Services
                     {
                         await _deviceService.LogAuditAsync(
                             AuditActions.LoginFailed, user.Id,
-                            $"Backup code login engellendi — DPoP cross-user conflict (dpopOwner={dpopConflict.UserId})",
+                            $"Backup code login engellendi â€” DPoP cross-user conflict (dpopOwner={dpopConflict.UserId})",
                             ipAddress, userAgent, "/api/auth/login-with-backup-code",
                             false, "Cross-user DPoP conflict");
 
@@ -1535,7 +1535,7 @@ namespace UniversiteYoklamaAPI.Services
                         {
                             Success = false,
                             DeviceConflict = true,
-                            Message = "Bu cihaz başka bir kullanıcıya kayıtlı. Lütfen kendi cihazınızdan tekrar deneyin veya cihaz değişiklik talebi yapın.",
+                            Message = "Bu cihaz baÅŸka bir kullanÄ±cÄ±ya kayÄ±tlÄ±. LÃ¼tfen kendi cihazÄ±nÄ±zdan tekrar deneyin veya cihaz deÄŸiÅŸiklik talebi yapÄ±n.",
                         };
                     }
                 }
@@ -1575,16 +1575,16 @@ namespace UniversiteYoklamaAPI.Services
                         user.Id,
                         null,
                         ipAddress, userAgent, "/api/auth/login-with-backup-code",
-                        false, "Yedek kod eşleşmedi");
+                        false, "Yedek kod eÅŸleÅŸmedi");
 
                     return new AuthResponseWithDeviceDto
                     {
                         Success = false,
-                        Message = "Yedek kod geçersiz veya zaten kullanılmış."
+                        Message = "Yedek kod geÃ§ersiz veya zaten kullanÄ±lmÄ±ÅŸ."
                     };
                 }
 
-                match.UsedAt = DateTime.UtcNow;
+                match.UsedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 match.UsedFromIp = ipAddress;
                 var remaining = activeCodes.Count - 1;
 
@@ -1605,7 +1605,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new AuthResponseWithDeviceDto
                     {
                         Success = true,
-                        Message = "Tek seferlik giriş yapıldı. JWT 1 saat geçerli olacak.",
+                        Message = "Tek seferlik giriÅŸ yapÄ±ldÄ±. JWT 1 saat geÃ§erli olacak.",
                         Token = tempToken,
                         User = MapToUserDto(user),
                         RemainingBackupCodes = remaining,
@@ -1645,7 +1645,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new AuthResponseWithDeviceDto
                     {
                         Success = false,
-                        Message = regOptions.Message ?? "Yeni cihaz kaydı başlatılamadı."
+                        Message = regOptions.Message ?? "Yeni cihaz kaydÄ± baÅŸlatÄ±lamadÄ±."
                     };
                 }
 
@@ -1658,7 +1658,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new AuthResponseWithDeviceDto
                 {
                     Success = true,
-                    Message = "Yedek kod doğrulandı. Yeni cihazınızı kaydedin.",
+                    Message = "Yedek kod doÄŸrulandÄ±. Yeni cihazÄ±nÄ±zÄ± kaydedin.",
                     WebAuthnRequired = true,
                     WebAuthnRegistered = false,
                     RegistrationOptionsJson = regOptions.OptionsJson,
@@ -1675,7 +1675,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new AuthResponseWithDeviceDto
                 {
                     Success = false,
-                    Message = "Bir hata oluştu. Lütfen tekrar deneyin."
+                    Message = "Bir hata oluÅŸtu. LÃ¼tfen tekrar deneyin."
                 };
             }
         }

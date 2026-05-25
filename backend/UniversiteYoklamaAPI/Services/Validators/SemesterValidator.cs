@@ -47,29 +47,6 @@ namespace UniversiteYoklamaAPI.Services.Validators
             ValidateExamRange("final", s.FinalStartDate, s.FinalEndDate, s.StartDate, s.EndDate, errors);
             ValidateExamRange("makeup", s.MakeupStartDate, s.MakeupEndDate, s.StartDate, s.EndDate, errors);
 
-            // 5. SemesterBreak dönem aralığında
-            if (s.SemesterBreakStart.HasValue && s.SemesterBreakEnd.HasValue)
-            {
-                if (s.SemesterBreakStart.Value >= s.SemesterBreakEnd.Value)
-                    errors.Add("semester.validation.breakEndBeforeStart");
-                else if (s.SemesterBreakStart.Value < s.StartDate || s.SemesterBreakEnd.Value > s.EndDate)
-                    errors.Add("semester.validation.breakOutsideRange");
-            }
-            else if (s.SemesterBreakStart.HasValue != s.SemesterBreakEnd.HasValue)
-            {
-                errors.Add("semester.validation.breakRangeIncomplete");
-            }
-
-            // 6. TeachingWeeks aralığı
-            if (s.TeachingWeeks < 5 || s.TeachingWeeks > 20)
-                errors.Add("semester.validation.teachingWeeksOutOfRange");
-
-            // 7. Devam eşiği aralığı
-            if (s.AttendanceThresholdTheory < 50m || s.AttendanceThresholdTheory > 100m)
-                errors.Add("semester.validation.thresholdTheoryOutOfRange");
-            if (s.AttendanceThresholdPractice < 50m || s.AttendanceThresholdPractice > 100m)
-                errors.Add("semester.validation.thresholdPracticeOutOfRange");
-
             // 8. Term-AcademicYear tutarlılığı (Fall: Aug-Nov start; Spring: Jan-Apr start)
             if (!IsTermConsistentWithStartMonth(s.Term, s.StartDate.Month))
                 errors.Add("semester.validation.termDateMismatch");

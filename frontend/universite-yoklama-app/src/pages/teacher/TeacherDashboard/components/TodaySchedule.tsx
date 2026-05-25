@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -27,7 +28,7 @@ const getSessionStatus = (startTime: string, endTime: string, hasActiveSession: 
     if (statusVal === 'InProgress') return true;
     if (statusVal !== 'Upcoming') return false;
     try {
-      const now = new Date();
+      const now = getNow();
       const start = parse(startTime, 'HH:mm:ss', now);
       const minutesUntilStart = (start.getTime() - now.getTime()) / 60000;
       return minutesUntilStart <= 30;
@@ -43,7 +44,7 @@ const getSessionStatus = (startTime: string, endTime: string, hasActiveSession: 
     };
   }
 
-  const now = new Date();
+  const now = getNow();
   try {
     const start = parse(startTime, 'HH:mm:ss', now);
     const end = parse(endTime, 'HH:mm:ss', now);

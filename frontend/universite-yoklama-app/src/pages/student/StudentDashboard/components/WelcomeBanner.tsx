@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { motion } from 'framer-motion';
@@ -20,7 +21,7 @@ export default function WelcomeBanner({ userName, rightSlot, className }: Readon
   const dateFnsLocale = dateFnsLocaleMap[language as keyof typeof dateFnsLocaleMap] ?? tr;
 
   const getGreeting = () => {
-    const hour = new Date().getHours();
+    const hour = getNow().getHours();
     if (hour < 6) return { text: t('dashboard.goodNight'), icon: Moon };
     if (hour < 12) return { text: t('dashboard.greeting'), icon: Sun };
     if (hour < 18) return { text: t('dashboard.goodDay'), icon: CloudSun };
@@ -29,7 +30,7 @@ export default function WelcomeBanner({ userName, rightSlot, className }: Readon
 
   const greeting = getGreeting();
   const GreetingIcon = greeting.icon;
-  const today = new Date();
+  const today = getNow();
   const reducedMotion = usePrefersReducedMotion();
 
   return (

@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -58,7 +59,7 @@ export default function DurationModal({
     return (h || 0) * 60 + (m || 0);
   };
   const sessionEndMinutes = session.endTime ? parseTimeToMinutes(session.endTime) : Infinity;
-  const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+  const nowMinutes = getNow().getHours() * 60 + getNow().getMinutes();
   const remainingSessionMinutes = Math.max(1, sessionEndMinutes - nowMinutes);
 
   const rawDuration =

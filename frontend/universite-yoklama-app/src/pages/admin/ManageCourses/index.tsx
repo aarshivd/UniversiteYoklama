@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -159,7 +160,7 @@ export default function ManageCourses() {
       colWidths: [5, 14, 35, 28, 12, 16, 10],
     });
     XLSX.utils.book_append_sheet(wb, ws, 'Dersler');
-    XLSX.writeFile(wb, `ders_listesi_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.writeFile(wb, `ders_listesi_${getNow().toISOString().slice(0, 10)}.xlsx`);
     toast.success(t('admin.studentListExport'));
   };
 

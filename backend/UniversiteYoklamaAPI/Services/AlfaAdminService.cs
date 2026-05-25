@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
@@ -83,7 +83,7 @@ namespace UniversiteYoklamaAPI.Services
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogWarning(ex, "Bölüm {DeptId} risk hesaplama hatası", deptId);
+                        _logger.LogWarning(ex, "BÃ¶lÃ¼m {DeptId} risk hesaplama hatasÄ±", deptId);
                     }
                 }
 
@@ -138,7 +138,7 @@ namespace UniversiteYoklamaAPI.Services
             var faculty = await _context.Faculties.FirstOrDefaultAsync(f => f.Id == facultyId && f.IsActive);
             if (faculty == null)
             {
-                throw new ArgumentException("Fakülte bulunamadı.");
+                throw new ArgumentException("FakÃ¼lte bulunamadÄ±.");
             }
 
             var departments = await _context.Departments
@@ -246,7 +246,7 @@ namespace UniversiteYoklamaAPI.Services
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "Risk hesaplama hatası: DeptId={DeptId}", deptId);
+                    _logger.LogWarning(ex, "Risk hesaplama hatasÄ±: DeptId={DeptId}", deptId);
                 }
             }
 
@@ -469,7 +469,7 @@ namespace UniversiteYoklamaAPI.Services
 
                 if (superAdmin == null)
                 {
-                    return new RoleChangeResultDto { Success = false, Message = "SuperAdmin bulunamadı veya aktif değil." };
+                    return new RoleChangeResultDto { Success = false, Message = "SuperAdmin bulunamadÄ± veya aktif deÄŸil." };
                 }
 
                 var newFaculty = await _context.Faculties
@@ -477,12 +477,12 @@ namespace UniversiteYoklamaAPI.Services
 
                 if (newFaculty == null)
                 {
-                    return new RoleChangeResultDto { Success = false, Message = "Hedef fakülte bulunamadı veya aktif değil." };
+                    return new RoleChangeResultDto { Success = false, Message = "Hedef fakÃ¼lte bulunamadÄ± veya aktif deÄŸil." };
                 }
 
                 if (newFaculty.DeanId != null)
                 {
-                    return new RoleChangeResultDto { Success = false, Message = "Hedef fakültede zaten bir dekan mevcut. Önce mevcut dekanı kaldırın." };
+                    return new RoleChangeResultDto { Success = false, Message = "Hedef fakÃ¼ltede zaten bir dekan mevcut. Ã–nce mevcut dekanÄ± kaldÄ±rÄ±n." };
                 }
 
                 if (superAdmin.FacultyId.HasValue)
@@ -495,27 +495,27 @@ namespace UniversiteYoklamaAPI.Services
                 }
 
                 superAdmin.FacultyId = newFacultyId;
-                superAdmin.UpdatedDate = DateTime.UtcNow;
+                superAdmin.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 newFaculty.DeanId = superAdmin.Id;
 
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation("Dekan {SuperAdminId} fakülte {NewFacultyId}'e yeniden atandı", superAdminId, newFacultyId);
+                _logger.LogInformation("Dekan {SuperAdminId} fakÃ¼lte {NewFacultyId}'e yeniden atandÄ±", superAdminId, newFacultyId);
 
                 return new RoleChangeResultDto
                 {
                     Success = true,
-                    Message = $"Dekan başarıyla {newFaculty.Name} fakültesine atandı.",
+                    Message = $"Dekan baÅŸarÄ±yla {newFaculty.Name} fakÃ¼ltesine atandÄ±.",
                     UserId = superAdmin.Id,
                     PreviousRole = UserRoles.SuperAdmin,
                     NewRole = UserRoles.SuperAdmin,
-                    ChangedAt = DateTime.UtcNow
+                    ChangedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now
                 };
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Dekan yeniden atanırken hata oluştu: SuperAdminId={SuperAdminId}, NewFacultyId={NewFacultyId}", superAdminId, newFacultyId);
-                return new RoleChangeResultDto { Success = false, Message = "İşlem sırasında bir hata oluştu." };
+                _logger.LogError(ex, "Dekan yeniden atanÄ±rken hata oluÅŸtu: SuperAdminId={SuperAdminId}, NewFacultyId={NewFacultyId}", superAdminId, newFacultyId);
+                return new RoleChangeResultDto { Success = false, Message = "Ä°ÅŸlem sÄ±rasÄ±nda bir hata oluÅŸtu." };
             }
         }
 
@@ -533,7 +533,7 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     faculty.DeanId = sa.Id;
                     fixedCount++;
-                    _logger.LogInformation("Dekan ataması düzeltildi: UserId={UserId}, FacultyId={FacultyId}", sa.Id, faculty.Id);
+                    _logger.LogInformation("Dekan atamasÄ± dÃ¼zeltildi: UserId={UserId}, FacultyId={FacultyId}", sa.Id, faculty.Id);
                 }
             }
 
@@ -550,7 +550,7 @@ namespace UniversiteYoklamaAPI.Services
             var department = await _context.Departments.FirstOrDefaultAsync(d => d.Id == departmentId && d.IsActive);
             if (department == null)
             {
-                return new RoleChangeResultDto { Success = false, Message = "Bölüm bulunamadı." };
+                return new RoleChangeResultDto { Success = false, Message = "BÃ¶lÃ¼m bulunamadÄ±." };
             }
 
             return await _roleManagementService.PromoteTeacherToAdminAsync(
@@ -567,7 +567,7 @@ namespace UniversiteYoklamaAPI.Services
                 .FirstOrDefaultAsync(u => u.Id == adminId && u.UserType == UserRoles.Admin);
             if (admin?.Department == null)
             {
-                return new RoleChangeResultDto { Success = false, Message = "Admin bulunamadı." };
+                return new RoleChangeResultDto { Success = false, Message = "Admin bulunamadÄ±." };
             }
 
             return await _roleManagementService.DemoteAdminToTeacherAsync(
@@ -648,7 +648,7 @@ namespace UniversiteYoklamaAPI.Services
             var existing = await _context.Faculties.AnyAsync(f => f.Name.ToLower() == dto.Name.ToLower() && f.IsActive);
             if (existing)
             {
-                throw new ArgumentException("Bu isimde bir fakülte zaten mevcut.");
+                throw new ArgumentException("Bu isimde bir fakÃ¼lte zaten mevcut.");
             }
 
             var faculty = new Faculty
@@ -657,14 +657,14 @@ namespace UniversiteYoklamaAPI.Services
                 Code = dto.Code,
                 Type = dto.Type,
                 IsActive = true,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now
             };
 
             _context.Faculties.Add(faculty);
             await _context.SaveChangesAsync();
             _cache.Remove(FacultiesCacheKey);
 
-            _logger.LogInformation("Yeni fakülte oluşturuldu: {FacultyName}, Oluşturan: {CreatorId}", dto.Name, creatorId);
+            _logger.LogInformation("Yeni fakÃ¼lte oluÅŸturuldu: {FacultyName}, OluÅŸturan: {CreatorId}", dto.Name, creatorId);
 
             return new FacultyDetailDto
             {
@@ -690,13 +690,13 @@ namespace UniversiteYoklamaAPI.Services
             var faculty = await _context.Faculties.FirstOrDefaultAsync(f => f.Id == facultyId);
             if (faculty == null)
             {
-                throw new ArgumentException("Fakülte bulunamadı.");
+                throw new ArgumentException("FakÃ¼lte bulunamadÄ±.");
             }
 
             var existing = await _context.Faculties.AnyAsync(f => f.Id != facultyId && f.Name.ToLower() == dto.Name.ToLower() && f.IsActive);
             if (existing)
             {
-                throw new ArgumentException("Bu isimde başka bir fakülte zaten mevcut.");
+                throw new ArgumentException("Bu isimde baÅŸka bir fakÃ¼lte zaten mevcut.");
             }
 
             faculty.Name = dto.Name;
@@ -719,20 +719,20 @@ namespace UniversiteYoklamaAPI.Services
 
             if (faculty == null)
             {
-                throw new ArgumentException("Fakülte bulunamadı.");
+                throw new ArgumentException("FakÃ¼lte bulunamadÄ±.");
             }
 
             var hasActiveDepartments = faculty.Departments.Any(d => d.IsActive);
             if (hasActiveDepartments)
             {
-                throw new InvalidOperationException("Aktif bölümleri olan fakülte silinemez. Önce bölümleri kaldırın.");
+                throw new InvalidOperationException("Aktif bÃ¶lÃ¼mleri olan fakÃ¼lte silinemez. Ã–nce bÃ¶lÃ¼mleri kaldÄ±rÄ±n.");
             }
 
             faculty.IsActive = false;
             await _context.SaveChangesAsync();
             _cache.Remove(FacultiesCacheKey);
 
-            _logger.LogInformation("Fakülte silindi (soft delete): {FacultyId}", facultyId);
+            _logger.LogInformation("FakÃ¼lte silindi (soft delete): {FacultyId}", facultyId);
             return true;
         }
 
@@ -760,7 +760,7 @@ namespace UniversiteYoklamaAPI.Services
                 TotalAttendanceRecords = totalAttendanceRecords,
                 PendingExcuses = pendingExcuses,
                 OverallAttendanceRate = Math.Round(overallRate, 2),
-                LastUpdated = DateTime.UtcNow
+                LastUpdated = UniversiteYoklamaAPI.Helpers.TimeHelper.Now
             };
         }
 

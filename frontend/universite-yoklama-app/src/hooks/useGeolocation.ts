@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -117,7 +118,7 @@ export const useGeolocation = (options: UseGeolocationOptions = {}): UseGeolocat
           timestamp: pos.timestamp,
         };
         setPosition(locationData);
-        setLastUpdated(new Date());
+        setLastUpdated(getNow());
         setLoading(false);
         setIsRefreshing(false);
         setError(null);

@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
@@ -39,7 +40,7 @@ const formatAccuracy = (meters: number): string => {
 };
 
 const getRelativeTime = (date: Date): string => {
-  const now = new Date();
+  const now = getNow();
   const diffMs = now.getTime() - date.getTime();
   const diffSec = Math.floor(diffMs / 1000);
   if (diffSec < 5) return 'Şimdi';

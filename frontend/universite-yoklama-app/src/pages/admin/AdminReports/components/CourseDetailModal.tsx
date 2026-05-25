@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -180,7 +181,7 @@ export default function CourseDetailModal({
 
   const handleExportExcel = () => {
     if (regularSessions.length === 0) return;
-    const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+    const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
     const headers = ['#', t('common.date'), t('common.time'), t('admin.type'), t('admin.classroom'), t('admin.building'), t('admin.attended'), t('admin.enrolled'), t('admin.attendancePercentage'), t('common.status')];
     const data = regularSessions.map((s, i) => {
       const rate = s.isCompleted && s.enrolledStudentsCount > 0

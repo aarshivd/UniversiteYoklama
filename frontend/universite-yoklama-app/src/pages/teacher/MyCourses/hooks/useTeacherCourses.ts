@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 import { useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { coursesApi, attendanceApi, reportsApi, examApi } from '@/services/api';
@@ -184,7 +185,7 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
   }, [exams]);
 
   const examWeekInfo = useMemo<ExamWeekInfo>(() => {
-    return getExamWeekInfo(new Date(), currentSemester);
+    return getExamWeekInfo(getNow(), currentSemester);
   }, [currentSemester]);
 
   const filteredCourses = useMemo<TeacherCourse[]>(() => {

@@ -27,10 +27,6 @@ const baseSemesterSchema = z.object({
   term: z.nativeEnum(Term).default(Term.Fall),
   instructionType: z.nativeEnum(InstructionType).default(InstructionType.Regular),
   teachingWeeks: z.number().int().min(5, 'En az 5 hafta').max(20, 'En fazla 20 hafta').default(14),
-  attendanceThresholdTheory: z.number().min(50, 'En az %50').max(100, 'En fazla %100').default(70),
-  attendanceThresholdPractice: z.number().min(50, 'En az %50').max(100, 'En fazla %100').default(80),
-  semesterBreakStart: z.string().optional(),
-  semesterBreakEnd: z.string().optional(),
 });
 
 type ExamDateFields = {
@@ -91,10 +87,9 @@ const examDateValidation = (data: ExamDateFields, ctx: z.RefinementCtx) => {
   validateExamRange('makeupStartDate', 'makeupEndDate', 'Bütünleme');
 };
 
-// F5 fix: Sınav sıralama + SemesterBreak validation (yoklama-odaklı)
+// F5 fix: Sınav sıralama validation (yoklama-odaklı)
 const yoklamaValidation = (data: { startDate: string; endDate: string;
   midtermEndDate?: string; finalStartDate?: string; finalEndDate?: string; makeupStartDate?: string;
-  semesterBreakStart?: string; semesterBreakEnd?: string;
 }, ctx: z.RefinementCtx) => {
   if (data.midtermEndDate && data.finalStartDate
     && new Date(data.midtermEndDate) > new Date(data.finalStartDate)) {
@@ -110,31 +105,6 @@ const yoklamaValidation = (data: { startDate: string; endDate: string;
       code: z.ZodIssueCode.custom,
       message: 'Final bitişi bütünlemeden önce olmalı',
       path: ['makeupStartDate'],
-    });
-  }
-  if (data.semesterBreakStart && data.semesterBreakEnd) {
-    if (new Date(data.semesterBreakEnd) <= new Date(data.semesterBreakStart)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Tatil bitişi başlangıçtan sonra olmalı',
-        path: ['semesterBreakEnd'],
-      });
-    }
-    const semStart = new Date(data.startDate);
-    const semEnd = new Date(data.endDate);
-    if (new Date(data.semesterBreakStart) < semStart
-      || new Date(data.semesterBreakEnd) > semEnd) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Yarıyıl tatili dönem tarihleri içinde olmalı',
-        path: ['semesterBreakStart'],
-      });
-    }
-  } else if (!!data.semesterBreakStart !== !!data.semesterBreakEnd) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: 'Tatil için hem başlangıç hem bitiş tarihi girilmeli',
-      path: ['semesterBreakEnd'],
     });
   }
 };

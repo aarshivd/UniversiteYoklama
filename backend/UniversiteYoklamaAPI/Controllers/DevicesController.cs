@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -38,7 +38,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var userId = GetCurrentUserId();
                 if (userId == null)
-                    return Unauthorized(ApiResponseDto<StudentDeviceDto>.ErrorResult("Oturum geçersiz"));
+                    return Unauthorized(ApiResponseDto<StudentDeviceDto>.ErrorResult("Oturum geÃ§ersiz"));
 
                 var platform = PlatformDetector.DetectPlatform(Request);
                 var device = await _deviceService.GetActiveDeviceAsync(userId.Value, platform)
@@ -73,7 +73,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting device info");
-                return StatusCode(500, ApiResponseDto<StudentDeviceDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<StudentDeviceDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -84,7 +84,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var userId = GetCurrentUserId();
                 if (userId == null)
-                    return Unauthorized(ApiResponseDto<List<MyDeviceDto>>.ErrorResult("Oturum geçersiz"));
+                    return Unauthorized(ApiResponseDto<List<MyDeviceDto>>.ErrorResult("Oturum geÃ§ersiz"));
 
                 var studentDevices = await _context.StudentDevices
                     .Where(d => d.UserId == userId.Value && d.IsActive)
@@ -133,7 +133,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting my devices");
-                return StatusCode(500, ApiResponseDto<List<MyDeviceDto>>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<List<MyDeviceDto>>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -144,15 +144,15 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var userId = GetCurrentUserId();
                 if (userId == null)
-                    return Unauthorized(ApiResponseDto<object>.ErrorResult("Oturum geçersiz"));
+                    return Unauthorized(ApiResponseDto<object>.ErrorResult("Oturum geÃ§ersiz"));
 
                 var maxSelfService = _configuration.GetValue<int>("DeviceSettings:MaxSelfServiceChangesPerSemester", 2);
                 var selfServiceCount = await _deviceService.GetSemesterSelfServiceCountAsync(userId.Value);
                 if (selfServiceCount >= maxSelfService)
                 {
                     return BadRequest(ApiResponseDto<object>.ErrorResult(
-                        $"Bu dönem self-service değişim hakkınız doldu ({selfServiceCount}/{maxSelfService}). " +
-                        "Yeni cihaz değişikliği için 'Cihaz Değişiklik Talebi' yapın."));
+                        $"Bu dÃ¶nem self-service deÄŸiÅŸim hakkÄ±nÄ±z doldu ({selfServiceCount}/{maxSelfService}). " +
+                        "Yeni cihaz deÄŸiÅŸikliÄŸi iÃ§in 'Cihaz DeÄŸiÅŸiklik Talebi' yapÄ±n."));
                 }
 
                 if (string.Equals(source, "student", StringComparison.OrdinalIgnoreCase))
@@ -160,19 +160,19 @@ namespace UniversiteYoklamaAPI.Controllers
                     var device = await _context.StudentDevices
                         .FirstOrDefaultAsync(d => d.Id == id && d.UserId == userId.Value);
                     if (device == null)
-                        return NotFound(ApiResponseDto<object>.ErrorResult("Cihaz bulunamadı"));
+                        return NotFound(ApiResponseDto<object>.ErrorResult("Cihaz bulunamadÄ±"));
 
                     device.IsActive = false;
-                    device.DeactivatedAt = DateTime.UtcNow;
+                    device.DeactivatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                     device.DeactivatedBy = userId.Value;
-                    device.DeactivationReason = "Kullanıcı kendi self-service kaldırdı";
+                    device.DeactivationReason = "KullanÄ±cÄ± kendi self-service kaldÄ±rdÄ±";
                 }
                 else if (string.Equals(source, "webauthn", StringComparison.OrdinalIgnoreCase))
                 {
                     var cred = await _context.WebAuthnCredentials
                         .FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId.Value);
                     if (cred == null)
-                        return NotFound(ApiResponseDto<object>.ErrorResult("Cihaz bulunamadı"));
+                        return NotFound(ApiResponseDto<object>.ErrorResult("Cihaz bulunamadÄ±"));
 
                     cred.IsActive = false;
 
@@ -183,14 +183,14 @@ namespace UniversiteYoklamaAPI.Controllers
                     if (mirrorDevice != null)
                     {
                         mirrorDevice.IsActive = false;
-                        mirrorDevice.DeactivatedAt = DateTime.UtcNow;
+                        mirrorDevice.DeactivatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                         mirrorDevice.DeactivatedBy = userId.Value;
-                        mirrorDevice.DeactivationReason = "Kullanıcı kendi self-service kaldırdı (WebAuthn)";
+                        mirrorDevice.DeactivationReason = "KullanÄ±cÄ± kendi self-service kaldÄ±rdÄ± (WebAuthn)";
                     }
                 }
                 else
                 {
-                    return BadRequest(ApiResponseDto<object>.ErrorResult("Geçersiz cihaz tipi (student | webauthn)"));
+                    return BadRequest(ApiResponseDto<object>.ErrorResult("GeÃ§ersiz cihaz tipi (student | webauthn)"));
                 }
 
                 await _context.SaveChangesAsync();
@@ -209,7 +209,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deactivating my device");
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -219,22 +219,22 @@ namespace UniversiteYoklamaAPI.Controllers
             if (!ModelState.IsValid)
             {
                 var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
-                return BadRequest(ApiResponseDto<DeviceChangeRequestDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+                return BadRequest(ApiResponseDto<DeviceChangeRequestDto>.ErrorResult($"GeÃ§ersiz istek: {string.Join(", ", errors)}"));
             }
 
             try
             {
                 var userId = GetCurrentUserId();
                 if (userId == null)
-                    return Unauthorized(ApiResponseDto<DeviceChangeRequestDto>.ErrorResult("Oturum geçersiz"));
+                    return Unauthorized(ApiResponseDto<DeviceChangeRequestDto>.ErrorResult("Oturum geÃ§ersiz"));
 
                 var maxSemesterRequests = _configuration.GetValue<int>("DeviceSettings:MaxChangeRequestsPerSemester", 3);
                 var semesterRequestCount = await _deviceService.GetSemesterChangeRequestCountAsync(userId.Value);
                 if (semesterRequestCount >= maxSemesterRequests)
                 {
                     return BadRequest(ApiResponseDto<DeviceChangeRequestDto>.ErrorResult(
-                        $"Bu dönem cihaz değişiklik talep hakkınız doldu ({semesterRequestCount}/{maxSemesterRequests}). " +
-                        "Bir sonraki dönemi bekleyin.",
+                        $"Bu dÃ¶nem cihaz deÄŸiÅŸiklik talep hakkÄ±nÄ±z doldu ({semesterRequestCount}/{maxSemesterRequests}). " +
+                        "Bir sonraki dÃ¶nemi bekleyin.",
                         new DeviceChangeRequestDto { }, DeviceErrorCodes.RateLimitExceeded));
                 }
 
@@ -254,7 +254,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 return Ok(ApiResponseDto<DeviceChangeRequestDto>.SuccessResult(
                     requestDto!,
-                    "Cihaz değişiklik talebiniz oluşturuldu. Bölüm yöneticinizin onayını bekleyiniz."));
+                    "Cihaz deÄŸiÅŸiklik talebiniz oluÅŸturuldu. BÃ¶lÃ¼m yÃ¶neticinizin onayÄ±nÄ± bekleyiniz."));
             }
             catch (InvalidOperationException ex)
             {
@@ -263,7 +263,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating device change request");
-                return StatusCode(500, ApiResponseDto<DeviceChangeRequestDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<DeviceChangeRequestDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -274,7 +274,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var userId = GetCurrentUserId();
                 if (userId == null)
-                    return Unauthorized(ApiResponseDto<DeviceChangeRequestDto>.ErrorResult("Oturum geçersiz"));
+                    return Unauthorized(ApiResponseDto<DeviceChangeRequestDto>.ErrorResult("Oturum geÃ§ersiz"));
 
                 var request = await _deviceService.GetPendingChangeRequestAsync(userId.Value);
 
@@ -289,7 +289,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting pending request");
-                return StatusCode(500, ApiResponseDto<DeviceChangeRequestDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<DeviceChangeRequestDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -304,7 +304,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 var userId = GetCurrentUserId();
                 if (userId == null)
-                    return Unauthorized(ApiResponseDto<List<DeviceChangeRequestDto>>.ErrorResult("Oturum geçersiz"));
+                    return Unauthorized(ApiResponseDto<List<DeviceChangeRequestDto>>.ErrorResult("Oturum geÃ§ersiz"));
 
                 var requests = await _deviceService.GetUserRequestHistoryAsync(userId.Value, page, pageSize);
 
@@ -313,7 +313,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting requests");
-                return StatusCode(500, ApiResponseDto<List<DeviceChangeRequestDto>>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<List<DeviceChangeRequestDto>>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -324,22 +324,22 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var userId = GetCurrentUserId();
                 if (userId == null)
-                    return Unauthorized(ApiResponseDto<object>.ErrorResult("Oturum geçersiz"));
+                    return Unauthorized(ApiResponseDto<object>.ErrorResult("Oturum geÃ§ersiz"));
 
                 var result = await _deviceService.CancelChangeRequestAsync(id, userId.Value);
 
                 if (!result)
                 {
                     return BadRequest(ApiResponseDto<object>.ErrorResult(
-                        "Talep iptal edilemedi. Talep bulunamadı veya zaten işlenmiş olabilir."));
+                        "Talep iptal edilemedi. Talep bulunamadÄ± veya zaten iÅŸlenmiÅŸ olabilir."));
                 }
 
-                return Ok(ApiResponseDto<object>.SuccessResult(null, "Talep başarıyla iptal edildi."));
+                return Ok(ApiResponseDto<object>.SuccessResult(null, "Talep baÅŸarÄ±yla iptal edildi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error cancelling request {RequestId}", id);
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -350,7 +350,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var userId = GetCurrentUserId();
                 if (userId == null)
-                    return Unauthorized(ApiResponseDto<object>.ErrorResult("Oturum geçersiz"));
+                    return Unauthorized(ApiResponseDto<object>.ErrorResult("Oturum geÃ§ersiz"));
 
                 var maxSelfService = _configuration.GetValue<int>("DeviceSettings:MaxSelfServiceChangesPerSemester", 2);
                 var maxChangeRequests = _configuration.GetValue<int>("DeviceSettings:MaxChangeRequestsPerSemester", 3);
@@ -374,12 +374,12 @@ namespace UniversiteYoklamaAPI.Controllers
                     CurrentSemesterName = sem != null ? $"{sem.AcademicYear} {sem.Name}" : null,
                 };
 
-                return Ok(ApiResponseDto<object>.SuccessResult(quota, "Talep kotası"));
+                return Ok(ApiResponseDto<object>.SuccessResult(quota, "Talep kotasÄ±"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting quota");
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 

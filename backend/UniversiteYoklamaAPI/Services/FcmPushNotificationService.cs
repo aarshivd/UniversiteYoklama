@@ -1,4 +1,4 @@
-using FirebaseAdmin;
+﻿using FirebaseAdmin;
 using FirebaseAdmin.Messaging;
 using Google.Apis.Auth.OAuth2;
 using Microsoft.EntityFrameworkCore;
@@ -39,14 +39,14 @@ namespace UniversiteYoklamaAPI.Services
                     }
                     else
                     {
-                        _logger.LogWarning("FCM not initialized — Firebase:CredentialsFile bulunamadı. " +
-                            "Push gönderim no-op modda çalışacak.");
+                        _logger.LogWarning("FCM not initialized â€” Firebase:CredentialsFile bulunamadÄ±. " +
+                            "Push gÃ¶nderim no-op modda Ã§alÄ±ÅŸacak.");
                         _isInitialized = false;
                     }
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "FCM initialization hatası. Push gönderim devre dışı.");
+                    _logger.LogError(ex, "FCM initialization hatasÄ±. Push gÃ¶nderim devre dÄ±ÅŸÄ±.");
                     _isInitialized = false;
                 }
             }
@@ -60,7 +60,7 @@ namespace UniversiteYoklamaAPI.Services
         {
             if (!_isInitialized)
             {
-                _logger.LogDebug("FCM no-op — userId: {UserId}, title: {Title}", userId, title);
+                _logger.LogDebug("FCM no-op â€” userId: {UserId}, title: {Title}", userId, title);
                 return 0;
             }
 
@@ -95,7 +95,7 @@ namespace UniversiteYoklamaAPI.Services
                         fmex.MessagingErrorCode == MessagingErrorCode.InvalidArgument)
                     {
                         device.IsActive = false;
-                        _logger.LogInformation("Push token pasifleştirildi (invalid): {DeviceId}", device.Id);
+                        _logger.LogInformation("Push token pasifleÅŸtirildi (invalid): {DeviceId}", device.Id);
                     }
                     else
                     {
@@ -114,9 +114,9 @@ namespace UniversiteYoklamaAPI.Services
 
         public Task<int> SendNewDeviceLoginPromptAsync(int userId, string newDeviceLabel, string ipAddress, string locationHint)
         {
-            var title = "Yeni Cihaz Giriş Denemesi";
-            var body = $"{newDeviceLabel} cihazından hesabınıza giriş yapılmaya çalışıldı. " +
-                       $"Bu sizseniz ek bir işlem gerekmez. Değilseniz şifrenizi değiştirin.";
+            var title = "Yeni Cihaz GiriÅŸ Denemesi";
+            var body = $"{newDeviceLabel} cihazÄ±ndan hesabÄ±nÄ±za giriÅŸ yapÄ±lmaya Ã§alÄ±ÅŸÄ±ldÄ±. " +
+                       $"Bu sizseniz ek bir iÅŸlem gerekmez. DeÄŸilseniz ÅŸifrenizi deÄŸiÅŸtirin.";
 
             var data = new Dictionary<string, string>
             {
@@ -124,7 +124,7 @@ namespace UniversiteYoklamaAPI.Services
                 { "deviceLabel", newDeviceLabel },
                 { "ipAddress", ipAddress ?? "" },
                 { "location", locationHint ?? "" },
-                { "timestamp", DateTime.UtcNow.ToString("o") },
+                { "timestamp", UniversiteYoklamaAPI.Helpers.TimeHelper.Now.ToString("o") },
             };
 
             return SendToUserAsync(userId, title, body, data);
@@ -132,16 +132,16 @@ namespace UniversiteYoklamaAPI.Services
 
         public Task<int> SendDeviceChangeRequestStatusAsync(int userId, bool approved, string? adminNotes)
         {
-            var title = approved ? "Cihaz Değişikliği Onaylandı" : "Cihaz Değişikliği Reddedildi";
+            var title = approved ? "Cihaz DeÄŸiÅŸikliÄŸi OnaylandÄ±" : "Cihaz DeÄŸiÅŸikliÄŸi Reddedildi";
             var body = approved
-                ? "Cihaz değişiklik talebiniz onaylandı. Yeni cihazınızdan giriş yapabilirsiniz."
-                : $"Cihaz değişiklik talebiniz reddedildi. {(string.IsNullOrEmpty(adminNotes) ? "" : "Sebep: " + adminNotes)}";
+                ? "Cihaz deÄŸiÅŸiklik talebiniz onaylandÄ±. Yeni cihazÄ±nÄ±zdan giriÅŸ yapabilirsiniz."
+                : $"Cihaz deÄŸiÅŸiklik talebiniz reddedildi. {(string.IsNullOrEmpty(adminNotes) ? "" : "Sebep: " + adminNotes)}";
 
             var data = new Dictionary<string, string>
             {
                 { "type", "device_change_status" },
                 { "approved", approved.ToString().ToLowerInvariant() },
-                { "timestamp", DateTime.UtcNow.ToString("o") },
+                { "timestamp", UniversiteYoklamaAPI.Helpers.TimeHelper.Now.ToString("o") },
             };
 
             return SendToUserAsync(userId, title, body, data);

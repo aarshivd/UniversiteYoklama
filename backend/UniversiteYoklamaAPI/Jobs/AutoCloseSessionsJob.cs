@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Quartz;
 using UniversiteYoklamaAPI.Data;
 
@@ -18,7 +18,7 @@ namespace UniversiteYoklamaAPI.Jobs
 
         public async Task Execute(IJobExecutionContext context)
         {
-            var now = DateTime.UtcNow;
+            var now = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
             var closedCount = await _context.AttendanceSessions
                 .Where(s => s.IsActive && s.EndTime < now)

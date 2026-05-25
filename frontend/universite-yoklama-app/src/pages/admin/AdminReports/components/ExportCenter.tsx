@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -117,7 +118,7 @@ export default function ExportCenter({
   });
   const [isExporting, setIsExporting] = useState(false);
 
-  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
 
 
   const fetchAllCourseSessions = async (): Promise<Array<{ courseName: string; courseCode: string; sessions: CourseSessionSummary[] }>> => {
@@ -263,7 +264,7 @@ export default function ExportCenter({
       ];
       XLSX.utils.book_append_sheet(wb, createStyledSheet({
         title: 'Bölüm Genel Özet',
-        subtitle: `${summary.departmentName || ''} — ${new Date().toLocaleDateString('tr-TR')}`,
+        subtitle: `${summary.departmentName || ''} — ${getNow().toLocaleDateString('tr-TR')}`,
         headers: ozetHeaders,
         data: ozetData,
         percentCols: [],

@@ -1024,21 +1024,7 @@
     "printFooterSystem": "MTÜ Yoklama Sistemi - Planlama Modülü",
     "printFooterAcademic": "Akademik Yönetim",
     "printNoDepartment": "BÖLÜM BİLGİSİ BULUNAMADI",
-    "printDurationMinShort": "dk",
-    "autoCreatePreviewTitle": "Otomatik Sınav Oluşturma",
-    "autoCreatePreviewSubtitle": "Aşağıda neler oluşturulacağını inceleyin",
-    "autoCreatePreviewSummary": "{{eligible}} ders için sınav oluşturulacak ({{semester}} dönemi)",
-    "autoCreatePreviewMidterm": "Vize sınavı eksik",
-    "autoCreatePreviewFinal": "Final sınavı eksik",
-    "autoCreatePreviewMakeup": "Bütünleme sınavı eksik",
-    "autoCreatePreviewNoMissing": "Tüm dersler için sınav mevcut — ek oluşturma yapılmayacak.",
-    "autoCreatePreviewNoteHour": "Sınav saati varsayılan 09:00-11:00 olarak ayarlanır, daha sonra düzenleyebilirsiniz.",
-    "autoCreatePreviewNoteSkipExisting": "Mevcut sınavlar atlanır, sadece eksik olanlar oluşturulur.",
-    "autoCreatePreviewNoteSemesterRange": "Dönem için sınav tarih aralığı tanımlı değilse o sınav tipi atlanır.",
-    "autoCreatePreviewConfirm": "Onaylıyorum, Oluştur",
-    "autoCreatePreviewCancel": "İptal",
-    "autoCreatePreviewCreating": "Oluşturuluyor...",
-    "autoCreateResultMsg": "{{count}} sınav oluşturuldu"
+    "printDurationMinShort": "dk"
   },
   "notifications": {
     "title": "Bildirimler",

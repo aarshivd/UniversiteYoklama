@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 
 
 export type LogLevel = 'debug' | 'log' | 'info' | 'warn' | 'error';
@@ -187,7 +188,7 @@ class DebugLogger {
 
     const entry: LogEntry = {
       id: generateLogId(),
-      timestamp: new Date().toISOString(),
+      timestamp: getNow().toISOString(),
       level,
       namespace,
       message,
@@ -389,7 +390,7 @@ class DebugLogger {
   exportAsJson(): string {
     return JSON.stringify(
       {
-        exportedAt: new Date().toISOString(),
+        exportedAt: getNow().toISOString(),
         config: this.config,
         logs: this.logs,
       },
@@ -407,7 +408,7 @@ class DebugLogger {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `debug-logs-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `debug-logs-${getNow().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

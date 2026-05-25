@@ -6,10 +6,11 @@ import { useTranslation } from '@/hooks/useTranslation';
 import SessionDetailModal from './components/SessionDetailModal';
 
 export default function AdminSessionDetailPage() {
-  const { sessionId } = useParams<{ sessionId: string }>();
+  const { courseId, sessionId } = useParams<{ courseId: string; sessionId: string }>();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const id = Number(sessionId);
+  const cId = Number(courseId);
 
   return (
     <div className="space-y-6">
@@ -22,6 +23,13 @@ export default function AdminSessionDetailPage() {
           <span>{t('admin.reports')}</span>
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
+        <Link
+          to={`/admin/reports/course/${cId}`}
+          className="hover:text-mtu-turquoise-600 dark:hover:text-mtu-turquoise-400 transition-colors"
+        >
+          {t('common.details') || 'Ders Raporu'}
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5" />
         <span className="text-mtu-navy-900 dark:text-white font-medium">
           {t('report.sessionDetails')}
         </span>
@@ -29,7 +37,7 @@ export default function AdminSessionDetailPage() {
 
       <SessionDetailModal
         sessionId={id}
-        onClose={() => navigate(-1)}
+        onClose={() => navigate(`/admin/reports/course/${cId}`)}
         pageMode
       />
     </div>

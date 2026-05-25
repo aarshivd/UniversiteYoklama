@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace UniversiteYoklamaAPI.Models
@@ -39,7 +39,7 @@ namespace UniversiteYoklamaAPI.Models
         
         public bool IsActive { get; set; } = true;
 
-        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedDate { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
         
         public int CreatedBy { get; set; }
 
@@ -68,7 +68,7 @@ namespace UniversiteYoklamaAPI.Models
 
         public virtual ICollection<ExamSession> ExamSessions { get; set; } = new List<ExamSession>();
 
-        #region Computed Properties (Hesaplanan Özellikler)
+        #region Computed Properties (Hesaplanan Ã–zellikler)
 
         [NotMapped]
         public int TotalWeeklySessionCount => SessionTemplates?.Count(st => st.IsActive) ?? 0;

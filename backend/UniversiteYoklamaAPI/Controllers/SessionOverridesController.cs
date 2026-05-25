@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
@@ -78,7 +78,7 @@ public class SessionOverridesController : ControllerBase
             var codeStr = courseCode ?? template.CourseCode ?? "";
             var classroomStr = overrideClassroom ?? "";
             var title = codeStr;
-            var message = $"{codeStr} dersi {overrideDate} için değişti{(string.IsNullOrEmpty(classroomStr) ? "" : $" → {classroomStr}")}";
+            var message = $"{codeStr} dersi {overrideDate} iÃ§in deÄŸiÅŸti{(string.IsNullOrEmpty(classroomStr) ? "" : $" â†’ {classroomStr}")}";
 
             await _notificationService.CreateBulkAsync(
                 studentIds,
@@ -161,16 +161,16 @@ public class SessionOverridesController : ControllerBase
             {
                 Success = true,
                 Data = overrides,
-                Message = $"{overrides.Count} haftalık istisna bulundu"
+                Message = $"{overrides.Count} haftalÄ±k istisna bulundu"
             });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Haftalık istisnalar getirilirken hata oluştu");
+            _logger.LogError(ex, "HaftalÄ±k istisnalar getirilirken hata oluÅŸtu");
             return StatusCode(500, new ApiResponseDto<List<SessionOverrideListItemDto>>
             {
                 Success = false,
-                Message = "Haftalık istisnalar getirilirken bir hata oluştu"
+                Message = "HaftalÄ±k istisnalar getirilirken bir hata oluÅŸtu"
             });
         }
     }
@@ -197,7 +197,7 @@ public class SessionOverridesController : ControllerBase
                 return NotFound(new ApiResponseDto<SessionOverrideDto>
                 {
                     Success = false,
-                    Message = "Haftalık istisna bulunamadı",
+                    Message = "HaftalÄ±k istisna bulunamadÄ±",
                     MessageKey = SessionOverrideMessageKeys.NotFound
                 });
             }
@@ -239,11 +239,11 @@ public class SessionOverridesController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Haftalık istisna detayı getirilirken hata oluştu. ID: {Id}", id);
+            _logger.LogError(ex, "HaftalÄ±k istisna detayÄ± getirilirken hata oluÅŸtu. ID: {Id}", id);
             return StatusCode(500, new ApiResponseDto<SessionOverrideDto>
             {
                 Success = false,
-                Message = "Haftalık istisna detayı getirilirken bir hata oluştu"
+                Message = "HaftalÄ±k istisna detayÄ± getirilirken bir hata oluÅŸtu"
             });
         }
     }
@@ -261,7 +261,7 @@ public class SessionOverridesController : ControllerBase
                 return Unauthorized(new ApiResponseDto<SessionOverrideDto>
                 {
                     Success = false,
-                    Message = "Kullanıcı kimliği bulunamadı"
+                    Message = "KullanÄ±cÄ± kimliÄŸi bulunamadÄ±"
                 });
             }
 
@@ -277,7 +277,7 @@ public class SessionOverridesController : ControllerBase
                 return NotFound(new ApiResponseDto<SessionOverrideDto>
                 {
                     Success = false,
-                    Message = "Oturum şablonu bulunamadı"
+                    Message = "Oturum ÅŸablonu bulunamadÄ±"
                 });
             }
 
@@ -291,7 +291,7 @@ public class SessionOverridesController : ControllerBase
                 return BadRequest(new ApiResponseDto<SessionOverrideDto>
                 {
                     Success = false,
-                    Message = "Geçersiz tarih formatı. YYYY-MM-DD formatında olmalıdır"
+                    Message = "GeÃ§ersiz tarih formatÄ±. YYYY-MM-DD formatÄ±nda olmalÄ±dÄ±r"
                 });
             }
 
@@ -316,7 +316,7 @@ public class SessionOverridesController : ControllerBase
                 return BadRequest(new ApiResponseDto<SessionOverrideDto>
                 {
                     Success = false,
-                    Message = "Bu tarih için bu oturumun zaten bir istisnası mevcut",
+                    Message = "Bu tarih iÃ§in bu oturumun zaten bir istisnasÄ± mevcut",
                     MessageKey = SessionOverrideMessageKeys.Duplicate
                 });
             }
@@ -331,7 +331,7 @@ public class SessionOverridesController : ControllerBase
                     return BadRequest(new ApiResponseDto<SessionOverrideDto>
                     {
                         Success = false,
-                        Message = "Geçersiz başlangıç saati formatı. HH:mm formatında olmalıdır",
+                        Message = "GeÃ§ersiz baÅŸlangÄ±Ã§ saati formatÄ±. HH:mm formatÄ±nda olmalÄ±dÄ±r",
                         MessageKey = SessionOverrideMessageKeys.InvalidTime
                     });
                 }
@@ -345,7 +345,7 @@ public class SessionOverridesController : ControllerBase
                     return BadRequest(new ApiResponseDto<SessionOverrideDto>
                     {
                         Success = false,
-                        Message = "Geçersiz bitiş saati formatı. HH:mm formatında olmalıdır",
+                        Message = "GeÃ§ersiz bitiÅŸ saati formatÄ±. HH:mm formatÄ±nda olmalÄ±dÄ±r",
                         MessageKey = SessionOverrideMessageKeys.InvalidTime
                     });
                 }
@@ -382,7 +382,7 @@ public class SessionOverridesController : ControllerBase
                     return BadRequest(new ApiResponseDto<SessionOverrideDto>
                     {
                         Success = false,
-                        Message = $"ÖĞRETMEN ÇAKIŞMASI: {teacherConflict.Message}",
+                        Message = $"Ã–ÄRETMEN Ã‡AKIÅMASI: {teacherConflict.Message}",
                         MessageKey = SessionOverrideMessageKeys.ConflictTeacher
                     });
                 }
@@ -396,7 +396,7 @@ public class SessionOverridesController : ControllerBase
                     return BadRequest(new ApiResponseDto<SessionOverrideDto>
                     {
                         Success = false,
-                        Message = $"SINIF ÇAKIŞMASI: {classroomConflict.Message}",
+                        Message = $"SINIF Ã‡AKIÅMASI: {classroomConflict.Message}",
                         MessageKey = SessionOverrideMessageKeys.ConflictClassroom
                     });
                 }
@@ -413,7 +413,7 @@ public class SessionOverridesController : ControllerBase
                 Notes = createDto.Notes,
                 IsCancelled = createDto.IsCancelled,
                 IsActive = true,
-                CreatedDate = DateTime.UtcNow,
+                CreatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                 CreatedBy = userId
             };
 
@@ -421,7 +421,7 @@ public class SessionOverridesController : ControllerBase
             await _context.SaveChangesAsync();
 
             await _auditLogService.LogAsync(AuditActions.SessionOverrideCreated, userId,
-                $"{template.Course.CourseCode} dersi için {overrideDate:yyyy-MM-dd} tarihinde oturum istisnası oluşturuldu",
+                $"{template.Course.CourseCode} dersi iÃ§in {overrideDate:yyyy-MM-dd} tarihinde oturum istisnasÄ± oluÅŸturuldu",
                 HttpContext, entityType: "SessionTemplateOverride", entityId: newOverride.Id);
 
             var overrideClassroomName = newOverride.OverrideClassroomId.HasValue
@@ -467,23 +467,23 @@ public class SessionOverridesController : ControllerBase
                 TemplateEndTime = createdOverride.SessionTemplate.EndTime.ToString("hh\\:mm")
             };
 
-            _logger.LogInformation("Haftalık istisna oluşturuldu. ID: {Id}, Template: {TemplateId}, Date: {Date}",
+            _logger.LogInformation("HaftalÄ±k istisna oluÅŸturuldu. ID: {Id}, Template: {TemplateId}, Date: {Date}",
                 dto.Id, dto.SessionTemplateId, dto.OverrideDate);
 
             return CreatedAtAction(nameof(GetById), new { id = dto.Id }, new ApiResponseDto<SessionOverrideDto>
             {
                 Success = true,
                 Data = dto,
-                Message = "Haftalık istisna başarıyla oluşturuldu"
+                Message = "HaftalÄ±k istisna baÅŸarÄ±yla oluÅŸturuldu"
             });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Haftalık istisna oluşturulurken hata oluştu");
+            _logger.LogError(ex, "HaftalÄ±k istisna oluÅŸturulurken hata oluÅŸtu");
             return StatusCode(500, new ApiResponseDto<SessionOverrideDto>
             {
                 Success = false,
-                Message = "Haftalık istisna oluşturulurken bir hata oluştu"
+                Message = "HaftalÄ±k istisna oluÅŸturulurken bir hata oluÅŸtu"
             });
         }
     }
@@ -513,7 +513,7 @@ public class SessionOverridesController : ControllerBase
                 return NotFound(new ApiResponseDto<SessionOverrideDto>
                 {
                     Success = false,
-                    Message = "Haftalık istisna bulunamadı",
+                    Message = "HaftalÄ±k istisna bulunamadÄ±",
                     MessageKey = SessionOverrideMessageKeys.NotFound
                 });
             }
@@ -533,7 +533,7 @@ public class SessionOverridesController : ControllerBase
                     return BadRequest(new ApiResponseDto<SessionOverrideDto>
                     {
                         Success = false,
-                        Message = "Geçersiz başlangıç saati formatı",
+                        Message = "GeÃ§ersiz baÅŸlangÄ±Ã§ saati formatÄ±",
                         MessageKey = SessionOverrideMessageKeys.InvalidTime
                     });
                 }
@@ -547,7 +547,7 @@ public class SessionOverridesController : ControllerBase
                     return BadRequest(new ApiResponseDto<SessionOverrideDto>
                     {
                         Success = false,
-                        Message = "Geçersiz bitiş saati formatı",
+                        Message = "GeÃ§ersiz bitiÅŸ saati formatÄ±",
                         MessageKey = SessionOverrideMessageKeys.InvalidTime
                     });
                 }
@@ -585,7 +585,7 @@ public class SessionOverridesController : ControllerBase
                     return BadRequest(new ApiResponseDto<SessionOverrideDto>
                     {
                         Success = false,
-                        Message = $"ÖĞRETMEN ÇAKIŞMASI: {teacherConflict.Message}",
+                        Message = $"Ã–ÄRETMEN Ã‡AKIÅMASI: {teacherConflict.Message}",
                         MessageKey = SessionOverrideMessageKeys.ConflictTeacher
                     });
                 }
@@ -599,7 +599,7 @@ public class SessionOverridesController : ControllerBase
                     return BadRequest(new ApiResponseDto<SessionOverrideDto>
                     {
                         Success = false,
-                        Message = $"SINIF ÇAKIŞMASI: {classroomConflict.Message}",
+                        Message = $"SINIF Ã‡AKIÅMASI: {classroomConflict.Message}",
                         MessageKey = SessionOverrideMessageKeys.ConflictClassroom
                     });
                 }
@@ -628,7 +628,7 @@ public class SessionOverridesController : ControllerBase
             if (userId != 0)
             {
                 await _auditLogService.LogAsync(AuditActions.SessionOverrideUpdated, userId,
-                    $"{overrideEntity.SessionTemplate.Course.CourseCode} dersi için {overrideEntity.OverrideDate:yyyy-MM-dd} tarihindeki oturum istisnası güncellendi",
+                    $"{overrideEntity.SessionTemplate.Course.CourseCode} dersi iÃ§in {overrideEntity.OverrideDate:yyyy-MM-dd} tarihindeki oturum istisnasÄ± gÃ¼ncellendi",
                     HttpContext, entityType: "SessionTemplateOverride", entityId: overrideEntity.Id);
 
                 await NotifyOverrideToStudentsAsync(
@@ -665,22 +665,22 @@ public class SessionOverridesController : ControllerBase
                 TemplateEndTime = overrideEntity.SessionTemplate.EndTime.ToString("hh\\:mm")
             };
 
-            _logger.LogInformation("Haftalık istisna güncellendi. ID: {Id}", id);
+            _logger.LogInformation("HaftalÄ±k istisna gÃ¼ncellendi. ID: {Id}", id);
 
             return Ok(new ApiResponseDto<SessionOverrideDto>
             {
                 Success = true,
                 Data = dto,
-                Message = "Haftalık istisna başarıyla güncellendi"
+                Message = "HaftalÄ±k istisna baÅŸarÄ±yla gÃ¼ncellendi"
             });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Haftalık istisna güncellenirken hata oluştu. ID: {Id}", id);
+            _logger.LogError(ex, "HaftalÄ±k istisna gÃ¼ncellenirken hata oluÅŸtu. ID: {Id}", id);
             return StatusCode(500, new ApiResponseDto<SessionOverrideDto>
             {
                 Success = false,
-                Message = "Haftalık istisna güncellenirken bir hata oluştu"
+                Message = "HaftalÄ±k istisna gÃ¼ncellenirken bir hata oluÅŸtu"
             });
         }
     }
@@ -705,7 +705,7 @@ public class SessionOverridesController : ControllerBase
                 return NotFound(new ApiResponseDto<object>
                 {
                     Success = false,
-                    Message = "Haftalık istisna bulunamadı",
+                    Message = "HaftalÄ±k istisna bulunamadÄ±",
                     MessageKey = SessionOverrideMessageKeys.NotFound
                 });
             }
@@ -721,7 +721,7 @@ public class SessionOverridesController : ControllerBase
             if (userId != 0)
             {
                 await _auditLogService.LogAsync(AuditActions.SessionOverrideDeleted, userId,
-                    $"Oturum ID {overrideEntity.SessionTemplateId} için {overrideEntity.OverrideDate:yyyy-MM-dd} tarihindeki istisna silindi",
+                    $"Oturum ID {overrideEntity.SessionTemplateId} iÃ§in {overrideEntity.OverrideDate:yyyy-MM-dd} tarihindeki istisna silindi",
                     HttpContext, entityType: "SessionTemplateOverride", entityId: overrideEntity.Id);
 
                 await NotifyOverrideToStudentsAsync(
@@ -734,21 +734,21 @@ public class SessionOverridesController : ControllerBase
                     null);
             }
 
-            _logger.LogInformation("Haftalık istisna silindi. ID: {Id}", id);
+            _logger.LogInformation("HaftalÄ±k istisna silindi. ID: {Id}", id);
 
             return Ok(new ApiResponseDto<object>
             {
                 Success = true,
-                Message = "Haftalık istisna başarıyla silindi. Oturum şablon değerlerine geri döner."
+                Message = "HaftalÄ±k istisna baÅŸarÄ±yla silindi. Oturum ÅŸablon deÄŸerlerine geri dÃ¶ner."
             });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Haftalık istisna silinirken hata oluştu. ID: {Id}", id);
+            _logger.LogError(ex, "HaftalÄ±k istisna silinirken hata oluÅŸtu. ID: {Id}", id);
             return StatusCode(500, new ApiResponseDto<object>
             {
                 Success = false,
-                Message = "Haftalık istisna silinirken bir hata oluştu"
+                Message = "HaftalÄ±k istisna silinirken bir hata oluÅŸtu"
             });
         }
     }

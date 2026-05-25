@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -72,7 +73,7 @@ export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
 
     const displayValue = value
       ? timeFormat === '12h'
-        ? format(parse(value, 'HH:mm', new Date()), 'hh:mm a')
+        ? format(parse(value, 'HH:mm', getNow()), 'hh:mm a')
         : value
       : placeholder;
 

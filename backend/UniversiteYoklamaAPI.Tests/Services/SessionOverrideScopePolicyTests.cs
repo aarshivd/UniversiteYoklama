@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.Models;
 using UniversiteYoklamaAPI.Services.Schedule;
@@ -92,7 +92,7 @@ public class SessionOverrideScopePolicyTests
             OverrideDate = new DateTime(2025, 11, 15),
             IsCancelled = false,
             IsActive = true,
-            CreatedDate = DateTime.UtcNow,
+            CreatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
             CreatedBy = creator.Id
         };
         ctx.SessionTemplateOverrides.Add(overrideEntity);

@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -267,7 +268,7 @@ export async function exportStudentReportPDF(data: StudentAttendanceReportDto): 
   });
 
   addPremiumFooter(doc);
-  doc.save(`Ogrenci_Raporu_${data.studentNumber}_${new Date().toISOString().split('T')[0]}.pdf`);
+  doc.save(`Ogrenci_Raporu_${data.studentNumber}_${getNow().toISOString().split('T')[0]}.pdf`);
 }
 
 
@@ -357,7 +358,7 @@ export async function exportCourseReportPDF(data: CourseAttendanceReportDto): Pr
   });
 
   addPremiumFooter(doc);
-  doc.save(`Ders_Raporu_${data.courseCode}_${new Date().toISOString().split('T')[0]}.pdf`);
+  doc.save(`Ders_Raporu_${data.courseCode}_${getNow().toISOString().split('T')[0]}.pdf`);
 }
 
 
@@ -417,6 +418,6 @@ export async function exportDashboardSummaryPDF(data: DashboardSummaryDto): Prom
   }
 
   addPremiumFooter(doc);
-  doc.save(`Ozet_Rapor_${new Date().toISOString().split('T')[0]}.pdf`);
+  doc.save(`Ozet_Rapor_${getNow().toISOString().split('T')[0]}.pdf`);
 }
 

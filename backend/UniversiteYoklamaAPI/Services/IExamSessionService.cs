@@ -18,8 +18,6 @@ namespace UniversiteYoklamaAPI.Services
 
         Task<ConflictCheckResult> CheckExamConflictAsync(int? teacherId, int classroomId, DateTime startDateTime, DateTime endDateTime, int? excludeId);
 
-        Task AutoCreateExamsForSemesterAsync(int semesterId, int createdBy);
-
         Task<List<CourseExamStatusDto>> GetCourseExamStatusesAsync(int semesterId, int? departmentId);
 
         Task<ExamBatchValidationResultDto> ValidateExamBatchAsync(ExamBatchValidationRequestDto request, int? departmentId);

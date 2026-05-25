@@ -976,21 +976,7 @@
     "printFooterSystem": "Système de présence MTÜ - Module de planification",
     "printFooterAcademic": "Gestion académique",
     "printNoDepartment": "INFORMATIONS DE DÉPARTEMENT NON TROUVÉES",
-    "printDurationMinShort": "min",
-    "autoCreatePreviewTitle": "Création Automatique d'Examens",
-    "autoCreatePreviewSubtitle": "Examinez ci-dessous ce qui sera créé",
-    "autoCreatePreviewSummary": "Des examens seront créés pour {{eligible}} cours (semestre {{semester}})",
-    "autoCreatePreviewMidterm": "Partiel manquant",
-    "autoCreatePreviewFinal": "Final manquant",
-    "autoCreatePreviewMakeup": "Rattrapage manquant",
-    "autoCreatePreviewNoMissing": "Tous les cours ont déjà des examens — rien à créer.",
-    "autoCreatePreviewNoteHour": "Les heures d'examen sont définies par défaut sur 09:00-11:00 et modifiables ensuite.",
-    "autoCreatePreviewNoteSkipExisting": "Les examens existants sont ignorés ; seuls les manquants sont créés.",
-    "autoCreatePreviewNoteSemesterRange": "Les types d'examens sans plage de dates de semestre seront ignorés.",
-    "autoCreatePreviewConfirm": "Confirmer et Créer",
-    "autoCreatePreviewCancel": "Annuler",
-    "autoCreatePreviewCreating": "Création en cours...",
-    "autoCreateResultMsg": "{{count}} examens créés"
+    "printDurationMinShort": "min"
   },
   "notifications": {
     "title": "Notifications",

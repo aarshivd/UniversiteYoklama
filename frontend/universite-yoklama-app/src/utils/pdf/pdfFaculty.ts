@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -296,7 +297,7 @@ export async function exportFacultyCompleteReportPDF(
 
   addPremiumFooter(doc);
 
-  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`MTU_Fakulte_Tam_Rapor_${dateStr}.pdf`);
 }
 

@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace UniversiteYoklamaAPI.Models
@@ -32,8 +32,8 @@ namespace UniversiteYoklamaAPI.Models
         [StringLength(8)]
         public string? Locale { get; set; }
 
-        public DateTime RegisteredAt { get; set; } = DateTime.UtcNow;
-        public DateTime LastSeenAt { get; set; } = DateTime.UtcNow;
+        public DateTime RegisteredAt { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
+        public DateTime LastSeenAt { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         [Required]
         public bool IsActive { get; set; } = true;

@@ -1,4 +1,4 @@
-using System.IdentityModel.Tokens.Jwt;
+﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
@@ -90,12 +90,12 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (!int.TryParse(userIdClaim, out var userId))
-                return Unauthorized(ApiResponseDto<AttestationChallengeResponse>.ErrorResult("Geçersiz token."));
+                return Unauthorized(ApiResponseDto<AttestationChallengeResponse>.ErrorResult("GeÃ§ersiz token."));
 
             var challenge = _attestationService.IssueChallenge(userId);
             return Ok(ApiResponseDto<AttestationChallengeResponse>.SuccessResult(
                 new AttestationChallengeResponse { Challenge = challenge },
-                "Attestation challenge üretildi (5 dk geçerli)."));
+                "Attestation challenge Ã¼retildi (5 dk geÃ§erli)."));
         }
 
         [HttpPost("login")]
@@ -104,7 +104,7 @@ namespace UniversiteYoklamaAPI.Controllers
             if (!ModelState.IsValid)
             {
                 var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
-                return BadRequest(ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+                return BadRequest(ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult($"GeÃ§ersiz istek: {string.Join(", ", errors)}"));
             }
 
             try
@@ -128,15 +128,15 @@ namespace UniversiteYoklamaAPI.Controllers
                     {
                         await IssueRefreshTokenIfPossibleAsync(result.User?.Id, dpopThumbprint);
                     }
-                    return Ok(ApiResponseDto<AuthResponseWithDeviceDto>.SuccessResult(result, result.Message ?? "Giriş başarılı."));
+                    return Ok(ApiResponseDto<AuthResponseWithDeviceDto>.SuccessResult(result, result.Message ?? "GiriÅŸ baÅŸarÄ±lÄ±."));
                 }
 
-                return BadRequest(ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult(result.Message ?? "Giriş başarısız.", result, null));
+                return BadRequest(ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult(result.Message ?? "GiriÅŸ baÅŸarÄ±sÄ±z.", result, null));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Login error");
-                return StatusCode(500, ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -146,7 +146,7 @@ namespace UniversiteYoklamaAPI.Controllers
             if (!ModelState.IsValid)
             {
                 var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
-                return BadRequest(ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+                return BadRequest(ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult($"GeÃ§ersiz istek: {string.Join(", ", errors)}"));
             }
 
             try
@@ -159,15 +159,15 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (result.Success)
                 {
-                    return Ok(ApiResponseDto<AuthResponseWithDeviceDto>.SuccessResult(result, result.Message ?? "Yedek kod doğrulandı."));
+                    return Ok(ApiResponseDto<AuthResponseWithDeviceDto>.SuccessResult(result, result.Message ?? "Yedek kod doÄŸrulandÄ±."));
                 }
 
-                return BadRequest(ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult(result.Message ?? "Yedek kod ile giriş başarısız.", result, null));
+                return BadRequest(ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult(result.Message ?? "Yedek kod ile giriÅŸ baÅŸarÄ±sÄ±z.", result, null));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Backup code login error");
-                return StatusCode(500, ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<AuthResponseWithDeviceDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -177,7 +177,7 @@ namespace UniversiteYoklamaAPI.Controllers
             if (!ModelState.IsValid)
             {
                 var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
-                return BadRequest(ApiResponseDto<WebAuthnResultDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+                return BadRequest(ApiResponseDto<WebAuthnResultDto>.ErrorResult($"GeÃ§ersiz istek: {string.Join(", ", errors)}"));
             }
 
             try
@@ -191,15 +191,15 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (result.Success)
                 {
-                    return Ok(ApiResponseDto<WebAuthnResultDto>.SuccessResult(result, result.Message ?? "Doğrulama başarılı."));
+                    return Ok(ApiResponseDto<WebAuthnResultDto>.SuccessResult(result, result.Message ?? "DoÄŸrulama baÅŸarÄ±lÄ±."));
                 }
 
-                return BadRequest(ApiResponseDto<WebAuthnResultDto>.ErrorResult(result.Message ?? "Doğrulama başarısız."));
+                return BadRequest(ApiResponseDto<WebAuthnResultDto>.ErrorResult(result.Message ?? "DoÄŸrulama baÅŸarÄ±sÄ±z."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "VerifyWebAuthn error for {Email}", dto.Email);
-                return StatusCode(500, ApiResponseDto<WebAuthnResultDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<WebAuthnResultDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -210,7 +210,7 @@ namespace UniversiteYoklamaAPI.Controllers
             if (!ModelState.IsValid)
             {
                 var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
-                return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+                return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult($"GeÃ§ersiz istek: {string.Join(", ", errors)}"));
             }
 
             try
@@ -218,7 +218,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
                 {
-                    return Unauthorized(ApiResponseDto<AuthResponseDto>.ErrorResult("Geçersiz token"));
+                    return Unauthorized(ApiResponseDto<AuthResponseDto>.ErrorResult("GeÃ§ersiz token"));
                 }
 
                 var ipAddress = GetClientIpAddress();
@@ -242,7 +242,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     if (!_attestationService.TryConsumeChallenge(userId, dto.AttestationChallenge))
                     {
                         return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult(
-                            "Attestation challenge geçersiz veya süresi dolmuş — yeni challenge alın."));
+                            "Attestation challenge geÃ§ersiz veya sÃ¼resi dolmuÅŸ â€” yeni challenge alÄ±n."));
                     }
 
                     var challengeBytes = Base64UrlDecode(dto.AttestationChallenge);
@@ -259,7 +259,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     {
                         _logger.LogWarning("Attestation reddedildi user {UserId}: {Error}", userId, attestResult.Error);
                         return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult(
-                            $"Cihaz attestasyonu başarısız: {attestResult.Error}"));
+                            $"Cihaz attestasyonu baÅŸarÄ±sÄ±z: {attestResult.Error}"));
                     }
                     attestedSecurityLevel = attestResult.SecurityLevel;
                 }
@@ -277,12 +277,12 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult(
-                    result.Message ?? "Cihaz kaydı başarısız.", result, null));
+                    result.Message ?? "Cihaz kaydÄ± baÅŸarÄ±sÄ±z.", result, null));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "BindDevice error");
-                return StatusCode(500, ApiResponseDto<AuthResponseDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<AuthResponseDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -292,7 +292,7 @@ namespace UniversiteYoklamaAPI.Controllers
             if (!ModelState.IsValid)
             {
                 var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
-                return BadRequest(ApiResponseDto<WebAuthnResultDto>.ErrorResult($"Geçersiz istek: {string.Join(", ", errors)}"));
+                return BadRequest(ApiResponseDto<WebAuthnResultDto>.ErrorResult($"GeÃ§ersiz istek: {string.Join(", ", errors)}"));
             }
 
             try
@@ -312,12 +312,12 @@ namespace UniversiteYoklamaAPI.Controllers
                     return Ok(ApiResponseDto<WebAuthnResultDto>.SuccessResult(result, result.Message ?? "Cihaz kaydedildi."));
                 }
 
-                return BadRequest(ApiResponseDto<WebAuthnResultDto>.ErrorResult(result.Message ?? "Cihaz kaydı başarısız."));
+                return BadRequest(ApiResponseDto<WebAuthnResultDto>.ErrorResult(result.Message ?? "Cihaz kaydÄ± baÅŸarÄ±sÄ±z."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "RegisterDevice error for {Email}", dto.Email);
-                return StatusCode(500, ApiResponseDto<WebAuthnResultDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<WebAuthnResultDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -330,15 +330,15 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (result.Success)
                 {
-                    return Ok(ApiResponseDto<SendCodeResponseDto>.SuccessResult(result, result.Message ?? "Bilgiler kullanılabilir."));
+                    return Ok(ApiResponseDto<SendCodeResponseDto>.SuccessResult(result, result.Message ?? "Bilgiler kullanÄ±labilir."));
                 }
 
-                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(result.Message ?? "Kontrol başarısız."));
+                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(result.Message ?? "Kontrol baÅŸarÄ±sÄ±z."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "CheckRegistrationAvailability error");
-                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -351,15 +351,15 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (result.Success)
                 {
-                    return Ok(ApiResponseDto<SendCodeResponseDto>.SuccessResult(result, "Doğrulama kodu gönderildi."));
+                    return Ok(ApiResponseDto<SendCodeResponseDto>.SuccessResult(result, "DoÄŸrulama kodu gÃ¶nderildi."));
                 }
 
-                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(result.Message ?? "Kod gönderilemedi."));
+                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(result.Message ?? "Kod gÃ¶nderilemedi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "SendRegistrationCode error");
-                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -372,15 +372,15 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (result.Success)
                 {
-                    return Ok(ApiResponseDto<AuthResponseDto>.SuccessResult(result, "Kayıt başarıyla tamamlandı."));
+                    return Ok(ApiResponseDto<AuthResponseDto>.SuccessResult(result, "KayÄ±t baÅŸarÄ±yla tamamlandÄ±."));
                 }
 
-                return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult(result.Message ?? "Doğrulama başarısız."));
+                return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult(result.Message ?? "DoÄŸrulama baÅŸarÄ±sÄ±z."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "VerifyEmailAndRegister error");
-                return StatusCode(500, ApiResponseDto<AuthResponseDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<AuthResponseDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -393,15 +393,15 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (result.Success)
                 {
-                    return Ok(ApiResponseDto<SendCodeResponseDto>.SuccessResult(result, "Şifre sıfırlama kodu gönderildi."));
+                    return Ok(ApiResponseDto<SendCodeResponseDto>.SuccessResult(result, "Åifre sÄ±fÄ±rlama kodu gÃ¶nderildi."));
                 }
 
-                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(result.Message ?? "Kod gönderilemedi."));
+                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(result.Message ?? "Kod gÃ¶nderilemedi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "ForgotPassword error");
-                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -414,15 +414,15 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (result.Success)
                 {
-                    return Ok(ApiResponseDto<SendCodeResponseDto>.SuccessResult(result, "Kod doğrulandı."));
+                    return Ok(ApiResponseDto<SendCodeResponseDto>.SuccessResult(result, "Kod doÄŸrulandÄ±."));
                 }
 
-                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(result.Message ?? "Kod doğrulanamadı."));
+                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(result.Message ?? "Kod doÄŸrulanamadÄ±."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "VerifyResetCode error");
-                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -435,15 +435,15 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (result.Success)
                 {
-                    return Ok(ApiResponseDto<AuthResponseDto>.SuccessResult(result, "Şifre başarıyla güncellendi."));
+                    return Ok(ApiResponseDto<AuthResponseDto>.SuccessResult(result, "Åifre baÅŸarÄ±yla gÃ¼ncellendi."));
                 }
 
-                return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult(result.Message ?? "Şifre güncellenemedi."));
+                return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult(result.Message ?? "Åifre gÃ¼ncellenemedi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "ResetPassword error");
-                return StatusCode(500, ApiResponseDto<AuthResponseDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<AuthResponseDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -462,18 +462,18 @@ namespace UniversiteYoklamaAPI.Controllers
                 var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
                     ?? User.FindFirst("sub")?.Value;
                 if (!int.TryParse(userIdClaim, out var userId))
-                    return Unauthorized(ApiResponseDto<object>.ErrorResult("Geçersiz token."));
+                    return Unauthorized(ApiResponseDto<object>.ErrorResult("GeÃ§ersiz token."));
 
                 var result = await _authService.ChangePasswordAsync(userId, dto);
                 if (!result.Success)
-                    return BadRequest(ApiResponseDto<object>.ErrorResult(result.Message ?? "Şifre değiştirilemedi."));
+                    return BadRequest(ApiResponseDto<object>.ErrorResult(result.Message ?? "Åifre deÄŸiÅŸtirilemedi."));
 
-                return Ok(ApiResponseDto<object>.SuccessResult(null, result.Message ?? "Şifre başarıyla değiştirildi."));
+                return Ok(ApiResponseDto<object>.SuccessResult(null, result.Message ?? "Åifre baÅŸarÄ±yla deÄŸiÅŸtirildi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "ChangePassword error for user");
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -487,7 +487,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 if (!int.TryParse(userIdClaim, out var userId))
-                    return Unauthorized(ApiResponseDto<object>.ErrorResult("Geçersiz token."));
+                    return Unauthorized(ApiResponseDto<object>.ErrorResult("GeÃ§ersiz token."));
 
                 var isForget = string.Equals(mode, "forget", StringComparison.OrdinalIgnoreCase);
                 int deactivatedCount = 0;
@@ -518,12 +518,12 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 return Ok(ApiResponseDto<object>.SuccessResult(
                     new { mode, deactivatedCount },
-                    isForget ? "Oturum kapatıldı ve cihaz unutuldu." : "Oturum başarıyla sonlandırıldı."));
+                    isForget ? "Oturum kapatÄ±ldÄ± ve cihaz unutuldu." : "Oturum baÅŸarÄ±yla sonlandÄ±rÄ±ldÄ±."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Logout error");
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -535,7 +535,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 if (!Request.Cookies.TryGetValue(RefreshCookieName, out var rt) || string.IsNullOrEmpty(rt))
                 {
-                    return Unauthorized(ApiResponseDto<TokenRefreshResponseDto>.ErrorResult("Refresh token bulunamadı."));
+                    return Unauthorized(ApiResponseDto<TokenRefreshResponseDto>.ErrorResult("Refresh token bulunamadÄ±."));
                 }
 
                 var dpopHeader = Request.Headers["DPoP"].ToString();
@@ -543,7 +543,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (string.IsNullOrEmpty(dpopThumbprint))
                 {
                     return Unauthorized(ApiResponseDto<TokenRefreshResponseDto>.ErrorResult(
-                        "DPoP proof zorunlu — refresh token sender-constrained."));
+                        "DPoP proof zorunlu â€” refresh token sender-constrained."));
                 }
 
                 var ip = GetClientIpAddress();
@@ -570,7 +570,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Refresh token error");
-                return StatusCode(500, ApiResponseDto<TokenRefreshResponseDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<TokenRefreshResponseDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -584,7 +584,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
                 return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(
-                    $"Geçersiz istek: {string.Join(", ", errors)}"));
+                    $"GeÃ§ersiz istek: {string.Join(", ", errors)}"));
             }
 
             try
@@ -592,14 +592,14 @@ namespace UniversiteYoklamaAPI.Controllers
                 var result = await _authService.SendDeviceChangeCodeAsync(dto);
 
                 if (result.Success)
-                    return Ok(ApiResponseDto<SendCodeResponseDto>.SuccessResult(result, result.Message ?? "Kod gönderildi."));
+                    return Ok(ApiResponseDto<SendCodeResponseDto>.SuccessResult(result, result.Message ?? "Kod gÃ¶nderildi."));
 
-                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(result.Message ?? "Kod gönderilemedi."));
+                return BadRequest(ApiResponseDto<SendCodeResponseDto>.ErrorResult(result.Message ?? "Kod gÃ¶nderilemedi."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "SendDeviceChangeCode error for {Email}", dto.Email);
-                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<SendCodeResponseDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -611,7 +611,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
                 return BadRequest(ApiResponseDto<DeviceChangeVerifyResponseDto>.ErrorResult(
-                    $"Geçersiz istek: {string.Join(", ", errors)}"));
+                    $"GeÃ§ersiz istek: {string.Join(", ", errors)}"));
             }
 
             try
@@ -619,14 +619,14 @@ namespace UniversiteYoklamaAPI.Controllers
                 var result = await _authService.VerifyDeviceChangeCodeAsync(dto);
 
                 if (result.Success)
-                    return Ok(ApiResponseDto<DeviceChangeVerifyResponseDto>.SuccessResult(result, result.Message ?? "Kod doğrulandı."));
+                    return Ok(ApiResponseDto<DeviceChangeVerifyResponseDto>.SuccessResult(result, result.Message ?? "Kod doÄŸrulandÄ±."));
 
-                return BadRequest(ApiResponseDto<DeviceChangeVerifyResponseDto>.ErrorResult(result.Message ?? "Kod doğrulanamadı."));
+                return BadRequest(ApiResponseDto<DeviceChangeVerifyResponseDto>.ErrorResult(result.Message ?? "Kod doÄŸrulanamadÄ±."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "VerifyDeviceChangeCode error for {Email}", dto.Email);
-                return StatusCode(500, ApiResponseDto<DeviceChangeVerifyResponseDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<DeviceChangeVerifyResponseDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -639,7 +639,7 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
                 return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult(
-                    $"Geçersiz istek: {string.Join(", ", errors)}"));
+                    $"GeÃ§ersiz istek: {string.Join(", ", errors)}"));
             }
 
             try
@@ -659,13 +659,13 @@ namespace UniversiteYoklamaAPI.Controllers
                     if (!allowedExtensions.Contains(ext))
                     {
                         return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult(
-                            "Desteklenmeyen dosya formatı. İzin verilen: JPG, PNG, PDF, DOC, DOCX"));
+                            "Desteklenmeyen dosya formatÄ±. Ä°zin verilen: JPG, PNG, PDF, DOC, DOCX"));
                     }
 
                     if (!ValidateFileSignature(document, ext))
                     {
                         return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult(
-                            "Dosya içeriği uzantısıyla uyuşmuyor. Geçersiz dosya."));
+                            "Dosya iÃ§eriÄŸi uzantÄ±sÄ±yla uyuÅŸmuyor. GeÃ§ersiz dosya."));
                     }
 
                     var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "Uploads", "DeviceChangeDocuments");
@@ -711,7 +711,7 @@ namespace UniversiteYoklamaAPI.Controllers
                             ContentType = ct,
                             OriginalFileName = document.FileName,
                             FileSize = document.Length,
-                            UploadedAt = DateTime.UtcNow,
+                            UploadedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                         });
                         await _context.SaveChangesAsync();
                     }
@@ -722,14 +722,14 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 if (result.Success)
-                    return Ok(ApiResponseDto<DeviceChangeSubmitResponseDto>.SuccessResult(result, result.Message ?? "Talep oluşturuldu."));
+                    return Ok(ApiResponseDto<DeviceChangeSubmitResponseDto>.SuccessResult(result, result.Message ?? "Talep oluÅŸturuldu."));
 
-                return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult(result.Message ?? "Talep oluşturulamadı."));
+                return BadRequest(ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult(result.Message ?? "Talep oluÅŸturulamadÄ±."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "SubmitDeviceChangeRequest error for {Email}", dto.Email);
-                return StatusCode(500, ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult("Sunucu hatası"));
+                return StatusCode(500, ApiResponseDto<DeviceChangeSubmitResponseDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -738,27 +738,27 @@ namespace UniversiteYoklamaAPI.Controllers
         #region Deprecated Endpoints
 
         [HttpPost("register")]
-        [Obsolete("Bu endpoint artık kullanılmıyor. Lütfen /register/send-code ve /register/verify endpoint'lerini kullanın.")]
+        [Obsolete("Bu endpoint artÄ±k kullanÄ±lmÄ±yor. LÃ¼tfen /register/send-code ve /register/verify endpoint'lerini kullanÄ±n.")]
         public async Task<ActionResult<ApiResponseDto<AuthResponseDto>>> Register([FromBody] RegisterDto registerDto)
         {
             return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult(
-                "Bu kayıt yöntemi artık kullanılmıyor. Lütfen email doğrulamalı kayıt sistemini kullanın."));
+                "Bu kayÄ±t yÃ¶ntemi artÄ±k kullanÄ±lmÄ±yor. LÃ¼tfen email doÄŸrulamalÄ± kayÄ±t sistemini kullanÄ±n."));
         }
 
         [HttpPost("forgot-password")]
-        [Obsolete("Bu endpoint artık kullanılmıyor. Lütfen /password/forgot endpoint'ini kullanın.")]
+        [Obsolete("Bu endpoint artÄ±k kullanÄ±lmÄ±yor. LÃ¼tfen /password/forgot endpoint'ini kullanÄ±n.")]
         public async Task<ActionResult<ApiResponseDto<ForgotPasswordResponseDto>>> OldForgotPassword([FromBody] ForgotPasswordDto forgotPasswordDto)
         {
             return BadRequest(ApiResponseDto<ForgotPasswordResponseDto>.ErrorResult(
-                "Bu şifre sıfırlama yöntemi artık kullanılmıyor. Lütfen yeni sistemi kullanın."));
+                "Bu ÅŸifre sÄ±fÄ±rlama yÃ¶ntemi artÄ±k kullanÄ±lmÄ±yor. LÃ¼tfen yeni sistemi kullanÄ±n."));
         }
 
         [HttpPost("reset-password")]
-        [Obsolete("Bu endpoint artık kullanılmıyor. Lütfen /password/reset endpoint'ini kullanın.")]
+        [Obsolete("Bu endpoint artÄ±k kullanÄ±lmÄ±yor. LÃ¼tfen /password/reset endpoint'ini kullanÄ±n.")]
         public async Task<ActionResult<ApiResponseDto<AuthResponseDto>>> OldResetPassword([FromBody] ResetPasswordDto resetPasswordDto)
         {
             return BadRequest(ApiResponseDto<AuthResponseDto>.ErrorResult(
-                "Bu şifre sıfırlama yöntemi artık kullanılmıyor. Lütfen yeni sistemi kullanın."));
+                "Bu ÅŸifre sÄ±fÄ±rlama yÃ¶ntemi artÄ±k kullanÄ±lmÄ±yor. LÃ¼tfen yeni sistemi kullanÄ±n."));
         }
 
         #endregion
@@ -825,7 +825,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var parts = dpopHeader.Split('.');
                 if (parts.Length < 2)
                 {
-                    _logger.LogWarning("DPoP header malformed (parts<2) — path: {Path}", request.Path);
+                    _logger.LogWarning("DPoP header malformed (parts<2) â€” path: {Path}", request.Path);
                     return null;
                 }
                 var padded = parts[0].Replace('-', '+').Replace('_', '/');
@@ -834,7 +834,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 using var doc = JsonDocument.Parse(headerJson);
                 if (!doc.RootElement.TryGetProperty("jwk", out var jwk))
                 {
-                    _logger.LogWarning("DPoP header JSON'da 'jwk' alanı yok — path: {Path}, headerJson: {Json}",
+                    _logger.LogWarning("DPoP header JSON'da 'jwk' alanÄ± yok â€” path: {Path}, headerJson: {Json}",
                         request.Path, headerJson);
                     return null;
                 }
@@ -842,7 +842,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "DPoP header parse exception — path: {Path}", request.Path);
+                _logger.LogWarning(ex, "DPoP header parse exception â€” path: {Path}", request.Path);
                 return null;
             }
         }

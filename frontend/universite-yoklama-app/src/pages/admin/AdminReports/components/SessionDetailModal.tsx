@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -183,7 +184,7 @@ export default function SessionDetailModal({
 
   const handleExportExcel = () => {
     if (!report) return;
-    const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+    const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
     const sessionDateStr = new Date(report.sessionDate).toLocaleDateString('tr-TR').replace(/\./g, '-');
     const headers = ['#', t('admin.studentNumber'), t('admin.studentName'), t('common.status'), t('admin.attendanceTime'), t('admin.location'), t('admin.distanceInMeters'), t('admin.excused'), t('admin.excuseReason'), t('attendance.ipAddress'), t('attendance.userAgent')];
     const data = report.studentAttendances.map((s, i) => [

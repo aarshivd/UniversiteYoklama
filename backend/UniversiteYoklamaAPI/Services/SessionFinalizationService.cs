@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.Models;
 
@@ -43,7 +43,7 @@ namespace UniversiteYoklamaAPI.Services
         {
             using var scope = _serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var now = DateTime.UtcNow;
+            var now = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
             var expiredSessions = await context.AttendanceSessions
                 .Include(s => s.Course)
@@ -142,7 +142,7 @@ namespace UniversiteYoklamaAPI.Services
                     DistanceFromClassroom = null,
                     IsLocationValid = false,
                     IsSuccessful = false,
-                    FailureReason = "Yoklamaya hiç katılmadı (Otomatik kayıt)"
+                    FailureReason = "Yoklamaya hiÃ§ katÄ±lmadÄ± (Otomatik kayÄ±t)"
                 };
 
                 context.AttendanceAttempts.Add(attempt);

@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -324,7 +325,7 @@ export async function exportGlobalCompletePDF(data: {
 
   addPremiumFooter(doc);
 
-  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`MTU_Tam_Rapor_${dateStr}.pdf`);
 }
 
@@ -463,7 +464,7 @@ export async function exportGlobalGeneralPDF(data: {
   }
 
   addPremiumFooter(doc);
-  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`Universite_Genel_Ozet_${dateStr}.pdf`);
 }
 
@@ -553,7 +554,7 @@ export async function exportGlobalFacultyPDF(data: {
   });
 
   addPremiumFooter(doc);
-  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`Fakulte_Raporu_${dateStr}.pdf`);
 }
 
@@ -652,7 +653,7 @@ export async function exportGlobalCoursePDF(data: {
   });
 
   addPremiumFooter(doc);
-  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`Ders_Raporu_${dateStr}.pdf`);
 }
 
@@ -809,7 +810,7 @@ export async function exportGlobalRiskPDF(data: {
   }
 
   addPremiumFooter(doc);
-  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`Fakulte_Risk_Ozeti_${dateStr}.pdf`);
 }
 

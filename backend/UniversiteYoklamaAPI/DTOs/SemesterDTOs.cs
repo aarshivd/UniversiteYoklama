@@ -27,15 +27,10 @@ namespace UniversiteYoklamaAPI.DTOs
         public DateTime? MakeupStartDate { get; set; }
         public DateTime? MakeupEndDate { get; set; }
 
-        // Faz 1 B5: Yoklama-odaklı yeni alanlar
         public Term Term { get; set; }
         public SemesterStatus StatusEnum { get; set; }
         public InstructionType InstructionType { get; set; }
         public int TeachingWeeks { get; set; } = 14;
-        public decimal AttendanceThresholdTheory { get; set; } = 70m;
-        public decimal AttendanceThresholdPractice { get; set; } = 80m;
-        public DateTime? SemesterBreakStart { get; set; }
-        public DateTime? SemesterBreakEnd { get; set; }
         public DateTime? UpdatedAt { get; set; }
     }
 
@@ -118,15 +113,6 @@ namespace UniversiteYoklamaAPI.DTOs
 
         [Range(5, 20, ErrorMessage = "Öğretim haftası 5-20 arasında olmalı")]
         public int TeachingWeeks { get; set; } = 14;
-
-        [Range(50.0, 100.0, ErrorMessage = "Teorik devam eşiği 50-100 arasında olmalı")]
-        public decimal AttendanceThresholdTheory { get; set; } = 70m;
-
-        [Range(50.0, 100.0, ErrorMessage = "Uygulamalı devam eşiği 50-100 arasında olmalı")]
-        public decimal AttendanceThresholdPractice { get; set; } = 80m;
-
-        public DateTime? SemesterBreakStart { get; set; }
-        public DateTime? SemesterBreakEnd { get; set; }
     }
 
     public class UpdateSemesterDto
@@ -162,15 +148,6 @@ namespace UniversiteYoklamaAPI.DTOs
 
         [Range(5, 20, ErrorMessage = "Öğretim haftası 5-20 arasında olmalı")]
         public int TeachingWeeks { get; set; } = 14;
-
-        [Range(50.0, 100.0, ErrorMessage = "Teorik devam eşiği 50-100 arasında olmalı")]
-        public decimal AttendanceThresholdTheory { get; set; } = 70m;
-
-        [Range(50.0, 100.0, ErrorMessage = "Uygulamalı devam eşiği 50-100 arasında olmalı")]
-        public decimal AttendanceThresholdPractice { get; set; } = 80m;
-
-        public DateTime? SemesterBreakStart { get; set; }
-        public DateTime? SemesterBreakEnd { get; set; }
     }
 
 

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.SignalR;
+﻿using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -47,7 +47,7 @@ namespace UniversiteYoklamaAPI.Services
                     _deviceHashSalt = _configuration["DeviceSettings:HashSalt"] ?? "";
                     if (!string.IsNullOrEmpty(_deviceHashSalt))
                     {
-                        _logger.LogWarning("⚠️  WARNING: Using device hash salt from appsettings.json (Development only)");
+                        _logger.LogWarning("âš ï¸  WARNING: Using device hash salt from appsettings.json (Development only)");
                     }
                 }
             }
@@ -152,8 +152,8 @@ namespace UniversiteYoklamaAPI.Services
             foreach (var device in existingDevices)
             {
                 device.IsActive = false;
-                device.DeactivatedAt = DateTime.UtcNow;
-                device.DeactivationReason = $"Yeni cihaz kaydı yapıldı ({PlatformDetector.GetDisplayName(platform)})";
+                device.DeactivatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
+                device.DeactivationReason = $"Yeni cihaz kaydÄ± yapÄ±ldÄ± ({PlatformDetector.GetDisplayName(platform)})";
             }
 
             if (!string.IsNullOrEmpty(dpopKeyThumbprint))
@@ -165,8 +165,8 @@ namespace UniversiteYoklamaAPI.Services
                 if (conflict != null)
                 {
                     throw new InvalidOperationException(
-                        "DEVICE_CONFLICT_CROSS_USER: Bu cihaz başka bir kullanıcıya kayıtlı. " +
-                        "Lütfen kendi cihazınızdan tekrar deneyin.");
+                        "DEVICE_CONFLICT_CROSS_USER: Bu cihaz baÅŸka bir kullanÄ±cÄ±ya kayÄ±tlÄ±. " +
+                        "LÃ¼tfen kendi cihazÄ±nÄ±zdan tekrar deneyin.");
                 }
             }
 
@@ -180,8 +180,8 @@ namespace UniversiteYoklamaAPI.Services
                 DeviceName = deviceName,
                 UserAgent = userAgent,
                 RegisteredFromIp = ipAddress,
-                RegisteredAt = DateTime.UtcNow,
-                LastUsedAt = DateTime.UtcNow,
+                RegisteredAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
+                LastUsedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                 IsActive = true,
                 Platform = platform,
                 DeviceModel = deviceModel,
@@ -214,7 +214,7 @@ namespace UniversiteYoklamaAPI.Services
             var device = await _context.StudentDevices.FindAsync(deviceId);
             if (device != null)
             {
-                device.LastUsedAt = DateTime.UtcNow;
+                device.LastUsedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 await _context.SaveChangesAsync();
             }
         }
@@ -238,16 +238,16 @@ namespace UniversiteYoklamaAPI.Services
             var activeDevice = await GetActiveDeviceAsync(userId);
 
             if (activeDevice == null)
-                throw new InvalidOperationException("Aktif cihaz bulunamadı");
+                throw new InvalidOperationException("Aktif cihaz bulunamadÄ±");
 
             var existingPending = await GetPendingChangeRequestAsync(userId);
             if (existingPending != null)
-                throw new InvalidOperationException("Zaten bekleyen bir cihaz değişiklik talebiniz var");
+                throw new InvalidOperationException("Zaten bekleyen bir cihaz deÄŸiÅŸiklik talebiniz var");
 
             var maxSemester = _configuration.GetValue<int>("DeviceSettings:MaxChangeRequestsPerSemester", 3);
             var semesterCount = await GetSemesterChangeRequestCountAsync(userId);
             if (semesterCount >= maxSemester)
-                throw new InvalidOperationException($"Bu dönem cihaz değişiklik talep hakkınız ({maxSemester}) doldu. Bir sonraki dönemi bekleyin.");
+                throw new InvalidOperationException($"Bu dÃ¶nem cihaz deÄŸiÅŸiklik talep hakkÄ±nÄ±z ({maxSemester}) doldu. Bir sonraki dÃ¶nemi bekleyin.");
 
             var approvalToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
             var tokenExpiryMinutes = _configuration.GetValue<int>("DeviceSettings:ApprovalTokenExpiryMinutes", 10);
@@ -259,12 +259,12 @@ namespace UniversiteYoklamaAPI.Services
                 NewDeviceHash = newDeviceHash,
                 NewDeviceName = newDeviceName,
                 Reason = reason,
-                RequestedAt = DateTime.UtcNow,
+                RequestedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                 Status = DeviceChangeStatus.Pending,
                 RequestedFromIp = ipAddress,
                 RequestedUserAgent = userAgent,
                 ApprovalToken = approvalToken,
-                ApprovalTokenExpiry = DateTime.UtcNow.AddMinutes(tokenExpiryMinutes)
+                ApprovalTokenExpiry = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddMinutes(tokenExpiryMinutes)
             };
 
             _context.DeviceChangeRequests.Add(request);
@@ -381,13 +381,13 @@ namespace UniversiteYoklamaAPI.Services
                 if (oldDevice != null)
                 {
                     oldDevice.IsActive = false;
-                    oldDevice.DeactivatedAt = DateTime.UtcNow;
+                    oldDevice.DeactivatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                     oldDevice.DeactivatedBy = adminId;
-                    oldDevice.DeactivationReason = $"Cihaz değişiklik talebi onaylandı (Talep #{request.Id})";
+                    oldDevice.DeactivationReason = $"Cihaz deÄŸiÅŸiklik talebi onaylandÄ± (Talep #{request.Id})";
                 }
 
                 request.Status = DeviceChangeStatus.Approved;
-                request.ProcessedAt = DateTime.UtcNow;
+                request.ProcessedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 request.ProcessedBy = adminId;
                 request.AdminNotes = adminNotes;
 
@@ -416,7 +416,7 @@ namespace UniversiteYoklamaAPI.Services
                 FireAndForgetHubBroadcast(request.UserId, DeviceHubEvents.DeviceApproved, new
                 {
                     requestId,
-                    approvedAt = DateTime.UtcNow,
+                    approvedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                     adminNotes,
                 });
 
@@ -443,7 +443,7 @@ namespace UniversiteYoklamaAPI.Services
                 catch (Exception ex)
                 {
                     _logger.LogWarning(ex,
-                        "DeviceHub broadcast başarısız (event={Event}, userId={UserId})",
+                        "DeviceHub broadcast baÅŸarÄ±sÄ±z (event={Event}, userId={UserId})",
                         eventName, userId);
                 }
             });
@@ -462,7 +462,7 @@ namespace UniversiteYoklamaAPI.Services
                 catch (Exception ex)
                 {
                     _logger.LogWarning(ex,
-                        "Push notification gönderilemedi (device-change {Status}, userId={UserId})",
+                        "Push notification gÃ¶nderilemedi (device-change {Status}, userId={UserId})",
                         approved ? "approved" : "rejected", userId);
                 }
             });
@@ -478,7 +478,7 @@ namespace UniversiteYoklamaAPI.Services
                 return false;
 
             request.Status = DeviceChangeStatus.Rejected;
-            request.ProcessedAt = DateTime.UtcNow;
+            request.ProcessedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
             request.ProcessedBy = adminId;
             request.AdminNotes = !string.IsNullOrEmpty(adminNotes) ? $"{reason}\n\n{adminNotes}" : reason;
 
@@ -503,7 +503,7 @@ namespace UniversiteYoklamaAPI.Services
             FireAndForgetHubBroadcast(request.UserId, DeviceHubEvents.DeviceRejected, new
             {
                 requestId,
-                rejectedAt = DateTime.UtcNow,
+                rejectedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                 reason,
                 adminNotes,
             });
@@ -521,8 +521,8 @@ namespace UniversiteYoklamaAPI.Services
                 return false;
 
             request.Status = DeviceChangeStatus.Cancelled;
-            request.ProcessedAt = DateTime.UtcNow;
-            request.AdminNotes = "Öğrenci tarafından iptal edildi";
+            request.ProcessedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
+            request.AdminNotes = "Ã–ÄŸrenci tarafÄ±ndan iptal edildi";
 
             await _context.SaveChangesAsync();
 
@@ -544,14 +544,14 @@ namespace UniversiteYoklamaAPI.Services
             var expiredRequests = await _context.DeviceChangeRequests
                 .Where(r => r.Status == DeviceChangeStatus.Pending &&
                            r.ApprovalTokenExpiry != null &&
-                           r.ApprovalTokenExpiry < DateTime.UtcNow)
+                           r.ApprovalTokenExpiry < UniversiteYoklamaAPI.Helpers.TimeHelper.Now)
                 .ToListAsync();
 
             foreach (var request in expiredRequests)
             {
                 request.Status = DeviceChangeStatus.Expired;
-                request.ProcessedAt = DateTime.UtcNow;
-                request.AdminNotes = "Talep süresi doldu";
+                request.ProcessedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
+                request.AdminNotes = "Talep sÃ¼resi doldu";
             }
 
             if (expiredRequests.Any())
@@ -617,7 +617,7 @@ namespace UniversiteYoklamaAPI.Services
             int page,
             int pageSize)
         {
-            var query = _context.DeviceChangeRequests
+            var baseQuery = _context.DeviceChangeRequests
                 .Include(r => r.User)
                     .ThenInclude(u => u!.Department)
                 .Include(r => r.User)
@@ -625,21 +625,25 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(r => r.Processor)
                 .AsQueryable();
 
+            if (departmentId.HasValue)
+                baseQuery = baseQuery.Where(r => r.User != null && r.User.DepartmentId == departmentId.Value);
+
+            if (facultyId.HasValue)
+                baseQuery = baseQuery.Where(r => r.User != null && r.User.FacultyId == facultyId.Value);
+
+            var query = baseQuery;
             if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<DeviceChangeStatus>(status, ignoreCase: true, out var statusEnum))
                 query = query.Where(r => r.Status == statusEnum);
 
-            if (departmentId.HasValue)
-                query = query.Where(r => r.User != null && r.User.DepartmentId == departmentId.Value);
-
-            if (facultyId.HasValue)
-                query = query.Where(r => r.User != null && r.User.FacultyId == facultyId.Value);
-
-            return await GetRequestListAsync(query, page, pageSize);
+            return await GetRequestListAsync(query, page, pageSize, baseQuery);
         }
 
-        private async Task<DeviceChangeRequestListDto> GetRequestListAsync(IQueryable<DeviceChangeRequest> query, int page, int pageSize)
+        private async Task<DeviceChangeRequestListDto> GetRequestListAsync(IQueryable<DeviceChangeRequest> query, int page, int pageSize, IQueryable<DeviceChangeRequest>? baseQuery = null)
         {
             var totalCount = await query.CountAsync();
+            var pendingCount = baseQuery != null 
+                ? await baseQuery.CountAsync(r => r.Status == DeviceChangeStatus.Pending) 
+                : await query.CountAsync(r => r.Status == DeviceChangeStatus.Pending);
 
             var entities = await query
                 .OrderByDescending(r => r.RequestedAt)
@@ -712,7 +716,7 @@ namespace UniversiteYoklamaAPI.Services
             {
                 Requests = requests,
                 TotalCount = totalCount,
-                PendingCount = totalCount
+                PendingCount = pendingCount
             };
         }
 
@@ -931,7 +935,7 @@ namespace UniversiteYoklamaAPI.Services
         public async Task<bool> DeactivateDeviceByAdminAsync(int deviceId, int studentId, int adminId, string reason, string? ipAddress = null, string? userAgent = null, string source = "student_device")
         {
             var normalizedSource = string.IsNullOrWhiteSpace(source) ? "student_device" : source.Trim().ToLowerInvariant();
-            var now = DateTime.UtcNow;
+            var now = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
             string? deviceHashForAudit = null;
 
             if (normalizedSource == "webauthn")
@@ -990,7 +994,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<int> ResetAllDevicesAsync(int studentId, int adminId, string? reason, string? ipAddress = null, string? userAgent = null)
         {
-            var trimmedReason = string.IsNullOrWhiteSpace(reason) ? "Admin tarafından tüm cihazlar sıfırlandı" : reason.Trim();
+            var trimmedReason = string.IsNullOrWhiteSpace(reason) ? "Admin tarafÄ±ndan tÃ¼m cihazlar sÄ±fÄ±rlandÄ±" : reason.Trim();
 
             var activeDevices = await _context.StudentDevices
                 .Where(d => d.UserId == studentId && d.IsActive)
@@ -1003,12 +1007,12 @@ namespace UniversiteYoklamaAPI.Services
             if (activeDevices.Count == 0 && activeCredentials.Count == 0)
             {
                 _logger.LogInformation(
-                    "ResetAllDevices: student {StudentId} için deaktive edilecek aktif cihaz/credential yok (admin {AdminId})",
+                    "ResetAllDevices: student {StudentId} iÃ§in deaktive edilecek aktif cihaz/credential yok (admin {AdminId})",
                     studentId, adminId);
                 return 0;
             }
 
-            var now = DateTime.UtcNow;
+            var now = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
             foreach (var d in activeDevices)
             {
@@ -1046,7 +1050,7 @@ namespace UniversiteYoklamaAPI.Services
                 null);
 
             _logger.LogInformation(
-                "ResetAllDevices: student {StudentId} için {DeviceCount} cihaz + {CredCount} credential admin {AdminId} tarafından sıfırlandı",
+                "ResetAllDevices: student {StudentId} iÃ§in {DeviceCount} cihaz + {CredCount} credential admin {AdminId} tarafÄ±ndan sÄ±fÄ±rlandÄ±",
                 studentId, activeDevices.Count, activeCredentials.Count, adminId);
 
             return activeDevices.Count + activeCredentials.Count;
@@ -1059,7 +1063,7 @@ namespace UniversiteYoklamaAPI.Services
                 return false;
 
             device.IsActive = false;
-            device.DeactivatedAt = DateTime.UtcNow;
+            device.DeactivatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
             device.DeactivatedBy = adminId;
             device.DeactivationReason = reason;
 
@@ -1082,7 +1086,7 @@ namespace UniversiteYoklamaAPI.Services
             {
                 deviceId,
                 reason,
-                deactivatedAt = DateTime.UtcNow,
+                deactivatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
             });
 
             _logger.LogInformation("Device {DeviceId} deactivated by admin {AdminId}", deviceId, adminId);
@@ -1093,7 +1097,7 @@ namespace UniversiteYoklamaAPI.Services
         {
             if (string.IsNullOrWhiteSpace(dpopThumbprint)) return 0;
 
-            var now = DateTime.UtcNow;
+            var now = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
             int deactivated = 0;
 
             var devices = await _context.StudentDevices
@@ -1140,7 +1144,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<int> PurgeOldInactiveDevicesAsync(int monthsOld = 6)
         {
-            var cutoffDate = DateTime.UtcNow.AddMonths(-monthsOld);
+            var cutoffDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddMonths(-monthsOld);
             
             var oldDevices = await _context.StudentDevices
                 .Where(d => !d.IsActive && d.DeactivatedAt < cutoffDate)
@@ -1168,7 +1172,7 @@ namespace UniversiteYoklamaAPI.Services
             if (user != null)
             {
                 user.TokenVersion++;
-                user.LastTokenVersionUpdate = DateTime.UtcNow;
+                user.LastTokenVersionUpdate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 await _context.SaveChangesAsync();
 
                 await LogAuditAsync(
@@ -1262,8 +1266,8 @@ namespace UniversiteYoklamaAPI.Services
                 auditQuery = auditQuery.Where(a => a.UserId.HasValue && studentIds.Contains(a.UserId.Value));
             }
 
-            var last24Hours = DateTime.UtcNow.AddHours(-24);
-            var last7Days = DateTime.UtcNow.AddDays(-7);
+            var last24Hours = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddHours(-24);
+            var last7Days = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddDays(-7);
 
             return new DeviceStatsDto
             {
@@ -1302,7 +1306,7 @@ namespace UniversiteYoklamaAPI.Services
 
             var departments = await departmentQuery.ToListAsync();
             var stats = new List<DepartmentDeviceStatsDto>();
-            var last24Hours = DateTime.UtcNow.AddHours(-24);
+            var last24Hours = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddHours(-24);
 
             foreach (var dept in departments)
             {
@@ -1371,7 +1375,7 @@ namespace UniversiteYoklamaAPI.Services
                     IsSuccess = isSuccess,
                     ErrorMessage = errorMessage,
                     ErrorCode = errorCode,
-                    CreatedAt = DateTime.UtcNow,
+                    CreatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                     DeviceHash = deviceHash
                 };
 
@@ -1502,30 +1506,30 @@ namespace UniversiteYoklamaAPI.Services
 
         private async Task SendDeviceChangeRequestEmailAsync(string toEmail, string firstName, int requestId)
         {
-            var subject = "MTÜ Yoklama - Cihaz Değişiklik Talebi Oluşturuldu";
+            var subject = "MTÃœ Yoklama - Cihaz DeÄŸiÅŸiklik Talebi OluÅŸturuldu";
             var body = $@"
                 <html>
                 <body style='font-family: Arial, sans-serif; padding: 20px;'>
                     <div style='max-width: 600px; margin: 0 auto; background-color: #f8f9fa; padding: 30px; border-radius: 10px;'>
-                        <h2 style='color: #1e40af; text-align: center;'>Malatya Turgut Özal Üniversitesi</h2>
-                        <h3 style='color: #374151; text-align: center;'>Cihaz Değişiklik Talebi</h3>
+                        <h2 style='color: #1e40af; text-align: center;'>Malatya Turgut Ã–zal Ãœniversitesi</h2>
+                        <h3 style='color: #374151; text-align: center;'>Cihaz DeÄŸiÅŸiklik Talebi</h3>
                         <hr style='border: 1px solid #e5e7eb; margin: 20px 0;'>
                         <p style='color: #374151; font-size: 16px;'>Merhaba {firstName},</p>
                         <p style='color: #374151; font-size: 16px;'>
-                            Cihaz değişiklik talebiniz başarıyla oluşturuldu. Talep numaranız: <strong>#{requestId}</strong>
+                            Cihaz deÄŸiÅŸiklik talebiniz baÅŸarÄ±yla oluÅŸturuldu. Talep numaranÄ±z: <strong>#{requestId}</strong>
                         </p>
                         <div style='background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0;'>
                             <p style='color: #92400e; font-size: 14px; margin: 0;'>
-                                <strong>⏳ Bekleniyor:</strong> Talebiniz bölüm yöneticiniz tarafından incelenmektedir.
+                                <strong>â³ Bekleniyor:</strong> Talebiniz bÃ¶lÃ¼m yÃ¶neticiniz tarafÄ±ndan incelenmektedir.
                                 Onay veya red durumunda email ile bilgilendirileceksiniz.
                             </p>
                         </div>
                         <p style='color: #6b7280; font-size: 14px;'>
-                            Talebiniz onaylanana kadar yalnızca mevcut cihazınızdan giriş yapabilirsiniz.
+                            Talebiniz onaylanana kadar yalnÄ±zca mevcut cihazÄ±nÄ±zdan giriÅŸ yapabilirsiniz.
                         </p>
                         <hr style='border: 1px solid #e5e7eb; margin: 20px 0;'>
                         <p style='color: #9ca3af; font-size: 12px; text-align: center;'>
-                            © 2024 Malatya Turgut Özal Üniversitesi - Bilgi İşlem Daire Başkanlığı
+                            Â© 2024 Malatya Turgut Ã–zal Ãœniversitesi - Bilgi Ä°ÅŸlem Daire BaÅŸkanlÄ±ÄŸÄ±
                         </p>
                     </div>
                 </body>
@@ -1536,32 +1540,32 @@ namespace UniversiteYoklamaAPI.Services
 
         private async Task SendDeviceChangeApprovedEmailAsync(string toEmail, string firstName)
         {
-            var subject = "MTÜ Yoklama - Cihaz Değişiklik Talebi Onaylandı";
+            var subject = "MTÃœ Yoklama - Cihaz DeÄŸiÅŸiklik Talebi OnaylandÄ±";
             var body = $@"
                 <html>
                 <body style='font-family: Arial, sans-serif; padding: 20px;'>
                     <div style='max-width: 600px; margin: 0 auto; background-color: #f8f9fa; padding: 30px; border-radius: 10px;'>
-                        <h2 style='color: #1e40af; text-align: center;'>Malatya Turgut Özal Üniversitesi</h2>
-                        <h3 style='color: #374151; text-align: center;'>Cihaz Değişikliği Onaylandı</h3>
+                        <h2 style='color: #1e40af; text-align: center;'>Malatya Turgut Ã–zal Ãœniversitesi</h2>
+                        <h3 style='color: #374151; text-align: center;'>Cihaz DeÄŸiÅŸikliÄŸi OnaylandÄ±</h3>
                         <hr style='border: 1px solid #e5e7eb; margin: 20px 0;'>
                         <p style='color: #374151; font-size: 16px;'>Merhaba {firstName},</p>
                         <div style='background-color: #d1fae5; border-left: 4px solid #10b981; padding: 15px; margin: 20px 0;'>
                             <p style='color: #065f46; font-size: 14px; margin: 0;'>
-                                <strong>✓ Onaylandı:</strong> Cihaz değişiklik talebiniz onaylanmıştır!
+                                <strong>âœ“ OnaylandÄ±:</strong> Cihaz deÄŸiÅŸiklik talebiniz onaylanmÄ±ÅŸtÄ±r!
                             </p>
                         </div>
                         <p style='color: #374151; font-size: 16px;'>
-                            Artık yeni cihazınızdan sisteme giriş yapabilirsiniz.
+                            ArtÄ±k yeni cihazÄ±nÄ±zdan sisteme giriÅŸ yapabilirsiniz.
                         </p>
                         <div style='background-color: #fee2e2; border-left: 4px solid #ef4444; padding: 15px; margin: 20px 0;'>
                             <p style='color: #991b1b; font-size: 14px; margin: 0;'>
-                                <strong>⚠️ Önemli:</strong> Eski cihazınızdaki tüm oturumlarınız sonlandırılmıştır.
-                                Eski cihazdan giriş yapamazsınız.
+                                <strong>âš ï¸ Ã–nemli:</strong> Eski cihazÄ±nÄ±zdaki tÃ¼m oturumlarÄ±nÄ±z sonlandÄ±rÄ±lmÄ±ÅŸtÄ±r.
+                                Eski cihazdan giriÅŸ yapamazsÄ±nÄ±z.
                             </p>
                         </div>
                         <hr style='border: 1px solid #e5e7eb; margin: 20px 0;'>
                         <p style='color: #9ca3af; font-size: 12px; text-align: center;'>
-                            © 2024 Malatya Turgut Özal Üniversitesi - Bilgi İşlem Daire Başkanlığı
+                            Â© 2024 Malatya Turgut Ã–zal Ãœniversitesi - Bilgi Ä°ÅŸlem Daire BaÅŸkanlÄ±ÄŸÄ±
                         </p>
                     </div>
                 </body>
@@ -1572,30 +1576,30 @@ namespace UniversiteYoklamaAPI.Services
 
         private async Task SendDeviceChangeRejectedEmailAsync(string toEmail, string firstName, string reason)
         {
-            var subject = "MTÜ Yoklama - Cihaz Değişiklik Talebi Reddedildi";
+            var subject = "MTÃœ Yoklama - Cihaz DeÄŸiÅŸiklik Talebi Reddedildi";
             var body = $@"
                 <html>
                 <body style='font-family: Arial, sans-serif; padding: 20px;'>
                     <div style='max-width: 600px; margin: 0 auto; background-color: #f8f9fa; padding: 30px; border-radius: 10px;'>
-                        <h2 style='color: #1e40af; text-align: center;'>Malatya Turgut Özal Üniversitesi</h2>
-                        <h3 style='color: #374151; text-align: center;'>Cihaz Değişikliği Reddedildi</h3>
+                        <h2 style='color: #1e40af; text-align: center;'>Malatya Turgut Ã–zal Ãœniversitesi</h2>
+                        <h3 style='color: #374151; text-align: center;'>Cihaz DeÄŸiÅŸikliÄŸi Reddedildi</h3>
                         <hr style='border: 1px solid #e5e7eb; margin: 20px 0;'>
                         <p style='color: #374151; font-size: 16px;'>Merhaba {firstName},</p>
                         <div style='background-color: #fee2e2; border-left: 4px solid #ef4444; padding: 15px; margin: 20px 0;'>
                             <p style='color: #991b1b; font-size: 14px; margin: 0;'>
-                                <strong>✗ Reddedildi:</strong> Cihaz değişiklik talebiniz reddedilmiştir.
+                                <strong>âœ— Reddedildi:</strong> Cihaz deÄŸiÅŸiklik talebiniz reddedilmiÅŸtir.
                             </p>
                         </div>
                         <p style='color: #374151; font-size: 16px;'>
                             <strong>Red sebebi:</strong> {reason}
                         </p>
                         <p style='color: #6b7280; font-size: 14px;'>
-                            Mevcut kayıtlı cihazınızdan giriş yapmaya devam edebilirsiniz.
-                            Sorularınız için bölüm danışmanınıza başvurabilirsiniz.
+                            Mevcut kayÄ±tlÄ± cihazÄ±nÄ±zdan giriÅŸ yapmaya devam edebilirsiniz.
+                            SorularÄ±nÄ±z iÃ§in bÃ¶lÃ¼m danÄ±ÅŸmanÄ±nÄ±za baÅŸvurabilirsiniz.
                         </p>
                         <hr style='border: 1px solid #e5e7eb; margin: 20px 0;'>
                         <p style='color: #9ca3af; font-size: 12px; text-align: center;'>
-                            © 2026 Malatya Turgut Özal Üniversitesi - Bilgi İşlem Daire Başkanlığı
+                            Â© 2026 Malatya Turgut Ã–zal Ãœniversitesi - Bilgi Ä°ÅŸlem Daire BaÅŸkanlÄ±ÄŸÄ±
                         </p>
                     </div>
                 </body>
@@ -2016,7 +2020,7 @@ namespace UniversiteYoklamaAPI.Services
             else if (userAgent.Contains("Firefox/")) browser = "Firefox";
             else if (userAgent.Contains("Chrome/")) browser = "Chrome";
             else if (userAgent.Contains("Safari/")) browser = "Safari";
-            else browser = "Tarayıcı";
+            else browser = "TarayÄ±cÄ±";
 
             string os;
             if (userAgent.Contains("Windows")) os = "Windows";

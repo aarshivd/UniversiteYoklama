@@ -1073,7 +1073,7 @@
     "discardChanges": "Değişiklikleri İptal Et",
     "keepEditing": "Düzenlemeye Devam Et",
     "noExamsAdded": "Henüz sınav eklenmemiş",
-    "noExamsAddedDesc": "Bu dönem için {{examType}} sınavı bulunmuyor. Manuel ekleyebilir veya otomatik oluşturabilirsiniz.",
+    "noExamsAddedDesc": "Bu dönem için {{examType}} sınavı bulunmuyor. Manuel ekleyebilirsiniz.",
     "deleteExam": "Sınavı Sil",
     "deleteExamConfirm": "\"{{courseCode}} - {{courseName}}\" dersinin {{examType}} sınavını silmek istediğinize emin misiniz?",
     "conflictReport": "Çakışma Raporu",

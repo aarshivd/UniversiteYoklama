@@ -976,21 +976,7 @@
     "printFooterSystem": "نظام الحضور MTÜ - وحدة التخطيط",
     "printFooterAcademic": "الإدارة الأكاديمية",
     "printNoDepartment": "لم يتم العثور على معلومات القسم",
-    "printDurationMinShort": "دقيقة",
-    "autoCreatePreviewTitle": "إنشاء الامتحانات تلقائياً",
-    "autoCreatePreviewSubtitle": "راجع ما سيتم إنشاؤه أدناه",
-    "autoCreatePreviewSummary": "سيتم إنشاء امتحانات لـ {{eligible}} مادة (فصل {{semester}})",
-    "autoCreatePreviewMidterm": "الامتحان النصفي مفقود",
-    "autoCreatePreviewFinal": "الامتحان النهائي مفقود",
-    "autoCreatePreviewMakeup": "الامتحان التكميلي مفقود",
-    "autoCreatePreviewNoMissing": "جميع المقررات لديها امتحانات بالفعل — لا شيء لإنشائه.",
-    "autoCreatePreviewNoteHour": "تُضبط أوقات الامتحانات افتراضياً على 09:00-11:00 ويمكن تعديلها لاحقاً.",
-    "autoCreatePreviewNoteSkipExisting": "يتم تخطي الامتحانات الموجودة؛ يتم إنشاء المفقودة فقط.",
-    "autoCreatePreviewNoteSemesterRange": "سيتم تخطي أنواع الامتحانات بدون نطاق تاريخ فصلي محدد.",
-    "autoCreatePreviewConfirm": "تأكيد وإنشاء",
-    "autoCreatePreviewCancel": "إلغاء",
-    "autoCreatePreviewCreating": "جاري الإنشاء...",
-    "autoCreateResultMsg": "تم إنشاء {{count}} امتحان"
+    "printDurationMinShort": "دقيقة"
   },
   "notifications": {
     "title": "الإشعارات",

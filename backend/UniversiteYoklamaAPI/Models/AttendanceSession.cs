@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace UniversiteYoklamaAPI.Models
 {
@@ -34,7 +34,7 @@ namespace UniversiteYoklamaAPI.Models
 
         public bool IsFinalized { get; set; } = false;
 
-        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedDate { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         [Required]
         public int SemesterId { get; set; }

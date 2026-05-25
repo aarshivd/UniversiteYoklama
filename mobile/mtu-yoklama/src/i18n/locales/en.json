@@ -1057,7 +1057,7 @@
     "discardChanges": "Discard Changes",
     "keepEditing": "Keep Editing",
     "noExamsAdded": "No exams added yet",
-    "noExamsAddedDesc": "No {{examType}} exam found for this semester. You can add manually or create automatically.",
+    "noExamsAddedDesc": "No {{examType}} exam found for this semester. You can add manually.",
     "deleteExam": "Delete Exam",
     "deleteExamConfirm": "Are you sure you want to delete the {{examType}} exam for \"{{courseCode}} - {{courseName}}\"?",
     "conflictReport": "Conflict Report",

@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -115,7 +116,7 @@ export async function exportAdminCoursesPDF(data: AdminCoursePDFData): Promise<v
   });
 
   addPremiumFooter(doc);
-  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`Ders_Raporu_${dateStr}.pdf`);
 }
 
@@ -265,7 +266,7 @@ export async function exportAdminStudentsPDF(data: AdminStudentPDFData): Promise
   }
 
   addPremiumFooter(doc);
-  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`Ogrenci_Raporu_${dateStr}.pdf`);
 }
 
@@ -485,7 +486,7 @@ export async function exportAdminRiskPDF(data: AdminRiskPDFData): Promise<void> 
   }
 
   addPremiumFooter(doc);
-  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`Risk_Raporu_${dateStr}.pdf`);
 }
 
@@ -613,7 +614,7 @@ export async function exportAdminSessionsPDF(data: AdminSessionPDFData): Promise
   }
 
   addPremiumFooter(doc);
-  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`Oturum_Raporu_${dateStr}.pdf`);
 }
 
@@ -807,7 +808,7 @@ export async function exportAdminExamsPDF(data: AdminExamPDFData): Promise<void>
   }
 
   addPremiumFooter(doc);
-  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`Sinav_Yoklama_Raporu_${dateStr}.pdf`);
 }
 
@@ -1175,7 +1176,7 @@ export async function exportAdminGeneralPDF(data: AdminGeneralPDFData): Promise<
   }
 
   addPremiumFooter(doc);
-  const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+  const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
   doc.save(`Genel_Rapor_${dateStr}.pdf`);
 }
 

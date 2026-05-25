@@ -1,4 +1,4 @@
-namespace UniversiteYoklamaAPI.Helpers
+﻿namespace UniversiteYoklamaAPI.Helpers
 {
     public static class ScheduleHelper
     {
@@ -8,9 +8,9 @@ namespace UniversiteYoklamaAPI.Helpers
             {
                 0 => "Pazar",
                 1 => "Pazartesi",
-                2 => "Salı",
-                3 => "Çarşamba",
-                4 => "Perşembe",
+                2 => "SalÄ±",
+                3 => "Ã‡arÅŸamba",
+                4 => "PerÅŸembe",
                 5 => "Cuma",
                 6 => "Cumartesi",
                 _ => "Bilinmeyen"
@@ -24,7 +24,7 @@ namespace UniversiteYoklamaAPI.Helpers
                 0 => "Paz",
                 1 => "Pzt",
                 2 => "Sal",
-                3 => "Çar",
+                3 => "Ã‡ar",
                 4 => "Per",
                 5 => "Cum",
                 6 => "Cmt",
@@ -35,7 +35,7 @@ namespace UniversiteYoklamaAPI.Helpers
         public static string GenerateScheduleSummary(IEnumerable<Models.SessionTemplate>? templates)
         {
             if (templates == null || !templates.Any())
-                return "Program belirlenmemiş";
+                return "Program belirlenmemiÅŸ";
 
             var activeTemplates = templates
                 .Where(t => t.IsActive)
@@ -84,7 +84,7 @@ namespace UniversiteYoklamaAPI.Helpers
         {
             if (DateTime.TryParse(date, out var result))
                 return result.Date;
-            return DateTime.UtcNow.Date;
+            return UniversiteYoklamaAPI.Helpers.TimeHelper.Now.Date;
         }
 
         public static bool TimesOverlap(TimeSpan start1, TimeSpan end1, TimeSpan start2, TimeSpan end2)

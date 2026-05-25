@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -97,13 +97,13 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 if (file == null || file.Length == 0)
                 {
-                    return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya seçilmedi."));
+                    return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya seÃ§ilmedi."));
                 }
 
                 const long maxFileSize = 20 * 1024 * 1024;
                 if (file.Length > maxFileSize)
                 {
-                    return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya boyutu 20 MB'dan büyük olamaz."));
+                    return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya boyutu 20 MB'dan bÃ¼yÃ¼k olamaz."));
                 }
 
                 var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".pdf", ".doc", ".docx" };
@@ -112,25 +112,25 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (!Array.Exists(allowedExtensions, ext => ext == fileExtension))
                 {
                     return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult(
-                        "Geçersiz dosya türü. İzin verilen: jpg, jpeg, png, pdf, doc, docx"));
+                        "GeÃ§ersiz dosya tÃ¼rÃ¼. Ä°zin verilen: jpg, jpeg, png, pdf, doc, docx"));
                 }
 
                 if (!ValidateFileSignature(file, fileExtension))
                 {
                     return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult(
-                        "Dosya içeriği uzantısıyla uyuşmuyor. Geçersiz dosya."));
+                        "Dosya iÃ§eriÄŸi uzantÄ±sÄ±yla uyuÅŸmuyor. GeÃ§ersiz dosya."));
                 }
 
                 if (IsPolyglotSuspicious(file, fileExtension))
                 {
                     return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult(
-                        "Dosya formatı polyglot olarak tespit edildi (bildirilen uzantıyla uyumsuz iç yapı)."));
+                        "Dosya formatÄ± polyglot olarak tespit edildi (bildirilen uzantÄ±yla uyumsuz iÃ§ yapÄ±)."));
                 }
 
                 if (!IsContentTypeMatch(file, fileExtension))
                 {
                     return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult(
-                        $"Dosya MIME türü uzantıyla uyumsuz (beklenen: {_contentTypes[fileExtension]}, gelen: {file.ContentType})."));
+                        $"Dosya MIME tÃ¼rÃ¼ uzantÄ±yla uyumsuz (beklenen: {_contentTypes[fileExtension]}, gelen: {file.ContentType})."));
                 }
 
                 byte[] fileContent;
@@ -151,7 +151,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     ContentType = contentType,
                     OriginalFileName = file.FileName,
                     FileSize = file.Length,
-                    UploadedAt = DateTime.UtcNow,
+                    UploadedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                     UploadedByUserId = currentUserId,
                 };
 
@@ -161,7 +161,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (currentUserId.HasValue)
                 {
                     await _auditLogService.LogAsync(AuditActions.FileUploaded, currentUserId.Value,
-                        $"Mazeret belgesi yüklendi (fileId: {excuseFile.Id}, ad: {file.FileName}, boyut: {file.Length} B)",
+                        $"Mazeret belgesi yÃ¼klendi (fileId: {excuseFile.Id}, ad: {file.FileName}, boyut: {file.Length} B)",
                         HttpContext, entityType: "ExcuseFile", entityId: excuseFile.Id);
                 }
 
@@ -172,11 +172,11 @@ namespace UniversiteYoklamaAPI.Controllers
                     FileSize = file.Length
                 };
 
-                return Ok(ApiResponseDto<FileUploadResponseDto>.SuccessResult(response, "Dosya başarıyla yüklendi."));
+                return Ok(ApiResponseDto<FileUploadResponseDto>.SuccessResult(response, "Dosya baÅŸarÄ±yla yÃ¼klendi."));
             }
             catch (Exception)
             {
-                return StatusCode(500, ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya yükleme hatası."));
+                return StatusCode(500, ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya yÃ¼kleme hatasÄ±."));
             }
         }
 
@@ -194,13 +194,13 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (excuseFile == null)
                 {
-                    return NotFound(ApiResponseDto<string>.ErrorResult("Dosya bulunamadı."));
+                    return NotFound(ApiResponseDto<string>.ErrorResult("Dosya bulunamadÄ±."));
                 }
 
                 var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 if (!int.TryParse(userIdClaim, out var currentUserId))
                 {
-                    return StatusCode(403, ApiResponseDto<string>.ErrorResult("Kullanıcı kimliği doğrulanamadı."));
+                    return StatusCode(403, ApiResponseDto<string>.ErrorResult("KullanÄ±cÄ± kimliÄŸi doÄŸrulanamadÄ±."));
                 }
                 var userRole = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
 
@@ -227,12 +227,12 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (!allowed)
                 {
-                    return StatusCode(403, ApiResponseDto<string>.ErrorResult("Bu dosyaya erişim yetkiniz yok."));
+                    return StatusCode(403, ApiResponseDto<string>.ErrorResult("Bu dosyaya eriÅŸim yetkiniz yok."));
                 }
 
                 if (excuseFile.FileContent == null || excuseFile.FileContent.Length == 0)
                 {
-                    return NotFound(ApiResponseDto<string>.ErrorResult("Dosya içeriği bulunamadı."));
+                    return NotFound(ApiResponseDto<string>.ErrorResult("Dosya iÃ§eriÄŸi bulunamadÄ±."));
                 }
 
                 await _auditLogService.LogAsync(AuditActions.FileDownloaded, currentUserId,
@@ -249,7 +249,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception)
             {
-                return StatusCode(500, ApiResponseDto<string>.ErrorResult("Dosya indirme hatası."));
+                return StatusCode(500, ApiResponseDto<string>.ErrorResult("Dosya indirme hatasÄ±."));
             }
         }
 
@@ -263,13 +263,13 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 if (file == null || file.Length == 0)
                 {
-                    return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya seçilmedi."));
+                    return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya seÃ§ilmedi."));
                 }
 
                 const long maxFileSize = 20 * 1024 * 1024;
                 if (file.Length > maxFileSize)
                 {
-                    return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya boyutu 20 MB'dan büyük olamaz."));
+                    return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya boyutu 20 MB'dan bÃ¼yÃ¼k olamaz."));
                 }
 
                 var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".pdf", ".doc", ".docx" };
@@ -278,13 +278,13 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (!Array.Exists(allowedExtensions, ext => ext == fileExtension))
                 {
                     return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult(
-                        "Geçersiz dosya türü. İzin verilen: jpg, jpeg, png, pdf, doc, docx"));
+                        "GeÃ§ersiz dosya tÃ¼rÃ¼. Ä°zin verilen: jpg, jpeg, png, pdf, doc, docx"));
                 }
 
                 if (!ValidateFileSignature(file, fileExtension))
                 {
                     return BadRequest(ApiResponseDto<FileUploadResponseDto>.ErrorResult(
-                        "Dosya içeriği uzantısıyla uyuşmuyor. Geçersiz dosya."));
+                        "Dosya iÃ§eriÄŸi uzantÄ±sÄ±yla uyuÅŸmuyor. GeÃ§ersiz dosya."));
                 }
 
                 byte[] fileContent;
@@ -305,7 +305,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     ContentType = contentType,
                     OriginalFileName = file.FileName,
                     FileSize = file.Length,
-                    UploadedAt = DateTime.UtcNow,
+                    UploadedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                     UploadedByUserId = currentUserId,
                 };
 
@@ -315,7 +315,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (currentUserId.HasValue)
                 {
                     await _auditLogService.LogAsync(AuditActions.FileUploaded, currentUserId.Value,
-                        $"Cihaz değişiklik belgesi yüklendi (fileId: {deviceChangeFile.Id}, ad: {file.FileName}, boyut: {file.Length} B)",
+                        $"Cihaz deÄŸiÅŸiklik belgesi yÃ¼klendi (fileId: {deviceChangeFile.Id}, ad: {file.FileName}, boyut: {file.Length} B)",
                         HttpContext, entityType: "DeviceChangeRequestFile", entityId: deviceChangeFile.Id);
                 }
 
@@ -326,11 +326,11 @@ namespace UniversiteYoklamaAPI.Controllers
                     FileSize = file.Length
                 };
 
-                return Ok(ApiResponseDto<FileUploadResponseDto>.SuccessResult(response, "Dosya başarıyla yüklendi."));
+                return Ok(ApiResponseDto<FileUploadResponseDto>.SuccessResult(response, "Dosya baÅŸarÄ±yla yÃ¼klendi."));
             }
             catch (Exception)
             {
-                return StatusCode(500, ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya yükleme hatası."));
+                return StatusCode(500, ApiResponseDto<FileUploadResponseDto>.ErrorResult("Dosya yÃ¼kleme hatasÄ±."));
             }
         }
 
@@ -346,13 +346,13 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (deviceChangeFile == null)
                 {
-                    return NotFound(ApiResponseDto<string>.ErrorResult("Dosya bulunamadı."));
+                    return NotFound(ApiResponseDto<string>.ErrorResult("Dosya bulunamadÄ±."));
                 }
 
                 var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 if (!int.TryParse(userIdClaim, out var currentUserId))
                 {
-                    return StatusCode(403, ApiResponseDto<string>.ErrorResult("Kullanıcı kimliği doğrulanamadı."));
+                    return StatusCode(403, ApiResponseDto<string>.ErrorResult("KullanÄ±cÄ± kimliÄŸi doÄŸrulanamadÄ±."));
                 }
                 var userRole = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
 
@@ -375,16 +375,16 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (!allowed)
                 {
-                    return StatusCode(403, ApiResponseDto<string>.ErrorResult("Bu dosyaya erişim yetkiniz yok."));
+                    return StatusCode(403, ApiResponseDto<string>.ErrorResult("Bu dosyaya eriÅŸim yetkiniz yok."));
                 }
 
                 if (deviceChangeFile.FileContent == null || deviceChangeFile.FileContent.Length == 0)
                 {
-                    return NotFound(ApiResponseDto<string>.ErrorResult("Dosya içeriği bulunamadı."));
+                    return NotFound(ApiResponseDto<string>.ErrorResult("Dosya iÃ§eriÄŸi bulunamadÄ±."));
                 }
 
                 await _auditLogService.LogAsync(AuditActions.FileDownloaded, currentUserId,
-                    $"Cihaz değişiklik belgesi indirildi (fileId: {fileId}, ad: {deviceChangeFile.OriginalFileName}, sahibi: {request?.UserId})",
+                    $"Cihaz deÄŸiÅŸiklik belgesi indirildi (fileId: {fileId}, ad: {deviceChangeFile.OriginalFileName}, sahibi: {request?.UserId})",
                     HttpContext, entityType: "DeviceChangeRequestFile", entityId: fileId);
 
                 var cd = new System.Net.Mime.ContentDisposition
@@ -397,7 +397,7 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception)
             {
-                return StatusCode(500, ApiResponseDto<string>.ErrorResult("Dosya indirme hatası."));
+                return StatusCode(500, ApiResponseDto<string>.ErrorResult("Dosya indirme hatasÄ±."));
             }
         }
 
@@ -410,42 +410,42 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 if (file == null || file.Length == 0)
                 {
-                    return BadRequest(ApiResponseDto<object>.ErrorResult("Dosya seçilmedi."));
+                    return BadRequest(ApiResponseDto<object>.ErrorResult("Dosya seÃ§ilmedi."));
                 }
 
                 const long maxFileSize = 5 * 1024 * 1024;
                 if (file.Length > maxFileSize)
                 {
-                    return BadRequest(ApiResponseDto<object>.ErrorResult("Profil fotoğrafı 5 MB'dan büyük olamaz."));
+                    return BadRequest(ApiResponseDto<object>.ErrorResult("Profil fotoÄŸrafÄ± 5 MB'dan bÃ¼yÃ¼k olamaz."));
                 }
 
                 var fileExtension = Path.GetExtension(file.FileName).ToLowerInvariant();
                 var allowed = new[] { ".jpg", ".jpeg", ".png" };
                 if (!Array.Exists(allowed, e => e == fileExtension))
                 {
-                    return BadRequest(ApiResponseDto<object>.ErrorResult("Sadece JPG ve PNG dosyaları kabul edilir."));
+                    return BadRequest(ApiResponseDto<object>.ErrorResult("Sadece JPG ve PNG dosyalarÄ± kabul edilir."));
                 }
 
                 if (!ValidateFileSignature(file, fileExtension))
                 {
-                    return BadRequest(ApiResponseDto<object>.ErrorResult("Dosya içeriği uzantısıyla uyuşmuyor."));
+                    return BadRequest(ApiResponseDto<object>.ErrorResult("Dosya iÃ§eriÄŸi uzantÄ±sÄ±yla uyuÅŸmuyor."));
                 }
 
                 if (!IsContentTypeMatch(file, fileExtension))
                 {
-                    return BadRequest(ApiResponseDto<object>.ErrorResult("Dosya MIME türü uzantıyla uyumsuz."));
+                    return BadRequest(ApiResponseDto<object>.ErrorResult("Dosya MIME tÃ¼rÃ¼ uzantÄ±yla uyumsuz."));
                 }
 
                 var currentUserId = TryGetCurrentUserId();
                 if (!currentUserId.HasValue)
                 {
-                    return StatusCode(403, ApiResponseDto<object>.ErrorResult("Kullanıcı kimliği doğrulanamadı."));
+                    return StatusCode(403, ApiResponseDto<object>.ErrorResult("KullanÄ±cÄ± kimliÄŸi doÄŸrulanamadÄ±."));
                 }
 
                 var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == currentUserId.Value && u.IsActive);
                 if (user == null)
                 {
-                    return NotFound(ApiResponseDto<object>.ErrorResult("Kullanıcı bulunamadı."));
+                    return NotFound(ApiResponseDto<object>.ErrorResult("KullanÄ±cÄ± bulunamadÄ±."));
                 }
 
                 byte[] photoContent;
@@ -459,20 +459,20 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 user.ProfilePhoto = photoContent;
                 user.ProfilePhotoContentType = contentType;
-                user.ProfilePhotoUpdatedAt = DateTime.UtcNow;
+                user.ProfilePhotoUpdatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 await _context.SaveChangesAsync();
 
                 await _auditLogService.LogAsync(AuditActions.ProfilePhotoUploaded, currentUserId.Value,
-                    $"Profil fotoğrafı güncellendi (boyut: {file.Length} B)",
+                    $"Profil fotoÄŸrafÄ± gÃ¼ncellendi (boyut: {file.Length} B)",
                     HttpContext, entityType: "User", entityId: currentUserId.Value);
 
                 return Ok(ApiResponseDto<object>.SuccessResult(
                     new { updatedAt = user.ProfilePhotoUpdatedAt },
-                    "Profil fotoğrafı başarıyla güncellendi."));
+                    "Profil fotoÄŸrafÄ± baÅŸarÄ±yla gÃ¼ncellendi."));
             }
             catch (Exception)
             {
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Profil fotoğrafı yüklenirken hata oluştu."));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Profil fotoÄŸrafÄ± yÃ¼klenirken hata oluÅŸtu."));
             }
         }
 
@@ -509,34 +509,34 @@ namespace UniversiteYoklamaAPI.Controllers
                 var currentUserId = TryGetCurrentUserId();
                 if (!currentUserId.HasValue)
                 {
-                    return StatusCode(403, ApiResponseDto<bool>.ErrorResult("Kullanıcı kimliği doğrulanamadı."));
+                    return StatusCode(403, ApiResponseDto<bool>.ErrorResult("KullanÄ±cÄ± kimliÄŸi doÄŸrulanamadÄ±."));
                 }
 
                 var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == currentUserId.Value && u.IsActive);
                 if (user == null)
                 {
-                    return NotFound(ApiResponseDto<bool>.ErrorResult("Kullanıcı bulunamadı."));
+                    return NotFound(ApiResponseDto<bool>.ErrorResult("KullanÄ±cÄ± bulunamadÄ±."));
                 }
 
                 if (user.ProfilePhoto == null && user.ProfilePhotoContentType == null)
                 {
-                    return Ok(ApiResponseDto<bool>.SuccessResult(true, "Silinecek profil fotoğrafı yok."));
+                    return Ok(ApiResponseDto<bool>.SuccessResult(true, "Silinecek profil fotoÄŸrafÄ± yok."));
                 }
 
                 user.ProfilePhoto = null;
                 user.ProfilePhotoContentType = null;
-                user.ProfilePhotoUpdatedAt = DateTime.UtcNow;
+                user.ProfilePhotoUpdatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 await _context.SaveChangesAsync();
 
                 await _auditLogService.LogAsync(AuditActions.ProfilePhotoDeleted, currentUserId.Value,
-                    "Profil fotoğrafı silindi",
+                    "Profil fotoÄŸrafÄ± silindi",
                     HttpContext, entityType: "User", entityId: currentUserId.Value);
 
-                return Ok(ApiResponseDto<bool>.SuccessResult(true, "Profil fotoğrafı silindi."));
+                return Ok(ApiResponseDto<bool>.SuccessResult(true, "Profil fotoÄŸrafÄ± silindi."));
             }
             catch (Exception)
             {
-                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Profil fotoğrafı silinirken hata oluştu."));
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Profil fotoÄŸrafÄ± silinirken hata oluÅŸtu."));
             }
         }
     }

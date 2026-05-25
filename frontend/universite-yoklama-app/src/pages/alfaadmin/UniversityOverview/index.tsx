@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -56,7 +57,7 @@ export default function UniversityOverview() {
 
   const isLoading = overviewLoading || riskLoading;
 
-  const today = new Date();
+  const today = getNow();
   const formattedDate = format(today, 'd MMMM yyyy, EEEE', { locale: getCurrentDateFnsLocale() });
 
   if (isLoading && !overview) {

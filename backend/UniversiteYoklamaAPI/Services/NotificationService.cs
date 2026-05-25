@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
@@ -52,7 +52,7 @@ namespace UniversiteYoklamaAPI.Services
                     MessageKey = messageKey,
                     MessageParamsJson = messageParams != null ? JsonSerializer.Serialize(messageParams) : null,
                     ActionUrl = actionUrl,
-                    CreatedAt = DateTime.UtcNow,
+                    CreatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                     IsRead = false,
                 };
                 _context.Notifications.Add(notification);
@@ -81,7 +81,7 @@ namespace UniversiteYoklamaAPI.Services
             if (ids.Count == 0) return 0;
 
             var paramsJson = messageParams != null ? JsonSerializer.Serialize(messageParams) : null;
-            var now = DateTime.UtcNow;
+            var now = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
             try
             {
@@ -114,7 +114,7 @@ namespace UniversiteYoklamaAPI.Services
                         await _auditLogService.LogAsync(
                             AuditActions.NotificationCreated,
                             null,
-                            $"Bulk notification: {type} → {ids.Count} kullanıcı (category={category})",
+                            $"Bulk notification: {type} â†’ {ids.Count} kullanÄ±cÄ± (category={category})",
                             entityType: "Notification",
                             entityId: null);
                     }
@@ -172,7 +172,7 @@ namespace UniversiteYoklamaAPI.Services
             if (notification != null && !notification.IsRead)
             {
                 notification.IsRead = true;
-                notification.ReadAt = DateTime.UtcNow;
+                notification.ReadAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 await _context.SaveChangesAsync();
                 await TryBroadcastUnreadCountAsync(userId);
             }
@@ -180,7 +180,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task MarkAllAsReadAsync(int userId)
         {
-            var now = DateTime.UtcNow;
+            var now = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
             await _context.Notifications
                 .Where(n => n.UserId == userId && !n.IsRead)
                 .ExecuteUpdateAsync(s => s

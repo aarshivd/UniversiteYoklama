@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -153,7 +154,7 @@ export default function ExamDetailModal({ exam, onClose, pageMode = false }: Exa
 
   const handleExportExcel = () => {
   
-    const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '-');
+    const dateStr = getNow().toLocaleDateString('tr-TR').replace(/\./g, '-');
     const headers = ['#', 'Öğrenci No', 'Ad Soyad', 'Durum', 'Yoklama Saati', 'Konum', 'Mesafe (m)', 'Mazeretli', 'Mazeret Nedeni'];
     const data = exam.students.map((s, i) => [
       i + 1,

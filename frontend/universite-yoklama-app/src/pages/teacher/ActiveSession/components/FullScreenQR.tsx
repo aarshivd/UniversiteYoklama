@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -91,7 +92,7 @@ export default function FullScreenQR({
 
     const updateTimer = () => {
   
-      const now = new Date().getTime();
+      const now = getNow().getTime();
       const expiry = new Date(expiryTime).getTime();
       const remaining = Math.max(0, Math.floor((expiry - now) / 1000));
       setRemainingSeconds(remaining);

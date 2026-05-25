@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
@@ -29,7 +29,7 @@ namespace UniversiteYoklamaAPI.Services
 
             if (faculty == null)
             {
-                throw new ArgumentException("Fakülte bulunamadı.");
+                throw new ArgumentException("FakÃ¼lte bulunamadÄ±.");
             }
 
             var existingDepartment = await _context.Departments
@@ -37,7 +37,7 @@ namespace UniversiteYoklamaAPI.Services
 
             if (existingDepartment)
             {
-                throw new ArgumentException("Bu isimde bir bölüm zaten mevcut.");
+                throw new ArgumentException("Bu isimde bir bÃ¶lÃ¼m zaten mevcut.");
             }
 
             var department = new Department
@@ -46,13 +46,13 @@ namespace UniversiteYoklamaAPI.Services
                 Code = dto.Code,
                 FacultyId = facultyId,
                 IsActive = true,
-                CreatedDate = DateTime.UtcNow
+                CreatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now
             };
 
             _context.Departments.Add(department);
             await _context.SaveChangesAsync();
 
-            _logger.LogInformation("Yeni bölüm oluşturuldu: {DepartmentName}, Fakülte: {FacultyId}, Oluşturan: {CreatorId}",
+            _logger.LogInformation("Yeni bÃ¶lÃ¼m oluÅŸturuldu: {DepartmentName}, FakÃ¼lte: {FacultyId}, OluÅŸturan: {CreatorId}",
                 dto.Name, facultyId, creatorId);
 
             return new DepartmentDetailDto
@@ -80,7 +80,7 @@ namespace UniversiteYoklamaAPI.Services
 
             if (department == null)
             {
-                throw new ArgumentException("Bölüm bulunamadı veya bu fakülteye ait değil.");
+                throw new ArgumentException("BÃ¶lÃ¼m bulunamadÄ± veya bu fakÃ¼lteye ait deÄŸil.");
             }
 
             var existingDepartment = await _context.Departments
@@ -89,7 +89,7 @@ namespace UniversiteYoklamaAPI.Services
 
             if (existingDepartment)
             {
-                throw new ArgumentException("Bu isimde başka bir bölüm zaten mevcut.");
+                throw new ArgumentException("Bu isimde baÅŸka bir bÃ¶lÃ¼m zaten mevcut.");
             }
 
             department.Name = dto.Name;
@@ -125,19 +125,19 @@ namespace UniversiteYoklamaAPI.Services
 
             if (department == null)
             {
-                throw new ArgumentException("Bölüm bulunamadı veya bu fakülteye ait değil.");
+                throw new ArgumentException("BÃ¶lÃ¼m bulunamadÄ± veya bu fakÃ¼lteye ait deÄŸil.");
             }
 
             var hasCourses = await _context.Courses.AnyAsync(c => c.DepartmentId == departmentId && c.IsActive);
             if (hasCourses)
             {
-                throw new InvalidOperationException("Aktif dersleri olan bölüm silinemez. Önce dersleri kaldırın.");
+                throw new InvalidOperationException("Aktif dersleri olan bÃ¶lÃ¼m silinemez. Ã–nce dersleri kaldÄ±rÄ±n.");
             }
 
             department.IsActive = false;
             await _context.SaveChangesAsync();
 
-            _logger.LogInformation("Bölüm silindi (soft delete): {DepartmentId}", departmentId);
+            _logger.LogInformation("BÃ¶lÃ¼m silindi (soft delete): {DepartmentId}", departmentId);
             return true;
         }
 
@@ -211,7 +211,7 @@ namespace UniversiteYoklamaAPI.Services
 
             if (faculty == null)
             {
-                throw new ArgumentException("Fakülte bulunamadı.");
+                throw new ArgumentException("FakÃ¼lte bulunamadÄ±.");
             }
 
             var departments = await _context.Departments
@@ -585,7 +585,7 @@ namespace UniversiteYoklamaAPI.Services
                 .FirstOrDefaultAsync(f => f.Id == facultyId && f.IsActive);
 
             if (faculty == null)
-                throw new ArgumentException("Fakülte bulunamadı.");
+                throw new ArgumentException("FakÃ¼lte bulunamadÄ±.");
 
             var departments = await _context.Departments
                 .Where(d => d.FacultyId == facultyId && d.IsActive)
@@ -644,7 +644,7 @@ namespace UniversiteYoklamaAPI.Services
                                 SessionDate = s.CreatedDate,
                                 StartTime = s.StartTime.ToString("HH:mm"),
                                 EndTime = s.EndTime.ToString("HH:mm"),
-                                SessionType = s.SessionType == "Theoretical" ? "Teorik" : "Uygulamalı",
+                                SessionType = s.SessionType == "Theoretical" ? "Teorik" : "UygulamalÄ±",
                                 ClassroomName = s.Classroom?.Name ?? "-",
                                 EnrolledStudents = enrolledCount,
                                 AttendedStudents = sPresent,
@@ -674,7 +674,7 @@ namespace UniversiteYoklamaAPI.Services
                         CourseId = c.Id,
                         CourseCode = c.CourseCode,
                         CourseName = c.CourseName,
-                        CourseType = c.CourseType == "Theoretical" ? "Teorik" : c.CourseType == "Practical" ? "Uygulamalı" : c.CourseType,
+                        CourseType = c.CourseType == "Theoretical" ? "Teorik" : c.CourseType == "Practical" ? "UygulamalÄ±" : c.CourseType,
                         TeacherName = c.Teacher != null ? $"{c.Teacher.FirstName} {c.Teacher.LastName}" : "-",
                         StudentCount = enrolledCount,
                         TotalSessions = c.AttendanceSessions.Count,

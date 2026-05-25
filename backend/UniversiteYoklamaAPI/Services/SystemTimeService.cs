@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 
 namespace UniversiteYoklamaAPI.Services
@@ -23,13 +23,13 @@ namespace UniversiteYoklamaAPI.Services
             Task.Run(async () =>
             {
                 try { await ReloadTimeZoneAsync(); }
-                catch (Exception ex) { _logger.LogWarning(ex, "Startup timezone yüklemesi başarısız, default kullanılıyor: {Default}", DefaultTimeZoneId); }
+                catch (Exception ex) { _logger.LogWarning(ex, "Startup timezone yÃ¼klemesi baÅŸarÄ±sÄ±z, default kullanÄ±lÄ±yor: {Default}", DefaultTimeZoneId); }
             });
         }
 
         public DateTime GetNow()
         {
-            return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, _timeZone);
+            return TimeZoneInfo.ConvertTimeFromUtc(UniversiteYoklamaAPI.Helpers.TimeHelper.Now, _timeZone);
         }
 
         public DateTime ToLocalTime(DateTime utcTime)
@@ -54,7 +54,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public TimeSpan GetUtcOffset()
         {
-            return _timeZone.GetUtcOffset(DateTime.UtcNow);
+            return _timeZone.GetUtcOffset(UniversiteYoklamaAPI.Helpers.TimeHelper.Now);
         }
 
         public string GetTimeZoneId()
@@ -88,11 +88,11 @@ namespace UniversiteYoklamaAPI.Services
                         ? ianaId
                         : newId;
                 }
-                _logger.LogInformation("Sistem zaman dilimi güncellendi: {TimeZone}", newId);
+                _logger.LogInformation("Sistem zaman dilimi gÃ¼ncellendi: {TimeZone}", newId);
             }
             catch (TimeZoneNotFoundException)
             {
-                _logger.LogError("Geçersiz zaman dilimi ID: {TimeZoneId}, default kullanılıyor", newId);
+                _logger.LogError("GeÃ§ersiz zaman dilimi ID: {TimeZoneId}, default kullanÄ±lÄ±yor", newId);
                 lock (_lock)
                 {
                     _timeZoneId = DefaultTimeZoneId;

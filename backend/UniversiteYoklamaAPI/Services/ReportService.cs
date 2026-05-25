@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
@@ -111,13 +111,13 @@ namespace UniversiteYoklamaAPI.Services
             var hasPractical = course.SessionTemplates?.Any(st => st.SessionType == "Practical") ?? false;
 
             if (hasTheoretical && hasPractical)
-                return "Teorik/Uygulamalı";
+                return "Teorik/UygulamalÄ±";
             else if (hasPractical)
-                return "Uygulamalı";
+                return "UygulamalÄ±";
             else if (hasTheoretical)
                 return "Teorik";
             else
-                return "Belirtilmemiş";
+                return "BelirtilmemiÅŸ";
         }
 
         public Task<CourseRiskAnalysisDto> GetCourseRiskAnalysisAsync(int courseId)
@@ -135,13 +135,13 @@ namespace UniversiteYoklamaAPI.Services
                 .FirstOrDefaultAsync(c => c.Id == courseId);
 
             if (course == null)
-                throw new ArgumentException("Ders bulunamadı.");
+                throw new ArgumentException("Ders bulunamadÄ±.");
 
             if (departmentId.HasValue && course.DepartmentId != departmentId.Value)
-                throw new UnauthorizedAccessException("Bu derse erişim yetkiniz yok.");
+                throw new UnauthorizedAccessException("Bu derse eriÅŸim yetkiniz yok.");
 
             if (teacherId.HasValue && course.TeacherId != teacherId.Value)
-                throw new UnauthorizedAccessException("Bu ders size ait değil.");
+                throw new UnauthorizedAccessException("Bu ders size ait deÄŸil.");
 
             var sessions = await _context.AttendanceSessions
                 .Include(s => s.AttendanceRecords)
@@ -256,13 +256,13 @@ namespace UniversiteYoklamaAPI.Services
                 .FirstOrDefaultAsync(s => s.Id == sessionId);
 
             if (session == null)
-                throw new ArgumentException("Oturum bulunamadı.");
+                throw new ArgumentException("Oturum bulunamadÄ±.");
 
             if (departmentId.HasValue && session.Course?.DepartmentId != departmentId.Value)
-                throw new UnauthorizedAccessException("Bu oturuma erişim yetkiniz yok.");
+                throw new UnauthorizedAccessException("Bu oturuma eriÅŸim yetkiniz yok.");
 
             if (userId.HasValue && session.TeacherId != userId.Value)
-                throw new UnauthorizedAccessException("Bu oturum size ait değil.");
+                throw new UnauthorizedAccessException("Bu oturum size ait deÄŸil.");
 
             var enrolledCount = session.Course?.StudentCourses.Count(sc => sc.IsActive) ?? 0;
             var presentCount = session.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid);
@@ -277,7 +277,7 @@ namespace UniversiteYoklamaAPI.Services
                 SessionType = session.SessionType ?? "Theoretical",
                 SessionDate = _timeService.ToLocalTime(session.StartTime).Date,
                 ClassroomId = session.ClassroomId,
-                ClassroomName = session.Classroom?.Name ?? "Belirtilmemiş",
+                ClassroomName = session.Classroom?.Name ?? "BelirtilmemiÅŸ",
                 BuildingName = session.Classroom?.BuildingName ?? "",
                 StartTime = _timeService.ToLocalTime(session.StartTime),
                 EndTime = _timeService.ToLocalTime(session.EndTime),
@@ -312,13 +312,13 @@ namespace UniversiteYoklamaAPI.Services
                 .FirstOrDefaultAsync(s => s.Id == sessionId);
 
             if (session == null)
-                throw new ArgumentException("Oturum bulunamadı.");
+                throw new ArgumentException("Oturum bulunamadÄ±.");
 
             if (departmentId.HasValue && session.Course?.DepartmentId != departmentId.Value)
-                throw new UnauthorizedAccessException("Bu oturuma erişim yetkiniz yok.");
+                throw new UnauthorizedAccessException("Bu oturuma eriÅŸim yetkiniz yok.");
 
             if (userId.HasValue && session.TeacherId != userId.Value)
-                throw new UnauthorizedAccessException("Bu oturum size ait değil.");
+                throw new UnauthorizedAccessException("Bu oturum size ait deÄŸil.");
 
             var enrolledStudents = session.Course?.StudentCourses
                 .Where(sc => sc.IsActive && sc.Student != null)
@@ -350,8 +350,8 @@ namespace UniversiteYoklamaAPI.Services
 
                 if (record == null)
                 {
-                    attendanceStatus = "Katılmadı";
-                    notAttendedReason = "Yoklamaya hiç katılmadı";
+                    attendanceStatus = "KatÄ±lmadÄ±";
+                    notAttendedReason = "Yoklamaya hiÃ§ katÄ±lmadÄ±";
                 }
                 else if (record.IsExcused)
                 {
@@ -359,19 +359,19 @@ namespace UniversiteYoklamaAPI.Services
                 }
                 else if (!record.IsPresent)
                 {
-                    attendanceStatus = "Katılmadı";
-                    notAttendedReason = "Yoklama kaydı oluşturulamadı";
+                    attendanceStatus = "KatÄ±lmadÄ±";
+                    notAttendedReason = "Yoklama kaydÄ± oluÅŸturulamadÄ±";
                 }
                 else if (!record.IsLocationValid)
                 {
-                    attendanceStatus = "Sınıf Dışında";
+                    attendanceStatus = "SÄ±nÄ±f DÄ±ÅŸÄ±nda";
                     notAttendedReason = record.DistanceFromClassroom.HasValue
-                        ? $"Sınıfa {record.DistanceFromClassroom:F0}m uzaklıkta"
-                        : "Konum doğrulanamadı";
+                        ? $"SÄ±nÄ±fa {record.DistanceFromClassroom:F0}m uzaklÄ±kta"
+                        : "Konum doÄŸrulanamadÄ±";
                 }
                 else
                 {
-                    attendanceStatus = "Katıldı";
+                    attendanceStatus = "KatÄ±ldÄ±";
                 }
 
                 studentsAttendance.Add(new SessionStudentAttendanceDto
@@ -393,8 +393,8 @@ namespace UniversiteYoklamaAPI.Services
                 });
             }
 
-            var presentCount = studentsAttendance.Count(sa => sa.AttendanceStatus == "Katıldı" || sa.AttendanceStatus == "Mazeretli");
-            var absentCount = studentsAttendance.Count(sa => sa.AttendanceStatus == "Katılmadı");
+            var presentCount = studentsAttendance.Count(sa => sa.AttendanceStatus == "KatÄ±ldÄ±" || sa.AttendanceStatus == "Mazeretli");
+            var absentCount = studentsAttendance.Count(sa => sa.AttendanceStatus == "KatÄ±lmadÄ±");
 
             return new DetailedSessionReportDto
             {
@@ -403,7 +403,7 @@ namespace UniversiteYoklamaAPI.Services
                 SessionType = session.SessionType ?? "Theoretical",
                 SessionDate = _timeService.ToLocalTime(session.StartTime).Date,
                 ClassroomId = session.ClassroomId,
-                ClassroomName = session.Classroom?.Name ?? "Belirtilmemiş",
+                ClassroomName = session.Classroom?.Name ?? "BelirtilmemiÅŸ",
                 BuildingName = session.Classroom?.BuildingName ?? "",
                 StartTime = _timeService.ToLocalTime(session.StartTime),
                 EndTime = _timeService.ToLocalTime(session.EndTime),
@@ -534,12 +534,12 @@ namespace UniversiteYoklamaAPI.Services
                     CourseName = course.CourseName,
                     TeacherName = course.Teacher != null
                         ? $"{course.Teacher.FirstName} {course.Teacher.LastName}"
-                        : "Atanmamış",
-                    DepartmentName = course.Department?.Name ?? "Belirtilmemiş",
+                        : "AtanmamÄ±ÅŸ",
+                    DepartmentName = course.Department?.Name ?? "BelirtilmemiÅŸ",
                     CourseType = course.CourseType,
                     EnrolledStudentsCount = enrolledCount,
                     TotalSessionsCount = allSessions.Count,
-                    CompletedSessionsCount = allSessions.Count(s => s.EndTime < DateTime.UtcNow),
+                    CompletedSessionsCount = allSessions.Count(s => s.EndTime < UniversiteYoklamaAPI.Helpers.TimeHelper.Now),
                     PlannedTotalSessionsCount = Math.Max(plannedTotal, allSessions.Count),
                     AttendanceRate = attendanceRate,
                     StudentsAtRisk = studentsAtRisk,
@@ -646,10 +646,10 @@ namespace UniversiteYoklamaAPI.Services
                 .FirstOrDefaultAsync(c => c.Id == courseId);
 
             if (course == null)
-                throw new ArgumentException("Ders bulunamadı.");
+                throw new ArgumentException("Ders bulunamadÄ±.");
 
             if (departmentId.HasValue && course.DepartmentId != departmentId.Value)
-                throw new UnauthorizedAccessException("Bu derse erişim yetkiniz yok.");
+                throw new UnauthorizedAccessException("Bu derse eriÅŸim yetkiniz yok.");
 
             var enrolledCount = course.StudentCourses.Count(sc => sc.IsActive);
 
@@ -696,9 +696,9 @@ namespace UniversiteYoklamaAPI.Services
                 AttendedStudentsCount = session.AttendanceRecords.Count(ar => ar.IsPresent && ar.IsLocationValid),
                 EnrolledStudentsCount = enrolledCount,
                 SessionType = session.SessionType ?? "Theoretical",
-                ClassroomName = session.Classroom?.Name ?? "Belirtilmemiş",
+                ClassroomName = session.Classroom?.Name ?? "BelirtilmemiÅŸ",
                 BuildingName = session.Classroom?.BuildingName ?? "",
-                IsCompleted = session.EndTime < DateTime.UtcNow,
+                IsCompleted = session.EndTime < UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                 ExamSessionId = session.ExamSessionId,
                 ExamType = session.ExamType,
                 BlockGroupId = session.BlockGroupId,
@@ -835,10 +835,10 @@ namespace UniversiteYoklamaAPI.Services
                         var (statusName, statusKey) = r.IsExcused
                             ? ("Mazeretli", Reports.ReportStatusKeys.Excused)
                             : r.IsPresent && r.IsLocationValid
-                                ? ("Katıldı", Reports.ReportStatusKeys.Present)
+                                ? ("KatÄ±ldÄ±", Reports.ReportStatusKeys.Present)
                                 : r.IsPresent && !r.IsLocationValid
-                                    ? ("Sınıf Dışında", Reports.ReportStatusKeys.OutOfClass)
-                                    : ("Katılmadı", Reports.ReportStatusKeys.Absent);
+                                    ? ("SÄ±nÄ±f DÄ±ÅŸÄ±nda", Reports.ReportStatusKeys.OutOfClass)
+                                    : ("KatÄ±lmadÄ±", Reports.ReportStatusKeys.Absent);
                         return new ExamStudentAttendanceDto
                         {
                             StudentNumber = r.Student?.StudentNumber ?? "",

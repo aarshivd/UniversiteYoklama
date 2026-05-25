@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OfficeOpenXml;
@@ -129,7 +129,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 var export = new PersonalDataExportDto
                 {
-                    ExportDate = DateTime.UtcNow,
+                    ExportDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                     Profile = profile,
                     AttendanceRecords = attendanceRecords,
                     Devices = devices,
@@ -137,12 +137,12 @@ namespace UniversiteYoklamaAPI.Controllers
                 };
 
                 var isPdf = format.Equals("pdf", StringComparison.OrdinalIgnoreCase);
-                var dateStamp = DateTime.UtcNow.ToString("yyyy-MM-dd");
+                var dateStamp = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.ToString("yyyy-MM-dd");
 
                 await _auditLogService.LogAsync(
                     AuditActions.DataExported,
                     userId,
-                    $"KVKK kişisel veri dışa aktarımı (format: {(isPdf ? "pdf" : "json")})",
+                    $"KVKK kiÅŸisel veri dÄ±ÅŸa aktarÄ±mÄ± (format: {(isPdf ? "pdf" : "json")})",
                     HttpContext,
                     entityType: "User",
                     entityId: userId);
@@ -190,10 +190,10 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 await _auditLogService.LogAsync(
                     AuditActions.DataExported, userId,
-                    $"Ders raporu dışa aktarımı (courseId={courseId}, format={format})",
+                    $"Ders raporu dÄ±ÅŸa aktarÄ±mÄ± (courseId={courseId}, format={format})",
                     HttpContext, entityType: "Course", entityId: courseId);
 
-                var dateStamp = DateTime.UtcNow.ToString("yyyy-MM-dd");
+                var dateStamp = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.ToString("yyyy-MM-dd");
                 var safeCode = string.IsNullOrWhiteSpace(report.CourseCode) ? "ders" : report.CourseCode.Replace(' ', '_');
 
                 if (string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase))
@@ -210,12 +210,12 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (ArgumentException)
             {
-                return BadRequest(ApiResponseDto<object>.ErrorResult("Ders bulunamadı."));
+                return BadRequest(ApiResponseDto<object>.ErrorResult("Ders bulunamadÄ±."));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Course export error");
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Rapor dışa aktarılırken hata oluştu."));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Rapor dÄ±ÅŸa aktarÄ±lÄ±rken hata oluÅŸtu."));
             }
         }
 
@@ -231,19 +231,19 @@ namespace UniversiteYoklamaAPI.Controllers
                 var departmentId = GetDepartmentId();
 
                 if (role == "Admin" && !departmentId.HasValue)
-                    return Forbid("Bölüm bilgisi olmayan admin departman raporunu dışa aktaramaz.");
+                    return Forbid("BÃ¶lÃ¼m bilgisi olmayan admin departman raporunu dÄ±ÅŸa aktaramaz.");
 
                 if (startDate.HasValue && endDate.HasValue && endDate < startDate)
-                    return BadRequest(ApiResponseDto<object>.ErrorResult("Bitiş tarihi başlangıç tarihinden önce olamaz."));
+                    return BadRequest(ApiResponseDto<object>.ErrorResult("BitiÅŸ tarihi baÅŸlangÄ±Ã§ tarihinden Ã¶nce olamaz."));
 
                 var report = await _reportService.GetAdminReportAsync(startDate, endDate, departmentId);
 
                 await _auditLogService.LogAsync(
                     AuditActions.DataExported, userId,
-                    $"Departman raporu dışa aktarımı (deptId={departmentId}, format={format})",
+                    $"Departman raporu dÄ±ÅŸa aktarÄ±mÄ± (deptId={departmentId}, format={format})",
                     HttpContext, entityType: "Department", entityId: departmentId);
 
-                var dateStamp = DateTime.UtcNow.ToString("yyyy-MM-dd");
+                var dateStamp = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.ToString("yyyy-MM-dd");
                 var deptName = string.IsNullOrWhiteSpace(report.DepartmentName) ? "departman" : report.DepartmentName.Replace(' ', '_');
 
                 if (string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase))
@@ -261,7 +261,7 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Department export error");
-                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Rapor dışa aktarılırken hata oluştu."));
+                return StatusCode(500, ApiResponseDto<object>.ErrorResult("Rapor dÄ±ÅŸa aktarÄ±lÄ±rken hata oluÅŸtu."));
             }
         }
 
@@ -269,14 +269,14 @@ namespace UniversiteYoklamaAPI.Controllers
         private static string BuildCourseAttendanceCsv(CourseAttendanceReportDto r)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("Ders Adı;Ders Kodu;Öğretmen;Toplam Oturum;Toplam Öğrenci;Ortalama Katılım (%);Risk Altındaki Öğrenci");
+            sb.AppendLine("Ders AdÄ±;Ders Kodu;Ã–ÄŸretmen;Toplam Oturum;Toplam Ã–ÄŸrenci;Ortalama KatÄ±lÄ±m (%);Risk AltÄ±ndaki Ã–ÄŸrenci");
             sb.AppendLine(string.Join(";",
                 Csv(r.CourseName), Csv(r.CourseCode), Csv(r.TeacherName),
                 r.TotalSessions, r.TotalStudents,
                 r.AverageAttendanceRate.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture),
                 r.StudentsAtRisk));
             sb.AppendLine();
-            sb.AppendLine("Öğrenci No;Öğrenci Adı;Katılan;Toplam;Yüzde (%);Durum");
+            sb.AppendLine("Ã–ÄŸrenci No;Ã–ÄŸrenci AdÄ±;KatÄ±lan;Toplam;YÃ¼zde (%);Durum");
             foreach (var s in r.StudentSummaries)
             {
                 sb.AppendLine(string.Join(";",
@@ -294,27 +294,27 @@ namespace UniversiteYoklamaAPI.Controllers
             var ws = pkg.Workbook.Worksheets.Add("Ders Raporu");
 
             ws.Cells[1, 1].Value = "Ders";
-            ws.Cells[1, 2].Value = $"{r.CourseCode} — {r.CourseName}";
-            ws.Cells[2, 1].Value = "Öğretmen";
+            ws.Cells[1, 2].Value = $"{r.CourseCode} â€” {r.CourseName}";
+            ws.Cells[2, 1].Value = "Ã–ÄŸretmen";
             ws.Cells[2, 2].Value = r.TeacherName;
             ws.Cells[3, 1].Value = "Toplam Oturum";
             ws.Cells[3, 2].Value = r.TotalSessions;
-            ws.Cells[4, 1].Value = "Toplam Öğrenci";
+            ws.Cells[4, 1].Value = "Toplam Ã–ÄŸrenci";
             ws.Cells[4, 2].Value = r.TotalStudents;
-            ws.Cells[5, 1].Value = "Ortalama Katılım (%)";
+            ws.Cells[5, 1].Value = "Ortalama KatÄ±lÄ±m (%)";
             ws.Cells[5, 2].Value = Math.Round(r.AverageAttendanceRate, 1);
-            ws.Cells[6, 1].Value = "Risk Altındaki Öğrenci";
+            ws.Cells[6, 1].Value = "Risk AltÄ±ndaki Ã–ÄŸrenci";
             ws.Cells[6, 2].Value = r.StudentsAtRisk;
 
             for (int row = 1; row <= 6; row++)
                 ws.Cells[row, 1].Style.Font.Bold = true;
 
             var headerRow = 8;
-            ws.Cells[headerRow, 1].Value = "Öğrenci No";
+            ws.Cells[headerRow, 1].Value = "Ã–ÄŸrenci No";
             ws.Cells[headerRow, 2].Value = "Ad Soyad";
-            ws.Cells[headerRow, 3].Value = "Katılan";
+            ws.Cells[headerRow, 3].Value = "KatÄ±lan";
             ws.Cells[headerRow, 4].Value = "Toplam";
-            ws.Cells[headerRow, 5].Value = "Yüzde (%)";
+            ws.Cells[headerRow, 5].Value = "YÃ¼zde (%)";
             ws.Cells[headerRow, 6].Value = "Durum";
 
             using (var header = ws.Cells[headerRow, 1, headerRow, 6])
@@ -345,14 +345,14 @@ namespace UniversiteYoklamaAPI.Controllers
         private static string BuildDepartmentReportCsv(AdminReportDto r)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("Bölüm;Toplam Ders;Toplam Öğrenci;Toplam Öğretmen;Toplam Oturum;Genel Katılım (%);Risk Altındaki Öğrenci;Bekleyen Mazeret");
+            sb.AppendLine("BÃ¶lÃ¼m;Toplam Ders;Toplam Ã–ÄŸrenci;Toplam Ã–ÄŸretmen;Toplam Oturum;Genel KatÄ±lÄ±m (%);Risk AltÄ±ndaki Ã–ÄŸrenci;Bekleyen Mazeret");
             sb.AppendLine(string.Join(";",
                 Csv(r.DepartmentName ?? ""),
                 r.TotalCourses, r.TotalStudents, r.TotalTeachers, r.TotalSessions,
                 r.OverallAttendanceRate.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture),
                 r.StudentsAtRisk, r.PendingExcuses));
             sb.AppendLine();
-            sb.AppendLine("Ders Kodu;Ders Adı;Tür;Öğretmen;Öğrenci;Toplam Oturum;Katılım (%);Risk");
+            sb.AppendLine("Ders Kodu;Ders AdÄ±;TÃ¼r;Ã–ÄŸretmen;Ã–ÄŸrenci;Toplam Oturum;KatÄ±lÄ±m (%);Risk");
             if (r.CourseStats != null)
             {
                 foreach (var c in r.CourseStats)
@@ -372,20 +372,20 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             using var pkg = new ExcelPackage();
 
-            var ws1 = pkg.Workbook.Worksheets.Add("Departman Özeti");
-            ws1.Cells[1, 1].Value = "Bölüm";
+            var ws1 = pkg.Workbook.Worksheets.Add("Departman Ã–zeti");
+            ws1.Cells[1, 1].Value = "BÃ¶lÃ¼m";
             ws1.Cells[1, 2].Value = r.DepartmentName ?? "";
             ws1.Cells[2, 1].Value = "Toplam Ders";
             ws1.Cells[2, 2].Value = r.TotalCourses;
-            ws1.Cells[3, 1].Value = "Toplam Öğrenci";
+            ws1.Cells[3, 1].Value = "Toplam Ã–ÄŸrenci";
             ws1.Cells[3, 2].Value = r.TotalStudents;
-            ws1.Cells[4, 1].Value = "Toplam Öğretmen";
+            ws1.Cells[4, 1].Value = "Toplam Ã–ÄŸretmen";
             ws1.Cells[4, 2].Value = r.TotalTeachers;
             ws1.Cells[5, 1].Value = "Toplam Oturum";
             ws1.Cells[5, 2].Value = r.TotalSessions;
-            ws1.Cells[6, 1].Value = "Genel Katılım (%)";
+            ws1.Cells[6, 1].Value = "Genel KatÄ±lÄ±m (%)";
             ws1.Cells[6, 2].Value = Math.Round(r.OverallAttendanceRate, 1);
-            ws1.Cells[7, 1].Value = "Risk Altındaki Öğrenci";
+            ws1.Cells[7, 1].Value = "Risk AltÄ±ndaki Ã–ÄŸrenci";
             ws1.Cells[7, 2].Value = r.StudentsAtRisk;
             ws1.Cells[8, 1].Value = "Bekleyen Mazeret";
             ws1.Cells[8, 2].Value = r.PendingExcuses;
@@ -397,12 +397,12 @@ namespace UniversiteYoklamaAPI.Controllers
             {
                 var ws2 = pkg.Workbook.Worksheets.Add("Ders Listesi");
                 ws2.Cells[1, 1].Value = "Ders Kodu";
-                ws2.Cells[1, 2].Value = "Ders Adı";
-                ws2.Cells[1, 3].Value = "Tür";
-                ws2.Cells[1, 4].Value = "Öğretmen";
-                ws2.Cells[1, 5].Value = "Öğrenci";
+                ws2.Cells[1, 2].Value = "Ders AdÄ±";
+                ws2.Cells[1, 3].Value = "TÃ¼r";
+                ws2.Cells[1, 4].Value = "Ã–ÄŸretmen";
+                ws2.Cells[1, 5].Value = "Ã–ÄŸrenci";
                 ws2.Cells[1, 6].Value = "Toplam Oturum";
-                ws2.Cells[1, 7].Value = "Katılım (%)";
+                ws2.Cells[1, 7].Value = "KatÄ±lÄ±m (%)";
                 ws2.Cells[1, 8].Value = "Risk";
                 using (var header = ws2.Cells[1, 1, 1, 8])
                 {

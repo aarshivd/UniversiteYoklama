@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 
 
 export const USER_ROLES = {
@@ -402,7 +403,7 @@ export const APP_CONFIG = {
   APP_NAME: 'MTÜ Yoklama',
   APP_DESCRIPTION: 'Malatya Turgut Özal Üniversitesi Yoklama Sistemi',
   UNIVERSITY_NAME: 'Malatya Turgut Özal Üniversitesi',
-  COPYRIGHT_YEAR: new Date().getFullYear(),
+  COPYRIGHT_YEAR: getNow().getFullYear(),
 
   DEFAULT_PAGE_SIZE: 10,
   PAGE_SIZE_OPTIONS: [10, 25, 50, 100],

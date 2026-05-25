@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -61,11 +62,11 @@ export default function ManageSchedule() {
   });
 
   const [currentWeekStart, setCurrentWeekStart] = useState<Date>(() => {
-    const todayWeek = startOfWeek(new Date(), { weekStartsOn: 1 });
+    const todayWeek = startOfWeek(getNow(), { weekStartsOn: 1 });
     if (!currentSemester?.startDate || !currentSemester?.endDate) return todayWeek;
     const semStart = new Date(currentSemester.startDate);
     const semEnd = new Date(currentSemester.endDate);
-    const today = new Date();
+    const today = getNow();
     if (today < semStart) return startOfWeek(semStart, { weekStartsOn: 1 });
     if (today > semEnd) return startOfWeek(semEnd, { weekStartsOn: 1 });
     return todayWeek;
@@ -83,7 +84,7 @@ export default function ManageSchedule() {
   }, [currentSemester?.id]);
 
   const isCurrentWeek = useMemo(
-    () => isSameWeek(currentWeekStart, new Date(), { weekStartsOn: 1 }),
+    () => isSameWeek(currentWeekStart, getNow(), { weekStartsOn: 1 }),
     [currentWeekStart]
   );
 
@@ -93,7 +94,7 @@ export default function ManageSchedule() {
     }
     const semStartWeek = startOfWeek(new Date(currentSemester.startDate), { weekStartsOn: 1 });
     const semEndWeek = startOfWeek(new Date(currentSemester.endDate), { weekStartsOn: 1 });
-    const today = new Date();
+    const today = getNow();
     return {
       canGoBack: subWeeks(currentWeekStart, 1) >= semStartWeek,
       canGoForward: addWeeks(currentWeekStart, 1) <= semEndWeek,
@@ -195,7 +196,7 @@ export default function ManageSchedule() {
 
   const goToPrevWeek = () => setCurrentWeekStart((prev) => subWeeks(prev, 1));
   const goToNextWeek = () => setCurrentWeekStart((prev) => addWeeks(prev, 1));
-  const goToCurrentWeek = () => setCurrentWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }));
+  const goToCurrentWeek = () => setCurrentWeekStart(startOfWeek(getNow(), { weekStartsOn: 1 }));
 
   const deleteMutation = useMutation({
     mutationFn: (session: CalendarSession) => {

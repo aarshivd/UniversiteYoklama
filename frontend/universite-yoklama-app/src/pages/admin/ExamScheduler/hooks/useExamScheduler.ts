@@ -87,20 +87,6 @@ export function useExamScheduler(semesterId: number | undefined, examType: ExamT
     },
   });
 
-  const autoCreateMutation = useMutation({
-    mutationFn: () => examApi.autoCreateExams(semesterId!),
-    onSuccess: () => {
-      invalidateExamQueries();
-      toast.success('Sinavlar otomatik olusturuldu');
-    },
-    onError: (error: any) => {
-      toast.error(
-        error?.response?.data?.message ||
-          error?.response?.data?.error ||
-          'Otomatik sinav olusturma basarisiz'
-      );
-    },
-  });
 
   return {
     exams,
@@ -115,12 +101,10 @@ export function useExamScheduler(semesterId: number | undefined, examType: ExamT
     updateExam: (id: number, dto: UpdateExamSessionDto) =>
       updateMutation.mutateAsync({ id, dto }),
     deleteExam: deleteMutation.mutateAsync,
-    autoCreateExams: autoCreateMutation.mutateAsync,
 
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
-    isAutoCreating: autoCreateMutation.isPending,
   };
 }
 

@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 import { useEffect, useCallback, useRef, useState } from 'react';
 
 
@@ -77,7 +78,7 @@ export function useAutoSave<T>({
     try {
       await onSave(dataRef.current);
       lastDataRef.current = currentData;
-      setLastSaved(new Date());
+      setLastSaved(getNow());
 
       if (storageKey) {
         localStorage.removeItem(storageKey);

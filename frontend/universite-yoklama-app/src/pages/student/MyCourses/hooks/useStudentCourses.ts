@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { coursesApi, examApi } from '@/services/api';
@@ -175,7 +176,7 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
   }, [exams]);
 
   const examWeekInfo = useMemo<ExamWeekInfo>(() => {
-    return getExamWeekInfo(new Date(), currentSemester);
+    return getExamWeekInfo(getNow(), currentSemester);
   }, [currentSemester]);
 
   const error = coursesError

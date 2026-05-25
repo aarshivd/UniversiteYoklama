@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -53,7 +54,7 @@ export function useStartSession(teacherId: number | undefined): UseStartSessionR
   const watchedCourseId = form.watch('courseId');
   const watchedClassroomId = form.watch('classroomId');
 
-  const today = new Date().getDay();
+  const today = getNow().getDay();
 
   const {
     data: rawCourses = [],

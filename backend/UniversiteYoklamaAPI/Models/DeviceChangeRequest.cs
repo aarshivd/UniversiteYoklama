@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace UniversiteYoklamaAPI.Models
@@ -33,7 +33,7 @@ namespace UniversiteYoklamaAPI.Models
         public string? Reason { get; set; }
 
         [Required]
-        public DateTime RequestedAt { get; set; } = DateTime.UtcNow;
+        public DateTime RequestedAt { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         [Required]
         public DeviceChangeStatus Status { get; set; } = DeviceChangeStatus.Pending;

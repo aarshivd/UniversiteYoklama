@@ -43,10 +43,6 @@ export interface Semester {
   statusEnum?: SemesterStatus;
   instructionType?: InstructionType;
   teachingWeeks?: number;
-  attendanceThresholdTheory?: number;
-  attendanceThresholdPractice?: number;
-  semesterBreakStart?: string | null;
-  semesterBreakEnd?: string | null;
   updatedAt?: string | null;
 }
 

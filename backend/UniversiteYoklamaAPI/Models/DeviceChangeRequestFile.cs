@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -27,7 +27,7 @@ namespace UniversiteYoklamaAPI.Models
 
         public long FileSize { get; set; }
 
-        public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
+        public DateTime UploadedAt { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         public int? UploadedByUserId { get; set; }
 

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -25,7 +25,7 @@ namespace UniversiteYoklamaAPI.Controllers
         private readonly ISemesterValidator _validator;
 
         // S2 fix: cache key includes role scope to prevent cross-tenant leak (SEM-CRIT-02).
-        // SuperAdmin'lerin tüm faculty data'sı tek key altında pool'lanmaz; her FacultyId ayrı entry alır.
+        // SuperAdmin'lerin tÃ¼m faculty data'sÄ± tek key altÄ±nda pool'lanmaz; her FacultyId ayrÄ± entry alÄ±r.
         private static string CacheKeyAll(int? deptId, string roleScope) =>
             $"semesters_dept_{deptId?.ToString() ?? "all"}_role_{roleScope}";
         private static string CacheKeyCurrent(int deptId) => $"semesters_current_dept_{deptId}";
@@ -46,18 +46,18 @@ namespace UniversiteYoklamaAPI.Controllers
             _validator = validator;
         }
 
-        // S2 fix: role-scoped invalidation. Tüm scope'lar için cache temizlenir (admin başka role'un cache'ini de invalid eder
-        // çünkü department-level yazma operasyonu tüm görünümleri etkiler).
+        // S2 fix: role-scoped invalidation. TÃ¼m scope'lar iÃ§in cache temizlenir (admin baÅŸka role'un cache'ini de invalid eder
+        // Ã§Ã¼nkÃ¼ department-level yazma operasyonu tÃ¼m gÃ¶rÃ¼nÃ¼mleri etkiler).
         private void InvalidateSemesterCache(int? deptId)
         {
             if (deptId.HasValue)
             {
                 _cache.Remove(CacheKeyCurrent(deptId.Value));
             }
-            // Conservative invalidation: tüm role scope'larında bu deptId'yi temizle.
-            // Bu key'lerin tam listesini track etmiyoruz, ama olası prefix'leri biliyoruz.
-            // Daha güvenli: cancellation token ile group invalidation.
-            // Şimdilik tüm role + deptId kombinasyonlarını sırayla temizle (admin/super_facX/alfa kalıbı).
+            // Conservative invalidation: tÃ¼m role scope'larÄ±nda bu deptId'yi temizle.
+            // Bu key'lerin tam listesini track etmiyoruz, ama olasÄ± prefix'leri biliyoruz.
+            // Daha gÃ¼venli: cancellation token ile group invalidation.
+            // Åimdilik tÃ¼m role + deptId kombinasyonlarÄ±nÄ± sÄ±rayla temizle (admin/super_facX/alfa kalÄ±bÄ±).
             foreach (var scope in EnumerateCacheRoleScopes())
             {
                 if (deptId.HasValue) _cache.Remove(CacheKeyAll(deptId.Value, scope));
@@ -65,17 +65,17 @@ namespace UniversiteYoklamaAPI.Controllers
             }
         }
 
-        // Bilinen tüm role scope pattern'larını dön. SuperAdmin için her faculty ayrı scope.
+        // Bilinen tÃ¼m role scope pattern'larÄ±nÄ± dÃ¶n. SuperAdmin iÃ§in her faculty ayrÄ± scope.
         private IEnumerable<string> EnumerateCacheRoleScopes()
         {
             yield return "admin";
             yield return "alfa";
             yield return "teacher";
             yield return "student";
-            // SuperAdmin scope'ları FacultyId'ye bağlı; pratikte aktif faculty sayısı azdır (~10-20)
-            // ama burada her olası FacultyId'yi enumerate edemeyiz. Bunun yerine GetForRoleScopeAsync
-            // tarafı için memoization mantığı: invalidation eylemi tüm "super_fac*" keylerini geçici bypass eder.
-            // Pratik çözüm: SuperAdmin cache'i daha kısa TTL (1dk) ile çalışsın — invalidation atlanır.
+            // SuperAdmin scope'larÄ± FacultyId'ye baÄŸlÄ±; pratikte aktif faculty sayÄ±sÄ± azdÄ±r (~10-20)
+            // ama burada her olasÄ± FacultyId'yi enumerate edemeyiz. Bunun yerine GetForRoleScopeAsync
+            // tarafÄ± iÃ§in memoization mantÄ±ÄŸÄ±: invalidation eylemi tÃ¼m "super_fac*" keylerini geÃ§ici bypass eder.
+            // Pratik Ã§Ã¶zÃ¼m: SuperAdmin cache'i daha kÄ±sa TTL (1dk) ile Ã§alÄ±ÅŸsÄ±n â€” invalidation atlanÄ±r.
         }
 
         private int GetCurrentUserId()
@@ -83,7 +83,7 @@ namespace UniversiteYoklamaAPI.Controllers
             var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
             {
-                throw new UnauthorizedAccessException("Geçerli kullanıcı kimliği bulunamadı.");
+                throw new UnauthorizedAccessException("GeÃ§erli kullanÄ±cÄ± kimliÄŸi bulunamadÄ±.");
             }
             return userId;
         }
@@ -98,7 +98,7 @@ namespace UniversiteYoklamaAPI.Controllers
             return departmentId;
         }
 
-        // S3 fix: SuperAdmin FacultyId claim. Faculty scoping için bu claim okunur.
+        // S3 fix: SuperAdmin FacultyId claim. Faculty scoping iÃ§in bu claim okunur.
         private int? GetCurrentUserFacultyId()
         {
             var facultyClaim = User.FindFirstValue("FacultyId");
@@ -112,7 +112,7 @@ namespace UniversiteYoklamaAPI.Controllers
         private string? GetCurrentUserRole() => User.FindFirstValue(ClaimTypes.Role);
 
         // S5 fix: InvalidOperationException + BadRequest anti-pattern.
-        // Bunun yerine direkt IActionResult döndüren guard pattern kullanılır.
+        // Bunun yerine direkt IActionResult dÃ¶ndÃ¼ren guard pattern kullanÄ±lÄ±r.
         // null = OK, non-null = guard tetiklendi (Forbid).
         private IActionResult? RequireAdminDepartmentIdGuard(out int deptId)
         {
@@ -123,30 +123,30 @@ namespace UniversiteYoklamaAPI.Controllers
             return null;
         }
 
-        // Geriye dönük uyumluluk için legacy method (Create/Update/Delete/SetCurrent eski pattern'i kullanıyor).
-        // Bu method'lar Faz 1'de service'e taşındığında bu wrapper kaldırılır.
+        // Geriye dÃ¶nÃ¼k uyumluluk iÃ§in legacy method (Create/Update/Delete/SetCurrent eski pattern'i kullanÄ±yor).
+        // Bu method'lar Faz 1'de service'e taÅŸÄ±ndÄ±ÄŸÄ±nda bu wrapper kaldÄ±rÄ±lÄ±r.
         private int RequireAdminDepartmentId()
         {
             var deptId = GetCurrentUserDepartmentId();
             if (!deptId.HasValue)
             {
                 throw new InvalidOperationException(
-                    "Admin kullanıcısı bir bölüme atanmamış. Önce bölüm ataması yapılmalı.");
+                    "Admin kullanÄ±cÄ±sÄ± bir bÃ¶lÃ¼me atanmamÄ±ÅŸ. Ã–nce bÃ¶lÃ¼m atamasÄ± yapÄ±lmalÄ±.");
             }
             return deptId.Value;
         }
 
 
-        // S3 fix: SuperAdmin'in FacultyId scoping'i. SuperAdmin sadece kendi fakültesinin semester'larına erişir.
-        // Bu sync wrapper async _context çağrısı yapamaz; async versiyonu CanUserAccessSemesterAsync.
+        // S3 fix: SuperAdmin'in FacultyId scoping'i. SuperAdmin sadece kendi fakÃ¼ltesinin semester'larÄ±na eriÅŸir.
+        // Bu sync wrapper async _context Ã§aÄŸrÄ±sÄ± yapamaz; async versiyonu CanUserAccessSemesterAsync.
         private async Task<bool> CanUserAccessSemesterAsync(Semester semester)
         {
             var role = GetCurrentUserRole();
 
-            // AlfaAdmin (rektör) tüm fakültelere erişebilir
+            // AlfaAdmin (rektÃ¶r) tÃ¼m fakÃ¼ltelere eriÅŸebilir
             if (role == "AlfaAdmin") return true;
 
-            // SuperAdmin (dekan): sadece kendi fakültesindeki bölümlere
+            // SuperAdmin (dekan): sadece kendi fakÃ¼ltesindeki bÃ¶lÃ¼mlere
             if (role == "SuperAdmin")
             {
                 var facultyId = GetCurrentUserFacultyId();
@@ -155,13 +155,13 @@ namespace UniversiteYoklamaAPI.Controllers
                     .AnyAsync(d => d.Id == semester.DepartmentId && d.FacultyId == facultyId.Value);
             }
 
-            // Admin/Teacher/Student: kendi departmanı
+            // Admin/Teacher/Student: kendi departmanÄ±
             var userDeptId = GetCurrentUserDepartmentId();
             return userDeptId.HasValue && semester.DepartmentId == userDeptId.Value;
         }
 
-        // SuperAdmin tarafından geçilen departmentId, dekanın fakültesine ait mi kontrolü.
-        // S3 fix: cross-faculty IDOR (SEM-HIGH-01) önler.
+        // SuperAdmin tarafÄ±ndan geÃ§ilen departmentId, dekanÄ±n fakÃ¼ltesine ait mi kontrolÃ¼.
+        // S3 fix: cross-faculty IDOR (SEM-HIGH-01) Ã¶nler.
         private async Task<bool> SuperAdminCanAccessDepartmentAsync(int departmentId)
         {
             var facultyId = GetCurrentUserFacultyId();
@@ -170,19 +170,19 @@ namespace UniversiteYoklamaAPI.Controllers
                 .AnyAsync(d => d.Id == departmentId && d.FacultyId == facultyId.Value);
         }
 
-        // B5 helper: yeni semester için Status (Planned/Active/Completed) hesaplama.
-        // SemesterTransitionJob (Faz 7 N1) daha sonra date-bazlı transitions yapacak.
+        // B5 helper: yeni semester iÃ§in Status (Planned/Active/Completed) hesaplama.
+        // SemesterTransitionJob (Faz 7 N1) daha sonra date-bazlÄ± transitions yapacak.
         private static SemesterStatus ComputeInitialStatus(DateTime start, DateTime end)
         {
-            var now = DateTime.UtcNow;
+            var now = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
             if (now < start) return SemesterStatus.Planned;
             if (now > end) return SemesterStatus.Completed;
             return SemesterStatus.Active;
         }
 
-        // B5 helper: Semester → SemesterDto mapping (in-memory, EF projection değil).
-        // Tüm yeni alanları (Term, StatusEnum, InstructionType, TeachingWeeks, threshold, break, audit) doldurur.
-        // Mevcut "Status" string field'ı backward-compat için "Aktif"/"Gelecek"/"Geçmiş" döndürür.
+        // B5 helper: Semester â†’ SemesterDto mapping (in-memory, EF projection deÄŸil).
+        // TÃ¼m yeni alanlarÄ± (Term, StatusEnum, InstructionType, TeachingWeeks, threshold, break, audit) doldurur.
+        // Mevcut "Status" string field'Ä± backward-compat iÃ§in "Aktif"/"Gelecek"/"GeÃ§miÅŸ" dÃ¶ndÃ¼rÃ¼r.
         private static SemesterDto MapSemesterToDto(Semester s, int? courseCountOverride = null)
         {
             return new SemesterDto
@@ -211,17 +211,13 @@ namespace UniversiteYoklamaAPI.Controllers
                 StatusEnum = s.Status,
                 InstructionType = s.InstructionType,
                 TeachingWeeks = s.TeachingWeeks,
-                AttendanceThresholdTheory = s.AttendanceThresholdTheory,
-                AttendanceThresholdPractice = s.AttendanceThresholdPractice,
-                SemesterBreakStart = s.SemesterBreakStart,
-                SemesterBreakEnd = s.SemesterBreakEnd,
                 UpdatedAt = s.UpdatedAt
             };
         }
 
-        // Cache role scope hesaplama (S2): role + (varsa) FacultyId birleştirilir.
-        // Aynı role'ün aynı FacultyId'sine sahip iki SuperAdmin aynı cache entry'sini paylaşır (legitimate).
-        // Farklı FacultyId'lerin SuperAdmin'leri farklı cache entry'sine düşer (cross-tenant leak yok).
+        // Cache role scope hesaplama (S2): role + (varsa) FacultyId birleÅŸtirilir.
+        // AynÄ± role'Ã¼n aynÄ± FacultyId'sine sahip iki SuperAdmin aynÄ± cache entry'sini paylaÅŸÄ±r (legitimate).
+        // FarklÄ± FacultyId'lerin SuperAdmin'leri farklÄ± cache entry'sine dÃ¼ÅŸer (cross-tenant leak yok).
         private string ComputeCacheRoleScope()
         {
             var role = GetCurrentUserRole();
@@ -248,12 +244,12 @@ namespace UniversiteYoklamaAPI.Controllers
                 int? effectiveDeptId;
                 if (role == "AlfaAdmin")
                 {
-                    // Rektör tüm fakülteler — opsiyonel filtre
+                    // RektÃ¶r tÃ¼m fakÃ¼lteler â€” opsiyonel filtre
                     effectiveDeptId = departmentId;
                 }
                 else if (role == "SuperAdmin")
                 {
-                    // S3 fix: SuperAdmin departmentId parametre verirse kendi fakültesinde olup olmadığı kontrol edilir
+                    // S3 fix: SuperAdmin departmentId parametre verirse kendi fakÃ¼ltesinde olup olmadÄ±ÄŸÄ± kontrol edilir
                     if (departmentId.HasValue && !await SuperAdminCanAccessDepartmentAsync(departmentId.Value))
                     {
                         return Forbid();
@@ -262,14 +258,14 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
                 else
                 {
-                    // Admin/Teacher/Student: kendi departmanına forced scoping
+                    // Admin/Teacher/Student: kendi departmanÄ±na forced scoping
                     effectiveDeptId = userDeptId;
                 }
 
                 // S2 fix: cache key role-scoped to prevent cross-tenant leak
                 var roleScope = ComputeCacheRoleScope();
                 var cacheKey = CacheKeyAll(effectiveDeptId, roleScope);
-                // SuperAdmin için departmentId verilmemişse, faculty-scoped semester listesi
+                // SuperAdmin iÃ§in departmentId verilmemiÅŸse, faculty-scoped semester listesi
                 int? scopedFacultyId = null;
                 if (role == "SuperAdmin" && !effectiveDeptId.HasValue)
                 {
@@ -306,7 +302,7 @@ namespace UniversiteYoklamaAPI.Controllers
                             TotalWeeks = s.TeachingWeeks,
                             Status = s.Status == Models.Enums.SemesterStatus.Active ? "Aktif"
                                    : s.Status == Models.Enums.SemesterStatus.Planned ? "Gelecek"
-                                   : "Geçmiş",
+                                   : "GeÃ§miÅŸ",
                             CreatedDate = s.CreatedDate,
                             DepartmentId = s.DepartmentId,
                             DepartmentName = s.Department.Name,
@@ -320,10 +316,6 @@ namespace UniversiteYoklamaAPI.Controllers
                             StatusEnum = s.Status,
                             InstructionType = s.InstructionType,
                             TeachingWeeks = s.TeachingWeeks,
-                            AttendanceThresholdTheory = s.AttendanceThresholdTheory,
-                            AttendanceThresholdPractice = s.AttendanceThresholdPractice,
-                            SemesterBreakStart = s.SemesterBreakStart,
-                            SemesterBreakEnd = s.SemesterBreakEnd,
                             UpdatedAt = s.UpdatedAt
                         })
                         .ToListAsync();
@@ -333,8 +325,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Dönemler listelenirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<List<SemesterDto>>.ErrorResult("Sunucu hatası"));
+                _logger.LogError(ex, "DÃ¶nemler listelenirken hata oluÅŸtu");
+                return StatusCode(500, ApiResponseDto<List<SemesterDto>>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -353,7 +345,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
                 else if (role == "SuperAdmin")
                 {
-                    // S3 fix: cross-faculty IDOR önleme
+                    // S3 fix: cross-faculty IDOR Ã¶nleme
                     if (departmentId.HasValue && !await SuperAdminCanAccessDepartmentAsync(departmentId.Value))
                     {
                         return Forbid();
@@ -368,7 +360,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (!effectiveDeptId.HasValue)
                 {
                     return BadRequest(ApiResponseDto<SemesterDto>.ErrorResult(
-                        "Bölüm bilgisi gerekli. Admin/Teacher/Student için kullanıcı bir bölüme atanmalı; SuperAdmin/AlfaAdmin için ?departmentId= parametresi gönderilmeli."));
+                        "BÃ¶lÃ¼m bilgisi gerekli. Admin/Teacher/Student iÃ§in kullanÄ±cÄ± bir bÃ¶lÃ¼me atanmalÄ±; SuperAdmin/AlfaAdmin iÃ§in ?departmentId= parametresi gÃ¶nderilmeli."));
                 }
 
                 var cacheKey = CacheKeyCurrent(effectiveDeptId.Value);
@@ -393,7 +385,7 @@ namespace UniversiteYoklamaAPI.Controllers
                             TotalWeeks = s.TeachingWeeks,
                             Status = s.Status == Models.Enums.SemesterStatus.Active ? "Aktif"
                                    : s.Status == Models.Enums.SemesterStatus.Planned ? "Gelecek"
-                                   : "Geçmiş",
+                                   : "GeÃ§miÅŸ",
                             CreatedDate = s.CreatedDate,
                             DepartmentId = s.DepartmentId,
                             DepartmentName = s.Department.Name,
@@ -407,10 +399,6 @@ namespace UniversiteYoklamaAPI.Controllers
                             StatusEnum = s.Status,
                             InstructionType = s.InstructionType,
                             TeachingWeeks = s.TeachingWeeks,
-                            AttendanceThresholdTheory = s.AttendanceThresholdTheory,
-                            AttendanceThresholdPractice = s.AttendanceThresholdPractice,
-                            SemesterBreakStart = s.SemesterBreakStart,
-                            SemesterBreakEnd = s.SemesterBreakEnd,
                             UpdatedAt = s.UpdatedAt
                         })
                         .FirstOrDefaultAsync();
@@ -418,15 +406,15 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (semester == null)
                 {
-                    return Ok(ApiResponseDto<SemesterDto>.SuccessResult(null, "Bu bölüm için henüz aktif dönem tanımlanmamış."));
+                    return Ok(ApiResponseDto<SemesterDto>.SuccessResult(null, "Bu bÃ¶lÃ¼m iÃ§in henÃ¼z aktif dÃ¶nem tanÄ±mlanmamÄ±ÅŸ."));
                 }
 
                 return Ok(ApiResponseDto<SemesterDto>.SuccessResult(semester));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Aktif dönem getirilirken hata oluştu");
-                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası"));
+                _logger.LogError(ex, "Aktif dÃ¶nem getirilirken hata oluÅŸtu");
+                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -440,10 +428,10 @@ namespace UniversiteYoklamaAPI.Controllers
                     .Include(s => s.Courses)
                     .FirstOrDefaultAsync(s => s.Id == id && s.IsActive);
 
-                // S3 + B8 fix: 404 enumeration kapatma (entity yok VEYA yetkisiz → her ikisi 404)
+                // S3 + B8 fix: 404 enumeration kapatma (entity yok VEYA yetkisiz â†’ her ikisi 404)
                 if (entity == null || !await CanUserAccessSemesterAsync(entity))
                 {
-                    return NotFound(ApiResponseDto<SemesterDto>.ErrorResult("Dönem bulunamadı."));
+                    return NotFound(ApiResponseDto<SemesterDto>.ErrorResult("DÃ¶nem bulunamadÄ±."));
                 }
 
                 var dto = MapSemesterToDto(entity);
@@ -452,8 +440,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Dönem getirilirken hata oluştu. Id: {SemesterId}", id);
-                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası"));
+                _logger.LogError(ex, "DÃ¶nem getirilirken hata oluÅŸtu. Id: {SemesterId}", id);
+                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -468,7 +456,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 // S3 + B8 fix: 404 enumeration kapatma
                 if (semester == null || !await CanUserAccessSemesterAsync(semester))
                 {
-                    return NotFound(ApiResponseDto<List<SemesterCourseDto>>.ErrorResult("Dönem bulunamadı."));
+                    return NotFound(ApiResponseDto<List<SemesterCourseDto>>.ErrorResult("DÃ¶nem bulunamadÄ±."));
                 }
 
                 var courses = await _context.Courses
@@ -483,7 +471,7 @@ namespace UniversiteYoklamaAPI.Controllers
                         CourseName = c.CourseName,
                         TeacherName = c.Teacher != null
                             ? c.Teacher.FirstName + " " + c.Teacher.LastName
-                            : "Atanmamış",
+                            : "AtanmamÄ±ÅŸ",
                         StudentCount = c.StudentCourses.Count(sc => sc.IsActive),
                         SessionCount = c.SessionTemplates.Count(st => st.IsActive),
                         IsActive = c.IsActive,
@@ -496,8 +484,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Dönem dersleri listelenirken hata oluştu. SemesterId: {SemesterId}", id);
-                return StatusCode(500, ApiResponseDto<List<SemesterCourseDto>>.ErrorResult("Sunucu hatası"));
+                _logger.LogError(ex, "DÃ¶nem dersleri listelenirken hata oluÅŸtu. SemesterId: {SemesterId}", id);
+                return StatusCode(500, ApiResponseDto<List<SemesterCourseDto>>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -513,7 +501,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (createDto.EndDate <= createDto.StartDate)
                 {
                     return BadRequest(ApiResponseDto<SemesterDto>.ErrorResult(
-                        "Bitiş tarihi başlangıç tarihinden sonra olmalıdır."));
+                        "BitiÅŸ tarihi baÅŸlangÄ±Ã§ tarihinden sonra olmalÄ±dÄ±r."));
                 }
 
                 var examDateError = ValidateExamDateRanges(
@@ -540,7 +528,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (existingCode)
                 {
                     return BadRequest(ApiResponseDto<SemesterDto>.ErrorResult(
-                        "Bu bölüm içinde aynı dönem kodu zaten kullanılıyor."));
+                        "Bu bÃ¶lÃ¼m iÃ§inde aynÄ± dÃ¶nem kodu zaten kullanÄ±lÄ±yor."));
                 }
 
                 var dateConflict = await _context.Semesters
@@ -553,7 +541,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (dateConflict)
                 {
                     return BadRequest(ApiResponseDto<SemesterDto>.ErrorResult(
-                        "Bu tarih aralığında bölümünüzde başka bir dönem bulunuyor."));
+                        "Bu tarih aralÄ±ÄŸÄ±nda bÃ¶lÃ¼mÃ¼nÃ¼zde baÅŸka bir dÃ¶nem bulunuyor."));
                 }
 
                 if (createDto.IsCurrent)
@@ -577,7 +565,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     IsCurrent = createDto.IsCurrent,
                     AcademicYear = academicYear,
                     IsActive = true,
-                    CreatedDate = DateTime.UtcNow,
+                    CreatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                     DepartmentId = deptId,
                     MidtermStartDate = createDto.MidtermStartDate,
                     MidtermEndDate = createDto.MidtermEndDate,
@@ -585,18 +573,14 @@ namespace UniversiteYoklamaAPI.Controllers
                     FinalEndDate = createDto.FinalEndDate,
                     MakeupStartDate = createDto.MakeupStartDate,
                     MakeupEndDate = createDto.MakeupEndDate,
-                    // B5 fix: Yoklama-odaklı yeni alanlar
+                    // B5 fix: Yoklama-odaklÄ± yeni alanlar
                     Term = createDto.Term,
                     InstructionType = createDto.InstructionType,
                     TeachingWeeks = createDto.TeachingWeeks,
-                    AttendanceThresholdTheory = createDto.AttendanceThresholdTheory,
-                    AttendanceThresholdPractice = createDto.AttendanceThresholdPractice,
-                    SemesterBreakStart = createDto.SemesterBreakStart,
-                    SemesterBreakEnd = createDto.SemesterBreakEnd,
                     Status = ComputeInitialStatus(createDto.StartDate, createDto.EndDate)
                 };
 
-                // B3 fix: SemesterValidator ile detaylı kural kontrolü
+                // B3 fix: SemesterValidator ile detaylÄ± kural kontrolÃ¼
                 var validation = _validator.Validate(semester);
                 if (!validation.IsValid)
                 {
@@ -610,16 +594,16 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 var userId = GetCurrentUserId();
                 await _auditLogService.LogAsync(AuditActions.SemesterCreated, userId,
-                    $"{semester.Name} ({semester.SemesterCode}) dönemi oluşturuldu (Bölüm: {deptId})",
+                    $"{semester.Name} ({semester.SemesterCode}) dÃ¶nemi oluÅŸturuldu (BÃ¶lÃ¼m: {deptId})",
                     HttpContext, entityType: "Semester", entityId: semester.Id);
 
                 var department = await _context.Departments.FindAsync(deptId);
                 if (semester.Department == null && department != null) semester.Department = department;
                 var result = MapSemesterToDto(semester, courseCountOverride: 0);
 
-                _logger.LogInformation("Yeni dönem oluşturuldu: {SemesterCode} (Bölüm {DepartmentId})",
+                _logger.LogInformation("Yeni dÃ¶nem oluÅŸturuldu: {SemesterCode} (BÃ¶lÃ¼m {DepartmentId})",
                     semester.SemesterCode, deptId);
-                return Ok(ApiResponseDto<SemesterDto>.SuccessResult(result, "Dönem başarıyla oluşturuldu."));
+                return Ok(ApiResponseDto<SemesterDto>.SuccessResult(result, "DÃ¶nem baÅŸarÄ±yla oluÅŸturuldu."));
             }
             catch (InvalidOperationException ex)
             {
@@ -627,8 +611,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Dönem oluşturulurken hata oluştu");
-                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası"));
+                _logger.LogError(ex, "DÃ¶nem oluÅŸturulurken hata oluÅŸtu");
+                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -647,7 +631,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (semester == null)
                 {
-                    return NotFound(ApiResponseDto<SemesterDto>.ErrorResult("Dönem bulunamadı."));
+                    return NotFound(ApiResponseDto<SemesterDto>.ErrorResult("DÃ¶nem bulunamadÄ±."));
                 }
 
                 if (semester.DepartmentId != deptId)
@@ -658,7 +642,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (updateDto.EndDate <= updateDto.StartDate)
                 {
                     return BadRequest(ApiResponseDto<SemesterDto>.ErrorResult(
-                        "Bitiş tarihi başlangıç tarihinden sonra olmalıdır."));
+                        "BitiÅŸ tarihi baÅŸlangÄ±Ã§ tarihinden sonra olmalÄ±dÄ±r."));
                 }
 
                 var examDateError = ValidateExamDateRanges(
@@ -685,7 +669,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (existingCode)
                 {
                     return BadRequest(ApiResponseDto<SemesterDto>.ErrorResult(
-                        "Bu bölüm içinde aynı dönem kodu zaten kullanılıyor."));
+                        "Bu bÃ¶lÃ¼m iÃ§inde aynÄ± dÃ¶nem kodu zaten kullanÄ±lÄ±yor."));
                 }
 
                 semester.SemesterCode = semesterCode;
@@ -699,19 +683,15 @@ namespace UniversiteYoklamaAPI.Controllers
                 semester.FinalEndDate = updateDto.FinalEndDate;
                 semester.MakeupStartDate = updateDto.MakeupStartDate;
                 semester.MakeupEndDate = updateDto.MakeupEndDate;
-                // B5 fix: Yoklama-odaklı yeni alanlar
+                // B5 fix: Yoklama-odaklÄ± yeni alanlar
                 semester.Term = updateDto.Term;
                 semester.InstructionType = updateDto.InstructionType;
                 semester.TeachingWeeks = updateDto.TeachingWeeks;
-                semester.AttendanceThresholdTheory = updateDto.AttendanceThresholdTheory;
-                semester.AttendanceThresholdPractice = updateDto.AttendanceThresholdPractice;
-                semester.SemesterBreakStart = updateDto.SemesterBreakStart;
-                semester.SemesterBreakEnd = updateDto.SemesterBreakEnd;
                 // Audit (Faz 1 B2)
-                semester.UpdatedAt = DateTime.UtcNow;
+                semester.UpdatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 semester.UpdatedBy = GetCurrentUserId();
 
-                // B3 fix: SemesterValidator detaylı kural kontrolü
+                // B3 fix: SemesterValidator detaylÄ± kural kontrolÃ¼
                 var validation = _validator.Validate(semester);
                 if (!validation.IsValid)
                 {
@@ -724,13 +704,13 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 var userId = GetCurrentUserId();
                 await _auditLogService.LogAsync(AuditActions.SemesterUpdated, userId,
-                    $"{semester.Name} ({semester.SemesterCode}) dönemi güncellendi",
+                    $"{semester.Name} ({semester.SemesterCode}) dÃ¶nemi gÃ¼ncellendi",
                     HttpContext, entityType: "Semester", entityId: semester.Id);
 
                 var result = MapSemesterToDto(semester);
 
-                _logger.LogInformation("Dönem güncellendi: {SemesterCode}", semester.SemesterCode);
-                return Ok(ApiResponseDto<SemesterDto>.SuccessResult(result, "Dönem başarıyla güncellendi."));
+                _logger.LogInformation("DÃ¶nem gÃ¼ncellendi: {SemesterCode}", semester.SemesterCode);
+                return Ok(ApiResponseDto<SemesterDto>.SuccessResult(result, "DÃ¶nem baÅŸarÄ±yla gÃ¼ncellendi."));
             }
             catch (InvalidOperationException ex)
             {
@@ -738,8 +718,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Dönem güncellenirken hata oluştu. Id: {SemesterId}", id);
-                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası"));
+                _logger.LogError(ex, "DÃ¶nem gÃ¼ncellenirken hata oluÅŸtu. Id: {SemesterId}", id);
+                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -758,7 +738,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (semester == null)
                 {
-                    return NotFound(ApiResponseDto<bool>.ErrorResult("Dönem bulunamadı."));
+                    return NotFound(ApiResponseDto<bool>.ErrorResult("DÃ¶nem bulunamadÄ±."));
                 }
 
                 if (semester.DepartmentId != deptId)
@@ -769,24 +749,24 @@ namespace UniversiteYoklamaAPI.Controllers
                 if (semester.IsCurrent)
                 {
                     return BadRequest(ApiResponseDto<bool>.ErrorResult(
-                        "Aktif dönem silinemez. Önce başka bir dönemi aktif yapın."));
+                        "Aktif dÃ¶nem silinemez. Ã–nce baÅŸka bir dÃ¶nemi aktif yapÄ±n."));
                 }
 
                 if (semester.AttendanceSessions.Any())
                 {
                     return BadRequest(ApiResponseDto<bool>.ErrorResult(
-                        "Bu döneme ait yoklama kayıtları bulunuyor. Silmek yerine pasif yapabilirsiniz."));
+                        "Bu dÃ¶neme ait yoklama kayÄ±tlarÄ± bulunuyor. Silmek yerine pasif yapabilirsiniz."));
                 }
 
-                // S4 fix: ExamSession cascade delete data loss önleme (CRITICAL).
-                // ExamSession FK Cascade ile silinirse sınav yoklama kayıtları kaybolur.
-                // Migration ile FK Restrict'e çevrilecek (Faz 2 D1), şimdilik service-side guard.
+                // S4 fix: ExamSession cascade delete data loss Ã¶nleme (CRITICAL).
+                // ExamSession FK Cascade ile silinirse sÄ±nav yoklama kayÄ±tlarÄ± kaybolur.
+                // Migration ile FK Restrict'e Ã§evrilecek (Faz 2 D1), ÅŸimdilik service-side guard.
                 var hasActiveExams = await _context.ExamSessions
                     .AnyAsync(es => es.SemesterId == id && es.IsActive);
                 if (hasActiveExams)
                 {
                     return BadRequest(ApiResponseDto<bool>.ErrorResult(
-                        "Bu döneme ait aktif sınav oturumları bulunuyor. Önce sınavları kaldırın veya pasif yapın."));
+                        "Bu dÃ¶neme ait aktif sÄ±nav oturumlarÄ± bulunuyor. Ã–nce sÄ±navlarÄ± kaldÄ±rÄ±n veya pasif yapÄ±n."));
                 }
 
                 semester.IsActive = false;
@@ -800,11 +780,11 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 var userId = GetCurrentUserId();
                 await _auditLogService.LogAsync(AuditActions.SemesterDeleted, userId,
-                    $"{semester.Name} ({semester.SemesterCode}) dönemi silindi",
+                    $"{semester.Name} ({semester.SemesterCode}) dÃ¶nemi silindi",
                     HttpContext, entityType: "Semester", entityId: semester.Id);
 
-                _logger.LogInformation("Dönem silindi: {SemesterCode}", semester.SemesterCode);
-                return Ok(ApiResponseDto<bool>.SuccessResult(true, "Dönem başarıyla kaldırıldı."));
+                _logger.LogInformation("DÃ¶nem silindi: {SemesterCode}", semester.SemesterCode);
+                return Ok(ApiResponseDto<bool>.SuccessResult(true, "DÃ¶nem baÅŸarÄ±yla kaldÄ±rÄ±ldÄ±."));
             }
             catch (InvalidOperationException ex)
             {
@@ -812,8 +792,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Dönem silinirken hata oluştu. Id: {SemesterId}", id);
-                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatası"));
+                _logger.LogError(ex, "DÃ¶nem silinirken hata oluÅŸtu. Id: {SemesterId}", id);
+                return StatusCode(500, ApiResponseDto<bool>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -832,7 +812,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 if (semester == null)
                 {
-                    return NotFound(ApiResponseDto<SemesterDto>.ErrorResult("Dönem bulunamadı."));
+                    return NotFound(ApiResponseDto<SemesterDto>.ErrorResult("DÃ¶nem bulunamadÄ±."));
                 }
 
                 if (semester.DepartmentId != deptId)
@@ -841,9 +821,9 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 // S1 fix: SetCurrent race condition (CRITICAL).
-                // İki paralel SetCurrent isteği aynı anda IsCurrent=false yapma + IsCurrent=true yazma yaparsa
-                // departman "aktif dönemsiz" kalabilir. Serializable transaction ile atomik garanti.
-                // RowVersion (Faz 1 B2) ile DbUpdateConcurrencyException de yakalanır.
+                // Ä°ki paralel SetCurrent isteÄŸi aynÄ± anda IsCurrent=false yapma + IsCurrent=true yazma yaparsa
+                // departman "aktif dÃ¶nemsiz" kalabilir. Serializable transaction ile atomik garanti.
+                // RowVersion (Faz 1 B2) ile DbUpdateConcurrencyException de yakalanÄ±r.
                 await using var tx = await _context.Database.BeginTransactionAsync(
                     System.Data.IsolationLevel.Serializable);
 
@@ -867,21 +847,21 @@ namespace UniversiteYoklamaAPI.Controllers
                 {
                     await tx.RollbackAsync();
                     return Conflict(ApiResponseDto<SemesterDto>.ErrorResult(
-                        "Eş zamanlı güncelleme tespit edildi. Lütfen sayfayı yenileyip tekrar deneyin."));
+                        "EÅŸ zamanlÄ± gÃ¼ncelleme tespit edildi. LÃ¼tfen sayfayÄ± yenileyip tekrar deneyin."));
                 }
 
                 InvalidateSemesterCache(deptId);
 
                 var userId = GetCurrentUserId();
                 await _auditLogService.LogAsync(AuditActions.SemesterSetCurrent, userId,
-                    $"{semester.Name} ({semester.SemesterCode}) aktif dönem olarak ayarlandı (Bölüm {deptId})",
+                    $"{semester.Name} ({semester.SemesterCode}) aktif dÃ¶nem olarak ayarlandÄ± (BÃ¶lÃ¼m {deptId})",
                     HttpContext, entityType: "Semester", entityId: semester.Id);
 
                 var result = MapSemesterToDto(semester);
 
-                _logger.LogInformation("Aktif dönem değiştirildi: {SemesterCode} (Bölüm {DepartmentId})",
+                _logger.LogInformation("Aktif dÃ¶nem deÄŸiÅŸtirildi: {SemesterCode} (BÃ¶lÃ¼m {DepartmentId})",
                     semester.SemesterCode, deptId);
-                return Ok(ApiResponseDto<SemesterDto>.SuccessResult(result, $"{semester.Name} aktif dönem olarak ayarlandı."));
+                return Ok(ApiResponseDto<SemesterDto>.SuccessResult(result, $"{semester.Name} aktif dÃ¶nem olarak ayarlandÄ±."));
             }
             catch (InvalidOperationException ex)
             {
@@ -889,8 +869,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Aktif dönem ayarlanırken hata oluştu. Id: {SemesterId}", id);
-                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatası"));
+                _logger.LogError(ex, "Aktif dÃ¶nem ayarlanÄ±rken hata oluÅŸtu. Id: {SemesterId}", id);
+                return StatusCode(500, ApiResponseDto<SemesterDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -907,7 +887,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     .FirstOrDefaultAsync(s => s.Id == id && s.IsActive);
                 if (semester == null)
                 {
-                    return NotFound(ApiResponseDto<SemesterCourseTemplatesDto>.ErrorResult("Dönem bulunamadı."));
+                    return NotFound(ApiResponseDto<SemesterCourseTemplatesDto>.ErrorResult("DÃ¶nem bulunamadÄ±."));
                 }
                 if (semester.DepartmentId != deptId)
                 {
@@ -923,8 +903,8 @@ namespace UniversiteYoklamaAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Dönem ders şablonları getirilirken hata oluştu. SemesterId: {SemesterId}", id);
-                return StatusCode(500, ApiResponseDto<SemesterCourseTemplatesDto>.ErrorResult("Sunucu hatası"));
+                _logger.LogError(ex, "DÃ¶nem ders ÅŸablonlarÄ± getirilirken hata oluÅŸtu. SemesterId: {SemesterId}", id);
+                return StatusCode(500, ApiResponseDto<SemesterCourseTemplatesDto>.ErrorResult("Sunucu hatasÄ±"));
             }
         }
 
@@ -935,7 +915,7 @@ namespace UniversiteYoklamaAPI.Controllers
             var year = startDate.Year;
             var nameLower = name.ToLowerInvariant();
 
-            if (nameLower.Contains("güz") || nameLower.Contains("guz"))
+            if (nameLower.Contains("gÃ¼z") || nameLower.Contains("guz"))
             {
                 return $"{year}-GUZ";
             }
@@ -973,7 +953,7 @@ namespace UniversiteYoklamaAPI.Controllers
             error = ValidateSingleExamRange("Final", semesterStart, semesterEnd, finalStart, finalEnd);
             if (error != null) return error;
 
-            error = ValidateSingleExamRange("Bütünleme", semesterStart, semesterEnd, makeupStart, makeupEnd);
+            error = ValidateSingleExamRange("BÃ¼tÃ¼nleme", semesterStart, semesterEnd, makeupStart, makeupEnd);
             if (error != null) return error;
 
             return null;
@@ -989,17 +969,17 @@ namespace UniversiteYoklamaAPI.Controllers
 
             if (examStart.HasValue != examEnd.HasValue)
             {
-                return $"{examTypeName} sınavı için hem başlangıç hem bitiş tarihi belirtilmelidir.";
+                return $"{examTypeName} sÄ±navÄ± iÃ§in hem baÅŸlangÄ±Ã§ hem bitiÅŸ tarihi belirtilmelidir.";
             }
 
             if (examEnd!.Value <= examStart!.Value)
             {
-                return $"{examTypeName} sınavı bitiş tarihi başlangıç tarihinden sonra olmalıdır.";
+                return $"{examTypeName} sÄ±navÄ± bitiÅŸ tarihi baÅŸlangÄ±Ã§ tarihinden sonra olmalÄ±dÄ±r.";
             }
 
             if (examStart.Value < semesterStart || examEnd.Value > semesterEnd)
             {
-                return $"{examTypeName} sınav tarihleri dönem tarih aralığı ({semesterStart:dd.MM.yyyy} - {semesterEnd:dd.MM.yyyy}) içinde olmalıdır.";
+                return $"{examTypeName} sÄ±nav tarihleri dÃ¶nem tarih aralÄ±ÄŸÄ± ({semesterStart:dd.MM.yyyy} - {semesterEnd:dd.MM.yyyy}) iÃ§inde olmalÄ±dÄ±r.";
             }
 
             return null;

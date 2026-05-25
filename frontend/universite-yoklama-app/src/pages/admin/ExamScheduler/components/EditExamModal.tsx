@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -203,7 +204,7 @@ export default function EditExamModal({
             control={control}
             render={({ field }) => (
               <DatePicker
-                value={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
+                value={field.value ? parse(field.value, 'yyyy-MM-dd', getNow()) : undefined}
                 onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                 variant="glass"
                 size="md"

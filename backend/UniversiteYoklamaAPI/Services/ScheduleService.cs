@@ -186,6 +186,7 @@ namespace UniversiteYoklamaAPI.Services
             {
                 var query = _context.Courses
                     .Include(c => c.Teacher)
+                    .Include(c => c.Semester)
                     .Include(c => c.SessionTemplates.Where(st => st.IsActive))
                         .ThenInclude(st => st.Classroom)
                     .Include(c => c.SingleSessions.Where(ss => ss.IsActive))
@@ -239,6 +240,12 @@ namespace UniversiteYoklamaAPI.Services
 
             while (current <= endDate)
             {
+                if (course.Semester != null && course.Semester.IsDateInExamPeriod(current.Date))
+                {
+                    current = current.AddDays(7);
+                    continue;
+                }
+
                 var hasOverride = overrides.TryGetValue(current.Date, out var overrideData);
 
                 var startTime = hasOverride && overrideData!.OverrideStartTime.HasValue
@@ -483,6 +490,7 @@ namespace UniversiteYoklamaAPI.Services
         {
             return await _context.Courses
                 .Include(c => c.Teacher)
+                .Include(c => c.Semester)
                 .Include(c => c.SessionTemplates.Where(st => st.IsActive))
                     .ThenInclude(st => st.Classroom)
                 .Include(c => c.SingleSessions.Where(ss => ss.IsActive &&
@@ -497,6 +505,7 @@ namespace UniversiteYoklamaAPI.Services
         {
             return await _context.Courses
                 .Include(c => c.Teacher)
+                .Include(c => c.Semester)
                 .Include(c => c.SessionTemplates.Where(st => st.IsActive))
                     .ThenInclude(st => st.Classroom)
                 .Include(c => c.SingleSessions.Where(ss => ss.IsActive &&
@@ -526,6 +535,8 @@ namespace UniversiteYoklamaAPI.Services
             var sessionTemplates = await _context.SessionTemplates
                 .Include(st => st.Course)
                     .ThenInclude(c => c.Teacher)
+                .Include(st => st.Course)
+                    .ThenInclude(c => c.Semester)
                 .Include(st => st.Classroom)
                 .Where(st => st.IsActive &&
                             st.Course.IsActive &&
@@ -564,6 +575,8 @@ namespace UniversiteYoklamaAPI.Services
             var sessionTemplates = await _context.SessionTemplates
                 .Include(st => st.Course)
                     .ThenInclude(c => c.Teacher)
+                .Include(st => st.Course)
+                    .ThenInclude(c => c.Semester)
                 .Include(st => st.Classroom)
                 .Where(st => st.IsActive &&
                             st.Course.IsActive &&
@@ -610,6 +623,8 @@ namespace UniversiteYoklamaAPI.Services
             var sessionTemplates = await _context.SessionTemplates
                 .Include(st => st.Course)
                     .ThenInclude(c => c.Teacher)
+                .Include(st => st.Course)
+                    .ThenInclude(c => c.Semester)
                 .Include(st => st.Classroom)
                 .Where(st => st.IsActive &&
                             st.Course.IsActive &&
@@ -654,11 +669,12 @@ namespace UniversiteYoklamaAPI.Services
             var dayNames = new[] {"Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi" };
 
             var orderedDays = new[] { 1, 2, 3, 4, 5, 6, 0 };
+            var weekStart = GetCurrentWeekRange().start;
 
             foreach (var dayOfWeek in orderedDays)
             {
                 var dayTemplates = sessionTemplates
-                    .Where(st => st.DayOfWeek == dayOfWeek)
+                    .Where(st => st.DayOfWeek == dayOfWeek && (st.Course?.Semester == null || !st.Course.Semester.IsDateInExamPeriod(weekStart.AddDays((dayOfWeek == 0 ? 7 : dayOfWeek) - 1))))
                     .ToList();
 
                 var sessions = dayTemplates.Select(st => new ScheduleSessionDto

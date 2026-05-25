@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { motion } from 'framer-motion';
@@ -29,7 +30,7 @@ export default function WelcomeBanner({
   onSemesterChange,
 }: Readonly<WelcomeBannerProps>) {
   const { t } = useTranslation();
-  const today = new Date();
+  const today = getNow();
   const formattedDate = format(today, 'd MMMM yyyy, EEEE', { locale: getCurrentDateFnsLocale() });
 
   const getGreeting = () => {

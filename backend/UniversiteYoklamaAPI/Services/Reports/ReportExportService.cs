@@ -1,4 +1,4 @@
-using OfficeOpenXml;
+﻿using OfficeOpenXml;
 using OfficeOpenXml.Style;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -29,23 +29,23 @@ namespace UniversiteYoklamaAPI.Services.Reports
 
                     page.Header().Element(c => ComposeHeader(c,
                         "Oturum Yoklama Raporu",
-                        $"{report.CourseCode} — {report.CourseName}",
-                        $"{report.SessionDate:dd.MM.yyyy} {report.StartTime}-{report.EndTime} · {report.ClassroomName}"));
+                        $"{report.CourseCode} â€” {report.CourseName}",
+                        $"{report.SessionDate:dd.MM.yyyy} {report.StartTime}-{report.EndTime} Â· {report.ClassroomName}"));
 
                     page.Content().PaddingVertical(12).Column(col =>
                     {
                         col.Spacing(10);
 
                         col.Item().Element(c => KpiRow(c, new[] {
-                            ("Kayıtlı", report.EnrolledStudentsCount.ToString(), Navy),
-                            ("Katılan", report.AttendedStudentsCount.ToString(), Success),
-                            ("Katılmayan", report.AbsentStudentsCount.ToString(), Danger),
+                            ("KayÄ±tlÄ±", report.EnrolledStudentsCount.ToString(), Navy),
+                            ("KatÄ±lan", report.AttendedStudentsCount.ToString(), Success),
+                            ("KatÄ±lmayan", report.AbsentStudentsCount.ToString(), Danger),
                             ("Mazeretli", report.ExcusedStudentsCount.ToString(), Gold),
-                            ("Sınıf Dışı", report.OutOfClassStudentsCount.ToString(), Orange),
+                            ("SÄ±nÄ±f DÄ±ÅŸÄ±", report.OutOfClassStudentsCount.ToString(), Orange),
                             ($"% Oran", $"%{report.AttendanceRate:F1}", Turquoise),
                         }));
 
-                        col.Item().PaddingTop(8).Text("Öğrenci Listesi").FontSize(12).Bold().FontColor(Navy);
+                        col.Item().PaddingTop(8).Text("Ã–ÄŸrenci Listesi").FontSize(12).Bold().FontColor(Navy);
 
                         col.Item().Table(table =>
                         {
@@ -92,9 +92,9 @@ namespace UniversiteYoklamaAPI.Services.Reports
                     page.DefaultTextStyle(x => x.FontSize(10).FontColor(Colors.Black));
 
                     page.Header().Element(c => ComposeHeader(c,
-                        "Öğrenci Devam Raporu",
+                        "Ã–ÄŸrenci Devam Raporu",
                         $"{report.StudentName} ({report.StudentNumber})",
-                        $"{report.CourseCode} — {report.CourseName} · {report.TeacherName}"));
+                        $"{report.CourseCode} â€” {report.CourseName} Â· {report.TeacherName}"));
 
                     page.Content().PaddingVertical(12).Column(col =>
                     {
@@ -102,8 +102,8 @@ namespace UniversiteYoklamaAPI.Services.Reports
 
                         col.Item().Element(c => KpiRow(c, new[] {
                             ("Toplam", report.TotalSessions.ToString(), Navy),
-                            ("Katılan", report.AttendedSessions.ToString(), Success),
-                            ("Kaçırılan", report.MissedSessions.ToString(), Danger),
+                            ("KatÄ±lan", report.AttendedSessions.ToString(), Success),
+                            ("KaÃ§Ä±rÄ±lan", report.MissedSessions.ToString(), Danger),
                             ($"% Oran", $"%{report.AttendancePercentage:F1}", Turquoise),
                         }));
 
@@ -115,7 +115,7 @@ namespace UniversiteYoklamaAPI.Services.Reports
                             ("Durum", report.Status, GetStatusColor(report.Status)),
                         }));
 
-                        col.Item().PaddingTop(8).Text("Oturum Detayları").FontSize(12).Bold().FontColor(Navy);
+                        col.Item().PaddingTop(8).Text("Oturum DetaylarÄ±").FontSize(12).Bold().FontColor(Navy);
 
                         col.Item().Table(table =>
                         {
@@ -131,7 +131,7 @@ namespace UniversiteYoklamaAPI.Services.Reports
                             {
                                 h.Cell().Element(HeaderCell).Text("Tarih");
                                 h.Cell().Element(HeaderCell).Text("Tip");
-                                h.Cell().Element(HeaderCell).Text("Sınıf");
+                                h.Cell().Element(HeaderCell).Text("SÄ±nÄ±f");
                                 h.Cell().Element(HeaderCell).Text("Durum");
                                 h.Cell().Element(HeaderCell).Text("Saat");
                             });
@@ -162,9 +162,9 @@ namespace UniversiteYoklamaAPI.Services.Reports
                     page.DefaultTextStyle(x => x.FontSize(9).FontColor(Colors.Black));
 
                     page.Header().Element(c => ComposeHeader(c,
-                        "Sınav Yoklama Raporu",
+                        "SÄ±nav Yoklama Raporu",
                         title,
-                        $"Toplam sınav: {reports.Count}"));
+                        $"Toplam sÄ±nav: {reports.Count}"));
 
                     page.Content().PaddingVertical(12).Column(col =>
                     {
@@ -184,12 +184,12 @@ namespace UniversiteYoklamaAPI.Services.Reports
                             table.Header(h =>
                             {
                                 h.Cell().Element(HeaderCell).Text("Ders");
-                                h.Cell().Element(HeaderCell).Text("Adı");
-                                h.Cell().Element(HeaderCell).Text("Tür");
+                                h.Cell().Element(HeaderCell).Text("AdÄ±");
+                                h.Cell().Element(HeaderCell).Text("TÃ¼r");
                                 h.Cell().Element(HeaderCell).Text("Tarih");
-                                h.Cell().Element(HeaderCell).Text("Sınıf");
-                                h.Cell().Element(HeaderCell).Text("Kayıtlı");
-                                h.Cell().Element(HeaderCell).Text("Katılan");
+                                h.Cell().Element(HeaderCell).Text("SÄ±nÄ±f");
+                                h.Cell().Element(HeaderCell).Text("KayÄ±tlÄ±");
+                                h.Cell().Element(HeaderCell).Text("KatÄ±lan");
                                 h.Cell().Element(HeaderCell).Text("% Oran");
                             });
                             foreach (var e in reports)
@@ -223,21 +223,21 @@ namespace UniversiteYoklamaAPI.Services.Reports
 
                     page.Header().Element(c => ComposeHeader(c,
                         "Ders Devam Raporu",
-                        $"{report.CourseCode} — {report.CourseName}",
-                        $"{report.TeacherName} · {report.CourseType}"));
+                        $"{report.CourseCode} â€” {report.CourseName}",
+                        $"{report.TeacherName} Â· {report.CourseType}"));
 
                     page.Content().PaddingVertical(12).Column(col =>
                     {
                         col.Spacing(10);
 
                         col.Item().Element(c => KpiRow(c, new[] {
-                            ("Öğrenci", report.TotalStudents.ToString(), Navy),
+                            ("Ã–ÄŸrenci", report.TotalStudents.ToString(), Navy),
                             ("Oturum", report.TotalSessions.ToString(), Navy),
                             ($"% Oran", $"%{report.AverageAttendanceRate:F1}", Turquoise),
                             ("Risk", report.StudentsAtRisk.ToString(), Danger),
                         }));
 
-                        col.Item().PaddingTop(8).Text("Öğrenci Özeti").FontSize(12).Bold().FontColor(Navy);
+                        col.Item().PaddingTop(8).Text("Ã–ÄŸrenci Ã–zeti").FontSize(12).Bold().FontColor(Navy);
                         col.Item().Table(table =>
                         {
                             table.ColumnsDefinition(columns =>
@@ -252,8 +252,8 @@ namespace UniversiteYoklamaAPI.Services.Reports
                             {
                                 h.Cell().Element(HeaderCell).Text("No");
                                 h.Cell().Element(HeaderCell).Text("Ad Soyad");
-                                h.Cell().Element(HeaderCell).Text("Katılım");
-                                h.Cell().Element(HeaderCell).Text("Kaçırma");
+                                h.Cell().Element(HeaderCell).Text("KatÄ±lÄ±m");
+                                h.Cell().Element(HeaderCell).Text("KaÃ§Ä±rma");
                                 h.Cell().Element(HeaderCell).Text("% Oran");
                             });
                             foreach (var s in report.StudentSummaries)
@@ -277,15 +277,15 @@ namespace UniversiteYoklamaAPI.Services.Reports
             using var package = new ExcelPackage();
             var ws = package.Workbook.Worksheets.Add("Oturum Raporu");
 
-            ws.Cells[1, 1].Value = $"{report.CourseCode} — {report.CourseName}";
+            ws.Cells[1, 1].Value = $"{report.CourseCode} â€” {report.CourseName}";
             ws.Cells[1, 1, 1, 6].Merge = true;
             ws.Cells[1, 1].Style.Font.Bold = true;
             ws.Cells[1, 1].Style.Font.Size = 14;
 
             ws.Cells[2, 1].Value = $"{report.SessionDate:dd.MM.yyyy} {report.StartTime}-{report.EndTime}";
-            ws.Cells[3, 1].Value = $"Sınıf: {report.ClassroomName} · Öğretmen: {report.TeacherName}";
+            ws.Cells[3, 1].Value = $"SÄ±nÄ±f: {report.ClassroomName} Â· Ã–ÄŸretmen: {report.TeacherName}";
 
-            string[] headers = { "No", "Ad Soyad", "Durum", "Katılım Saati", "Mesafe (m)", "Mazeret" };
+            string[] headers = { "No", "Ad Soyad", "Durum", "KatÄ±lÄ±m Saati", "Mesafe (m)", "Mazeret" };
             for (int i = 0; i < headers.Length; i++)
             {
                 ws.Cells[5, i + 1].Value = headers[i];
@@ -311,17 +311,17 @@ namespace UniversiteYoklamaAPI.Services.Reports
         public byte[] GenerateStudentReportExcel(StudentAttendanceReportDto report)
         {
             using var package = new ExcelPackage();
-            var ws = package.Workbook.Worksheets.Add("Öğrenci Raporu");
+            var ws = package.Workbook.Worksheets.Add("Ã–ÄŸrenci Raporu");
 
             ws.Cells[1, 1].Value = $"{report.StudentName} ({report.StudentNumber})";
             ws.Cells[1, 1, 1, 5].Merge = true;
             ws.Cells[1, 1].Style.Font.Bold = true;
             ws.Cells[1, 1].Style.Font.Size = 14;
 
-            ws.Cells[2, 1].Value = $"{report.CourseCode} — {report.CourseName} · {report.TeacherName}";
-            ws.Cells[3, 1].Value = $"Genel Katılım: %{report.AttendancePercentage:F1} · Durum: {report.Status}";
+            ws.Cells[2, 1].Value = $"{report.CourseCode} â€” {report.CourseName} Â· {report.TeacherName}";
+            ws.Cells[3, 1].Value = $"Genel KatÄ±lÄ±m: %{report.AttendancePercentage:F1} Â· Durum: {report.Status}";
 
-            string[] headers = { "Tarih", "Tip", "Sınıf", "Durum", "Saat" };
+            string[] headers = { "Tarih", "Tip", "SÄ±nÄ±f", "Durum", "Saat" };
             for (int i = 0; i < headers.Length; i++)
             {
                 ws.Cells[5, i + 1].Value = headers[i];
@@ -346,14 +346,14 @@ namespace UniversiteYoklamaAPI.Services.Reports
         public byte[] GenerateExamAttendanceExcel(List<ExamAttendanceReportDto> reports, string title)
         {
             using var package = new ExcelPackage();
-            var ws = package.Workbook.Worksheets.Add("Sınav Raporu");
+            var ws = package.Workbook.Worksheets.Add("SÄ±nav Raporu");
 
             ws.Cells[1, 1].Value = title;
             ws.Cells[1, 1, 1, 8].Merge = true;
             ws.Cells[1, 1].Style.Font.Bold = true;
             ws.Cells[1, 1].Style.Font.Size = 14;
 
-            string[] headers = { "Ders Kodu", "Ders Adı", "Sınav Türü", "Tarih", "Sınıf", "Kayıtlı", "Katılan", "% Oran" };
+            string[] headers = { "Ders Kodu", "Ders AdÄ±", "SÄ±nav TÃ¼rÃ¼", "Tarih", "SÄ±nÄ±f", "KayÄ±tlÄ±", "KatÄ±lan", "% Oran" };
             for (int i = 0; i < headers.Length; i++)
             {
                 ws.Cells[3, i + 1].Value = headers[i];
@@ -384,15 +384,15 @@ namespace UniversiteYoklamaAPI.Services.Reports
             using var package = new ExcelPackage();
             var ws = package.Workbook.Worksheets.Add("Ders Raporu");
 
-            ws.Cells[1, 1].Value = $"{report.CourseCode} — {report.CourseName}";
+            ws.Cells[1, 1].Value = $"{report.CourseCode} â€” {report.CourseName}";
             ws.Cells[1, 1, 1, 5].Merge = true;
             ws.Cells[1, 1].Style.Font.Bold = true;
             ws.Cells[1, 1].Style.Font.Size = 14;
 
-            ws.Cells[2, 1].Value = $"{report.TeacherName} · {report.CourseType}";
-            ws.Cells[3, 1].Value = $"Öğrenci: {report.TotalStudents} · Oturum: {report.TotalSessions} · Genel Oran: %{report.AverageAttendanceRate:F1}";
+            ws.Cells[2, 1].Value = $"{report.TeacherName} Â· {report.CourseType}";
+            ws.Cells[3, 1].Value = $"Ã–ÄŸrenci: {report.TotalStudents} Â· Oturum: {report.TotalSessions} Â· Genel Oran: %{report.AverageAttendanceRate:F1}";
 
-            string[] headers = { "No", "Ad Soyad", "Katılım", "Kaçırma", "% Oran" };
+            string[] headers = { "No", "Ad Soyad", "KatÄ±lÄ±m", "KaÃ§Ä±rma", "% Oran" };
             for (int i = 0; i < headers.Length; i++)
             {
                 ws.Cells[5, i + 1].Value = headers[i];
@@ -415,7 +415,7 @@ namespace UniversiteYoklamaAPI.Services.Reports
             return package.GetAsByteArray();
         }
 
-        // ─── PDF helpers ──────────────────────────────────────────────
+        // â”€â”€â”€ PDF helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         private void ComposeHeader(IContainer container, string title, string subtitle, string meta)
         {
             container.Column(col =>
@@ -423,9 +423,9 @@ namespace UniversiteYoklamaAPI.Services.Reports
                 col.Item().Text(title).FontSize(18).Bold().FontColor(Navy);
                 col.Item().Text(subtitle).FontSize(12).FontColor(Turquoise);
                 col.Item().Text(meta).FontSize(8).FontColor(Colors.Grey.Darken1);
-                col.Item().Text("Malatya Turgut Özal Üniversitesi — Yoklama Sistemi")
+                col.Item().Text("Malatya Turgut Ã–zal Ãœniversitesi â€” Yoklama Sistemi")
                     .FontSize(8).FontColor(Colors.Grey.Darken2);
-                col.Item().Text($"Rapor tarihi: {DateTime.UtcNow:dd.MM.yyyy HH:mm} UTC")
+                col.Item().Text($"Rapor tarihi: {UniversiteYoklamaAPI.Helpers.TimeHelper.Now:dd.MM.yyyy HH:mm} UTC")
                     .FontSize(8).FontColor(Colors.Grey.Darken1);
                 col.Item().PaddingTop(6).LineHorizontal(1).LineColor(Turquoise);
             });
@@ -435,7 +435,7 @@ namespace UniversiteYoklamaAPI.Services.Reports
         {
             container.Row(row =>
             {
-                row.RelativeItem().Text("MTÜ Yoklama Sistemi").FontSize(8).FontColor(Colors.Grey.Darken1);
+                row.RelativeItem().Text("MTÃœ Yoklama Sistemi").FontSize(8).FontColor(Colors.Grey.Darken1);
                 row.ConstantItem(100).AlignRight().Text(x =>
                 {
                     x.Span("Sayfa ").FontSize(8).FontColor(Colors.Grey.Darken1);
@@ -469,13 +469,13 @@ namespace UniversiteYoklamaAPI.Services.Reports
 
         private string GetStatusColor(string status) => status switch
         {
-            "Risk" or "Kalan Hak Yok" or "Devamsız" => Danger,
-            "Uyarı" or "Dikkat" => Gold,
-            "Güvende" or "Başarılı" => Success,
+            "Risk" or "Kalan Hak Yok" or "DevamsÄ±z" => Danger,
+            "UyarÄ±" or "Dikkat" => Gold,
+            "GÃ¼vende" or "BaÅŸarÄ±lÄ±" => Success,
             _ => Navy,
         };
 
-        // ─── Excel helpers ──────────────────────────────────────────────
+        // â”€â”€â”€ Excel helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         private void StyleHeaderCell(ExcelRange cell)
         {
             cell.Style.Font.Bold = true;

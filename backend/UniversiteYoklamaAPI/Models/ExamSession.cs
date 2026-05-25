@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace UniversiteYoklamaAPI.Models
 {
@@ -32,7 +32,7 @@ namespace UniversiteYoklamaAPI.Models
 
         public bool IsActive { get; set; } = true;
 
-        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedDate { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         public int CreatedBy { get; set; }
 
@@ -50,7 +50,7 @@ namespace UniversiteYoklamaAPI.Models
         {
             "Midterm" => "Vize",
             "Final" => "Final",
-            "Makeup" => "Bütünleme",
+            "Makeup" => "BÃ¼tÃ¼nleme",
             _ => ExamType
         };
     }

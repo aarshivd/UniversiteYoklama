@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -85,7 +86,7 @@ export default function TodayExams({ reducedMotion = false }: Readonly<TodayExam
         <AnimatePresence>
           {todayExams.map((exam, index) => {
   
-            const now = new Date();
+            const now = getNow();
             const endTime = new Date(exam.endDateTime);
             const isPast = now > endTime;
 

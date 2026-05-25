@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 
 import {
   parseISO,
@@ -59,7 +60,7 @@ export interface SessionTimeInfo {
 
 
 
-export function getLocalDateString(date: Date = new Date()): string {
+export function getLocalDateString(date: Date = getNow()): string {
   return format(date, 'yyyy-MM-dd');
 }
 
@@ -78,7 +79,7 @@ export function isValidDate(input: DateInput): boolean {
 }
 
 
-export function parseTimeString(timeString: string, baseDate: Date = new Date()): Date {
+export function parseTimeString(timeString: string, baseDate: Date = getNow()): Date {
   const parts = timeString.split(':');
   const hours = parseInt(parts[0] ?? '0', 10);
   const minutes = parseInt(parts[1] ?? '0', 10);
@@ -213,7 +214,7 @@ export function getDayOfWeekName(dayOfWeek: number): string {
 
 
 export function getCurrentDayOfWeek(): number {
-  return getDayOfWeek(new Date());
+  return getDayOfWeek(getNow());
 }
 
 
@@ -231,7 +232,7 @@ export function getTimeRemaining(endTime: string): number {
   const endDateTime = endTime.includes('T') || endTime.includes('-')
     ? parseISO(endTime)
     : parseTimeString(endTime);
-  return differenceInMinutes(endDateTime, new Date());
+  return differenceInMinutes(endDateTime, getNow());
 }
 
 
@@ -239,7 +240,7 @@ export function getTimeRemainingSeconds(endTime: string): number {
   const endDateTime = endTime.includes('T') || endTime.includes('-')
     ? parseISO(endTime)
     : parseTimeString(endTime);
-  return differenceInSeconds(endDateTime, new Date());
+  return differenceInSeconds(endDateTime, getNow());
 }
 
 
@@ -248,7 +249,7 @@ export function isCourseTimeNow(
   startTime: string,
   endTime: string
 ): boolean {
-  const now = new Date();
+  const now = getNow();
 
   const currentDay = getDayOfWeek(now);
   const targetDay = dayOfWeek === 0 ? 7 : dayOfWeek;
@@ -268,7 +269,7 @@ export function getSessionTimeInfo(
   endTime: string,
   sessionDate?: string
 ): SessionTimeInfo {
-  const now = new Date();
+  const now = getNow();
   const baseDate = sessionDate ? parseISO(sessionDate) : now;
 
   const startDateTime = parseTimeString(startTime, baseDate);
@@ -328,7 +329,7 @@ export function formatSecondsToHHMMSS(totalSeconds: number): string {
 
 export function formatRemainingTime(targetDate: DateInput): string {
   const target = parseDate(targetDate);
-  const now = new Date();
+  const now = getNow();
 
   if (isPast(target)) return 'Süre doldu';
 
@@ -358,7 +359,7 @@ export function isExcuseDeadlinePassed(deadline: DateInput): boolean {
 export function getExcuseRemainingDays(deadline: DateInput): number {
   const deadlineDate = parseDate(deadline);
   if (isPast(deadlineDate)) return 0;
-  return differenceInDays(deadlineDate, new Date());
+  return differenceInDays(deadlineDate, getNow());
 }
 
 
@@ -368,7 +369,7 @@ export function isWithinAttendanceWindow(
 ): boolean {
   const endDateTime = parseTimeString(sessionEndTime);
   const windowEnd = addMinutes(endDateTime, windowMinutes);
-  const now = new Date();
+  const now = getNow();
 
   return now <= windowEnd;
 }
@@ -376,7 +377,7 @@ export function isWithinAttendanceWindow(
 
 
 export function getCurrentWeekRange(): TimeRange {
-  const now = new Date();
+  const now = getNow();
   return {
     start: getStartOfWeek(now),
     end: getEndOfWeek(now),

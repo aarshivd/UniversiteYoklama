@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
@@ -78,7 +78,7 @@ namespace UniversiteYoklamaAPI.Services
                     HttpMethod = httpMethod,
                     IsSuccess = isSuccess,
                     ErrorMessage = errorMessage,
-                    CreatedAt = DateTime.UtcNow,
+                    CreatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                     EntityType = entityType,
                     EntityId = entityId,
                     DeviceHash = deviceHash,
@@ -95,7 +95,7 @@ namespace UniversiteYoklamaAPI.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Audit log kaydı oluşturulamadı: {Action}", action);
+                _logger.LogError(ex, "Audit log kaydÄ± oluÅŸturulamadÄ±: {Action}", action);
             }
         }
 

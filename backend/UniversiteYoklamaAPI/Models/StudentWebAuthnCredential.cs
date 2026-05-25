@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace UniversiteYoklamaAPI.Models
@@ -43,10 +43,10 @@ namespace UniversiteYoklamaAPI.Models
         public bool IsActive { get; set; } = true;
 
         [Required]
-        public DateTime RegisteredAt { get; set; } = DateTime.UtcNow;
+        public DateTime RegisteredAt { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         [Required]
-        public DateTime LastUsedAt { get; set; } = DateTime.UtcNow;
+        public DateTime LastUsedAt { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         [StringLength(45)]
         public string? RegisteredFromIp { get; set; }

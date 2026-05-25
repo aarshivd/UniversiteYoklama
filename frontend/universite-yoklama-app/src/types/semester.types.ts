@@ -50,10 +50,6 @@ export interface Semester {
   statusEnum: SemesterStatus;
   instructionType: InstructionType;
   teachingWeeks: number;
-  attendanceThresholdTheory: number;
-  attendanceThresholdPractice: number;
-  semesterBreakStart?: string | null;
-  semesterBreakEnd?: string | null;
   updatedAt?: string | null;
 }
 
@@ -101,10 +97,6 @@ export interface CreateSemesterDto {
   term?: Term;
   instructionType?: InstructionType;
   teachingWeeks?: number;
-  attendanceThresholdTheory?: number;
-  attendanceThresholdPractice?: number;
-  semesterBreakStart?: string;
-  semesterBreakEnd?: string;
 }
 
 
@@ -124,10 +116,6 @@ export interface UpdateSemesterDto {
   term?: Term;
   instructionType?: InstructionType;
   teachingWeeks?: number;
-  attendanceThresholdTheory?: number;
-  attendanceThresholdPractice?: number;
-  semesterBreakStart?: string;
-  semesterBreakEnd?: string;
 }
 
 

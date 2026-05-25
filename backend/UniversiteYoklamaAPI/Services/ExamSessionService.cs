@@ -54,11 +54,11 @@ namespace UniversiteYoklamaAPI.Services
 
                 var title = eventType switch
                 {
-                    "ExamCancelled" => $"Sınav iptal: {courseCode}",
-                    "ExamUpdated" => $"Sınav güncellendi: {courseCode}",
-                    _ => $"Yeni sınav: {courseCode}",
+                    "ExamCancelled" => $"SÄ±nav iptal: {courseCode}",
+                    "ExamUpdated" => $"SÄ±nav gÃ¼ncellendi: {courseCode}",
+                    _ => $"Yeni sÄ±nav: {courseCode}",
                 };
-                var message = $"{courseCode} {examTypeName} sınavı {date} {time} ({classroomName})";
+                var message = $"{courseCode} {examTypeName} sÄ±navÄ± {date} {time} ({classroomName})";
 
                 await _notificationService.CreateBulkAsync(
                     studentIds,
@@ -155,7 +155,7 @@ namespace UniversiteYoklamaAPI.Services
                 .FirstOrDefaultAsync(s => s.Id == dto.SemesterId && s.IsActive);
 
             if (semester == null)
-                throw new KeyNotFoundException($"Dönem bulunamadı: {dto.SemesterId}");
+                throw new KeyNotFoundException($"DÃ¶nem bulunamadÄ±: {dto.SemesterId}");
 
             ValidateExamDateRange(semester, dto.ExamType, dto.StartDateTime, dto.EndDateTime);
 
@@ -167,7 +167,7 @@ namespace UniversiteYoklamaAPI.Services
 
             if (duplicate)
                 throw new InvalidOperationException(
-                    $"Bu ders için {dto.ExamType} sınavı zaten mevcut.");
+                    $"Bu ders iÃ§in {dto.ExamType} sÄ±navÄ± zaten mevcut.");
 
             var exam = new ExamSession
             {
@@ -176,11 +176,11 @@ namespace UniversiteYoklamaAPI.Services
                 SemesterId = dto.SemesterId,
                 TeacherId = dto.TeacherId,
                 ExamType = dto.ExamType,
-                StartDateTime = dto.StartDateTime,
-                EndDateTime = dto.EndDateTime,
+                StartDateTime = _timeService.ToUtcTime(dto.StartDateTime),
+                EndDateTime = _timeService.ToUtcTime(dto.EndDateTime),
                 Notes = dto.Notes,
                 IsActive = true,
-                CreatedDate = DateTime.UtcNow,
+                CreatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                 CreatedBy = createdBy
             };
 
@@ -194,7 +194,7 @@ namespace UniversiteYoklamaAPI.Services
             await _auditLogService.LogAsync(
                 "ExamSession.Create",
                 createdBy,
-                $"Sınav oturumu oluşturuldu: {exam.Course?.CourseName} - {exam.ExamTypeName}",
+                $"SÄ±nav oturumu oluÅŸturuldu: {exam.Course?.CourseName} - {exam.ExamTypeName}",
                 entityType: "ExamSession",
                 entityId: exam.Id);
 
@@ -223,14 +223,14 @@ namespace UniversiteYoklamaAPI.Services
                 .FirstOrDefaultAsync(e => e.Id == id && e.IsActive);
 
             if (exam == null)
-                throw new KeyNotFoundException($"Sınav oturumu bulunamadı: {id}");
+                throw new KeyNotFoundException($"SÄ±nav oturumu bulunamadÄ±: {id}");
 
             ValidateExamDateRange(exam.Semester!, exam.ExamType, dto.StartDateTime, dto.EndDateTime);
 
             exam.ClassroomId = dto.ClassroomId;
             exam.TeacherId = dto.TeacherId;
-            exam.StartDateTime = dto.StartDateTime;
-            exam.EndDateTime = dto.EndDateTime;
+            exam.StartDateTime = _timeService.ToUtcTime(dto.StartDateTime);
+            exam.EndDateTime = _timeService.ToUtcTime(dto.EndDateTime);
             exam.Notes = dto.Notes;
 
             await _context.SaveChangesAsync();
@@ -241,7 +241,7 @@ namespace UniversiteYoklamaAPI.Services
             await _auditLogService.LogAsync(
                 "ExamSession.Update",
                 exam.CreatedBy,
-                $"Sınav oturumu güncellendi: {exam.Course?.CourseName} - {exam.ExamTypeName}",
+                $"SÄ±nav oturumu gÃ¼ncellendi: {exam.Course?.CourseName} - {exam.ExamTypeName}",
                 entityType: "ExamSession",
                 entityId: exam.Id);
 
@@ -266,14 +266,14 @@ namespace UniversiteYoklamaAPI.Services
                 .FirstOrDefaultAsync(e => e.Id == id && e.IsActive);
 
             if (exam == null)
-                throw new KeyNotFoundException($"Sınav oturumu bulunamadı: {id}");
+                throw new KeyNotFoundException($"SÄ±nav oturumu bulunamadÄ±: {id}");
 
             var hasActiveAttendance = await _context.AttendanceSessions
                 .AnyAsync(ats => ats.ExamSessionId == id && ats.IsActive);
 
             if (hasActiveAttendance)
                 throw new InvalidOperationException(
-                    "Bu sınava bağlı aktif yoklama oturumu mevcut. Önce yoklama oturumunu sonlandırın veya silin.");
+                    "Bu sÄ±nava baÄŸlÄ± aktif yoklama oturumu mevcut. Ã–nce yoklama oturumunu sonlandÄ±rÄ±n veya silin.");
 
             exam.IsActive = false;
             await _context.SaveChangesAsync();
@@ -281,7 +281,7 @@ namespace UniversiteYoklamaAPI.Services
             await _auditLogService.LogAsync(
                 "ExamSession.Delete",
                 exam.CreatedBy,
-                $"Sınav oturumu silindi: {exam.Course?.CourseName} - {exam.ExamTypeName}",
+                $"SÄ±nav oturumu silindi: {exam.Course?.CourseName} - {exam.ExamTypeName}",
                 entityType: "ExamSession",
                 entityId: exam.Id);
 
@@ -320,8 +320,8 @@ namespace UniversiteYoklamaAPI.Services
 
             foreach (var exam in overlappingExams.Where(e => e.ClassroomId == classroomId))
             {
-                var message = $"{exam.Classroom?.Name} dersliği {exam.StartDateTime:dd.MM.yyyy HH:mm}-{exam.EndDateTime:HH:mm} arasında " +
-                              $"{exam.Course?.CourseName} ({exam.ExamTypeName}) sınavı ile çakışıyor";
+                var message = $"{exam.Classroom?.Name} dersliÄŸi {exam.StartDateTime:dd.MM.yyyy HH:mm}-{exam.EndDateTime:HH:mm} arasÄ±nda " +
+                              $"{exam.Course?.CourseName} ({exam.ExamTypeName}) sÄ±navÄ± ile Ã§akÄ±ÅŸÄ±yor";
                 result.HasConflict = true;
                 result.ConflictMessages.Add(message);
                 result.ConflictDetails.Add(new ConflictDetailDto
@@ -339,8 +339,8 @@ namespace UniversiteYoklamaAPI.Services
                 foreach (var exam in overlappingExams.Where(e => e.TeacherId == teacherId.Value))
                 {
                     var teacherName = exam.Teacher?.FirstName + " " + exam.Teacher?.LastName;
-                    var message = $"{teacherName} öğretmeni {exam.StartDateTime:dd.MM.yyyy HH:mm}-{exam.EndDateTime:HH:mm} arasında " +
-                                  $"{exam.Course?.CourseName} ({exam.ExamTypeName}) sınavı ile çakışıyor";
+                    var message = $"{teacherName} Ã¶ÄŸretmeni {exam.StartDateTime:dd.MM.yyyy HH:mm}-{exam.EndDateTime:HH:mm} arasÄ±nda " +
+                                  $"{exam.Course?.CourseName} ({exam.ExamTypeName}) sÄ±navÄ± ile Ã§akÄ±ÅŸÄ±yor";
                     result.HasConflict = true;
                     result.ConflictMessages.Add(message);
                     result.ConflictDetails.Add(new ConflictDetailDto
@@ -354,173 +354,8 @@ namespace UniversiteYoklamaAPI.Services
                 }
             }
 
-            if (teacherId.HasValue)
-            {
-                var teacherSessionConflict = await _conflictService
-                    .CheckSingleSessionTeacherConflictAsync(teacherId.Value, startDateTime, endDateTime);
-
-                if (teacherSessionConflict.HasConflict)
-                {
-                    result.HasConflict = true;
-                    result.ConflictMessages.Add(teacherSessionConflict.Message);
-                    result.ConflictDetails.Add(new ConflictDetailDto
-                    {
-                        ConflictType = "TeacherSession",
-                        ConflictingCourseId = 0,
-                        ConflictingCourseName = "",
-                        ConflictingTime = $"{startDateTime:HH:mm}-{endDateTime:HH:mm}",
-                        Message = teacherSessionConflict.Message
-                    });
-                }
-            }
-
-            var classroomSessionConflict = await _conflictService
-                .CheckSingleSessionClassroomConflictAsync(classroomId, startDateTime, endDateTime);
-
-            if (classroomSessionConflict.HasConflict)
-            {
-                result.HasConflict = true;
-                result.ConflictMessages.Add(classroomSessionConflict.Message);
-                result.ConflictDetails.Add(new ConflictDetailDto
-                {
-                    ConflictType = "ClassroomSession",
-                    ConflictingCourseId = 0,
-                    ConflictingCourseName = "",
-                    ConflictingTime = $"{startDateTime:HH:mm}-{endDateTime:HH:mm}",
-                    Message = classroomSessionConflict.Message
-                });
-            }
 
             return result;
-        }
-
-
-        public async Task AutoCreateExamsForSemesterAsync(int semesterId, int createdBy)
-        {
-            var semester = await _context.Semesters
-                .FirstOrDefaultAsync(s => s.Id == semesterId && s.IsActive);
-
-            if (semester == null)
-                throw new KeyNotFoundException($"Dönem bulunamadı: {semesterId}");
-
-            var coursesInSemester = await _context.Courses
-                .Where(c => c.SemesterId == semesterId && c.IsActive)
-                .ToListAsync();
-
-            var existingExams = await _context.ExamSessions
-                .Where(e => e.SemesterId == semesterId && e.IsActive)
-                .Select(e => new { e.CourseId, e.ExamType })
-                .ToListAsync();
-
-            var existingSet = existingExams
-                .Select(e => $"{e.CourseId}_{e.ExamType}")
-                .ToHashSet();
-
-            var defaultClassroom = await _context.Classrooms
-                .Where(c => c.IsActive)
-                .OrderBy(c => c.Id)
-                .FirstOrDefaultAsync();
-
-            if (defaultClassroom == null)
-            {
-                _logger.LogWarning("Otomatik sınav oluşturma: Aktif derslik bulunamadı");
-                throw new InvalidOperationException("Aktif derslik bulunamadı. Lütfen önce derslik oluşturun.");
-            }
-
-            var examTypes = new List<(string Type, DateTime? Start, DateTime? End)>
-            {
-                ("Midterm", semester.MidtermStartDate, semester.MidtermEndDate),
-                ("Final", semester.FinalStartDate, semester.FinalEndDate),
-                ("Makeup", semester.MakeupStartDate, semester.MakeupEndDate)
-            };
-
-            int created = 0;
-            int skipped = 0;
-            int failed = 0;
-
-            foreach (var c in coursesInSemester)
-            {
-                foreach (var (examType, startDate, endDate) in examTypes)
-                {
-                    if (!startDate.HasValue || !endDate.HasValue)
-                    {
-                        skipped++;
-                        continue;
-                    }
-
-                    if (existingSet.Contains($"{c.Id}_{examType}"))
-                    {
-                        skipped++;
-                        continue;
-                    }
-
-                    try
-                    {
-                        var examStart = startDate.Value.Date.AddHours(9);
-                        var examEnd = startDate.Value.Date.AddHours(11);
-
-                        var exam = new ExamSession
-                        {
-                            CourseId = c.Id,
-                            ClassroomId = defaultClassroom.Id,
-                            SemesterId = semesterId,
-                            TeacherId = c.TeacherId,
-                            ExamType = examType,
-                            StartDateTime = examStart,
-                            EndDateTime = examEnd,
-                            Notes = "Otomatik oluşturuldu - güncellenmeli",
-                            IsActive = true,
-                            CreatedDate = DateTime.UtcNow,
-                            CreatedBy = createdBy
-                        };
-
-                        _context.ExamSessions.Add(exam);
-                        await _context.SaveChangesAsync();
-
-                        try
-                        {
-                            await _auditLogService.LogAsync(
-                                "ExamSession.AutoCreate",
-                                createdBy,
-                                $"Otomatik sınav oluşturuldu: {c.CourseName} - {examType}",
-                                entityType: "ExamSession",
-                                entityId: exam.Id);
-                        }
-                        catch (Exception auditEx)
-                        {
-                            _logger.LogWarning(auditEx,
-                                "AutoCreate audit log failed for exam {ExamId}", exam.Id);
-                        }
-
-                        created++;
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex,
-                            "AutoCreate exam failed for course {CourseId} type {ExamType}",
-                            c.Id, examType);
-                        failed++;
-                    }
-                }
-            }
-
-            try
-            {
-                await _auditLogService.LogAsync(
-                    "ExamSession.AutoCreate",
-                    createdBy,
-                    $"Otomatik sınav özeti — Dönem: {semester.Name}, Oluşturulan: {created}, Atlanan: {skipped}, Hata: {failed}",
-                    entityType: "Semester",
-                    entityId: semesterId);
-            }
-            catch (Exception auditEx)
-            {
-                _logger.LogWarning(auditEx, "AutoCreate summary audit log failed for semester {SemesterId}", semesterId);
-            }
-
-            _logger.LogInformation(
-                "Otomatik sınav oluşturma tamamlandı: {Created} yeni, {Skipped} atlanan, {Failed} hata, Dönem: {SemesterId}",
-                created, skipped, failed, semesterId);
         }
 
 
@@ -589,7 +424,7 @@ namespace UniversiteYoklamaAPI.Services
                 .FirstOrDefaultAsync(s => s.Id == request.SemesterId && s.IsActive);
 
             if (semester == null)
-                throw new KeyNotFoundException($"Dönem bulunamadı: {request.SemesterId}");
+                throw new KeyNotFoundException($"DÃ¶nem bulunamadÄ±: {request.SemesterId}");
 
             for (int i = 0; i < request.Exams.Count; i++)
             {
@@ -612,7 +447,7 @@ namespace UniversiteYoklamaAPI.Services
                         {
                             ConflictType = "TeacherOverlap",
                             Severity = "Error",
-                            Message = $"{teacherName} öğretmeninin {exam1.StartDateTime:dd.MM.yyyy HH:mm} ve {exam2.StartDateTime:dd.MM.yyyy HH:mm} saatlerinde sınav çakışması var",
+                            Message = $"{teacherName} Ã¶ÄŸretmeninin {exam1.StartDateTime:dd.MM.yyyy HH:mm} ve {exam2.StartDateTime:dd.MM.yyyy HH:mm} saatlerinde sÄ±nav Ã§akÄ±ÅŸmasÄ± var",
                             Exam1TempId = exam1.TempId,
                             Exam1CourseName = course1Name,
                             Exam2TempId = exam2.TempId,
@@ -628,7 +463,7 @@ namespace UniversiteYoklamaAPI.Services
                         {
                             ConflictType = "ClassroomOverlap",
                             Severity = "Error",
-                            Message = $"{classroomName} dersliğinde {exam1.StartDateTime:dd.MM.yyyy HH:mm} ve {exam2.StartDateTime:dd.MM.yyyy HH:mm} saatlerinde sınav çakışması var",
+                            Message = $"{classroomName} dersliÄŸinde {exam1.StartDateTime:dd.MM.yyyy HH:mm} ve {exam2.StartDateTime:dd.MM.yyyy HH:mm} saatlerinde sÄ±nav Ã§akÄ±ÅŸmasÄ± var",
                             Exam1TempId = exam1.TempId,
                             Exam1CourseName = course1Name,
                             Exam2TempId = exam2.TempId,
@@ -683,14 +518,14 @@ namespace UniversiteYoklamaAPI.Services
                     {
                         "Midterm" => "Vize",
                         "Final" => "Final",
-                        "Makeup" => "Bütünleme",
+                        "Makeup" => "BÃ¼tÃ¼nleme",
                         _ => request.ExamType
                     };
                     conflicts.Add(new ExamBatchConflictDto
                     {
                         ConflictType = "DuplicateCourseExam",
                         Severity = "Error",
-                        Message = $"{draftCourseName} dersi için bu dönemde zaten bir {examTypeName} sınavı mevcut.",
+                        Message = $"{draftCourseName} dersi iÃ§in bu dÃ¶nemde zaten bir {examTypeName} sÄ±navÄ± mevcut.",
                         Exam1TempId = draft.TempId,
                         Exam1CourseName = draftCourseName,
                         ResourceName = draftCourseName
@@ -702,7 +537,10 @@ namespace UniversiteYoklamaAPI.Services
             {
                 foreach (var existing in existingExams)
                 {
-                    if (draft.StartDateTime >= existing.EndDateTime || existing.StartDateTime >= draft.EndDateTime)
+                    var existingStartLocal = _timeService.ToLocalTime(existing.StartDateTime);
+                    var existingEndLocal = _timeService.ToLocalTime(existing.EndDateTime);
+
+                    if (draft.StartDateTime >= existingEndLocal || existingStartLocal >= draft.EndDateTime)
                         continue;
 
                     var draftCourseName = await GetCourseNameAsync(draft.CourseId);
@@ -718,7 +556,7 @@ namespace UniversiteYoklamaAPI.Services
                         {
                             ConflictType = "TeacherOverlap",
                             Severity = "Error",
-                            Message = $"{teacherName} öğretmeninin {draft.StartDateTime:dd.MM.yyyy HH:mm} saatinde mevcut {existing.Course?.CourseName} ({existing.ExamTypeName}) sınavı ile çakışması var",
+                            Message = $"{teacherName} Ã¶ÄŸretmeninin {draft.StartDateTime:dd.MM.yyyy HH:mm} saatinde mevcut {existing.Course?.CourseName} ({existing.ExamTypeName}) sÄ±navÄ± ile Ã§akÄ±ÅŸmasÄ± var",
                             Exam1TempId = draft.TempId,
                             Exam1CourseName = draftCourseName,
                             Exam2CourseName = existing.Course?.CourseName,
@@ -734,57 +572,13 @@ namespace UniversiteYoklamaAPI.Services
                         {
                             ConflictType = "ClassroomOverlap",
                             Severity = "Error",
-                            Message = $"{classroomName} dersliğinde {draft.StartDateTime:dd.MM.yyyy HH:mm} saatinde mevcut {existing.Course?.CourseName} ({existing.ExamTypeName}) sınavı ile çakışma var",
+                            Message = $"{classroomName} dersliÄŸinde {draft.StartDateTime:dd.MM.yyyy HH:mm} saatinde mevcut {existing.Course?.CourseName} ({existing.ExamTypeName}) sÄ±navÄ± ile Ã§akÄ±ÅŸma var",
                             Exam1TempId = draft.TempId,
                             Exam1CourseName = draftCourseName,
                             Exam2CourseName = existing.Course?.CourseName,
                             ResourceName = classroomName
                         });
                     }
-                }
-            }
-
-            foreach (var draft in request.Exams)
-            {
-                if (draft.TeacherId.HasValue)
-                {
-                    var teacherConflict = await _conflictService
-                        .CheckSingleSessionTeacherConflictAsync(
-                            draft.TeacherId.Value, draft.StartDateTime, draft.EndDateTime);
-
-                    if (teacherConflict.HasConflict)
-                    {
-                        var draftCourseName = await GetCourseNameAsync(draft.CourseId);
-                        var teacherName = await GetTeacherNameAsync(draft.TeacherId.Value);
-                        conflicts.Add(new ExamBatchConflictDto
-                        {
-                            ConflictType = "TeacherSessionOverlap",
-                            Severity = "Error",
-                            Message = $"{draftCourseName} sınavı: {teacherConflict.Message}",
-                            Exam1TempId = draft.TempId,
-                            Exam1CourseName = draftCourseName,
-                            ResourceName = teacherName
-                        });
-                    }
-                }
-
-                var classroomConflict = await _conflictService
-                    .CheckSingleSessionClassroomConflictAsync(
-                        draft.ClassroomId, draft.StartDateTime, draft.EndDateTime);
-
-                if (classroomConflict.HasConflict)
-                {
-                    var draftCourseName = await GetCourseNameAsync(draft.CourseId);
-                    var classroomName = await GetClassroomNameAsync(draft.ClassroomId);
-                    conflicts.Add(new ExamBatchConflictDto
-                    {
-                        ConflictType = "ClassroomSessionOverlap",
-                        Severity = "Error",
-                        Message = $"{draftCourseName} sınavı: {classroomConflict.Message}",
-                        Exam1TempId = draft.TempId,
-                        Exam1CourseName = draftCourseName,
-                        ResourceName = classroomName
-                    });
                 }
             }
 
@@ -809,7 +603,7 @@ namespace UniversiteYoklamaAPI.Services
                     Success = false,
                     ExamsCreated = 0,
                     ExamsUpdated = 0,
-                    ErrorMessage = $"{validation.ConflictCount} çakışma tespit edildi. Lütfen önce çakışmaları düzeltin."
+                    ErrorMessage = $"{validation.ConflictCount} Ã§akÄ±ÅŸma tespit edildi. LÃ¼tfen Ã¶nce Ã§akÄ±ÅŸmalarÄ± dÃ¼zeltin."
                 };
             }
 
@@ -823,101 +617,105 @@ namespace UniversiteYoklamaAPI.Services
                     Success = false,
                     ExamsCreated = 0,
                     ExamsUpdated = 0,
-                    ErrorMessage = "Hedef dönem bulunamadı veya aktif değil."
+                    ErrorMessage = "Hedef dÃ¶nem bulunamadÄ± veya aktif deÄŸil."
                 };
             }
 
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            var strategy = _context.Database.CreateExecutionStrategy();
 
             try
             {
-                int examsCreated = 0;
-                int examsUpdated = 0;
-
-                foreach (var draft in request.Exams)
+                return await strategy.ExecuteAsync(async () =>
                 {
-                    if (draft.OriginalExamId.HasValue)
-                    {
-                        var existing = await _context.ExamSessions
-                            .FirstOrDefaultAsync(e => e.Id == draft.OriginalExamId.Value && e.IsActive);
+                    using var transaction = await _context.Database.BeginTransactionAsync();
 
-                        if (existing == null)
+                    int examsCreated = 0;
+                    int examsUpdated = 0;
+
+                    foreach (var draft in request.Exams)
+                    {
+                        if (draft.OriginalExamId.HasValue)
                         {
-                            _logger.LogWarning(
-                                "Mevcut sınav bulunamadı: {ExamId}, yeni sınav olarak oluşturulacak",
-                                draft.OriginalExamId.Value);
-                            goto createNew;
+                            var existing = await _context.ExamSessions
+                                .FirstOrDefaultAsync(e => e.Id == draft.OriginalExamId.Value && e.IsActive);
+
+                            if (existing == null)
+                            {
+                                _logger.LogWarning(
+                                    "Mevcut sÄ±nav bulunamadÄ±: {ExamId}, yeni sÄ±nav olarak oluÅŸturulacak",
+                                    draft.OriginalExamId.Value);
+                                goto createNew;
+                            }
+
+                            existing.ClassroomId = draft.ClassroomId;
+                            existing.TeacherId = draft.TeacherId;
+                            existing.StartDateTime = _timeService.ToUtcTime(draft.StartDateTime);
+                            existing.EndDateTime = _timeService.ToUtcTime(draft.EndDateTime);
+                            existing.Notes = draft.Notes;
+
+                            examsUpdated++;
+                            continue;
                         }
 
-                        existing.ClassroomId = draft.ClassroomId;
-                        existing.TeacherId = draft.TeacherId;
-                        existing.StartDateTime = draft.StartDateTime;
-                        existing.EndDateTime = draft.EndDateTime;
-                        existing.Notes = draft.Notes;
+                        createNew:
+                        var existingForCourse = await _context.ExamSessions
+                            .AnyAsync(e => e.CourseId == draft.CourseId
+                                && e.SemesterId == request.SemesterId
+                                && e.ExamType == request.ExamType
+                                && e.IsActive);
 
-                        examsUpdated++;
-                        continue;
+                        if (existingForCourse)
+                        {
+                            _logger.LogWarning(
+                                "Ders {CourseId} iÃ§in {ExamType} sÄ±navÄ± zaten mevcut, atlÄ±yor",
+                                draft.CourseId, request.ExamType);
+                            continue;
+                        }
+
+                        var exam = new ExamSession
+                        {
+                            CourseId = draft.CourseId,
+                            ClassroomId = draft.ClassroomId,
+                            SemesterId = request.SemesterId,
+                            TeacherId = draft.TeacherId,
+                            ExamType = request.ExamType,
+                            StartDateTime = _timeService.ToUtcTime(draft.StartDateTime),
+                            EndDateTime = _timeService.ToUtcTime(draft.EndDateTime),
+                            Notes = draft.Notes,
+                            IsActive = true,
+                            CreatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
+                            CreatedBy = createdBy
+                        };
+
+                        _context.ExamSessions.Add(exam);
+                        examsCreated++;
                     }
 
-                    createNew:
-                    var existingForCourse = await _context.ExamSessions
-                        .AnyAsync(e => e.CourseId == draft.CourseId
-                            && e.SemesterId == request.SemesterId
-                            && e.ExamType == request.ExamType
-                            && e.IsActive);
+                    await _context.SaveChangesAsync();
+                    await transaction.CommitAsync();
 
-                    if (existingForCourse)
-                    {
-                        _logger.LogWarning(
-                            "Ders {CourseId} için {ExamType} sınavı zaten mevcut, atlıyor",
-                            draft.CourseId, request.ExamType);
-                        continue;
-                    }
+                    _logger.LogInformation(
+                        "Toplu sÄ±nav uygulama baÅŸarÄ±lÄ±: {Created} yeni, {Updated} gÃ¼ncellenen, DÃ¶nem: {SemesterId}, TÃ¼r: {ExamType}",
+                        examsCreated, examsUpdated, request.SemesterId, request.ExamType);
 
-                    var exam = new ExamSession
+                    await _auditLogService.LogAsync(
+                        "ExamSession.ApplyBatch",
+                        createdBy,
+                        $"Toplu sÄ±nav programÄ± uygulandÄ±: {examsCreated} yeni, {examsUpdated} gÃ¼ncellenen, DÃ¶nem: {semester.Name}, TÃ¼r: {request.ExamType}",
+                        entityType: "Semester",
+                        entityId: request.SemesterId);
+
+                    return new ExamBatchApplyResultDto
                     {
-                        CourseId = draft.CourseId,
-                        ClassroomId = draft.ClassroomId,
-                        SemesterId = request.SemesterId,
-                        TeacherId = draft.TeacherId,
-                        ExamType = request.ExamType,
-                        StartDateTime = draft.StartDateTime,
-                        EndDateTime = draft.EndDateTime,
-                        Notes = draft.Notes,
-                        IsActive = true,
-                        CreatedDate = DateTime.UtcNow,
-                        CreatedBy = createdBy
+                        Success = true,
+                        ExamsCreated = examsCreated,
+                        ExamsUpdated = examsUpdated
                     };
-
-                    _context.ExamSessions.Add(exam);
-                    examsCreated++;
-                }
-
-                await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
-
-                _logger.LogInformation(
-                    "Toplu sınav uygulama başarılı: {Created} yeni, {Updated} güncellenen, Dönem: {SemesterId}, Tür: {ExamType}",
-                    examsCreated, examsUpdated, request.SemesterId, request.ExamType);
-
-                await _auditLogService.LogAsync(
-                    "ExamSession.ApplyBatch",
-                    createdBy,
-                    $"Toplu sınav programı uygulandı: {examsCreated} yeni, {examsUpdated} güncellenen, Dönem: {semester.Name}, Tür: {request.ExamType}",
-                    entityType: "Semester",
-                    entityId: request.SemesterId);
-
-                return new ExamBatchApplyResultDto
-                {
-                    Success = true,
-                    ExamsCreated = examsCreated,
-                    ExamsUpdated = examsUpdated
-                };
+                });
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
-                _logger.LogError(ex, "Toplu sınav uygulama hatası");
+                _logger.LogError(ex, "Toplu sÄ±nav uygulama hatasÄ±");
 
                 var innerMsg = ex.InnerException?.Message ?? ex.Message;
 
@@ -926,7 +724,7 @@ namespace UniversiteYoklamaAPI.Services
                     Success = false,
                     ExamsCreated = 0,
                     ExamsUpdated = 0,
-                    ErrorMessage = $"Toplu sınav uygulanırken bir hata oluştu: {innerMsg}"
+                    ErrorMessage = $"Toplu sÄ±nav uygulanÄ±rken bir hata oluÅŸtu: {innerMsg}"
                 };
             }
         }
@@ -937,7 +735,7 @@ namespace UniversiteYoklamaAPI.Services
             DateTime startDateTime, DateTime endDateTime)
         {
             if (startDateTime >= endDateTime)
-                throw new InvalidOperationException("Sınav başlangıç saati bitiş saatinden önce olmalıdır.");
+                throw new InvalidOperationException("SÄ±nav baÅŸlangÄ±Ã§ saati bitiÅŸ saatinden Ã¶nce olmalÄ±dÄ±r.");
 
             DateTime? rangeStart = examType switch
             {
@@ -959,25 +757,25 @@ namespace UniversiteYoklamaAPI.Services
             {
                 "Midterm" => "Vize",
                 "Final" => "Final",
-                "Makeup" => "Bütünleme",
+                "Makeup" => "BÃ¼tÃ¼nleme",
                 _ => examType
             };
 
             if (!rangeStart.HasValue || !rangeEnd.HasValue)
             {
                 throw new InvalidOperationException(
-                    $"Bu dönem için {examTypeName} sınav tarih aralığı tanımlanmamış. " +
-                    $"Önce dönem ayarlarından {examTypeName} başlangıç ve bitiş tarihlerini girin.");
+                    $"Bu dÃ¶nem iÃ§in {examTypeName} sÄ±nav tarih aralÄ±ÄŸÄ± tanÄ±mlanmamÄ±ÅŸ. " +
+                    $"Ã–nce dÃ¶nem ayarlarÄ±ndan {examTypeName} baÅŸlangÄ±Ã§ ve bitiÅŸ tarihlerini girin.");
             }
 
             if (startDateTime.Date < rangeStart.Value.Date || endDateTime.Date > rangeEnd.Value.Date.AddDays(1))
             {
                 throw new InvalidOperationException(
-                    $"{examTypeName} sınavı {rangeStart.Value:dd.MM.yyyy} - {rangeEnd.Value:dd.MM.yyyy} tarih aralığında olmalıdır.");
+                    $"{examTypeName} sÄ±navÄ± {rangeStart.Value:dd.MM.yyyy} - {rangeEnd.Value:dd.MM.yyyy} tarih aralÄ±ÄŸÄ±nda olmalÄ±dÄ±r.");
             }
         }
 
-        private static ExamSessionDto MapToDto(ExamSession exam)
+        private ExamSessionDto MapToDto(ExamSession exam)
         {
             return new ExamSessionDto
             {
@@ -994,8 +792,8 @@ namespace UniversiteYoklamaAPI.Services
                     ? $"{exam.Teacher.FirstName} {exam.Teacher.LastName}"
                     : null,
                 ExamType = exam.ExamType,
-                StartDateTime = exam.StartDateTime,
-                EndDateTime = exam.EndDateTime,
+                StartDateTime = _timeService.ToLocalTime(exam.StartDateTime),
+                EndDateTime = _timeService.ToLocalTime(exam.EndDateTime),
                 Notes = exam.Notes,
                 IsActive = exam.IsActive
             };

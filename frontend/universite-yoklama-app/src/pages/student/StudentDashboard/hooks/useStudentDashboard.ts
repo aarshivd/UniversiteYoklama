@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { dashboardApi } from '@/services/api';
@@ -18,8 +19,8 @@ interface UseStudentDashboardResult {
 }
 
 const calculateRemainingTime = (endTime: string): number => {
-  const now = new Date();
-  const end = new Date();
+  const now = getNow();
+  const end = getNow();
   const timeParts = endTime.split(':');
   const hours = Number.parseInt(timeParts[0] || '0', 10);
   const minutes = Number.parseInt(timeParts[1] || '0', 10);

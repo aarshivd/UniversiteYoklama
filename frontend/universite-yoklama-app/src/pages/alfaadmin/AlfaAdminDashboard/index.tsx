@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -44,7 +45,7 @@ export default function AlfaAdminDashboard() {
     isLoading,
   } = useAlfaAdminDashboard();
 
-  const today = new Date();
+  const today = getNow();
   const getDateLocale = () => {
     switch (language) {
       case 'en': return enUS;

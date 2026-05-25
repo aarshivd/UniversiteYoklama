@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace UniversiteYoklamaAPI.Models
 {
@@ -18,7 +18,7 @@ namespace UniversiteYoklamaAPI.Models
         [StringLength(255)]
         public string? Description { get; set; }
 
-        public DateTime UpdatedDate { get; set; } = DateTime.UtcNow;
+        public DateTime UpdatedDate { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         public int? UpdatedBy { get; set; }
 

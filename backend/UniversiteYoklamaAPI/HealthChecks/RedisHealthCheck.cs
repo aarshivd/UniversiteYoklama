@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -26,7 +26,7 @@ namespace UniversiteYoklamaAPI.HealthChecks
 
             try
             {
-                var stamp = DateTime.UtcNow.Ticks.ToString();
+                var stamp = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.Ticks.ToString();
                 await _cache.SetStringAsync(ProbeKey, stamp,
                     new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(30) },
                     cancellationToken);
@@ -35,19 +35,19 @@ namespace UniversiteYoklamaAPI.HealthChecks
                 if (roundtrip != stamp)
                 {
                     return redisConfigured
-                        ? HealthCheckResult.Unhealthy("Redis roundtrip beklenen değeri döndürmedi.")
-                        : HealthCheckResult.Degraded("In-memory cache (Redis yapılandırılmamış).");
+                        ? HealthCheckResult.Unhealthy("Redis roundtrip beklenen deÄŸeri dÃ¶ndÃ¼rmedi.")
+                        : HealthCheckResult.Degraded("In-memory cache (Redis yapÄ±landÄ±rÄ±lmamÄ±ÅŸ).");
                 }
 
                 return redisConfigured
-                    ? HealthCheckResult.Healthy("Redis erişilebilir.")
+                    ? HealthCheckResult.Healthy("Redis eriÅŸilebilir.")
                     : HealthCheckResult.Healthy("In-memory cache aktif (single-instance).");
             }
             catch (Exception ex)
             {
                 return redisConfigured
-                    ? HealthCheckResult.Unhealthy("Redis bağlantısı başarısız.", ex)
-                    : HealthCheckResult.Degraded($"Distributed cache erişilemedi: {ex.Message}");
+                    ? HealthCheckResult.Unhealthy("Redis baÄŸlantÄ±sÄ± baÅŸarÄ±sÄ±z.", ex)
+                    : HealthCheckResult.Degraded($"Distributed cache eriÅŸilemedi: {ex.Message}");
             }
         }
     }

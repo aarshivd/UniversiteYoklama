@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -38,32 +39,32 @@ export interface DatePickerProps {
 const defaultPresets: DatePreset[] = [
   {
     label: 'Today',
-    value: new Date(),
+    value: getNow(),
     type: 'single',
   },
   {
     label: 'Yesterday',
-    value: subDays(new Date(), 1),
+    value: subDays(getNow(), 1),
     type: 'single',
   },
   {
     label: 'This Week',
-    value: { start: startOfWeek(new Date()), end: endOfWeek(new Date()) },
+    value: { start: startOfWeek(getNow()), end: endOfWeek(getNow()) },
     type: 'range',
   },
   {
     label: 'Last Week',
-    value: { start: startOfWeek(subWeeks(new Date(), 1)), end: endOfWeek(subWeeks(new Date(), 1)) },
+    value: { start: startOfWeek(subWeeks(getNow(), 1)), end: endOfWeek(subWeeks(getNow(), 1)) },
     type: 'range',
   },
   {
     label: 'This Month',
-    value: { start: startOfMonth(new Date()), end: endOfMonth(new Date()) },
+    value: { start: startOfMonth(getNow()), end: endOfMonth(getNow()) },
     type: 'range',
   },
   {
     label: 'Last Month',
-    value: { start: startOfMonth(subMonths(new Date(), 1)), end: endOfMonth(subMonths(new Date(), 1)) },
+    value: { start: startOfMonth(subMonths(getNow(), 1)), end: endOfMonth(subMonths(getNow(), 1)) },
     type: 'range',
   },
 ];

@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.Models;
 using UniversiteYoklamaAPI.Services.Schedule;
@@ -132,7 +132,7 @@ public class SessionOverrideRenderTests
             OverrideDate = overrideDate,
             IsCancelled = false,
             IsActive = true,
-            CreatedDate = DateTime.UtcNow,
+            CreatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
             CreatedBy = creator.Id
         };
         ctx.SessionTemplateOverrides.Add(override1);
@@ -210,7 +210,7 @@ public class SessionOverrideRenderTests
             OverrideDate = sessionDate,
             IsCancelled = true,
             IsActive = true,
-            CreatedDate = DateTime.UtcNow,
+            CreatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
             CreatedBy = creator.Id
         };
         ctx.SessionTemplateOverrides.Add(cancelledOverride);

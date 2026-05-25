@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 import { useCallback, useState } from 'react';
 import * as XLSX from 'xlsx-js-style';
 import { createStyledSheet, type SheetConfig } from '@/utils/excelExport';
@@ -37,7 +38,7 @@ export function useReportExport(): UseReportExportResult {
         const safeSheetName = sheet.sheetName.substring(0, 31).replace(/[\\/?*[\]]/g, '_');
         XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
       }
-      const dateStamp = new Date().toISOString().split('T')[0];
+      const dateStamp = getNow().toISOString().split('T')[0];
       const safeFilename = config.filename.endsWith('.xlsx')
         ? config.filename
         : `${config.filename}_${dateStamp}.xlsx`;

@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -77,7 +78,7 @@ export default function StartSession() {
   
     if (!allExams.length || !user?.id) return [];
 
-    const now = new Date();
+    const now = getNow();
     const todayStr = getLocalDateString(now);
 
     return allExams.filter((exam) => {
@@ -694,7 +695,7 @@ interface ExamSessionCardProps {
 }
 
 function ExamSessionCard({ exam, index, onStart, reducedMotion }: ExamSessionCardProps) {
-  const now = new Date();
+  const now = getNow();
   const examStart = new Date(exam.startDateTime);
   const examEnd = new Date(exam.endDateTime);
   const isToday = exam.date === getLocalDateString(now);

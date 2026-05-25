@@ -49,7 +49,7 @@ export default function TeacherCourseDetailPage() {
         courseCode={courseCode}
         teacherId={teacherId}
         onClose={() => navigate('/teacher/reports')}
-        onSessionSelect={(sessionId) => navigate(`/teacher/reports/session/${sessionId}`)}
+        onSessionSelect={(sessionId) => navigate(`/teacher/reports/course/${id}/session/${sessionId}`)}
         pageMode
       />
     </div>

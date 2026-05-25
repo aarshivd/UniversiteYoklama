@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.Models;
@@ -6,7 +6,7 @@ using UniversiteYoklamaAPI.Models;
 namespace UniversiteYoklamaAPI.Middleware
 {
     /// <summary>
-    /// ✅ SECURITY FIX #6: Token version validation middleware
+    /// âœ… SECURITY FIX #6: Token version validation middleware
     /// Validates that the token version in JWT claims matches the user's current token version.
     /// This allows immediate invalidation of all tokens when user changes password or tokens are revoked.
     /// </summary>
@@ -117,7 +117,7 @@ namespace UniversiteYoklamaAPI.Middleware
                     HttpMethod = context.Request.Method,
                     IsSuccess = false,
                     ErrorMessage = "Token version validation failed",
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now
                 };
 
                 dbContext.AuditLogs.Add(auditLog);

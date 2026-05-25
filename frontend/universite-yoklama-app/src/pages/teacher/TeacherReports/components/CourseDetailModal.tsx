@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -228,7 +229,7 @@ export default function CourseDetailModal({
       percentCols: [7],
     });
     XLSX.utils.book_append_sheet(wb, ws, 'Oturumlar');
-    XLSX.writeFile(wb, `${courseCode || 'Ders'}_Oturumlar_${new Date().toISOString().split('T')[0]}.xlsx`);
+    XLSX.writeFile(wb, `${courseCode || 'Ders'}_Oturumlar_${getNow().toISOString().split('T')[0]}.xlsx`);
   };
 
   const content = isLoading ? (

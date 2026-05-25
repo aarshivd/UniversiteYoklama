@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 
 import type { Course, SessionTemplate, CourseType } from '@/types/course.types';
 import type { ExamType } from '@/types/exam.types';
@@ -116,7 +117,7 @@ export interface WeekRange {
 }
 
 export function getWeekRange(offset: number): WeekRange {
-  const now = new Date();
+  const now = getNow();
   const currentDay = now.getDay();
   const mondayOffset = currentDay === 0 ? -6 : 1 - currentDay;
   const monday = new Date(now);

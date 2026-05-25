@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
@@ -28,7 +28,7 @@ namespace UniversiteYoklamaAPI.Controllers
             var health = new HealthResponse
             {
                 Status = "Healthy",
-                Timestamp = DateTime.UtcNow,
+                Timestamp = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                 Version = GetType().Assembly.GetName().Version?.ToString() ?? "1.0.0"
             };
 
@@ -63,7 +63,7 @@ namespace UniversiteYoklamaAPI.Controllers
             var health = new DetailedHealthResponse
             {
                 Status = "Healthy",
-                Timestamp = DateTime.UtcNow,
+                Timestamp = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                 Version = GetType().Assembly.GetName().Version?.ToString() ?? "1.0.0",
                 Environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production"
             };
@@ -88,7 +88,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     PrivateMemoryMB = process.PrivateMemorySize64 / 1024 / 1024
                 };
 
-                health.Uptime = DateTime.UtcNow - process.StartTime.ToUniversalTime();
+                health.Uptime = UniversiteYoklamaAPI.Helpers.TimeHelper.Now - process.StartTime.ToUniversalTime();
 
                 return Ok(health);
             }

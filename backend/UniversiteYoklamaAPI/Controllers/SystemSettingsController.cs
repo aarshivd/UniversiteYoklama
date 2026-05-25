@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
@@ -55,7 +55,7 @@ namespace UniversiteYoklamaAPI.Controllers
             });
 
             if (value == null)
-                return NotFound(new ApiResponseDto<string> { Success = false, Message = "Ayar bulunamadı" });
+                return NotFound(new ApiResponseDto<string> { Success = false, Message = "Ayar bulunamadÄ±" });
 
             return Ok(new ApiResponseDto<string> { Success = true, Data = value });
         }
@@ -66,7 +66,7 @@ namespace UniversiteYoklamaAPI.Controllers
             if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
                 return Unauthorized(ApiResponseDto<object>.ErrorResult("Gecersiz kullanici kimlik bilgisi."));
 
-            var now = DateTime.UtcNow;
+            var now = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
             var timezoneChanged = false;
 
             foreach (var (key, value) in settings)
@@ -108,7 +108,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 await _timeService.ReloadTimeZoneAsync();
             }
 
-            return Ok(new ApiResponseDto<object> { Success = true, Message = "Ayarlar güncellendi" });
+            return Ok(new ApiResponseDto<object> { Success = true, Message = "Ayarlar gÃ¼ncellendi" });
         }
 
         [HttpGet("current-timezone")]
@@ -164,10 +164,10 @@ namespace UniversiteYoklamaAPI.Controllers
         }
 
         /// <summary>
-        /// T+4.14: Mobile uygulamalar için minimum desteklenen build version'ı.
+        /// T+4.14: Mobile uygulamalar iÃ§in minimum desteklenen build version'Ä±.
         /// Eski client'lar bu endpoint'i okuyup kendilerini block edebilir (force-update).
-        /// Değerler appsettings'ten okunur (Mobile:MinSupportedAndroidBuild, Mobile:MinSupportedIosBuild).
-        /// Yoksa 0 döner — gate disabled anlamına gelir.
+        /// DeÄŸerler appsettings'ten okunur (Mobile:MinSupportedAndroidBuild, Mobile:MinSupportedIosBuild).
+        /// Yoksa 0 dÃ¶ner â€” gate disabled anlamÄ±na gelir.
         /// </summary>
         [HttpGet("min-supported-version")]
         [AllowAnonymous]

@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace UniversiteYoklamaAPI.Models
 {
@@ -18,7 +18,7 @@ namespace UniversiteYoklamaAPI.Models
 
         public AcademicUnitType Type { get; set; } = AcademicUnitType.Fakulte;
 
-        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedDate { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         public int? DeanId { get; set; }
 

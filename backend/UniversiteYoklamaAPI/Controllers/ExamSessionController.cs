@@ -298,24 +298,5 @@ namespace UniversiteYoklamaAPI.Controllers
 
         #endregion
 
-        #region Auto Create
-
-        [HttpPost("auto-create/{semesterId}")]
-        [Authorize(Policy = "AdminOrAbove")]
-        public async Task<ActionResult<ApiResponseDto<bool>>> AutoCreateExams(int semesterId)
-        {
-            try
-            {
-                await _examService.AutoCreateExamsForSemesterAsync(semesterId, GetUserId());
-                return Ok(ApiResponseDto<bool>.SuccessResult(true, "Sınav oturumları otomatik olarak oluşturuldu."));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Otomatik sınav oluşturma sırasında hata oluştu. SemesterId: {SemesterId}", semesterId);
-                return StatusCode(500, ApiResponseDto<bool>.ErrorResult(ex.Message));
-            }
-        }
-
-        #endregion
     }
 }

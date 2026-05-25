@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Helpers;
@@ -30,7 +30,7 @@ namespace UniversiteYoklamaAPI.Services
                 .FirstOrDefaultAsync(s => s.Id == semesterId);
 
             if (semester == null)
-                throw new KeyNotFoundException($"Dönem bulunamadı: {semesterId}");
+                throw new KeyNotFoundException($"DÃ¶nem bulunamadÄ±: {semesterId}");
 
             var query = _context.Courses
                 .Where(c => c.SemesterId == semesterId && c.IsActive)
@@ -127,7 +127,7 @@ namespace UniversiteYoklamaAPI.Services
                         {
                             ConflictType = "TeacherOverlap",
                             Severity = "Error",
-                            Message = $"{teacherName} öğretmeninin {day1Name} günü {time1} ve {time2} saatlerinde çakışma var",
+                            Message = $"{teacherName} Ã¶ÄŸretmeninin {day1Name} gÃ¼nÃ¼ {time1} ve {time2} saatlerinde Ã§akÄ±ÅŸma var",
                             Course1TempId = course1.TempId,
                             Course1Name = course1.CourseName,
                             Course1Code = course1.CourseCode,
@@ -151,7 +151,7 @@ namespace UniversiteYoklamaAPI.Services
                         {
                             ConflictType = "ClassroomOverlap",
                             Severity = "Error",
-                            Message = $"{classroomName} sınıfında {day1Name} günü {time1} ve {time2} saatlerinde çakışma var",
+                            Message = $"{classroomName} sÄ±nÄ±fÄ±nda {day1Name} gÃ¼nÃ¼ {time1} ve {time2} saatlerinde Ã§akÄ±ÅŸma var",
                             Course1TempId = course1.TempId,
                             Course1Name = course1.CourseName,
                             Course1Code = course1.CourseCode,
@@ -215,7 +215,7 @@ namespace UniversiteYoklamaAPI.Services
                         {
                             ConflictType = "TeacherOverlap",
                             Severity = "Error",
-                            Message = $"{teacherName} öğretmeninin mevcut ders ({existing.Course.CourseCode}) ile {dayName} günü çakışması var",
+                            Message = $"{teacherName} Ã¶ÄŸretmeninin mevcut ders ({existing.Course.CourseCode}) ile {dayName} gÃ¼nÃ¼ Ã§akÄ±ÅŸmasÄ± var",
                             Course1TempId = draftCourse.TempId,
                             Course1Name = draftCourse.CourseName,
                             Course1Code = draftCourse.CourseCode,
@@ -239,7 +239,7 @@ namespace UniversiteYoklamaAPI.Services
                         {
                             ConflictType = "ClassroomOverlap",
                             Severity = "Error",
-                            Message = $"{classroomName} sınıfında mevcut ders ({existing.Course.CourseCode}) ile {dayName} günü çakışma var",
+                            Message = $"{classroomName} sÄ±nÄ±fÄ±nda mevcut ders ({existing.Course.CourseCode}) ile {dayName} gÃ¼nÃ¼ Ã§akÄ±ÅŸma var",
                             Course1TempId = draftCourse.TempId,
                             Course1Name = draftCourse.CourseName,
                             Course1Code = draftCourse.CourseCode,
@@ -282,7 +282,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new BatchApplyResultDto
                 {
                     Success = false,
-                    ErrorMessage = $"{validation.ConflictCount} çakışma tespit edildi. Lütfen önce çakışmaları düzeltin.",
+                    ErrorMessage = $"{validation.ConflictCount} Ã§akÄ±ÅŸma tespit edildi. LÃ¼tfen Ã¶nce Ã§akÄ±ÅŸmalarÄ± dÃ¼zeltin.",
                     CoursesCreated = 0,
                     SessionsCreated = 0,
                     CoursesPlacedInSemester = 0
@@ -297,7 +297,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new BatchApplyResultDto
                 {
                     Success = false,
-                    ErrorMessage = "Hedef dönem bulunamadı veya aktif değil.",
+                    ErrorMessage = "Hedef dÃ¶nem bulunamadÄ± veya aktif deÄŸil.",
                     CoursesCreated = 0,
                     SessionsCreated = 0,
                     CoursesPlacedInSemester = 0
@@ -311,11 +311,11 @@ namespace UniversiteYoklamaAPI.Services
                 foreach (var st in draftCourse.SessionTemplates)
                 {
                     if (!TimeSpan.TryParse(st.StartTime, out var start) || !TimeSpan.TryParse(st.EndTime, out var end))
-                        return new BatchApplyResultDto { Success = false, ErrorMessage = $"Geçersiz saat formatı: {st.StartTime} - {st.EndTime}" };
+                        return new BatchApplyResultDto { Success = false, ErrorMessage = $"GeÃ§ersiz saat formatÄ±: {st.StartTime} - {st.EndTime}" };
                     if (start >= end)
-                        return new BatchApplyResultDto { Success = false, ErrorMessage = $"Başlangıç saati bitiş saatinden önce olmalıdır: {st.StartTime} - {st.EndTime}" };
+                        return new BatchApplyResultDto { Success = false, ErrorMessage = $"BaÅŸlangÄ±Ã§ saati bitiÅŸ saatinden Ã¶nce olmalÄ±dÄ±r: {st.StartTime} - {st.EndTime}" };
                     if (start < minTime || end > maxTime)
-                        return new BatchApplyResultDto { Success = false, ErrorMessage = $"Oturum saatleri 06:00-22:00 aralığında olmalıdır: {st.StartTime} - {st.EndTime}" };
+                        return new BatchApplyResultDto { Success = false, ErrorMessage = $"Oturum saatleri 06:00-22:00 aralÄ±ÄŸÄ±nda olmalÄ±dÄ±r: {st.StartTime} - {st.EndTime}" };
                 }
             }
 
@@ -344,7 +344,7 @@ namespace UniversiteYoklamaAPI.Services
                         if (existingCourse == null)
                         {
                             _logger.LogWarning(
-                                "Mevcut ders bulunamadı veya başka döneme ait: {CourseId}, yeni ders olarak oluşturulacak",
+                                "Mevcut ders bulunamadÄ± veya baÅŸka dÃ¶neme ait: {CourseId}, yeni ders olarak oluÅŸturulacak",
                                 draftCourse.OriginalCourseId.Value);
                             goto createNew;
                         }
@@ -375,7 +375,7 @@ namespace UniversiteYoklamaAPI.Services
                                 StartTime = TimeSpan.Parse(draftTemplate.StartTime),
                                 EndTime = TimeSpan.Parse(draftTemplate.EndTime),
                                 IsActive = true,
-                                CreatedDate = DateTime.UtcNow,
+                                CreatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                                 CreatedBy = userId
                             };
 
@@ -401,7 +401,7 @@ namespace UniversiteYoklamaAPI.Services
                         TheoreticalAbsenceLimitPercentage = draftCourse.TheoreticalAbsenceLimitPercentage,
                         PracticalAbsenceLimitPercentage = draftCourse.PracticalAbsenceLimitPercentage,
                         IsActive = true,
-                        CreatedDate = DateTime.UtcNow,
+                        CreatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                         CreatedBy = userId
                     };
 
@@ -420,7 +420,7 @@ namespace UniversiteYoklamaAPI.Services
                             StartTime = TimeSpan.Parse(draftTemplate.StartTime),
                             EndTime = TimeSpan.Parse(draftTemplate.EndTime),
                             IsActive = true,
-                            CreatedDate = DateTime.UtcNow,
+                            CreatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                             CreatedBy = userId
                         };
 
@@ -432,13 +432,13 @@ namespace UniversiteYoklamaAPI.Services
                 await _context.SaveChangesAsync();
 
                 _logger.LogInformation(
-                    "Toplu program uygulama başarılı: {CoursesCreated} yeni, {CoursesUpdated} güncellenen, {SessionsCreated} oturum, Dönem: {SemesterId}",
+                    "Toplu program uygulama baÅŸarÄ±lÄ±: {CoursesCreated} yeni, {CoursesUpdated} gÃ¼ncellenen, {SessionsCreated} oturum, DÃ¶nem: {SemesterId}",
                     coursesCreated, coursesUpdated, sessionsCreated, request.TargetSemesterId);
 
                 await _auditLogService.LogAsync(
                     "SchedulePlanner.ApplyBatch",
                     userId,
-                    $"Toplu program uygulandı: {coursesCreated} yeni ders, {coursesUpdated} güncellenen ders, {sessionsCreated} oturum, Dönem: {semester.Name}",
+                    $"Toplu program uygulandÄ±: {coursesCreated} yeni ders, {coursesUpdated} gÃ¼ncellenen ders, {sessionsCreated} oturum, DÃ¶nem: {semester.Name}",
                     entityType: "Semester",
                     entityId: request.TargetSemesterId);
 
@@ -453,12 +453,12 @@ namespace UniversiteYoklamaAPI.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Toplu program uygulama hatası");
+                _logger.LogError(ex, "Toplu program uygulama hatasÄ±");
 
                 return new BatchApplyResultDto
                 {
                     Success = false,
-                    ErrorMessage = $"Kayıt sırasında hata oluştu: {ex.Message}",
+                    ErrorMessage = $"KayÄ±t sÄ±rasÄ±nda hata oluÅŸtu: {ex.Message}",
                     CoursesCreated = 0,
                     SessionsCreated = 0,
                     CoursesPlacedInSemester = 0

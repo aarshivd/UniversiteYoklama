@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace UniversiteYoklamaAPI.Models
@@ -31,7 +31,7 @@ namespace UniversiteYoklamaAPI.Models
         
         public bool IsActive { get; set; } = true;
 
-        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedDate { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
         
         public int CreatedBy { get; set; }
 
@@ -69,9 +69,9 @@ namespace UniversiteYoklamaAPI.Models
             return Helpers.ScheduleHelper.GetDayOfWeekName(DayOfWeek);
         }
 
-        public bool IsPast => EndDateTime < DateTime.UtcNow;
+        public bool IsPast => EndDateTime < UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
-        public bool IsCurrentlyActive => StartDateTime <= DateTime.UtcNow && EndDateTime >= DateTime.UtcNow;
+        public bool IsCurrentlyActive => StartDateTime <= UniversiteYoklamaAPI.Helpers.TimeHelper.Now && EndDateTime >= UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         #endregion
     }

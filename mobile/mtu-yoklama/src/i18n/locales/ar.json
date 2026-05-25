@@ -1042,7 +1042,7 @@
     "discardChanges": "تجاهل التغييرات",
     "keepEditing": "متابعة التحرير",
     "noExamsAdded": "لم تتم إضافة امتحانات بعد",
-    "noExamsAddedDesc": "لا يوجد امتحان {{examType}} لهذا الفصل. يمكنك الإضافة يدوياً أو الإنشاء تلقائياً.",
+    "noExamsAddedDesc": "لا يوجد امتحان {{examType}} لهذا الفصل. يمكنك الإضافة يدوياً.",
     "deleteExam": "حذف الامتحان",
     "deleteExamConfirm": "هل أنت متأكد من حذف امتحان {{examType}} للمقرر \"{{courseCode}} - {{courseName}}\"؟",
     "conflictReport": "تقرير التعارضات",

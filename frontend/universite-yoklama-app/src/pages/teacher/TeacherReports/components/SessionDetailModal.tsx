@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -233,7 +234,7 @@ export default function SessionDetailModal({
       if (cell) { cell.t = 's'; cell.z = '@'; }
     }
     XLSX.utils.book_append_sheet(wb, ws, 'Yoklama');
-    XLSX.writeFile(wb, `Yoklama_Detay_${new Date().toISOString().split('T')[0]}.xlsx`);
+    XLSX.writeFile(wb, `Yoklama_Detay_${getNow().toISOString().split('T')[0]}.xlsx`);
   };
 
   const sessionDate = report ? new Date(report.sessionDate).toLocaleDateString('tr-TR', {

@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -20,7 +21,7 @@ type SessionStatus = 'active' | 'completed' | 'upcoming';
 function getSessionStatus(session: TodaySession): SessionStatus {
   if (session.isActive) return 'active';
   try {
-    const now = new Date();
+    const now = getNow();
     const endParts = session.endTime.split(':');
     if (endParts.length >= 2) {
       const endHour = parseInt(endParts[0]!, 10);

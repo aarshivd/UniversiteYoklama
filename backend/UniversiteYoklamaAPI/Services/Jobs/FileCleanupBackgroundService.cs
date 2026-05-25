@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 
 namespace UniversiteYoklamaAPI.Services.Jobs
@@ -44,7 +44,7 @@ namespace UniversiteYoklamaAPI.Services.Jobs
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-            var threshold = DateTime.UtcNow.AddDays(-OrphanRetentionDays);
+            var threshold = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddDays(-OrphanRetentionDays);
 
             var orphanExcuses = await db.ExcuseFiles
                 .Where(f => f.ExcuseId == null && f.UploadedAt < threshold)

@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.Models;
@@ -25,7 +25,7 @@ namespace UniversiteYoklamaAPI.Services
 
             var (raw, hash) = GenerateTokenPair();
             var familyId = Guid.NewGuid();
-            var expiresAt = DateTime.UtcNow.Add(TokenLifetime);
+            var expiresAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.Add(TokenLifetime);
 
             _context.RefreshTokens.Add(new RefreshToken
             {
@@ -50,7 +50,7 @@ namespace UniversiteYoklamaAPI.Services
             string token, string dpopThumbprint, string? ip)
         {
             if (string.IsNullOrEmpty(token))
-                return new RefreshTokenValidationResult { IsValid = false, Error = "Refresh token bulunamadı." };
+                return new RefreshTokenValidationResult { IsValid = false, Error = "Refresh token bulunamadÄ±." };
 
             var hash = HashToken(token);
             var existing = await _context.RefreshTokens
@@ -60,7 +60,7 @@ namespace UniversiteYoklamaAPI.Services
             if (existing == null)
             {
                 _logger.LogWarning("Refresh token unknown hash. Possible reuse or forged.");
-                return new RefreshTokenValidationResult { IsValid = false, Error = "Geçersiz refresh token." };
+                return new RefreshTokenValidationResult { IsValid = false, Error = "GeÃ§ersiz refresh token." };
             }
 
             if (existing.RevokedAt != null)
@@ -72,19 +72,19 @@ namespace UniversiteYoklamaAPI.Services
                     existing.User.TokenVersion = (existing.User.TokenVersion + 1) % int.MaxValue;
                     await _context.SaveChangesAsync();
                 }
-                return new RefreshTokenValidationResult { IsValid = false, Error = "Refresh token reuse tespit edildi, tüm oturum kapatıldı." };
+                return new RefreshTokenValidationResult { IsValid = false, Error = "Refresh token reuse tespit edildi, tÃ¼m oturum kapatÄ±ldÄ±." };
             }
 
             if (existing.UsedAt != null)
             {
                 _logger.LogWarning("Refresh token already used. Revoking family {FamilyId}.", existing.FamilyId);
                 await RevokeFamilyAsync(existing.FamilyId, "reuse_after_used");
-                return new RefreshTokenValidationResult { IsValid = false, Error = "Refresh token zaten kullanılmış." };
+                return new RefreshTokenValidationResult { IsValid = false, Error = "Refresh token zaten kullanÄ±lmÄ±ÅŸ." };
             }
 
-            if (existing.ExpiresAt < DateTime.UtcNow)
+            if (existing.ExpiresAt < UniversiteYoklamaAPI.Helpers.TimeHelper.Now)
             {
-                return new RefreshTokenValidationResult { IsValid = false, Error = "Refresh token süresi dolmuş." };
+                return new RefreshTokenValidationResult { IsValid = false, Error = "Refresh token sÃ¼resi dolmuÅŸ." };
             }
 
             if (!string.Equals(existing.DPoPThumbprint, dpopThumbprint, StringComparison.Ordinal))
@@ -94,16 +94,16 @@ namespace UniversiteYoklamaAPI.Services
                     existing.DPoPThumbprint.AsSpan(0, Math.Min(8, existing.DPoPThumbprint.Length)).ToString(),
                     dpopThumbprint.AsSpan(0, Math.Min(8, dpopThumbprint.Length)).ToString());
                 await RevokeFamilyAsync(existing.FamilyId, "dpop_thumbprint_mismatch");
-                return new RefreshTokenValidationResult { IsValid = false, Error = "Cihaz anahtarı eşleşmiyor." };
+                return new RefreshTokenValidationResult { IsValid = false, Error = "Cihaz anahtarÄ± eÅŸleÅŸmiyor." };
             }
 
             if (existing.User == null || !existing.User.IsActive)
             {
-                return new RefreshTokenValidationResult { IsValid = false, Error = "Kullanıcı pasif." };
+                return new RefreshTokenValidationResult { IsValid = false, Error = "KullanÄ±cÄ± pasif." };
             }
 
             var (newRaw, newHash) = GenerateTokenPair();
-            var newExpiresAt = DateTime.UtcNow.Add(TokenLifetime);
+            var newExpiresAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.Add(TokenLifetime);
             var newToken = new RefreshToken
             {
                 TokenHash = newHash,
@@ -116,7 +116,7 @@ namespace UniversiteYoklamaAPI.Services
             _context.RefreshTokens.Add(newToken);
             await _context.SaveChangesAsync();
 
-            existing.UsedAt = DateTime.UtcNow;
+            existing.UsedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
             existing.ReplacedByTokenId = newToken.Id;
             await _context.SaveChangesAsync();
 
@@ -132,7 +132,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task RevokeFamilyAsync(Guid familyId, string reason)
         {
-            var now = DateTime.UtcNow;
+            var now = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
             var tokens = await _context.RefreshTokens
                 .Where(r => r.FamilyId == familyId && r.RevokedAt == null)
                 .ToListAsync();
@@ -147,7 +147,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task RevokeAllForUserAsync(int userId, string reason)
         {
-            var now = DateTime.UtcNow;
+            var now = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
             var tokens = await _context.RefreshTokens
                 .Where(r => r.UserId == userId && r.RevokedAt == null)
                 .ToListAsync();
@@ -161,7 +161,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<int> CleanupExpiredAsync()
         {
-            var cutoff = DateTime.UtcNow.AddDays(-30);
+            var cutoff = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddDays(-30);
             var expired = await _context.RefreshTokens
                 .Where(r => r.ExpiresAt < cutoff || (r.RevokedAt != null && r.RevokedAt < cutoff))
                 .ToListAsync();

@@ -100,11 +100,6 @@ export const examApi = {
     return data.data || [];
   },
 
-
-  
-  async autoCreateExams(semesterId: number): Promise<void> {
-    await apiClient.post(`/exams/auto-create/${semesterId}`);
-  },
 };
 
 export default examApi;

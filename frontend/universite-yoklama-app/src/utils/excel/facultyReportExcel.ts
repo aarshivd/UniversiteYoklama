@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 import * as XLSX from 'xlsx-js-style';
 import type { FacultyCompleteReport, StudentAtRiskDetail } from '@/types/report.types';
 
@@ -146,7 +147,7 @@ export function buildFacultyReportWorkbook(
   facultyName: string,
 ): XLSX.WorkBook {
   const wb = XLSX.utils.book_new();
-  const dateFull = new Date().toLocaleDateString('tr-TR');
+  const dateFull = getNow().toLocaleDateString('tr-TR');
 
   {
     const ws = XLSX.utils.aoa_to_sheet([[]]);

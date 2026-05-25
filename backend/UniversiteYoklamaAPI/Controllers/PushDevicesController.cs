@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,7 +27,7 @@ namespace UniversiteYoklamaAPI.Controllers
         public async Task<ActionResult<ApiResponseDto<object>>> Register([FromBody] PushRegisterDto dto)
         {
             if (!ModelState.IsValid || dto == null)
-                return BadRequest(ApiResponseDto<object>.ErrorResult("Geçersiz istek"));
+                return BadRequest(ApiResponseDto<object>.ErrorResult("GeÃ§ersiz istek"));
 
             var userId = GetCurrentUserId();
             if (userId == null) return Unauthorized();
@@ -41,7 +41,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 existing.Platform = dto.Platform;
                 existing.DeviceName = dto.DeviceName;
                 existing.Locale = dto.Locale;
-                existing.LastSeenAt = DateTime.UtcNow;
+                existing.LastSeenAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 existing.IsActive = true;
             }
             else
@@ -74,7 +74,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 device.IsActive = false;
                 await _context.SaveChangesAsync();
             }
-            return Ok(ApiResponseDto<object>.SuccessResult(null!, "Push token pasifleştirildi"));
+            return Ok(ApiResponseDto<object>.SuccessResult(null!, "Push token pasifleÅŸtirildi"));
         }
 
         private int? GetCurrentUserId()

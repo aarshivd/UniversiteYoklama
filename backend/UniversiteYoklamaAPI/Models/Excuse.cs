@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -22,7 +22,7 @@ namespace UniversiteYoklamaAPI.Models
         public virtual AttendanceRecord? AttendanceRecord { get; set; }
 
         [Required]
-        [StringLength(2000, MinimumLength = 10, ErrorMessage = "Açıklama en az 10, en fazla 2000 karakter olmalıdır.")]
+        [StringLength(2000, MinimumLength = 10, ErrorMessage = "AÃ§Ä±klama en az 10, en fazla 2000 karakter olmalÄ±dÄ±r.")]
         public string Reason { get; set; } = string.Empty;
 
         public virtual ICollection<ExcuseFile> Files { get; set; } = new List<ExcuseFile>();
@@ -34,7 +34,7 @@ namespace UniversiteYoklamaAPI.Models
         public string? AdminResponse { get; set; }
 
         [Required]
-        public DateTime SubmittedAt { get; set; } = DateTime.UtcNow;
+        public DateTime SubmittedAt { get; set; } = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
         public int? ReviewedBy { get; set; }
 

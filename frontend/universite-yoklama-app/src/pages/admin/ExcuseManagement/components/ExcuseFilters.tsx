@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -103,7 +104,7 @@ export default function ExcuseFilters({
         <div>
           <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Başlangıç</label>
           <DatePicker
-            value={filters.startDate ? parse(filters.startDate, 'yyyy-MM-dd', new Date()) : undefined}
+            value={filters.startDate ? parse(filters.startDate, 'yyyy-MM-dd', getNow()) : undefined}
             onChange={(date) => onChange({ ...filters, startDate: date ? format(date, 'yyyy-MM-dd') : undefined })}
             placeholder="gg.aa.yyyy"
             variant="glass"
@@ -117,7 +118,7 @@ export default function ExcuseFilters({
         <div>
           <label className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mb-1 block">Bitiş</label>
           <DatePicker
-            value={filters.endDate ? parse(filters.endDate, 'yyyy-MM-dd', new Date()) : undefined}
+            value={filters.endDate ? parse(filters.endDate, 'yyyy-MM-dd', getNow()) : undefined}
             onChange={(date) => onChange({ ...filters, endDate: date ? format(date, 'yyyy-MM-dd') : undefined })}
             placeholder="gg.aa.yyyy"
             variant="glass"

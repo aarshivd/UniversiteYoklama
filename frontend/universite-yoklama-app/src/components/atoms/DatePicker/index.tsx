@@ -1,3 +1,4 @@
+import { getNow } from '@/utils/timeUtils';
 'use client';
 
 
@@ -143,7 +144,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
     ref
   ) => {
     const [isOpen, setIsOpen] = useState(false);
-    const [viewDate, setViewDate] = useState(value || new Date());
+    const [viewDate, setViewDate] = useState(value || getNow());
     const [isFocused, setIsFocused] = useState(false);
     const [inputText, setInputText] = useState(value ? format(value, 'dd.MM.yyyy') : '');
     const [dropdownPosition, setDropdownPosition] = useState<{ top: number; left: number; width: number } | null>(null);
@@ -621,7 +622,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                     <div className="grid grid-cols-3 gap-2 mb-4">
                       <motion.button
                         type="button"
-                        onClick={() => setViewDate(new Date())}
+                        onClick={() => setViewDate(getNow())}
                         className={cn(
                           'py-2 px-3 text-xs rounded-lg transition-all duration-200',
                           'bg-mtu-turquoise-50 text-mtu-turquoise-700',
@@ -635,7 +636,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                       </motion.button>
                       <motion.button
                         type="button"
-                        onClick={() => setViewDate(addMonths(new Date(), -1))}
+                        onClick={() => setViewDate(addMonths(getNow(), -1))}
                         className={cn(
                           'py-2 px-3 text-xs rounded-lg transition-all duration-200',
                           'bg-mtu-gray-50 text-mtu-gray-700 dark:bg-mtu-navy-800 dark:text-mtu-gray-300',
@@ -648,7 +649,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                       </motion.button>
                       <motion.button
                         type="button"
-                        onClick={() => setViewDate(addMonths(new Date(), 1))}
+                        onClick={() => setViewDate(addMonths(getNow(), 1))}
                         className={cn(
                           'py-2 px-3 text-xs rounded-lg transition-all duration-200',
                           'bg-mtu-gray-50 text-mtu-gray-700 dark:bg-mtu-navy-800 dark:text-mtu-gray-300',

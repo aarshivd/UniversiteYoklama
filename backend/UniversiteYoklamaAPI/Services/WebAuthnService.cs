@@ -1,4 +1,4 @@
-using Fido2NetLib;
+﻿using Fido2NetLib;
 using Fido2NetLib.Objects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -50,7 +50,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnOptionsResponseDto
                     {
                         Success = false,
-                        Message = "Kullanıcı bulunamadı."
+                        Message = "KullanÄ±cÄ± bulunamadÄ±."
                     };
                 }
 
@@ -59,7 +59,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnOptionsResponseDto
                     {
                         Success = false,
-                        Message = "WebAuthn kaydı sadece öğrenciler için kullanılabilir."
+                        Message = "WebAuthn kaydÄ± sadece Ã¶ÄŸrenciler iÃ§in kullanÄ±labilir."
                     };
                 }
 
@@ -95,8 +95,8 @@ namespace UniversiteYoklamaAPI.Services
                     UserId = userId,
                     ChallengeType = "registration",
                     ChallengeJson = options.ToJson(),
-                    CreatedAt = DateTime.UtcNow,
-                    ExpiresAt = DateTime.UtcNow.AddMinutes(CHALLENGE_EXPIRY_MINUTES),
+                    CreatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
+                    ExpiresAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddMinutes(CHALLENGE_EXPIRY_MINUTES),
                     IsUsed = false
                 };
 
@@ -119,7 +119,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new WebAuthnOptionsResponseDto
                 {
                     Success = false,
-                    Message = "WebAuthn kayıt seçenekleri oluşturulamadı."
+                    Message = "WebAuthn kayÄ±t seÃ§enekleri oluÅŸturulamadÄ±."
                 };
             }
         }
@@ -133,7 +133,7 @@ namespace UniversiteYoklamaAPI.Services
                     .Where(c => c.UserId == userId
                         && c.ChallengeType == "registration"
                         && !c.IsUsed
-                        && c.ExpiresAt > DateTime.UtcNow)
+                        && c.ExpiresAt > UniversiteYoklamaAPI.Helpers.TimeHelper.Now)
                     .OrderByDescending(c => c.CreatedAt)
                     .Select(c => c.Id)
                     .FirstOrDefaultAsync();
@@ -143,7 +143,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Kayıt oturumu bulunamadı veya süresi dolmuş. Lütfen tekrar deneyin."
+                        Message = "KayÄ±t oturumu bulunamadÄ± veya sÃ¼resi dolmuÅŸ. LÃ¼tfen tekrar deneyin."
                     };
                 }
 
@@ -156,14 +156,14 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Bu kayıt oturumu zaten kullanılmış. Lütfen tekrar deneyin."
+                        Message = "Bu kayÄ±t oturumu zaten kullanÄ±lmÄ±ÅŸ. LÃ¼tfen tekrar deneyin."
                     };
                 }
 
                 var storedChallenge = await _context.WebAuthnChallenges.FindAsync(challengeId);
                 if (storedChallenge == null)
                 {
-                    return new WebAuthnResultDto { Success = false, Message = "Kayıt oturumu bulunamadı." };
+                    return new WebAuthnResultDto { Success = false, Message = "KayÄ±t oturumu bulunamadÄ±." };
                 }
 
                 var registerUser = await _context.Users.FindAsync(userId);
@@ -172,7 +172,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "WebAuthn kaydı sadece öğrenciler için kullanılabilir."
+                        Message = "WebAuthn kaydÄ± sadece Ã¶ÄŸrenciler iÃ§in kullanÄ±labilir."
                     };
                 }
 
@@ -184,7 +184,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Geçersiz attestation yanıtı."
+                        Message = "GeÃ§ersiz attestation yanÄ±tÄ±."
                     };
                 }
 
@@ -208,7 +208,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "WebAuthn credential doğrulanamadı."
+                        Message = "WebAuthn credential doÄŸrulanamadÄ±."
                     };
                 }
 
@@ -223,7 +223,7 @@ namespace UniversiteYoklamaAPI.Services
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "Attestation CBOR okunamadı (BE/BS/fmt), default değerler kullanılıyor");
+                    _logger.LogWarning(ex, "Attestation CBOR okunamadÄ± (BE/BS/fmt), default deÄŸerler kullanÄ±lÄ±yor");
                 }
 
                 var rejectSynced = _configuration.GetValue<bool>("Fido2:RejectSyncedPasskeys", false);
@@ -245,7 +245,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Senkronize kimlik bilgileri (synced passkey) bu sistem konfigürasyonunda kabul edilmiyor."
+                        Message = "Senkronize kimlik bilgileri (synced passkey) bu sistem konfigÃ¼rasyonunda kabul edilmiyor."
                     };
                 }
 
@@ -261,13 +261,13 @@ namespace UniversiteYoklamaAPI.Services
                     if (existingCredentialWithSameDevice)
                     {
                         _logger.LogWarning(
-                            "DPoP cihaz çakışması: UserId {UserId} başka öğrenciye kayıtlı cihazdan kayıt denemesi. Thumbprint: {Thumbprint}",
+                            "DPoP cihaz Ã§akÄ±ÅŸmasÄ±: UserId {UserId} baÅŸka Ã¶ÄŸrenciye kayÄ±tlÄ± cihazdan kayÄ±t denemesi. Thumbprint: {Thumbprint}",
                             userId, dpopKeyThumbprint);
 
                         return new WebAuthnResultDto
                         {
                             Success = false,
-                            Message = "Bu cihaz başka bir öğrenciye kayıtlı. Cihaz değişiklik talebi oluşturmanız gerekiyor."
+                            Message = "Bu cihaz baÅŸka bir Ã¶ÄŸrenciye kayÄ±tlÄ±. Cihaz deÄŸiÅŸiklik talebi oluÅŸturmanÄ±z gerekiyor."
                         };
                     }
                 }
@@ -286,8 +286,8 @@ namespace UniversiteYoklamaAPI.Services
                     BackupEligible = backupEligible,
                     BackupState = backupState,
                     IsActive = true,
-                    RegisteredAt = DateTime.UtcNow,
-                    LastUsedAt = DateTime.UtcNow,
+                    RegisteredAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
+                    LastUsedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                     RegisteredFromIp = ipAddress,
                     UserAgent = userAgent,
                     DPoPKeyThumbprint = dpopKeyThumbprint,
@@ -325,7 +325,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new WebAuthnResultDto
                 {
                     Success = true,
-                    Message = "Biyometrik cihaz başarıyla kaydedildi.",
+                    Message = "Biyometrik cihaz baÅŸarÄ±yla kaydedildi.",
                     Credential = MapToCredentialDto(webAuthnCredential)
                 };
             }
@@ -335,7 +335,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new WebAuthnResultDto
                 {
                     Success = false,
-                    Message = "Biyometrik doğrulama başarısız oldu. Lütfen tekrar deneyin."
+                    Message = "Biyometrik doÄŸrulama baÅŸarÄ±sÄ±z oldu. LÃ¼tfen tekrar deneyin."
                 };
             }
             catch (Exception ex)
@@ -344,14 +344,14 @@ namespace UniversiteYoklamaAPI.Services
                 return new WebAuthnResultDto
                 {
                     Success = false,
-                    Message = "WebAuthn kaydı tamamlanamadı."
+                    Message = "WebAuthn kaydÄ± tamamlanamadÄ±."
                 };
             }
         }
 
         #endregion
 
-        #region Registration (Login Akışı — Unauthenticated)
+        #region Registration (Login AkÄ±ÅŸÄ± â€” Unauthenticated)
 
         public async Task<WebAuthnOptionsResponseDto> GetRegistrationOptionsForLoginAsync(
             int userId, string email, string? ipAddress, string? userAgent, DevicePlatform platform = DevicePlatform.Web)
@@ -364,7 +364,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnOptionsResponseDto
                     {
                         Success = false,
-                        Message = "Kullanıcı bulunamadı."
+                        Message = "KullanÄ±cÄ± bulunamadÄ±."
                     };
                 }
 
@@ -373,7 +373,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnOptionsResponseDto
                     {
                         Success = false,
-                        Message = "WebAuthn kaydı sadece öğrenciler için kullanılabilir."
+                        Message = "WebAuthn kaydÄ± sadece Ã¶ÄŸrenciler iÃ§in kullanÄ±labilir."
                     };
                 }
 
@@ -409,8 +409,8 @@ namespace UniversiteYoklamaAPI.Services
                     UserId = userId,
                     ChallengeType = "registration",
                     ChallengeJson = options.ToJson(),
-                    CreatedAt = DateTime.UtcNow,
-                    ExpiresAt = DateTime.UtcNow.AddMinutes(CHALLENGE_EXPIRY_MINUTES),
+                    CreatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
+                    ExpiresAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddMinutes(CHALLENGE_EXPIRY_MINUTES),
                     IsUsed = false
                 };
 
@@ -433,7 +433,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new WebAuthnOptionsResponseDto
                 {
                     Success = false,
-                    Message = "WebAuthn kayıt seçenekleri oluşturulamadı."
+                    Message = "WebAuthn kayÄ±t seÃ§enekleri oluÅŸturulamadÄ±."
                 };
             }
         }
@@ -456,7 +456,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Kullanıcı bulunamadı."
+                        Message = "KullanÄ±cÄ± bulunamadÄ±."
                     };
                 }
 
@@ -465,7 +465,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "WebAuthn kaydı sadece öğrenciler için kullanılabilir."
+                        Message = "WebAuthn kaydÄ± sadece Ã¶ÄŸrenciler iÃ§in kullanÄ±labilir."
                     };
                 }
 
@@ -473,7 +473,7 @@ namespace UniversiteYoklamaAPI.Services
                     .Where(c => c.UserId == user.Id
                         && c.ChallengeType == "registration"
                         && !c.IsUsed
-                        && c.ExpiresAt > DateTime.UtcNow)
+                        && c.ExpiresAt > UniversiteYoklamaAPI.Helpers.TimeHelper.Now)
                     .OrderByDescending(c => c.CreatedAt)
                     .Select(c => c.Id)
                     .FirstOrDefaultAsync();
@@ -483,7 +483,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Kayıt oturumu bulunamadı veya süresi dolmuş. Lütfen tekrar giriş yapın."
+                        Message = "KayÄ±t oturumu bulunamadÄ± veya sÃ¼resi dolmuÅŸ. LÃ¼tfen tekrar giriÅŸ yapÄ±n."
                     };
                 }
 
@@ -496,14 +496,14 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Bu kayıt oturumu zaten kullanılmış. Lütfen tekrar deneyin."
+                        Message = "Bu kayÄ±t oturumu zaten kullanÄ±lmÄ±ÅŸ. LÃ¼tfen tekrar deneyin."
                     };
                 }
 
                 var storedChallenge = await _context.WebAuthnChallenges.FindAsync(regChallengeId);
                 if (storedChallenge == null)
                 {
-                    return new WebAuthnResultDto { Success = false, Message = "Kayıt oturumu bulunamadı." };
+                    return new WebAuthnResultDto { Success = false, Message = "KayÄ±t oturumu bulunamadÄ±." };
                 }
 
                 var originalOptions = CredentialCreateOptions.FromJson(storedChallenge.ChallengeJson);
@@ -514,7 +514,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Geçersiz attestation yanıtı."
+                        Message = "GeÃ§ersiz attestation yanÄ±tÄ±."
                     };
                 }
 
@@ -538,7 +538,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "WebAuthn credential doğrulanamadı."
+                        Message = "WebAuthn credential doÄŸrulanamadÄ±."
                     };
                 }
 
@@ -553,7 +553,7 @@ namespace UniversiteYoklamaAPI.Services
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "Attestation CBOR okunamadı (BE/BS/fmt), default değerler kullanılıyor");
+                    _logger.LogWarning(ex, "Attestation CBOR okunamadÄ± (BE/BS/fmt), default deÄŸerler kullanÄ±lÄ±yor");
                 }
 
                 var rejectSynced = _configuration.GetValue<bool>("Fido2:RejectSyncedPasskeys", false);
@@ -575,7 +575,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Senkronize kimlik bilgileri (synced passkey) bu sistem konfigürasyonunda kabul edilmiyor."
+                        Message = "Senkronize kimlik bilgileri (synced passkey) bu sistem konfigÃ¼rasyonunda kabul edilmiyor."
                     };
                 }
 
@@ -591,13 +591,13 @@ namespace UniversiteYoklamaAPI.Services
                     if (existingCredentialWithSameDevice)
                     {
                         _logger.LogWarning(
-                            "DPoP cihaz çakışması: UserId {UserId} başka öğrenciye kayıtlı cihazdan kayıt denemesi. Thumbprint: {Thumbprint}",
+                            "DPoP cihaz Ã§akÄ±ÅŸmasÄ±: UserId {UserId} baÅŸka Ã¶ÄŸrenciye kayÄ±tlÄ± cihazdan kayÄ±t denemesi. Thumbprint: {Thumbprint}",
                             user.Id, dpopKeyThumbprint);
 
                         await _deviceService.LogAuditAsync(
                             "WEBAUTHN_DEVICE_CONFLICT",
                             user.Id,
-                            $"Başka öğrenciye kayıtlı cihazdan kayıt denemesi reddedildi. DPoP: {dpopKeyThumbprint[..Math.Min(8, dpopKeyThumbprint.Length)]}...",
+                            $"BaÅŸka Ã¶ÄŸrenciye kayÄ±tlÄ± cihazdan kayÄ±t denemesi reddedildi. DPoP: {dpopKeyThumbprint[..Math.Min(8, dpopKeyThumbprint.Length)]}...",
                             ipAddress,
                             userAgent,
                             "/api/auth/register-device",
@@ -606,7 +606,7 @@ namespace UniversiteYoklamaAPI.Services
                         return new WebAuthnResultDto
                         {
                             Success = false,
-                            Message = "Bu cihaz başka bir öğrenciye kayıtlı. Cihaz değişiklik talebi oluşturmanız gerekiyor."
+                            Message = "Bu cihaz baÅŸka bir Ã¶ÄŸrenciye kayÄ±tlÄ±. Cihaz deÄŸiÅŸiklik talebi oluÅŸturmanÄ±z gerekiyor."
                         };
                     }
                 }
@@ -625,8 +625,8 @@ namespace UniversiteYoklamaAPI.Services
                     BackupEligible = backupEligible,
                     BackupState = backupState,
                     IsActive = true,
-                    RegisteredAt = DateTime.UtcNow,
-                    LastUsedAt = DateTime.UtcNow,
+                    RegisteredAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
+                    LastUsedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
                     RegisteredFromIp = ipAddress,
                     UserAgent = userAgent,
                     DPoPKeyThumbprint = dpopKeyThumbprint,
@@ -650,8 +650,8 @@ namespace UniversiteYoklamaAPI.Services
                 storedChallenge.IsUsed = true;
 
                 user.TokenVersion++;
-                user.LastTokenVersionUpdate = DateTime.UtcNow;
-                user.UpdatedDate = DateTime.UtcNow;
+                user.LastTokenVersionUpdate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
+                user.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
 
                 await _context.SaveChangesAsync();
 
@@ -660,7 +660,7 @@ namespace UniversiteYoklamaAPI.Services
                 await _deviceService.LogAuditAsync(
                     "WEBAUTHN_REGISTERED",
                     user.Id,
-                    $"WebAuthn credential kaydedildi (login akışı). Device: {deviceName}",
+                    $"WebAuthn credential kaydedildi (login akÄ±ÅŸÄ±). Device: {deviceName}",
                     ipAddress,
                     userAgent,
                     "/api/auth/register-device",
@@ -673,7 +673,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new WebAuthnResultDto
                 {
                     Success = true,
-                    Message = "Cihaz başarıyla kaydedildi.",
+                    Message = "Cihaz baÅŸarÄ±yla kaydedildi.",
                     Token = token,
                     User = MapToUserDto(user),
                     Credential = MapToCredentialDto(webAuthnCredential)
@@ -685,7 +685,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new WebAuthnResultDto
                 {
                     Success = false,
-                    Message = "Biyometrik doğrulama başarısız oldu. Lütfen tekrar deneyin."
+                    Message = "Biyometrik doÄŸrulama baÅŸarÄ±sÄ±z oldu. LÃ¼tfen tekrar deneyin."
                 };
             }
             catch (Exception ex)
@@ -694,7 +694,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new WebAuthnResultDto
                 {
                     Success = false,
-                    Message = "Cihaz kaydı tamamlanamadı."
+                    Message = "Cihaz kaydÄ± tamamlanamadÄ±."
                 };
             }
         }
@@ -716,7 +716,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnOptionsResponseDto
                     {
                         Success = false,
-                        Message = "WebAuthn doğrulama başlatılamadı."
+                        Message = "WebAuthn doÄŸrulama baÅŸlatÄ±lamadÄ±."
                     };
                 }
 
@@ -725,7 +725,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnOptionsResponseDto
                     {
                         Success = false,
-                        Message = "WebAuthn doğrulama sadece öğrenciler için kullanılabilir."
+                        Message = "WebAuthn doÄŸrulama sadece Ã¶ÄŸrenciler iÃ§in kullanÄ±labilir."
                     };
                 }
 
@@ -738,7 +738,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnOptionsResponseDto
                     {
                         Success = false,
-                        Message = "Bu hesapta kayıtlı biyometrik cihaz bulunamadı."
+                        Message = "Bu hesapta kayÄ±tlÄ± biyometrik cihaz bulunamadÄ±."
                     };
                 }
 
@@ -757,8 +757,8 @@ namespace UniversiteYoklamaAPI.Services
                     UserId = user.Id,
                     ChallengeType = "authentication",
                     ChallengeJson = options.ToJson(),
-                    CreatedAt = DateTime.UtcNow,
-                    ExpiresAt = DateTime.UtcNow.AddMinutes(CHALLENGE_EXPIRY_MINUTES),
+                    CreatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now,
+                    ExpiresAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddMinutes(CHALLENGE_EXPIRY_MINUTES),
                     IsUsed = false
                 };
 
@@ -781,7 +781,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new WebAuthnOptionsResponseDto
                 {
                     Success = false,
-                    Message = "WebAuthn doğrulama seçenekleri oluşturulamadı."
+                    Message = "WebAuthn doÄŸrulama seÃ§enekleri oluÅŸturulamadÄ±."
                 };
             }
         }
@@ -801,7 +801,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Kullanıcı bulunamadı."
+                        Message = "KullanÄ±cÄ± bulunamadÄ±."
                     };
                 }
 
@@ -810,7 +810,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Hesabınız aktif değil."
+                        Message = "HesabÄ±nÄ±z aktif deÄŸil."
                     };
                 }
 
@@ -819,7 +819,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "WebAuthn doğrulama sadece öğrenciler için kullanılabilir."
+                        Message = "WebAuthn doÄŸrulama sadece Ã¶ÄŸrenciler iÃ§in kullanÄ±labilir."
                     };
                 }
 
@@ -827,7 +827,7 @@ namespace UniversiteYoklamaAPI.Services
                     .Where(c => c.UserId == user.Id
                         && c.ChallengeType == "authentication"
                         && !c.IsUsed
-                        && c.ExpiresAt > DateTime.UtcNow)
+                        && c.ExpiresAt > UniversiteYoklamaAPI.Helpers.TimeHelper.Now)
                     .OrderByDescending(c => c.CreatedAt)
                     .Select(c => c.Id)
                     .FirstOrDefaultAsync();
@@ -837,7 +837,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Doğrulama oturumu bulunamadı veya süresi dolmuş. Lütfen tekrar deneyin."
+                        Message = "DoÄŸrulama oturumu bulunamadÄ± veya sÃ¼resi dolmuÅŸ. LÃ¼tfen tekrar deneyin."
                     };
                 }
 
@@ -850,14 +850,14 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Bu doğrulama oturumu zaten kullanılmış. Lütfen tekrar deneyin."
+                        Message = "Bu doÄŸrulama oturumu zaten kullanÄ±lmÄ±ÅŸ. LÃ¼tfen tekrar deneyin."
                     };
                 }
 
                 var storedChallenge = await _context.WebAuthnChallenges.FindAsync(authChallengeId);
                 if (storedChallenge == null)
                 {
-                    return new WebAuthnResultDto { Success = false, Message = "Doğrulama oturumu bulunamadı." };
+                    return new WebAuthnResultDto { Success = false, Message = "DoÄŸrulama oturumu bulunamadÄ±." };
                 }
 
                 var originalOptions = AssertionOptions.FromJson(storedChallenge.ChallengeJson);
@@ -868,7 +868,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Geçersiz doğrulama yanıtı."
+                        Message = "GeÃ§ersiz doÄŸrulama yanÄ±tÄ±."
                     };
                 }
 
@@ -881,7 +881,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Kayıtlı credential bulunamadı."
+                        Message = "KayÄ±tlÄ± credential bulunamadÄ±."
                     };
                 }
 
@@ -893,7 +893,7 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Credential doğrulanamadı."
+                        Message = "Credential doÄŸrulanamadÄ±."
                     };
                 }
 
@@ -922,7 +922,7 @@ namespace UniversiteYoklamaAPI.Services
                     await _deviceService.LogAuditAsync(
                         "WEBAUTHN_LOGIN_FAILED",
                         user.Id,
-                        "Assertion doğrulama başarısız",
+                        "Assertion doÄŸrulama baÅŸarÄ±sÄ±z",
                         ipAddress,
                         userAgent,
                         "/api/webauthn/login/complete",
@@ -931,12 +931,12 @@ namespace UniversiteYoklamaAPI.Services
                     return new WebAuthnResultDto
                     {
                         Success = false,
-                        Message = "Biyometrik doğrulama başarısız."
+                        Message = "Biyometrik doÄŸrulama baÅŸarÄ±sÄ±z."
                     };
                 }
 
                 storedCredential.SignCount = assertionResult.SignCount;
-                storedCredential.LastUsedAt = DateTime.UtcNow;
+                storedCredential.LastUsedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 await _context.SaveChangesAsync();
 
                 var token = GenerateJwtToken(user, storedCredential.Id, dpopKeyThumbprint);
@@ -944,7 +944,7 @@ namespace UniversiteYoklamaAPI.Services
                 await _deviceService.LogAuditAsync(
                     "WEBAUTHN_LOGIN_SUCCESS",
                     user.Id,
-                    "WebAuthn biyometrik doğrulama ile giriş yapıldı",
+                    "WebAuthn biyometrik doÄŸrulama ile giriÅŸ yapÄ±ldÄ±",
                     ipAddress,
                     userAgent,
                     "/api/webauthn/login/complete",
@@ -957,7 +957,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new WebAuthnResultDto
                 {
                     Success = true,
-                    Message = "Biyometrik doğrulama başarılı.",
+                    Message = "Biyometrik doÄŸrulama baÅŸarÄ±lÄ±.",
                     Token = token,
                     User = MapToUserDto(user)
                 };
@@ -968,7 +968,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new WebAuthnResultDto
                 {
                     Success = false,
-                    Message = "Biyometrik doğrulama başarısız oldu."
+                    Message = "Biyometrik doÄŸrulama baÅŸarÄ±sÄ±z oldu."
                 };
             }
             catch (Exception ex)
@@ -977,7 +977,7 @@ namespace UniversiteYoklamaAPI.Services
                 return new WebAuthnResultDto
                 {
                     Success = false,
-                    Message = "Giriş sırasında bir hata oluştu."
+                    Message = "GiriÅŸ sÄ±rasÄ±nda bir hata oluÅŸtu."
                 };
             }
         }
@@ -1018,8 +1018,8 @@ namespace UniversiteYoklamaAPI.Services
             if (user != null)
             {
                 user.TokenVersion++;
-                user.LastTokenVersionUpdate = DateTime.UtcNow;
-                user.UpdatedDate = DateTime.UtcNow;
+                user.LastTokenVersionUpdate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
+                user.UpdatedDate = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
             }
 
             await _context.SaveChangesAsync();
@@ -1027,7 +1027,7 @@ namespace UniversiteYoklamaAPI.Services
             await _deviceService.LogAuditAsync(
                 "WEBAUTHN_CREDENTIAL_RESET",
                 adminUserId,
-                $"Admin credential reset. Öğrenci: {userId}, Sebep: {reason ?? "Belirtilmedi"}",
+                $"Admin credential reset. Ã–ÄŸrenci: {userId}, Sebep: {reason ?? "Belirtilmedi"}",
                 null, null,
                 $"/api/admin/devices/students/{userId}/reset-credential",
                 true);
@@ -1077,7 +1077,7 @@ namespace UniversiteYoklamaAPI.Services
         public async Task<int> CleanupExpiredChallengesAsync()
         {
             var expiredChallenges = await _context.WebAuthnChallenges
-                .Where(c => c.ExpiresAt < DateTime.UtcNow || c.IsUsed)
+                .Where(c => c.ExpiresAt < UniversiteYoklamaAPI.Helpers.TimeHelper.Now || c.IsUsed)
                 .ToListAsync();
 
             if (expiredChallenges.Any())
@@ -1169,7 +1169,7 @@ namespace UniversiteYoklamaAPI.Services
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(claims),
-                Expires = DateTime.UtcNow.AddMinutes(expiryMinutes),
+                Expires = UniversiteYoklamaAPI.Helpers.TimeHelper.Now.AddMinutes(expiryMinutes),
                 Issuer = _configuration["JwtSettings:Issuer"],
                 Audience = _configuration["JwtSettings:Audience"],
                 SigningCredentials = new SigningCredentials(

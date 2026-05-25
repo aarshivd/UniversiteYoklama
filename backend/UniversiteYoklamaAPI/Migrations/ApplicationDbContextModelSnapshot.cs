@@ -2250,16 +2250,6 @@ namespace UniversiteYoklamaAPI.Migrations
                         .HasMaxLength(9)
                         .HasColumnType("nvarchar(9)");
 
-                    b.Property<decimal>("AttendanceThresholdPractice")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("decimal(5,2)")
-                        .HasDefaultValue(80m);
-
-                    b.Property<decimal>("AttendanceThresholdTheory")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("decimal(5,2)")
-                        .HasDefaultValue(70m);
-
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
 
@@ -2313,12 +2303,6 @@ namespace UniversiteYoklamaAPI.Migrations
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
-
-                    b.Property<DateTime?>("SemesterBreakEnd")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("SemesterBreakStart")
-                        .HasColumnType("datetime2");
 
                     b.Property<string>("SemesterCode")
                         .IsRequired()
@@ -2384,13 +2368,7 @@ namespace UniversiteYoklamaAPI.Migrations
 
                             t.HasCheckConstraint("CK_Semesters_NoDeletedCurrent", "NOT ([IsCurrent] = 1 AND [IsActive] = 0)");
 
-                            t.HasCheckConstraint("CK_Semesters_SemesterBreakRange", "[SemesterBreakStart] IS NULL OR [SemesterBreakEnd] IS NULL OR [SemesterBreakStart] < [SemesterBreakEnd]");
-
                             t.HasCheckConstraint("CK_Semesters_TeachingWeeks", "[TeachingWeeks] BETWEEN 5 AND 20");
-
-                            t.HasCheckConstraint("CK_Semesters_ThresholdPractice", "[AttendanceThresholdPractice] BETWEEN 50 AND 100");
-
-                            t.HasCheckConstraint("CK_Semesters_ThresholdTheory", "[AttendanceThresholdTheory] BETWEEN 50 AND 100");
                         });
                 });
 
